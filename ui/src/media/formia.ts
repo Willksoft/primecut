@@ -8,7 +8,7 @@ import { logoSize, ownLogo } from './brand'
 import { clamp, DRAW, hash } from './elements'
 import { pictures } from './pictures'
 import { arrive, arrow, face, ground, H, haze, lit, MONOF, SANS, say, SERIF, typed, W, wide } from './reelkit'
-import { sample } from './samples'
+import { sample, picture, noteSample } from './samples'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 const GREEN = '#2fe08a'
@@ -20,7 +20,8 @@ const PHOTOS = ['calle-cafeterias', 'perro-parque', 'sala-moderna', 'lago-montan
 
 function art(p: Space, i: number): ImageBitmap | undefined {
   const own = p.b.title.graphic?.images ?? []
-  return own.length ? pictures.get(own[i % own.length]) : sample(`muestra:${PHOTOS[i % PHOTOS.length]}`)
+  if (!own.length) noteSample(i % PHOTOS.length, `muestra:${PHOTOS[i % PHOTOS.length]}`)
+  return own.length ? picture(own[i % own.length]) : sample(`muestra:${PHOTOS[i % PHOTOS.length]}`)
 }
 
 function fill(p: Space, i: number, x: number, y: number, w: number, h: number, r = 6): void {

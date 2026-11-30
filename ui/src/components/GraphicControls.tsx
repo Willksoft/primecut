@@ -9,9 +9,9 @@ import { BOLD_THEMES } from '../model/bulk-presets'
 import { ACCENTS, THEMES } from '../model/elements'
 import { DESIGNS, PIECES, PRESETS, shapeOfDesign } from '../model/presets'
 import { FontPicker } from './FontPicker'
-import { APPS, SKINS } from '../model/apps'
-import { APPEARS, BACKS, CAMERA, FINISHES, FRAMES, KIT_ICONS, kitKind, LOOPS } from '../model/kit'
-import { PhotoList } from './Photos'
+import { SKINS } from '../model/apps'
+import { APPEARS, BACKS, CAMERA, FINISHES, FRAMES, kitKind, LOOPS } from '../model/kit'
+import { AppChoices, IconChoices, PiecePhotos } from './PieceMedia'
 import { Entrances } from './Entrances'
 import { BURSTS, POINTERS } from '../media/stage'
 import { LOOKS } from '../model/looks'
@@ -150,9 +150,9 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
             <input type="number" min={0} max={value[1]} value={graphic.value ?? 0} onChange={(e) => set({ value: Number(e.target.value) })} />
           </label>
         )}
-        {graphic.kind.startsWith('nt-') && choose('Aplicación', graphic.app ?? kit?.app ?? '', APPS.map((a) => [a.id, a.name] as const), (app) => set({ app }))}
-        {kit?.icon && choose('Icono', graphic.icon ?? kit.icon, [...new Set([graphic.icon ?? kit.icon, ...KIT_ICONS])].map((n) => [n, n] as const), (icon) => set({ icon }))}
-        {photos && <PhotoList graphic={graphic} set={set} id={[...ids][0]} />}
+        {graphic.kind.startsWith('nt-') && <AppChoices value={graphic.app ?? kit?.app ?? ''} onPick={(app) => set({ app })} />}
+        {kit?.icon && <IconChoices value={graphic.icon ?? kit.icon} onPick={(icon) => set({ icon })} />}
+        {photos && ids.size === 1 && <PiecePhotos key={[...ids][0]} title={title} id={[...ids][0]} set={set} />}
       </div>
     )
 

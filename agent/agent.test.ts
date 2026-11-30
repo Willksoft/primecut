@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +11,7 @@ import * as core from './core.ts'
 import { handle } from './mcp.ts'
 import { setup } from './setup.ts'
 import { call, TOOLS } from './tools.ts'
+import * as video from './video.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'primecut-agente-'))
 const library = join(folder, 'sonidos')
@@ -83,6 +84,78 @@ test('el catálogo se busca por palabras y grupo', () => {
   assert.ok(core.catalog('cristal reproductor').piezas.some((p) => p.tipo === 'lg-player'))
   assert.ok(core.catalog('', 'Notificaciones', 100).total >= 20)
   assert.equal(core.pieceInfo('dk-sign').logo, true)
+})
+
+test('las capas se crean y se cambian con todas sus propiedades', () => {
+  const path = join(folder, 'capas.primecut')
+  core.newProject(path, { format: '4:5', seconds: 3 })
+  const made: any = call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      { tipo: 'forma', nombre: 'Fondo', en: 0, hasta: 3, ancho: 0.82, alto: 1.02, color: '#101010' },
+      {
+        tipo: 'texto', nombre: 'Título', en: 1, hasta: 3, texto: 'Hola', letra: 0.08, x: 0.4, y: 0.45, entrada: 'fade-word',
+        claves: [{ en: 1, x: 0.2, opacidad: 0 }, { en: 1.5, x: 0.4, opacidad: 1 }, { en: 2, escala: 1.2 }], curva: 'frena',
+        propiedades: { resplandor: { color: '#ffffff', alcance: 0.01 } }, colorClaves: { color: [[1, '#ff0000'], [2, '#ffffff']] },
+      },
+      { tipo: 'forma', nombre: 'Foto', en: 1, hasta: 3, forma: 'circle', ancho: 0.2, alto: 0.2, foto: 'muestra:lago-montana', propiedadClaves: { desenfoque: [[1, 0.02], [1.5, 0]] } },
+      { tipo: 'ajuste', nombre: 'Ajuste', en: 2, hasta: 4, propiedades: { brillo: 0.2 } },
+    ],
+  })
+  assert.deepEqual([made.creadas, made.capas, made.pistaMasAlta, made.segundos], [4, 4, 4, 4])
+  const read_ = () => core.load(path).items
+  const title = () => read_().find((i) => i.name === 'Título')!
+  // Los segundos de las claves son los del video; dentro se guardan desde que entra la capa.
+  assert.deepEqual(title().keys!.map((k) => [k.at, k.x, k.opacity, k.zoom]), [[0, -0.2, 0, 1], [0.5, 0, 1, 1], [1, 0, 1, 1.2]])
+  assert.equal(title().keyEase, 'brake')
+  assert.equal(title().title!.fx!.glow!.strength, 2)
+  // Contada con las mismas palabras.
+  const number = core.ordered(core.load(path)).findIndex((i) => i.name === 'Título') + 1
+  const seen: any = call('primecut_ver', { proyecto: path, capa: number })
+  assert.deepEqual([seen.tipo, seen.texto, seen.curva, seen.claves[0].en, seen.claves[0].x], ['texto', 'Hola', 'frena', 1, 0.2])
+  assert.deepEqual(seen.colorClaves.color, [[1, '#ff0000'], [2, '#ffffff']])
+
+  // Cambiar una cosa deja las demás.
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Título', y: 0.3, colorClaves: { resplandor: [[1, '#00ff00']] } }] })
+  assert.equal(title().title!.y, 0.3)
+  assert.equal(title().title!.text, 'Hola')
+  assert.deepEqual(Object.keys(title().title!.colorKeys!).sort(), ['color', 'glow.color'])
+  assert.equal(title().keys!.length, 3)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Título', escala: 2 }] }), /está animada/)
+
+  // Un fallo en la lista no cambia nada.
+  const before = readFileSync(path, 'utf8')
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }, { tipo: 'forma', en: 0, hasta: 1, forma: 'nada' }] }), /No existe la forma/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ tipo: 'texto', en: 0, hasta: 1, texto: 'x', ancho: 1 }] }), /no tiene «ancho»/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: Array.from({ length: 40 }, () => ({ tipo: 'forma', en: 0, hasta: 1 })) }), /No caben/)
+  assert.equal(readFileSync(path, 'utf8'), before)
+
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }] })
+  call('primecut_ajustes', { proyecto: path, fps: 30, resolucion: 1080, formato: '9:16' })
+  const data = JSON.parse(readFileSync(path, 'utf8'))
+  assert.deepEqual([data.fps, data.resolution, data.format, read_().length], [30, 1080, '9:16', 3])
+  assert.deepEqual(core.describe(core.load(path)).faltan, [])
+})
+
+test('un video de referencia se analiza, y de él salen colores y audio', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
+  const clip = join(folder, 'referencia.mp4')
+  // Un segundo en rojo y otro en azul, con un pitido a mitad.
+  const made = spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'color=red:s=320x240:d=1', '-f', 'lavfi', '-i', 'color=blue:s=320x240:d=1', '-f', 'lavfi', '-i', 'aevalsrc=if(between(t\\,1\\,1.2)\\,sin(2*PI*600*t)\\,0):d=2', '-filter_complex', '[0][1]concat=n=2[v]', '-map', '[v]', '-map', '2:a', clip])
+  assert.equal(made.status, 0, made.stderr.toString().slice(-300))
+  const seen: any = call('primecut_analizar_video', { video: clip, cuantos: 4 })
+  assert.deepEqual([seen.ancho, seen.alto, seen.audio], [320, 240, true])
+  assert.ok(Math.abs(seen.cortes[0] - 1) < 0.1, String(seen.cortes))
+  assert.ok(seen.golpesDeSonido.some((h: number) => Math.abs(h - 1) < 0.1), String(seen.golpesDeSonido))
+  assert.ok(existsSync(seen.imagenes[0]))
+  const [first]: any = call('primecut_color', { video: clip, en: 0.2, puntos: ['0.5,0.5'] })
+  assert.match(first.color, /^#f[0-9a-f]00/)
+  const sound: any = call('primecut_audio_del_video', { video: clip, destino: join(folder, 'solo-audio') })
+  assert.ok(existsSync(sound.audio))
+  // El servidor devuelve la hoja como imagen, para que el agente la vea.
+  const answer: any = handle({ id: 9, method: 'tools/call', params: { name: 'primecut_cuadros_video', arguments: { video: clip, segundos: [0.5, 1.5] } } })
+  assert.equal(answer.result.content[1].type, 'image')
+  assert.throws(() => call('primecut_cuadros_video', { video: clip, recorte: '0.9,0,0.5,1' }), /recorte/)
 })
 
 test('la consola entiende números, listas y saltos de línea', () => {

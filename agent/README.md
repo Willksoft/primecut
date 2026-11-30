@@ -1,13 +1,31 @@
 # Prime Cut Pro para agentes: skill, MCP y consola
 
-Pide un video a tu agente («haz un reel de 15 s con mi logo y tres notificaciones») y deja el proyecto listo para verlo y exportarlo en Prime Cut Pro.
+Pide un video a tu agente («haz un reel de 15 s con mi logo y tres notificaciones»), o pásale un video de referencia («recrea C:\Videos\anuncio.mp4 con mi marca»), y deja el proyecto listo para retocarlo y exportarlo en Prime Cut Pro.
+
+## Recrear un video de referencia
+
+El agente hace el mismo recorrido que haría una persona:
+
+| Paso | Herramienta |
+|---|---|
+| Mirar el original: medidas, cortes, golpes de sonido y hojas de cuadros | `primecut_analizar_video`, `primecut_cuadros_video`, `primecut_color` |
+| Sacar su audio | `primecut_audio_del_video` |
+| Montarlo en capas: formas, textos, fotos, piezas, claves, propiedades y ajustes | `primecut_nuevo`, `primecut_capas` |
+| Ver cómo queda y compararlo con el original | `primecut_ver_cuadros`, `primecut_comparar` |
+| Corregir y entregar | `primecut_capas` (`editar`), `primecut_abrir` |
+
+El método completo y el formato de las capas están en `primecut_guia` (la skill). Para que salga bien:
+
+- **El modelo tiene que ver imágenes.** Sin eso puede montar videos, pero no recrearlos.
+- **No oye:** el sonido a tiempo lo compruebas tú.
+- Lo que la aplicación no sabe hacer (recortar personas, 3D, efectos que no tiene) tampoco lo hará. Un agente con acceso al código puede añadirlo.
 
 ## Necesitas
 
 - [Node.js 24](https://nodejs.org) o posterior. No hay que instalar paquetes.
 - Este repositorio clonado.
-- Para abrir y exportar: Prime Cut Pro compilado (`run.cmd`). La versión instalada 1.0.0 todavía no abre proyectos desde la consola: ábrelos con «Abrir proyecto».
-- Opcional: FFmpeg, para saber cuánto duran tus videos y sonidos.
+- Para ver cuadros, comparar, abrir y exportar: Prime Cut Pro compilado de este código (`run.cmd`). La versión instalada 1.0.0 no sirve para ver cuadros ni abre proyectos desde la consola.
+- FFmpeg, para analizar videos de referencia y saber cuánto duran tus videos y sonidos.
 
 ## Usarlo dentro de este repositorio
 
@@ -27,7 +45,7 @@ La primera vez, el editor suele preguntar si permites el servidor `primecut`.
 
 **GLM (ChatGLM) y otros modelos:** son modelos, no editores. Úsalos dentro de Claude Code, OpenCode o Cline y vale la misma configuración.
 
-**ChatGPT en la web o en la aplicación de escritorio:** solo se conecta a servidores publicados en internet, no a este, que vive en tu equipo. Con modelos de OpenAI usa Codex.
+**ChatGPT en la web o en la aplicación de escritorio:** no hemos confirmado que deje añadir un servidor local como este; lo documentado es para servidores publicados en internet y plugins de socios. Con modelos de OpenAI usa Codex.
 
 ## Usarlo desde cualquier carpeta
 
@@ -65,7 +83,7 @@ node agent/cli.ts abrir C:\Videos\mi-promo.primecut
 |---|---|
 | `PRIMECUT_APP` | Ruta de la aplicación si no está compilada aquí ni instalada |
 | `PRIMECUT_SOUNDS` | Otra carpeta de sonidos |
-| `FFPROBE` | Ruta de `ffprobe.exe` |
+| `FFMPEG`, `FFPROBE` | Rutas de `ffmpeg.exe` y `ffprobe.exe` |
 
 ## Sonido de las plantillas
 
@@ -73,7 +91,7 @@ Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para e
 
 ## Cómo está hecho
 
-`core.ts` usa el mismo modelo que la aplicación (`ui/src/model`), así que escribe proyectos normales. `tools.ts` define cada orden una vez; `mcp.ts` las ofrece por MCP (stdio) y `cli.ts` como comandos. Las pruebas:
+`core.ts` usa el mismo modelo que la aplicación (`ui/src/model`), así que escribe proyectos normales. `layers.ts` traduce la descripción de las capas, `video.ts` analiza referencias con FFmpeg y `render.ts` pide a la aplicación los cuadros (modo `--cuadros`: abre el proyecto fuera de la pantalla, guarda imágenes y se cierra, sin exportar). `tools.ts` define cada orden una vez; `mcp.ts` las ofrece por MCP (stdio) y `cli.ts` como comandos. Las pruebas:
 
 ```powershell
 node --test agent/agent.test.ts

@@ -32,6 +32,12 @@ export interface Shape {
   closed?: boolean
   /** Cómo se mueve (ver MOVES). */
   anim?: string
+  /** Foto que la rellena: de la biblioteca o de ejemplo («muestra:nombre»). */
+  photo?: string
+  /** Cuánto se acerca (1 = justo la llena) y qué parte se ve (-0,5 a 0,5). */
+  photoZoom?: number
+  photoX?: number
+  photoY?: number
 }
 
 type Row = [kind: string, name: string, width: number, height: number, extra?: Partial<Shape>]

@@ -108,7 +108,7 @@ const PASSES: Record<string, string> = {
     color = vec4(clamp(c.rgb + (c.rgb - sum / 81.0) * u_amount * 2.5, 0.0, 1.0), c.a);`,
   screen: `
     vec4 c = at(u_a, x, y);
-    vec3 soft = at(u_b, x, y).rgb;
+    vec3 soft = at(u_b, x, y).rgb * u_tint;
     vec3 lit = 1.0 - (1.0 - c.rgb) * (1.0 - soft);
     color = vec4(mix(c.rgb, lit, u_amount), c.a);`,
   pixelate: `
@@ -269,7 +269,7 @@ const UNIFORMS: Record<string, string> = {
   grade: 'uniform mat3 u_matrix; uniform float u_contrast; uniform vec3 u_lift;',
   gauss: 'uniform float u_sigma; uniform vec2 u_dir;',
   sharpen: 'uniform float u_amount;',
-  screen: 'uniform float u_amount;',
+  screen: 'uniform float u_amount; uniform vec3 u_tint;',
   pixelate: 'uniform float u_side;',
   shake: 'uniform float u_amount; uniform float u_time;',
   vignette: 'uniform float u_angle;',
@@ -550,6 +550,9 @@ export function keyOut(source: Source, width: number, height: number, key: Keyin
  * Aplica un filtro de color y efectos a una imagen. El lienzo que devuelve vale
  * hasta la siguiente llamada: hay que dibujarlo enseguida.
  */
+/** El color de la luz del glow, de 0 a 1; sin elegirlo, blanco (la luz de la propia imagen). */
+const tintOfGlow = (hex = '#ffffff') => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) || 0) / 255)
+
 export function process(
   source: Source,
   width: number,
@@ -597,12 +600,12 @@ export function process(
       p.animate(current, out, values)
       current = out
     } else if (effect.id === 'glow') {
-      const sigma = Math.max(0.5, height * 0.02)
+      const sigma = Math.max(0.5, height * 0.02 * (effect.tune?.size ?? 1))
       p.pass('copy', current, 1)
       run('gauss', { u_sigma: sigma, u_dir: [1, 0] })
       run('gauss', { u_sigma: sigma, u_dir: [0, 1] })
       const out = next()
-      p.pass('screen', 1, out, { u_amount: effect.amount }, current)
+      p.pass('screen', 1, out, { u_amount: effect.amount, u_tint: tintOfGlow(effect.tint) }, current)
       current = out
     } else for (const [name, values] of steps(effect, width, height, time)) run(name, values)
   }

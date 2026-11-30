@@ -4,7 +4,9 @@ using System.Text;
 namespace Corte.Engine;
 
 /// <summary>Un efecto y su intensidad, de 0 a 1.</summary>
-public sealed record LayerEffect(string Id, double Amount);
+/// <param name="Size">En el glow, cuánto se extiende la luz (1 = como viene).</param>
+/// <param name="Tint">En el glow, color de la luz como #rrggbb.</param>
+public sealed record LayerEffect(string Id, double Amount, double Size = 1, string? Tint = null);
 
 /// <summary>
 /// Filtros de FFmpeg de cada efecto. Hacen la misma cuenta que la vista previa
@@ -52,7 +54,7 @@ public static class Effects
         {
             var a = Math.Clamp(effect.Amount, 0, 1);
             var tag = $"{label}x{n++}";
-            var step = Step(effect.Id, a, width, height, tag);
+            var step = Step(effect.Id, a, width, height, tag, effect);
             if (step.Length == 0) continue;
             if (chain.Length > 0) chain.Append(',');
             chain.Append(step);
@@ -60,7 +62,15 @@ public static class Effects
         return chain.Length == 0 ? "null" : chain.ToString();
     }
 
-    private static string Step(string id, double a, int width, int height, string tag)
+    /// <summary>Filtro que pinta la copia desenfocada del glow con su color; vacío si es blanco.</summary>
+    private static string Tinted(string? tint)
+    {
+        if (tint is not { Length: 7 } || tint[0] != '#' || tint.Equals("#ffffff", StringComparison.OrdinalIgnoreCase)) return "";
+        double Channel(int at) => int.TryParse(tint.AsSpan(at, 2), System.Globalization.NumberStyles.HexNumber, null, out var v) ? v / 255.0 : 1;
+        return $",colorchannelmixer=rr={FFmpeg.Seconds(Channel(1))}:gg={FFmpeg.Seconds(Channel(3))}:bb={FFmpeg.Seconds(Channel(5))}";
+    }
+
+    private static string Step(string id, double a, int width, int height, string tag, LayerEffect effect)
     {
         string N(double value) => FFmpeg.Seconds(value);
         // Redondea como la vista previa (los medios, hacia arriba).
@@ -72,7 +82,7 @@ public static class Effects
             case "sharpen":
                 return $"format=yuv444p,unsharp=lx=5:ly=5:la={N(a * 2.5)}:ca=0,format=gbrp";
             case "glow":
-                return $"split[{tag}o][{tag}s];[{tag}s]gblur=sigma={N(Math.Max(0.5, height * 0.02))}:steps=3[{tag}g];"
+                return $"split[{tag}o][{tag}s];[{tag}s]gblur=sigma={N(Math.Max(0.5, height * 0.02 * Math.Clamp(effect.Size, 0.1, 6)))}:steps=3{Tinted(effect.Tint)}[{tag}g];"
                     + $"[{tag}o][{tag}g]blend=all_mode=screen:all_opacity={N(a)}";
             case "pixelate":
                 var side = Math.Max(2, R(a * height * 0.08));
@@ -82,7 +92,7 @@ public static class Effects
             case "mirrorv":
                 return $"crop=iw:{height / 2}:0:0,split[{tag}t][{tag}b];[{tag}b]vflip[{tag}f];[{tag}t][{tag}f]vstack";
             case "kaleido":
-                return Step("mirror", a, width, height, tag + "h") + "," + Step("mirrorv", a, width, height, tag + "v");
+                return Step("mirror", a, width, height, tag + "h", effect) + "," + Step("mirrorv", a, width, height, tag + "v", effect);
             case "fliph":
                 return "hflip";
             case "flipv":

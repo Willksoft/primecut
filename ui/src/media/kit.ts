@@ -2,7 +2,7 @@
  * Lo que comparten los carruseles, productos, cristal y llamadas: fotos con su encuadre,
  * formas de aparecer y el cristal líquido.
  */
-import { faceOf, sampleOf } from './samples'
+import { faceOf, sampleOf, faceId, noteSample, picture } from './samples'
 import { inParts, paintCount, unit } from './parts'
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
@@ -103,7 +103,7 @@ export function photo(b: Brush, index: number, x: number, y: number, w: number, 
   const at = list.length ? wrapIndex(index, list.length) : wrapIndex(index, FALLBACK.length)
   // En los carruseles, `style` es el marco que lleva cada foto.
   const kind = b.title.graphic?.kind ?? ''
-  const image = list.length ? pictures.get(list[at]) : sampleOf(kind, index, b.title.text)
+  const image = list.length ? picture(list[at]) : sampleOf(kind, index, b.title.text)
   if (w <= 0 || h <= 0) return
   const frame = kind.startsWith('car-') && !kind.startsWith('car-glass') ? (b.title.graphic?.style ?? '') : ''
   const radius = Math.max(0, Math.min(corner(b, r, w, h), w / 2, h / 2))
@@ -204,6 +204,7 @@ export function face(b: Brush, index: number, x: number, y: number, r: number, n
   }
   const g = b.g
   const portrait = faceOf(b.title.graphic?.kind ?? '', index, name.trim())
+  noteSample(index, faceId(b.title.graphic?.kind ?? '', index, name.trim()))
   if (portrait && r > 0) {
     g.save()
     g.beginPath()

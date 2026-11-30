@@ -1,6 +1,7 @@
 /** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
+import { planMusicPromo } from './musicpromo.ts'
 
 const WORDS = ['Cada', 'palabra/a su', 'golpe', 'sin/grabar', 'nada', 'solo', 'creas', 'mueves', 'cortas', 'exportas', 'ritmo', 'ideas', 'otra vez...']
 
@@ -45,6 +46,7 @@ export interface ReadyProject {
 
 /** Lo más nuevo, primero. */
 export const READY: ReadyProject[] = [
+  { id: 'music', name: 'Tu sonido (en capas)', note: '4:5, 12 s: anillo, aviso de canción, emojis, portadas que se turnan y tarjeta que encoge, con su audio original', poster: 5.6, plan: () => planMusicPromo() },
   { id: 'sfx-noche', name: 'Biblioteca de sonidos (en capas)', note: 'Vertical, 10 s: tarjetas que corren, cabezal y títulos que suben, todo en capas sueltas', poster: 4, plan: () => planNightSounds() },
   { id: 'sfx-verde', name: 'Sonidos verdes (en capas)', note: 'Vertical, 13 s: título que se escribe, halos desenfocados, tarjetas verdes y 7 sonidos aparte', poster: 5, plan: () => planGreenSounds() },
   { id: 'sfx', name: 'Sonidos premium (en capas)', note: 'Vertical, 11 s: 31 capas sueltas con nombre (formas, textos y claves) y 7 sonidos aparte', poster: 4.4, plan: () => planPremiumSounds() },

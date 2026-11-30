@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Lock, LockOpen, Volume2, VolumeX } from 'lucide-react'
+import { LAYER_FX } from '../model/layerfx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { animationTime, motionOf } from '../model/anim'
 import { TimelineMenu, type MenuAt } from './TimelineMenu'
@@ -391,6 +392,7 @@ export function Timeline() {
         const info = useStore.getState().media[clip.mediaId]?.info
         const layer = clip.mediaId === ADJUSTMENT
         const applied = [
+          ...LAYER_FX.filter(([id]) => clip.fx?.[id] !== undefined).map(([, name]) => name),
           ...(clip.effects ?? []).map((e) => nameOf(ALL_EFFECTS, e.id)),
           ...(clip.filter ? [nameOf(FILTERS, clip.filter.id)] : []),
           ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [moveName(slot, clip.motion[slot]!.id)] : [])),
@@ -398,7 +400,7 @@ export function Timeline() {
         const name = clip.inner
           ? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
           : layer
-          ? `Efectos: ${applied.join(', ') || 'ninguno'}`
+          ? clip.name ?? `Capa de ajuste: ${applied.join(', ') || 'vacía'}`
           : clip.title
             ? clip.name ?? (clip.title.graphic ? graphicKind(clip.title.graphic.kind).name + (clip.title.graphic.only?.length ? ` · parte ${clip.title.graphic.only[0] + 1}` : '') : clip.title.shape ? shapeName(clip.title.shape.kind) : clip.title.text.replace(/\s+/g, ' '))
             : info?.missing

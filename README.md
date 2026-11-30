@@ -3,7 +3,7 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 828 piezas animadas y 23 proyectos listos para personalizar con tus textos, colores, fotos y logo.
+- 828 piezas animadas y 24 proyectos listos para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 32 pistas de video y 32 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
@@ -37,7 +37,8 @@ Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
 ```
 
 **Instalado:** en la sección *Releases* del repositorio están los instaladores de la versión 1.0.0. Esa versión no
-incluye todavía la configuración del proyecto, los ajustes nuevos, la ayuda ni los agentes.
+incluye todavía la configuración del proyecto, los ajustes nuevos, la ayuda ni los agentes. La versión 1.1.0, que sí
+los incluye, se genera con `instalador.cmd` y no está publicada en *Releases* (los agentes siguen necesitando el repositorio).
 
 ### Instalador
 
@@ -182,8 +183,12 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   material de sobra a un lado del corte, ese cuadro se queda quieto. El sonido sigue cortando en el sitio: para
   suavizarlo están los fundidos de audio.
 - **Efectos:** 61 **en movimiento**, en bucle (temblor, zoom al ritmo, glitch, VHS, flash, luces, discoteca, ondas,
-  nieve, lluvia, confeti, película antigua…), y 18 fijos. Se combinan y cada uno tiene su intensidad. Se ponen **en un
-  clip** o **como capa** en una pista de arriba, que afecta a todo lo que tiene debajo mientras dura.
+  nieve, lluvia, confeti, película antigua…), y 18 fijos. Se combinan y cada uno tiene su intensidad. Hay una sola
+  forma de ponerlos: soltado **sobre un elemento** es solo de ese; soltado en un **hueco libre** de arriba crea una
+  **capa de ajuste** que afecta a todo lo de debajo mientras dura. Con un clic va a lo elegido; sin nada elegido, como
+  capa.
+- **Glow** y **Brillo** (*Luz fija*): quietos y ajustables, en videos, fotos, textos, formas y piezas. El glow de un
+  video tiene intensidad, tamaño y color.
 - **Ajustes de un efecto** (panel derecho, *Efectos puestos*): intensidad y, en los animados, **velocidad**, cuánto
   pesa cada cosa que hace (zoom, cortes, ondas, grano, viñeta…) y el color de los de luz. La flecha lo deja como venía.
 - **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
@@ -238,6 +243,9 @@ En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se
 Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
 abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 
+- **Tu sonido (en capas)** (4:5, 12 s, [ficha](docs/recetas/music.md)): el anuncio de una aplicación de música, 62
+  capas de formas, textos y fotos de ejemplo, con su audio original. El retrato no sale de su marco como en la
+  referencia: la aplicación no recorta personas del fondo.
 - **Sonidos premium (en capas)** (vertical, 11 s): un anuncio de efectos de sonido hecho solo con formas y textos, 31
   capas con nombre y fotogramas clave, y un sonido aparte en cada efecto. Su ficha, capa por capa, está en
   [docs/recetas/sfx.md](docs/recetas/sfx.md). Usa los sonidos de «Premium naranja» si los tienes.
@@ -476,9 +484,16 @@ zoom y salen alejándose (menos fondos, cortinas, clics y subtítulos). El **des
 actúa donde algo corre; se apaga en el mismo panel. En «Mientras está» hay además cámara que se acerca, cámara en mano y
 golpes de zoom. En videos y fotos, las animaciones de la pestaña *Animar* traen ya su desenfoque.
 
+### Formas rellenas con una foto
+
+Cualquier forma puede rellenarse: en *Estilo*, **Rellenar con una foto**. En *Contenido* se cambia, se acerca y se
+mueve; si otras capas llevan la misma foto, se pueden cambiar todas a la vez.
+
 ### Las fotos de una pieza
 
-A la derecha se ven numeradas, en el orden en que salen: se arrastran para cambiarlo. **Elegir y encuadrar fotos…** abre
+A la derecha se ven numeradas las que la pieza enseña, también las de ejemplo: un clic en una la cambia por un archivo,
+una de la biblioteca o un ejemplo. Las piezas con icono, y los avisos con aplicación, se eligen igual, viendo el dibujo.
+**Elegir y encuadrar fotos…** abre
 el editor: se añaden con un clic (o importando y soltando archivos), se cambia una, se encuadra arrastrándola y se ve la
 pieza en marcha. Al ponerla se llena con las fotos de la biblioteca; la primera que se elija empieza la lista propia.
 Lo importado desde el editor entra por orden de nombre.
@@ -620,6 +635,9 @@ otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
 
 Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar proyectos: el repositorio trae el
 servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
+
+Un agente que vea imágenes puede además **recrear un video**: se le pasa el archivo, lo analiza, lo monta en capas
+editables, mira cómo queda comparándolo con el original y te lo abre para retocarlo y exportarlo.
 
 ```powershell
 node agent/cli.ts ayuda

@@ -153,6 +153,14 @@ export class Player {
   private timer = 0
   private canvas: HTMLCanvasElement | null = null
 
+  /** Falta algo del cuadro pedido: un video aún sin decodificar. */
+  private blocked = false
+
+  /** El cuadro del cursor ya está pintado entero. */
+  get settled(): boolean {
+    return !this.pending && !this.blocked
+  }
+
   /** `offline`: no se mueve solo; solo compone el cuadro que se le pide (ver renderAt). */
   constructor(private asset: (mediaId: string) => Asset | undefined, offline = false) {
     if (offline) return
@@ -722,6 +730,7 @@ export class Player {
       if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
     }
 
+    this.blocked = waiting
     if (waiting) {
       // Se deja lo anterior en pantalla hasta que estén todas las capas.
       const last = this.lastDrawn

@@ -50,7 +50,7 @@ import './promo2'
 import './showreel'
 import './onda'
 import { nested } from './promoassets'
-import { sampleOf } from './samples'
+import { sampleOf, picture } from './samples'
 import { BACKGROUNDS2 } from './backgrounds2'
 import { BACKGROUNDS3 } from './backgrounds3'
 import { BACKGROUNDS } from './backgrounds'
@@ -202,7 +202,7 @@ export { pictures }
 
 /** Una foto recortada para llenar su tarjeta redondeada; sin foto, un color. */
 function card(g: G, id: string | undefined, i: number, x: number, y: number, w: number, h: number, r: number): void {
-  const image = id ? pictures.get(id) : sampleOf('car-cascade', i)
+  const image = id ? picture(id) : sampleOf('car-cascade', i)
   g.save()
   shade(g, w * 0.12)
   box(g, x - w / 2, y - h / 2, w, h, r, ['#ff7a45', '#7b2cff', '#00c2d1', '#ffc247', '#ff3d81', '#4fd484'][i % 6])
@@ -495,7 +495,7 @@ function element(g: G, title: Title, t: number, size: Size): void {
     g.fillStyle = accent
     g.fill()
     noShade(g)
-    const image = graphic.images?.[0] ? pictures.get(graphic.images[0]) : undefined
+    const image = graphic.images?.[0] ? picture(graphic.images[0]) : undefined
     if (ownLogo(g, graphic, 0, 0, radius * 1.15, 1.2)) {
       // Tu logo, entero y sin recortar.
     } else if (image) {

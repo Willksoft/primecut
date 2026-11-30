@@ -350,6 +350,10 @@ export const platform = {
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
   /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
+  /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. */
+  stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number }>('stillsJob'),
+  stillsSave: (index: number, data: string) => call<null>('stillsSave', { index, data }),
+  stillsDone: (error: string) => call<null>('stillsDone', { error }),
   /** Guarda una copia del proyecto donde se elija; devuelve el nombre del archivo. */
   saveCopy: (project: ProjectFile, name: string) => call<string | null>('saveCopy', { project, name }),
   /** Voces instaladas en Windows y texto convertido en un audio. */

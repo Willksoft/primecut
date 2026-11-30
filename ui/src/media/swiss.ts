@@ -6,7 +6,7 @@
 import { wide } from './architect'
 import type { Space } from './agents'
 import { clamp, DRAW, hash } from './elements'
-import { sample } from './samples'
+import { sample, picture } from './samples'
 import { rows } from './stage'
 import { pictures } from './pictures'
 
@@ -21,7 +21,7 @@ function shot(p: Space, i: number): ImageBitmap | undefined {
   const own = p.b.title.graphic?.images ?? []
   if (own.length) {
     const rest = own.length > 1 ? own.slice(1) : own
-    return pictures.get(i < 0 ? own[0] : rest[i % rest.length])
+    return picture(i < 0 ? own[0] : rest[i % rest.length])
   }
   return sample(`muestra:${i < 0 ? OPENING : SCENES[i % SCENES.length]}`)
 }

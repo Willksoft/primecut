@@ -30,18 +30,21 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         FitScreen();
+        if (Stills) HideForStills();
         if (Selftest)
         {
             Title = "Prime Cut Pro · PRUEBA AUTOMÁTICA (se cierra sola)";
         }
-        library = new MediaLibrary(server, Selftest ? SelftestCache() : null) { Rasterize = RasterizeSvgAsync };
+        library = new MediaLibrary(server, Selftest ? SelftestCache() : Stills ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : null) { Rasterize = RasterizeSvgAsync };
         // En la autoprueba los proyectos van junto al informe, no a los Documentos del usuario.
         projects = new ProjectFiles(Selftest
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
+            // Sacar cuadros no añade nada a «Tus proyectos».
+            : Stills ? Path.Combine(StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
-        if (!Selftest) projects.MigrateAutosave();
+        if (!Selftest && !Stills) projects.MigrateAutosave();
         // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
-        if (!Selftest || arguments[2] == "ajustes")
+        if (!Stills && (!Selftest || arguments[2] == "ajustes"))
             SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
         SourceInitialized += (_, _) => TitleBar(dark: true);
@@ -59,7 +62,8 @@ public partial class MainWindow : Window
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, e.Message, "Prime Cut Pro no pudo iniciar", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (Stills) StillsEnd(e.Message);
+                else MessageBox.Show(this, e.Message, "Prime Cut Pro no pudo iniciar", MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
             }
         };
@@ -67,6 +71,45 @@ public partial class MainWindow : Window
 
     /// <summary><c>--selftest guion informe.json video...</c>: la interfaz se prueba sola y se cierra.</summary>
     private bool Selftest => arguments.Length > 4 && arguments[1] == "--selftest";
+
+    /// <summary><c>--cuadros pedido.json</c>: guarda como imagen unos segundos de un proyecto y se cierra.</summary>
+    private bool Stills => arguments.Length == 3 && arguments[1] == "--cuadros";
+
+    private JsonDocument? stillsRequest;
+
+    private JsonElement StillsRequest() => (stillsRequest ??= JsonDocument.Parse(File.ReadAllText(arguments[2]))).RootElement;
+
+    private string StillsFolder() => Directory.CreateDirectory(Path.GetFullPath(StillsRequest().GetProperty("out").GetString()!)).FullName;
+
+    /// <summary>Fuera de la pantalla y sin quitar el foco: quien esté usando el equipo no la nota.</summary>
+    private void HideForStills()
+    {
+        Title = "Prime Cut Pro · sacando cuadros";
+        ShowActivated = false;
+        ShowInTaskbar = false;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        WindowState = WindowState.Normal;
+        Left = -20000;
+        Top = 0;
+        // Si algo se atasca, no se queda abierta para siempre.
+        var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(4) };
+        limit.Tick += (_, _) =>
+        {
+            limit.Stop();
+            StillsEnd("Tardó demasiado.");
+            Close();
+        };
+        limit.Start();
+    }
+
+    private bool stillsEnded;
+
+    private void StillsEnd(string error)
+    {
+        if (stillsEnded) return;
+        stillsEnded = true;
+        File.WriteAllText(Path.Combine(StillsFolder(), "resultado.json"), JsonSerializer.Serialize(new { ok = error.Length == 0, error }));
+    }
 
     /// <summary>La autoprueba usa su propia caché, vacía salvo que se pida conservarla.</summary>
     private static string SelftestCache()
@@ -95,8 +138,11 @@ public partial class MainWindow : Window
         // La autoprueba usa su propio perfil: no toca las preferencias del usuario (imán, paneles).
         var data = Selftest
             ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest")
+            : Stills ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "WebView2");
-        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+        // Fuera de la pantalla, Chromium dejaría de pintar si no se le dice lo contrario.
+        var hidden = Stills ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
+        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required" + hidden);
         await Web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
 
         var web = Web.CoreWebView2;
@@ -110,7 +156,7 @@ public partial class MainWindow : Window
         web.NewWindowRequested += (_, e) => e.Handled = true;
         web.WebMessageReceived += async (_, e) => await HandleAsync(e);
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
-        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : "")}");
+        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Stills ? "?cuadros" : "")}");
     }
 
     private (WindowStyle Style, WindowState State)? beforeFullScreen;
@@ -331,6 +377,27 @@ public partial class MainWindow : Window
                 case "startupProject":
                     result = StartupProject();
                     break;
+                case "stillsJob" when Stills:
+                    var request = StillsRequest();
+                    var wantedProject = projects.Import(Path.GetFullPath(request.GetProperty("project").GetString()!));
+                    result = new
+                    {
+                        id = wantedProject,
+                        project = projects.Open(wantedProject),
+                        times = request.GetProperty("times").EnumerateArray().Select(t => t.GetDouble()).ToArray(),
+                        width = request.GetProperty("width").GetInt32(),
+                    };
+                    break;
+                case "stillsSave" when Stills:
+                    var picture = root.GetProperty("data").GetString()!;
+                    await File.WriteAllBytesAsync(
+                        Path.Combine(StillsFolder(), $"cuadro-{root.GetProperty("index").GetInt32() + 1:000}.png"),
+                        Convert.FromBase64String(picture[(picture.IndexOf(',') + 1)..]));
+                    break;
+                case "stillsDone" when Stills:
+                    StillsEnd(root.GetProperty("error").GetString() ?? "");
+                    Close();
+                    return;
                 case "saveCopy":
                     result = SaveCopy(root);
                     break;
@@ -514,6 +581,12 @@ public partial class MainWindow : Window
         var id = projects.Import(dialog.FileName);
         return new { id, project = projects.Open(id) };
     }
+
+    private static LayerEffect Effect(JsonElement e) => new(
+        e.GetProperty("id").GetString()!,
+        e.GetProperty("amount").GetDouble(),
+        e.TryGetProperty("tune", out var tune) && tune.TryGetProperty("size", out var size) ? size.GetDouble() : 1,
+        e.TryGetProperty("tint", out var tint) ? tint.GetString() : null);
 
     private bool startupTaken;
 
@@ -1189,7 +1262,7 @@ public partial class MainWindow : Window
                 Grade = Array(l, "grade", out var matrix) ? matrix.EnumerateArray().Select(v => v.GetDouble()).ToList() : null,
                 Lut = l.TryGetProperty("lut", out var table) ? tables![table.GetInt32()] : null,
                 Effects = Array(l, "effects", out var list)
-                    ? list.EnumerateArray().Select(e => new LayerEffect(e.GetProperty("id").GetString()!, e.GetProperty("amount").GetDouble())).ToList()
+                    ? list.EnumerateArray().Select(e => Effect(e)).ToList()
                     : null,
                 Motion = Motion(l),
                 Move = Motion(l, "move"),
@@ -1216,7 +1289,7 @@ public partial class MainWindow : Window
             {
                 Grade = Array(l, "grade", out var grade) ? grade.EnumerateArray().Select(v => v.GetDouble()).ToList() : null,
                 Effects = Array(l, "effects", out var effects)
-                    ? effects.EnumerateArray().Select(e => new LayerEffect(e.GetProperty("id").GetString()!, e.GetProperty("amount").GetDouble())).ToList()
+                    ? effects.EnumerateArray().Select(e => Effect(e)).ToList()
                     : null,
                 Lead = Number(l, "lead", 0),
                 Boxes = Boxes(l),
@@ -1371,7 +1444,7 @@ public partial class MainWindow : Window
     private void ConfirmClose(object? sender, CancelEventArgs e)
     {
         // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
-        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest)
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Stills)
         {
             export?.Cancel();
             return;

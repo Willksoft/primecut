@@ -4,7 +4,7 @@ import { box, circle, fit, flat, glow, line, measure, pair, soft, wordmark, word
 import { clamp, DRAW, hash, icon, rgba, TAU, type Brush } from './elements'
 import { pictures, sized } from './pictures'
 import { counted, expoInOut, expoOut, mixed, overshoot, phase, pointer, rows } from './stage'
-import { sampleOf } from './samples'
+import { sampleOf, picture } from './samples'
 import { PEOPLE as SAMPLE, portrait, text as clipped } from './realui'
 
 /** Como `piece`, pero para un diseño apaisado. */
@@ -30,7 +30,7 @@ export function photo(p: Space, i: number, x: number, y: number, w: number, h: n
   return unit(() => {
     const { g, b } = p
     const list = b.title.graphic?.images ?? []
-    const image = list.length ? pictures.get(list[i % list.length]) : sampleOf(b.title.graphic!.kind, i)
+    const image = list.length ? picture(list[i % list.length]) : sampleOf(b.title.graphic!.kind, i)
     g.save()
     g.beginPath()
     g.roundRect(x, y, w, h, r)

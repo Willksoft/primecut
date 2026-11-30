@@ -1,6 +1,6 @@
 import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { addAdjustment, commands, textTargets, transitionTarget, visualTargets } from '../commands'
+import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets } from '../commands'
 import { process, transition } from '../media/gl'
 import { sample, SIDE } from '../media/sample'
 import { Tile } from './Tile'
@@ -172,13 +172,23 @@ export function TransitionsPanel({ filter = '' }: { filter?: string }) {
 }
 
 export function EffectsPanel({ filter = '' }: { filter?: string }) {
-  const { ids, chosen } = useTargets()
-  const applied = chosen[0]?.effects ?? []
-  const empty = useStore((s) => s.clips.length === 0)
-  const [asLayer, setAsLayer] = useState(false)
+  const clips = useStore((s) => s.clips)
+  const items = useStore((s) => s.items)
+  const selection = useStore((s) => s.selection)
   const live = useStore((s) => s.liveFx)
+  const chosen = [...clips, ...items].filter((c) => selection.includes(c.id))
+  const applied = chosen[0]?.effects ?? []
   const parts = (id: string) => recipe(id, live).map((part) => ({ id: part, amount: defaultAmount(part) }))
-  const pick = (id: string) => (asLayer ? addAdjustment({ effects: parts(id) }) : commands.toggleEffect(id))
+  // Con algo elegido se le pone a eso; sin nada elegido, como capa de ajuste.
+  const pick = (id: string) => {
+    const ids = effectTargets()
+    if (ids.size) applyEffect(id, ids)
+    else addAdjustment(layerOfEffect(id))
+  }
+  /** Los dos fijos de siempre: luz sin movimiento y ajustable. */
+  const light = (id: string, name: string, paint: (g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => void) => (
+    <Tile key={id} name={name} rest={0.35} drag={[FX_DRAG.effect, id]} onClick={() => pick(id)} paint={(g) => paint(g)} />
+  )
 
   const tile = (e: Entry) => {
     // El grano y la vibración se mueven aunque estén en la lista de fijos.
@@ -191,7 +201,7 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
         loop={moves}
         rest={0.35}
         drag={[FX_DRAG.effect, e.id]}
-        pressed={!asLayer && [recipe(e.id, true), [e.id]].some((list) => list.every((id) => applied.some((a) => a.id === id)))}
+        pressed={[recipe(e.id, true), [e.id]].some((list) => list.every((id) => applied.some((a) => a.id === id)))}
         onClick={() => pick(e.id)}
         paint={(g, time) => g.drawImage(process(sample(0), SIDE, SIDE, null, parts(e.id), moves ? time : 0.1), 0, 0)}
       />
@@ -200,21 +210,28 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
 
   return (
     <>
-      <div className="segmented" role="group" aria-label="Dónde se pone">
-        <button aria-pressed={!asLayer} onClick={() => setAsLayer(false)}>
-          En el clip
-        </button>
-        <button aria-pressed={asLayer} onClick={() => setAsLayer(true)} disabled={empty}>
-          Como capa
-        </button>
-      </div>
       <p className="note">
-        {asLayer
-          ? 'Clic: una capa en el cursor que afecta a todo lo de debajo. Se alarga y se mueve como un clip.'
-          : 'Clic: en el clip elegido o el del cursor. Arrastrado a una pista libre de arriba crea una capa.'}
+        Arrástralo sobre un elemento para ponérselo solo a él, o a un hueco libre de arriba para crear una capa de ajuste que afecta a
+        todo lo de debajo. Con un clic va a lo elegido; sin nada elegido, como capa de ajuste.
       </p>
-      {!asLayer &&
-        applied.map((effect) => (
+      <h3 className="panel-title">Luz fija</h3>
+      <div className="fx-grid">
+        {light('glow', 'Glow', (g) => {
+          g.filter = 'none'
+          g.drawImage(sample(0), 0, 0, SIDE, SIDE)
+          g.globalCompositeOperation = 'screen'
+          g.filter = 'blur(8px)'
+          g.drawImage(sample(0), 0, 0, SIDE, SIDE)
+          g.filter = 'none'
+          g.globalCompositeOperation = 'source-over'
+        })}
+        {light(SHINE, 'Brillo', (g) => {
+          g.filter = 'brightness(1.35)'
+          g.drawImage(sample(0), 0, 0, SIDE, SIDE)
+          g.filter = 'none'
+        })}
+      </div>
+      {applied.map((effect) => (
           <div className="applied" key={effect.id}>
             <span>{nameOf(ALL_EFFECTS, effect.id)}</span>
             {hasAmount(effect.id) ? (
@@ -226,12 +243,12 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
                 max={100}
                 step={5}
                 value={Math.round(effect.amount * 100)}
-                onChange={(v) => commands.setEffectAmount(ids, effect.id, v / 100)}
+                onChange={(v) => commands.setEffectAmount(new Set(chosen.map((c) => c.id)), effect.id, v / 100)}
               />
             ) : (
               <span />
             )}
-            <button className="icon" onClick={() => commands.toggleEffect(effect.id, ids)} aria-label={`Quitar ${nameOf(ALL_EFFECTS, effect.id)}`}>
+            <button className="icon" onClick={() => commands.toggleEffect(effect.id, new Set(chosen.map((c) => c.id)))} aria-label={`Quitar ${nameOf(ALL_EFFECTS, effect.id)}`}>
               <X size={13} />
             </button>
           </div>
@@ -242,7 +259,8 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
       </label>
       <Catalog
         kind="effect"
-        entries={matching([...ANIMATED_ENTRIES, ...EFFECTS.map((e) => ({ ...e, group: `Clásicos: ${e.group.toLowerCase()}` }))], filter)}
+        // El resplandor fijo ya está arriba, como «Glow»: no se repite.
+        entries={matching([...ANIMATED_ENTRIES, ...EFFECTS.filter((e) => e.id !== 'glow').map((e) => ({ ...e, group: `Clásicos: ${e.group.toLowerCase()}` }))], filter)}
         render={tile}
       />
     </>

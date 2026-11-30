@@ -1302,7 +1302,7 @@ function reset(projectId: string | null, project: string | null): void {
   fresh = null
 }
 
-async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
+export async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
   const file = parse(data)
   restoring = true
   try {
@@ -1654,7 +1654,7 @@ export async function addSoundFile(path: string, at = player.time): Promise<void
  * Deja la pista principal con una base negra de esos segundos: sobre ella van los
  * fondos y los gráficos cuando no hay ningún video.
  */
-export async function blackBase(seconds: number, ratio: '16:9' | '9:16'): Promise<boolean> {
+export async function blackBase(seconds: number, ratio: '16:9' | '9:16' | '4:5'): Promise<boolean> {
   const id = await blackMedia(ratio)
   if (!id) return false
   const before = snapshot()
@@ -1663,8 +1663,8 @@ export async function blackBase(seconds: number, ratio: '16:9' | '9:16'): Promis
 }
 
 /** La imagen negra del lienzo, una sola por formato. */
-async function blackMedia(ratio: '16:9' | '9:16'): Promise<string | null> {
-  const [width, height] = ratio === '16:9' ? [1920, 1080] : [1080, 1920]
+async function blackMedia(ratio: '16:9' | '9:16' | '4:5'): Promise<string | null> {
+  const [width, height] = ratio === '16:9' ? [1920, 1080] : ratio === '4:5' ? [1080, 1350] : [1080, 1920]
   const canvas = new OffscreenCanvas(width, height)
   const g = canvas.getContext('2d')!
   g.fillStyle = '#000'
@@ -1687,7 +1687,7 @@ export async function makeRoom(previous: Item[]): Promise<void> {
     // Se intenta dos veces; si no sale, se dice por qué. La pieza queda puesta igual.
     let reason = 'la imagen negra no llegó a abrirse'
     for (let attempt = 0; attempt < 2 && !id; attempt++)
-      id = await blackMedia(format === '9:16' ? '9:16' : '16:9').catch((e: Error) => {
+      id = await blackMedia(format === '9:16' || format === '4:5' ? format : '16:9').catch((e: Error) => {
         reason = e.message
         return null
       })
@@ -2573,6 +2573,8 @@ function toExport(
       ...boxes(source, seconds),
       ...shapedBy(source),
       ...(frost > 0 ? { glass: number(JSON.stringify(stencil)), frost: frost / 1000 } : {}),
+      ...(fixed?.length ? { effects: fixed } : {}),
+      ...animated(effects, fxAt, seconds),
       media: '',
       title: number(key),
       from: 0,

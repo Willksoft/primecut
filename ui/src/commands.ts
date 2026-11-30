@@ -1,3 +1,4 @@
+import { FX_START } from './model/layerfx'
 import type { KeyEase } from './model/keyframes'
 /** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
 import { baseOf, isOwn, rhythmOf } from './model/ktrans'
@@ -103,6 +104,53 @@ export function visualTargets(): Set<number> {
   return new Set(under && visual(under) ? [under.id] : [])
 }
 
+/** A quién se le pone un efecto: lo elegido que se vea. Sin nada elegido, nadie. */
+export function effectTargets(): Set<number> {
+  const { clips, items, selection, media } = state()
+  const seen = (c: edit.Clip) => !isGap(c) && !media[c.mediaId]?.info.audioOnly
+  return new Set([...clips, ...items.filter((i) => i.lane > 0)].filter((c) => selection.includes(c.id) && seen(c)).map((c) => c.id))
+}
+
+/** «Brillo» no es un efecto aparte: es la propiedad de la capa, que se puede ajustar y animar. */
+export const SHINE = 'shine'
+
+/** En textos, formas y piezas, estos tres son propiedades suyas: la luz sale fuera de las letras. */
+const AS_PROPERTY: Record<string, 'glow' | 'blur' | 'brightness'> = { glow: 'glow', blur: 'blur', [SHINE]: 'brightness' }
+
+/** Pone el efecto a esas capas, o lo quita si ya lo llevan todas. */
+export function applyEffect(id: string, ids: Set<number>): void {
+  const { clips, items } = state()
+  const chosen = [...clips, ...items].filter((c) => ids.has(c.id))
+  if (!chosen.length) return
+  const drawn = new Set(chosen.filter((c) => c.title).map((c) => c.id))
+  const media = new Set(chosen.filter((c) => !c.title).map((c) => c.id))
+  const property = AS_PROPERTY[id]
+  if (property && drawn.size) {
+    const had = chosen.filter((c) => c.title).every((c) => c.title!.fx?.[property] !== undefined)
+    change(drawn, (c) => {
+      const fx = { ...c.title!.fx, [property]: had ? undefined : FX_START[property] }
+      return { ...c, title: { ...c.title!, fx: Object.values(fx).some((v) => v !== undefined) ? fx : undefined } }
+    })
+    if (!had) useStore.setState({ inspectorTab: 'style' })
+  } else if (drawn.size) commands.toggleEffect(id, drawn)
+  if (!media.size) return
+  if (id === SHINE) {
+    const had = chosen.filter((c) => !c.title).every((c) => c.fx?.brightness !== undefined)
+    change(media, (c) => {
+      const fx = { ...c.fx, brightness: had ? undefined : FX_START.brightness }
+      return { ...c, fx: Object.values(fx).some((v) => v !== undefined) ? fx : undefined }
+    })
+    if (!had) useStore.setState({ inspectorTab: 'color' })
+  } else commands.toggleEffect(id, media)
+}
+
+/** Las partes de un efecto. El glow de «Luz fija» no se mueve aunque los clásicos vayan en movimiento. */
+const partsOf = (id: string): string[] => (id === 'glow' ? ['glow'] : recipe(id, state().liveFx))
+
+/** Lo que lleva una capa de ajuste al crearla con ese efecto. */
+export const layerOfEffect = (id: string): Pick<edit.Clip, 'effects' | 'filter' | 'fx'> =>
+  id === SHINE ? { fx: { brightness: FX_START.brightness } } : { effects: partsOf(id).map((part) => ({ id: part, amount: defaultAmount(part) })) }
+
 export type FxKind = 'transition' | 'effect' | 'filter'
 
 /** A qué clip iría algo soltado en ese instante y pista; null si ahí no hay imagen. */
@@ -118,7 +166,8 @@ export function dropTarget(kind: FxKind, time: number, lane: number): { clip: ed
     return nearest ? { clip: nearest.clip, start: nearest.start } : null
   }
   if (lane > 0) {
-    const item = items.find((i) => i.lane === lane && !i.title && time >= i.at && time < i.at + edit.length(i))
+    // Un efecto vale para cualquier cosa que haya ahí; un LUT, para video y fotos.
+    const item = items.find((i) => i.lane === lane && (kind === 'effect' || !i.title) && time >= i.at && time < i.at + edit.length(i))
     return item ? { clip: item, start: item.at } : null
   }
   if (lane < 0) return null
@@ -130,7 +179,7 @@ export function dropTarget(kind: FxKind, time: number, lane: number): { clip: ed
 export const LAYER_SECONDS = 3
 
 /** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
-export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter'>, time = player.time, lane?: number): void {
+export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx'>, time = player.time, lane?: number): void {
   const { clips, items, tracks } = state()
   if (!clips.length) return notify('Primero añade un video a la pista principal.')
   player.pause()
@@ -155,11 +204,7 @@ export function dropFx(kind: FxKind, id: string, time: number, lane: number): vo
   const target = dropTarget(kind, time, lane)
   // Soltado en una pista de arriba donde no hay nada: se crea una capa de efectos.
   if (!target && kind !== 'transition' && lane > 0)
-    return addAdjustment(
-      kind === 'filter' ? { filter: { id, amount: 1 } } : { effects: recipe(id, state().liveFx).map((part) => ({ id: part, amount: defaultAmount(part) })) },
-      time,
-      lane,
-    )
+    return addAdjustment(kind === 'filter' ? { filter: { id, amount: 1 } } : layerOfEffect(id), time, lane)
   if (!target) return notify(kind === 'transition' ? 'Suéltala sobre un corte de la pista principal.' : 'Suéltalo sobre un video o una foto.')
   const ids = new Set([target.clip.id])
   if (kind === 'transition') {
@@ -167,11 +212,19 @@ export function dropFx(kind: FxKind, id: string, time: number, lane: number): vo
     commands.setTransition(id)
   } else if (kind === 'filter') {
     change(ids, (c) => ({ ...c, filter: { id, amount: c.filter?.id === id ? c.filter.amount : 1 } }))
-  } else
-    change(ids, (c) => {
-      const missing = recipe(id, state().liveFx).filter((part) => !c.effects?.some((e) => e.id === part))
-      return missing.length ? { ...c, effects: [...(c.effects ?? []), ...missing.map((part) => ({ id: part, amount: defaultAmount(part) }))] } : c
-    })
+  } else {
+    useStore.setState({ selection: [target.clip.id] })
+    const layer = target.clip
+    const has = AS_PROPERTY[id] && layer.title ? layer.title.fx?.[AS_PROPERTY[id]] !== undefined : id === SHINE ? layer.fx?.brightness !== undefined : false
+    // Soltar encima solo pone: quitar se hace en el panel.
+    if (AS_PROPERTY[id] && (layer.title || id === SHINE)) {
+      if (!has) applyEffect(id, ids)
+    } else
+      change(ids, (c) => {
+        const missing = partsOf(id).filter((part) => !c.effects?.some((e) => e.id === part))
+        return missing.length ? { ...c, effects: [...(c.effects ?? []), ...missing.map((part) => ({ id: part, amount: defaultAmount(part) }))] } : c
+      })
+  }
 }
 
 /** Los textos elegidos o, si no hay, el que está bajo el cursor. */
@@ -863,16 +916,16 @@ export const commands = {
     const { clips, items, liveFx } = state()
     const chosen = [...clips, ...items].filter((c) => ids.has(c.id))
     // Un fijo puede estar puesto quieto o con su movimiento: se quita como esté.
-    const parts = recipe(id, true)
+    const parts = id === 'glow' ? ['glow'] : recipe(id, true)
     const lively = parts.length > 1 || parts[0] !== id
     const wears = (c: (typeof chosen)[number], list: string[]) => list.every((part) => c.effects?.some((e) => e.id === part))
     const had = chosen.every((c) => wears(c, [id]) || (lively && wears(c, parts)))
     if (!had) {
       // El apartado se abre solo: lo recién puesto se ajusta enseguida.
       localStorage.setItem('inspector-fx', 'true')
-      useStore.setState({ inspectorTab: 'video' })
+      useStore.setState({ inspectorTab: chosen.some((c) => c.title) ? 'style' : 'video' })
     }
-    const adding = recipe(id, liveFx)
+    const adding = id === 'glow' ? ['glow'] : recipe(id, liveFx)
     change(ids, (c) => {
       const gone = had ? (wears(c, parts) && lively ? parts : [id]) : adding
       const rest = (c.effects ?? []).filter((e) => !gone.includes(e.id))

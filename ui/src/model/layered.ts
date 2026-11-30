@@ -17,7 +17,7 @@ interface Extra {
   keyEase?: KeyEase
 }
 
-const layer = (name: string, title: Title, at: number, end: number, lane: number, extra: Extra = {}): Item => ({
+export const layer = (name: string, title: Title, at: number, end: number, lane: number, extra: Extra = {}): Item => ({
   ...newClip(TITLE, 3600),
   name,
   from: 0,
@@ -29,7 +29,7 @@ const layer = (name: string, title: Title, at: number, end: number, lane: number
   ...extra,
 })
 
-const text = (words: string, x: number, y: number, size: number, color: string, more: Partial<Title> = {}): Title => ({
+export const text = (words: string, x: number, y: number, size: number, color: string, more: Partial<Title> = {}): Title => ({
   text: words,
   x: round(x),
   y: round(y),
@@ -43,12 +43,12 @@ const text = (words: string, x: number, y: number, size: number, color: string, 
 })
 
 /** Una forma: ancho y alto en fracción del alto del cuadro. */
-const shape = (figure: Shape, x: number, y: number, color: string, more: Partial<Title> = {}): Title => ({
+export const shape = (figure: Shape, x: number, y: number, color: string, more: Partial<Title> = {}): Title => ({
   ...text('', x, y, 0.05, color, more),
   shape: figure,
 })
 
-const key = (at: number, change: Partial<Keyframe> = {}): Keyframe => ({ at: round(at), x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1, ...change })
+export const key = (at: number, change: Partial<Keyframe> = {}): Keyframe => ({ at: round(at), x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1, ...change })
 
 // ---------- «Sonidos premium»: un anuncio de efectos de sonido, vertical ----------
 

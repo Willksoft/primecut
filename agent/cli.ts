@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** La consola de Prime Cut Pro: `node agent/cli.ts ayuda`. */
+import { readFileSync } from 'node:fs'
 import { UsageError } from './core.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
@@ -21,6 +22,15 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   logo: ['primecut_logo', ['proyecto', 'logo']],
   duracion: ['primecut_duracion', ['proyecto', 'segundos']],
   abrir: ['primecut_abrir', ['proyecto']],
+  guia: ['primecut_guia', []],
+  analizar: ['primecut_analizar_video', ['video']],
+  cuadros: ['primecut_cuadros_video', ['video']],
+  color: ['primecut_color', ['video', 'en']],
+  audio: ['primecut_audio_del_video', ['video', 'destino']],
+  capas: ['primecut_capas', ['proyecto', 'capas']],
+  ajustes: ['primecut_ajustes', ['proyecto']],
+  mirar: ['primecut_ver_cuadros', ['proyecto']],
+  comparar: ['primecut_comparar', ['proyecto', 'video']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
@@ -40,8 +50,18 @@ function help(): string {
     '  mcp\n      Arranca el servidor MCP (lo usan los editores con agentes).',
     `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${EDITORS.join(', ')}.`,
     '',
-    'Las listas (--colores, --fotos, --efectos) se separan con «|». En un texto, «\\n» es un salto de línea.',
+    'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|». En un texto, «\\n» es un salto de línea.',
+    '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
   ].join('\n')
+}
+
+/** Una lista de objetos: en un archivo JSON o escrita tal cual. */
+function readList(raw: string, key: string): unknown {
+  try {
+    return JSON.parse(raw.trim().startsWith('[') ? raw : readFileSync(raw, 'utf8').replace(/^\uFEFF/, ''))
+  } catch (e) {
+    throw new UsageError(`«${key}» es un archivo .json con una lista: ${(e as Error).message}`)
+  }
 }
 
 /** `--nombre valor`, `--nombre=valor` y los datos sueltos, con cada uno en su tipo. */
@@ -57,7 +77,12 @@ export function read(argv: string[], tool: Tool, positional: string[]): Record<s
       const value = Number(raw.replace(',', '.'))
       if (!Number.isFinite(value)) throw new UsageError(`--${key} tiene que ser un número`)
       args[key] = value
-    } else if (schema.type === 'array') args[key] = raw ? raw.split('|') : []
+    } else if (schema.type === 'array') {
+      const item = (schema.items as { type?: string } | undefined)?.type
+      if (item === 'object') args[key] = readList(raw, key)
+      else if (item === 'number') args[key] = raw.split('|').map((v) => Number(v.replace(',', '.')))
+      else args[key] = raw ? raw.split('|') : []
+    }
     else args[key] = raw.replaceAll('\\n', key === 'texto' || key === 'segundoTexto' ? '\n' : '\\n')
   }
   for (let i = 0; i < argv.length; i++) {

@@ -49,6 +49,31 @@ function load(id: string): Promise<void> {
   return task
 }
 
+/** Mientras se mira qué enseña una pieza: qué foto cae en cada sitio. */
+let seen: Map<number, string> | null = null
+
+export function noteSample(index: number, id: string): void {
+  if (seen && Number.isInteger(index) && index >= 0 && index < 24 && !seen.has(index)) seen.set(index, id)
+}
+
+/** Las fotos de ejemplo que se usan al ejecutar `draw`, en el orden de sus sitios. */
+export function samplesIn(draw: () => void): string[] {
+  const found = (seen = new Map<number, string>())
+  try {
+    draw()
+  } finally {
+    seen = null
+  }
+  if (!found.size) return []
+  const first = found.values().next().value!
+  return Array.from({ length: Math.min(12, Math.max(...found.keys()) + 1) }, (_, i) => found.get(i) ?? first)
+}
+
+export const isSample = (id: string) => /^(muestra|cara):/.test(id)
+
+/** La imagen de un sitio de una pieza: de la biblioteca o de ejemplo. */
+export const picture = (id: string): ImageBitmap | undefined => (isSample(id) ? sample(id) : pictures.get(id))
+
 /** La foto de ejemplo con ese identificador («muestra:nombre» o «cara:c01»); si no ha llegado, se pide. */
 export function sample(id: string): ImageBitmap | undefined {
   const image = pictures.get(id)
@@ -99,17 +124,22 @@ const SINGLE = /^(prod-(turntable|countdown|gift|cart|size|spec|card|hotspots|ra
 
 /** La foto de ejemplo número `index` de una pieza; `hint` es lo que dice. */
 export function sampleOf(kind: string, index: number, hint = ''): ImageBitmap | undefined {
+  const give = (id: string) => {
+    noteSample(index, id)
+    return sample(id)
+  }
   const named = NAMED.find(([words]) => words.test(hint))?.[1]
-  if (named && SINGLE.test(kind)) return sample(`muestra:${named}`)
+  if (named && SINGLE.test(kind)) return give(`muestra:${named}`)
   const list = photosFor(kind)
   if (list === PRODUCTS) {
     // En los productos van en orden, empezando por el que se nombra.
     const first = named ? PRODUCTS.indexOf(named) : 0
-    return sample(`muestra:${PRODUCTS[(((first + index) % PRODUCTS.length) + PRODUCTS.length) % PRODUCTS.length]}`)
+    return give(`muestra:${PRODUCTS[(((first + index) % PRODUCTS.length) + PRODUCTS.length) % PRODUCTS.length]}`)
   }
-  if (named && index === 0) return sample(`muestra:${named}`)
-  return sample(`muestra:${at(list, index, kind)}`)
+  if (named && index === 0) return give(`muestra:${named}`)
+  return give(`muestra:${at(list, index, kind)}`)
 }
 
 /** El avatar de ejemplo número `index`; dos nombres distintos no llevan la misma cara. */
-export const faceOf = (kind: string, index: number, name = ''): ImageBitmap | undefined => sample(`cara:${at(FACES, name ? seed(name) + index : index, kind)}`)
+export const faceId = (kind: string, index: number, name = '') => `cara:${at(FACES, name ? seed(name) + index : index, kind)}`
+export const faceOf = (kind: string, index: number, name = ''): ImageBitmap | undefined => sample(faceId(kind, index, name))

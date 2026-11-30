@@ -30,6 +30,7 @@ import { FontPicker } from './FontPicker'
 import { PerspectiveControls } from './PerspectiveControls'
 import { ElementSound } from './ElementSound'
 import { PieceLogo } from './PieceLogo'
+import { ShapePhoto } from './PieceMedia'
 import { MontageSection } from './MontageSection'
 import { graphicKind } from '../model/graphics'
 import { GraphicControls, hasContent } from './GraphicControls'
@@ -220,7 +221,7 @@ export function Inspector() {
   // Solo las pestañas que sirven para lo elegido.
   const tabs: Tab[] = text
     ? [
-        ...(!shape && (!graphic || hasContent(graphic)) ? (['text'] as const) : []),
+        ...(shape?.photo || (!shape && (!graphic || hasContent(graphic))) ? (['text'] as const) : []),
         'style',
         ...(single ? (['motion'] as const) : []),
         'more',
@@ -370,6 +371,17 @@ export function Inspector() {
         ) : (
           <p className="note">Este no tiene ajustes: está puesto o no.</p>
         )}
+        {effect.id === 'glow' && (
+          <>
+            {slider('effect-glow-size', 'Tamaño', `${Math.round((effect.tune?.size ?? 1) * 100)} %`, 20, 400, 5, Math.round((effect.tune?.size ?? 1) * 100), (v) =>
+              commands.tuneEffect(ids, effect.id, {}, ['size', v / 100]),
+            )}
+            <label className="row switch">
+              <span>Color de la luz</span>
+              <input type="color" aria-label="Color del glow" value={effect.tint ?? '#ffffff'} onChange={(e) => commands.tuneEffect(ids, effect.id, { tint: e.target.value })} />
+            </label>
+          </>
+        )}
         {animated &&
           slider(`effect-${effect.id}-speed`, 'Velocidad', `${(effect.speed ?? 1).toFixed(2)}×`, 10, 400, 5, Math.round((effect.speed ?? 1) * 100), (v) =>
             commands.tuneEffect(ids, effect.id, { speed: v / 100 }),
@@ -471,6 +483,11 @@ export function Inspector() {
             slider('shape-corner', 'Esquinas', `${Math.round((figure.corner ?? 0.36) * 100)} %`, 0, 100, 1, Math.round((figure.corner ?? 0.36) * 100), (v) => set({ corner: v / 100 }))}
           {slider('shape-shadow', 'Sombra suave', `${Math.round((figure.shadow ?? 0) * 100)} %`, 0, 100, 1, Math.round((figure.shadow ?? 0) * 100), (v) => set({ shadow: v / 100 || undefined }))}
           {toggle('Rellena', filled, () => replaceTitle({ shape: { ...figure, fill: !filled } }))}
+          {single && filled && !figure.photo && (
+            <button type="button" className="secondary" onClick={() => (replaceTitle({ shape: { ...figure, photo: 'muestra:lago-montana' } }), setWanted('text'))}>
+              Rellenar con una foto
+            </button>
+          )}
           {toggle('Borde de otro color', Boolean(text!.outline), () => replaceTitle({ outline: text!.outline ? undefined : '#ffffff' }))}
           {text!.outline && color('Color del borde', text!.outline, (v) => replaceTitle({ outline: v }))}
           {(text!.outline || !filled) &&
@@ -611,6 +628,12 @@ export function Inspector() {
       <div className="inspector-body" data-tab={tab}>
         {opening && <Montage ids={ids} />}
 
+        {text && tab === 'style' && Boolean(first.effects?.length) && (
+          <Section id="fx" title="Efectos puestos" initially used>
+            {first.effects?.map((effect) => effectControls(effect))}
+          </Section>
+        )}
+
         {graphic && (
           <div role="tabpanel" key={tab}>
             {tab === 'text' && (
@@ -645,6 +668,7 @@ export function Inspector() {
 
         {shape && (
           <div role="tabpanel" key={tab}>
+            {tab === 'text' && shape.photo && <ShapePhoto key={first.id} id={first.id} title={text!} slider={slider} />}
             {tab === 'style' && (
               <>
                 <LayerEffects title={text!} ids={ids} slider={slider} />

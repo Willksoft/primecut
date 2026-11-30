@@ -54,7 +54,7 @@ Un editor local que junta dos cosas:
 | Corte | Dividir, recortar, reemplazar, herramienta de ajuste, quitar silencios, cortar por el texto |
 | Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
 | Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; congelar e invertir |
-| Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar |
+| Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables *(sin publicar)* |
 | Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático |
 | Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
 | Audio | Biblioteca propia, fundidos, música que baja con la voz, voz en off, narrador, ruido, ecualizador |
@@ -64,10 +64,10 @@ Un editor local que junta dos cosas:
 | Área | Incluye |
 |---|---|
 | Catálogo | 828 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
-| Formas | Formas, línea y figura libres, iconos y emojis |
-| Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas |
-| Proyectos listos | 23, con sus capas en el timeline y su audio |
-| Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos: formas y textos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
+| Formas | Formas, línea y figura libres, iconos y emojis. Se pueden rellenar con una foto *(sin publicar)* |
+| Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas. Fotos (también las de ejemplo) e iconos se cambian desde el panel *(sin publicar)* |
+| Proyectos listos | 24, con sus capas en el timeline y su audio |
+| Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos y uno de una app de música: formas, textos y fotos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
 | Propiedades por capa *(sin publicar)* | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
 
@@ -83,7 +83,9 @@ Un editor local que junta dos cosas:
 
 ### 3.4 Agentes y consola *(sin publicar)*
 
-Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. No dibujan ni exportan: eso lo hace la aplicación.
+Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code.
+
+Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No exporta, no oye el audio y no hace lo que la aplicación no tiene. El instalador no lo incluye.
 
 ### 3.5 Fuera de alcance
 

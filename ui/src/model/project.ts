@@ -53,6 +53,9 @@ interface SavedClip {
 
 type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number }
 
+/** Una foto de ejemplo de la aplicación: va por su nombre, no es un archivo del proyecto. */
+const isSample = (id: string) => /^(muestra|cara):/.test(id)
+
 export interface ProjectFile {
   version: 1
   /** Rutas de los originales. */
@@ -92,23 +95,31 @@ export function serialize(
 ): ProjectFile {
   // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
   const all = everyClip([...clips, ...items])
-  const pictures = all.flatMap((c) => [...(c.title?.graphic?.images ?? []), ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : [])])
+  const pictures = all.flatMap((c) => [
+    ...(c.title?.graphic?.images ?? []),
+    ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : []),
+    ...(c.title?.shape?.photo && !isSample(c.title.shape.photo) ? [c.title.shape.photo] : []),
+  ])
   const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry].filter(Boolean) as string[])
   const ids = [...new Set([...library, ...all.filter((c) => !c.inner).map((c) => c.mediaId), ...pictures, ...dry])].filter((id) =>
     pathOf(id),
   )
+  const known = (id: string) => isSample(id) || ids.includes(id)
   // Los identificadores cambian cada vez que se abre: las imágenes van por su posición.
   const numbered = (own: NonNullable<Clip['title']>) => {
     // El logo va como las fotos, por su posición; si el archivo ya no está, la pieza vuelve a su marca.
     const logo = own.graphic?.logo
-    const title = logo ? { ...own, graphic: { ...own.graphic!, logo: ids.includes(logo) ? String(ids.indexOf(logo)) : undefined } } : own
+    const filled = own.shape?.photo
+    const shaped =
+      filled && !isSample(filled) ? { ...own, shape: { ...own.shape!, photo: ids.includes(filled) ? String(ids.indexOf(filled)) : undefined } } : own
+    const title = logo ? { ...shaped, graphic: { ...shaped.graphic!, logo: ids.includes(logo) ? String(ids.indexOf(logo)) : undefined } } : shaped
     return title.graphic?.images
       ? {
           ...title,
           graphic: {
             ...title.graphic,
-            images: title.graphic.images.filter((id) => ids.includes(id)).map((id) => String(ids.indexOf(id))),
-            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, i) => ids.includes(title.graphic!.images![i])) } : {}),
+            images: title.graphic.images.filter(known).map((id) => (isSample(id) ? id : String(ids.indexOf(id)))),
+            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, i) => known(title.graphic!.images![i])) } : {}),
           },
         }
       : title
@@ -197,14 +208,16 @@ export function restore(
   // Las posiciones guardadas vuelven a ser los identificadores de ahora.
   const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
     const logo = saved.graphic?.logo
-    const title = logo ? { ...saved, graphic: { ...saved.graphic!, logo: ids[Number(logo)] ?? undefined } } : saved
+    const filled = saved.shape?.photo
+    const shaped = filled && !isSample(filled) ? { ...saved, shape: { ...saved.shape!, photo: ids[Number(filled)] ?? undefined } } : saved
+    const title = logo ? { ...shaped, graphic: { ...shaped.graphic!, logo: ids[Number(logo)] ?? undefined } } : shaped
     return title.graphic?.images
       ? {
           ...title,
           graphic: {
             ...title.graphic,
-            images: title.graphic.images.map((i) => ids[Number(i)]).filter(Boolean) as string[],
-            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, k) => ids[Number(title.graphic!.images![k])]) } : {}),
+            images: title.graphic.images.map((i) => (isSample(i) ? i : ids[Number(i)])).filter(Boolean) as string[],
+            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, k) => isSample(title.graphic!.images![k]) || ids[Number(title.graphic!.images![k])]) } : {}),
           },
         }
       : title

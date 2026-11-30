@@ -3,7 +3,7 @@
  * campo: la foto, unas luces o un color suave. Se queda casi quieto mientras la cámara de
  * la pieza se mueve, y esa diferencia es la que da profundidad.
  */
-import { sampleOf } from './samples'
+import { sampleOf, picture } from './samples'
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
 import { pictures } from './pictures'
@@ -48,7 +48,7 @@ export function backdrop(g: G, title: Title, size: Size, t: number): void {
   if (!graphic.back) return
   const { width: W, height: H } = size
   const [accent = '#c6f432'] = graphic.colors ?? []
-  const image = graphic.images?.length ? pictures.get(graphic.images[0]) : graphic.back === 'foto' ? sampleOf(graphic.kind, 0) : undefined
+  const image = graphic.images?.length ? picture(graphic.images[0]) : graphic.back === 'foto' ? sampleOf(graphic.kind, 0) : undefined
   g.save()
   if (graphic.back === 'foto' && image) {
     const small = blurred(image)

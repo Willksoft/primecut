@@ -37,6 +37,7 @@ function look(title) {
     if (title.outline) parts.push(`borde ${title.outline} de ${percent(s.stroke ?? 0.008)}`)
     if (s.corner) parts.push(`esquinas ${Math.round(s.corner * 100)} %`)
     if (s.points) parts.push(`${s.points.length} puntos`)
+    if (s.photo) parts.push(`rellena con una foto (${s.photo.split(':').pop()})`)
   } else {
     parts.push(`Texto «${title.text}»`, `letra ${percent(title.size)} del alto`, `color ${title.color}`)
     if (title.bold) parts.push('negrita')
@@ -75,7 +76,7 @@ const layers = [...plan.items].sort((a, b) => b.lane - a.lane || a.at - b.at)
 const lines = [
   `# ${ready.name}`,
   '',
-  `${plan.ratio} · ${seconds(plan.seconds)} · ${layers.length} capas y ${plan.sounds.length} sonidos. Generada con \`node tools/ficha.mjs ${id}\`.`,
+  `${plan.ratio} · ${seconds(plan.seconds)} · ${layers.length} capas y ${plan.original ? `su audio original («${plan.original}»)` : `${plan.sounds.length} sonidos`}. Generada con \`node tools/ficha.mjs ${id}\`.`,
   '',
   'Las capas van de arriba abajo, como en el timeline. «Entra» es el segundo del video; las claves cuentan desde que entra la capa.',
   'X e Y de una clave son lo que se aparta de su sitio, en parte del ancho y del alto del cuadro.',

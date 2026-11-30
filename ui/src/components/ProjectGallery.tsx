@@ -1,6 +1,8 @@
 /** Los proyectos listos, como fichas: se ve cómo son y al abrirlos traen todas sus piezas. */
 import { useEffect, useRef, useState } from 'react'
 import { drawTitle, fontsReady } from '../media/titles'
+import { titleAt } from '../model/fxanim'
+import { poseAt, STILL } from '../model/keyframes'
 import type { MotionPlan } from '../model/motionplans'
 import { READY, type ReadyProject } from '../model/ready'
 import { openReady } from '../store'
@@ -9,21 +11,37 @@ import { clock } from './format'
 const WIDE = 220
 
 /** Las capas que se ven en el segundo `time`, de abajo arriba. */
-function paint(canvas: HTMLCanvasElement, plan: MotionPlan, time: number): void {
+export function paint(canvas: HTMLCanvasElement, plan: MotionPlan, time: number): void {
   const g = canvas.getContext('2d')!
   const size = { width: canvas.width, height: canvas.height }
   g.fillStyle = '#000'
   g.fillRect(0, 0, size.width, size.height)
   const showing = plan.items.filter((i) => i.title && time >= i.at && time < i.at + i.to).sort((a, b) => a.lane - b.lane)
   // Los fondos vienen a media medida: se estiran a la ficha.
-  for (const item of showing) g.drawImage(drawTitle(item.title!, size, { time: time - item.at, length: item.to }), 0, 0, size.width, size.height)
+  for (const item of showing) {
+    const at = time - item.at
+    const title = titleAt(item.title!, at)
+    const picture = drawTitle(title, size, { time: at, length: item.to })
+    const pose = item.keys?.length ? poseAt(item.keys, at, item.keyEase) : STILL
+    // La capa se mueve y se amplía sobre su propio centro, como en el visor.
+    const x = title.x * size.width
+    const y = title.y * size.height
+    g.save()
+    g.globalAlpha = pose.opacity
+    g.translate(x + pose.x * size.width, y + pose.y * size.height)
+    g.rotate((pose.rotate * Math.PI) / 180)
+    g.scale(pose.zoom, pose.zoom)
+    g.drawImage(picture, -x, -y, size.width, size.height)
+    g.restore()
+  }
 }
 
 function Card({ project }: { project: ReadyProject }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [plan] = useState(() => project.plan([]))
   const [playing, setPlaying] = useState(false)
-  const [wide, high] = plan.ratio === '16:9' ? [WIDE, Math.round((WIDE * 9) / 16)] : [Math.round((WIDE * 9) / 16), WIDE]
+  const tall = Math.round((WIDE * 9) / 16)
+  const [wide, high] = plan.ratio === '16:9' ? [WIDE, tall] : plan.ratio === '4:5' ? [Math.round(WIDE * 0.6), Math.round(WIDE * 0.75)] : [tall, WIDE]
 
   useEffect(() => {
     const target = canvas.current!

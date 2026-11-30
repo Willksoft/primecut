@@ -1,4 +1,5 @@
 /** El dibujo de las formas. La vista previa y la exportación usan este mismo. */
+import { picture } from './samples'
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
 import type { Shape } from '../model/shapes'
@@ -562,6 +563,18 @@ export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRendering
       }
       // La sombra ya está puesta: el borde no la repite.
       g.shadowColor = 'transparent'
+      const image = shape.photo ? picture(shape.photo) : undefined
+      if (image) {
+        const w = shape.width * unit
+        const h = shape.height * unit
+        const scale = Math.max(w / image.width, h / image.height) * (shape.photoZoom ?? 1)
+        const wide = image.width * scale
+        const tall = image.height * scale
+        g.save()
+        g.clip(path)
+        g.drawImage(image, -wide / 2 - (wide - w) * (shape.photoX ?? 0), -tall / 2 - (tall - h) * (shape.photoY ?? 0), wide, tall)
+        g.restore()
+      }
     }
     if (title.outline || !filled) {
       g.strokeStyle = title.outline ?? fill

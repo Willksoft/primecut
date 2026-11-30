@@ -2,7 +2,12 @@
  * Las órdenes, una sola vez: el servidor MCP las ofrece como herramientas y la consola como
  * comandos. Cada una recibe un objeto con sus datos y devuelve algo que se puede escribir en JSON.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import * as core from './core.ts'
+import { applyLayers, specOf, vocabulary } from './layers.ts'
+import { compare, projectSheet } from './render.ts'
+import * as video from './video.ts'
 
 type Schema = Record<string, unknown>
 export interface Tool {
@@ -17,6 +22,13 @@ const string = (description: string) => ({ type: 'string', description })
 const number = (description: string) => ({ type: 'number', description })
 const boolean = (description: string) => ({ type: 'boolean', description })
 const list = (description: string) => ({ type: 'array', items: { type: 'string' }, description })
+const numbers = (description: string) => ({ type: 'array', items: { type: 'number' }, description })
+const objects = (description: string) => ({ type: 'array', items: { type: 'object' }, description })
+
+const source = string('Ruta del video de referencia')
+const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
+
+const GUIDE = () => readFileSync(join(core.ROOT, 'agent', 'skills', 'primecut', 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
 
 const project = string('Ruta del archivo .primecut')
 const layer = number('Número de capa, como lo da primecut_ver (empieza en 1)')
@@ -62,17 +74,97 @@ const edit = <T>(path: string, work: (s: core.Session) => T): T & { proyecto: Re
 
 export const TOOLS: Tool[] = [
   {
+    name: 'primecut_guia',
+    description: 'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa.',
+    properties: {},
+    run: () => ({ guia: GUIDE() }),
+  },
+  {
+    name: 'primecut_analizar_video',
+    description: 'Primer paso para recrear un video de referencia: medidas, duración, segundos donde corta, golpes de sonido y una hoja de cuadros con su segundo.',
+    properties: { video: source, recorte: crop, cuantos: number('Cuadros en la hoja (24)') },
+    required: ['video'],
+    run: (a) => {
+      const info = video.videoInfo(a.video)
+      const sheet = video.sheet(a.video, { crop: a.recorte, count: a.cuantos, width: 220 })
+      return { ...info, cortes: video.cuts(a.video, a.recorte), golpesDeSonido: info.audio ? video.hits(a.video) : [], segundosDeLaHoja: sheet.segundos, imagenes: sheet.imagenes }
+    },
+  },
+  {
+    name: 'primecut_cuadros_video',
+    description: 'Hoja de cuadros de un tramo del video de referencia, para medir posiciones, tamaños y movimientos (con «cada» 0.1 se ve cómo se mueve algo).',
+    properties: {
+      video: source, desde: number('Segundo inicial'), hasta: number('Segundo final'), cada: number('Un cuadro cada tantos segundos'),
+      segundos: numbers('O los segundos exactos'), recorte: crop, ancho: number('Ancho de cada cuadro en píxeles (270)'), columnas: number('Cuadros por fila (6)'),
+    },
+    required: ['video'],
+    run: (a) => video.sheet(a.video, { from: a.desde, to: a.hasta, every: a.cada, times: a.segundos, crop: a.recorte, width: a.ancho, columns: a.columnas }),
+  },
+  {
+    name: 'primecut_color',
+    description: 'El color exacto de uno o varios puntos del video de referencia en un segundo.',
+    properties: { video: source, en: number('Segundo'), puntos: list('Puntos «x,y» de 0 a 1'), recorte: crop },
+    required: ['video', 'en', 'puntos'],
+    run: (a) => video.colorsAt(a.video, a.en, a.puntos, a.recorte),
+  },
+  {
+    name: 'primecut_audio_del_video',
+    description: 'Guarda el audio del video de referencia en un archivo, para ponerlo como capa de sonido. El audio ajeno es para uso propio.',
+    properties: { video: source, destino: string('Dónde guardarlo (.m4a), junto al proyecto') },
+    required: ['video', 'destino'],
+    run: (a) => video.extractAudio(a.video, a.destino),
+  },
+  {
+    name: 'primecut_capas',
+    description:
+      'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con fotogramas clave, propiedades y colores que cambian. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
+    properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas') },
+    required: ['proyecto', 'capas'],
+    run: (a) => {
+      const s = core.load(a.proyecto)
+      const done = applyLayers(s, a.capas, { replace: a.reemplazar })
+      core.save(s)
+      return { ...done, segundos: core.seconds(s), capas: s.items.length, pistaMasAlta: Math.max(0, ...s.items.map((i) => i.lane)) }
+    },
+  },
+  {
+    name: 'primecut_ajustes',
+    description: 'Cambia el nombre, el formato, la duración, la resolución o los fotogramas por segundo de un proyecto.',
+    properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene') },
+    required: ['proyecto'],
+    run: (a) => edit(a.proyecto, (s) => (core.settings(s, { name: a.nombre, format: a.formato, seconds: a.segundos, fps: a.fps, resolution: a.resolucion }), {})),
+  },
+  {
+    name: 'primecut_ver_cuadros',
+    description: 'MIRA cómo queda el proyecto: la aplicación pinta los segundos pedidos (sin exportar el video) y devuelve una hoja de imágenes.',
+    properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), ancho: number('Ancho de cada cuadro (300)') },
+    required: ['proyecto'],
+    run: (a) => projectSheet(a.proyecto, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, width: a.ancho }),
+  },
+  {
+    name: 'primecut_comparar',
+    description: 'Pone el video original y tu proyecto lado a lado en los mismos segundos, para ver las diferencias y corregirlas.',
+    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántas parejas (9)'), recorte: crop, ancho: number('Ancho de cada lado (240)') },
+    required: ['proyecto', 'video'],
+    run: (a) => compare(a.proyecto, a.video, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, crop: a.recorte, width: a.ancho }),
+  },
+  {
     name: 'primecut_catalogo',
     description:
       'Busca en el catálogo de Prime Cut Pro: piezas animadas (por palabras y grupo), grupos, estilos de texto, apps de avisos, filtros y efectos, y sonidos de la biblioteca del usuario. Úsalo antes de añadir nada para no inventar nombres.',
     properties: {
-      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos'], description: 'Qué listar (por defecto, piezas)' },
+      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas'], description: 'Qué listar (por defecto, piezas)' },
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),
     },
     run: (a) => {
       const limit = a.limite ?? 60
+      if (a.que in vocabulary) {
+        const found = (vocabulary as Record<string, () => unknown>)[a.que]()
+        if (!a.buscar || !Array.isArray(found)) return found
+        return found.filter((entry) => JSON.stringify(entry).toLowerCase().includes(String(a.buscar).toLowerCase())).slice(0, limit)
+      }
       if (a.que === 'grupos') return core.groups()
       if (a.que === 'estilos') return core.textStyles()
       if (a.que === 'apps') return core.notificationApps()
@@ -119,10 +211,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_ver',
-    description: 'Resume un proyecto: pista principal, capas numeradas con sus textos y archivos que faltan.',
-    properties: { proyecto: project },
+    description: 'Resume un proyecto: pista principal, capas numeradas con sus textos y archivos que faltan. Con «capa», todos los detalles de esa capa.',
+    properties: { proyecto: project, capa: layer },
     required: ['proyecto'],
-    run: (a) => core.describe(core.load(a.proyecto)),
+    run: (a) => (a.capa === undefined ? core.describe(core.load(a.proyecto)) : specOf(core.load(a.proyecto), a.capa)),
   },
   {
     name: 'primecut_agregar_pieza',
@@ -148,9 +240,10 @@ export const TOOLS: Tool[] = [
       en: number('Segundo en que entra (no aplica a la principal)'),
       segundos: number('Cuánto usar'),
       volumen: number('0 a 2'),
+      desde: number('Segundo del archivo desde el que se usa (recorta el principio)'),
     },
     required: ['proyecto', 'archivo'],
-    run: (a) => edit(a.proyecto, (s) => core.addMedia(s, a.archivo, { at: a.en, seconds: a.segundos, track: a.donde, volume: a.volumen })),
+    run: (a) => edit(a.proyecto, (s) => core.addMedia(s, a.archivo, { at: a.en, seconds: a.segundos, track: a.donde, volume: a.volumen, from: a.desde })),
   },
   {
     name: 'primecut_cambiar',
@@ -200,7 +293,9 @@ export function call(name: string, args: Record<string, unknown> = {}): unknown 
     if (args[key] === undefined || args[key] === '') throw new core.UsageError(`Falta «${key}».`)
   for (const [key, value] of Object.entries(args)) {
     const type = tool.properties[key].type
-    const ok = value === undefined || (type === 'array' ? Array.isArray(value) && value.every((v) => typeof v === 'string') : type === 'number' ? Number.isFinite(value) : typeof value === type)
+    const item = (tool.properties[key].items as { type?: string } | undefined)?.type ?? 'string'
+    const fits = (v: unknown) => (item === 'number' ? Number.isFinite(v) : item === 'object' ? typeof v === 'object' && v !== null && !Array.isArray(v) : typeof v === 'string')
+    const ok = value === undefined || (type === 'array' ? Array.isArray(value) && value.every(fits) : type === 'number' ? Number.isFinite(value) : typeof value === type)
     if (!ok) throw new core.UsageError(`«${key}» tiene que ser de tipo ${type}.`)
   }
   return tool.run(args)

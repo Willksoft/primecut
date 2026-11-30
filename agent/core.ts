@@ -216,7 +216,7 @@ export function blackPng(width: number, height: number): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))])
 }
 
-const SIZES: Record<string, [number, number]> = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350] }
+export const SIZES: Record<string, [number, number]> = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350] }
 
 const ratioOf = (value: string): Ratio =>
   RATIOS.some((r) => r.id === value) && SIZES[value] ? (value as Ratio) : fail(`Formato no válido «${value}». Usa ${Object.keys(SIZES).join(', ')}.`)
@@ -236,7 +236,34 @@ const remember = (s: Session, path: string) => {
   if (!s.media.includes(path)) s.media.push(path)
 }
 
-/** Alarga el lienzo negro para que quepa algo que acaba en `end`. */
+/** Para quien monta capas desde fuera de este archivo. */
+export const fitTo = (s: Session, end: number) => fit(s, end)
+
+/** Nombre, formato, duración, resolución y fotogramas por segundo de un proyecto ya hecho. */
+export function settings(s: Session, how: { name?: string; format?: string; seconds?: number; fps?: number; resolution?: number }): void {
+  if (how.name !== undefined) s.name = how.name || s.name
+  if (how.format !== undefined && how.format !== s.format) {
+    s.format = ratioOf(how.format)
+    // El lienzo negro tiene la forma del formato.
+    for (const clip of s.clips) {
+      if (!basename(clip.mediaId).startsWith('Base ')) continue
+      const path = base(s.file, s.format)
+      s.media = s.media.filter((m) => m !== clip.mediaId)
+      remember(s, path)
+      clip.mediaId = path
+    }
+  }
+  if (how.seconds !== undefined) setDuration(s, how.seconds)
+  for (const [key, value, allowed] of [['fps', how.fps, [0, 24, 25, 30, 50, 60]], ['resolution', how.resolution, [0, 720, 1080, 1440, 2160]]] as const) {
+    if (value === undefined) continue
+    if (!(allowed as readonly number[]).includes(value)) fail(`Valores válidos: ${allowed.join(', ')} (0 = como los videos).`)
+    const rest = { ...s.rest }
+    if (value) rest[key] = value
+    else delete rest[key]
+    s.rest = rest
+  }
+}
+
 function fit(s: Session, end: number): void {
   const total = seconds(s)
   if (end <= total + 0.001) return
@@ -296,7 +323,7 @@ export interface Change {
   volume?: number
 }
 
-const file = (path: string) => {
+export const file = (path: string) => {
   const full = resolve(path)
   if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
   return full
@@ -305,6 +332,8 @@ const file = (path: string) => {
 const color = (value: string) => (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ? value : fail(`Color no válido «${value}»: usa #rrggbb.`))
 
 /** Los cambios de una pieza o texto, comprobados, sobre la capa dada. */
+export const applyChange = (s: Session, item: Item, change: Change) => apply(s, item, change)
+
 function apply(s: Session, item: Item, change: Change): void {
   if (change.at !== undefined) item.at = Math.max(0, round(change.at))
   if (change.seconds !== undefined) {
@@ -496,14 +525,16 @@ export function audioSeconds(path: string): number | undefined {
 
 const PICTURES = ['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.avif', '.heic', '.heif', '.bmp', '.tif', '.tiff', '.svg']
 
-export function addMedia(s: Session, path: string, how: { at?: number; seconds?: number; track?: 'principal' | 'encima' | 'audio'; volume?: number } = {}) {
+export function addMedia(s: Session, path: string, how: { at?: number; seconds?: number; track?: 'principal' | 'encima' | 'audio'; volume?: number; from?: number } = {}) {
   const full = file(path)
   const ext = extname(full).toLowerCase()
   const picture = PICTURES.includes(ext)
   const track = how.track ?? (AUDIO.includes(ext) ? 'audio' : 'encima')
   const own = picture ? (how.seconds ?? 3) : (audioSeconds(full) ?? how.seconds)
   if (!own) fail('No se pudo saber cuánto dura: instala FFmpeg o indica los segundos.')
-  const span = round(picture ? own! : Math.min(how.seconds ?? own!, own!))
+  // Desde qué segundo del archivo se usa.
+  const skip = picture ? 0 : Math.max(0, Math.min(own! - 0.05, how.from ?? 0))
+  const span = round(picture ? own! : Math.min(how.seconds ?? own! - skip, own! - skip))
   remember(s, full)
   if (track === 'principal') {
     if (AUDIO.includes(ext)) fail('Un sonido va en una pista de audio, no en la principal.')
@@ -511,7 +542,7 @@ export function addMedia(s: Session, path: string, how: { at?: number; seconds?:
     const onlyBase = s.clips.length === 1 && basename(s.clips[0].mediaId).startsWith('Base ')
     const previous = onlyBase ? seconds(s) : 0
     if (onlyBase) s.clips = []
-    s.clips.push({ ...newClip(full, 3600), from: 0, to: span, volume: how.volume ?? 1, muted: false })
+    s.clips.push({ ...newClip(full, 3600), from: skip, to: round(skip + span), volume: how.volume ?? 1, muted: false })
     // Si había capas más largas que el video, el negro sigue detrás.
     const longest = s.items.reduce((most, i) => (i.lane > 0 ? Math.max(most, i.at + length(i)) : most), 0)
     if (previous) fit(s, longest)
@@ -519,7 +550,7 @@ export function addMedia(s: Session, path: string, how: { at?: number; seconds?:
   }
   const at = Math.max(0, round(how.at ?? 0))
   const audio = track === 'audio'
-  const item: Item = { ...newClip(full, 3600), from: 0, to: span, at, lane: audio ? -1 : 1, volume: how.volume ?? 1, muted: false }
+  const item: Item = { ...newClip(full, 3600), from: skip, to: round(skip + span), at, lane: audio ? -1 : 1, volume: how.volume ?? 1, muted: false }
   place(s, item)
   if (!audio) fit(s, at + span)
   return { capa: ordered(s).indexOf(item) + 1, pista: item.lane, segundos: span }
@@ -610,18 +641,21 @@ export function describe(s: Session) {
   }
 }
 
-/** Dónde está la aplicación: la indicada, la compilada en este repositorio o la instalada. */
-export function appCommand(): [string, string[]] | null {
+/** Dónde está la aplicación, por orden: la indicada, la compilada en este repositorio y la instalada. */
+export function appCommands(): [string, string[]][] {
+  const found: [string, string[]][] = []
+  const dotnet = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'dotnet', 'dotnet.exe')
+  const through = (library: string): [string, string[]] => [existsSync(dotnet) ? dotnet : 'dotnet', [library]]
   const own = process.env.PRIMECUT_APP
-  if (own && existsSync(own)) return own.toLowerCase().endsWith('.dll') ? ['dotnet', [own]] : [own, []]
+  if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : [own, []])
   const built = join(ROOT, 'src', 'Corte.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
-  if (existsSync(built)) {
-    const dotnet = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'dotnet', 'dotnet.exe')
-    return [existsSync(dotnet) ? dotnet : 'dotnet', [built]]
-  }
+  if (existsSync(built)) found.push(through(built))
   const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'Prime Cut Pro.exe')
-  return existsSync(installed) ? [installed, []] : null
+  if (existsSync(installed)) found.push([installed, []])
+  return found
 }
+
+export const appCommand = (): [string, string[]] | null => appCommands()[0] ?? null
 
 export function openInApp(path: string): { abierto: string; con: string } {
   const full = load(path).file

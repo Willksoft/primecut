@@ -10,7 +10,7 @@ import { clamp, DRAW, hash } from './elements'
 import { pictures } from './pictures'
 import { shot, warm } from './promoassets'
 import { face, ground, haze, say, SANS, wide } from './reelkit'
-import { sample } from './samples'
+import { sample, picture, noteSample } from './samples'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 const DARK = '#0b0b0b'
@@ -19,7 +19,8 @@ const PHOTOS = ['frutos-rojos', 'audifonos', 'lago-montana', 'ramo-flores', 'cui
 
 function art(p: Space, i: number): ImageBitmap | undefined {
   const own = p.b.title.graphic?.images ?? []
-  return own.length ? pictures.get(own[i % own.length]) : sample(`muestra:${PHOTOS[i % PHOTOS.length]}`)
+  if (!own.length) noteSample(i % PHOTOS.length, `muestra:${PHOTOS[i % PHOTOS.length]}`)
+  return own.length ? picture(own[i % own.length]) : sample(`muestra:${PHOTOS[i % PHOTOS.length]}`)
 }
 
 function fill(p: Space, image: ImageBitmap | undefined, x: number, y: number, w: number, h: number, zoom = 1): void {

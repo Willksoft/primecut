@@ -9,7 +9,7 @@ import { newClip, type Clip } from './timeline.ts'
 import { styled, TITLE, type Title } from './title.ts'
 
 export interface MotionPlan {
-  ratio: '16:9' | '9:16'
+  ratio: '16:9' | '9:16' | '4:5'
   seconds: number
   items: Item[]
   /** `seconds` recorta el sonido si dura más de lo que hace falta. */

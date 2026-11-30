@@ -203,9 +203,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Ábrelos desde la barra de arriba; las miniaturas enseñan cómo quedan.',
           'Se ponen con un clic o arrastrándolos.',
           'Las transiciones entran en el corte elegido o en el más cercano al cursor.',
-          'Un efecto puede ir en un clip o como capa que afecta a todo lo que tiene debajo.',
+          'Un efecto soltado sobre un elemento es solo de ese; soltado en un hueco libre de arriba crea una capa de ajuste que afecta a todo lo de debajo.',
+          'Con un clic va a lo que tengas elegido; sin nada elegido, como capa de ajuste.',
         ],
         tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
+      },
+      {
+        title: 'Glow y brillo sin movimiento',
+        about: 'Luz fija: no late ni parpadea, y se ajusta.',
+        steps: [
+          'Abre «Efectos»: arriba, en «Luz fija», están «Glow» y «Brillo».',
+          'Arrástralo sobre un elemento para ponérselo solo a él, o a un hueco libre de arriba para afectar a todo lo de debajo.',
+          'En un video o una foto, el Glow se ajusta en «Efectos puestos» (intensidad, tamaño y color) y el Brillo en «Color».',
+          'En un texto, una forma o una pieza, los dos se ajustan en «Estilo».',
+        ],
+        tips: ['Si quieres que se mueva, anímalo: mira «Animar una propiedad».'],
       },
       {
         title: 'Quitar un fondo verde (croma)',
@@ -335,8 +347,27 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Usar mis fotos en una pieza',
-        steps: ['Elige la pieza y, en «Contenido», pulsa «Elegir y encuadrar fotos…».', 'Añade, cambia el orden arrastrando y encuadra cada una.'],
-        tips: ['Al ponerla se llena con las fotos de tu biblioteca; la primera que elijas empieza tu propia lista.'],
+        steps: [
+          'Elige la pieza: en «Contenido» se ven numeradas las fotos que enseña, también las de ejemplo.',
+          'Pulsa una y elige un archivo, una de tu biblioteca o una de ejemplo.',
+          'Para ordenarlas o encuadrarlas, «Elegir y encuadrar fotos…».',
+          '«Volver a las de ejemplo» deja la pieza como venía.',
+        ],
+        tips: ['Se cambia una pieza cada vez.'],
+      },
+      {
+        title: 'Rellenar una forma con una foto',
+        steps: [
+          'Elige la forma, abre «Estilo» y pulsa «Rellenar con una foto».',
+          'En «Contenido», elige un archivo, una de tu biblioteca o una de ejemplo.',
+          '«Acercar» y los dos deslizadores de posición eligen qué parte se ve.',
+        ],
+        tips: ['Si varias capas llevan la misma foto, se cambian todas juntas; desmarca la casilla para cambiar solo una.'],
+      },
+      {
+        title: 'Cambiar el icono de una pieza',
+        steps: ['Elige la pieza y abre «Contenido».', 'Pulsa otro dibujo en «Icono», o en «Aplicación» si es un aviso.'],
+        tips: ['Aparece en las piezas que llevan icono.'],
       },
       {
         title: 'Separar las partes de una pieza',

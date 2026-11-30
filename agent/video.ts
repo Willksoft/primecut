@@ -1,0 +1,193 @@
+/**
+ * Mirar un video de referencia para poder recrearlo: sus medidas, dónde corta, dónde suena fuerte,
+ * hojas de cuadros con su segundo, colores exactos y su audio. Todo con FFmpeg.
+ */
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, extname, join, resolve } from 'node:path'
+import { ROOT, UsageError } from './core.ts'
+
+const fail = (message: string): never => {
+  throw new UsageError(message)
+}
+const round = (v: number) => Math.round(v * 1000) / 1000
+
+/** FFmpeg: el indicado, el que va con la aplicación o el del equipo. */
+export function tool(name: 'ffmpeg' | 'ffprobe'): string {
+  const near = [process.env[name.toUpperCase()], join(ROOT, 'app', `${name}.exe`), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', `${name}.exe`)]
+  return near.find((p) => p && existsSync(p)) ?? name
+}
+
+function run(name: 'ffmpeg' | 'ffprobe', args: string[]) {
+  const out = spawnSync(tool(name), args, { maxBuffer: 256 * 1024 * 1024 })
+  if (out.error) fail(`No encuentro ${name}. Instala FFmpeg o define la variable ${name.toUpperCase()}.`)
+  return out
+}
+
+function ffmpeg(args: string[]) {
+  const out = run('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...args])
+  if (out.status !== 0) fail(`FFmpeg no pudo: ${out.stderr.toString().trim().split('\n').slice(-3).join(' ')}`)
+  return out
+}
+
+const existing = (path: string) => {
+  const full = resolve(path)
+  if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
+  return full
+}
+
+/** Donde se dejan las hojas de cuadros de un video. */
+export function workFolder(of: string, wanted?: string): string {
+  const folder = wanted ? resolve(wanted) : join(tmpdir(), 'primecut-agente', basename(of, extname(of)).replace(/[^\w.-]+/g, '_'))
+  mkdirSync(folder, { recursive: true })
+  return folder
+}
+
+export interface VideoInfo {
+  archivo: string
+  ancho: number
+  alto: number
+  segundos: number
+  fotogramasPorSegundo: number
+  audio: boolean
+}
+
+export function videoInfo(path: string): VideoInfo {
+  const full = existing(path)
+  const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', full])
+  if (out.status !== 0) fail(`No pude leer ${full}.`)
+  const data = JSON.parse(out.stdout.toString())
+  const video = data.streams?.find((s: any) => s.codec_type === 'video') ?? fail('Ese archivo no tiene imagen.')
+  const [top, bottom] = String(video.avg_frame_rate ?? '0/1').split('/').map(Number)
+  const turned = Math.abs(Number(video.side_data_list?.find((d: any) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90
+  return {
+    archivo: full,
+    ancho: turned ? video.height : video.width,
+    alto: turned ? video.width : video.height,
+    segundos: round(Number(data.format?.duration ?? 0)),
+    fotogramasPorSegundo: bottom ? Math.round((top / bottom) * 100) / 100 : 0,
+    audio: data.streams.some((s: any) => s.codec_type === 'audio'),
+  }
+}
+
+/** «x,y,ancho,alto» en partes del cuadro (0 a 1): la zona que interesa. */
+export function cropFilter(crop?: string): string[] {
+  if (!crop) return []
+  const [x, y, w, h] = crop.split(',').map(Number)
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > 1.001 || y + h > 1.001)
+    fail('El recorte es «x,y,ancho,alto» en partes del cuadro, de 0 a 1. Por ejemplo 0.16,0.11,0.68,0.47.')
+  return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}`]
+}
+
+/** Dónde cambia de golpe la imagen. */
+export function cuts(path: string, crop?: string): number[] {
+  const out = ffmpeg(['-i', existing(path), '-vf', [...cropFilter(crop), "select='gt(scene,0.18)'", 'showinfo'].join(','), '-an', '-f', 'null', '-'])
+  return [...out.stderr.toString().matchAll(/pts_time:([\d.]+)/g)].map((m) => round(Number(m[1])))
+}
+
+/** Los golpes de sonido: sirven para hacer coincidir las entradas con la música. */
+export function hits(path: string): number[] {
+  const out = ffmpeg(['-i', existing(path), '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', '-'])
+  const samples = out.stdout
+  const size = 160
+  const energy: number[] = []
+  for (let start = 0; start + size * 2 <= samples.length; start += size * 2) {
+    let sum = 0
+    for (let i = 0; i < size; i++) sum += (samples.readInt16LE(start + i * 2) / 32768) ** 2
+    energy.push(Math.sqrt(sum / size))
+  }
+  const rise = energy.map((v, i) => Math.max(0, v - (energy[i - 1] ?? 0)))
+  const mean = rise.reduce((a, b) => a + b, 0) / (rise.length || 1)
+  const spread = Math.sqrt(rise.reduce((a, b) => a + (b - mean) ** 2, 0) / (rise.length || 1))
+  const found: { at: number; force: number }[] = []
+  rise.forEach((v, i) => {
+    if (v < mean + spread * 2 || v < 0.01) return
+    const at = (i * size) / 8000
+    const last = found.at(-1)
+    if (last && at - last.at < 0.18) {
+      if (v > last.force) Object.assign(last, { at, force: v })
+    } else found.push({ at, force: v })
+  })
+  return found.sort((a, b) => b.force - a.force).slice(0, 40).map((h) => round(h.at)).sort((a, b) => a - b)
+}
+
+/** Rótulo con el segundo, si este FFmpeg sabe escribir. */
+const label = (text: string) =>
+  `drawtext=fontfile='C\\:/Windows/Fonts/arial.ttf':text='${text}':x=4:y=4:fontsize=15:fontcolor=yellow:box=1:boxcolor=black@0.8:boxborderw=3`
+
+/** Guarda un cuadro con su rótulo; sin él si no se puede escribir. */
+function still(args: string[], filters: string[], text: string, target: string): void {
+  const attempt = run('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...args, '-frames:v', '1', '-vf', [...filters, label(text)].join(','), target])
+  if (attempt.status !== 0 || !existsSync(target)) ffmpeg([...args, '-frames:v', '1', '-vf', filters.join(',') || 'null', target])
+}
+
+/** Junta los cuadros numerados de `folder` en una rejilla. */
+export function tile(folder: string, count: number, columns: number, target: string): string {
+  const rows = Math.ceil(count / columns)
+  ffmpeg(['-framerate', '1', '-i', join(folder, 'c%03d.png'), '-vf', `tile=${columns}x${rows}:padding=4:color=0x444444`, '-frames:v', '1', '-q:v', '3', target])
+  return target
+}
+
+/** Los segundos que se enseñan: los pedidos, o repartidos entre `from` y `to`. */
+export function timesFor(total: number, how: { times?: number[]; from?: number; to?: number; every?: number; count?: number }): number[] {
+  const last = Math.max(0, total - 0.05)
+  if (how.times?.length) return how.times.map((t) => round(Math.max(0, Math.min(last, t))))
+  const from = Math.max(0, Math.min(last, how.from ?? 0))
+  const to = Math.max(from, Math.min(last, how.to ?? last))
+  const count = how.every && how.every > 0 ? Math.floor((to - from) / how.every + 1e-6) + 1 : (how.count ?? 24)
+  if (count > 80) fail('Son demasiados cuadros de una vez: máximo 80. Pide un tramo más corto o un paso mayor.')
+  const step = how.every && how.every > 0 ? how.every : count > 1 ? (to - from) / (count - 1) : 0
+  return Array.from({ length: Math.max(1, count) }, (_, i) => round(from + step * i))
+}
+
+/** Una o varias hojas de cuadros del video, cada uno con su segundo. */
+export function sheet(
+  path: string,
+  how: { times?: number[]; from?: number; to?: number; every?: number; count?: number; crop?: string; width?: number; columns?: number; folder?: string } = {},
+): { imagenes: string[]; segundos: number[] } {
+  const info = videoInfo(path)
+  const times = timesFor(info.segundos, how)
+  const width = Math.max(80, Math.min(960, Math.round(how.width ?? 270)))
+  const columns = Math.max(1, Math.min(12, Math.round(how.columns ?? 6)))
+  const folder = workFolder(info.archivo, how.folder)
+  const images: string[] = []
+  const per = columns * 5
+  for (let page = 0; page * per < times.length; page++) {
+    const part = times.slice(page * per, (page + 1) * per)
+    const frames = mkdtempSync(join(tmpdir(), 'primecut-cuadros-'))
+    try {
+      part.forEach((at, i) => still(['-ss', String(at), '-i', info.archivo], [...cropFilter(how.crop), `scale=${width}:-2`], `${at.toFixed(2)} s`, join(frames, `c${String(i + 1).padStart(3, '0')}.png`)))
+      const name = `cuadros-${times[0].toFixed(2)}-${times.at(-1)!.toFixed(2)}-${page + 1}.jpg`.replaceAll(' ', '')
+      images.push(tile(frames, part.length, Math.min(columns, part.length), join(folder, name)))
+    } finally {
+      rmSync(frames, { recursive: true, force: true })
+    }
+  }
+  return { imagenes: images, segundos: times }
+}
+
+/** El color exacto en unos puntos («x,y» de 0 a 1) de un instante. */
+export function colorsAt(path: string, at: number, points: string[], crop?: string): { punto: string; color: string }[] {
+  const full = existing(path)
+  return points.map((point) => {
+    const [x, y] = point.split(',').map(Number)
+    if (![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) fail('Cada punto es «x,y» de 0 a 1.')
+    // Un cuadrado pequeño promediado: un píxel suelto engaña por la compresión.
+    const filters = [...cropFilter(crop), `crop=8:8:min(max(iw*${x}-4\\,0)\\,iw-8):min(max(ih*${y}-4\\,0)\\,ih-8)`, 'scale=1:1:flags=area']
+    const out = ffmpeg(['-ss', String(Math.max(0, at)), '-i', full, '-frames:v', '1', '-vf', filters.join(','), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+    if (out.stdout.length < 3) fail('No hay imagen en ese segundo.')
+    return { punto: point, color: `#${[...out.stdout.subarray(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}` }
+  })
+}
+
+/** Guarda el audio del video en un archivo aparte, junto al proyecto. */
+export function extractAudio(video: string, target: string): { audio: string; segundos: number } {
+  const info = videoInfo(video)
+  if (!info.audio) fail('Ese video no tiene sonido.')
+  const full = resolve(target.toLowerCase().endsWith('.m4a') ? target : `${target}.m4a`)
+  if (existsSync(full)) fail(`Ya existe ${full}.`)
+  mkdirSync(dirname(full), { recursive: true })
+  ffmpeg(['-i', info.archivo, '-vn', '-c:a', 'aac', '-b:a', '192k', full])
+  return { audio: full, segundos: info.segundos }
+}

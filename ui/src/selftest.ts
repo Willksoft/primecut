@@ -84,6 +84,9 @@ import { useMyElements } from './myElements'
 import { commands } from './commands'
 import { drawTitle } from './media/titles'
 import { fxAt, titleAt } from './model/fxanim'
+import { dropFx } from './commands'
+import { paint as paintPlan } from './components/ProjectGallery'
+import { serialize } from './model/project'
 import { PRESETS } from './model/export'
 import { valueAt } from './model/audio'
 import { timelineView } from './timelineView'
@@ -305,12 +308,17 @@ async function settingsAndSaving(): Promise<object> {
   checks['se guardan con el proyecto'] = (state().fps === 25 && state().resolution === 720) || `${state().fps} ${state().resolution}`
 
   const mine = (await platform.soundLibrary()).sounds.filter((s) => s.group === 'Audio original')
-  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 15 || `${mine.length}`
+  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 16 || `${mine.length}`
   const swiss = READY.find((r) => r.id === 'swiss')!
   await openReady(swiss.name, swiss.plan)
   await sleep(2500)
   const heard = state().items.filter((i) => i.lane < 0).map((i) => state().media[i.mediaId]?.info.name)
   checks['la plantilla suena'] = heard.includes('Postales de Suiza.m4a') || heard.join(', ')
+  const music = READY.find((r) => r.id === 'music')!
+  await openReady(music.name, music.plan)
+  await sleep(2500)
+  const played = state().items.filter((i) => i.lane < 0).map((i) => state().media[i.mediaId]?.info.name)
+  checks['y el anuncio de música, con la suya'] = played.includes('Tu sonido.m4a') || played.join(', ')
 
   resetPrefs()
   return { checks }
@@ -595,6 +603,78 @@ async function rightPanel(): Promise<object> {
   await sleep(900)
   checks['quitadas, el video vuelve a como era'] = stage() === clean
 
+  // Efectos: una sola forma de ponerlos.
+  useStore.setState({ section: 'effects', selection: [] })
+  await sleep(900)
+  const library = () => document.querySelector<HTMLElement>('.library')!
+  checks['ya no hay dos botones de dónde ponerlo'] = !library().textContent!.includes('Como capa')
+  const tile = (name: string) => [...library().querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.trim() === name || b.getAttribute('aria-label') === name)!
+  const layers = () => state().items.filter((i) => i.mediaId === 'adjustment')
+  player.seek(0.5)
+  await sleep(300)
+  const dim = stage()
+  tile('Brillo').click()
+  await sleep(900)
+  checks['y la capa se ve en la imagen'] = stage() !== dim
+  checks['sin nada elegido crea una capa de ajuste'] = (layers().length === 1 && layers()[0].fx?.brightness !== undefined) || JSON.stringify(layers().map((l) => l.fx))
+  useStore.setState({ selection: [painted] })
+  await sleep(300)
+  commands.setTitle(new Set([painted]), { fx: undefined, fxKeys: undefined, colorKeys: undefined })
+  tile('Glow').click()
+  await sleep(700)
+  checks['en un texto, el glow es suyo'] = (word().title!.fx?.glow !== undefined && layers().length === 1) || JSON.stringify(word().title!.fx)
+  useStore.setState({ selection: [video().id], inspectorTab: 'video' })
+  await sleep(300)
+  player.seek(2)
+  await sleep(700)
+  tile('Glow').click()
+  await sleep(900)
+  const glowing = () => video().effects?.find((e) => e.id === 'glow')
+  checks['en un video, glow en el clip'] = Boolean(glowing()) || JSON.stringify(video().effects)
+  checks['y sin movimiento'] = video().effects?.every((e) => !e.id.startsWith('a-')) || JSON.stringify(video().effects)
+  const soft1 = stage()
+  commands.tuneEffect(new Set([video().id]), 'glow', {}, ['size', 3])
+  await sleep(900)
+  const soft2 = stage()
+  checks['el tamaño del glow cambia la imagen'] = soft1 !== soft2
+  commands.tuneEffect(new Set([video().id]), 'glow', { tint: '#ff2000' })
+  await sleep(900)
+  checks['y su color'] = stage() !== soft2
+  await platform.snap('efectos-glow')
+  // Soltado sobre una pieza, solo a ella; en un hueco, capa de ajuste.
+  const piece = state().items.find((i) => i.title?.graphic?.kind === 'prod-card')!
+  dropFx('effect', 'vignette', piece.at + 0.2, piece.lane)
+  await sleep(700)
+  const worn = () => state().items.find((i) => i.id === piece.id)!.effects ?? []
+  checks['arrastrado sobre una pieza, solo a ella'] = (worn().length > 0 && layers().length === 1) || `${worn().length} efectos, ${layers().length} capas`
+  dropFx('effect', 'negative', 1, 20)
+  await sleep(700)
+  checks['en un hueco, capa de ajuste'] = layers().length === 2 || `${layers().length}`
+
+  // Las fotos de una pieza: se ven las que enseña y se cambian ahí mismo.
+  useStore.setState({ section: 'media', selection: [piece.id], inspectorTab: 'text' })
+  await sleep(1500)
+  const mine = () => state().items.find((i) => i.id === piece.id)!.title!.graphic!
+  const shown = () => [...panel().querySelectorAll<HTMLButtonElement>('.photo-grid.numbered button')]
+  checks['se ven las fotos de ejemplo'] = shown().length > 0 || 'ninguna'
+  shown()[0]?.click()
+  await sleep(600)
+  await platform.snap('fotos-pieza')
+  const options = [...panel().querySelectorAll<HTMLButtonElement>('[aria-label="Ejemplos"] button')]
+  const other = options.find((b) => b.getAttribute('aria-label') === 'ramo-flores') ?? options[1]
+  other?.click()
+  await sleep(900)
+  checks['se cambia desde el panel'] = mine().images?.[0] === 'muestra:ramo-flores' || JSON.stringify(mine().images)
+  const saved = serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined)
+  checks['la de ejemplo se guarda con el proyecto'] = JSON.stringify(saved).includes('muestra:ramo-flores') || 'no está'
+  checks['fotos: nada se sale'] = spilled().join(' | ') || true
+  await addGraphic(graphicTitle('nt-stack'), 0)
+  await sleep(1200)
+  useStore.setState({ inspectorTab: 'text' })
+  await sleep(500)
+  checks['la aplicación del aviso se elige con su icono'] = panel().querySelectorAll('.icon-grid canvas').length > 8 || `${panel().querySelectorAll('.icon-grid canvas').length}`
+  await platform.snap('iconos-pieza')
+
   // La barra del timeline: acercando aparece recorrido y arrastrarla mueve la vista.
   const track = () => document.querySelector<HTMLElement>('.timeline-scroll-track')!
   const thumb = () => document.querySelector<HTMLElement>('.timeline-scroll-thumb')!
@@ -624,6 +704,55 @@ async function rightPanel(): Promise<object> {
   await addGraphic(graphicTitle('bg-waves'), 0)
   await sleep(1200)
   checks['fondo: sin pestaña vacía'] = (!tabs().includes('Contenido') && tabs()[0] === 'Estilo') || tabs().join()
+
+  // El anuncio de música en capas: las fotos son formas y se cambian en «Contenido».
+  const music = READY.find((r) => r.id === 'music')!
+  const planned = music.plan([])
+  await openReady(music.name, music.plan)
+  await sleep(2500)
+  const layered = () => state().items.filter((i) => i.title)
+  checks['anuncio de música: todas sus capas'] = layered().length === planned.items.length || `${layered().length} de ${planned.items.length}`
+  checks['en 4:5'] = state().format === '4:5' || state().format
+  const cover = layered().find((i) => i.name === 'Portada A: delante')!
+  player.seek(cover.at + 0.6)
+  useStore.setState({ section: 'media', selection: [cover.id], inspectorTab: 'text' })
+  await sleep(1500)
+  checks['la foto de una forma sale en «Contenido»'] = Boolean(panel().querySelector('.photo-grid.numbered canvas')) || tabs().join()
+  const choice = [...panel().querySelectorAll<HTMLButtonElement>('[aria-label="Ejemplos"] button')].find((b) => b.getAttribute('aria-label') === 'ramo-flores')
+  choice?.click()
+  await sleep(900)
+  const photos = layered().filter((i) => i.name?.startsWith('Portada A')).map((i) => i.title!.shape!.photo)
+  checks['y se cambia en todas las capas que la llevan'] = photos.every((x) => x === 'muestra:ramo-flores') || photos.join()
+  checks['foto de forma: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('musica-panel')
+  const kept = serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined)
+  checks['y se guarda'] = JSON.stringify(kept).includes('muestra:ramo-flores') || 'no está'
+  useStore.setState({ selection: [] })
+  for (const at of [0.2, 1.4, 5.6, 10.4]) {
+    player.seek(at)
+    await sleep(900)
+    await platform.snap(`musica-${Math.round(at * 10)}`)
+  }
+  // Hoja de cuadros, para compararla con la referencia.
+  const sheet = document.createElement('div')
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#333;display:grid;grid-template-columns:repeat(6,216px);grid-auto-rows:270px;gap:4px;padding:4px'
+  document.body.append(sheet)
+  for (const times of [[0.1, 1.4, 1.8, 2.4, 2.63, 3.7], [4.5, 5.6, 6.6, 7.05, 7.8, 8.6], [9.2, 9.8, 10.5, 11.0, 11.2, 11.65]]) {
+    for (const at of times) {
+      const frame = document.createElement('canvas')
+      frame.width = 432
+      frame.height = 540
+      frame.style.cssText = 'width:216px;height:270px'
+      paintPlan(frame, planned, at)
+      sheet.append(frame)
+    }
+    await sleep(1200)
+    ;[...sheet.querySelectorAll('canvas')].forEach((frame, i) => paintPlan(frame, planned, times[i]))
+    await sleep(300)
+    await platform.snap(`hoja-musica-${Math.round(times[0] * 10)}`)
+    sheet.replaceChildren()
+  }
+  sheet.remove()
   return { checks }
 }
 
