@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "primecut": { "command": "node", "args": ["agent/mcp.ts"] }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "servers": {
+    "primecut": { "type": "stdio", "command": "node", "args": ["${workspaceFolder}/agent/mcp.ts"] }
+  }
+}

@@ -1,0 +1,3 @@
+[mcp_servers.primecut]
+command = "node"
+args = ["agent/mcp.ts"]

@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { platform } from './platform'
+import { hosted, platform } from './platform'
 import { selftest } from './selftest'
-import { refreshProjects } from './store'
+import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
@@ -17,4 +17,4 @@ startTheme(platform.theme)
 startScale(platform.zoom)
 
 if (location.search.includes('selftest')) void selftest()
-else void refreshProjects()
+else void refreshProjects().then(() => (hosted ? openStartup() : undefined))

@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+/**
+ * Servidor MCP de Prime Cut Pro por la entrada y salida estándar: un mensaje JSON-RPC por línea.
+ * No usa paquetes. Todo lo que no sea el protocolo se escribe por la salida de errores.
+ */
+import { createInterface } from 'node:readline'
+import { UsageError } from './core.ts'
+import { call, TOOLS } from './tools.ts'
+
+const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
+
+const INSTRUCTIONS =
+  'Crea y edita proyectos .primecut de Prime Cut Pro. Busca con primecut_catalogo antes de usar un tipo de pieza, estilo o filtro. ' +
+  'Las capas se numeran como en primecut_ver y la numeración cambia al añadir o quitar. El video se ve y se exporta en la aplicación (primecut_abrir).'
+
+type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any }
+
+/** La respuesta a un mensaje, o null si no lleva respuesta (avisos). */
+export function handle(message: Message): object | null {
+  const { id, method, params } = message
+  if (id === undefined || id === null) return null
+  const reply = (result: object) => ({ jsonrpc: '2.0', id, result })
+  const error = (code: number, text: string) => ({ jsonrpc: '2.0', id, error: { code, message: text } })
+  switch (method) {
+    case 'initialize':
+      return reply({
+        protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[0],
+        capabilities: { tools: {} },
+        serverInfo: { name: 'primecut', title: 'Prime Cut Pro', version: '1.0.0' },
+        instructions: INSTRUCTIONS,
+      })
+    case 'ping':
+      return reply({})
+    case 'tools/list':
+      return reply({
+        tools: TOOLS.map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: { type: 'object', properties: t.properties, required: t.required ?? [], additionalProperties: false },
+        })),
+      })
+    case 'tools/call': {
+      try {
+        const result = call(params?.name, params?.arguments ?? {})
+        return reply({ content: [{ type: 'text', text: JSON.stringify(result) }] })
+      } catch (e) {
+        // El fallo se le cuenta al agente para que lo corrija.
+        const text = e instanceof UsageError ? e.message : `Error: ${(e as Error).message}`
+        return reply({ content: [{ type: 'text', text }], isError: true })
+      }
+    }
+    case 'resources/list':
+      return reply({ resources: [] })
+    case 'prompts/list':
+      return reply({ prompts: [] })
+    default:
+      return error(-32601, `Método desconocido: ${method}`)
+  }
+}
+
+export function serve(): void {
+  // Nada ajeno al protocolo debe salir por la salida normal.
+  console.log = console.info = (...values: unknown[]) => console.error(...values)
+  const send = (value: object) => process.stdout.write(`${JSON.stringify(value)}\n`)
+  createInterface({ input: process.stdin, crlfDelay: Infinity }).on('line', (line) => {
+    if (!line.trim()) return
+    let message: Message
+    try {
+      message = JSON.parse(line)
+    } catch {
+      return void send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON no válido' } })
+    }
+    const answer = handle(message)
+    if (answer) send(answer)
+  })
+}
+
+if (import.meta.main) serve()

@@ -344,6 +344,8 @@ export const platform = {
   deleteProject: (project: string) => call<null>('deleteProject', { project }),
   /** Abre un .primecut de cualquier carpeta; null si se cancela. */
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
+  /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
+  startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
   /** Guarda una copia del proyecto donde se elija; devuelve el nombre del archivo. */
   saveCopy: (project: ProjectFile, name: string) => call<string | null>('saveCopy', { project, name }),
   /** Voces instaladas en Windows y texto convertido en un audio. */

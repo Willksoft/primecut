@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "primecut": { "type": "local", "command": ["node", "agent/mcp.ts"], "enabled": true }
+  }
+}

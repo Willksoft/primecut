@@ -53,7 +53,7 @@ import { blendOf, mixes } from './model/blend'
 import { assembleCues, writeSrt, type Cue } from './model/srt'
 import { styled, TITLE } from './model/title'
 import { shaped } from './model/shapes'
-import { graphicKind, hasGlass, isBackground, TAKES_PHOTOS } from './model/graphics'
+import { graphicKind, hasGlass, isBackground, lively, TAKES_PHOTOS } from './model/graphics'
 import { pictures } from './media/graphics'
 import { forgetTitles } from './media/titles'
 import { forgetThumbnails } from './media/titleThumbnails'
@@ -1307,6 +1307,16 @@ export async function createProject(name: string): Promise<void> {
   set({ screen: 'editor', dialog: null })
 }
 
+/** El .primecut con el que se abrió la aplicación (consola, agentes o «Abrir con»). */
+export async function openStartup(): Promise<void> {
+  try {
+    const opened = await platform.startupProject()
+    if (opened) await loadProject(opened.project, opened.id, (opened.project as { name?: string }).name ?? null)
+  } catch (e) {
+    notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
+  }
+}
+
 export async function openStored(id: string): Promise<void> {
   const summary = get().projects.find((p) => p.id === id)
   try {
@@ -1534,12 +1544,6 @@ export async function makeRoom(previous: Item[]): Promise<void> {
 }
 
 /** Pone un fondo (debajo de todo) o un elemento (encima) en ese instante. */
-/** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics y subtítulos no. */
-const lively = (title: NonNullable<Clip['title']>): NonNullable<Clip['title']> => {
-  const graphic = title.graphic
-  if (!graphic || graphic.enter !== undefined || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind)) return title
-  return { ...title, graphic: { ...graphic, enter: 'golpe', leave: 'alejar' } }
-}
 
 export function addGraphic(title: NonNullable<Clip['title']>, time = player.time, lane?: number): Promise<void> {
   return inTurn(() => putGraphic(title, time, lane))

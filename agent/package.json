@@ -1,0 +1,13 @@
+{
+  "name": "primecut-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CLI y servidor MCP de Prime Cut Pro",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "bin": { "primecut": "cli.ts", "primecut-mcp": "mcp.ts" },
+  "scripts": {
+    "test": "node --test agent.test.ts",
+    "mcp": "node mcp.ts"
+  }
+}

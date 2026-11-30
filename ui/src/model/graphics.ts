@@ -342,3 +342,10 @@ export function graphicClock(title: { text: string; graphic?: Graphic }, time: n
   if (!still && graphic.kind === 'confetti') return Math.round((t % 3.2) * 1000) / 1000
   return Math.round((settles === undefined ? t : Math.min(t, settles)) * 1000) / 1000
 }
+
+/** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics y subtítulos no. */
+export function lively<T extends { graphic?: Graphic }>(title: T): T {
+  const graphic = title.graphic
+  if (!graphic || graphic.enter !== undefined || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind)) return title
+  return { ...title, graphic: { ...graphic, enter: 'golpe', leave: 'alejar' } }
+}

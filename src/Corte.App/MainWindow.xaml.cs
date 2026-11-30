@@ -311,6 +311,9 @@ public partial class MainWindow : Window
                 case "importProject":
                     result = ImportProject();
                     break;
+                case "startupProject":
+                    result = StartupProject();
+                    break;
                 case "saveCopy":
                     result = SaveCopy(root);
                     break;
@@ -492,6 +495,19 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Filter = ProjectFilter };
         if (dialog.ShowDialog(this) != true) return null;
         var id = projects.Import(dialog.FileName);
+        return new { id, project = projects.Open(id) };
+    }
+
+    private bool startupTaken;
+
+    /// <summary>Un .primecut pasado al arrancar se importa y se abre; solo la primera vez.</summary>
+    private object? StartupProject()
+    {
+        if (startupTaken || Selftest || arguments.Length != 2) return null;
+        startupTaken = true;
+        var path = arguments[1];
+        if (!path.EndsWith(".primecut", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
+        var id = projects.Import(Path.GetFullPath(path));
         return new { id, project = projects.Open(id) };
     }
 

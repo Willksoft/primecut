@@ -1,0 +1,624 @@
+/**
+ * Lo que un agente (o una persona desde la consola) puede hacer con Prime Cut Pro: mirar el catálogo
+ * y crear o cambiar archivos .primecut. Usa el mismo modelo que la aplicación (ui/src/model), así
+ * que lo que se escribe aquí es un proyecto normal. No dibuja ni exporta: eso lo hace la aplicación.
+ */
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, extname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deflateSync } from 'node:zlib'
+import { ANIMATED_ENTRIES } from '../ui/src/model/animfx.ts'
+import { APPS } from '../ui/src/model/apps.ts'
+import { RATIOS, type Ratio } from '../ui/src/model/compose.ts'
+import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
+import { soundFor } from '../ui/src/model/elementsounds.ts'
+import { defaultAmount, EFFECTS, FILTERS } from '../ui/src/model/fx.ts'
+import { GRAPHICS, graphicTitle, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { kitKind } from '../ui/src/model/kit.ts'
+import { LIBRARY, MUSIC, REAL, type MotionPlan } from '../ui/src/model/motionplans.ts'
+import { parse, restore, serialize, type Marker } from '../ui/src/model/project.ts'
+import { READY } from '../ui/src/model/ready.ts'
+import { length, newClip, nextId, type Clip } from '../ui/src/model/timeline.ts'
+import { STYLES, styled, TITLE } from '../ui/src/model/title.ts'
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** Un fallo con un mensaje que se le puede enseñar tal cual a quien lo pidió. */
+export class UsageError extends Error {}
+
+const fail = (message: string): never => {
+  throw new UsageError(message)
+}
+
+const round = (v: number) => Math.round(v * 1000) / 1000
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+// ---------- Catálogo ----------
+
+export interface PieceInfo {
+  tipo: string
+  nombre: string
+  grupo: string
+  segundos: number
+  logo: boolean
+  fotos: boolean
+}
+
+const infoOf = (g: (typeof GRAPHICS)[number]): PieceInfo => ({
+  tipo: g.kind,
+  nombre: g.name,
+  grupo: g.group,
+  segundos: round(kitKind(g.kind)?.seconds ?? 5),
+  logo: TAKES_LOGO.has(g.kind),
+  fotos: USES_IMAGES.includes(g.kind),
+})
+
+export const groups = (): { grupo: string; piezas: number }[] => {
+  const count = new Map<string, number>()
+  for (const g of GRAPHICS) count.set(g.group, (count.get(g.group) ?? 0) + 1)
+  return [...count].map(([grupo, piezas]) => ({ grupo, piezas }))
+}
+
+/** Piezas cuyo tipo, nombre o grupo contienen todas las palabras buscadas. */
+export function catalog(search = '', group = '', limit = 60): { total: number; piezas: PieceInfo[] } {
+  const words = plain(search).split(/\s+/).filter(Boolean)
+  const found = GRAPHICS.filter((g) => !group || plain(g.group) === plain(group)).filter((g) => {
+    const text = plain(`${g.kind} ${g.name} ${g.group}`)
+    return words.every((w) => text.includes(w))
+  })
+  return { total: found.length, piezas: found.slice(0, Math.max(1, limit)).map(infoOf) }
+}
+
+const kindOf = (kind: string) =>
+  GRAPHICS.find((g) => g.kind === kind) ?? fail(`No existe la pieza «${kind}». Búscala con el catálogo.`)
+
+export function pieceInfo(kind: string) {
+  const found = kindOf(kind)
+  const title = graphicTitle(kind, 'own')
+  const kit = kitKind(kind)
+  return {
+    ...infoOf(found),
+    texto: title.text,
+    segundoTexto: title.graphic?.second ?? '',
+    queEsElSegundoTexto: kit?.hint ?? '',
+    colores: title.graphic?.colors ?? [],
+    app: title.graphic?.app ?? null,
+    valor: kit?.valueName ? { nombre: kit.valueName, usual: kit.value ?? null } : null,
+  }
+}
+
+export const readyProjects = () =>
+  READY.map((r) => {
+    const plan = r.plan([])
+    return { id: r.id, nombre: r.name, descripcion: r.note, formato: plan.ratio, segundos: plan.seconds, audioOriginal: plan.original ?? null }
+  })
+
+export const textStyles = () => STYLES.map((s) => ({ id: s.id, nombre: s.label, grupo: s.group }))
+export const notificationApps = () => APPS.map((a) => ({ id: a.id, nombre: a.name }))
+
+export function looks(search = '', limit = 60) {
+  const words = plain(search)
+  const match = (name: string) => !words || plain(name).includes(words)
+  const filters = FILTERS.filter((f) => match(`${f.name} ${f.group ?? ''}`))
+  const effects = [...EFFECTS, ...ANIMATED_ENTRIES].filter((e) => match(`${e.name} ${e.group ?? ''}`))
+  return {
+    filtros: { total: filters.length, lista: filters.slice(0, limit).map((f) => f.name) },
+    efectos: { total: effects.length, lista: effects.slice(0, limit).map((e) => e.name) },
+  }
+}
+
+// ---------- Sonidos de la biblioteca del usuario ----------
+
+export const soundFolder = () => process.env.PRIMECUT_SOUNDS ?? join(homedir(), 'Documents', 'Prime Cut Pro', 'Sonidos')
+
+const AUDIO = ['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg', '.opus']
+
+export function sounds(): { carpeta: string; nombre: string; ruta: string }[] {
+  const root = soundFolder()
+  if (!existsSync(root)) return []
+  return readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) =>
+      readdirSync(join(root, d.name))
+        .filter((f) => AUDIO.includes(extname(f).toLowerCase()))
+        .map((f) => ({ carpeta: d.name, nombre: basename(f, extname(f)), ruta: join(root, d.name, f) })),
+    )
+}
+
+const sound = (group: string, name: string) => sounds().find((s) => s.carpeta === group && s.nombre === name)?.ruta
+
+// ---------- El archivo de proyecto ----------
+
+export interface Session {
+  file: string
+  name: string
+  format: Ratio
+  media: string[]
+  clips: Clip[]
+  items: Item[]
+  tracks: Tracks
+  markers: Marker[]
+  /** Entrada y salida marcadas en la biblioteca, por archivo. */
+  marks?: Record<string, [number, number]>
+  /** Lo demás que traiga el archivo y aquí no se toca. */
+  rest?: Record<string, unknown>
+}
+
+const projectPath = (file: string) => {
+  const full = resolve(file)
+  // Solo se escriben proyectos: así una orden equivocada no pisa otra cosa.
+  if (extname(full).toLowerCase() !== '.primecut') fail('El archivo de proyecto tiene que terminar en .primecut.')
+  return full
+}
+
+export function load(file: string): Session {
+  const full = projectPath(file)
+  if (!existsSync(full)) fail(`No existe el proyecto ${full}.`)
+  const data = JSON.parse(readFileSync(full, 'utf8').replace(/^﻿/, ''))
+  const parsed = parse(data)
+  // Un proyecto reunido nombra sus archivos desde su carpeta.
+  const media = parsed.media.map((m) => resolve(dirname(full), m))
+  const built = restore(parsed, media)
+  const marks = Object.fromEntries(Object.entries(parsed.marks ?? {}).map(([i, v]) => [media[Number(i)], v]))
+  const { version, media: _, clips, items, tracks, format, markers, marks: __, name, duration, ...rest } = data
+  return { file: full, name: String(name ?? basename(full, '.primecut')), media, ...built, marks, rest }
+}
+
+/** Cuánto dura la pista principal: es lo que dura el video. */
+export const seconds = (s: Session) => round(s.clips.reduce((sum, c) => sum + length(c), 0))
+
+export function save(s: Session): void {
+  // Solo los archivos tienen ruta: los textos y los huecos no van en la lista.
+  const known = new Set(s.media)
+  const data = serialize(s.media, s.clips, s.items, (id) => (known.has(id) ? id : undefined), s.tracks, s.format, s.markers, (id) => s.marks?.[id])
+  mkdirSync(dirname(s.file), { recursive: true })
+  // Se escribe aparte y se cambia de nombre: no queda un proyecto a medias.
+  const part = `${s.file}.tmp`
+  writeFileSync(part, JSON.stringify({ ...s.rest, ...data, name: s.name, duration: seconds(s) }))
+  renameSync(part, s.file)
+}
+
+// ---------- El lienzo negro ----------
+
+const CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+
+function chunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type), data])
+  let crc = 0xffffffff
+  for (const byte of body) crc = CRC[(crc ^ byte) & 0xff] ^ (crc >>> 8)
+  const out = Buffer.alloc(body.length + 8)
+  out.writeUInt32BE(data.length, 0)
+  body.copy(out, 4)
+  out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, body.length + 4)
+  return out
+}
+
+/** Un PNG negro del tamaño pedido, sin depender de nada. */
+export function blackPng(width: number, height: number): Buffer {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2, 0, 0, 0], 8)
+  const pixels = Buffer.alloc((width * 3 + 1) * height)
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))])
+}
+
+const SIZES: Record<string, [number, number]> = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350] }
+
+const ratioOf = (value: string): Ratio =>
+  RATIOS.some((r) => r.id === value) && SIZES[value] ? (value as Ratio) : fail(`Formato no válido «${value}». Usa ${Object.keys(SIZES).join(', ')}.`)
+
+/** La imagen negra que hace de fondo, junto al proyecto. */
+function base(file: string, format: Ratio): string {
+  const path = join(dirname(file), `Base ${format.replace(':', 'x')}.png`)
+  if (!existsSync(path)) {
+    mkdirSync(dirname(path), { recursive: true })
+    const [w, h] = SIZES[format]
+    writeFileSync(path, blackPng(w, h))
+  }
+  return path
+}
+
+const remember = (s: Session, path: string) => {
+  if (!s.media.includes(path)) s.media.push(path)
+}
+
+/** Alarga el lienzo negro para que quepa algo que acaba en `end`. */
+function fit(s: Session, end: number): void {
+  const total = seconds(s)
+  if (end <= total + 0.001) return
+  const last = s.clips.at(-1)
+  if (last && basename(last.mediaId).startsWith('Base ')) {
+    last.to = round(last.to + (end - total))
+    last.canvas = last.to
+  } else {
+    const path = base(s.file, s.format)
+    remember(s, path)
+    const more = round(end - total)
+    s.clips.push({ ...newClip(path, 3600), from: 0, to: more, muted: true, canvas: more })
+  }
+}
+
+export function setDuration(s: Session, value: number): void {
+  if (!(value > 0)) fail('La duración tiene que ser mayor que cero.')
+  const only = s.clips.length === 1 && basename(s.clips[0].mediaId).startsWith('Base ')
+  if (only) {
+    s.clips[0].to = round(value)
+    s.clips[0].canvas = s.clips[0].to
+  } else if (value >= seconds(s)) fit(s, value)
+  else fail('Con videos en la pista principal, solo se puede alargar.')
+}
+
+export function newProject(file: string, how: { name?: string; format?: string; seconds?: number; overwrite?: boolean } = {}): Session {
+  const full = projectPath(file)
+  if (existsSync(full) && !how.overwrite) fail(`Ya existe ${full}. Elige otro nombre o pide sobrescribirlo.`)
+  const format = ratioOf(how.format ?? '16:9')
+  const s: Session = { file: full, name: how.name || basename(full, '.primecut'), format, media: [], clips: [], items: [], tracks: {}, markers: [] }
+  fit(s, how.seconds && how.seconds > 0 ? how.seconds : 10)
+  save(s)
+  return s
+}
+
+// ---------- Capas ----------
+
+export interface Change {
+  at?: number
+  seconds?: number
+  lane?: number
+  text?: string
+  second?: string
+  colors?: string[]
+  x?: number
+  y?: number
+  size?: number
+  speed?: number
+  value?: number
+  images?: string[]
+  logo?: string | null
+  logoColor?: string | null
+  app?: string
+  opacity?: number
+  filter?: string | null
+  effects?: string[]
+  volume?: number
+}
+
+const file = (path: string) => {
+  const full = resolve(path)
+  if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
+  return full
+}
+
+const color = (value: string) => (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ? value : fail(`Color no válido «${value}»: usa #rrggbb.`))
+
+/** Los cambios de una pieza o texto, comprobados, sobre la capa dada. */
+function apply(s: Session, item: Item, change: Change): void {
+  if (change.at !== undefined) item.at = Math.max(0, round(change.at))
+  if (change.seconds !== undefined) {
+    if (!(change.seconds > 0)) fail('La duración tiene que ser mayor que cero.')
+    item.to = round(item.from + change.seconds)
+  }
+  if (change.lane !== undefined) {
+    const allowed = item.lane < 0 ? AUDIO_LANES : VIDEO_LANES
+    if (!allowed.includes(change.lane)) fail(`La pista ${change.lane} no vale para esta capa.`)
+    item.lane = change.lane
+  }
+  if (change.opacity !== undefined) item.opacity = Math.max(0, Math.min(1, change.opacity))
+  if (change.volume !== undefined) item.volume = Math.max(0, Math.min(2, change.volume))
+  if (change.filter !== undefined) {
+    if (!change.filter) delete item.filter
+    else {
+      const found = FILTERS.find((f) => plain(f.name) === plain(change.filter!)) ?? fail(`No existe el filtro «${change.filter}».`)
+      item.filter = { id: found.id, amount: 1 }
+    }
+  }
+  if (change.effects !== undefined)
+    item.effects = change.effects.map((name) => {
+      const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
+      return { id: found.id, amount: defaultAmount(found.id) }
+    })
+
+  const title = item.title
+  const wantsPiece = ['second', 'colors', 'speed', 'value', 'images', 'logo', 'logoColor', 'app'].some((k) => change[k as keyof Change] !== undefined)
+  if (!title) {
+    if (wantsPiece || change.text !== undefined || change.size !== undefined) fail('Esa capa no es una pieza ni un texto.')
+    return
+  }
+  const next = { ...title }
+  if (change.text !== undefined) next.text = change.text
+  if (change.x !== undefined) next.x = change.x
+  if (change.y !== undefined) next.y = change.y
+  if (!title.graphic) {
+    if (wantsPiece) fail('Eso es un texto: solo admite texto, posición, tamaño y duración.')
+    if (change.size !== undefined) next.size = change.size
+    item.title = next
+    return
+  }
+  const graphic: Graphic = { ...title.graphic }
+  if (change.size !== undefined) graphic.size = change.size
+  if (change.second !== undefined) graphic.second = change.second
+  if (change.colors !== undefined) graphic.colors = change.colors.map(color)
+  if (change.speed !== undefined) graphic.speed = change.speed
+  if (change.value !== undefined) graphic.value = change.value
+  if (change.app !== undefined) {
+    if (!APPS.some((a) => a.id === change.app)) fail(`No existe la app «${change.app}».`)
+    graphic.app = change.app
+  }
+  if (change.images !== undefined) {
+    if (change.images.length && !USES_IMAGES.includes(graphic.kind)) fail('Esa pieza no usa fotos.')
+    graphic.images = change.images.map(file)
+    graphic.images.forEach((path) => remember(s, path))
+    delete graphic.auto
+  }
+  if (change.logo !== undefined) {
+    if (change.logo && !TAKES_LOGO.has(graphic.kind)) fail('Esa pieza no tiene marca que cambiar.')
+    if (change.logo) {
+      graphic.logo = file(change.logo)
+      remember(s, graphic.logo)
+    } else delete graphic.logo
+  }
+  if (change.logoColor !== undefined) graphic.logoColor = change.logoColor ? color(change.logoColor) : undefined
+  item.title = { ...next, graphic }
+}
+
+/** Las capas en el orden en que se numeran: por segundo y, a igualdad, por pista. */
+export const ordered = (s: Session) => [...s.items].sort((a, b) => a.at - b.at || b.lane - a.lane)
+
+const layerOf = (s: Session, number: number): Item =>
+  ordered(s)[number - 1] ?? fail(`No hay capa ${number}: el proyecto tiene ${s.items.length}.`)
+
+/** Como al añadir en la aplicación: encima de lo que haya en ese rato. */
+function laneAbove(items: Item[], from: number, to: number): number {
+  const busy = items.filter((i) => i.lane > 0 && i.at < to && i.at + length(i) > from).map((i) => i.lane)
+  return Math.min(VIDEO_LANES.length, Math.max(0, ...busy) + 1)
+}
+
+function place(s: Session, item: Item, wanted?: number): void {
+  const audio = item.lane < 0
+  const placed = connect(s.items, item.mediaId, length(item), item.at, audio, wanted)
+  item.lane = placed.added.lane
+  s.items.push(item)
+}
+
+export function addPiece(s: Session, kind: string, change: Change & { sound?: boolean } = {}): { capa: number; sonido: string | null } {
+  const found = kindOf(kind)
+  const title = lively(graphicTitle(kind, 'own'))
+  const at = Math.max(0, round(change.at ?? 0))
+  const background = isBackground(kind)
+  // Un fondo llega hasta el final; lo demás dura lo que la pieza.
+  const span = change.seconds ?? (background ? Math.max(round(seconds(s) - at), 4) : (kitKind(kind)?.seconds ?? 4))
+  const item: Item = { ...newClip(TITLE, 3600), from: 0, to: round(span), muted: true, title, at, lane: 1 }
+  const { lane, sound: _, ...rest } = change
+  apply(s, item, { ...rest, at, seconds: span })
+  if (lane !== undefined) {
+    if (!VIDEO_LANES.includes(lane)) fail(`La pista ${lane} no vale para una pieza.`)
+    place(s, item, lane)
+  } else if (background) {
+    // Los fondos van debajo de todo: lo que ya había en ese rato sube una pista.
+    for (const other of s.items)
+      if (other.lane > 0 && other.at < at + span && other.at + length(other) > at) other.lane = Math.min(VIDEO_LANES.length, other.lane + 1)
+    s.items.push(item)
+  } else {
+    item.lane = laneAbove(s.items, at, at + span)
+    s.items.push(item)
+  }
+  fit(s, at + span)
+
+  let sounded: string | null = null
+  const choice = change.sound === false ? null : soundFor(kind, found.group)
+  const path = choice ? sound(choice.group, choice.name) : undefined
+  if (path) {
+    remember(s, path)
+    const link = nextId()
+    item.link = link
+    const audio: Item = { ...newClip(path, 3600), from: 0, to: round(Math.min(audioSeconds(path) ?? 1, span)), at, lane: -1, volume: 0.8, duck: false, sfxOf: link }
+    place(s, audio)
+    sounded = basename(path, extname(path))
+  }
+  return { capa: ordered(s).indexOf(item) + 1, sonido: sounded }
+}
+
+export function addText(s: Session, text: string, how: Change & { style?: string } = {}): { capa: number } {
+  if (!text.trim()) fail('Falta el texto.')
+  const style = how.style ?? 'title'
+  if (!STYLES.some((x) => x.id === style)) fail(`No existe el estilo «${style}».`)
+  const at = Math.max(0, round(how.at ?? 0))
+  const span = how.seconds ?? 3
+  const item: Item = { ...newClip(TITLE, 3600), from: 0, to: round(span), muted: true, title: styled(style, text), at, lane: 1 }
+  const { lane, ...rest } = how
+  apply(s, item, { ...rest, text, at, seconds: span })
+  if (lane !== undefined) {
+    if (!VIDEO_LANES.includes(lane)) fail(`La pista ${lane} no vale para un texto.`)
+    place(s, item, lane)
+  } else {
+    item.lane = laneAbove(s.items, at, at + span)
+    s.items.push(item)
+  }
+  fit(s, at + span)
+  return { capa: ordered(s).indexOf(item) + 1 }
+}
+
+export function updateLayer(s: Session, number: number, change: Change): void {
+  const item = layerOf(s, number)
+  const before = item.at
+  apply(s, item, change)
+  // El sonido de la pieza la sigue.
+  if (item.link !== undefined && item.at !== before)
+    for (const other of s.items) if (other.sfxOf === item.link) other.at = Math.max(0, round(other.at + item.at - before))
+  if (item.lane > 0) fit(s, item.at + length(item))
+}
+
+export function removeLayer(s: Session, number: number): void {
+  const item = layerOf(s, number)
+  s.items = s.items.filter((i) => i !== item && !(item.link !== undefined && i.sfxOf === item.link))
+}
+
+/** Tu logo en todas las piezas con marca. Devuelve en cuántas. */
+export function setLogo(s: Session, path: string, logoColor?: string): number {
+  const full = file(path)
+  let count = 0
+  for (const item of s.items) {
+    const graphic = item.title?.graphic
+    if (!graphic || !TAKES_LOGO.has(graphic.kind)) continue
+    item.title = { ...item.title!, graphic: { ...graphic, logo: full, logoColor: logoColor ? color(logoColor) : undefined } }
+    count++
+  }
+  if (count) remember(s, full)
+  return count
+}
+
+// ---------- Videos, fotos y sonidos del usuario ----------
+
+function probe(): string {
+  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
+  return near.find((p) => p && existsSync(p)) ?? 'ffprobe'
+}
+
+/** Lo que dura un archivo de video o de sonido; undefined si no se puede saber. */
+export function audioSeconds(path: string): number | undefined {
+  const out = spawnSync(probe(), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], { encoding: 'utf8' })
+  const value = Number(out.stdout?.trim())
+  return out.status === 0 && value > 0 ? value : undefined
+}
+
+const PICTURES = ['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.avif', '.heic', '.heif', '.bmp', '.tif', '.tiff', '.svg']
+
+export function addMedia(s: Session, path: string, how: { at?: number; seconds?: number; track?: 'principal' | 'encima' | 'audio'; volume?: number } = {}) {
+  const full = file(path)
+  const ext = extname(full).toLowerCase()
+  const picture = PICTURES.includes(ext)
+  const track = how.track ?? (AUDIO.includes(ext) ? 'audio' : 'encima')
+  const own = picture ? (how.seconds ?? 3) : (audioSeconds(full) ?? how.seconds)
+  if (!own) fail('No se pudo saber cuánto dura: instala FFmpeg o indica los segundos.')
+  const span = round(picture ? own! : Math.min(how.seconds ?? own!, own!))
+  remember(s, full)
+  if (track === 'principal') {
+    if (AUDIO.includes(ext)) fail('Un sonido va en una pista de audio, no en la principal.')
+    // El primer video sustituye al lienzo negro.
+    const onlyBase = s.clips.length === 1 && basename(s.clips[0].mediaId).startsWith('Base ')
+    const previous = onlyBase ? seconds(s) : 0
+    if (onlyBase) s.clips = []
+    s.clips.push({ ...newClip(full, 3600), from: 0, to: span, volume: how.volume ?? 1, muted: false })
+    // Si había capas más largas que el video, el negro sigue detrás.
+    const longest = s.items.reduce((most, i) => (i.lane > 0 ? Math.max(most, i.at + length(i)) : most), 0)
+    if (previous) fit(s, longest)
+    return { pista: 'principal', segundos: span }
+  }
+  const at = Math.max(0, round(how.at ?? 0))
+  const audio = track === 'audio'
+  const item: Item = { ...newClip(full, 3600), from: 0, to: span, at, lane: audio ? -1 : 1, volume: how.volume ?? 1, muted: false }
+  place(s, item)
+  if (!audio) fit(s, at + span)
+  return { capa: ordered(s).indexOf(item) + 1, pista: item.lane, segundos: span }
+}
+
+// ---------- Plantillas ----------
+
+/** Monta un proyecto listo en un archivo nuevo, con su audio si está en la biblioteca. */
+export function fromTemplate(id: string, target: string, how: { name?: string; overwrite?: boolean; photos?: string[] } = {}) {
+  const ready = READY.find((r) => r.id === id) ?? fail(`No existe el proyecto listo «${id}».`)
+  const plan: MotionPlan = ready.plan((how.photos ?? []).map(file))
+  const full = projectPath(target)
+  if (existsSync(full) && !how.overwrite) fail(`Ya existe ${full}. Elige otro nombre o pide sobrescribirlo.`)
+  const s: Session = { file: full, name: how.name || ready.name, format: ratioOf(plan.ratio), media: [], clips: [], items: [], tracks: {}, markers: [] }
+  fit(s, plan.seconds)
+  ;(how.photos ?? []).forEach((p) => remember(s, resolve(p)))
+  s.items = plan.items.map((i) => ({ ...i }))
+
+  const missing: string[] = []
+  const put = (path: string | undefined, at: number, span: number, extra: Partial<Item>) => {
+    if (!path) return
+    remember(s, path)
+    const own = audioSeconds(path)
+    const most = Math.min(span, plan.seconds - at, extra.from === undefined && own ? own : span)
+    if (most <= 0.01) return
+    const from = extra.from ?? 0
+    const item: Item = { ...newClip(path, 3600), at: round(at), lane: -1, duck: false, ...extra, from, to: round(from + most) }
+    place(s, item)
+  }
+  const audioOf = (group: string, name: string) => {
+    const path = sound(group, name)
+    if (!path) missing.push(`${group}/${name}`)
+    return path
+  }
+  const original = plan.original ? audioOf('Audio original', plan.original) : undefined
+  if (original && plan.cuts) for (const [from, to, at] of plan.cuts) put(original, at, to - from, { from, volume: 1 })
+  else if (original) put(original, 0, plan.seconds, { volume: 1 })
+  if (!original && plan.music) put(audioOf(...MUSIC[plan.music]), plan.musicAt ?? 0, plan.seconds - (plan.musicAt ?? 0), { volume: 0.5 })
+  if (!original || plan.effects)
+    for (const cue of plan.sounds) {
+      const [folder, names] = REAL[cue.id] ?? ['', []]
+      const [group, name] = LIBRARY[cue.id] ?? ['', '']
+      const path = names.map((n) => sound(folder, n)).find(Boolean) ?? (group ? sound(group, name) : undefined)
+      put(path, cue.at, cue.seconds ?? 1.5, { volume: original ? 0.35 : 0.55 })
+    }
+  save(s)
+  return { session: s, sinAudio: [...new Set(missing)] }
+}
+
+// ---------- Resumen y abrir ----------
+
+export function describe(s: Session) {
+  let at = 0
+  const main = s.clips.map((c) => {
+    const entry = { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)' }
+    at += length(c)
+    return entry
+  })
+  return {
+    archivo: s.file,
+    nombre: s.name,
+    formato: s.format,
+    segundos: seconds(s),
+    principal: main,
+    capas: ordered(s).map((item, i) => {
+      const graphic = item.title?.graphic
+      return {
+        capa: i + 1,
+        en: item.at,
+        segundos: round(length(item)),
+        pista: item.lane,
+        ...(graphic
+          ? {
+              pieza: graphic.kind,
+              nombre: GRAPHICS.find((g) => g.kind === graphic.kind)?.name,
+              ...(item.title!.text ? { texto: item.title!.text } : {}),
+              ...(graphic.second ? { segundoTexto: graphic.second } : {}),
+              ...(graphic.logo ? { logo: basename(graphic.logo) } : {}),
+              ...(TAKES_PHOTOS.includes(graphic.kind) || graphic.images?.length ? { fotos: graphic.images?.length ?? 0 } : {}),
+            }
+          : item.title
+            ? { texto: item.title.text }
+            : { [item.lane < 0 ? 'sonido' : 'archivo']: basename(item.mediaId) }),
+      }
+    }),
+    faltan: s.media.filter((m) => !existsSync(m)),
+  }
+}
+
+/** Dónde está la aplicación: la indicada, la compilada en este repositorio o la instalada. */
+export function appCommand(): [string, string[]] | null {
+  const own = process.env.PRIMECUT_APP
+  if (own && existsSync(own)) return own.toLowerCase().endsWith('.dll') ? ['dotnet', [own]] : [own, []]
+  const built = join(ROOT, 'src', 'Corte.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
+  if (existsSync(built)) {
+    const dotnet = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'dotnet', 'dotnet.exe')
+    return [existsSync(dotnet) ? dotnet : 'dotnet', [built]]
+  }
+  const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'Prime Cut Pro.exe')
+  return existsSync(installed) ? [installed, []] : null
+}
+
+export function openInApp(path: string): { abierto: string; con: string } {
+  const full = load(path).file
+  const command = appCommand() ?? fail('No encuentro la aplicación. Compílala con run.cmd o indica PRIMECUT_APP.')
+  const [exe, args] = command!
+  spawn(exe, [...args, full], { detached: true, stdio: 'ignore' }).unref()
+  return { abierto: full, con: args[0] ?? exe }
+}

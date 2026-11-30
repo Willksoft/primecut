@@ -25,6 +25,10 @@ GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que 
 menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
 encima; no hay actualizaciones automáticas porque no hay un sitio donde publicarlas. En otro equipo hace falta FFmpeg.
 
+## Agentes y consola
+
+Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar proyectos: el repositorio trae el servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
+
 ## Proyectos
 
 Al abrir aparece la pantalla de inicio: **Proyecto nuevo** (con nombre), tu último proyecto para seguir y la lista con
