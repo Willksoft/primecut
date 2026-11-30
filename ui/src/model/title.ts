@@ -1,0 +1,213 @@
+/** Textos sobre la imagen: títulos, rótulos y subtítulos. */
+
+import type { Perspective } from './perspective.ts'
+import type { Graphic } from './graphics.ts'
+import type { Shape } from './shapes.ts'
+
+export interface Title {
+  text: string
+  /** Alto de la letra, en fracción del alto del cuadro. */
+  size: number
+  color: string
+  /** Caja detrás del texto. */
+  box: boolean
+  bold: boolean
+  align: 'left' | 'center' | 'right'
+  /** Centro del bloque, en fracción del cuadro. */
+  x: number
+  y: number
+  /** Una de FONTS; sin ella, la primera. */
+  font?: string
+  italic?: boolean
+  uppercase?: boolean
+  /** Color del contorno; sin él, no hay. */
+  outline?: string
+  /** Grosor del contorno, en fracción del alto de la letra. */
+  outlineWidth?: number
+  /** Resplandor de este color alrededor de la letra. */
+  glow?: string
+  /** Sombra dura desplazada. */
+  drop?: string
+  /** Colores de arriba abajo en lugar de uno liso. */
+  gradient?: string[]
+  /** Canto en 3D de este color, y su fondo en altos de letra. */
+  extrude?: string
+  extrudeDepth?: number
+  /** Copias que se quedan detrás, hacia abajo. */
+  echo?: string
+  /** Segundo contorno, por fuera del primero. */
+  outline2?: string
+  /** Franja detrás de cada línea, y su forma. */
+  mark?: string
+  markShape?: 'block' | 'half' | 'under' | 'pill' | 'strike'
+  /** Animaciones: ver anim.ts. */
+  animIn?: string
+  animOut?: string
+  animLoop?: string
+  /** Segundos que duran la entrada y la salida. */
+  animTime?: number
+  /** Color y opacidad de la caja; sin definir, negra al 62 %. */
+  boxColor?: string
+  boxOpacity?: number
+  /** Espacio entre letras, en fracción de su alto. */
+  spacing?: number
+  /** Entrelineado: alto de cada línea, en altos de letra (1,25 si no se dice). */
+  leading?: number
+  /** Sin la sombra suave que se pone cuando no hay contorno, caja ni resplandor. */
+  flat?: boolean
+  /** Fondo o elemento animado (ver graphics.ts). */
+  graphic?: Graphic
+  /** Perspectiva ajustada del plano (ver perspective.ts). */
+  perspective?: Perspective
+  /** Con forma no hay texto: se dibuja la figura (ver shapes.ts). */
+  shape?: Shape
+  /** Los subtítulos se importan y exportan como SRT. */
+  subtitle?: boolean
+}
+
+/** DM Sans viene con la aplicación; las demás son las de Windows. */
+export const FONTS: { id: string; name: string; family: string }[] = [
+  { id: 'dm', name: 'DM Sans', family: '"DM Sans Variable", "DM Sans"' },
+  { id: 'segoe', name: 'Segoe UI', family: '"Segoe UI"' },
+  { id: 'arial', name: 'Arial', family: 'Arial' },
+  { id: 'georgia', name: 'Georgia', family: 'Georgia, serif' },
+  { id: 'impact', name: 'Impact', family: 'Impact' },
+  { id: 'bahnschrift', name: 'Bahnschrift', family: 'Bahnschrift' },
+  { id: 'condensed', name: 'Condensada', family: '"Bahnschrift Condensed", "Arial Narrow", Impact' },
+  { id: 'consolas', name: 'Consolas', family: 'Consolas, monospace' },
+]
+
+/** Prefijo de las fuentes instaladas en Windows: "sys:Nombre de la familia". */
+export const SYSTEM_FONT = 'sys:'
+
+/**
+ * Prefijo de las del catálogo libre, que se bajan la primera vez que se usan:
+ * "web:identificador:alfabeto:normal-negrita:Nombre".
+ */
+export const WEB_FONT = 'web:'
+
+export interface WebFont {
+  id: string
+  subset: string
+  regular: number
+  bold: number
+  name: string
+}
+
+export const webFontId = (f: WebFont) => `${WEB_FONT}${f.id}:${f.subset}:${f.regular}-${f.bold}:${f.name}`
+
+export function parseWebFont(font: string | undefined): WebFont | null {
+  if (!font?.startsWith(WEB_FONT)) return null
+  const [id = '', subset = 'latin', weights = '400-400', ...name] = font.slice(WEB_FONT.length).split(':')
+  // El identificador acaba en una dirección y en el nombre de la familia: solo lo que cabe ahí.
+  if (!/^[a-z0-9-]+$/.test(id) || !/^[a-z0-9-]+$/.test(subset)) return null
+  const [regular, bold] = weights.split('-').map(Number)
+  return { id, subset, regular: regular || 400, bold: bold || regular || 400, name: name.join(':') || id }
+}
+
+export const familyOf = (title: Title): string => {
+  const web = parseWebFont(title.font)
+  if (web) return `"wf-${web.id}", "Segoe UI", sans-serif`
+  const family = title.font?.startsWith(SYSTEM_FONT)
+    ? // Las comillas del nombre romperían la lista de familias.
+      `"${title.font.slice(SYSTEM_FONT.length).replace(/["\\]/g, '')}"`
+    : (FONTS.find((f) => f.id === title.font) ?? FONTS[0]).family
+  return `${family}, "Segoe UI", sans-serif`
+}
+
+export const fontName = (font: string | undefined): string =>
+  parseWebFont(font)?.name ?? (font?.startsWith(SYSTEM_FONT) ? font.slice(SYSTEM_FONT.length) : (FONTS.find((f) => f.id === font) ?? FONTS[0]).name)
+
+/** Identificador que usan los clips de texto en lugar de un archivo. */
+export const TITLE = 'title'
+
+type Style = { id: string; label: string; group: string; style: Omit<Title, 'text'> }
+
+const base = { size: 0.08, color: '#ffffff', box: false, bold: true, align: 'center', x: 0.5, y: 0.5 } as const
+
+const make = (group: string, id: string, label: string, change: Partial<Title>): Style => ({
+  id,
+  label,
+  group,
+  style: { ...base, ...change },
+})
+
+export const STYLES: Style[] = [
+  make('Títulos', 'title', 'Título', { size: 0.11 }),
+  make('Títulos', 'heavy', 'Impacto', { size: 0.15, font: 'impact', bold: false, uppercase: true, outline: '#000000', outlineWidth: 0.1 }),
+  make('Títulos', 'elegant', 'Elegante', { size: 0.1, font: 'georgia', bold: false, italic: true }),
+  make('Títulos', 'wide', 'Espaciado', { size: 0.065, uppercase: true, spacing: 0.35, bold: false }),
+  make('Títulos', 'neon', 'Neón', { size: 0.11, color: '#e8fbff', glow: '#00d4ff' }),
+  make('Títulos', 'pink', 'Neón rosa', { size: 0.11, color: '#fff0fa', glow: '#ff2ea6', italic: true }),
+  make('Títulos', 'retro', 'Retro', { size: 0.12, color: '#ffd23f', drop: '#d7263d', uppercase: true, font: 'bahnschrift' }),
+  make('Títulos', 'outline', 'Solo contorno', { size: 0.13, color: '#00000000', outline: '#ffffff', outlineWidth: 0.07, uppercase: true }),
+  make('Títulos', 'code', 'Código', { size: 0.07, font: 'consolas', color: '#7ee787', box: true, boxColor: '#0d1117', boxOpacity: 0.95 }),
+  make('Títulos', 'gold', 'Oro', { size: 0.13, color: '#ffd76a', font: 'georgia', drop: '#7a5200', uppercase: true, spacing: 0.04 }),
+  make('Títulos', 'silver', 'Plata', { size: 0.12, color: '#e9edf5', drop: '#59606e', uppercase: true, spacing: 0.12 }),
+  make('Títulos', 'comic', 'Cómic', { size: 0.13, color: '#ffe500', outline: '#111111', outlineWidth: 0.18, drop: '#111111', font: 'impact', bold: false }),
+  make('Títulos', 'pop', 'Pop', { size: 0.13, color: '#ff4d8d', outline: '#ffffff', outlineWidth: 0.16, uppercase: true }),
+  make('Títulos', 'ocean', 'Océano', { size: 0.12, color: '#7ee8ff', drop: '#0a3d91', italic: true }),
+  make('Títulos', 'lime', 'Lima', { size: 0.12, color: '#c8ff2e', outline: '#123300', outlineWidth: 0.12, uppercase: true, font: 'bahnschrift' }),
+  make('Títulos', 'fire', 'Fuego', { size: 0.13, color: '#fff1b0', glow: '#ff5a00', uppercase: true, font: 'impact', bold: false }),
+  make('Títulos', 'ice', 'Hielo', { size: 0.12, color: '#ffffff', glow: '#6ecbff', spacing: 0.1, uppercase: true }),
+  make('Títulos', 'toxic', 'Tóxico', { size: 0.12, color: '#eaffd0', glow: '#39ff14', font: 'consolas' }),
+  make('Títulos', 'violet', 'Violeta', { size: 0.12, color: '#f3e8ff', glow: '#9d4dff', italic: true }),
+  make('Títulos', 'shadowbig', 'Sombra larga', { size: 0.13, color: '#ffffff', drop: '#000000', uppercase: true }),
+  make('Títulos', 'doublecolor', 'Dos tonos', { size: 0.13, color: '#00e5ff', drop: '#ff2ea6', uppercase: true, font: 'impact', bold: false }),
+  make('Títulos', 'thin', 'Fino', { size: 0.1, bold: false, font: 'segoe', spacing: 0.22, uppercase: true }),
+  make('Títulos', 'poster', 'Cartel', { size: 0.17, font: 'impact', bold: false, uppercase: true, leading: 1.05 }),
+  make('Títulos', 'destino', 'Destino', { size: 0.17, font: 'condensed', color: '#f0000c', uppercase: true, flat: true }),
+  make('Títulos', 'antetitulo', 'Antetítulo', { size: 0.045, font: 'dm', bold: false, flat: true }),
+  make('Títulos', 'minimal', 'Mínimo', { size: 0.07, bold: false, font: 'arial', spacing: 0.06 }),
+  make('Títulos', 'classic', 'Clásico', { size: 0.11, font: 'georgia', bold: true }),
+  make('Títulos', 'terminal', 'Terminal', { size: 0.08, font: 'consolas', color: '#33ff66', glow: '#00aa33' }),
+  make('Títulos', 'chalk', 'Contorno doble', { size: 0.12, color: '#111111', outline: '#ffffff', outlineWidth: 0.2, uppercase: true }),
+  make('Títulos', 'redline', 'Borde rojo', { size: 0.12, color: '#ffffff', outline: '#e5262b', outlineWidth: 0.14 }),
+  make('Títulos', 'blackline', 'Borde negro', { size: 0.12, color: '#ffffff', outline: '#000000', outlineWidth: 0.12 }),
+
+  make('Rótulos', 'lowergold', 'Rótulo oro', { size: 0.05, color: '#111114', box: true, boxColor: '#ffd76a', boxOpacity: 1, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerred', 'Noticia', { size: 0.05, box: true, boxColor: '#c4161c', boxOpacity: 1, uppercase: true, align: 'left', x: 0.3, y: 0.84 }),
+  make('Rótulos', 'lowergreen', 'Rótulo verde', { size: 0.05, box: true, boxColor: '#12844a', boxOpacity: 0.95, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerpurple', 'Rótulo morado', { size: 0.05, box: true, boxColor: '#6a2bd9', boxOpacity: 0.95, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerglass', 'Cristal', { size: 0.05, box: true, boxColor: '#ffffff', boxOpacity: 0.22, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'topbar', 'Barra arriba', { size: 0.045, box: true, boxOpacity: 0.85, uppercase: true, spacing: 0.1, y: 0.09 }),
+  make('Rótulos', 'price', 'Precio', { size: 0.1, color: '#111114', box: true, boxColor: '#ffe14d', boxOpacity: 1, x: 0.8, y: 0.18 }),
+  make('Rótulos', 'live', 'En vivo', { size: 0.04, box: true, boxColor: '#e5262b', boxOpacity: 1, uppercase: true, spacing: 0.14, x: 0.1, y: 0.08 }),
+  make('Rótulos', 'quote', 'Cita', { size: 0.065, bold: false, italic: true, font: 'georgia', box: true, boxOpacity: 0.45, leading: 1.45 }),
+  make('Rótulos', 'handle', 'Usuario', { size: 0.042, box: true, boxColor: '#000000', boxOpacity: 0.55, x: 0.5, y: 0.93 }),
+
+  make('Rótulos', 'lower', 'Rótulo', { size: 0.055, box: true, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerlight', 'Rótulo claro', { size: 0.055, color: '#111114', box: true, boxColor: '#ffffff', boxOpacity: 0.94, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerblue', 'Rótulo azul', { size: 0.055, box: true, boxColor: '#0a84ff', boxOpacity: 1, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'tag', 'Etiqueta roja', { size: 0.045, box: true, boxColor: '#e5262b', boxOpacity: 1, uppercase: true, spacing: 0.08, align: 'left', x: 0.16, y: 0.1 }),
+  make('Rótulos', 'sticker', 'Pegatina', { size: 0.075, color: '#111114', box: true, boxColor: '#ffe14d', boxOpacity: 1, y: 0.2 }),
+  make('Subtítulos', 'subtitle', 'Subtítulo', { size: 0.052, box: true, bold: false, y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subclean', 'Con sombra', { size: 0.055, bold: false, y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subyellow', 'Amarillo', { size: 0.058, color: '#ffd60a', outline: '#000000', outlineWidth: 0.14, y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subwhite', 'Borde negro', { size: 0.056, outline: '#000000', outlineWidth: 0.16, y: 0.87, subtitle: true }),
+  make('Subtítulos', 'subboxwhite', 'Caja blanca', { size: 0.052, color: '#111114', box: true, boxColor: '#ffffff', boxOpacity: 0.95, y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subboxyellow', 'Caja amarilla', { size: 0.056, color: '#111114', box: true, boxColor: '#ffd60a', boxOpacity: 1, y: 0.78, subtitle: true }),
+  make('Subtítulos', 'subneon', 'Neón', { size: 0.062, color: '#ffffff', glow: '#00d4ff', y: 0.8, subtitle: true }),
+  make('Subtítulos', 'subimpact', 'Viral', { size: 0.085, font: 'impact', bold: false, uppercase: true, color: '#ffffff', outline: '#000000', outlineWidth: 0.2, y: 0.62, subtitle: true }),
+  make('Subtítulos', 'subgreen', 'Verde', { size: 0.06, color: '#7dff5a', outline: '#000000', outlineWidth: 0.16, y: 0.84, subtitle: true }),
+  make('Subtítulos', 'subpink', 'Rosa', { size: 0.062, color: '#ffffff', outline: '#ff2ea6', outlineWidth: 0.16, uppercase: true, y: 0.72, subtitle: true }),
+  make('Subtítulos', 'subelegant', 'Elegante', { size: 0.055, bold: false, italic: true, font: 'georgia', y: 0.88, subtitle: true }),
+
+  make('Subtítulos', 'subreel', 'Para reels', { size: 0.075, uppercase: true, outline: '#000000', outlineWidth: 0.16, y: 0.68, subtitle: true }),
+]
+
+export const styled = (id: string, text: string): Title => ({ ...(STYLES.find((s) => s.id === id) ?? STYLES[0]).style, text })
+
+/** Lo que define el aspecto: todo menos el texto, dónde está si es subtítulo y cómo se mueve. */
+export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
+  const { animIn, animOut, animLoop, animTime } = title
+  return {
+    ...(animIn ? { animIn } : {}),
+    ...(animOut ? { animOut } : {}),
+    ...(animLoop ? { animLoop } : {}),
+    ...(animTime ? { animTime } : {}),
+    ...style,
+    text: title.text,
+    ...(title.subtitle ? { subtitle: true, x: title.x, y: title.y } : {}),
+  }
+}

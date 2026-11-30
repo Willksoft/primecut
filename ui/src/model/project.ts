@@ -1,0 +1,258 @@
+/** Archivo de proyecto (.primecut): qué videos se usan y qué trozos de cada uno. */
+import { COMPOUND, everyClip } from './compound.ts'
+import { tidyCorners, tidyMask } from './mask.ts'
+import { KEY_EASES, tidyKeys } from './keyframes.ts'
+import { tidySound, type SoundFx } from './voice.ts'
+import { type Color } from './color.ts'
+import { ADJUSTMENT, type Applied, type Transition } from './fx.ts'
+import { tidyCurve, type Curve } from './ramp.ts'
+import { type Ratio } from './compose.ts'
+import { type Item, type Tracks } from './connected.ts'
+import { gap, isGap } from './gaps.ts'
+import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
+import { TITLE, type Title } from './title.ts'
+
+interface SavedClip {
+  media: number
+  from: number
+  to: number
+  volume: number
+  muted: boolean
+  canvas?: number
+  fadeIn?: number
+  fadeOut?: number
+  speed?: number
+  curve?: Curve
+  look?: Look
+  keys?: Clip['keys']
+  chroma?: Clip['chroma']
+  steady?: { smoothing: number; shutter: number; dry: number }
+  /** `dry` va por su posición en `media`. */
+  sound?: SoundFx & { dry: number }
+  mask?: Clip['mask']
+  corners?: Clip['corners']
+  keyEase?: Clip['keyEase']
+  /** Con media -2: un clip de texto. */
+  title?: Title
+  group?: number
+  points?: [number, number][]
+  color?: Color
+  transition?: Transition
+  filter?: Applied
+  effects?: Applied[]
+  blend?: string
+  opacity?: number
+  off?: Clip['off']
+  motion?: Clip['motion']
+  /** Con media -4: clip compuesto. */
+  inner?: { clips: SavedClip[]; items: SavedItem[] }
+}
+
+type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number }
+
+export interface ProjectFile {
+  version: 1
+  /** Rutas de los originales. */
+  media: string[]
+  clips: SavedClip[]
+  /** Pistas conectadas (no existe en proyectos antiguos). */
+  items?: SavedItem[]
+  /** Pistas silenciadas o bloqueadas. */
+  tracks?: Tracks
+  /** Formato del cuadro; sin definir, como el primer video. */
+  format?: Ratio
+  markers?: { at: number; name: string }[]
+  /** Entrada y salida marcadas en la biblioteca: número de archivo → [desde, hasta]. */
+  marks?: Record<number, [number, number]>
+}
+
+/** Marca con nombre en un momento del timeline. */
+export interface Marker {
+  id: number
+  at: number
+  name: string
+}
+
+export function serialize(
+  library: string[],
+  clips: Clip[],
+  items: Item[],
+  pathOf: (mediaId: string) => string | undefined,
+  tracks: Tracks = {},
+  format: Ratio = 'auto',
+  markers: Marker[] = [],
+  marksOf: (mediaId: string) => [number, number] | undefined = () => undefined,
+): ProjectFile {
+  // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
+  const all = everyClip([...clips, ...items])
+  const pictures = all.flatMap((c) => [...(c.title?.graphic?.images ?? []), ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : [])])
+  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry].filter(Boolean) as string[])
+  const ids = [...new Set([...library, ...all.filter((c) => !c.inner).map((c) => c.mediaId), ...pictures, ...dry])].filter((id) =>
+    pathOf(id),
+  )
+  // Los identificadores cambian cada vez que se abre: las imágenes van por su posición.
+  const numbered = (own: NonNullable<Clip['title']>) => {
+    // El logo va como las fotos, por su posición; si el archivo ya no está, la pieza vuelve a su marca.
+    const logo = own.graphic?.logo
+    const title = logo ? { ...own, graphic: { ...own.graphic!, logo: ids.includes(logo) ? String(ids.indexOf(logo)) : undefined } } : own
+    return title.graphic?.images
+      ? {
+          ...title,
+          graphic: {
+            ...title.graphic,
+            images: title.graphic.images.filter((id) => ids.includes(id)).map((id) => String(ids.indexOf(id))),
+            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, i) => ids.includes(title.graphic!.images![i])) } : {}),
+          },
+        }
+      : title
+  }
+  const kept = (c: Clip) => isGap(c) || Boolean(c.title) || c.mediaId === ADJUSTMENT || Boolean(c.inner) || ids.includes(c.mediaId)
+  const savedItem = (c: Item): SavedItem => ({
+    ...saved(c),
+    at: c.at,
+    lane: c.lane,
+    ...(c.duck ? { duck: true, duckLevel: c.duckLevel } : {}),
+    ...(c.angle ? { angle: c.angle } : {}),
+    ...(c.hidden ? { hidden: true } : {}),
+    ...(c.link !== undefined ? { link: c.link } : {}),
+    ...(c.sfxOf !== undefined ? { sfxOf: c.sfxOf } : {}),
+  })
+  const saved = (c: Clip): SavedClip => ({
+    media: isGap(c) ? -1 : c.title ? -2 : c.mediaId === ADJUSTMENT ? -3 : c.inner ? -4 : ids.indexOf(c.mediaId),
+    ...(c.inner ? { inner: { clips: c.inner.clips.filter(kept).map(saved), items: c.inner.items.filter(kept).map(savedItem) } } : {}),
+    ...(c.title ? { title: numbered(c.title) } : {}),
+    ...(c.group ? { group: c.group } : {}),
+    ...(c.points?.length ? { points: c.points } : {}),
+    ...(c.color ? { color: c.color } : {}),
+    ...(c.transition ? { transition: c.transition } : {}),
+    ...(c.filter ? { filter: c.filter } : {}),
+    ...(c.effects?.length ? { effects: c.effects } : {}),
+    ...(c.blend ? { blend: c.blend } : {}),
+    ...(c.off?.length ? { off: c.off } : {}),
+    ...(c.motion ? { motion: c.motion } : {}),
+    ...(c.opacity !== undefined && c.opacity < 1 ? { opacity: c.opacity } : {}),
+    from: c.from,
+    to: c.to,
+    volume: c.volume,
+    muted: c.muted,
+    ...(c.canvas !== undefined ? { canvas: c.canvas } : {}),
+    ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
+    ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
+    ...(c.curve ? { curve: c.curve } : speedOf(c) !== 1 ? { speed: c.speed } : {}),
+    ...(c.look ? { look: c.look } : {}),
+    ...(c.chroma ? { chroma: c.chroma } : {}),
+    ...(c.steady && ids.includes(c.steady.dry) ? { steady: { ...c.steady, dry: ids.indexOf(c.steady.dry) } } : {}),
+    ...(c.sound && ids.includes(c.sound.dry) ? { sound: { ...c.sound, dry: ids.indexOf(c.sound.dry) } } : {}),
+    ...(c.mask ? { mask: c.mask } : {}),
+    ...(c.corners ? { corners: c.corners } : {}),
+    ...(c.keys?.length ? { keys: c.keys, ...(c.keyEase ? { keyEase: c.keyEase } : {}) } : {}),
+  })
+  return {
+    version: 1,
+    media: ids.map((id) => pathOf(id)!),
+    clips: clips.filter(kept).map(saved),
+    items: items.filter(kept).map(savedItem),
+    ...(Object.keys(tracks).length ? { tracks } : {}),
+    ...(format !== 'auto' ? { format } : {}),
+    ...(markers.length ? { markers: markers.map(({ at, name }) => ({ at, name })) } : {}),
+    ...(ids.some(marksOf) ? { marks: Object.fromEntries(ids.flatMap((id, i) => (marksOf(id) ? [[i, marksOf(id)!]] : []))) } : {}),
+  }
+}
+
+/** Comprueba que lo leído de disco tiene la forma esperada. */
+export function parse(data: unknown): ProjectFile {
+  const file = data as ProjectFile
+  const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+  const clip = (c: SavedClip) => number(c.media) && number(c.from) && number(c.to) && number(c.volume)
+  if (
+    !file ||
+    file.version !== 1 ||
+    !Array.isArray(file.media) ||
+    !file.media.every((m) => typeof m === 'string') ||
+    !Array.isArray(file.clips) ||
+    !file.clips.every(clip) ||
+    !(file.items === undefined || (Array.isArray(file.items) && file.items.every((c) => clip(c) && number(c.at) && number(c.lane))))
+  )
+    throw new Error('El archivo no es un proyecto de Prime Cut Pro o está dañado.')
+  return file
+}
+
+/** Reconstruye los clips; los de videos que no se encontraron (null) se pierden. */
+export function restore(
+  file: ProjectFile,
+  ids: (string | null)[],
+): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[] } {
+  // Las posiciones guardadas vuelven a ser los identificadores de ahora.
+  const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
+    const logo = saved.graphic?.logo
+    const title = logo ? { ...saved, graphic: { ...saved.graphic!, logo: ids[Number(logo)] ?? undefined } } : saved
+    return title.graphic?.images
+      ? {
+          ...title,
+          graphic: {
+            ...title.graphic,
+            images: title.graphic.images.map((i) => ids[Number(i)]).filter(Boolean) as string[],
+            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, k) => ids[Number(title.graphic!.images![k])]) } : {}),
+          },
+        }
+      : title
+  }
+  const build = (c: SavedClip): Clip[] => {
+    if (c.media === -1 && c.to > c.from) return [gap(c.to - c.from)]
+    const inner = c.media === -4 && c.inner ? { clips: c.inner.clips.flatMap(build), items: c.inner.items.flatMap(buildItem) } : undefined
+    const mediaId = c.media === -2 && c.title ? TITLE : c.media === -3 ? ADJUSTMENT : inner ? COMPOUND : ids[c.media]
+    if (!mediaId || c.to <= c.from) return []
+    return [
+      {
+        id: nextId(),
+        mediaId,
+        ...(inner ? { inner } : {}),
+        from: Math.max(0, c.from),
+        to: c.to,
+        volume: c.volume,
+        muted: Boolean(c.muted),
+        ...(typeof c.canvas === 'number' ? { canvas: Math.max(0, c.canvas) } : {}),
+        ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
+        ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
+        ...(c.speed && c.speed > 0 ? { speed: c.speed } : {}),
+        ...(Array.isArray(c.curve) && c.curve.length > 1 ? { curve: tidyCurve(c.curve) } : {}),
+        ...(c.look ? { look: c.look } : {}),
+        ...(c.chroma?.color ? { chroma: c.chroma } : {}),
+        ...(c.steady && ids[c.steady.dry] ? { steady: { ...c.steady, dry: ids[c.steady.dry]! } } : {}),
+        ...(c.sound && ids[c.sound.dry] ? { sound: { ...tidySound(c.sound), dry: ids[c.sound.dry]! } } : {}),
+        ...(tidyMask(c.mask) ? { mask: tidyMask(c.mask) } : {}),
+        ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
+        ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
+        ...(c.title ? { title: named(c.title) } : {}),
+        ...(c.group ? { group: c.group } : {}),
+        ...(c.points?.length ? { points: c.points } : {}),
+        ...(c.color ? { color: c.color } : {}),
+        ...(c.transition && c.transition.duration > 0 ? { transition: c.transition } : {}),
+        ...(c.filter ? { filter: c.filter } : {}),
+        ...(c.effects?.length ? { effects: c.effects } : {}),
+        ...(c.blend ? { blend: c.blend } : {}),
+        ...(typeof c.opacity === 'number' ? { opacity: c.opacity } : {}),
+        ...(Array.isArray(c.off) && c.off.length ? { off: c.off } : {}),
+        ...(c.motion ? { motion: c.motion } : {}),
+      },
+    ]
+  }
+  const buildItem = (c: SavedItem): Item[] =>
+    build(c).map((b) => ({
+      ...b,
+      at: Math.max(0, c.at),
+      lane: c.lane,
+      ...(c.duck ? { duck: true, duckLevel: c.duckLevel } : {}),
+      ...(c.angle ? { angle: c.angle } : {}),
+      ...(c.hidden ? { hidden: true } : {}),
+      ...(typeof c.link === 'number' ? { link: c.link } : {}),
+      ...(typeof c.sfxOf === 'number' ? { sfxOf: c.sfxOf } : {}),
+    }))
+  return {
+    clips: file.clips.flatMap(build),
+    items: (file.items ?? []).flatMap(buildItem),
+    markers: (file.markers ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) })),
+    tracks: file.tracks ?? {},
+    format: file.format ?? 'auto',
+  }
+}

@@ -1,0 +1,381 @@
+/**
+ * Qué se ve y dónde: el formato del proyecto, el encuadre de cada clip y las
+ * capas apiladas (imagen sobre imagen). La vista previa y la exportación usan
+ * estas mismas cuentas, así coinciden.
+ */
+import type { Chroma } from './chroma.ts'
+import type { Corners, Mask } from './mask.ts'
+import { blendOf, mixes } from './blend.ts'
+import { isNeutral, type Color } from './color.ts'
+import { ADJUSTMENT, type Applied } from './fx.ts'
+import { poseAt } from './keyframes.ts'
+import { hasMotion, type Motion } from './motion.ts'
+import { rampOf, type Ramp } from './ramp.ts'
+import { type Item } from './connected.ts'
+import { isGap } from './gaps.ts'
+import { duration, effective, length, place, sourceAt, speedOf, type Clip, type Look, type Placed } from './timeline.ts'
+import { type Title } from './title.ts'
+
+export type Ratio = 'auto' | '16:9' | '9:16' | '1:1' | '4:5'
+
+export const RATIOS: { id: Ratio; label: string; width: number; height: number }[] = [
+  { id: 'auto', label: 'Original', width: 0, height: 0 },
+  { id: '16:9', label: '16:9', width: 1920, height: 1080 },
+  { id: '9:16', label: '9:16', width: 1080, height: 1920 },
+  { id: '1:1', label: '1:1', width: 1080, height: 1080 },
+  { id: '4:5', label: '4:5', width: 1080, height: 1350 },
+]
+
+export interface Size {
+  width: number
+  height: number
+  /** Tiene zonas transparentes: nunca tapa lo que haya debajo. */
+  seeThrough?: boolean
+  /** Segundos del archivo; hace falta para las transiciones al final de un video. */
+  duration?: number
+}
+
+const even = (value: number) => Math.max(2, Math.round(value / 2) * 2)
+
+/** Tamaño del cuadro del proyecto. En automático manda el primer video. */
+export function canvasSize(ratio: Ratio, first: Size | undefined, photo = false): Size {
+  const chosen = RATIOS.find((r) => r.id === ratio)!
+  if (chosen.width) return { width: chosen.width, height: chosen.height }
+  if (!first?.width || !first.height) return { width: 1920, height: 1080 }
+  // Una foto grande no obliga a exportar a su tamaño.
+  const scale = photo ? Math.min(1, 1920 / Math.max(first.width, first.height)) : 1
+  return { width: even(first.width * scale), height: even(first.height * scale) }
+}
+
+/** Rectángulo ya calculado, en fracciones del cuadro. */
+export interface Geometry {
+  /** Recorte del original: izquierda, arriba, derecha, abajo. */
+  crop: [number, number, number, number]
+  width: number
+  height: number
+  /** Centro. */
+  x: number
+  y: number
+  rotate: number
+}
+
+export function geometry(source: Size, canvas: Size, look: Look = {}): Geometry {
+  const crop = look.crop ?? [0, 0, 0, 0]
+  const width = source.width * (1 - crop[0] - crop[2]) || canvas.width
+  const height = source.height * (1 - crop[1] - crop[3]) || canvas.height
+  const across = canvas.width / width
+  const down = canvas.height / height
+  const scale = (look.fill ? Math.max(across, down) : Math.min(across, down)) * (look.zoom ?? 1)
+  return {
+    crop,
+    width: (width * scale) / canvas.width,
+    height: (height * scale) / canvas.height,
+    x: 0.5 + (look.x ?? 0),
+    y: 0.5 + (look.y ?? 0),
+    rotate: look.rotate ?? 0,
+  }
+}
+
+export type SplitLayout = 'columns' | 'rows' | 'grid'
+
+/** Encuadre del trozo `index` de `count` de una pantalla dividida: recortado para llenar su celda. */
+export function cellLook(source: Size, canvas: Size, index: number, count: number, layout: SplitLayout): Look {
+  const columns = layout === 'columns' ? count : layout === 'rows' ? 1 : Math.ceil(Math.sqrt(count))
+  const rows = Math.ceil(count / columns)
+  const width = source.width || canvas.width
+  const height = source.height || canvas.height
+  const wanted = canvas.width / columns / (canvas.height / rows)
+  const own = width / height
+  const side = own > wanted ? (1 - wanted / own) / 2 : 0
+  const edge = own > wanted ? 0 : (1 - own / wanted) / 2
+  const cropped = { width: width * (1 - 2 * side), height: height * (1 - 2 * edge) }
+  const fitted = Math.min(canvas.width / cropped.width, canvas.height / cropped.height)
+  return {
+    crop: [side, edge, side, edge],
+    zoom: canvas.width / columns / cropped.width / fitted,
+    x: ((index % columns) + 0.5) / columns - 0.5,
+    y: (Math.floor(index / columns) + 0.5) / rows - 0.5,
+  }
+}
+
+/** Entera, centrada y sin tocar. */
+export function isDefault(look: Look | undefined): boolean {
+  if (!look) return true
+  return (
+    !look.fill &&
+    (look.zoom ?? 1) === 1 &&
+    !look.x &&
+    !look.y &&
+    !look.rotate &&
+    !look.crop?.some((c) => c > 0)
+  )
+}
+
+const SLACK = 0.004
+
+/** Tapa todo el cuadro: lo que haya debajo no hace falta ni decodificarlo. */
+export function covers(g: Geometry): boolean {
+  if (g.rotate % 180 !== 0) return false
+  return (
+    g.x - g.width / 2 <= SLACK &&
+    g.x + g.width / 2 >= 1 - SLACK &&
+    g.y - g.height / 2 <= SLACK &&
+    g.y + g.height / 2 >= 1 - SLACK
+  )
+}
+
+export interface Layer {
+  clipId: number
+  mediaId: string
+  from: number
+  to: number
+  at: number
+  speed?: number
+  /** Con curva de velocidad: la tabla del clip y en qué instante del timeline empieza. */
+  ramp?: Ramp & { start: number }
+  geometry: Geometry
+  /** Sin encuadre propio: se puede exportar por el camino rápido. */
+  plain: boolean
+  title?: Title
+  /** En un texto: segundos del clip ya pasados al empezar la capa, y lo que dura entero. */
+  titleAt?: number
+  titleLength?: number
+  color?: Color
+  seeThrough?: boolean
+  filter?: Applied
+  effects?: Applied[]
+  blend?: string
+  opacity?: number
+  /** Capa de efectos sobre todo lo de debajo. */
+  adjust?: boolean
+  /** Segundos del clip ya pasados al empezar la capa: el reloj de sus efectos animados. */
+  fxAt?: number
+  /** Animaciones del clip, con los segundos ya pasados al empezar la capa y lo que dura. */
+  move?: Motion
+  moveAt?: number
+  moveLength?: number
+  chroma?: Chroma
+  mask?: Mask
+  corners?: Corners
+  /** Con fotogramas clave: cómo va colocada a `offset` segundos de empezar la capa. */
+  keyed?: (offset: number) => { geometry: Geometry; opacity: number }
+  /** Segundos con el primer cuadro quieto antes de empezar (una transición sin margen antes). */
+  lead?: number
+  /** Hasta cuándo se ve, si no coincide con lo que dura su trozo de archivo. */
+  until?: number
+}
+
+/** Una transición en un corte de la principal. */
+export interface Window {
+  id: string
+  at: number
+  duration: number
+  /** Dónde está el corte: antes manda el clip que sale; después, el que entra. */
+  cut: number
+}
+
+/** El tramo de una transición tal como lo escribe el motor. */
+export interface Mix {
+  id: string
+  duration: number
+  /** Segundos de la transición que ya pasaron cuando empieza el tramo. */
+  offset: number
+  /** El que sale y el que entra, medidos desde el inicio de la transición; null = negro. */
+  a: Layer | null
+  b: Layer | null
+}
+
+export interface Segment {
+  at: number
+  duration: number
+  /** De abajo arriba; vacío = negro. */
+  layers: Layer[]
+  /** En una transición, la principal va aquí y `layers` es lo que queda encima. */
+  mix?: Mix
+}
+
+export interface Composition {
+  /** Una lista por pista (principal primero), sin solapes dentro de cada una. */
+  tracks: Layer[][]
+  /** El timeline en tramos consecutivos con las mismas capas. */
+  segments: Segment[]
+  windows: Window[]
+  /** Por cada transición, lo que se ve del otro clip: el que entra antes del corte y el que sale después. */
+  partners: Layer[]
+}
+
+/** Las transiciones del timeline. Se reparten a los dos lados del corte sin cambiar la duración. */
+export function windows(clips: Clip[]): (Window & { from: Placed | null; to: Placed })[] {
+  const main = place(clips)
+  return main.flatMap((entering, i) => {
+    const chosen = entering.clip.transition
+    if (!chosen || isGap(entering.clip)) return []
+    const before = main[i - 1]
+    const leaving = before && !isGap(before.clip) ? before : null
+    // Cada lado del corte ocupa como mucho medio clip: así dos transiciones no se pisan.
+    const duration = Math.min(
+      chosen.duration,
+      i === 0 ? length(entering.clip) / 2 : length(entering.clip),
+      leaving ? length(leaving.clip) : Infinity,
+      before ? length(before.clip) : Infinity,
+    )
+    if (duration < 0.05) return []
+    // La primera entra desde negro al empezar.
+    const at = i === 0 ? 0 : entering.start - duration / 2
+    return [{ id: chosen.id, at, duration, cut: entering.start, from: leaving, to: entering }]
+  })
+}
+
+const EPS = 0.0005
+
+export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size): Composition {
+  const total = duration(clips)
+  const main = place(clips)
+  const overlays = items
+    .filter((i) => i.lane > 0 && i.at < total - EPS && !i.hidden)
+    .sort((a, b) => a.lane - b.lane || a.at - b.at)
+  const lanes = [...new Set(overlays.map((i) => i.lane))]
+
+  const transitions = windows(clips)
+  const layerOf = (source: Clip, start: number, a: number, b: number): Layer => build(effective(source), start, a, b)
+  const build = (clip: Clip, start: number, a: number, b: number): Layer => ({
+    clipId: clip.id,
+    mediaId: clip.mediaId,
+    from: sourceAt(clip, a - start),
+    to: sourceAt(clip, b - start),
+    at: a,
+    ...(clip.curve
+      ? { speed: speedOf(clip), ramp: { ...rampOf(clip.from, clip.to, clip.curve), start } }
+      : speedOf(clip) === 1
+        ? {}
+        : { speed: clip.speed }),
+    geometry: geometry(sizeOf(clip.mediaId), canvas, clip.look),
+    plain: isDefault(clip.look) && isNeutral(clip.color) && !clip.filter && !clip.effects?.length && !mixes(clip) && !clip.curve,
+    ...(isNeutral(clip.color) ? {} : { color: clip.color }),
+    ...(clip.title ? { title: clip.title, titleAt: a - start, titleLength: length(clip) } : {}),
+    ...(clip.mediaId === ADJUSTMENT ? { adjust: true, plain: false, seeThrough: true } : {}),
+    ...(clip.effects?.some((e) => e.id.startsWith('a-')) ? { fxAt: a - start } : {}),
+    ...(hasMotion(clip.motion) ? { move: clip.motion, moveAt: a - start, moveLength: length(clip), plain: false, seeThrough: true } : {}),
+    // Lo que se mezcla o se transparenta nunca tapa lo de debajo.
+    ...(sizeOf(clip.mediaId).seeThrough || mixes(clip) ? { seeThrough: true } : {}),
+    ...(blendOf(clip.blend) ? { blend: clip.blend } : {}),
+    ...(mixes(clip) && clip.opacity !== undefined ? { opacity: clip.opacity } : {}),
+    ...(clip.filter ? { filter: clip.filter } : {}),
+    ...(clip.effects?.length ? { effects: clip.effects } : {}),
+    ...(clip.chroma ? { chroma: clip.chroma, plain: false, seeThrough: true } : {}),
+    ...(clip.mask ? { mask: clip.mask, plain: false, seeThrough: true } : {}),
+    ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
+    // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
+    ...(clip.keys?.length && clip.mediaId !== ADJUSTMENT ? { keyed: placing(clip, a - start), plain: false, seeThrough: true } : {}),
+  })
+  /** Dónde va una capa con claves en cada instante; `before`: segundos del clip ya pasados. */
+  const placing = (clip: Clip, before: number) => (offset: number) => {
+    const pose = poseAt(clip.keys!, sourceAt(clip, before + offset), clip.keyEase)
+    const look: Look = { ...clip.look, x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate }
+    // Un texto crece desde donde está escrito, no desde el centro del cuadro.
+    if (clip.title && !clip.title.graphic && !clip.title.shape) {
+      look.x = pose.x + (0.5 - clip.title.x) * (pose.zoom - 1)
+      look.y = pose.y + (0.5 - clip.title.y) * (pose.zoom - 1)
+    }
+    return {
+      geometry: geometry(sizeOf(clip.mediaId), canvas, look),
+      opacity: pose.opacity * (mixes(clip) ? (clip.opacity ?? 1) : 1),
+    }
+  }
+  /** Un lado de la transición durante toda ella, sin pasarse de lo que tiene el archivo. */
+  const side = (placed: Placed | null, w: Window): Layer | null => {
+    if (!placed) return null
+    const layer = layerOf(placed.clip, placed.start, w.at, w.at + w.duration)
+    if (layer.from >= 0) return layer
+    const lead = -layer.from / speedOf(placed.clip)
+    return { ...layer, from: 0, lead }
+  }
+  const partners: Layer[] = []
+  for (const w of transitions) {
+    const speed = (p: Placed) => speedOf(p.clip)
+    if (w.cut > w.at) {
+      // Antes del corte ya asoma el que entra, con lo que haya antes de su principio.
+      const half = w.cut - w.at
+      const clip = w.to.clip
+      const from = Math.max(0, clip.from - half * speed(w.to))
+      const lead = Math.max(0, half - (clip.from - from) / speed(w.to))
+      const to = Math.max(from + 0.04, clip.from)
+      partners.push({ ...layerOf(clip, w.to.start, w.at, w.cut), from, to, until: w.cut, ...(lead ? { lead } : {}) })
+    }
+    if (w.from) {
+      // Después del corte el que sale sigue un poco; si el archivo se acaba, queda su último cuadro.
+      const clip = w.from.clip
+      const end = sizeOf(clip.mediaId).duration || Infinity
+      const from = Math.min(clip.to, end - 0.05)
+      const to = Math.max(from + 0.04, Math.min(clip.to + (w.at + w.duration - w.cut) * speed(w.from), end))
+      partners.push({ ...layerOf(clip, w.from.start, w.cut, w.at + w.duration), from: Math.max(0, from), to, until: w.at + w.duration })
+    }
+  }
+
+  const cuts = new Set<number>([0, total])
+  for (const w of transitions) {
+    cuts.add(w.at)
+    cuts.add(w.cut)
+    cuts.add(Math.min(total, w.at + w.duration))
+  }
+  for (const p of main) cuts.add(p.start)
+  for (const i of overlays) {
+    cuts.add(i.at)
+    cuts.add(Math.min(total, i.at + length(i)))
+  }
+  const points = [...cuts].sort((a, b) => a - b)
+
+  const tracks: Layer[][] = [[], ...lanes.map(() => [])]
+  const segments: Segment[] = []
+  for (let n = 0; n + 1 < points.length; n++) {
+    const a = points[n]
+    const b = points[n + 1]
+    if (b - a < EPS) continue
+    const middle = (a + b) / 2
+
+    const stack: { track: number; clip: Clip; start: number }[] = []
+    const under = main.find((p) => middle < p.end) ?? main.at(-1)
+    if (under && !isGap(under.clip)) stack.push({ track: 0, clip: under.clip, start: under.start })
+    for (const item of overlays)
+      if (item.at < middle && item.at + length(item) > middle)
+        stack.push({ track: 1 + lanes.indexOf(item.lane), clip: item, start: item.at })
+
+    let layers = stack.map(({ track, clip, start }) => ({ track, layer: layerOf(clip, start, a, b) }))
+    const bottom = layers.findLastIndex(({ layer }) => !layer.seeThrough && covers(layer.geometry))
+    if (bottom > 0) layers = layers.slice(bottom)
+
+    for (const { track, layer } of layers) {
+      const list = tracks[track]
+      const previous = list.at(-1)
+      if (previous && previous.clipId === layer.clipId && Math.abs(previous.to - layer.from) < EPS) previous.to = layer.to
+      else list.push({ ...layer })
+    }
+
+    // En una transición la principal se monta aparte, salvo que algo de encima la tape entera.
+    const w = transitions.find((t) => middle > t.at && middle < t.at + t.duration)
+    const hidden = layers.some(({ track, layer }) => track > 0 && !layer.seeThrough && covers(layer.geometry))
+    const mix: Mix | undefined =
+      w && !hidden
+        ? { id: w.id, duration: w.duration, offset: a - w.at, a: side(w.from, w), b: side(w.to, w) }
+        : undefined
+    const shown = mix ? layers.filter(({ track }) => track > 0) : layers
+
+    const last = segments.at(-1)
+    const same =
+      last &&
+      Boolean(last.mix) === Boolean(mix) &&
+      (!mix || (last.mix!.id === mix.id && Math.abs(last.mix!.offset + last.duration - mix.offset) < EPS)) &&
+      last.layers.length === shown.length &&
+      last.layers.every((l, i) => l.clipId === shown[i].layer.clipId && Math.abs(l.to - shown[i].layer.from) < EPS)
+    if (same) {
+      last.duration += b - a
+      last.layers.forEach((l, i) => (l.to = shown[i].layer.to))
+    } else segments.push({ at: a, duration: b - a, layers: shown.map(({ layer }) => ({ ...layer })), ...(mix ? { mix } : {}) })
+  }
+  return {
+    tracks,
+    segments,
+    windows: transitions.map(({ id, at, duration, cut }) => ({ id, at, duration, cut })),
+    partners,
+  }
+}

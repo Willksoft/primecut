@@ -1,0 +1,67 @@
+/** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
+import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
+
+const WORDS = ['Cada', 'palabra/a su', 'golpe', 'sin/grabar', 'nada', 'solo', 'creas', 'mueves', 'cortas', 'exportas', 'ritmo', 'ideas', 'otra vez...']
+
+const AD: AdTexts = {
+  headline: '¿Y si pudieras crear un anuncio entero?',
+  second: 'Un anuncio entero',
+  punch: 'Sin grabar nada',
+  ring: 'Imágenes',
+  brand: 'Tu Marca',
+  prompt: 'Haz un anuncio corto para mi producto',
+  button: 'Empezar',
+  listTitle: 'Estilo visual',
+  list: 'Retro\nCyberpunk\nMinimalista\nAnime',
+  closing: 'Empieza hoy',
+}
+
+const AGENT: AgentTexts = {
+  role: 'Asistente de trabajo',
+  name: 'Jarvis',
+  goal: 'Eres un asistente que me ayuda a organizar el día',
+  greeting: '¡Hola! ¿En qué te ayudo hoy?',
+  brand: 'Tu Marca Agentes',
+  channels: 'API\nVoIP\nSDKs',
+  question: '¿Puedes mirar mi agenda de hoy?',
+  answer: 'Tu primera reunión es a las 4.\n¿Quieres ver tus notas?',
+  first: 'Respuesta al instante',
+  second: 'Siempre disponible',
+  reply: 'Claro: la reunión de equipo es a las 4, ¿quieres coordinar antes con ellos?',
+  action: 'Agendar una reunión',
+  tool: 'CRM',
+  tagline: 'Agentes de IA para tu negocio',
+}
+
+export interface ReadyProject {
+  id: string
+  name: string
+  note: string
+  /** Segundo que se enseña quieto en la ficha. */
+  poster: number
+  plan: (photos: string[]) => MotionPlan
+}
+
+/** Lo más nuevo, primero. */
+export const READY: ReadyProject[] = [
+  { id: 'together', name: 'Escuchando juntos', note: 'Apaisado, 12 s: filtros, amigos en directo, reacciones y marca, con su audio original', poster: 2.2, plan: () => listenTogether() },
+  { id: 'showreel', name: 'Muestrario', note: 'Apaisado, 19 s: letras que se ordenan, muro en perspectiva, franjas y portátil, con su audio original', poster: 4.8, plan: (photos) => showreel(photos) },
+  { id: 'promo-story', name: 'Promo: dale vida a tus ideas', note: 'Apaisado, 2:44: tu guion sobre blanco, con tus proyectos como elementos, la interfaz real y el logo animado', poster: 83.5, plan: () => primePromoStory() },
+  { id: 'desk', name: 'Un solo escritorio', note: 'Apaisado, 18 s: píxeles, cuadrículas, órbitas y cierre naranja, con su audio original', poster: 7.4, plan: () => oneDesk() },
+  { id: 'formia', name: 'Sin dar vueltas', note: 'Apaisado, 10 s: código verde, píxeles, cielo y la caja de pedir, con su audio original', poster: 7.3, plan: (photos) => noMorePrompting(photos) },
+  { id: 'endless', name: 'Preguntas sin fin', note: 'Apaisado, 16 s: puntos amarillos, luz azul, globos y brillo naranja, con su audio original', poster: 5.9, plan: () => endlessQuestions() },
+  { id: 'morning', name: 'Buenos días', note: 'Apaisado, 12 s: brillos naranjas, petición escrita y código que se aleja, con su audio original', poster: 3.1, plan: () => goodMorning() },
+  { id: 'promo-full', name: 'Promo de Prime Cut Pro (canción completa)', note: 'Apaisado, 118 s: toda la canción, ráfagas al ritmo y escenas de animar, color, formatos y sonido', poster: 70.6, plan: () => primePromoFull() },
+  { id: 'promo', name: 'Promo de Prime Cut Pro', note: 'Apaisado, 84 s: la interfaz de verdad al ritmo de la música, con zooms y el catálogo', poster: 29, plan: () => primePromo() },
+  { id: 'swiss', name: 'Postales de Suiza', note: 'Apaisado, 14 s: columnas, barras, título que se descifra y cortes al ritmo, con su audio original', poster: 11.2, plan: (photos) => swissPostcards(photos) },
+  { id: 'coder', name: 'Crea tu app', note: 'Blanco y lila: dock, petición, teléfono e imágenes, con su audio original', poster: 20.6, plan: (photos) => buildYourApp(photos) },
+  { id: 'flow', name: 'Flujo Pro', note: 'Doce segundos sobre llamas: teléfonos y barra de progreso, con su audio original', poster: 6.6, plan: () => proFlow() },
+  { id: 'idea', name: 'De la idea a la app', note: 'Crema y color: pantallas, formulario y edición en vivo, con su audio original', poster: 23, plan: (photos) => ideaToApp(photos) },
+  { id: 'inbox', name: 'Bandeja inteligente', note: 'Claro: apps, bandeja, teléfono y lista de espera, con su audio original', poster: 19.6, plan: (photos) => smartInbox(photos) },
+  { id: 'architect', name: 'Arquitecto de agentes', note: 'Apaisado: diagramas, paneles, fotos y marca, con su audio original', poster: 20.8, plan: (photos) => architect(photos) },
+  { id: 'speech', name: 'Motor de voz', note: 'Blanco y negro: esfera que habla, arquitectura e idiomas, con su audio original', poster: 11, plan: () => speechEngine() },
+  { id: 'voice', name: 'Agentes de voz', note: 'Planeta, código, flujo, canales, globo y cierre', poster: 11.5, plan: () => voiceAgents() },
+  { id: 'agent', name: 'Asistente', note: 'Formulario, orbe, chat, calendario y cierre', poster: 6.5, plan: () => agentAd(AGENT) },
+  { id: 'ad', name: 'Anuncio de app', note: 'Pregunta, fotos, zooms y botón', poster: 6.9, plan: (photos) => appAd(AD, photos) },
+  { id: 'words', name: 'Palabras al ritmo', note: 'Una palabra por golpe', poster: 0.9, plan: () => kinetic(WORDS, 0.55) },
+]

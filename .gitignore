@@ -1,0 +1,17 @@
+bin/
+obj/
+node_modules/
+ui/dist/
+app/
+dist/
+.env
+.env.*
+
+# Videos de referencia de otras personas: se quedan en este equipo.
+videos-instagram/
+
+# Cosas de esta máquina.
+*.lnk
+*.tsbuildinfo
+.impeccable/
+.claude/settings.local.json

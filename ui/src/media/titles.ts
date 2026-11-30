@@ -1,0 +1,472 @@
+/**
+ * Dibuja los textos como imágenes transparentes del tamaño del cuadro. La vista
+ * previa y la exportación usan este mismo dibujo, así salen idénticos.
+ */
+import { filmGraphic } from './camera'
+import { poseAt, posing } from '../model/poses'
+import { animationTime, combine, loopOf, motionOf, moving, noise, progressOf, REST, scrambled, type Motion, type State, type Unit } from '../model/anim'
+import type { Size } from '../model/compose'
+import { graphicClock, isBackground } from '../model/graphics'
+import { drawGraphic, glassShapes } from './graphics'
+import { drawGlassMask } from './kit'
+import { drawShape } from './shapes'
+import { hasPerspective } from '../model/perspective'
+import { inPerspective, regionOf, type Region } from './perspective'
+import { familyOf, type Title } from '../model/title'
+
+const FONT = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+const KEPT = 24
+const SOFT = 'rgb(0 0 0 / 0.55)'
+
+const cache = new Map<string, ImageBitmap>()
+
+/** Con la letra ya cargada se vuelve a dibujar lo que salió con la de reserva. */
+export const fontsReady = Promise.all([document.fonts.load(`500 40px ${FONT}`), document.fonts.load(`700 40px ${FONT}`)])
+  .catch(() => [])
+  .then(() => cache.clear())
+
+/** Instante dentro del clip de texto, para dibujar sus animaciones. */
+export interface Moment {
+  time: number
+  length: number
+}
+
+/** El instante solo cuenta cuando el texto se está moviendo; si no, es el mismo dibujo. */
+const stillOr = (title: Title, moment: Moment | undefined): Moment | undefined => {
+  // Un gráfico quieto ya da siempre el mismo instante: así no se repiten cuadros.
+  if (title.graphic) {
+    // Mientras entra o sale, cada instante es un dibujo distinto aunque por dentro esté quieto.
+    if (moment && posing(title.graphic, moment.time, moment.length)) return moment
+    return { time: graphicClock(title, moment?.time ?? 3), length: 0 }
+  }
+  return moment && moving(title, moment.time, moment.length) ? moment : undefined
+}
+
+export function titleKey(title: Title, size: Size, moment?: Moment): string {
+  const live = stillOr(title, moment)
+  return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : [])])
+}
+
+/** Parte el texto en líneas que quepan. */
+function wrap(g: OffscreenCanvasRenderingContext2D, text: string, width: number): string[] {
+  return text.split('\n').flatMap((paragraph) => {
+    const lines: string[] = []
+    let line = ''
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word
+      if (line && g.measureText(next).width > width) {
+        lines.push(line)
+        line = word
+      } else line = next
+    }
+    lines.push(line)
+    return lines
+  })
+}
+
+/** Una pieza que se mueve por su cuenta: una letra, una palabra, una línea o todo. */
+interface Piece {
+  /** Trozos de texto que la forman, con su esquina izquierda y su línea media. */
+  runs: { text: string; x: number; y: number }[]
+  cx: number
+  cy: number
+  width: number
+  height: number
+}
+
+interface Layout {
+  lines: { text: string; x: number; y: number; width: number }[]
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit, step: number): Piece[] {
+  const piece = (runs: Piece['runs'], x: number, width: number, y: number): Piece => ({
+    runs,
+    cx: x + width / 2,
+    cy: y,
+    width,
+    height: step,
+  })
+  if (unit === 'all')
+    return [
+      {
+        runs: layout.lines.map(({ text, x, y }) => ({ text, x, y })),
+        cx: layout.left + layout.width / 2,
+        cy: layout.top + layout.height / 2,
+        width: layout.width,
+        height: layout.height,
+      },
+    ]
+  return layout.lines.flatMap((line) => {
+    if (unit === 'line') return [piece([{ text: line.text, x: line.x, y: line.y }], line.x, line.width, line.y)]
+    const parts = unit === 'word' ? line.text.split(/(\s+)/) : Array.from(line.text)
+    let before = ''
+    return parts.flatMap((part) => {
+      // Se mide el texto de antes entero: así se respeta el espacio entre pares de letras.
+      const x = line.x + g.measureText(before).width
+      before += part
+      const width = line.x + g.measureText(before).width - x
+      return part.trim() ? [piece([{ text: part, x, y: line.y }], x, width, line.y)] : []
+    })
+  })
+}
+
+/** Los trozos de una pieza con todo su estilo: caja aparte, resplandor, sombra, contorno y relleno. */
+function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['runs'], pixels: number): void {
+  const write = (draw: (text: string, x: number, y: number) => void) => runs.forEach((r) => draw(r.text, r.x, r.y))
+  const shadow = (color: string, blur: number, offset: number) => {
+    g.shadowColor = color
+    g.shadowBlur = blur
+    g.shadowOffsetX = 0
+    g.shadowOffsetY = offset
+  }
+  g.shadowColor = 'transparent'
+  if (title.mark) {
+    // La franja va detrás de cada trozo, a su ancho.
+    g.fillStyle = title.mark
+    write((text, x, y) => {
+      const wide = g.measureText(text).width
+      const shape = title.markShape ?? 'block'
+      const [top, tall, extra] =
+        shape === 'half' ? [0.02, 0.52, 0.1] : shape === 'under' ? [0.5, 0.14, 0.02] : shape === 'strike' ? [-0.03, 0.12, 0.08] : [-0.6, 1.2, shape === 'pill' ? 0.4 : 0.16]
+      if (shape === 'strike') return
+      g.beginPath()
+      g.roundRect(x - pixels * extra, y + pixels * top, wide + pixels * extra * 2, pixels * tall, shape === 'pill' ? pixels * tall : pixels * 0.06)
+      g.fill()
+    })
+  }
+  if (title.echo) {
+    g.fillStyle = title.echo
+    const alpha = g.globalAlpha
+    for (let k = 3; k >= 1; k--) {
+      g.globalAlpha = alpha * (0.75 - k * 0.18)
+      write((text, x, y) => g.fillText(text, x, y + pixels * 0.2 * k))
+    }
+    g.globalAlpha = alpha
+  }
+  if (title.extrude) {
+    g.fillStyle = title.extrude
+    const depth = pixels * (title.extrudeDepth ?? 0.14)
+    const steps = Math.max(2, Math.min(40, Math.ceil(depth / 2)))
+    for (let k = steps; k >= 1; k--) write((text, x, y) => g.fillText(text, x + (depth * k) / steps, y + (depth * k) / steps))
+  }
+  if (title.glow) {
+    // Dos pasadas: una sola se ve floja sobre un fondo claro.
+    shadow(title.glow, pixels * 0.45, 0)
+    g.fillStyle = title.glow
+    write((t, x, y) => g.fillText(t, x, y))
+    write((t, x, y) => g.fillText(t, x, y))
+    g.shadowColor = 'transparent'
+  } else if (title.drop) {
+    g.fillStyle = title.drop
+    write((t, x, y) => g.fillText(t, x + pixels * 0.09, y + pixels * 0.09))
+  }
+  if (title.outline2) {
+    g.strokeStyle = title.outline2
+    g.lineWidth = pixels * ((title.outlineWidth ?? 0.1) * 2 + 0.14)
+    g.lineJoin = 'round'
+    write((text, x, y) => g.strokeText(text, x, y))
+  }
+  if (title.outline) {
+    g.strokeStyle = title.outline
+    // La mitad del trazo queda bajo la letra.
+    g.lineWidth = pixels * (title.outlineWidth ?? 0.1) * 2
+    g.lineJoin = 'round'
+    g.shadowColor = 'transparent'
+    write((t, x, y) => g.strokeText(t, x, y))
+    // Sin relleno: se borra el interior para que quede solo el contorno.
+    if (title.color === '#00000000') {
+      g.globalCompositeOperation = 'destination-out'
+      g.fillStyle = '#000'
+      write((t, x, y) => g.fillText(t, x, y))
+      g.globalCompositeOperation = 'source-over'
+    }
+  }
+  const bare = !title.flat && !title.box && !title.glow && !title.drop && !title.outline && !title.extrude && !title.mark && !title.echo
+  if (bare) shadow(SOFT, pixels * 0.18, pixels * 0.05)
+  else g.shadowColor = 'transparent'
+  g.fillStyle = title.color
+  write((text, x, y) => {
+    if (title.gradient && title.gradient.length > 1) {
+      // De arriba abajo de cada línea: así vale igual letra a letra que todo junto.
+      const fill = g.createLinearGradient(0, y - pixels * 0.45, 0, y + pixels * 0.45)
+      title.gradient.forEach((color, i) => fill.addColorStop(i / (title.gradient!.length - 1), color))
+      g.fillStyle = fill
+    }
+    g.fillText(text, x, y)
+  })
+  g.shadowColor = 'transparent'
+  if (title.mark && title.markShape === 'strike') {
+    g.fillStyle = title.mark
+    write((text, x, y) => g.fillRect(x - pixels * 0.08, y - pixels * 0.03, g.measureText(text).width + pixels * 0.16, pixels * 0.12))
+  }
+}
+
+/** Dibuja algo desplazado, girado, escalado, desenfocado o asomando, alrededor de su centro. */
+function placed(g: OffscreenCanvasRenderingContext2D, state: State, piece: Piece, pixels: number, draw: () => void): void {
+  if (state.alpha <= 0.002 || state.scale <= 0.001 || (state.wipe ?? 1) <= 0 || (state.rise ?? 1) <= 0) return
+  g.save()
+  g.globalAlpha = Math.min(1, state.alpha)
+  const margin = pixels * 0.6
+  if (state.wipe !== undefined && state.wipe < 1) {
+    g.beginPath()
+    g.rect(piece.cx - piece.width / 2 - margin, 0, (piece.width + margin * 2) * state.wipe, g.canvas.height)
+    g.clip()
+  }
+  let rise = 0
+  if (state.rise !== undefined && state.rise < 1) {
+    // Sube desde detrás de su propio borde de abajo.
+    g.beginPath()
+    g.rect(0, piece.cy - piece.height / 2 - margin, g.canvas.width, piece.height + margin)
+    g.clip()
+    rise = (1 - state.rise) * piece.height
+  }
+  if (state.blur > 0.004) g.filter = `blur(${(state.blur * pixels).toFixed(2)}px)`
+  g.translate(piece.cx + state.x * pixels, piece.cy + state.y * pixels + rise)
+  g.rotate(state.rotate)
+  if (state.skew) g.transform(1, 0, Math.tan(state.skew), 1, 0, 0)
+  g.scale(state.scale * state.stretch, state.scale * state.tall)
+  g.translate(-piece.cx, -piece.cy)
+  draw()
+  g.restore()
+}
+
+/** Estado de la pieza `i` de `n`: lo que hacen a la vez la entrada, la salida y el bucle. */
+function stateOf(title: Title, moment: Moment, motion: Motion | undefined, p: number, i: number, n: number): State {
+  let state = REST
+  if (motion && p < 1) state = combine(state, motion.at(progressOf(motion, i, n, p), i + 1))
+  const loop = loopOf(title.animLoop)
+  if (loop) state = combine(state, loop.at(moment.time, i))
+  return state
+}
+
+const regions = new Map<string, Region>()
+/** Dónde está la pieza: se mira una vez en varios instantes, para que la perspectiva no baile. */
+function placeOf(title: Title, size: Size): Region {
+  const { perspective: _, ...plain } = title
+  const small = { width: 192, height: Math.max(2, Math.round((192 * size.height) / size.width / 2) * 2) }
+  const key = JSON.stringify([plain, small.height])
+  let found = regions.get(key)
+  if (!found) {
+    found = regionOf([0.5, 1.4, 2.6, 4, 5.5].map((time) => drawFlat(plain, small, { time, length: 6 })))
+    if (regions.size > 60) regions.clear()
+    regions.set(key, found)
+  }
+  return found
+}
+
+/** Con perspectiva ajustada, el plano deformado; si no, tal cual. */
+function tilted(canvas: OffscreenCanvas, title: Title, size: Size): OffscreenCanvas {
+  return hasPerspective(title.perspective) ? inPerspective(canvas, title, placeOf(title, size)) : canvas
+}
+
+export function drawTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  return tilted(drawFlat(title, size, at), title, size)
+}
+
+function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  if (title.graphic) {
+    // Un fondo es suave: se dibuja a la mitad y se estira, igual en la vista previa y al exportar.
+    const half = isBackground(title.graphic.kind) ? 2 : 1
+    const drawn = { width: Math.round(size.width / half / 2) * 2, height: Math.round(size.height / half / 2) * 2 }
+    return filmGraphic(title, drawn, at?.time ?? 3, at?.length ?? 0)
+  }
+  const canvas = new OffscreenCanvas(size.width, size.height)
+  const g = canvas.getContext('2d')!
+  if (title.shape) {
+    const moment = stillOr(title, at)
+    drawShape(g, title, size, moment?.time, moment?.length)
+    return canvas
+  }
+  // El texto no crece sin límite en cuadros verticales: manda el lado corto.
+  const pixels = Math.max(8, title.size * Math.min(size.height, size.width * 1.2))
+  g.font = `${title.italic ? 'italic ' : ''}${title.bold ? 700 : 500} ${pixels}px ${familyOf(title)}`
+  g.textBaseline = 'middle'
+  g.textAlign = 'left'
+  g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
+  const texts = wrap(g, title.uppercase ? title.text.toLocaleUpperCase('es') : title.text, size.width * 0.9)
+  const step = pixels * (title.leading ?? 1.25)
+  const widths = texts.map((t) => g.measureText(t).width)
+  const width = Math.max(...widths, 1)
+  const height = step * texts.length
+  const pad = pixels * 0.4
+  // El bloque nunca se sale del cuadro.
+  const left = Math.min(Math.max(pad, title.x * size.width - width / 2), Math.max(pad, size.width - width - pad))
+  const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
+  const share = title.align === 'left' ? 0 : title.align === 'right' ? 1 : 0.5
+  const layout: Layout = {
+    lines: texts.map((text, i) => ({ text, x: left + (width - widths[i]) * share, y: top + step * (i + 0.5), width: widths[i] })),
+    left,
+    top,
+    width,
+    height,
+  }
+
+  // Qué animación toca en este momento y cuánto lleva.
+  const moment = stillOr(title, at)
+  let motion: Motion | undefined
+  let p = 1
+  if (moment) {
+    const span = animationTime(title, moment.length)
+    if (motionOf(title.animIn) && moment.time < span) {
+      motion = motionOf(title.animIn)
+      p = Math.max(0, moment.time / span)
+    } else if (motionOf(title.animOut) && moment.time > moment.length - span) {
+      motion = motionOf(title.animOut)
+      p = Math.max(0, (moment.length - moment.time) / span)
+    }
+  }
+
+  const whole: Piece = { runs: [], cx: left + width / 2, cy: top + height / 2, width, height }
+  if (title.box && title.text.trim()) {
+    // La caja aparece con el texto; si el bloque se mueve entero, se mueve con él.
+    let box: State = { ...REST, alpha: motion ? Math.min(1, p * 2.5) : 1 }
+    if (moment && motion?.unit === 'all') box = stateOf(title, moment, motion, p, 0, 1)
+    else if (moment && loopOf(title.animLoop)?.unit === 'all') box = combine(box, loopOf(title.animLoop)!.at(moment.time, 0))
+    placed(g, box, whole, pixels, () => {
+      g.globalAlpha *= title.boxOpacity ?? 0.62
+      g.fillStyle = title.boxColor ?? '#000000'
+      g.beginPath()
+      g.roundRect(left - pad, top - pad / 2, width + pad * 2, height + pad, pixels * 0.25)
+      g.fill()
+    })
+  }
+
+  if (!moment) {
+    paint(g, title, pieces(g, layout, 'line', step).flatMap((l) => l.runs), pixels)
+    return canvas
+  }
+  // El bucle y la entrada pueden ir por piezas distintas: se usa la más pequeña.
+  const loop = loopOf(title.animLoop)
+  const sizes: Unit[] = ['char', 'word', 'line', 'all']
+  const unit = sizes.find((u) => u === motion?.unit || u === loop?.unit) ?? 'all'
+  const list = pieces(g, layout, unit, step)
+  const states = list.map((piece, i) => {
+    // Lo que se mueve entero lo hace alrededor del centro del bloque.
+    let state = REST
+    if (motion && p < 1) {
+      const [index, count] = motion.unit === 'all' ? [0, 1] : [i, list.length]
+      state = combine(state, motion.at(progressOf(motion, index, count, p), motion.unit === 'line' ? noise(i + 1) : i + 1))
+    }
+    if (loop) state = combine(state, loop.at(moment.time, loop.unit === 'all' ? 0 : i))
+    return state
+  })
+  const shown = states.some((s) => s.scramble) ? decoding(g, list, states, unit, moment.time) : list.map((piece) => piece.runs)
+  const together = (motion && p < 1 && motion.unit === 'all') || loop?.unit === 'all'
+  list.forEach((piece, i) =>
+    placed(g, states[i], together ? { ...whole, runs: piece.runs } : piece, pixels, () => paint(g, title, shown[i], pixels)),
+  )
+  return canvas
+}
+
+/**
+ * Los trozos de cada pieza mientras se descifra: unas 18 letras distintas por segundo.
+ * Las letras al azar no miden lo mismo que las de verdad, así que cada línea se vuelve
+ * a juntar y se queda centrada donde estaba.
+ */
+function decoding(g: OffscreenCanvasRenderingContext2D, list: Piece[], states: State[], unit: Unit, time: number): Piece['runs'][] {
+  const tick = Math.floor(time * 18)
+  const wider: number[] = []
+  const runs = list.map((piece, i) => {
+    wider[i] = 0
+    if (!states[i].scramble) return piece.runs
+    return piece.runs.map((r, k) => {
+      const text = scrambled(r.text, i * 31 + k * 7 + tick * 13.7)
+      const extra = g.measureText(text).width - g.measureText(r.text).width
+      wider[i] += extra
+      // Una palabra o una línea entera se centra sobre sí misma.
+      return { ...r, text, x: unit === 'char' ? r.x : r.x - extra / 2 }
+    })
+  })
+  if (unit !== 'char') return runs
+  const lines = new Map<number, number[]>()
+  list.forEach((piece, i) => lines.set(piece.cy, [...(lines.get(piece.cy) ?? []), i]))
+  for (const line of lines.values()) {
+    let shift = -line.reduce((sum, i) => sum + wider[i], 0) / 2
+    for (const i of line) {
+      runs[i] = runs[i].map((r) => ({ ...r, x: r.x + shift }))
+      shift += wider[i]
+    }
+  }
+  return runs
+}
+
+/** Se ha abierto una foto nueva: lo dibujado sin ella ya no vale. */
+export const forgetTitles = () => cache.clear()
+
+export function titleImage(title: Title, size: Size, moment?: Moment): ImageBitmap {
+  const key = titleKey(title, size, moment)
+  const known = cache.get(key)
+  if (known) {
+    // Vuelve al final de la fila: sale la que hace más que no se usa.
+    cache.delete(key)
+    cache.set(key, known)
+    return known
+  }
+  const image = drawTitle(title, size, moment).transferToImageBitmap()
+  cache.set(key, image)
+  if (cache.size > KEPT) {
+    const [oldest, old] = cache.entries().next().value!
+    cache.delete(oldest)
+    // Quien la pidió en este mismo cuadro todavía la va a pintar: se cierra después.
+    setTimeout(() => old.close())
+  }
+  return image
+}
+
+async function png(canvas: OffscreenCanvas): Promise<string> {
+  const blob = await canvas.convertToBlob({ type: 'image/png' })
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** El mismo dibujo como PNG, para que el motor lo ponga encima al exportar. */
+/** La silueta del cristal de un gráfico: por ahí se desenfoca lo de debajo. */
+export function drawFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  const board = new OffscreenCanvas(size.width, size.height)
+  drawGlassMask(board.getContext('2d')!, glassShapes(title, size, graphicClock(title, at?.time ?? 3), poseAt(title.graphic!, at?.time ?? 3, at?.length ?? 0)), size)
+  // El desenfoque de debajo sigue a la pieza también en perspectiva.
+  return tilted(board, title, size)
+}
+
+export async function titlePng(title: Title, size: Size, draw = drawTitle): Promise<string> {
+  await fontsReady
+  return png(draw(title, size))
+}
+
+/** Los cuadros de un tramo animado: cada dibujo distinto una vez y el orden en que van. */
+export async function titleFrames(
+  title: Title,
+  size: Size,
+  start: number,
+  seconds: number,
+  length: number,
+  fps: number,
+  /** Entrega cada cuadro en cuanto está dibujado y devuelve cómo referirse a él. */
+  keep: (png: string) => Promise<string> = async (png) => png,
+  draw = drawTitle,
+): Promise<{ frames: string[]; order: number[]; fps: number }> {
+  await fontsReady
+  const frames: string[] = []
+  const known = new Map<string, number>()
+  const order: number[] = []
+  const count = Math.max(1, Math.ceil(seconds * fps - 0.001))
+  for (let n = 0; n < count; n++) {
+    const moment = { time: start + n / fps, length }
+    const key = titleKey(title, size, moment)
+    let index = known.get(key)
+    if (index === undefined) {
+      index = frames.push(await keep(await png(draw(title, size, moment)))) - 1
+      known.set(key, index)
+    }
+    order.push(index)
+  }
+  return { frames, order, fps }
+}

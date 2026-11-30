@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { gap } from './gaps.ts'
+import { parse, restore, serialize } from './project.ts'
+import { newClip } from './timeline.ts'
+
+const paths: Record<string, string> = { m1: 'C:/a.mp4', m2: 'C:/b.mp4', m3: 'C:/c.mp3' }
+const roundTrip = (value: unknown) => parse(JSON.parse(JSON.stringify(value)))
+
+test('guardar y abrir conserva los cortes y las pistas', () => {
+  const clips = [{ ...newClip('m2', 9), from: 1.5, volume: 0.5 }, { ...newClip('m1', 4), muted: true }]
+  const items = [{ ...newClip('m3', 3), at: 2.5, lane: -1 }]
+  const file = roundTrip(serialize(['m1', 'm2'], clips, items, (id) => paths[id]))
+  assert.deepEqual(file.media, ['C:/a.mp4', 'C:/b.mp4', 'C:/c.mp3'])
+  const restored = restore(file, ['x', 'y', 'z'])
+  assert.deepEqual(
+    restored.clips.map(({ id: _, ...c }) => c),
+    [
+      { mediaId: 'y', from: 1.5, to: 9, volume: 0.5, muted: false },
+      { mediaId: 'x', from: 0, to: 4, volume: 1, muted: true },
+    ],
+  )
+  assert.deepEqual(
+    restored.items.map(({ mediaId, at, lane }) => [mediaId, at, lane]),
+    [['z', 2.5, -1]],
+  )
+})
+
+test('incluye videos usados aunque se quitaran de la biblioteca', () => {
+  const file = serialize(['m1'], [newClip('m3', 2)], [], (id) => paths[id])
+  assert.deepEqual(file.media, ['C:/a.mp4', 'C:/c.mp3'])
+  assert.equal(file.clips[0].media, 1)
+})
+
+test('un video que no se encuentra solo pierde sus clips', () => {
+  const file = serialize([], [newClip('m1', 2), newClip('m2', 3)], [], (id) => paths[id])
+  assert.equal(restore(file, [null, 'y']).clips.length, 1)
+})
+
+test('los huecos de la pista principal se conservan', () => {
+  const clips = [newClip('m1', 2), gap(3), newClip('m2', 4)]
+  const restored = restore(roundTrip(serialize(['m1', 'm2'], clips, [], (id) => paths[id])), ['a', 'b']).clips
+  assert.deepEqual(restored.map((c) => [c.mediaId, c.to]), [['a', 2], ['', 3], ['b', 4]])
+})
+
+test('abre proyectos sin pistas conectadas y rechaza lo que no es un proyecto', () => {
+  assert.deepEqual(restore(parse({ version: 1, media: [], clips: [] }), []).items, [])
+  for (const bad of [null, {}, { version: 2, media: [], clips: [] }, { version: 1, media: [1], clips: [] }])
+    assert.throws(() => parse(bad))
+})

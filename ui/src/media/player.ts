@@ -1,0 +1,1043 @@
+import { keying } from '../model/chroma'
+import { graphicClock, hasGlass } from '../model/graphics'
+import { drawGlassMask } from './kit'
+import { glassShapes } from './graphics'
+import { overhang } from '../model/mask'
+import { drawMask } from './mask'
+import { valueAt, type Envelope } from '../model/audio'
+import { covers, type Geometry, type Layer, type Size, type Window } from '../model/compose'
+import { filterGrade, type Applied } from '../model/fx'
+import { tableOf } from '../model/luts'
+import { blendOf } from '../model/blend'
+import { isBasicNeutral } from '../model/color'
+import { isOwn, sidesAt } from '../model/ktrans'
+import { blurTimes, motionParams, type Motion } from '../model/motion'
+import { blend, move, process, transition, keyOut, warpCorners } from './gl'
+import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
+import type { Color } from '../model/color'
+import type { Title } from '../model/title'
+import type { Demuxed } from './demux'
+import { AudioReader, VideoReader, type Span } from './readers'
+import type { BlockCache } from './source'
+import { titleImage, titleKey } from './titles'
+import { poseAt } from '../model/poses'
+
+/** Un video abierto y listo para decodificar, o una foto. */
+export interface Asset {
+  media: Demuxed
+  cache: BlockCache
+  image?: ImageBitmap
+}
+
+interface PlacedSpan extends Span {
+  asset: Asset
+}
+
+interface SoundSpan extends PlacedSpan {
+  volume: number
+  envelope?: Envelope
+}
+
+interface LayerSpan extends PlacedSpan {
+  geometry: Geometry
+  title?: Title
+  titleAt?: number
+  titleLength?: number
+  color?: Color
+  filter?: Applied
+  effects?: Applied[]
+  blend?: string
+  opacity?: number
+  adjust?: boolean
+  fxAt?: number
+  move?: Motion
+  moveAt?: number
+  moveLength?: number
+  lead?: number
+  until?: number
+  keyed?: Layer['keyed']
+  chroma?: Layer['chroma']
+  mask?: Layer['mask']
+  corners?: Layer['corners']
+}
+
+type Picture = VideoFrame | ImageBitmap
+interface Drawn {
+  span: LayerSpan
+  /** Null en las capas de efectos: actúan sobre lo ya pintado. */
+  source: Picture | null
+  track: number
+}
+
+/** Todo lo que el reproductor necesita saber del timeline. */
+export interface Scene {
+  /** Lo que se ve arriba del todo en cada momento: para avanzar cuadro a cuadro. */
+  picture: Placed[]
+  /** Capas visibles por pista, con la principal primero. */
+  tracks: Layer[][]
+  /** Transiciones y lo que se ve del otro clip mientras duran. */
+  windows?: Window[]
+  partners?: Layer[]
+  /** Todo lo que suena; puede solaparse y se mezcla. */
+  sound: Placed[]
+  /** Forma del cuadro del proyecto. */
+  canvas: Size
+  duration: number
+}
+
+const endOf = (s: Span & { until?: number }) => s.until ?? s.at + lengthOf(s)
+/** El trozo que decodifica una capa: si empieza congelada, su video entra un poco después. */
+const playable = (s: LayerSpan): LayerSpan => (s.lead ? { ...s, at: s.at + s.lead, lead: 0 } : s)
+const visual = (asset: Asset) => Boolean(asset.media.videoConfig || asset.image)
+
+/** Los textos no vienen de un archivo: se dibujan al pintarlos. */
+const TEXT = {
+  media: { video: [], videoConfig: null, audio: [], audioConfig: null, duration: 0, rotation: 0, width: 0, height: 0, frameTimes: [] },
+} as unknown as Asset
+
+export interface PlayerStats {
+  drawn: number
+  /** Cuadros que llegaron tarde y se saltaron. */
+  dropped: number
+  /** Veces que no había cuadro listo mientras se reproducía. */
+  stalls: number
+}
+
+const PREPARE_AHEAD = 3
+const MAX_RATE = 4
+
+/**
+ * Reproduce el timeline como si fuera un solo video, aunque venga de varios archivos.
+ * El reloj es el de audio.
+ */
+export class Player {
+  time = 0
+  playing = false
+  /** 1, 2 o 4 al reproducir; negativo al retroceder; 0 en pausa. */
+  rate = 0
+  stats: PlayerStats = { drawn: 0, dropped: 0, stalls: 0 }
+  /** Se llama tras pintar cada cuadro, con su instante en el timeline. */
+  onDraw: (at: number) => void = () => {}
+
+  private listeners = new Set<() => void>()
+  private scene: Scene = { picture: [], tracks: [], sound: [], canvas: { width: 1920, height: 1080 }, duration: 0 }
+  private spans: PlacedSpan[] = []
+  private tracks: LayerSpan[][] = []
+  private sounds: SoundSpan[] = []
+  /** Un decodificador por tramo y pista, con clave "pista:tramo". */
+  private videos = new Map<string, VideoReader>()
+  private audios = new Map<number, AudioReader>()
+  private gains = new Map<number, GainNode>()
+  /** Fundidos y música que baja: un nodo por cada cosa que está sonando. */
+  private envelopes = new Map<number, GainNode>()
+  private context: AudioContext | null = null
+  private master: GainNode | null = null
+  private analyser: AnalyserNode | null = null
+  private silenced = false
+  private sink: AudioNode | null = null
+  private clockStart = 0
+  private timeStart = 0
+  private reverseFrom = 0
+  private lastDrawn: { at: number; duration: number } | null = null
+  private partnerTrack = 0
+  /** Lienzos de trabajo para los efectos y las transiciones. */
+  private scratch = new Map<string, OffscreenCanvas>()
+  /** Qué cuadros hay pintados, para no repintar lo mismo. */
+  private painted = ''
+  private repaint = false
+  private shown = new Map<string, number>()
+  private stalled = false
+  private pending = false
+  private starting = false
+  private frameRequest = 0
+  private timer = 0
+  private canvas: HTMLCanvasElement | null = null
+
+  /** `offline`: no se mueve solo; solo compone el cuadro que se le pide (ver renderAt). */
+  constructor(private asset: (mediaId: string) => Asset | undefined, offline = false) {
+    if (offline) return
+    this.frameRequest = requestAnimationFrame(this.tick)
+    // El audio no puede depender del pintado: si la ventana se atasca o se tapa, sigue sonando.
+    this.timer = window.setInterval(() => {
+      if (!this.playing || this.rate <= 0 || !this.scene.duration) return
+      this.advance()
+      this.pumpAudio()
+    }, 100)
+  }
+
+  /** Avisa cuando cambian el cursor o el estado de reproducción. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener()
+  }
+
+  get audioContext(): AudioContext {
+    this.context ??= new AudioContext({ sampleRate: 48000 })
+    return this.context
+  }
+
+  /** Por aquí sale todo: se puede silenciar y medir. */
+  private get out(): GainNode {
+    if (!this.master) {
+      const context = this.audioContext
+      this.master = context.createGain()
+      this.master.gain.value = this.silenced ? 0 : 1
+      this.analyser = new AnalyserNode(context, { fftSize: 1024 })
+      this.master.connect(this.analyser).connect(context.destination)
+    }
+    return this.master
+  }
+
+  /** Nivel de lo que está sonando, o null si aún no ha sonado nada. */
+  get meter(): AnalyserNode | null {
+    return this.analyser
+  }
+
+  /** Calla los altavoces sin parar (al grabar voz). */
+  set muted(value: boolean) {
+    this.silenced = value
+    if (this.master) this.master.gain.value = value ? 0 : 1
+  }
+
+  /** La autoprueba intercala aquí su micrófono. */
+  set output(node: AudioNode) {
+    this.sink = node
+    this.gains.clear()
+  }
+
+  /** Momento del reloj de audio en que se programa un instante del timeline. */
+  clockAt(timeline: number): number {
+    return this.clockStart + (timeline - this.timeStart) / (this.rate || 1)
+  }
+
+  get duration(): number {
+    return this.scene.duration
+  }
+
+  /**
+   * Para exportar sin videos: pinta en `canvas`, a su medida, tal como se ve en el
+   * visor. Va después de setTimeline.
+   */
+  attachOffline(canvas: OffscreenCanvas): void {
+    this.canvas = canvas as unknown as HTMLCanvasElement
+  }
+
+  /** Compone ese instante. Devuelve una firma: si no cambia, el cuadro es el de antes. */
+  renderAt(time: number): string {
+    this.time = time
+    this.present()
+    return this.painted
+  }
+
+  attach(canvas: HTMLCanvasElement | null): void {
+    this.canvas = canvas
+    this.resizeCanvas()
+    this.seek(this.time)
+  }
+
+  /** Vuelve a montar todo: cambió el archivo de algún video. */
+  refresh(): void {
+    const scene = this.scene
+    this.scene = { ...scene, picture: [], tracks: [], sound: [], duration: -1 }
+    this.setTimeline(scene)
+  }
+
+  setTimeline(scene: Scene): void {
+    const same = (a: Placed[], b: Placed[]) =>
+      a.length === b.length &&
+      a.every(
+        (p, i) =>
+          p.mediaId === b[i].mediaId && p.from === b[i].from && p.to === b[i].to && p.at === b[i].at && p.speed === b[i].speed &&
+          // Con la misma duración, la curva puede repartirse de otra forma.
+          (p.ramp?.time[48] ?? 0) === (b[i].ramp?.time[48] ?? 0),
+      )
+    const old = this.scene
+    const sameCut =
+      scene.duration === old.duration &&
+      same(scene.picture, old.picture) &&
+      same(scene.sound, old.sound) &&
+      scene.tracks.length === old.tracks.length &&
+      scene.tracks.every((list, t) => same(list as unknown as Placed[], old.tracks[t] as unknown as Placed[])) &&
+      same((scene.partners ?? []) as unknown as Placed[], (old.partners ?? []) as unknown as Placed[])
+    this.scene = scene
+
+    if (sameCut) {
+      // Solo cambió el volumen, su curva o el encuadre: se ajusta sin interrumpir.
+      let n = 0
+      for (const item of scene.sound) {
+        if (!this.asset(item.mediaId)?.media.audioConfig) continue
+        this.sounds[n].volume = item.volume
+        const gain = this.gains.get(n)
+        if (gain) gain.gain.value = item.volume
+        const changed = JSON.stringify(this.sounds[n].envelope) !== JSON.stringify(item.envelope)
+        this.sounds[n].envelope = item.envelope
+        const node = this.envelopes.get(n)
+        if (node && changed) this.automate(node, this.sounds[n])
+        n++
+      }
+      ;[...scene.tracks, scene.partners ?? []].forEach((list, t) => {
+        let i = 0
+        for (const layer of list) {
+          const span = this.tracks[t]?.[i]
+          if (span && span.at === layer.at && (layer.title || layer.adjust || this.asset(layer.mediaId))) {
+            span.geometry = layer.geometry
+            span.title = layer.title
+            span.titleAt = layer.titleAt
+            span.titleLength = layer.titleLength
+            span.color = layer.color
+            span.filter = layer.filter
+            span.effects = layer.effects
+            span.fxAt = layer.fxAt
+            span.move = layer.move
+            span.moveAt = layer.moveAt
+            span.moveLength = layer.moveLength
+            span.blend = layer.blend
+            span.opacity = layer.opacity
+            span.keyed = layer.keyed
+            span.chroma = layer.chroma
+            span.mask = layer.mask
+            span.corners = layer.corners
+            i++
+          }
+        }
+      })
+      this.resizeCanvas()
+      this.repaint = true
+      return
+    }
+
+    const spans = <T extends Placed | Layer>(list: T[]) =>
+      list.flatMap((p) => {
+        const asset = this.asset(p.mediaId)
+        return asset ? [{ ...p, asset }] : []
+      })
+    this.pause()
+    this.closeVideo()
+    for (const gain of this.gains.values()) gain.disconnect()
+    this.gains.clear()
+    this.spans = spans(scene.picture).filter((p) => visual(p.asset))
+    // La última pista es la de las transiciones.
+    this.partnerTrack = scene.tracks.length
+    this.tracks = [...scene.tracks, scene.partners ?? []].map((list) =>
+      list.flatMap((p) => {
+        const asset = p.title || p.adjust ? TEXT : this.asset(p.mediaId)
+        return asset && (p.title || p.adjust || visual(asset)) ? [{ ...p, asset }] : []
+      }),
+    )
+    this.sounds = spans(scene.sound).filter((p) => p.asset.media.audioConfig)
+    this.painted = ''
+    this.resizeCanvas()
+    if (this.spans.length === 0 && !this.tracks.some((t) => t.length)) this.clear()
+    this.seek(Math.min(this.time, this.duration))
+  }
+
+  async play(rate = 1): Promise<void> {
+    if (this.starting || this.duration === 0) return
+    if (this.playing) {
+      if (this.rate === rate) return
+      this.pause()
+    }
+    this.starting = true
+    try {
+      this.rate = rate
+      if (rate > 0 && this.time >= this.duration - 0.05) {
+        this.time = 0
+        this.pending = true
+      }
+      if (rate < 0) {
+        this.reverseFrom = performance.now()
+        this.timeStart = this.time
+        this.playing = true
+        return
+      }
+      await this.audioContext.resume()
+      if (this.pending) this.reposition()
+      // Se espera al primer cuadro de cada capa para no arrancar con un tirón.
+      this.ensure()
+      const first = this.visible().flatMap(({ key }) => this.videos.get(key) ?? [])
+      while (first.some((r) => r.frames.length === 0 && !r.done && !r.error)) {
+        for (const reader of first) void reader.pump()
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        const alive = new Set(this.videos.values())
+        if (first.some((r) => !alive.has(r))) return // se editó o se movió el cursor mientras
+      }
+      this.timeStart = this.time
+      this.clockStart = this.audioContext.currentTime + 0.12
+      this.playing = true
+      this.stalled = false
+    } finally {
+      this.starting = false
+      if (!this.playing) this.rate = 0
+      this.changed()
+    }
+  }
+
+  pause(): void {
+    if (!this.playing) return
+    if (this.rate < 0) this.pending = true
+    this.playing = false
+    this.rate = 0
+    this.closeAudio()
+    this.changed()
+  }
+
+  toggle(): void {
+    if (this.playing) this.pause()
+    else void this.play()
+  }
+
+  /** Tecla L: reproducir; repetida, más rápido. */
+  forward(): void {
+    void this.play(this.playing && this.rate > 0 ? Math.min(MAX_RATE, this.rate * 2) : 1)
+  }
+
+  /** Tecla J: retroceder; repetida, más rápido. */
+  backward(): void {
+    void this.play(this.playing && this.rate < 0 ? Math.max(-MAX_RATE, this.rate * 2) : -1)
+  }
+
+  seek(time: number): void {
+    const resume = this.playing && this.rate > 0 ? this.rate : 0
+    this.pause()
+    this.time = Math.max(0, Math.min(time, this.duration))
+    this.pending = true
+    this.changed()
+    if (resume) void this.play(resume)
+  }
+
+  /** Avanza o retrocede cuadros respetando los tiempos reales (fps variable). */
+  step(frames: number): void {
+    this.pause()
+    // Sin video que recorrer (fotos), pasos de un cuadro a 30.
+    const nudge = () => this.seek(this.time + frames / 30 + 0.0001)
+    if (this.spans.length === 0) return this.duration ? nudge() : undefined
+    let index = this.spanAt(this.time)
+    // Dentro de un hueco, o cruzando uno, se avanza igual.
+    const current = this.spans[index]
+    const previous = this.spans[index - 1]
+    const next = this.time + frames / 30
+    const inGap = this.time < current.at - 0.002
+    const intoGap =
+      (frames > 0 && next >= endOf(current) && this.spans[index + 1] && this.spans[index + 1].at > endOf(current) + 0.002) ||
+      (frames < 0 && next < current.at && current.at > (previous ? endOf(previous) : 0) + 0.002)
+    if (inGap || intoGap) return this.seek(next + 0.0001)
+    let source = sourceAfter(current, this.time - current.at)
+    const direction = Math.sign(frames)
+    for (let n = 0; n < Math.abs(frames); n++) {
+      const span = this.spans[index]
+      const times = span.asset.media.frameTimes
+      if (!times.length) return nudge()
+      const current = firstAfter(times, source + 0.0005) - 1
+      const next = times[current + direction]
+      if (direction > 0 && (next === undefined || next >= span.to - 0.0005)) {
+        if (index === this.spans.length - 1) break
+        source = this.spans[++index].from
+      } else if (direction < 0 && (next === undefined || times[current] <= span.from + 0.0005)) {
+        if (index === 0) break
+        const previous = this.spans[--index]
+        const list = previous.asset.media.frameTimes
+        source = list.length ? list[firstAfter(list, previous.to - 0.0005) - 1] : previous.from
+      } else {
+        source = next
+      }
+    }
+    const span = this.spans[index]
+    this.seek(span.at + Math.max(0, offsetAfter(span, source)) + 0.0001)
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frameRequest)
+    clearInterval(this.timer)
+    this.closeAudio()
+    this.closeVideo()
+    void this.context?.close()
+    this.context = null
+    this.master = this.analyser = null
+  }
+
+  private spanAt(time: number): number {
+    const i = this.spans.findIndex((s) => time < endOf(s) - 0.0005)
+    return i < 0 ? this.spans.length - 1 : i
+  }
+
+  /** El instante a pintar: en el último momento se sigue viendo el último cuadro. */
+  private get viewing(): number {
+    return Math.min(this.time, this.duration - 0.001)
+  }
+
+  /** Las capas que se ven ahora, de abajo arriba. */
+  private visible(): { key: string; span: LayerSpan }[] {
+    const time = this.viewing
+    return this.tracks.flatMap((list, track) => {
+      const index = list.findIndex((s) => time < endOf(s) - 0.0005)
+      const span = list[index]
+      return span && time >= span.at - 0.002 ? [{ key: `${track}:${index}`, span }] : []
+    })
+  }
+
+  private reader(span: PlacedSpan): VideoReader {
+    return new VideoReader(span.asset.media, span.asset.cache, span)
+  }
+
+  /** Mantiene decodificando, en cada pista, el tramo actual y los que empiezan pronto. */
+  private ensure(): void {
+    const time = this.viewing
+    const ahead = PREPARE_AHEAD * (this.rate || 1)
+    const wanted = new Map<string, LayerSpan>()
+    this.tracks.forEach((list, track) => {
+      const index = list.findIndex((s) => time < endOf(s) - 0.0005)
+      if (index < 0) return
+      // Con cortes muy seguidos hay que preparar hasta tres.
+      for (let i = index; i <= index + 2 && i < list.length; i++) {
+        const soon = list[i].at - time < ahead
+        // La principal siempre tiene listo el siguiente; las demás, solo cuando se acerca.
+        if (!soon && (track > 0 || i > index + 1)) break
+        if (!list[i].asset.image && !list[i].title && !list[i].adjust) wanted.set(`${track}:${i}`, playable(list[i]))
+      }
+    })
+    for (const [key, reader] of this.videos)
+      if (!wanted.has(key)) {
+        reader.close()
+        this.videos.delete(key)
+      }
+    for (const [key, span] of wanted) if (!this.videos.has(key)) this.videos.set(key, this.reader(span))
+  }
+
+  private closeVideo(): void {
+    for (const reader of this.videos.values()) reader.close()
+    this.videos.clear()
+  }
+
+  private closeAudio(): void {
+    for (const reader of this.audios.values()) reader.close()
+    this.audios.clear()
+    for (const node of this.envelopes.values()) node.disconnect()
+    this.envelopes.clear()
+  }
+
+  /** Programa en el reloj de audio la curva de volumen desde el cursor. */
+  private automate(node: GainNode, span: SoundSpan): void {
+    const now = this.audioContext.currentTime
+    node.gain.cancelScheduledValues(0)
+    const envelope = span.envelope
+    if (!envelope?.length) {
+      node.gain.setValueAtTime(1, now)
+      return
+    }
+    const from = Math.max(span.at, this.time)
+    node.gain.setValueAtTime(valueAt(envelope, from - span.at), Math.max(now, this.clockAt(from)))
+    for (const [time, gain] of envelope)
+      if (span.at + time > from + 0.001) node.gain.linearRampToValueAtTime(gain, Math.max(now, this.clockAt(span.at + time)))
+  }
+
+  private gain(index: number): GainNode {
+    let gain = this.gains.get(index)
+    if (!gain) {
+      gain = this.audioContext.createGain()
+      gain.gain.value = this.sounds[index].volume
+      gain.connect(this.sink ?? this.out)
+      this.gains.set(index, gain)
+    }
+    return gain
+  }
+
+  private pumpAudio(): void {
+    // Todo lo que suena pronto, en cualquier pista: pueden ser varios a la vez.
+    const soon = this.time + 4 * this.rate
+    for (let i = 0; i < this.sounds.length; i++) {
+      const span = this.sounds[i]
+      if (span.at > soon || endOf(span) <= this.time + 0.005) continue
+      let reader = this.audios.get(i)
+      if (!reader) {
+        const skip = Math.max(0, this.time - span.at)
+        const envelope = this.audioContext.createGain()
+        envelope.connect(this.gain(i))
+        this.automate(envelope, span)
+        this.envelopes.set(i, envelope)
+        reader = new AudioReader(
+          span.asset.media,
+          span.asset.cache,
+          { from: sourceAfter(span, skip), to: span.to, at: span.at + skip, speed: span.speed },
+          this.audioContext,
+          envelope,
+          (timeline) => this.clockAt(timeline),
+          this.rate,
+        )
+        this.audios.set(i, reader)
+      }
+      void reader.pump(this.time)
+    }
+  }
+
+  private tick = (): void => {
+    this.frameRequest = requestAnimationFrame(this.tick)
+    if (!this.scene.duration) return
+
+    if (this.playing && this.rate > 0) {
+      this.advance()
+      this.changed()
+    } else if (this.playing) {
+      // Hacia atrás no se puede decodificar seguido: se salta cuadro a cuadro tan rápido como se pueda.
+      const elapsed = (performance.now() - this.reverseFrom) / 1000
+      this.time = Math.max(0, this.timeStart + elapsed * this.rate)
+      this.pending = true
+      this.changed()
+    }
+    const forward = this.playing && this.rate > 0
+
+    // Mientras el anterior no entregue imagen no se cancela: así el arrastre va refrescando.
+    const busy = [...this.videos.values()].some((r) => r.frames.length === 0 && !r.done && !r.error)
+    if (this.pending && !forward && !busy && !this.starting) this.reposition()
+
+    if (forward) {
+      this.ensure()
+      this.pumpAudio()
+    }
+    for (const reader of this.videos.values()) void reader.pump()
+    this.present()
+
+    if (forward && this.time >= this.duration) this.pause()
+    else if (this.playing && this.rate < 0 && this.time <= 0) this.pause()
+  }
+
+  /** Pone el cursor donde va el reloj de audio. */
+  private advance(): void {
+    // El sonido sale un poco después de programarse: la imagen lo espera.
+    const heard = this.audioContext.currentTime - (this.audioContext.outputLatency ?? 0)
+    this.time = Math.min(this.duration, this.timeStart + Math.max(0, heard - this.clockStart) * this.rate)
+  }
+
+  /** Decodifica desde el instante pedido. */
+  private reposition(): void {
+    this.pending = false
+    this.lastDrawn = null
+    this.painted = ''
+    this.closeVideo()
+    const time = this.viewing
+    const backwards = this.playing && this.rate < 0
+    this.tracks.forEach((list, track) => {
+      const index = list.findIndex((s) => time < endOf(s) - 0.0005)
+      const span = list[index]
+      if (!span || (track > 0 && span.at > time + PREPARE_AHEAD)) return
+      if (!span.asset.image && !span.title && !span.adjust) {
+        const video = playable(span)
+        const skip = Math.min(Math.max(0, time - video.at), lengthOf(video) - 0.001)
+        this.videos.set(
+          `${track}:${index}`,
+          this.reader({ ...video, from: sourceAfter(video, skip), at: video.at + skip }),
+        )
+      }
+      const next = list[index + 1]
+      if (next && !next.asset.image && !next.title && !next.adjust && !backwards && (track === 0 || next.at - time < PREPARE_AHEAD))
+        this.videos.set(`${track}:${index + 1}`, this.reader(playable(next)))
+    })
+  }
+
+  private present(): void {
+    const forward = this.playing && this.rate > 0
+    const layers: Drawn[] = []
+    let waiting = false
+    let signature = ''
+    let top: { at: number; duration: number } | null = null
+    let starved = false
+
+    for (const { key, span } of this.visible()) {
+      const track = Number(key.split(':')[0])
+      // El otro clip de una transición enseña su primer cuadro aunque aún no le toque.
+      const partner = track === this.partnerTrack
+      if (span.adjust) {
+        layers.push({ span, track, source: null })
+        signature += `${key};`
+        continue
+      }
+      if (span.title) {
+        const full = this.canvas ?? this.scene.canvas
+        // Un texto animado cambia con el instante; uno quieto, no.
+        const moment = { time: (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at), length: span.titleLength ?? 0 }
+        // Mientras reproduce, las piezas se dibujan más ligeras (más pequeñas y sin estela): a tamaño
+        // completo tardan más que un cuadro y la imagen se queda por detrás del sonido. En pausa y al
+        // exportar salen enteras.
+        const light = forward && span.title.graphic
+        const size = light ? { width: Math.round(full.width / 3) * 2, height: Math.round(full.height / 3) * 2 } : full
+        const title = light ? { ...span.title, graphic: { ...span.title.graphic!, blur: false } } : span.title
+        layers.push({ span, track, source: titleImage(title, size, moment) })
+        signature += `${key}:${titleKey(title, size, moment)};`
+        continue
+      }
+      if (span.asset.image) {
+        layers.push({ span, track, source: span.asset.image })
+        signature += `${key};`
+        continue
+      }
+      const reader = this.videos.get(key)
+      if (!reader) {
+        waiting = true
+        continue
+      }
+      const queue = reader.frames
+      while (forward && queue.length > 1 && queue[1].at <= this.time + 0.004) {
+        const skipped = queue.shift()!
+        skipped.frame.close()
+        if (skipped.at !== this.shown.get(key)) this.stats.dropped++
+      }
+      const head = queue[0]
+      // Hacia atrás el cursor ya se movió cuando llega el cuadro: se pinta igualmente.
+      if (!head || (!partner && this.rate >= 0 && head.at > this.time + 0.004)) {
+        if (!reader.done) waiting = true
+        if (!queue.length && !reader.done) starved = true
+        continue
+      }
+      layers.push({ span, track, source: head.frame })
+      signature += `${key}@${head.at};`
+      this.shown.set(key, head.at)
+      if (!partner) top = { at: head.at, duration: (head.frame.duration ?? 33_333) / 1e6 / (span.speed ?? 1) }
+    }
+
+    // Las capas con fotogramas clave van donde les toque en este instante.
+    for (const layer of layers) {
+      const { span } = layer
+      if (!span.keyed) continue
+      const now = span.keyed(Math.max(0, this.viewing - span.at))
+      layer.span = { ...span, geometry: now.geometry, opacity: now.opacity }
+      signature += JSON.stringify([now.geometry, now.opacity])
+    }
+
+    const mix = this.mixing()
+    if (mix) signature += `mix:${mix.id}:${mix.progress.toFixed(4)};`
+    for (const { span } of layers) {
+      if (span.filter || span.effects) signature += JSON.stringify([span.filter, span.effects, this.viewing.toFixed(3)])
+      if (span.color) signature += JSON.stringify(span.color)
+      if (span.chroma) signature += JSON.stringify(span.chroma)
+      if (span.mask) signature += JSON.stringify(span.mask)
+      if (span.corners) signature += span.corners.join()
+      if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
+      if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
+    }
+
+    if (waiting) {
+      // Se deja lo anterior en pantalla hasta que estén todas las capas.
+      const last = this.lastDrawn
+      if (forward && starved && !this.stalled && last && last.at >= 0 && this.time > last.at + last.duration * 1.5) {
+        this.stats.stalls++
+        this.stalled = true
+      }
+      return
+    }
+    // Un hueco también es una imagen distinta (negro): no puede confundirse con "nada pintado".
+    if (!layers.length && !mix) signature = 'gap'
+    if (signature === this.painted && !this.repaint) return
+    this.painted = signature
+    this.repaint = false
+    if (!layers.length && !mix) {
+      this.clear()
+      this.lastDrawn = { at: -1, duration: 0 }
+      return
+    }
+    this.paint(layers, mix)
+    this.stats.drawn++
+    this.stalled = false
+    this.lastDrawn = top
+    if (top) this.onDraw(top.at)
+  }
+
+  /** La transición que se ve ahora, si hay alguna. */
+  private mixing(): (Window & { progress: number }) | null {
+    const time = this.viewing
+    const window = this.scene.windows?.find((w) => time >= w.at - 0.002 && time < w.at + w.duration - 0.002)
+    return window ? { ...window, progress: Math.max(0, Math.min(1, (time - window.at) / window.duration)) } : null
+  }
+
+  private work(name: string, width: number, height: number): OffscreenCanvasRenderingContext2D {
+    let canvas = this.scratch.get(name)
+    if (!canvas) this.scratch.set(name, (canvas = new OffscreenCanvas(width, height)))
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    const g = canvas.getContext('2d')!
+    // Borra también transformaciones o recortes que dejara un pintado a medias.
+    g.reset()
+    return g
+  }
+
+  private paint(layers: Drawn[], mix: (Window & { progress: number }) | null): void {
+    const canvas = this.canvas
+    const g = canvas?.getContext('2d', { alpha: false })
+    if (!canvas || !g) return
+    // Si un cuadro falló a medias, que no deje descuadrados los siguientes.
+    g.reset()
+    const { width, height } = canvas
+    let over = layers.filter((l) => l.track !== this.partnerTrack)
+    if (mix) {
+      const main = layers.find((l) => l.track === 0)
+      const other = layers.find((l) => l.track === this.partnerTrack)
+      // Antes del corte la principal enseña el que sale; después, el que entra.
+      const before = this.viewing < mix.cut - 0.002
+      const side = (name: string, layer: Drawn | undefined) => {
+        const board = this.work(name, width, height)
+        board.fillStyle = '#000'
+        board.fillRect(0, 0, width, height)
+        if (layer) this.draw(board, layer, width, height)
+        return board.canvas
+      }
+      const leaving = side('a', before ? main : other)
+      const entering = side('b', before ? other : main)
+      if (isOwn(mix.id)) {
+        // Cada lado se transforma y el que entra va encima del que sale.
+        const sides = sidesAt(mix.id, mix.progress)
+        g.fillStyle = '#000'
+        g.fillRect(0, 0, width, height)
+        g.drawImage(move(leaving, width, height, sides.a), 0, 0)
+        g.drawImage(move(entering, width, height, sides.b), 0, 0)
+      } else g.drawImage(transition(leaving, entering, width, height, mix.id, mix.progress), 0, 0)
+      over = over.filter((l) => l.track !== 0)
+    } else {
+      const first = over[0]
+      // El fondo negro solo hace falta si lo de abajo no llena el cuadro.
+      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.mask || first.span.corners) {
+        g.fillStyle = '#000'
+        g.fillRect(0, 0, width, height)
+      }
+    }
+    for (const layer of over) this.draw(g, layer, width, height)
+  }
+
+  /** Una capa sobre lo ya pintado: mezclada según su modo y su opacidad. */
+  private draw(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, canvasWidth: number, canvasHeight: number): void {
+    const { span } = drawn
+    if (span.adjust) return this.adjust(g, span, canvasWidth, canvasHeight)
+    if (span.move) return this.moving(g, drawn, canvasWidth, canvasHeight)
+    const mode = blendOf(span.blend)
+    const opacity = span.opacity ?? 1
+    if (!mode) {
+      g.save()
+      g.globalAlpha = opacity
+      this.shape(g, drawn, canvasWidth, canvasHeight)
+      g.restore()
+      return
+    }
+    const alone = this.work('blend', canvasWidth, canvasHeight)
+    this.shape(alone, drawn, canvasWidth, canvasHeight)
+    const done = blend(g.canvas, alone.canvas, canvasWidth, canvasHeight, mode.id, mode.first === 'under', opacity)
+    g.drawImage(done, 0, 0)
+  }
+
+  /** Una capa animada: se pinta en su sitio sobre transparente y se transforma entera. */
+  private moving(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): void {
+    const { span } = drawn
+    const alone = this.work('move', width, height)
+    this.shape(alone, drawn, width, height)
+    this.blendOnto(g, this.transformed(alone.canvas, span, width, height), span, width, height)
+  }
+
+  /** La imagen con la animación de su clip; con desenfoque, la media de varios instantes. */
+  private transformed(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
+    const time = (span.moveAt ?? 0) + Math.max(0, this.viewing - span.at)
+    const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y])
+    const moved = this.work('moved', width, height)
+    const samples = span.move!.blur ? blurTimes(time).map(at) : [at(time)]
+    // Quieto no hace falta promediar. El tiempo de los efectos no cuenta como movimiento.
+    const still = samples.every((s) => s.every((v, i) => i === 30 || Math.abs(v - samples[0][i]) < 1e-5))
+    const list = still ? [samples[samples.length >> 1]] : samples
+    moved.globalCompositeOperation = list.length > 1 ? 'lighter' : 'source-over'
+    moved.globalAlpha = 1 / list.length
+    for (const values of list) moved.drawImage(move(source, width, height, values), 0, 0)
+    moved.globalAlpha = 1
+    moved.globalCompositeOperation = 'source-over'
+    return moved.canvas
+  }
+
+  /** Pone una imagen del tamaño del cuadro con el modo de fusión y la opacidad de la capa. */
+  private blendOnto(
+    g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    image: OffscreenCanvas,
+    span: LayerSpan,
+    width: number,
+    height: number,
+  ): void {
+    const mode = blendOf(span.blend)
+    if (mode) {
+      g.drawImage(blend(g.canvas, image, width, height, mode.id, mode.first === 'under', span.opacity ?? 1), 0, 0)
+      return
+    }
+    g.save()
+    g.globalAlpha = span.opacity ?? 1
+    g.drawImage(image, 0, 0)
+    g.restore()
+  }
+
+  /** Capa de efectos: lo pintado hasta aquí pasa por su color, filtro y efectos. */
+  private adjust(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, width: number, height: number): void {
+    const grade = span.filter ? filterGrade(span.filter) : null
+    const lut = tableOf(span.color, span.filter)
+    const basic = span.color && !isBasicNeutral(span.color) ? span.color : undefined
+    const board = this.work('adjust', width, height)
+    board.drawImage(g.canvas, 0, 0)
+    const done = process(board.canvas, width, height, grade, span.effects ?? [], (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at), lut, basic)
+    let result = done
+    if (span.move) {
+      // Se copia: cada instante vuelve a usar la tarjeta gráfica sobre la misma imagen.
+      const copy = this.work('still', width, height)
+      copy.drawImage(done, 0, 0)
+      result = this.transformed(copy.canvas, span, width, height)
+      // Lo que se aparta deja negro, como al exportar.
+      if ((span.opacity ?? 1) >= 1) {
+        g.fillStyle = '#000'
+        g.fillRect(0, 0, width, height)
+      }
+    }
+    g.save()
+    g.globalAlpha = span.opacity ?? 1
+    g.drawImage(result, 0, 0)
+    g.restore()
+  }
+
+  /** Una capa en su sitio del cuadro, con su color, filtro y efectos. */
+  private shape(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, canvasWidth: number, canvasHeight: number): void {
+    const { span, source } = drawn
+    const { geometry } = span
+    if (!source) return
+    const turn = span.asset.media.rotation
+    const frameWidth = 'displayWidth' in source ? source.displayWidth : source.width
+    const frameHeight = 'displayHeight' in source ? source.displayHeight : source.height
+    const [left, top, right, bottom] = fileCrop(geometry.crop, turn)
+    const width = geometry.width * canvasWidth
+    const height = geometry.height * canvasHeight
+    // Medidas antes de girar.
+    const upright = turn % 180 === 0
+    const w = upright ? width : height
+    const h = upright ? height : width
+    const crop = [left * frameWidth, top * frameHeight, frameWidth * (1 - left - right), frameHeight * (1 - top - bottom)] as const
+
+    g.save()
+    g.translate(geometry.x * canvasWidth, geometry.y * canvasHeight)
+    g.rotate((geometry.rotate * Math.PI) / 180)
+    const grade = span.filter ? filterGrade(span.filter) : null
+    const lut = tableOf(span.color, span.filter)
+    const basic = span.color && !isBasicNeutral(span.color) ? span.color : undefined
+    const key = span.chroma ? keying(span.chroma) : null
+    // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
+    if (span.title?.graphic && hasGlass(span.title.graphic.kind)) this.frost(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
+    const { mask, corners } = span
+    if (grade || lut || basic || key || mask || corners || span.effects?.length) {
+      // Los efectos trabajan sobre la imagen ya derecha y a su tamaño, como al exportar.
+      const scale = Math.min(1, 2048 / Math.max(width, height))
+      const boardWidth = Math.max(2, Math.round((width * scale) / 2) * 2)
+      const boardHeight = Math.max(2, Math.round((height * scale) / 2) * 2)
+      const board = this.work('layer', boardWidth, boardHeight)
+      board.translate(boardWidth / 2, boardHeight / 2)
+      board.rotate((turn * Math.PI) / 180)
+      const bw = upright ? boardWidth : boardHeight
+      const bh = upright ? boardHeight : boardWidth
+      board.drawImage(source, ...crop, -bw / 2, -bh / 2, bw, bh)
+      board.setTransform(1, 0, 0, 1, 0, 0)
+      const time = (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at)
+      // El croma va primero, sobre los colores tal como vienen.
+      let ready: OffscreenCanvas = board.canvas
+      if (key) {
+        const cut = this.work('keyed', boardWidth, boardHeight)
+        cut.drawImage(keyOut(board.canvas, boardWidth, boardHeight, key), 0, 0)
+        ready = cut.canvas
+      }
+      const done = grade || lut || basic || span.effects?.length ? process(ready, boardWidth, boardHeight, grade, span.effects ?? [], time, lut, basic) : ready
+      let result: OffscreenCanvas = done
+      if (mask) {
+        const stencil = this.work('stencil', boardWidth, boardHeight)
+        drawMask(stencil, mask, boardWidth, boardHeight)
+        const masked = this.work('masked', boardWidth, boardHeight)
+        masked.drawImage(result, 0, 0)
+        masked.globalCompositeOperation = 'destination-in'
+        masked.drawImage(stencil.canvas, 0, 0)
+        masked.globalCompositeOperation = 'source-over'
+        result = masked.canvas
+      }
+      let [mx, my] = [0, 0]
+      if (corners) {
+        // Lo que sobresale se dibuja también, con la imagen en su sitio.
+        const [over, under] = overhang(corners)
+        mx = (Math.ceil(over * boardWidth) + 2) / boardWidth
+        my = (Math.ceil(under * boardHeight) + 2) / boardHeight
+        const flat = this.work('flat', boardWidth, boardHeight)
+        flat.drawImage(result, 0, 0)
+        result = warpCorners(flat.canvas, corners, [mx, my])
+      }
+      g.drawImage(result, -(width * (1 + 2 * mx)) / 2, -(height * (1 + 2 * my)) / 2, width * (1 + 2 * mx), height * (1 + 2 * my))
+    } else {
+      g.rotate((turn * Math.PI) / 180)
+      g.drawImage(source, ...crop, -w / 2, -h / 2, w, h)
+    }
+    g.restore()
+  }
+
+  private frost(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, drawn: OffscreenCanvas, width: number, height: number): void {
+    const title = span.title!
+    const amount = title.graphic!.frost ?? 18
+    if (amount <= 0) return
+    const time = (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at)
+    const size = { width: drawn.width, height: drawn.height }
+    const shapes = glassShapes(title, size, graphicClock(title, time), poseAt(title.graphic!, time, span.titleLength ?? 0))
+    if (!shapes.length) return
+    const stencil = this.work('froststencil', size.width, size.height)
+    drawGlassMask(stencil, shapes, size)
+    // La silueta, colocada igual que la capa.
+    const hole = this.work('frosthole', width, height)
+    const { geometry } = span
+    hole.translate(geometry.x * width, geometry.y * height)
+    hole.rotate((geometry.rotate * Math.PI) / 180)
+    hole.drawImage(stencil.canvas, (-geometry.width * width) / 2, (-geometry.height * height) / 2, geometry.width * width, geometry.height * height)
+    const behind = this.work('frost', width, height)
+    behind.filter = `blur(${(amount / 1000) * height}px) saturate(1.5) brightness(1.04)`
+    behind.drawImage(g.canvas, 0, 0, width, height)
+    behind.filter = 'none'
+    behind.globalCompositeOperation = 'destination-in'
+    behind.drawImage(hole.canvas, 0, 0)
+    behind.globalCompositeOperation = 'source-over'
+    g.save()
+    // Quien llama ya está centrado y girado en la capa; esto es el cuadro entero.
+    g.resetTransform()
+    g.globalAlpha = span.opacity ?? 1
+    g.drawImage(behind.canvas, 0, 0, width, height)
+    g.restore()
+  }
+
+  /** El lienzo toma la forma del cuadro del proyecto. */
+  private resizeCanvas(): void {
+    const size = this.scene.canvas
+    if (!this.canvas) return
+    const scale = Math.min(1, 1280 / Math.max(size.width, size.height))
+    const width = Math.round(size.width * scale)
+    const height = Math.round(size.height * scale)
+    if (this.canvas.width === width && this.canvas.height === height) return
+    this.canvas.width = width
+    this.canvas.height = height
+    this.repaint = true
+  }
+
+  private clear(): void {
+    this.canvas?.getContext('2d', { alpha: false })?.reset()
+  }
+}
+
+/** El recorte se elige sobre la imagen ya derecha; aquí se lleva a como está en el archivo. */
+function fileCrop([left, top, right, bottom]: Geometry['crop'], turn: number): Geometry['crop'] {
+  if (turn === 90) return [top, right, bottom, left]
+  if (turn === 180) return [right, bottom, left, top]
+  if (turn === 270) return [bottom, left, top, right]
+  return [left, top, right, bottom]
+}
+
+/** Primer índice cuyo instante es mayor que `time`. */
+export function firstAfter(times: number[], time: number): number {
+  let low = 0
+  let high = times.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (times[mid] <= time) low = mid + 1
+    else high = mid
+  }
+  return low
+}

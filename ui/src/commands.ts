@@ -1,0 +1,1036 @@
+import type { KeyEase } from './model/keyframes'
+/** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
+import { baseOf, isOwn, rhythmOf } from './model/ktrans'
+import { backdrop, CHROMA, type Chroma } from './model/chroma'
+import { keyNear, poseAt, removeKey, SAME, setKey, type Pose } from './model/keyframes'
+import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
+import { MASK, tidyCorners, tidyMask, type Mask, type MaskShape } from './model/mask'
+import { animationTime } from './model/anim'
+import { valueAt, withPoint } from './model/audio'
+import { isNeutral, type Color } from './model/color'
+import { cellLook, isDefault, windows, type Ratio, type SplitLayout } from './model/compose'
+import { tidyCurve, type Curve } from './model/ramp'
+import { ADJUSTMENT, defaultAmount, DEFAULT_TRANSITION, recipe, type Applied } from './model/fx'
+import { type Look } from './myPresets'
+import { hasMotion, type Move, type Slot } from './model/motion'
+import { restyled, type Title } from './model/title'
+import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, type Item, connect, MAX_LANES } from './model/connected'
+import { avoiding } from './model/locks'
+import { isGap, keepPositions, lift, liftRange } from './model/gaps'
+import * as edit from './model/timeline'
+import { postcards, type Postcards } from './model/template'
+import { platform } from './platform'
+import { timelineView } from './timelineView'
+import { thumbnails } from './media/shared'
+import {
+  addMarker,
+  matchLoudness,
+  reduceNoise,
+  startVoiceover,
+  stopVoiceover,
+  addTitle,
+  makeRoom,
+  group,
+  replaceSelected,
+  selectAngle,
+  syncByAudio,
+  adopt,
+  appendMedia,
+  ask,
+  commit,
+  connectMedia,
+  deleteProject,
+  dismiss,
+  goHome,
+  importAndConnect,
+  mediaSize,
+  notify,
+  projectCanvas,
+  openProject,
+  player,
+  redo,
+  removeMedia,
+  saveProject,
+  setPreference,
+  snap,
+  snapTime,
+  undo,
+  useStore,
+} from './store'
+
+const state = () => useStore.getState()
+
+/** Clips sobre los que actuar: la selección o, si no hay, el principal bajo el cursor. */
+function targets(): Set<number> {
+  const { selection, clips } = state()
+  if (selection.length) return new Set(selection)
+  const under = edit.clipAt(clips, player.time)
+  return new Set(under ? [under.clip.id] : [])
+}
+
+/** El conectado elegido que está bajo el cursor: las teclas de corte actúan sobre él. */
+function selectedItem(): Item | undefined {
+  const { selection, items } = state()
+  return items.find(
+    (i) => selection.includes(i.id) && player.time > i.at + 0.001 && player.time < i.at + edit.length(i) - 0.001,
+  )
+}
+
+const mediaDuration = (id: string) => state().media[id]?.asset?.media.duration ?? Infinity
+
+function trim(edge: 'from' | 'to'): boolean {
+  const item = selectedItem()
+  if (!item) return false
+  const { clips, items } = state()
+  const source = snap(item.mediaId, edit.sourceAt(item, player.time - item.at))
+  commit(clips, { items: setItemEdge(items, item.id, edge, source, mediaDuration(item.mediaId)), time: player.time })
+  return true
+}
+
+function marked(): [number, number] | null {
+  const { markIn, markOut, clips } = state()
+  if (markIn === null && markOut === null) return null
+  return [markIn ?? 0, markOut ?? edit.duration(clips)]
+}
+
+/** Los clips que se ven: los elegidos o, si no hay, el que está bajo el cursor. */
+export function visualTargets(): Set<number> {
+  const { clips, items, selection, media } = state()
+  const visual = (c: edit.Clip) => !c.title && !isGap(c) && !media[c.mediaId]?.info.audioOnly
+  const chosen = [...clips, ...items.filter((i) => i.lane > 0)].filter((c) => selection.includes(c.id) && visual(c))
+  if (chosen.length) return new Set(chosen.map((c) => c.id))
+  const under = edit.clipAt(clips, player.time)?.clip
+  return new Set(under && visual(under) ? [under.id] : [])
+}
+
+export type FxKind = 'transition' | 'effect' | 'filter'
+
+/** A qué clip iría algo soltado en ese instante y pista; null si ahí no hay imagen. */
+export function dropTarget(kind: FxKind, time: number, lane: number): { clip: edit.Clip; start: number } | null {
+  const { clips, items, media } = state()
+  const placed = edit.place(clips).filter((p) => !isGap(p.clip))
+  if (kind === 'transition') {
+    // El corte más cercano; el principio del video solo si se suelta casi encima.
+    const nearest = placed.reduce<edit.Placed | undefined>(
+      (best, p) => (!best || Math.abs(p.start - time) < Math.abs(best.start - time) ? p : best),
+      undefined,
+    )
+    return nearest ? { clip: nearest.clip, start: nearest.start } : null
+  }
+  if (lane > 0) {
+    const item = items.find((i) => i.lane === lane && !i.title && time >= i.at && time < i.at + edit.length(i))
+    return item ? { clip: item, start: item.at } : null
+  }
+  if (lane < 0) return null
+  const under = placed.find((p) => time >= p.start && time < p.end)
+  return under && !media[under.clip.mediaId]?.info.audioOnly ? { clip: under.clip, start: under.start } : null
+}
+
+/** Segundos con los que entra una capa de efectos. */
+export const LAYER_SECONDS = 3
+
+/** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
+export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter'>, time = player.time, lane?: number): void {
+  const { clips, items, tracks } = state()
+  if (!clips.length) return notify('Primero añade un video a la pista principal.')
+  player.pause()
+  const total = edit.duration(clips)
+  const at = snapTime(Math.min(time, Math.max(0, total - 0.1)))
+  const seconds = Math.max(0.5, Math.min(LAYER_SECONDS, total - at))
+  // Encima de todo lo que haya en ese rato, para que le afecte; soltada en una pista libre, ahí.
+  const busy = items.filter((i) => i.lane > 0 && i.at < at + seconds - 0.001 && i.at + edit.length(i) > at + 0.001).map((i) => i.lane)
+  const wanted = lane && lane > 0 && !busy.includes(lane) ? lane : Math.max(0, ...busy) + 1
+  // Nunca debajo ni encima de otra en la misma pista: ahí no se vería.
+  if (wanted > MAX_LANES) return notify('No quedan pistas libres por encima en ese momento.')
+  const placed = avoiding(tracks, items, (list) => {
+    const result = connect(list, ADJUSTMENT, seconds, at, false, wanted)
+    const added: Item = { ...result.added, ...extra, muted: true }
+    return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
+  })
+  commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })
+}
+
+/** Suelta en el timeline una transición, un efecto o un filtro arrastrado del panel. */
+export function dropFx(kind: FxKind, id: string, time: number, lane: number): void {
+  const target = dropTarget(kind, time, lane)
+  // Soltado en una pista de arriba donde no hay nada: se crea una capa de efectos.
+  if (!target && kind !== 'transition' && lane > 0)
+    return addAdjustment(
+      kind === 'filter' ? { filter: { id, amount: 1 } } : { effects: recipe(id, state().liveFx).map((part) => ({ id: part, amount: defaultAmount(part) })) },
+      time,
+      lane,
+    )
+  if (!target) return notify(kind === 'transition' ? 'Suéltala sobre un corte de la pista principal.' : 'Suéltalo sobre un video o una foto.')
+  const ids = new Set([target.clip.id])
+  if (kind === 'transition') {
+    useStore.setState({ selection: [target.clip.id] })
+    commands.setTransition(id)
+  } else if (kind === 'filter') {
+    change(ids, (c) => ({ ...c, filter: { id, amount: c.filter?.id === id ? c.filter.amount : 1 } }))
+  } else
+    change(ids, (c) => {
+      const missing = recipe(id, state().liveFx).filter((part) => !c.effects?.some((e) => e.id === part))
+      return missing.length ? { ...c, effects: [...(c.effects ?? []), ...missing.map((part) => ({ id: part, amount: defaultAmount(part) }))] } : c
+    })
+}
+
+/** Los textos elegidos o, si no hay, el que está bajo el cursor. */
+export function textTargets(): Set<number> {
+  const { items, selection } = state()
+  const texts = items.filter((i) => i.title && !i.title.shape && !i.title.graphic)
+  const chosen = texts.filter((i) => selection.includes(i.id))
+  const under = texts.filter((i) => player.time >= i.at - 0.002 && player.time < i.at + edit.length(i))
+  return new Set((chosen.length ? chosen : under.slice(0, 1)).map((i) => i.id))
+}
+
+let showing = 0
+
+/** Reproduce el trozo del texto donde se ve su animación y se para. */
+function show(item: Item, kind: 'animIn' | 'animOut' | 'animLoop'): void {
+  const span = animationTime(item.title!, edit.length(item))
+  const [from, seconds] =
+    kind === 'animIn'
+      ? [item.at, span + 0.6]
+      : kind === 'animOut'
+        ? [item.at + edit.length(item) - span - 0.5, span + 0.5]
+        : [item.at, Math.min(2.5, edit.length(item))]
+  window.clearTimeout(showing)
+  player.seek(Math.max(0, from))
+  void player.play().then(() => {
+    showing = window.setTimeout(() => player.pause(), seconds * 1000)
+  })
+}
+
+/** El clip al que se entra: el elegido o el del corte más cercano al cursor. */
+export function transitionTarget(): edit.Placed | undefined {
+  const { clips, selection } = state()
+  const placed = edit.place(clips).filter((p) => !isGap(p.clip))
+  const chosen = placed.filter((p) => selection.includes(p.clip.id))
+  if (chosen.length === 1) return chosen[0]
+  // El principio del video solo gana si no hay ningún corte.
+  const cuts = placed.length > 1 ? placed.filter((p) => p.start > 0) : placed
+  return cuts.reduce<edit.Placed | undefined>(
+    (best, p) => (!best || Math.abs(p.start - player.time) < Math.abs(best.start - player.time) ? p : best),
+    undefined,
+  )
+}
+
+type Edit = <T extends edit.Clip>(clip: T) => T
+
+/** Cambia lo que duran esos clips y recoloca lo que depende de ellos. */
+function retime(ids: Set<number>, apply: Edit): void {
+  const { clips, items, media, tracks } = state()
+  const change = <T extends edit.Clip>(c: T): T =>
+    !ids.has(c.id) || !c.mediaId || c.title || media[c.mediaId]?.info.image ? c : apply(c)
+  const changed = clips.map(change)
+  const next = changed.some((c, i) => c !== clips[i]) ? changed : clips
+  let moved = follow(clips, next, items)
+  // Si al alargarse pisa a otro de su pista, pasa a la siguiente libre.
+  for (const item of moved.filter((i) => ids.has(i.id))) {
+    const faster = change(item)
+    if (faster === item) continue
+    moved = moved.map((i) => (i.id === item.id ? faster : i))
+    moved = avoiding(tracks, moved, (list) => ({ items: moveItem(list, item.id, item.at, item.lane) })).items
+  }
+  commit(next, { items: moved, time: player.time })
+}
+
+/** Cambia esos clips como un paso de deshacer. */
+function change(ids: Set<number>, apply: Edit): void {
+  if (!ids.size) return notify('Elige un clip de video o una foto.')
+  const { clips, items } = state()
+  const each = <T extends edit.Clip>(list: T[]) =>
+    list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? apply(c) : c)) : list
+  commit(each(clips), { items: each(items), selection: [...ids], time: player.time })
+}
+
+/** Igual, sin historial: para deslizadores. */
+function adjustAll(ids: Set<number>, apply: Edit): void {
+  const each = <T extends edit.Clip>(list: T[]) =>
+    list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? apply(c) : c)) : list
+  useStore.setState((s) => ({ clips: each(s.clips), items: each(s.items) }))
+}
+
+const findClip = (id: number) => {
+  const { clips, items } = state()
+  return clips.find((c) => c.id === id) ?? items.find((i) => i.id === id)
+}
+
+/** El instante del original que hay bajo el cursor en ese clip; null si el cursor está fuera. */
+export function keyMoment(id: number, time = player.time): number | null {
+  const { clips, items } = state()
+  const item = items.find((i) => i.id === id)
+  const placed = item ? undefined : edit.place(clips).find((p) => p.clip.id === id)
+  const clip = item ?? placed?.clip
+  if (!clip) return null
+  const start = item ? item.at : placed!.start
+  const local = time - start
+  const length = edit.length(clip)
+  if (local < -0.001 || local > length + 0.001) return null
+  return edit.sourceAt(clip, Math.max(0, Math.min(length, local)))
+}
+
+/** Cómo está el clip ahora, con sus claves o sin ellas. */
+export function poseNow(clip: edit.Clip): Pose {
+  const still = { x: clip.look?.x ?? 0, y: clip.look?.y ?? 0, zoom: clip.look?.zoom ?? 1, rotate: clip.look?.rotate ?? 0, opacity: 1 }
+  const at = keyMoment(clip.id)
+  return clip.keys?.length && at !== null ? poseAt(clip.keys, at, clip.keyEase) : still
+}
+
+/** Cambia campos de un clip sin añadir pasos al historial (ver beginChange). */
+function patch(id: number, change: Partial<edit.Clip>): void {
+  const apply = <T extends edit.Clip>(list: T[]) => (list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
+  useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+}
+
+/** Lo mismo como un paso de deshacer. */
+function step(id: number, change: Partial<edit.Clip>): void {
+  const { clips, items } = state()
+  const apply = <T extends edit.Clip>(list: T[]) => (list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
+  commit(apply(clips), { items: apply(items), time: player.time })
+}
+
+export const commands = {
+  /** Cambia posición, tamaño… en el cursor; si no había clave ahí, la crea. */
+  setKeyValue: (id: number, change: Partial<Pose>) => {
+    const clip = findClip(id)
+    const at = keyMoment(id)
+    if (!clip || at === null) return
+    patch(id, { keys: setKey(clip.keys ?? [], at, change, poseNow(clip), clip.keyEase) })
+  },
+  toggleKey: (id: number) => {
+    const clip = findClip(id)
+    const at = keyMoment(id)
+    if (!clip || at === null) return notify('Pon el cursor dentro del clip.')
+    const keys = clip.keys ?? []
+    const next = keyNear(keys, at) >= 0 ? removeKey(keys, at) : setKey(keys, at, {}, poseNow(clip), clip.keyEase)
+    step(id, { keys: next.length ? next : undefined })
+  },
+  jumpKey: (id: number, direction: 1 | -1) => {
+    const { clips, items } = state()
+    const item = items.find((i) => i.id === id)
+    const placed = item ? undefined : edit.place(clips).find((p) => p.clip.id === id)
+    const clip = item ?? placed?.clip
+    if (!clip?.keys?.length) return
+    const start = item ? item.at : placed!.start
+    const times = clip.keys.filter((k) => k.at >= clip.from - SAME && k.at <= clip.to + SAME).map((k) => start + edit.offsetOf(clip, k.at))
+    const next = direction > 0 ? times.find((t) => t > player.time + SAME) : times.findLast((t) => t < player.time - SAME)
+    if (next !== undefined) player.seek(next)
+  },
+  setChroma: (id: number, change: Partial<Chroma>) => patch(id, { chroma: { ...(findClip(id)?.chroma ?? CHROMA), ...change } }),
+  /** Detecta el verde o azul del borde de lo que se ve de ese clip. */
+  pickChroma: async (id: number) => {
+    const clip = findClip(id)
+    const media = clip && useStore.getState().media[clip.mediaId]
+    if (!clip || !media?.asset) return
+    const at = keyMoment(id) ?? clip.from
+    let bitmap = thumbnails.get(media.asset, at)
+    for (let i = 0; i < 100 && !bitmap; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      bitmap = thumbnails.get(media.asset, at)
+    }
+    if (!bitmap) return notify('No se pudo leer la imagen del clip.', { kind: 'error' })
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const g = canvas.getContext('2d')!
+    g.drawImage(bitmap, 0, 0)
+    const color = backdrop(g.getImageData(0, 0, bitmap.width, bitmap.height).data, bitmap.width, bitmap.height)
+    if (!color) return notify('No encuentro un fondo verde o azul en los bordes. Elige el color a mano.')
+    commands.setChroma(id, { color })
+  },
+  toggleChroma: async (id: number) => {
+    const clip = findClip(id)
+    if (!clip) return
+    if (clip.chroma) return step(id, { chroma: undefined })
+    step(id, { chroma: CHROMA })
+    await commands.pickChroma(id)
+  },
+  pickMask: (id: number, shape: MaskShape) => {
+    const mask = findClip(id)?.mask
+    // La franja empieza más fina y la mitad en el centro; el resto, como estaba.
+    step(id, { mask: mask ? { ...mask, shape } : { ...MASK, shape, ...(shape === 'band' ? { height: 0.4 } : {}) } })
+  },
+  clearMask: (id: number) => step(id, { mask: undefined }),
+  setMask: (id: number, change: Partial<Mask>) => patch(id, { mask: tidyMask({ ...(findClip(id)?.mask ?? MASK), ...change }) }),
+  setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners) }),
+  setKeyEase: (id: number, keyEase: KeyEase) => step(id, { keyEase }),
+  clearKeys: (id: number) => step(id, { keys: undefined, keyEase: undefined }),
+  importVideos: () => void platform.import(),
+  showExport: () => {
+    const { clips, progress } = state()
+    if (!clips.length || progress !== null) return
+    player.pause()
+    useStore.setState({ dialog: 'export' })
+  },
+  showSilence: () => {
+    if (!state().clips.length) return
+    player.pause()
+    useStore.setState({ dialog: 'silence' })
+  },
+  saveProject: () => void saveProject(),
+  openProject: () => void openProject(),
+  newProject: () => {
+    player.pause()
+    useStore.setState({ dialog: 'newProject' })
+  },
+  goHome: () => void goHome(),
+  renameProject: (id: string) => useStore.setState({ dialog: 'renameProject', renaming: id }),
+  deleteProject: (id: string, name: string) =>
+    void ask({
+      title: `¿Borrar «${name}»?`,
+      text: 'El proyecto va a la papelera. Tus videos originales no se tocan.',
+      action: 'Borrar proyecto',
+      danger: true,
+    }).then((yes) => yes && void deleteProject(id)),
+  /** Quitar de la biblioteca; pregunta si también se van clips. */
+  removeMedia: (id: string) => {
+    const { clips, items, media } = state()
+    const used = [...clips, ...items].filter((c) => c.mediaId === id).length
+    if (!used) return removeMedia(id)
+    void ask({
+      title: `¿Quitar ${media[id].info.name}?`,
+      text: `También se quitarán sus ${used} clips del timeline. Puedes recuperarlos con Deshacer.`,
+      action: 'Quitar',
+      danger: true,
+    }).then((yes) => yes && removeMedia(id))
+  },
+  /** Al poner el imán se cierran los huecos que hubiera (se puede deshacer). */
+  toggleMagnet: () => {
+    const { magnet, clips, items } = state()
+    setPreference('magnet', !magnet)
+    if (magnet || !clips.some(isGap)) return
+    const next = clips.filter((c) => !isGap(c))
+    commit(next, { items: follow(clips, next, items), selection: [] })
+    notify('Huecos cerrados. Ctrl+Z los recupera.')
+  },
+  toggleSnapping: () => setPreference('snapping', !state().snapping),
+  selectTool: () => useStore.setState({ tool: 'select' }),
+  bladeTool: () => useStore.setState({ tool: 'blade' }),
+  trimTool: () => useStore.setState({ tool: 'trim' }),
+  replace: () => replaceSelected(),
+  addMarker: () => addMarker(),
+  previousMarker: () => {
+    const marker = state().markers.findLast((m) => m.at < player.time - 0.02)
+    if (marker) player.seek(marker.at)
+  },
+  nextMarker: () => {
+    const marker = state().markers.find((m) => m.at > player.time + 0.02)
+    if (marker) player.seek(marker.at)
+  },
+  /** Color; sin añadir pasos al historial (ver beginChange). */
+  setColor: (ids: Set<number>, change: Partial<Color>) => {
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id))
+        ? list.map((c) => {
+            if (!ids.has(c.id)) return c
+            const color = { ...c.color, ...change }
+            return { ...c, color: isNeutral(color) ? undefined : color }
+          })
+        : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+  resetColor: (ids: Set<number>) => {
+    const { clips, items } = state()
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, color: undefined } : c)) : list
+    commit(apply(clips), { items: apply(items), time: player.time })
+  },
+  matchLoudness: () => void matchLoudness(),
+  reduceNoise: () => void reduceNoise(),
+  voiceover: () => (state().recording ? stopVoiceover() : void startVoiceover()),
+  /** Punto de volumen del clip elegido en el cursor, para poder bajarlo ahí. */
+  addPoint: (id: number) => {
+    const { clips, items } = state()
+    const item = items.find((i) => i.id === id)
+    const found = item ? { clip: item as edit.Clip, start: item.at } : edit.place(clips).find((p) => p.clip.id === id)
+    if (!found) return
+    const offset = player.time - found.start
+    if (offset < 0 || offset > edit.length(found.clip)) return notify('Pon el cursor sobre ese clip.')
+    const at = edit.sourceAt(found.clip, offset)
+    const gain = found.clip.points?.length ? valueAt(found.clip.points, at) : 1
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? { ...c, points: withPoint(c.points, at, gain) } : c)) : list
+    commit(apply(clips), { items: apply(items), time: player.time })
+  },
+  clearPoints: (ids: Set<number>) => {
+    const { clips, items } = state()
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, points: undefined } : c)) : list
+    commit(apply(clips), { items: apply(items), time: player.time })
+  },
+  /** Junta los clips elegidos en uno solo. */
+  compound: () => {
+    const { clips, items, selection, tracks } = state()
+    const ids = new Set(selection)
+    if ([...clips, ...items].some((c) => ids.has(c.id) && tracks[(c as Partial<Item>).lane ?? 0]?.locked)) return notify('Hay una pista bloqueada.')
+    const made = groupCompound(clips, items, ids)
+    if (!made) return notify('Elige dos o más clips; los de la principal tienen que ir seguidos.')
+    commit(made.clips, { items: made.items, selection: [made.made], time: player.time })
+    notify('Clip compuesto creado. Con clic derecho puedes deshacerlo.', { kind: 'success' })
+  },
+  uncompound: () => {
+    const { clips, items, selection } = state()
+    const target = [...clips, ...items].find((c) => selection.includes(c.id) && c.inner)
+    const made = target && ungroupCompound(clips, items, target.id)
+    if (made) commit(made.clips, { items: made.items, selection: made.made, time: player.time })
+  },
+  group: () => group(true),
+  ungroup: () => group(false),
+  sync: () => syncByAudio(),
+  angle: (n: number) => selectAngle(n),
+  review: (mediaId: string) => {
+    player.pause()
+    useStore.setState({ dialog: 'source', source: mediaId, activeMedia: mediaId })
+  },
+  /** Corta en un punto concreto (herramienta cuchilla). */
+  splitAt: (time: number, itemId?: number) => {
+    const { clips, items } = state()
+    if (itemId !== undefined) commit(clips, { items: splitItem(items, itemId, snapTime(time)), time: player.time })
+    else commit(edit.split(clips, time, snap), { selection: [], time: player.time })
+  },
+  /** El sonido del clip pasa a una pista de audio. */
+  detachAudio: () => {
+    const { clips, items, media } = state()
+    const ids = targets()
+    const clip = clips.find((c) => ids.has(c.id) && !isGap(c))
+    if (!clip || !media[clip.mediaId]?.info.hasAudio) return notify('Elige un clip con sonido.')
+    if (clip.muted) return notify('Ese clip ya está en silencio.')
+    const result = avoiding(state().tracks, items, (list) => detach(clips, list, clip.id)!)
+    commit(result.clips, { items: result.items, selection: [result.added.id], time: player.time })
+  },
+  /** Guarda como imagen el cuadro que se está viendo. */
+  snapshot: () => {
+    const found = edit.clipAt(state().clips, player.time)
+    if (!found || isGap(found.clip)) return notify('No hay ningún video bajo el cursor.')
+    if (state().media[found.clip.mediaId]?.info.image) return notify('Bajo el cursor ya hay una foto.')
+    const source = edit.sourceAt(found.clip, Math.min(player.time - found.start, found.end - found.start - 0.02))
+    player.pause()
+    platform
+      .snapshot(found.clip.mediaId, snap(found.clip.mediaId, source))
+      .then((path) =>
+        notify(`Fotograma guardado: ${path.split(/[\\/]/).pop()}`, {
+          kind: 'success',
+          action: { label: 'Mostrar en carpeta', run: () => platform.reveal(path) },
+        }),
+      )
+      .catch((e: Error) => notify(e.message, { kind: 'error' }))
+  },
+  togglePlay: () => player.toggle(),
+  playForward: () => player.forward(),
+  playBackward: () => player.backward(),
+  stop: () => player.pause(),
+  step: (frames: number) => player.step(frames),
+  goStart: () => player.seek(0),
+  goEnd: () => player.seek(player.duration),
+  previousCut: () => {
+    const point = edit.boundaries(state().clips).findLast((t) => t < player.time - 0.02)
+    if (point !== undefined) player.seek(point)
+  },
+  nextCut: () => {
+    const point = edit.boundaries(state().clips).find((t) => t > player.time + 0.02)
+    if (point !== undefined) player.seek(point)
+  },
+  fullScreen: () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void document.querySelector('.stage')?.requestFullscreen()
+  },
+
+  split: () => {
+    const item = selectedItem()
+    const { clips, items } = state()
+    // Una edición no mueve el cursor.
+    if (item) commit(clips, { items: splitItem(items, item.id, snapTime(player.time)), time: player.time })
+    else commit(edit.split(clips, player.time, snap), { selection: [], time: player.time })
+  },
+  /** Supr: con marcas quita ese tramo; si no, lo elegido. Con el imán puesto se cierra el hueco. */
+  deleteSelection: () => {
+    const { clips, items, magnet } = state()
+    const range = marked()
+    if (range) {
+      const [a, b] = range
+      if (magnet) return commit(edit.removeRange(clips, a, b, snap), { time: a })
+      return commit(liftRange(clips, a, b, snap), { items, time: a })
+    }
+    const ids = targets()
+    // Supr sobre un espacio vacío lo cierra, esté el imán como esté.
+    const under = edit.clipAt(clips, player.time)
+    if (!state().selection.length && under && isGap(under.clip)) {
+      const next = edit.remove(clips, new Set([under.clip.id]))
+      return commit(next, { items: follow(clips, next, items), selection: [], time: under.start })
+    }
+    const rest = items.filter((i) => !ids.has(i.id))
+    const first = edit.place(clips).find((p) => ids.has(p.clip.id))
+    if (first) {
+      const next = magnet ? edit.remove(clips, ids) : lift(clips, ids)
+      // Sin imán nada se mueve, así que los conectados se quedan donde están.
+      commit(next, { items: magnet ? follow(clips, next, rest) : rest, selection: [], time: first.start })
+    } else if (rest.length !== items.length) {
+      commit(clips, { items: rest, selection: [], time: player.time })
+    }
+  },
+  trimStart: () => {
+    if (trim('from')) return
+    const { clips, items, magnet } = state()
+    const found = edit.clipAt(clips, player.time)
+    if (!found) return
+    const next = edit.trimStartTo(clips, player.time, snap)
+    if (magnet) commit(next, { time: found.start })
+    else commit(keepPositions(clips, next, found.clip.id), { items, time: player.time })
+  },
+  trimEnd: () => {
+    if (trim('to')) return
+    const { clips, items, magnet } = state()
+    const found = edit.clipAt(clips, player.time)
+    if (!found) return
+    const next = edit.trimEndTo(clips, player.time, snap)
+    if (magnet) commit(next, { time: player.time })
+    else commit(keepPositions(clips, next, found.clip.id), { items, time: player.time })
+  },
+
+  markIn: () =>
+    useStore.setState((s) => ({
+      markIn: player.time,
+      markOut: s.markOut !== null && s.markOut <= player.time ? null : s.markOut,
+    })),
+  markOut: () =>
+    useStore.setState((s) => ({
+      markOut: player.time,
+      markIn: s.markIn !== null && s.markIn >= player.time ? null : s.markIn,
+    })),
+  clearMarks: () => useStore.setState({ markIn: null, markOut: null }),
+
+  selectAll: () =>
+    useStore.setState((s) => ({
+      selection: [
+        ...(s.tracks[0]?.locked ? [] : s.clips.filter((c) => !isGap(c))),
+        ...s.items.filter((i) => !s.tracks[i.lane]?.locked),
+      ].map((c) => c.id),
+    })),
+  deselect: () => useStore.setState({ selection: [], markIn: null, markOut: null }),
+
+  /** Copia lo elegido, esté en la pista que esté. */
+  copy: () => {
+    const ids = targets()
+    const { clips, items } = state()
+    const copied = { clips: clips.filter((c) => ids.has(c.id) && !isGap(c)), items: items.filter((i) => ids.has(i.id)) }
+    if (copied.clips.length || copied.items.length) useStore.setState({ clipboard: copied })
+  },
+  cut: () => {
+    commands.copy()
+    commands.deleteSelection()
+  },
+  /** Lo de la principal entra en el corte más cercano; lo conectado, en el cursor. */
+  paste: () => {
+    const { clips, items, clipboard, tracks } = state()
+    if (!clipboard.clips.length && !clipboard.items.length) return
+    const index = edit.insertionIndex(clips, player.time)
+    const added = edit.copies(clipboard.clips)
+    const next = added.length ? edit.insert(clips, added, index) : clips
+    const placed = edit.place(next)
+    const at = added.length
+      ? placed[index].start
+      : snapTime(Math.min(player.time, Math.max(0, edit.duration(next) - 0.1)))
+    if (!next.length) return notify('Primero añade un video a la pista principal.')
+    const pasted = avoiding(tracks, follow(clips, next, items), (list) => pasteItems(list, clipboard.items, at))
+    const time = added.length
+      ? placed[index + added.length - 1].end
+      : Math.max(...pasted.added.map((i) => i.at + edit.length(i)))
+    if (commit(next, { items: pasted.items, selection: [...added, ...pasted.added].map((c) => c.id), time })) void makeRoom(items)
+  },
+  addBroll: () => void importAndConnect('broll'),
+  addMusic: () => void importAndConnect('music'),
+  /** Duplica justo detrás, en la pista principal o en la suya. */
+  duplicate: () => {
+    const ids = targets()
+    const { clips, items, tracks } = state()
+    const next = edit.duplicate(clips, ids)
+    const result = avoiding(tracks, follow(clips, next, items), (list) => duplicateItems(list, ids))
+    const added = [...next.filter((c) => !clips.includes(c)), ...result.added]
+    if (!commit(next, { items: result.items, selection: added.map((c) => c.id), time: player.time })) return
+    void makeRoom(items)
+    if (result.added.some((i) => i.lane < 0 && i.at >= edit.duration(next)))
+      notify('La copia del sonido queda después del final del video: ahí no se oirá.')
+  },
+
+  toggleMute: () => {
+    const ids = targets()
+    const { clips, items } = state()
+    const chosen = [...clips, ...items].filter((c) => ids.has(c.id))
+    if (!chosen.length) return
+    const muted = chosen.some((c) => !c.muted)
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, muted } : c)) : list
+    commit(apply(clips), { items: apply(items), time: player.time })
+  },
+  /** Cambio de volumen sin añadir pasos al historial (ver beginChange). */
+  setVolume: (ids: Set<number>, volume: number) => {
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, volume, muted: false } : c)) : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+  /** Fundidos y música que baja; igual que el volumen, sin pasos sueltos de historial. */
+  adjust: (ids: Set<number>, change: Partial<Item>) => {
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, ...change } : c)) : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+
+  setFormat: (format: Ratio) => useStore.setState({ format }),
+
+  /** Pone una transición en el clip elegido o en el corte más cercano al cursor. */
+  setTransition: (id: string) => {
+    const { clips } = state()
+    const target = transitionTarget()
+    if (!target) return notify('Primero añade un video a la pista principal.')
+    player.pause()
+    const duration = target.clip.transition?.duration ?? DEFAULT_TRANSITION
+    // El ritmo elegido se conserva al probar otra.
+    const rhythm = rhythmOf(target.clip.transition?.id ?? '')
+    const made = rhythm && isOwn(id) && !id.includes('~') ? `${id}~${rhythm}` : id
+    const next = clips.map((c) => (c.id === target.clip.id ? { ...c, transition: { id: made, duration } } : c))
+    if (!commit(next, { selection: [target.clip.id], time: player.time })) return
+    // Se enseña a medio camino.
+    const shown = windows(next).find((w) => w.to.clip.id === target.clip.id)
+    if (shown) player.seek(shown.at + shown.duration / 2)
+  },
+  /** La misma entrada en todos los cortes. */
+  transitionEverywhere: (id: string) => {
+    const { clips } = state()
+    const duration = transitionTarget()?.clip.transition?.duration ?? DEFAULT_TRANSITION
+    const next = clips.map((c, i) => (i > 0 && !isGap(c) && !isGap(clips[i - 1]) ? { ...c, transition: { id, duration } } : c))
+    if (!next.some((c, i) => i > 0 && c.transition)) return notify('Hacen falta al menos dos clips seguidos.')
+    commit(next, { time: player.time })
+  },
+  /** Cómo reparte el tiempo (solo las propias): entra rápido y frena, al revés, con rebote… */
+  setTransitionRhythm: (rhythm: string) => {
+    const target = transitionTarget()
+    const chosen = target?.clip.transition
+    if (!chosen || !isOwn(chosen.id)) return
+    commands.setTransition(rhythm ? `${baseOf(chosen.id)}~${rhythm}` : `${baseOf(chosen.id)}~linear`)
+  },
+  removeTransition: (ids?: Set<number>) => {
+    const { clips } = state()
+    commit(clips.map((c) => (!ids || ids.has(c.id) ? edit.entering(c) : c)), { time: player.time })
+  },
+  /** Sin añadir pasos al historial (ver beginChange). */
+  setTransitionDuration: (ids: Set<number>, duration: number) =>
+    useStore.setState((s) => ({
+      clips: s.clips.map((c) => (ids.has(c.id) && c.transition ? { ...c, transition: { ...c.transition, duration } } : c)),
+    })),
+
+  /** Pone o quita una animación de clip (entrada, salida o mientras dura). */
+  setMotion: (ids: Set<number>, slot: Slot, move: Move | undefined) =>
+    change(ids, (c) => {
+      const motion = { ...c.motion, [slot]: move }
+      if (!move) delete motion[slot]
+      // Una animación recién puesta trae su desenfoque de movimiento; se puede apagar.
+      if (move && motion.blur === undefined) motion.blur = true
+      const { motion: _, ...rest } = c
+      return (hasMotion(motion) ? { ...rest, motion } : rest) as typeof c
+    }),
+  setMotionBlur: (ids: Set<number>, blur: boolean) =>
+    change(ids, (c) => {
+      const { blur: _, ...motion } = c.motion ?? {}
+      return { ...c, motion: blur ? { ...motion, blur } : motion }
+    }),
+  /** Sus deslizadores, sin añadir pasos al historial. */
+  adjustMotion: (ids: Set<number>, slot: Slot, values: Partial<Move>) =>
+    adjustAll(ids, (c) => (c.motion?.[slot] ? { ...c, motion: { ...c.motion, [slot]: { ...c.motion[slot]!, ...values } } } : c)),
+  /**
+   * Pone los videos y fotos elegidos a la vez en pantalla, cada uno en su trozo. Con
+   * `step` entran de uno en uno, y todos acaban juntos.
+   */
+  splitScreen: (ids: Set<number>, layout: SplitLayout, step: number) => {
+    const { clips, items, media, magnet, tracks } = state()
+    const main = edit.place(clips).filter((p) => ids.has(p.clip.id) && !isGap(p.clip) && !p.clip.inner)
+    const above = items.filter((i) => ids.has(i.id) && i.lane > 0 && !i.title && i.mediaId !== ADJUSTMENT && !i.inner)
+    if (main.length + above.length < 2) return notify('Elige dos o más videos o fotos.')
+    const start = main[0]?.start ?? Math.min(...above.map((i) => i.at))
+    const order = [...main.map((p) => p.clip.id), ...[...above].sort((a, b) => a.lane - b.lane || a.at - b.at).map((i) => i.id)]
+    let next = clips
+    let others = items
+    // En la principal van uno detrás de otro: menos el primero, suben a pistas.
+    for (const { clip } of main.slice(1)) {
+      const lifted = liftToLane(next, others, clip.id, start, 1, magnet)
+      if (!lifted) return notify('No se pudo subir un video a las pistas de arriba.')
+      next = lifted.clips
+      others = lifted.items
+    }
+    const all = [...next, ...others]
+    const moving = order.map((id, i) => {
+      const c = all.find((x) => x.id === id)!
+      return { c, at: start + i * step, photo: Boolean(media[c.mediaId]?.info.image) }
+    })
+    const ends = moving.filter((m) => !m.photo)
+    const end = Math.min(...(ends.length ? ends : moving).map((m) => m.at + edit.length(m.c)))
+    if (moving.some((m) => end - m.at < 0.2)) return notify('Son demasiado cortos para entrar de uno en uno.')
+    const shaped = <T extends edit.Clip>(c: T): T => {
+      const i = order.indexOf(c.id)
+      if (i < 0) return c
+      const { rotate: _, fill: __, ...look } = c.look ?? {}
+      return {
+        ...c,
+        to: c.from + (end - moving[i].at) * edit.speedOf(c),
+        look: { ...look, ...cellLook(mediaSize(c.mediaId), projectCanvas(), i, order.length, layout) },
+      }
+    }
+    next = next.map(shaped)
+    let placed = others.map(shaped)
+    order.forEach((id, i) => {
+      if (!placed.some((c) => c.id === id)) return
+      const lane = main.length ? i : i + 1
+      placed = avoiding(tracks, placed, (list) => ({ items: moveItem(list, id, moving[i].at, lane) })).items
+    })
+    commit(next, { items: placed, selection: order, time: start })
+  },
+
+  /** Deja todos los elegidos durando lo mismo: para cortes al ritmo. */
+  sameLength: (ids: Set<number>, seconds: number) => {
+    const { clips, items, media } = state()
+    if (!ids.size || !(seconds > 0)) return
+    const each = <T extends edit.Clip>(c: T): T => {
+      if (!ids.has(c.id) || !c.mediaId) return c
+      const info = media[c.mediaId]?.info
+      const most = !info || info.image || c.title ? Infinity : info.duration
+      return { ...c, to: Math.min(most, c.from + Math.max(edit.MIN_CLIP, seconds * edit.speedOf(c))) }
+    }
+    const next = clips.map(each)
+    commit(next, { items: follow(clips, next, items.map(each)), selection: [...ids], time: player.time })
+  },
+
+  /** Monta una plantilla con esos materiales en el timeline (se puede deshacer). */
+  applyTemplate: async (input: Postcards) => {
+    const { clips, tracks, progress } = state()
+    if (progress !== null) return
+    if (Object.values(tracks).some((t) => t?.locked)) return notify('Quita los candados de las pistas antes de montar la plantilla.')
+    if (
+      clips.length &&
+      !(await ask({ title: '¿Montar la plantilla?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Montar' }))
+    )
+      return
+    player.pause()
+    useStore.setState({ format: '16:9' })
+    const built = postcards(input)
+    commit(built.clips, { items: built.items, selection: [], time: 0 })
+    timelineView.fit()
+  },
+
+
+  /** Apaga o enciende un apartado del inspector sin perder sus valores. */
+  togglePart: (ids: Set<number>, part: edit.Part) => {
+    const { clips, items } = state()
+    const off = [...clips, ...items].some((c) => ids.has(c.id) && !c.off?.includes(part))
+    change(ids, (c) => {
+      const rest = (c.off ?? []).filter((p) => p !== part)
+      return { ...c, off: off ? [...rest, part] : rest }
+    })
+  },
+  /** Pone el aspecto de un preajuste (lo que no traiga, se quita). */
+  applyPreset: (ids: Set<number>, values: Look) =>
+    change(ids, (c) => {
+      const { look: _, blend: __, opacity: ___, color: ____, filter: _____, effects: ______, ...rest } = c
+      return { ...rest, ...JSON.parse(JSON.stringify(values)) } as typeof c
+    }),
+
+  /** Cómo se mezcla con lo de debajo; sin identificador, normal. */
+  setBlend: (ids: Set<number>, id: string | undefined) =>
+    change(ids, (c) => {
+      const { blend: _, ...rest } = c
+      return (id ? { ...rest, blend: id } : rest) as typeof c
+    }),
+  setOpacity: (ids: Set<number>, opacity: number) => adjustAll(ids, (c) => ({ ...c, opacity })),
+
+  /** El filtro elegido sustituye al que hubiera; null lo quita. */
+  setFilter: (id: string | null) =>
+    change(visualTargets(), (c) => {
+      if (!id) {
+        const { filter: _, ...rest } = c
+        return rest as typeof c
+      }
+      return { ...c, filter: { id, amount: c.filter?.id === id ? c.filter.amount : 1 } }
+    }),
+  /** Pone el efecto, o lo quita si ya lo tienen. */
+  toggleEffect: (id: string, ids = visualTargets()) => {
+    const { clips, items, liveFx } = state()
+    const chosen = [...clips, ...items].filter((c) => ids.has(c.id))
+    // Un fijo puede estar puesto quieto o con su movimiento: se quita como esté.
+    const parts = recipe(id, true)
+    const lively = parts.length > 1 || parts[0] !== id
+    const wears = (c: (typeof chosen)[number], list: string[]) => list.every((part) => c.effects?.some((e) => e.id === part))
+    const had = chosen.every((c) => wears(c, [id]) || (lively && wears(c, parts)))
+    if (!had) {
+      // El apartado se abre solo: lo recién puesto se ajusta enseguida.
+      localStorage.setItem('inspector-fx', 'true')
+      useStore.setState({ inspectorTab: 'video' })
+    }
+    const adding = recipe(id, liveFx)
+    change(ids, (c) => {
+      const gone = had ? (wears(c, parts) && lively ? parts : [id]) : adding
+      const rest = (c.effects ?? []).filter((e) => !gone.includes(e.id))
+      return { ...c, effects: had ? rest : [...rest, ...adding.map((part) => ({ id: part, amount: defaultAmount(part) }))] }
+    })
+  },
+  /** Intensidades, sin pasos sueltos de historial. */
+  setFilterAmount: (ids: Set<number>, amount: number) =>
+    adjustAll(ids, (c) => (c.filter ? { ...c, filter: { ...c.filter, amount } } : c)),
+  setEffectAmount: (ids: Set<number>, id: string, amount: number) =>
+    adjustAll(ids, (c) => ({ ...c, effects: c.effects?.map((e) => (e.id === id ? { ...e, amount } : e)) })),
+  /** Velocidad, color y pesos de un efecto, sin pasos sueltos de historial. */
+  tuneEffect: (ids: Set<number>, id: string, change: Partial<Applied>, weight?: [string, number]) =>
+    adjustAll(ids, (c) => ({
+      ...c,
+      effects: c.effects?.map((e) =>
+        e.id === id ? { ...e, ...change, ...(weight ? { tune: { ...e.tune, [weight[0]]: weight[1] } } : {}) } : e,
+      ),
+    })),
+  /** Deja el efecto como venía. */
+  resetEffect: (ids: Set<number>, id: string) =>
+    change(ids, (c) => ({
+      ...c,
+      effects: c.effects?.map((e) => (e.id === id ? { id, amount: defaultAmount(id) } : e)),
+    })),
+
+  /**
+   * Pone (o quita, sin identificador) una animación en los textos elegidos o en el que
+   * se ve; si no hay ninguno, crea uno. Después se reproduce para verla.
+   */
+  setAnimation: (kind: 'animIn' | 'animOut' | 'animLoop', id: string | undefined) => {
+    let targets = textTargets()
+    if (!targets.size) {
+      if (!id) return
+      const before = new Set(state().items.map((i) => i.id))
+      addTitle()
+      targets = new Set(state().items.filter((i) => !before.has(i.id)).map((i) => i.id))
+      if (!targets.size) return
+    }
+    player.pause()
+    change(targets, (c) => (c.title ? { ...c, title: { ...c.title, [kind]: id } } : c))
+    const item = state().items.find((i) => targets.has(i.id))
+    if (id && item) show(item, kind)
+  },
+  /** Segundos de entrada y salida; sin añadir pasos al historial. */
+  setAnimationTime: (ids: Set<number>, animTime: number) =>
+    adjustAll(ids, (c) => (c.title ? { ...c, title: { ...c.title, animTime } } : c)),
+
+  /** Un texto con ese estilo; si hay textos elegidos, cambia su aspecto. */
+  applyStyle: (style: Omit<Title, 'text'>) => {
+    const { clips, items, selection } = state()
+    const chosen = new Set(items.filter((i) => i.title && !i.title.shape && !i.title.graphic && selection.includes(i.id)).map((i) => i.id))
+    if (chosen.size) return change(chosen, (c) => (c.title ? { ...c, title: restyled(c.title, style) } : c))
+    const before = new Set(items.map((i) => i.id))
+    addTitle()
+    const added = new Set(state().items.filter((i) => !before.has(i.id)).map((i) => i.id))
+    if (!added.size || !clips.length) return
+    adjustAll(added, (c) => (c.title ? { ...c, title: { ...style, text: c.title.text } } : c))
+  },
+  addTitle: () => addTitle(),
+  showSubtitles: () => {
+    player.pause()
+    useStore.setState({ dialog: 'subtitles' })
+  },
+  /** Cambia el texto o su estilo; sin añadir pasos al historial (ver beginChange). */
+  setTitle: (ids: Set<number>, change: Partial<Title>) => {
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id) && c.title)
+        ? list.map((c) => (ids.has(c.id) && c.title ? { ...c, title: { ...c.title, ...change } } : c))
+        : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+  /** 2 = el doble de rápido. En la principal, lo de detrás se mueve solo. */
+  setSpeed: (ids: Set<number>, speed: number) =>
+    retime(ids, (c) => {
+      if (!c.curve && edit.speedOf(c) === speed) return c
+      const { speed: _, curve: __, ...rest } = c
+      return (speed === 1 ? rest : { ...rest, speed }) as typeof c
+    }),
+  /** Curva de velocidad; sin definir, vuelve a la velocidad normal. */
+  setCurve: (ids: Set<number>, curve: Curve | undefined) =>
+    retime(ids, (c) => {
+      const { speed: _, curve: __, ...rest } = c
+      return (curve ? { ...rest, curve: tidyCurve(curve) } : rest) as typeof c
+    }),
+  /** Encuadre; sin añadir pasos al historial (ver beginChange). */
+  setLook: (ids: Set<number>, change: Partial<edit.Look>) => {
+    // Con fotogramas clave, mover o ampliar marca la clave del cursor.
+    const keyed = [...ids].map(findClip).filter((c) => c?.keys?.length)
+    const moved = Object.fromEntries((['x', 'y', 'zoom', 'rotate'] as const).filter((n) => change[n] !== undefined).map((n) => [n, change[n]]))
+    if (keyed.length && Object.keys(moved).length) {
+      for (const clip of keyed) commands.setKeyValue(clip!.id, moved)
+      return
+    }
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id))
+        ? list.map((c) => {
+            if (!ids.has(c.id)) return c
+            const look = { ...c.look, ...change }
+            return { ...c, look: isDefault(look) ? undefined : look }
+          })
+        : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+  /** Encuadre de una vez (botones), como un paso de deshacer. */
+  replaceLook: (ids: Set<number>, look: edit.Look | undefined) => {
+    const { clips, items } = state()
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, look } : c)) : list
+    commit(apply(clips), { items: apply(items), time: player.time })
+  },
+  /** Inserta una foto de 2 s con el cuadro que hay bajo el cursor. */
+  freeze: async () => {
+    const found = edit.clipAt(state().clips, player.time)
+    if (!found || isGap(found.clip) || state().media[found.clip.mediaId]?.info.image)
+      return notify('Pon el cursor sobre un video de la pista principal.')
+    player.pause()
+    const time = player.time
+    const source = edit.sourceAt(found.clip, Math.min(time - found.start, found.end - found.start - 0.02))
+    try {
+      const photo = await platform.freeze(found.clip.mediaId, snap(found.clip.mediaId, source))
+      await adopt(photo)
+      const clips = edit.split(state().clips, time, snap)
+      const placed = edit.place(clips)
+      const index = placed.findIndex((p) => p.start >= snapTime(time) - 0.02)
+      // Con el mismo encuadre que el video del que sale.
+      const still = { ...edit.newClip(photo.id, 2), look: found.clip.look }
+      const at = index < 0 ? clips.length : index
+      commit(edit.insert(clips, [still], at), { selection: [still.id], time })
+    } catch (e) {
+      notify((e as Error).message, { kind: 'error' })
+    }
+  },
+  /** Sustituye el clip elegido por un video nuevo que va al revés. */
+  reverse: async () => {
+    const ids = targets()
+    const clip = [...state().clips, ...state().items].find((c) => ids.has(c.id) && !isGap(c))
+    const info = clip && state().media[clip.mediaId]?.info
+    if (!clip || !info || info.image || info.audioOnly) return notify('Elige un clip de video.')
+
+    player.pause()
+    notify('Dando la vuelta al clip. Puedes seguir editando.', { key: 'reverse' })
+    try {
+      const made = await platform.reverse(clip.mediaId, clip.from, clip.to)
+      await adopt(made)
+      const length = state().media[made.id]?.asset?.media.duration ?? made.duration
+      const swap = <T extends edit.Clip>(list: T[]) =>
+        list.some((c) => c.id === clip.id)
+          ? list.map((c) =>
+              c.id === clip.id ? { ...c, mediaId: made.id, from: 0, to: length, fadeIn: c.fadeOut, fadeOut: c.fadeIn } : c,
+            )
+          : list
+      const { clips, items } = state()
+      dismiss('reverse')
+      if (!commit(swap(clips), { items: swap(items), time: player.time })) notify('El clip ya no está en el timeline.')
+    } catch (e) {
+      dismiss('reverse')
+      notify((e as Error).message, { kind: 'error' })
+    }
+  },
+
+  append: (mediaId: string) => appendMedia(mediaId),
+  /** C: lo elegido en la biblioteca se conecta en el cursor. */
+  connect: () => {
+    const { activeMedia } = state()
+    if (activeMedia) connectMedia(activeMedia)
+    else notify('Elige primero un video o audio en la biblioteca.')
+  },
+  undo,
+  redo,
+}

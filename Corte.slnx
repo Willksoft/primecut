@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Corte.App/Corte.App.csproj" />
+    <Project Path="src/Corte.Cli/Corte.Cli.csproj" />
+    <Project Path="src/Corte.Engine/Corte.Engine.csproj" />
+  </Folder>
+</Solution>

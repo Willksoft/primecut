@@ -1,0 +1,13 @@
+@echo off
+rem Genera "app\Prime Cut Pro.exe", que se abre con doble clic (lleva su propio .NET).
+rem Necesita FFmpeg instalado, o ffmpeg.exe y ffprobe.exe copiados junto a "Prime Cut Pro.exe".
+cd /d "%~dp0"
+tasklist /fi "imagename eq Prime Cut Pro.exe" | find /i "Prime Cut Pro.exe" >nul && (echo Cierra Prime Cut Pro antes de volver a generarlo. & exit /b 1)
+if not exist ui\node_modules call npm --prefix ui install || exit /b 1
+call npm --prefix ui run build || exit /b 1
+if exist app\ui rmdir /s /q app\ui
+"%ProgramFiles%\dotnet\dotnet.exe" publish src\Corte.App -c Release -r win-x64 --self-contained true ^
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none ^
+  -o app --nologo -v quiet || exit /b 1
+echo.
+echo Listo: %~dp0app\Prime Cut Pro.exe

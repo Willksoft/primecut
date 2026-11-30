@@ -1,0 +1,572 @@
+# Prime Cut Pro
+
+**Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs, y
+exportar rápido.
+
+## Abrir
+
+El ejecutable es `app\Prime Cut Pro.exe` (doble clic). Necesita FFmpeg instalado, que en este equipo ya está.
+
+Para volver a generarlo después de cambiar el código:
+
+```powershell
+.\publicar.cmd
+```
+
+### Instalador
+
+```powershell
+.\instalador.cmd
+```
+
+Crea `dist\PrimeCutPro-Setup.exe`. Con `.\instalador.cmd completo` crea además `dist\PrimeCutPro-Setup-completo.exe`
+(unos 220 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos sin nada instalado. FFmpeg es
+GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
+menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
+encima; no hay actualizaciones automáticas porque no hay un sitio donde publicarlas. En otro equipo hace falta FFmpeg.
+
+## Proyectos
+
+Al abrir aparece la pantalla de inicio: **Proyecto nuevo** (con nombre), tu último proyecto para seguir y la lista con
+miniaturas, ordenada por fecha o nombre. Desde cada tarjeta se puede cambiar el nombre, duplicar o borrar (va a la
+papelera; tus videos no se tocan). Los proyectos se guardan solos en `Documentos\Prime Cut Pro`.
+
+Las vistas previas y formas de onda se guardan en `%LOCALAPPDATA%\Prime Cut Pro\Cache`, así que al reabrir un proyecto
+no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más antiguo) y se puede borrar sin perder nada.
+
+## Cómo se usa
+
+1. **Importar** (`Ctrl+O` o arrastrar). Los videos y las fotos entran en la pista principal, en orden.
+2. **Cortar:** `S` divide, `Q` y `W` recortan hasta el cursor, `Supr` borra y cierra el hueco.
+3. **B-roll:** elige un video en la biblioteca y pulsa `C`, usa el botón **B-roll** o arrástralo a la pista de arriba.
+   La imagen tapa a la principal; la voz de la principal sigue sonando.
+4. **Música y efectos:** en **Audio**, *Añadir música o sonido*, o arrastra un audio a las pistas de abajo.
+5. **Pistas:** arrastra un clip arriba o abajo para cambiarlo de pista; arrastrarlo a la pista libre crea una nueva.
+6. **Imán de pista** (`P`): encendido, al borrar se cierra el hueco; apagado, queda espacio vacío (negro y en
+   silencio) y puedes colocar los clips donde quieras. Al encenderlo se cierran los huecos. `Supr` sobre un hueco lo
+   cierra.
+7. **Ajuste** (`N`) pega lo que arrastras a los cortes. **Cuchilla** (`B`), selección (`A`), separar audio (`D`),
+   capturar fotograma (`G`).
+8. **Quitar silencios:** `X`.
+9. **Exportar:** `Ctrl+E`.
+
+### Imagen
+
+- **Formato del proyecto:** el desplegable de la esquina del visor: original, 16:9, 9:16, 1:1 o 4:5. El visor y la
+  exportación usan esa forma.
+- **Encuadre** (panel de la derecha): ajustar o rellenar, zoom, posición, giro, recorte y botones para ponerlo pequeño
+  en una esquina. Con un clip elegido también puedes **arrastrarlo sobre el visor** y acercarlo con la rueda.
+- **Imagen sobre imagen:** pon un video, foto o logo en una pista de arriba y hazlo pequeño. Los PNG conservan su
+  transparencia.
+- **Fotos:** entran con 5 s y se alargan arrastrando su borde.
+- **Velocidad:** de 0,25× a 4×. **Congelar** inserta 2 s con el cuadro del cursor; **Invertir** crea un video al revés
+  (tarda un poco). Lo que se crea así se guarda en `Documentos\Prime Cut Pro\Generados`.
+
+Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus clips se conservan en rojo; pulsa
+**Localizar** en la biblioteca.
+
+### Texto y subtítulos
+
+- **Texto** (`Ctrl+T`): título, rótulo o subtítulo; se escribe y se ajusta en el panel, y se arrastra sobre el visor.
+- **Subtítulos:** importar y guardar `.srt`, o **escribirlos solos** a partir de la voz. Lo segundo pide descargar una
+  vez el modelo de voz (148 MB, queda en `%LOCALAPPDATA%\Prime Cut Pro\Models`); después funciona sin internet.
+  En un equipo modesto tarda cerca de lo que dura el video. Revisa siempre el resultado, sobre todo con ruido o música
+  de fondo.
+
+### Montaje
+
+- **Revisar antes de añadir:** el botón de corchetes en la biblioteca; `I` y `O` marcan el trozo que se añade.
+- **Reemplazar** (`R`): pone el archivo elegido en la biblioteca donde estaba el clip seleccionado.
+- **Herramienta de ajuste** (`T`): arrastra un corte para moverlo, o el centro de un clip para cambiar qué parte se ve.
+- **Marcadores** (`Ctrl+M`; doble clic para cambiar el nombre) y **grupos** (`Ctrl+G`, `Ctrl+Mayús+G`).
+- **Multicámara:** elige un clip y, en la biblioteca, la otra cámara o la grabadora; pulsa **Sincronizar**. Se alinean
+  por el sonido. Con dos cámaras o más, las teclas `1`, `2`… eligen cuál se ve desde el cursor.
+
+### Color
+
+En el panel de la derecha: exposición, contraste, saturación y temperatura. Los videos **HDR** se convierten solos a
+colores normales.
+
+### Audio
+
+- **Fundidos:** elige un clip y ajusta *Fundido de entrada* y *de salida* en el panel de la derecha.
+- **Bajar la música con la voz:** una pieza de solo audio de más de 15 s lo trae activado. Mientras alguien habla baja al
+  25 % (ajustable) y luego vuelve. La línea blanca sobre la pista muestra el volumen que sonará. Detecta la voz por
+  volumen: un ruido fuerte en otra pista también la baja.
+- **Puntos de volumen:** `Alt`+clic sobre la onda; se arrastran y se quitan con doble clic.
+- **Voz, ecualizador y compresor:** cambia la voz (grave, aguda, ardilla, monstruo, robot, teléfono, radio, eco,
+  sala), ajusta graves, medios y agudos, y comprime. Se pulsa **Aplicar** y se crea una copia.
+- **Igualar volumen** de los clips elegidos, **reducir ruido** (crea una copia limpia) y **voz en off** con el botón
+  **Voz**. El medidor está al lado del visor.
+
+### Copiar y pistas
+
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y `Ctrl+D` valen en cualquier pista. Lo de la principal se pega en el corte más cercano;
+  B-roll y música, en el cursor, en una pista libre.
+- Junto al nombre de cada pista: **silenciar** (solo el sonido; la imagen se sigue viendo) y **bloquear** (no se puede
+  cambiar ni mover lo que tiene). El estado se guarda con el proyecto.
+
+Los bordes entre biblioteca, visor, inspector y timeline se arrastran para cambiar su tamaño (doble clic: original).
+
+El botón con forma de teclado (arriba a la derecha) muestra todos los atajos.
+
+`Ctrl+N` proyecto nuevo · `Ctrl+Mayús+H` inicio · `Ctrl+S` guarda una copia `.primecut` · `Ctrl+Mayús+O` abre un
+archivo `.primecut`.
+
+## Añadir: la barra de arriba
+
+Junto a *Guardar* están **Medios, Audio, Texto, Transiciones, Efectos** y **LUTs**; cada uno cambia el panel de la
+izquierda. Las miniaturas enseñan cómo queda cada cosa.
+
+- **Transiciones** (zoom, latigazo, giros, destellos, formas, las clásicas y las «Más»): entran en el corte elegido o en el más cercano al cursor, sin cambiar la duración del video.
+  La duración se ajusta de 0,2 a 3 s, se pueden poner en todos los cortes y se ven en el timeline. Si el video no tiene
+  material de sobra a un lado del corte, ese cuadro se queda quieto. El sonido sigue cortando en el sitio: para
+  suavizarlo están los fundidos de audio.
+- **Efectos:** 61 **en movimiento**, en bucle (temblor, zoom al ritmo, glitch, VHS, flash, luces, discoteca, ondas,
+  nieve, lluvia, confeti, película antigua…), y 18 fijos. Se combinan y cada uno tiene su intensidad. Se ponen **en un
+  clip** o **como capa** en una pista de arriba, que afecta a todo lo que tiene debajo mientras dura.
+- **Ajustes de un efecto** (panel derecho, *Efectos puestos*): intensidad y, en los animados, **velocidad**, cuánto
+  pesa cada cosa que hace (zoom, cortes, ondas, grano, viñeta…) y el color de los de luz. La flecha lo deja como venía.
+- **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
+  intensidad.
+- **Texto:** 58 estilos y, en *Animaciones*, **1.365** de entrada y salida: 91 efectos (fundido, desenfoque, deslizar,
+  rebote, escala, giro, volteo, inclinar, asomar, caída, recorrido, descifrar, caos), cada uno por letra, palabra, línea o todo y
+  en varios órdenes. Además 11 en bucle. En el panel de la derecha se personaliza todo (entrelineado, entrecaracteres,
+  contorno, resplandor, caja) y se puede **guardar como estilo propio**. En *Letra* están las de la aplicación y todas
+  las instaladas en Windows, con buscador; un proyecto abierto en otro equipo sin esa letra usa Segoe UI.
+
+Textos, transiciones, efectos y LUTs se **arrastran al timeline** desde su panel (o se ponen con un clic). Una
+animación soltada sobre un texto se le pone a ese.
+
+**Fusión** (panel de la derecha, para textos, fotos y videos): 25 modos (multiplicar, pantalla, superponer, luz suave,
+diferencia…) y opacidad. Se ve lo de debajo, así que tiene sentido en las pistas de encima de la principal.
+
+Lo que se ve es lo que se exporta, pero con transiciones, efectos o texto hay que recodificar.
+
+## Efectos de video
+
+Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se exporta.
+
+- **Fotogramas clave** (pestaña *Animar*): marca posición, escala, giro y opacidad en un instante, muévete y cambia
+  lo que quieras. Los rombos amarillos del timeline son las claves.
+- **Croma:** quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
+- **Máscara:** círculo, rectángulo, mitad, franja, estrella o corazón, con giro, difuminado e invertir.
+- **Esquinas:** arrastra los cuatro puntos sobre el visor para pegar una imagen en una pantalla o un cartel.
+- **Estabilizar y obturador:** hace una copia del video; se puede volver al original. Tarda según la duración.
+- **Seguimiento** (pestaña *Animar* de un texto, sticker o imagen): pon el recuadro sobre algo del video y lo sigue.
+  Funciona mejor si lo elegido tiene dibujo propio y no queda tapado.
+- **Reencuadre automático:** pasa a 9:16 moviendo el encuadre hacia donde hay movimiento, piel y detalle. No reconoce
+  caras: conviene revisar el resultado y retocar las claves.
+- **Clip compuesto:** elige varios clips y, con clic derecho, **Crear clip compuesto**. Se mueve, escala, gira,
+  recorta y anima como uno solo; para cambiar lo de dentro, **Deshacer clip compuesto**. No admite cambio de
+  velocidad, croma, máscara ni animaciones de la lista.
+
+## Animar sin keyframes
+
+La pestaña **Animar** del panel derecho pone movimiento a un video, foto, logo o texto: **Entrada**,
+**Salida** o **Mientras dura**. Hay 37 entradas y salidas (zoom, deslizar, giro, forma, franja, efecto) y 26 para mientras dura
+(Ken Burns, vaivén, ritmo, giro). Después se ajusta con deslizadores la **intensidad** y la **duración**, se elige el
+**comportamiento** (lineal, suave, acelerar, frenar, rebote, entrada y salida suave, ease, elástico, se pasa, por pasos) y con
+**Posición** se recorre para ver cómo queda. También se animan las **capas de efectos**: con *Franja* todo lo de debajo
+se abre desde una línea (o, al salir, se cierra).
+
+Para que una entrada o una salida vaya **con el sonido**: reproduce y pulsa `Ctrl+M` en cada golpe, elige el clip o la
+capa y pulsa **Golpes en las marcas**. Avanza un paso en cada una. Si luego mueves la capa, hay que volver a pulsarlo.
+
+## Proyectos
+
+En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se ven en movimiento al pasar el cursor.
+Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
+abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
+
+- **Escuchando juntos** (12 s, 8 piezas) y **Muestrario** (19 s, 7): dos videos de referencia más, apaisados y con
+  marcas genéricas. El primero sale de una grabación de un monitor, así que va sin la habitación.
+- **Promo: dale vida a tus ideas** (2:44): el guion en trece momentos, sobre blanco, con escenas de los otros proyectos, la interfaz real, el logo animado y el
+  cierre «Para Windows y Mac» (hoy la aplicación es solo para Windows: cambia ese texto antes de publicar). Usa la
+  canción con un tramo repetido y trae efectos en capas aparte, que puedes borrar.
+- **Un solo escritorio** (18 s, 9 piezas), **Sin dar vueltas** (10 s, 8), **Preguntas sin fin** (16 s, 12) y **Buenos
+  días** (12 s, 8): cuatro videos de referencia recreados, apaisados y con marcas genéricas. «Un solo escritorio» sale
+  de un original 4:5 con los márgenes desenfocados: aquí va el cuadro apaisado.
+- **Promo de Prime Cut Pro (canción completa)** (118 s): las escenas de la promo de 84 s más animar, color, formatos y
+  sonido, y ráfagas de dos segundos donde la canción se acelera. Usa la canción entera, sin cortes.
+- **Postales de Suiza** (14 s, 3 piezas): columnas, tres golpes de barras, título que se descifra y franja que se abre
+  sobre cortes al ritmo, con fotos de ejemplo o las tuyas. La silueta recortada del original no está.
+- **Promo de Prime Cut Pro** (apaisado, 84 s, 11 escenas): el anuncio de la aplicación, montado al ritmo de una
+  música de 120 pulsos por minuto (cada escena empieza en un compás). La música es la que esté en
+  `Audio original\Promo Prime Cut Pro.mp3` (se usan sus primeros 78 s y su último compás y medio); no va en el
+  programa. La interfaz que se ve son fotos de la aplicación de verdad (`ui/public/promo/app`) y lo que se mueve
+  dentro se dibuja con las piezas, transiciones, efectos y LUTs del editor. Textos y cifras se cambian a la
+  derecha. Cuando cambie la interfaz, `bash tools/capturas-promo.sh` repite las fotos.
+- **Crea tu app** (36 s, 11 piezas), **Flujo Pro** (12 s, 7), **De la idea a la app** (30 s, 13) y **Bandeja
+  inteligente** (44 s, 16): cuatro videos de referencia recreados, apaisados y con marcas genéricas.
+- **Arquitecto de agentes** (apaisado, 67 s, 22 piezas), **Motor de voz** (vertical, 54 s, 14 piezas) y **Agentes de voz**
+  (vertical, 1 min, 26 piezas): tres videos de referencia recreados.
+- **Asistente** (vertical, 35 s), **Anuncio de app** (horizontal, 23 s) y **Palabras al ritmo** (vertical).
+- **Postales con mis fotos**: 13 segundos y medio con una toma de apertura, columnas que entran de una en una, barras
+  que se cierran, un título que se descifra y cortes al ritmo, con los videos y fotos de tu biblioteca.
+- **A mi manera** y **Guardar este montaje** (tus propios proyectos base).
+
+Las marcas, textos y sellos de ejemplo son genéricos («Tu Marca») y los nombres de persona, inventados: pon los tuyos.
+
+**Fotos de ejemplo:** una pieza sin fotos propias enseña las de `ui/public/muestras` (hechas con IA, de
+`biblioteca-mocks`): productos, lugares, personas y caras para los avatares. Con tus fotos, mandan las tuyas.
+
+**Audio original:** si en `Documentos\Prime Cut Pro\Sonidos\Audio original` están `Agentes de voz.m4a`,
+`Motor de voz.m4a`, `Arquitecto de agentes.m4a`, `Bandeja inteligente.m4a`, `De la idea a la app.m4a`,
+`Flujo pro.m4a`, `Crea tu app.m4a`, `Buenos días.m4a`, `Preguntas sin fin.m4a`, `Sin dar vueltas.m4a`,
+`Un solo escritorio.m4a` y `Postales de Suiza.m4a`, cada proyecto se abre con ese audio entero; si no, con música y
+efectos de repuesto. Ese audio es de quien hizo el video: se queda en tu equipo y no va en el programa ni en el
+instalador.
+
+## Construir desde cero
+
+- **Formas** con relleno liso, degradado en ángulo, radial, **esfera**, **mármol** que se mueve o **cristal**; sombra
+  suave, esquinas, borde, rayas y resplandor.
+- **Línea libre** y **Figura libre**: los puntos se ponen y se arrastran a la derecha, rectos o en curva; con el
+  movimiento *Se dibuja* la línea avanza por su recorrido.
+- Textos, iconos, fotos, fondos y **fotogramas clave** (posición, escala, giro, opacidad) que pasan de una a otra:
+  suave, constante, frena, arranca despacio, se pasa, muelle o rebota.
+- **Guardar como elemento** (arriba a la derecha, con las capas elegidas): queda en *Gráficos → Mis elementos* y se
+  puede guardar en un archivo para pasarlo a otro equipo.
+
+### Partes de una pieza hecha
+
+Con una pieza elegida, **Partes de la pieza → Ver las partes** (a la derecha) lista de qué está hecha, con miniaturas:
+
+- cada parte se puede **ocultar** o **cambiar de color**; los textos que la pieza trae por dentro se **reescriben**;
+- **Sacar a su capa** la pone aparte, y **Separar todas en capas** pone una por pista: cada una se mueve, se cambia de
+  tamaño, se retrasa, se le ponen fotogramas clave o se borra sin tocar las demás. La animación sigue siendo la de la
+  pieza.
+
+Una parte es lo que se pinta desde un mismo sitio: si una lista tiene ocho filas, las ocho van juntas. No se puede
+cambiar la forma de una parte ni el recorrido de su animación (para eso, ocúltala y dibuja la tuya). Con una pieza
+muy separada, exportar tarda más; y si le cambias mucho los textos, revisa las partes ocultas.
+
+Desde cero tampoco se arman a mano las transformaciones de una forma en otra, las partículas ni cosas en 3D como el
+globo.
+
+## Montaje con varios clips
+
+Eligiendo dos o más videos o fotos, la pestaña *Video* ofrece:
+
+- **Pantalla dividida** en columnas, filas o cuadrícula, entrando a la vez o de uno en uno.
+- **Cortes al ritmo:** todos duran lo mismo (por ejemplo 0,13 s).
+
+## El panel de la derecha
+
+Arriba, qué está elegido y cuánto dura; debajo, solo las pestañas que le valen: un video tiene **Ajustes, Animar,
+Color, Velocidad y Audio**; un texto o una forma, **dos** (la suya y Animar); una capa, **Efectos, Animar y Color**. Un
+punto azul marca los apartados con algo cambiado, y solo entonces salen el ojo (apagar sin perder) y la flecha
+(restablecer). La información del archivo va plegada al final.
+
+## Gráficos y sonidos
+
+**Gráficos** (barra de arriba): **fondos** de degradado animados (manchas, degradado que gira, halo, aurora, puntos de
+luz, cuadrícula, burbujas) con 12 paletas y colores y velocidad propios, y **elementos** (caja que se escribe, botón con
+brillo, cursor que hace clic, tarjeta con lista, nombre y cargo, contador, barra de progreso, barras, dona, texto
+resaltado, señalar). Un fondo va debajo de todo; sin ningún video se crea una base negra.
+
+En **Audio** todos los sonidos salen como **cuadros verdes**, por **categorías** y con **buscador**. Cada uno se
+**oye con ▶ antes de ponerlo**; se añade con +, doble clic o arrastrándolo al timeline.
+
+- Tu biblioteca: los MP3 de `Documentos\Prime Cut Pro\Sonidos`, una carpeta por categoría. Lo que dejes ahí aparece.
+- **SND** (snd.dev, Dentsu): 82 sonidos de interfaz grabados; gratis también para uso comercial, sin redistribuirlos tal
+  cual, así que viven en tu carpeta y no van dentro del instalador. Los proyectos listos los prefieren para la interfaz.
+- **Añadir a mi biblioteca…** copia tus audios (por ejemplo los que bajes de Pixabay) a «Mis sonidos».
+- **Básicos**: 22 efectos que genera la propia aplicación.
+- **Premium naranja**, **Premium verde** y **SFX nocturno**: efectos separados de videos de efectos sin música. Los
+  nombres de «SFX nocturno» son genéricos (el video no los traía). Son de quien hizo cada video: revisa sus derechos
+  antes de usarlos en algo comercial. Viven en tu carpeta y no van en el programa.
+
+**Tu logo:** las piezas con marca tienen a la derecha el apartado **Logo**: importa un SVG, PNG, WebP, AVIF o JPG,
+píntalo de un color si lo necesitas y ponlo **en todo el proyecto**.
+
+**Fotos:** JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP y SVG se reconocen por su contenido, aunque tengan otro nombre. Un
+WebP animado entra como foto (su primer cuadro).
+
+**Piezas con sonido:** al añadir un clic, una cortina, una notificación, un mensaje, un producto o un texto, entra
+también su efecto como una pista de audio atada a la pieza: la sigue si la mueves y se borra con ella. A la derecha,
+en **Sonido**, se escucha, se cambia por otro de tu biblioteca o se quita. La casilla **Piezas con sonido** de
+*Gráficos* lo apaga para las que pongas después.
+- Los de ElevenLabs se generan fuera de la aplicación con `node tools/generar-sonidos.mjs` (lee la clave de `.env`).
+
+Los proyectos de motion usan los de tu biblioteca y su música si los tienes; si falta alguno, ponen el de la aplicación.
+
+**Una sola vez cada cosa:** las listas enseñan lo que se dibuja distinto. Lo que solo cambia un color, un fondo, un
+acabado, una letra o un texto es un **ajuste** de lo que ya está puesto, a la derecha.
+
+**Gráficos** tiene además más de 2.100 iconos (se buscan en español) y unos 1.000 emojis, cada uno con 6 estilos y 6
+movimientos, fondos, elementos y **escenas** de interfaz (formulario, orbe, chat, calendario, reloj, código…).
+
+**Gráficos → Nuevos** (lo primero que sale): las piezas del último video de referencia — planeta que se ilumina,
+ventana de código, nodos, marca que se arma, pasos, árbol de flujo, canales en abanico, teléfono de cristal, prueba
+A/B, sellos, candado en la nube, globo, círculos y cierre de marca. Cada video nuevo va en su propio par de archivos
+(`model/kit-*.ts` y `media/*.ts`), con el grupo delante.
+
+### Segunda tanda de diseños
+
+100 diseños que no son variaciones de color:
+
+- **14 cortinas** (panal, burbujas, azulejos que voltean, brochazos, cremallera, abanico, bloques, peine, rayo, eco,
+  pasar página, cintas, triángulos, molinillo).
+- **10 gráficas** (velocímetro, líquido, mapa de rectángulos, burbujas, polar, pirámide, cascada, mapa de calor, hoja
+  de ruta, antes y ahora).
+- **14 fondos** (cordilleras, ciudad, figuras ochenteras, cintas, galaxia, brasas, lava, cubos, piscina, velocidad,
+  telón, nubes, circuito, papel en capas).
+- **12 familias de formas** (nube, gota, luna, hoja, rayo, escudo, cinta, corona, sol, anillo en partes, puntos,
+  arcoíris).
+- **14 LUTs** (categoría *Creativos*), **12 animaciones de texto**, **12 efectos** y **12 transiciones** (grupo
+  *Novedades*).
+
+### Carruseles, productos, cristal, llamadas y motion
+
+En **Gráficos** hay ocho grupos de piezas animadas (214) y 18 fondos más (27 en total):
+
+- **Carruseles** (50) y **Productos** (15): toman las fotos de tu biblioteca. A la derecha se añaden más, se ordenan,
+  se quitan y se encuadra cada una (acercar y mover). Se cambian textos, precios, ritmo, esquinas y separación.
+- **Cristal** (48): botones, buscadores, barras, menús, avisos, tarjetas, reproductor, calendario, boleto y controles
+  de cristal líquido. Desenfocan lo que tengan debajo; se ajusta el desenfoque y el color del cristal.
+- **Redes** (18): publicaciones, video vertical, encuestas, cuenta regresiva, chat en vivo, pantalla final…
+- **Rótulos** (17): nombre y cargo, cintillo de noticias, marcador, ubicación, última hora…
+- **Datos** (16): carrera de barras, columnas, líneas, dona, radar, tablas, clasificación, mapa de puntos… con tus
+  cifras.
+- **Llamadas** (11): entrante, en curso, de video, en grupo, isla, nota de voz, contactos y chat.
+- **Motion** (39): palabras de golpe, rebotes, subtítulo palabra por palabra, contadores, anillos, hoja de ruta,
+  precios, opiniones, ventanas, collage y más.
+- **Fondos:** con el primer cuadro de colores, cada fondo usa los suyos; o elige una paleta.
+
+En el cristal el **acabado** se elige a la derecha (21, con *Liquid glass* y los oscuros); arriba, **Todos / Claro /
+Oscuro**. En los carruseles, el **marco** de las fotos (9).
+
+**Nada se queda quieto:** después de entrar, cada pieza sigue flotando y la cruza un brillo. En «Mientras está» se
+cambia (flota, late, se balancea, rebota, solo brillo) o se deja **quieta al terminar**; quietas exportan más rápido.
+Los **efectos clásicos** (desenfoque, espejo, caleidoscopio…) se ponen en movimiento; el interruptor de la lista los
+devuelve quietos. Seis escenas de interfaz (tarjetas con selección, chat, mundo que se vuelve tarjeta, lista de
+avisos, dos piezas y cinta de código) duran unos dos segundos y desaparecen.
+
+En todas se elige con qué **aparecen** (rebote, elástico, resorte, giro, desenfoque…) y qué hacen mientras están.
+El cristal pierde el desenfoque si a la capa se le pone además una animación de la pestaña *Animar* o un modo de
+fusión: usa su «Aparece con».
+
+## Formas
+
+En la barra de arriba, junto a Efectos: **Formas** (19: rectángulos, círculo, anillo, marco, línea, flechas,
+estrella, corazón, bocadillo…). Un clic la pone en el cursor o se arrastra al timeline. Sobre el video se **arrastra**
+para moverla y `Alt` + rueda la agranda (los textos también). En el panel: color, relleno, borde, sombra, resplandor,
+medidas y giro; y como cualquier capa se anima, se funde y se exporta.
+
+- **Color:** cuatro ruedas (maestro, sombras, medios y luces) con brillo y saturación, además de exposición,
+  contraste, saturación, temperatura, tinte y tono. **Parada RGB** bajo el visor para medir.
+- **Curva de velocidad** (pestaña *Velocidad*): nueve preajustes (Montaje, Héroe, Bala, Salto…) y edición de los puntos:
+  arrastrar, doble clic para añadir o quitar. Se pueden guardar las propias. La voz va en trozos a velocidad fija, así
+  que en una curva muy brusca puede notarse algún salto en el sonido.
+
+## Motion graphics sin ser técnico
+
+**Proyectos → A mi manera** (o el botón de arriba en *Gráficos*): se elige un punto de partida (anuncio de
+aplicación, solo textos, presentar un producto, explicar cómo se usa o de cero), se cambian los textos de cada escena,
+se reordenan y se pulsa **Crear video**. Monta fondos, escenas, cortinas, sonidos y música en capas que luego se
+retocan. Se eligen formato, colores, ritmo y cómo se pasa de una escena a otra.
+
+En **Gráficos**:
+
+- **Pantallas** (26): arrastrar el producto y pedir, escribir y generar, elegir en cuadrícula, generando, fotos en
+  escalera y en órbita, lista que se escribe, redes, tu pantalla que se aleja, cierre, notificaciones, panel de cifras,
+  tienda, perfil, música, mapa, reserva, mensajes, pago, video, buscador, bienvenida, instalar, planes, opiniones y
+  tareas.
+- **Textos** (28): uno entra y otro sale, empujes, rebotes, zoom a través, cámara que persigue las palabras, escribir y
+  borrar, descifrar, barrido, rápido-lento y lento-rápido, entre otros. Cada línea escrita es un paso.
+- **Clics** (21 y 168 combinaciones): cursores y manos que viajan en curva, hacen clic, arrastran, seleccionan y
+  desplazan. El punto del clic es el de la capa: se arrastra sobre el video.
+- **Transforman** (15): formas que cambian de tamaño y de forma (punto → botón → tarjeta, trazo → logo, barras → dona).
+- **Cortinas** (26): tapan un corte y descubren la escena siguiente; con un clic se centran en el corte más cercano.
+- Tres fondos nuevos: manchas líquidas claras, resplandor sobre noche y matriz de puntos.
+
+En **Animar** hay trayectorias curvas (arco, S, espiral, ocho…) y ritmos «entra rápido y frena» y «arranca lento y sale
+disparado». Las transiciones propias tienen además **Ritmo**, y hay ocho nuevas en *Del anuncio*, como seis efectos.
+
+Los paneles tienen **Todo**, **★ Favoritos** (la estrella de cada ficha), **Recientes** y las categorías.
+
+### Entrada, salida y movimiento natural
+
+Arriba del panel de una pieza, **Entrada** y **Salida** enseñan 13 maneras en marcha (golpe de zoom, zoom desde cerca,
+latigazos, cae y rebota, elástico, girando, enfocando…) y cuánto tardan. Las piezas recién puestas ya entran con golpe de
+zoom y salen alejándose (menos fondos, cortinas, clics y subtítulos). El **desenfoque de movimiento** viene puesto y solo
+actúa donde algo corre; se apaga en el mismo panel. En «Mientras está» hay además cámara que se acerca, cámara en mano y
+golpes de zoom. En videos y fotos, las animaciones de la pestaña *Animar* traen ya su desenfoque.
+
+### Las fotos de una pieza
+
+A la derecha se ven numeradas, en el orden en que salen: se arrastran para cambiarlo. **Elegir y encuadrar fotos…** abre
+el editor: se añaden con un clic (o importando y soltando archivos), se cambia una, se encuadra arrastrándola y se ve la
+pieza en marcha. Al ponerla se llena con las fotos de la biblioteca; la primera que se elija empieza la lista propia.
+Lo importado desde el editor entra por orden de nombre.
+
+### Transiciones, cámara y desenfoque
+
+En **Transiciones**, las categorías **Más** tienen 102 movimientos (empujar, entrar encima, zoom hacia cinco puntos,
+giro, empujar con zoom, empujar girando, estirón). Con una puesta, **Acabado** elige entre 11 (limpio, golpe seco,
+muy borroso, colores separados, destello, por negro, glitch, ondas, bloques, luz cálida, de película) y **Ritmo** cómo
+reparte el tiempo. Las transiciones propias se desenfocan según lo rápido que van.
+
+Las pantallas pueden llevar cámara (se acerca, se retira, paneo, órbita, hacia un punto, en mano, golpes) en «Mientras
+está», con desenfoque de movimiento, y **Fondo desenfocado** a la derecha: tu foto, luces o un color.
+
+### Letras, formas y LUTs
+
+- **Texto → Letras** (y *Letra* en el panel de la derecha): las de la aplicación, las instaladas en Windows y unas
+  2.100 del catálogo libre Fontsource (las de Google Fonts y más), cada una con su muestra, por categorías, con
+  buscador y favoritos. **Las del catálogo necesitan internet la primera vez**: se bajan de `api.fontsource.org` y
+  `cdn.jsdelivr.net` al verlas o usarlas y quedan guardadas en el equipo.
+- **Formas:** las figuras de cada familia (polígonos, estrellas, flores, engranajes, manchas, rosetas, ondas, espirales,
+  arcos, flechas, bocadillos, marcos) en relleno, contorno, doble, a rayas, degradado o brillo, quietas o con 12
+  movimientos. Puntas, grosor, redondeo y demás se ajustan a la derecha.
+- **LUTs:** 164. Con uno puesto, **Remate** le añade cálido, mate, luces doradas, nocturno… (24).
+
+Lo que se pone o se alarga encima del video **no se recorta**: si pasa del final, la pista principal crece con un
+trozo negro que se quita solo al volver a meterlo. La música más larga que el video sí se corta al final.
+
+### Mapas
+
+**Gráficos → Mapas:** 17 mapas animados. A la derecha: lugares, los tres colores, 8 combinaciones listas y el dibujo
+(plano, digital, holográfico, puntos, hexágonos, rayas, cuadrícula, circuito o contornos).
+
+- **Geográficos:** país señalado desde el mundo, globo que gira, silueta que se dibuja, puntos, chinchetas, rutas,
+  vuelos, países pintados, cifras por país, burbujas, dos países y viaje parada a parada. Un lugar es un país, una
+  ciudad de la lista de la aplicación o `Nombre|18.47, -69.9`. Los contornos (Natural Earth) **necesitan internet la
+  primera vez** (`cdn.jsdelivr.net`).
+- **Calles:** ruta a tu local, sitios cercanos, reparto, radar y «Estamos aquí». Son planos **inventados**, no tu
+  barrio real; el número de *Plano* cambia el dibujo. No necesitan internet.
+
+### Notificaciones y cristal oscuro
+
+**Gráficos → Notificaciones:** 20 avisos animados (baja, apilados, pantalla bloqueada, isla, respuesta, llamada, grupo,
+píldora, contador, me gusta, seguidor, en directo, recordatorio, subida, lluvia, escritorio, escribiendo, nota de voz,
+con foto, sonando) y 9 listas que se transforman. 28 aplicaciones (WhatsApp, Instagram, TikTok, YouTube, Facebook,
+Telegram, X, Spotify, Gmail…), en claro, oscuro, **liquid glass** (claro u oscuro), cristal o el color de la app; la app y
+el estilo se cambian a la derecha. En las de varios avisos, cada línea es `app|quién|mensaje`. Los iconos son dibujos
+simplificados y las marcas son de sus dueños. No hay bancos ni pagos con marca (el aviso de «Banco» es genérico).
+
+### Efectos de texto, tarjetas, mensajes y calendario
+
+- **Efectos de texto:** 36 (rebote suave, degradados en marcha, crecer, parpadeo, revelado con rebote), con 7 pinturas
+  a la derecha. En cualquier pieza del catálogo se puede elegir **cualquier letra**.
+- **Tarjetas con brillo** (12), **Mensajes** (9) y **Calendario** (9), con sus textos, fotos y colores.
+- Dos entradas nuevas para cualquier pieza: *Aparece parpadeando* y *Se revela y rebota*.
+
+### Perspectiva
+
+**Perspectiva** (a la derecha, en gráficos, textos y formas): *Vertical*, *Horizontal*, *Inclinar* y las **cuatro
+esquinas para arrastrar**, medidas sobre el tamaño de la pieza. Solo deforma el plano.
+
+**Fondo de la pieza** (a la derecha) quita la tarjeta, o el mar y las calles de un mapa, y la deja sobre el video.
+
+**Timeline:** arrastrando en un hueco de las pistas se traza un **recuadro** que elige todo lo que toca (con Ctrl o Mayús,
+además de lo ya elegido). Al mover, soltar o estirar, las piezas se pegan **al ras** de sus vecinas sin pisarlas.
+
+## Voz, texto y ritmo
+
+- **Subtítulos palabra por palabra** (*Texto → Subtítulos*): palabra resaltada, una grande cada vez o van apareciendo.
+- **Cortar por el texto**: escucha el video, se tachan palabras, muletillas o pausas y se quitan del timeline.
+- **Narrar un texto** (*Audio*): lo lee una voz instalada en Windows, sin internet.
+- **Marcar picos o ritmo** (botón de la onda en la barra del timeline, junto a la bandera; o en *Audio*): pone marcadores en la regla
+  en los **puntos altos** del audio o en los golpes de la música. Usa el audio elegido; lo que muevas se pega a ellos.
+- **Igualar color con** otro clip (pestaña *Color*).
+- **Mis proyectos base** (*Proyectos → Guardar este montaje*): vuelve a usarlo, si quieres con tus videos y fotos.
+- **Reunir proyecto en una carpeta** (panel *Medios*): copia el proyecto y sus archivos para llevarlo a otro equipo.
+
+## Clic derecho y pistas
+
+**Clic derecho** sobre un clip: cortar ahí, **Reemplazar con…**, duplicar, copiar, pegar, eliminar, silenciar, separar el
+audio, congelar, invertir, ocultar, animar, color, velocidad, posición y marcador. En un sitio vacío: pegar, marcador,
+texto o importar.
+
+Cada pista de video tiene su **ojo**: lo oculto no se ve ni se exporta (su sonido sigue). Y todas, también las de
+audio, tienen su **altavoz** para silenciarlas. La barra amarilla de un clip
+dice cuánto duran sus animaciones de entrada y de salida.
+
+## Vista
+
+- **Timeline:** deslizador de zoom, lupas o `Ctrl` + rueda; llega a ver cuadro a cuadro. La escala **no cambia sola**
+  al cortar, mover o alargar clips; el botón ↔ ajusta todo a la ventana. Arrastrando un clip hasta un lado, se desplaza.
+- **Visor:** la rueda acerca la imagen solo para mirar (y arrastrando te mueves); con el porcentaje se vuelve a la
+  imagen entera. `Alt` + rueda agranda el clip dentro del cuadro: eso sí cambia el video.
+- **Apariencia y atajos** (el engranaje): tema oscuro, claro o el del sistema, tamaño de la interfaz (75, 85 o 100 %;
+  viene en 85) y cada atajo se cambia pulsando la tecla.
+
+## Exportar
+
+| Método | Qué hace |
+|---|---|
+| Sin recodificar | Copia el video y solo recodifica los bordes de cada corte. El más rápido. Solo H.264 con el mismo tamaño |
+| Instantáneo | No recodifica nada; cada corte se amplía hasta el keyframe. No admite pistas conectadas ni fundidos |
+| Recodificar | Cualquier formato y mezcla de videos |
+
+**Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF, GIF.
+**Audio:** MP3, M4A, WAV, FLAC, Opus.
+**Preajustes:** YouTube 1080p, Reels/TikTok, cuadrado, solo audio.
+
+Nunca se sobrescribe un archivo: si el nombre existe, se numera.
+
+Con marcas `I`/`O` puedes exportar **solo el tramo**, y **Añadir a la cola** permite exportar varios seguidos; la cola
+sigue ahí aunque cierres la aplicación. Los **marcadores** se guardan como capítulos (MP4, MOV, MKV, WebM y M4A) y la
+lista se puede copiar para la descripción de YouTube.
+
+**Sin videos en el timeline** (solo gráficos, textos, fotos, formas y capas) la exportación completa la compone la
+propia interfaz, cuadro a cuadro, igual que el visor, y el motor solo codifica: en este equipo, el proyecto Asistente
+(35 s, 720×1280, 30 fps) pasa de unos 7 minutos a 1. Con algún video de por medio, o exportando solo un tramo marcado,
+otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
+
+## Límites
+
+- Hasta 16 pistas de B-roll y 16 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
+  audio no cambian la imagen. Una **capa de efectos** actúa sobre todo lo que tenga **debajo**, no sobre lo de encima.
+- Con huecos en la pista principal hay que exportar recodificando.
+- Textos, color, transiciones, efectos, LUTs, capas, curvas de velocidad y fusión obligan a exportar
+  recodificando. Los efectos en movimiento y las capas se calculan cuadro a cuadro en el procesador: alargan bastante
+  la exportación.
+- El croma, las máscaras y las esquinas alargan la exportación. Con fotogramas clave o animaciones a la vez, lo que
+  una esquina sacada hacia fuera sobresalga del clip puede salir recortado.
+- No se quita el fondo sin pantalla verde. Muchos subtítulos y, sobre todo,
+  animaciones en bucle largas alargan bastante la exportación (cada cuadro del texto se dibuja aparte).
+- El grano y el temblor no caen exactamente igual en la vista previa que al exportar; *Disolver* tampoco punto por punto.
+- Fotos, encuadres, formato distinto al del video y cambios de velocidad obligan a exportar recodificando.
+- Varias capas de video a la vez exigen más al equipo y la vista previa puede saltar cuadros.
+- En un equipo con poco margen (CapCut o muchos navegadores abiertos) la vista previa salta cuadros.
+- `J` retrocede mostrando cuadros sueltos y sin sonido.
+- Un video cuyo inicio esté recortado por "lista de edición" puede rechazarse al exportar sin recodificar.
+
+## Pruebas
+
+Los guiones de `tests/` comparan lo exportado cuadro a cuadro con los originales y conducen la aplicación solos.
+
+```bash
+bash tests/make-media.sh <carpeta>
+```
+
+```bash
+cd ui && npm test && npm run build && cd .. && dotnet build -c Release
+```
+
+```bash
+bash tests/edit.sh <carpeta>       # edición con teclado
+bash tests/tracks-app.sh <carpeta> # B-roll y música
+bash tests/tools.sh <carpeta>      # imán, huecos, separar audio, fotograma
+bash tests/home.sh <carpeta>       # pantalla de inicio y proyectos
+bash tests/extras.sh <carpeta>     # fundidos, música que baja, copiar y pistas
+bash tests/cache.sh <carpeta>      # las vistas previas se reutilizan
+bash tests/frame.sh <carpeta>      # formato, velocidad, encuadre, fotos y archivos movidos
+bash tests/text.sh <carpeta>       # títulos y subtítulos
+bash tests/montage.sh <carpeta>    # marcas, ajustes, marcadores, grupos y multicámara
+bash tests/sound.sh <carpeta>      # igualar, puntos de volumen, voz en off y ruido
+bash tests/finish.sh <carpeta>     # color, HDR, tramo y cola
+bash tests/speech.sh <carpeta>     # subtítulos automáticos (con el modelo descargado)
+bash tests/more.sh <carpeta>       # tema, atajos, letras, tono, capítulos y cola guardada
+bash tests/fx.sh <carpeta>         # paneles, zoom y que efectos, transiciones y texto se exporten como se ven
+bash tests/perf.sh <carpeta>       # rendimiento con un video de 10 minutos
+bash tests/preview.sh <carpeta>    # vista previa
+bash tests/verify.sh <carpeta>     # exportar sin recodificar
+bash tests/formats.sh <carpeta>    # todos los formatos
+```
+
+El diseño original está en [PRD.md](PRD.md); los resultados de las primeras fases, en [docs](docs).

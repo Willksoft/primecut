@@ -1,0 +1,367 @@
+/**
+ * Puente con la aplicación C#. En un navegador normal (desarrollo) importa archivos
+ * locales, sin proxies, forma de onda, proyectos ni exportación.
+ */
+import type { SoundFx } from './model/voice'
+import type { ExportSettings } from './model/export'
+import type { ProjectFile } from './model/project'
+import type { Chapter } from './model/chapters'
+import type { Chunk } from './model/srt'
+
+/** Un sonido guardado en la biblioteca propia. */
+export interface LibrarySound {
+  path: string
+  name: string
+  group: string
+}
+
+export interface MediaDto {
+  id: string
+  name: string
+  /** Ruta del original (vacía en el navegador). */
+  path: string
+  /** Bytes del original. */
+  size: number
+  duration: number
+  width: number
+  height: number
+  codec: string
+  fps: number
+  hasAudio: boolean
+  /** Segundos entre el inicio del archivo y su primer cuadro de video. */
+  videoStart: number
+  /** Música, voz o efectos: solo va en las pistas conectadas. */
+  audioOnly: boolean
+  /** Null mientras se prepara el proxy. */
+  previewUrl: string | null
+  previewSize: number
+  preparing: number | null
+  peaksUrl: string | null
+  exportProblem: string | null
+  signature: string | null
+  error: string | null
+  /** Foto o logo: no tiene duración propia. */
+  image?: boolean
+  /** El original no está donde el proyecto lo dejó. */
+  missing?: boolean
+  /** Solo en el navegador: el archivo elegido. */
+  file?: File
+}
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  /** Milisegundos desde 1970. */
+  modified: number
+  duration: number
+  thumbnail: string | null
+}
+
+export interface ExportClip {
+  media: string
+  from: number
+  to: number
+  volume: number
+  /** Instante de la salida donde empieza (solo en lo que se mezcla). */
+  at?: number
+  /** Solo si no es 1. */
+  speed?: number
+  envelope?: [number, number][]
+  /** Tramo con varias imágenes o con encuadre propio: de abajo arriba. */
+  layers?: ExportLayer[]
+  /** Transición debajo de las capas. */
+  mix?: {
+    id: string
+    duration: number
+    offset: number
+    a: ExportLayer | null
+    b: ExportLayer | null
+    /** Transición propia: los números de cada lado. */
+    moveA?: { effects: number; data: string }
+    moveB?: { effects: number; data: string }
+  }
+}
+
+export interface ExportLayer {
+  /** Animaciones del clip: los números cuadro a cuadro, sobre el cuadro entero. */
+  move?: { effects: number; data: string; samples?: number }
+  /** Imagen de la máscara (PNG en base64) y esquinas movidas. */
+  mask?: string
+  corners?: number[]
+  /** Cristal: número del dibujo con su silueta y cuánto desenfoca (en fracción del alto). */
+  glass?: string
+  frost?: number
+  /** Croma (ver chroma.ts). */
+  key?: { u: number; v: number; similarity: number; blend: number; spill: number; blue: boolean }
+  /** Fotogramas clave: por cuadro, centro x e y, ancho, alto (fracciones), giro (radianes) y opacidad, en bytes. */
+  boxes?: string
+  /** Capa de efectos sobre lo de debajo. */
+  adjust?: boolean
+  /** Efectos animados: bytes (cuadros × efectos × números) en base64. */
+  motion?: { effects: number; data: string }
+  /** Número de la tabla de color en `luts`. */
+  lut?: number
+  /** Curva de velocidad: [segundos de original, segundos de salida] desde el inicio de la capa. */
+  ramp?: [number, number][]
+  /** Modo de fusión (nombre de `blend`) y quién es su primera entrada. */
+  blend?: string
+  underFirst?: boolean
+  opacity?: number
+  /** Filtro de color: matriz (9), contraste y desplazamiento (3). */
+  grade?: number[]
+  effects?: { id: string; amount: number }[]
+  /** Segundos con el primer cuadro quieto. */
+  lead?: number
+  media: string
+  /** Segundos del original donde empieza este tramo. */
+  from: number
+  speed?: number
+  /** Recorte (4), ancho, alto, centro x, centro y y giro; en fracciones del cuadro. */
+  box: number[]
+  /** Ganancia por canal (3), contraste (1) y matriz de saturación (9). */
+  color?: number[]
+  /** En vez de un archivo: número del texto ya dibujado. */
+  title?: string
+}
+
+export interface ExportSummary {
+  name: string
+  path: string
+  seconds: number
+  detail: string
+}
+
+export interface Events {
+  /** Un video recién importado, en el orden en que se eligieron. */
+  imported(media: MediaDto): void
+  /** Cambios en un video ya importado (proxy, ondas, análisis). */
+  updated(media: MediaDto): void
+  progress(value: number): void
+  notice(text: string): void
+  /** Se intentó cerrar la ventana durante una exportación. */
+  confirmClose(): void
+}
+
+interface WebView {
+  postMessage(message: unknown): void
+  postMessageWithAdditionalObjects(message: unknown, objects: ArrayLike<File>): void
+  addEventListener(type: 'message', listener: (event: { data: HostMessage }) => void): void
+}
+
+type HostMessage =
+  | { type: 'reply'; id: number; result?: unknown; error?: string }
+  | { type: 'imported'; media: MediaDto }
+  | { type: 'media'; media: MediaDto }
+  | { type: 'progress'; value: number }
+  | { type: 'notice'; text: string }
+  | { type: 'confirmClose' }
+
+const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
+
+export const hosted = Boolean(webview)
+
+let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, notice: () => {}, confirmClose: () => {} }
+const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
+let counter = 0
+
+webview?.addEventListener('message', ({ data }) => {
+  if (data.type === 'imported') events.imported(data.media)
+  else if (data.type === 'media') events.updated(data.media)
+  else if (data.type === 'progress') events.progress(data.value)
+  else if (data.type === 'notice') events.notice(data.text)
+  else if (data.type === 'confirmClose') events.confirmClose()
+  else {
+    const request = waiting.get(data.id)
+    waiting.delete(data.id)
+    if (data.error) request?.reject(new Error(data.error))
+    else request?.resolve(data.result as never)
+  }
+})
+
+function call<T>(type: string, payload: object = {}): Promise<T> {
+  if (!webview) return Promise.reject(new Error('Esto solo funciona en la aplicación, no en el navegador de vista previa.'))
+  const id = ++counter
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    webview.postMessage({ id, type, ...payload })
+  })
+}
+
+let localCounter = 0
+
+/** Sin la aplicación detrás, la imagen hecha aquí se queda en memoria: así el lienzo también sale en el navegador. */
+function madeHere(name: string, extension: '.wav' | '.png', data: string): Promise<MediaDto> {
+  if (extension !== '.png') return Promise.reject(new Error('Los sonidos hechos aquí solo funcionan en la aplicación.'))
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+  const file = new File([bytes], `${name} - prueba.png`, { type: 'image/png' })
+  return Promise.resolve({
+    id: `local${++localCounter}`, name: file.name, path: '', size: file.size, duration: 0, width: 0, height: 0, codec: '', fps: 0, hasAudio: false,
+    videoStart: 0, audioOnly: false, image: true, previewUrl: 'local', previewSize: file.size, preparing: null, peaksUrl: null, exportProblem: null, signature: null, error: null, file,
+  })
+}
+
+function importLocal(files: Iterable<File>): void {
+  for (const file of files)
+    events.imported({
+      id: `local${++localCounter}`,
+      name: file.name,
+      path: '',
+      size: file.size,
+      duration: 0,
+      width: 0,
+      height: 0,
+      codec: '',
+      fps: 0,
+      hasAudio: !file.type.startsWith('image/'),
+      videoStart: 0,
+      audioOnly: file.type.startsWith('audio/'),
+      image: file.type.startsWith('image/'),
+      previewUrl: 'local',
+      previewSize: file.size,
+      preparing: null,
+      peaksUrl: null,
+      exportProblem: null,
+      signature: null,
+      error: null,
+      file,
+    })
+}
+
+export const platform = {
+  listen: (listener: Events) => {
+    events = listener
+  },
+
+  /** Abre el diálogo; los videos llegan por el evento `imported`. */
+  async import(): Promise<void> {
+    if (webview) return call('import')
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.multiple = true
+    input.accept = 'video/mp4,video/quicktime,image/*,audio/mp4'
+    input.onchange = () => importLocal(input.files ?? [])
+    input.click()
+  },
+
+  drop(files: FileList): void {
+    if (webview) webview.postMessageWithAdditionalObjects({ id: 0, type: 'drop' }, files)
+    else importLocal(files)
+  },
+
+  requestProxy: (media: string) => (webview ? call<null>('proxy', { media }) : Promise.resolve(null)),
+
+  export: (
+    clips: ExportClip[],
+    settings: ExportSettings,
+    sound?: { main: ExportClip[]; extra: ExportClip[] },
+    canvas?: { width: number; height: number },
+    /** Textos como PNG (data URL) o, animados, como cuadros; en el orden de sus números. */
+    titles: (string | { frames: string[]; order: number[]; fps: number })[] = [],
+    chapters: Chapter[] = [],
+    /** Tablas de color en base64, en el orden de sus números. */
+    luts: string[] = [],
+  ) => call<ExportSummary | null>('export', { clips, settings, sound, canvas, titles, chapters, luts }),
+  /** Pregunta dónde guardar (si no hay carpeta fija) antes de preparar nada; false si se cancela. */
+  pickOutput: (settings: ExportSettings, media: string) =>
+    webview ? call<boolean>('pickOutput', { settings, media }) : Promise.resolve(true),
+  /** Los cuadros animados se entregan de uno en uno: todos juntos no caben en un mensaje. */
+  clearFrames: () => (webview ? call<null>('clearFrames') : Promise.resolve(null)),
+  frame: (png: string) => (webview ? call<string>('frame', { png }) : Promise.resolve(png)),
+  /** Un cuadro ya montado, en JPEG; con sus medidas, que no se leen del archivo. */
+  picture: (jpeg: string, width: number, height: number) =>
+    webview ? call<string>('frame', { png: jpeg, width, height }) : Promise.resolve(jpeg),
+  /** Familias de letra instaladas en Windows. */
+  fonts: () => (webview ? call<string[]>('fonts') : Promise.resolve([])),
+  /** Tamaño de toda la interfaz: 1 = el normal de Windows. */
+  zoom: (factor: number) => {
+    if (webview) void call<null>('zoom', { factor })
+  },
+  /** Para que la barra de título y el fondo de la ventana sigan el tema. */
+  theme: (dark: boolean) => {
+    if (webview) void call<null>('theme', { dark })
+  },
+  /** Guarda un texto donde se elija; devuelve el nombre del archivo. */
+  saveText: (name: string, text: string) => call<string | null>('saveText', { name, text }),
+  /** Transcribe por trozos cortados en las pausas; `speech` son los tramos con voz. */
+  transcribe: (sound: { main: ExportClip[]; extra: ExportClip[] }, language: string, words = false) =>
+    call<{ chunks: (Chunk & { words: string })[]; speech: [number, number][] }>('transcribe', { sound, language, words }),
+  /** Estado del modelo de voz que necesitan los subtítulos automáticos. */
+  speechModel: () =>
+    webview ? call<{ ready: boolean; name: string; megabytes: number }>('speechModel') : Promise.resolve({ ready: false, name: '', megabytes: 0 }),
+  downloadSpeechModel: () => call<null>('downloadSpeechModel'),
+  /** Sonoridad (LUFS) y pico (0..1) de un tramo. */
+  loudness: (media: string, from: number, to: number) => call<{ loudness: number; peak: number }>('loudness', { media, from, to }),
+  /** Copia del archivo con el ruido de fondo reducido. */
+  denoise: (media: string) => call<MediaDto>('denoise', { media }),
+  soundFx: (media: string, fx: SoundFx) => call<MediaDto>('soundFx', { media, ...fx }),
+  steady: (media: string, smoothing: number, shutter: number) => call<MediaDto>('steady', { media, smoothing, shutter }),
+  /** Los dos devuelven [segundos, x, y, parecido] por instante, en fracciones del cuadro original. */
+  track: (media: string, from: number, to: number, box: { x: number; y: number; width: number; height: number }) =>
+    call<[number, number, number, number][]>('track', { media, from, to, ...box }),
+  subject: (media: string, from: number, to: number, window: number) =>
+    call<[number, number, number, number][]>('subject', { media, from, to, window }),
+  soundLibrary: () =>
+    webview
+      ? call<{ folder: string; sounds: LibrarySound[] }>('soundLibrary')
+      : Promise.resolve({ folder: '', sounds: [] as LibrarySound[] }),
+  /** La clave va al programa, que la guarda cifrada; vacía, la borra. */
+  soundData: (path: string) => call<string>('soundData', { path }),
+  soundImport: (path: string) => call<MediaDto>('soundImport', { path }),
+  /** Elegir audios del equipo y copiarlos a la biblioteca; dice cuántos. */
+  soundAdd: () => (webview ? call<number>('soundAdd') : Promise.resolve(0)),
+  openSounds: () => webview?.postMessage({ id: 0, type: 'openSounds' }),
+  /** Guarda un sonido (.wav) o una imagen (.png) hechos aquí, en base64. */
+  generate: (name: string, extension: '.wav' | '.png', data: string) => (webview ? call<MediaDto>('generate', { name, extension, data }) : madeHere(name, extension, data)),
+  /** Guarda una grabación (base64) como audio. */
+  voiceover: (data: string) => call<MediaDto>('voiceover', { data }),
+  /** Pregunta dónde está ahora un original; null si se cancela. */
+  locate: (path: string) => call<MediaDto | null>('locate', { path }),
+  /** Elige un logo o una imagen (también SVG). Null si se cancela o fuera de la aplicación. */
+  pickPicture: () => (webview ? call<MediaDto | null>('pickPicture', {}) : Promise.resolve(null)),
+  /** Crea una foto con ese cuadro, para congelar la imagen. */
+  freeze: (media: string, time: number) => call<MediaDto>('freeze', { media, time }),
+  /** Crea un video nuevo con ese tramo al revés. */
+  reverse: (media: string, from: number, to: number) => call<MediaDto>('reverse', { media, from, to }),
+  cancelExport: () => webview?.postMessage({ id: 0, type: 'cancel' }),
+  chooseFolder: (current: string) => (webview ? call<string | null>('chooseFolder', { current }) : Promise.resolve(null)),
+  reveal: (path: string) => webview?.postMessage({ id: 0, type: 'reveal', path }),
+  closeConfirmed: () => webview?.postMessage({ id: 0, type: 'closeConfirmed' }),
+  /** Guarda como PNG el cuadro de un original; devuelve la ruta. */
+  snapshot: (media: string, time: number) => call<string>('snapshot', { media, time }),
+
+  /** Importa las rutas de un proyecto; null en las que no se encontraron. */
+  resolve: (paths: string[]) => call<(MediaDto | null)[]>('resolve', { paths }),
+
+  // Proyectos de la pantalla de inicio.
+  projects: () => (webview ? call<ProjectSummary[]>('projects') : Promise.resolve([])),
+  createProject: (name: string) => (webview ? call<string>('createProject', { name }) : Promise.resolve('local')),
+  openProject: (project: string) => call<unknown>('openProject', { project }),
+  closeProject: () => (webview ? call<null>('closeProject') : Promise.resolve(null)),
+  autosave: (project: ProjectFile, duration: number, thumbnail: string | null) =>
+    webview ? call<null>('autosave', { project, duration, thumbnail }) : Promise.resolve(null),
+  renameProject: (project: string, name: string) => call<null>('renameProject', { project, name }),
+  duplicateProject: (project: string) => call<null>('duplicateProject', { project }),
+  deleteProject: (project: string) => call<null>('deleteProject', { project }),
+  /** Abre un .primecut de cualquier carpeta; null si se cancela. */
+  importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
+  /** Guarda una copia del proyecto donde se elija; devuelve el nombre del archivo. */
+  saveCopy: (project: ProjectFile, name: string) => call<string | null>('saveCopy', { project, name }),
+  /** Voces instaladas en Windows y texto convertido en un audio. */
+  voices: () => (webview ? call<{ name: string; language: string }[]>('voices') : Promise.resolve([])),
+  speak: (text: string, voice: string, rate: number) => call<MediaDto>('speak', { text, voice, rate }),
+  /** Copia el proyecto y sus archivos a una carpeta; null si se cancela. */
+  collect: (project: ProjectFile, name: string) => call<{ folder: string; copied: number; missing: string[] } | null>('collect', { project, name }),
+
+  selftest: () => call<{ script: string }>('selftest'),
+  /** Solo en la autoprueba: arrastre de verdad hasta un punto. */
+  dragAt: (kind: 'dragEnter' | 'dragOver' | 'drop', x: number, y: number, mime: string, payload: string) =>
+    call<null>('drag', { kind, x, y, mime, payload }),
+  /** Solo en la autoprueba: ratón de verdad, en píxeles de la página. */
+  mouse: (kind: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) => call<null>('mouse', { kind, x, y }),
+  /** Solo en la autoprueba: tamaño y densidad de la página, y fotos nítidas de ella. */
+  device: (width: number, height: number, scale: number) => call<null>('device', { width, height, scale }),
+  snap: (name: string) => call<null>('snap', { name }),
+  /** Solo en la autoprueba: foto de la ventana. */
+  shot: (name: string) => call<null>('shot', { name }),
+  report: (report: unknown) => call<null>('report', { report }),
+}

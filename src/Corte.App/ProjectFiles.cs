@@ -1,0 +1,186 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.VisualBasic.FileIO;
+
+namespace Corte.App;
+
+/// <summary>Un proyecto de la pantalla de inicio.</summary>
+public sealed record ProjectSummary(string Id, string Name, long Modified, double Duration, string? Thumbnail);
+
+/// <summary>
+/// Los proyectos viven en Documentos\Prime Cut Pro: un archivo .primecut y su miniatura.
+/// Mientras se edita se guardan solos.
+/// </summary>
+public sealed class ProjectFiles(string folder)
+{
+    private const string Extension = ".primecut";
+
+    /// <summary>Autoguardado de versiones anteriores: se convierte en un proyecto.</summary>
+    private static readonly string OldAutosave = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "autosave.json");
+
+    public static string DefaultFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Prime Cut Pro");
+
+    /// <summary>Proyecto abierto; null en la pantalla de inicio.</summary>
+    public string? Current { get; private set; }
+
+    public IEnumerable<ProjectSummary> List(Func<string, string> url)
+    {
+        Directory.CreateDirectory(folder);
+        foreach (var file in Directory.GetFiles(folder, "*" + Extension))
+        {
+            JsonNode? project;
+            try
+            {
+                project = JsonNode.Parse(File.ReadAllText(file));
+            }
+            catch (Exception e) when (e is JsonException or IOException)
+            {
+                continue; // un archivo dañado no impide ver los demás
+            }
+            var id = Path.GetFileNameWithoutExtension(file);
+            var thumbnail = Path.Combine(folder, id + ".jpg");
+            yield return new ProjectSummary(
+                id,
+                project?["name"]?.GetValue<string>() ?? id,
+                new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeMilliseconds(),
+                project?["duration"]?.GetValue<double>() ?? 0,
+                File.Exists(thumbnail) ? url(thumbnail) : null);
+        }
+    }
+
+    public string Create(string name)
+    {
+        var id = NewId();
+        Write(PathOf(id), new JsonObject
+        {
+            ["version"] = 1,
+            ["name"] = name,
+            ["media"] = new JsonArray(),
+            ["clips"] = new JsonArray(),
+        }.ToJsonString());
+        Current = id;
+        return id;
+    }
+
+    public JsonNode Open(string id)
+    {
+        var project = Read(PathOf(id));
+        Current = id;
+        return project;
+    }
+
+    public void Close() => Current = null;
+
+    /// <summary>Guarda lo que hay en el editor en el proyecto abierto.</summary>
+    public void Save(JsonElement project, double duration, string? thumbnail)
+    {
+        if (Current is null || !File.Exists(PathOf(Current))) return;
+        var data = JsonNode.Parse(project.GetRawText())!.AsObject();
+        data["name"] = Read(PathOf(Current))["name"]?.DeepClone();
+        data["duration"] = duration;
+        Write(PathOf(Current), data.ToJsonString());
+
+        const string prefix = "data:image/jpeg;base64,";
+        if (thumbnail?.StartsWith(prefix) == true)
+            File.WriteAllBytes(Path.Combine(folder, Current + ".jpg"), Convert.FromBase64String(thumbnail[prefix.Length..]));
+    }
+
+    public void Rename(string id, string name)
+    {
+        var data = Read(PathOf(id)).AsObject();
+        data["name"] = name;
+        Write(PathOf(id), data.ToJsonString());
+    }
+
+    public void Duplicate(string id)
+    {
+        var data = Read(PathOf(id)).AsObject();
+        data["name"] = $"{data["name"]?.GetValue<string>()} (copia)";
+        var copy = NewId();
+        Write(PathOf(copy), data.ToJsonString());
+        var thumbnail = Path.Combine(folder, id + ".jpg");
+        if (File.Exists(thumbnail)) File.Copy(thumbnail, Path.Combine(folder, copy + ".jpg"));
+    }
+
+    /// <summary>A la papelera: se puede recuperar. Los videos originales no se tocan.</summary>
+    public void Delete(string id)
+    {
+        if (Current == id) Current = null;
+        var project = PathOf(id);
+        if (File.Exists(project))
+            FileSystem.DeleteFile(project, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+
+        // La miniatura se puede rehacer: si está ocupada, no se molesta al usuario.
+        try
+        {
+            File.Delete(Path.Combine(folder, id + ".jpg"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    /// <summary>Copia a la biblioteca de proyectos un archivo .primecut de otro sitio.</summary>
+    public string Import(string path)
+    {
+        var data = Read(path).AsObject();
+        data["name"] ??= Path.GetFileNameWithoutExtension(path);
+        // Un proyecto reunido nombra sus archivos desde su carpeta.
+        if (data["media"] is JsonArray media)
+        {
+            var near = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            for (var i = 0; i < media.Count; i++)
+                if (media[i]?.GetValue<string>() is { Length: > 0 } file && !Path.IsPathFullyQualified(file))
+                    media[i] = Path.GetFullPath(Path.Combine(near, file));
+        }
+        var id = NewId();
+        Write(PathOf(id), data.ToJsonString());
+        Current = id;
+        return id;
+    }
+
+    /// <summary>Guarda una copia donde elija el usuario.</summary>
+    public static void Export(string path, JsonElement project) => Write(path, project.GetRawText());
+
+    public void MigrateAutosave()
+    {
+        if (!File.Exists(OldAutosave)) return;
+        try
+        {
+            if (JsonNode.Parse(File.ReadAllText(OldAutosave))?["project"] is JsonObject project
+                && project["media"] is JsonArray { Count: > 0 })
+            {
+                var data = project.DeepClone().AsObject();
+                data["name"] = "Sesión recuperada";
+                Write(PathOf(NewId()), data.ToJsonString());
+            }
+            File.Move(OldAutosave, OldAutosave + ".migrado", overwrite: true);
+        }
+        catch (Exception e) when (e is JsonException or IOException)
+        {
+            // Se deja donde está para no perder nada.
+        }
+    }
+
+    private static string NewId() => Guid.NewGuid().ToString("N")[..12];
+
+    /// <summary>El identificador viene de la interfaz: solo letras y números, sin rutas.</summary>
+    private string PathOf(string id) => id.All(char.IsAsciiLetterOrDigit)
+        ? Path.Combine(folder, id + Extension)
+        : throw new ArgumentException("Proyecto no válido.", nameof(id));
+
+    public static JsonNode Read(string path) =>
+        JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("El proyecto está vacío.");
+
+    /// <summary>Se escribe aparte y se cambia de nombre: un corte de luz no deja el archivo a medias.</summary>
+    private static void Write(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, text);
+        File.Move(temporary, path, overwrite: true);
+    }
+}

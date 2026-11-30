@@ -1,0 +1,130 @@
+import { Copy, FolderOpen, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { commands } from '../commands'
+import type { ProjectSummary } from '../platform'
+import { duplicateProject, openStored, useStore } from '../store'
+import { clock } from './format'
+import { Logo } from './Logo'
+import { ProjectGallery } from './ProjectGallery'
+
+const dates = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+type Order = 'modified' | 'name'
+
+/** Portada: el último proyecto para seguir, o la presentación si aún no hay ninguno. */
+function Hero({ latest }: { latest: ProjectSummary | undefined }) {
+  return (
+    <section className="hero">
+      {latest?.thumbnail ? (
+        <>
+          {/* De fondo, desenfocada; al lado, entera y sin estirar: así se ve nítida sea cual sea su forma. */}
+          <img className="hero-blur" src={latest.thumbnail} alt="" aria-hidden />
+          <img className="hero-sharp" src={latest.thumbnail} alt="" />
+        </>
+      ) : (
+        <div className="hero-art" aria-hidden />
+      )}
+      <div className="hero-text">
+        {latest ? (
+          <>
+            <h2>{latest.name}</h2>
+            <p>
+              Editado el {dates.format(latest.modified)}
+              {latest.duration > 0 ? ` · ${clock(latest.duration)}` : ''}
+            </p>
+            <button className="hero-button" onClick={() => void openStored(latest.id)}>
+              <Play size={14} fill="currentColor" /> Seguir editando
+            </button>
+          </>
+        ) : (
+          <>
+            <h2>Dale vida a tus ideas</h2>
+            <p>Corta al cuadro, anima textos y piezas, mezcla música y exporta, todo en tu equipo.</p>
+            <button className="hero-button" onClick={commands.newProject}>
+              Crear mi primer proyecto
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Card({ project }: { project: ProjectSummary }) {
+  return (
+    <li className="project">
+      <button className="project-open" onClick={() => void openStored(project.id)} aria-label={`Abrir ${project.name}`}>
+        {project.thumbnail ? <img src={project.thumbnail} alt="" loading="lazy" /> : <Logo size={44} />}
+        {project.duration > 0 && <b>{clock(project.duration)}</b>}
+      </button>
+      <div className="project-info">
+        <div>
+          <strong title={project.name}>{project.name}</strong>
+          <span>{dates.format(project.modified)}</span>
+        </div>
+        <button className="icon" onClick={() => commands.renameProject(project.id)} aria-label={`Cambiar el nombre de ${project.name}`} title="Cambiar nombre">
+          <Pencil size={14} />
+        </button>
+        <button className="icon" onClick={() => void duplicateProject(project.id)} aria-label={`Duplicar ${project.name}`} title="Duplicar">
+          <Copy size={14} />
+        </button>
+        <button className="icon" onClick={() => commands.deleteProject(project.id, project.name)} aria-label={`Borrar ${project.name}`} title="Borrar">
+          <Trash2 size={14} />
+        </button>
+      </div>
+    </li>
+  )
+}
+
+export function Home() {
+  const projects = useStore((s) => s.projects)
+  const [order, setOrder] = useState<Order>('modified')
+
+  const latest = [...projects].sort((a, b) => b.modified - a.modified)[0]
+  const sorted = [...projects].sort((a, b) =>
+    order === 'name' ? a.name.localeCompare(b.name, 'es') : b.modified - a.modified,
+  )
+
+  return (
+    <div className="home">
+      <header className="home-bar">
+        <h1>
+          <Logo size={22} /> Prime Cut Pro <span className="slogan">Dale vida a tus ideas</span>
+        </h1>
+        <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
+          <FolderOpen size={15} /> Abrir archivo
+        </button>
+      </header>
+
+      <div className="home-top">
+        <Hero latest={latest} />
+        <button className="new-project" onClick={commands.newProject} title="Proyecto nuevo (Ctrl+N)">
+          <Plus size={18} /> Proyecto nuevo
+        </button>
+      </div>
+
+      <div className="home-list">
+        <div className="home-sort">
+          <h2>Proyectos listos para usar</h2>
+        </div>
+        <ProjectGallery />
+        {projects.length > 0 && (
+          <>
+            <div className="home-sort">
+              <h2>Tus proyectos</h2>
+              <select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Ordenar proyectos">
+                <option value="modified">Última modificación</option>
+                <option value="name">Nombre</option>
+              </select>
+            </div>
+            <ul className="projects">
+              {sorted.map((project) => (
+                <Card key={project.id} project={project} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

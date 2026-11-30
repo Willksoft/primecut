@@ -1,0 +1,114 @@
+/**
+ * Fotogramas clave: posición, tamaño, giro y opacidad marcados en instantes del
+ * original. Así siguen en su sitio al recortar, dividir o cambiar la velocidad.
+ */
+
+export interface Keyframe {
+  /** Segundos del original (en fotos y textos, desde su principio). */
+  at: number
+  /** Desplazamiento respecto al centro, en fracciones del cuadro. */
+  x: number
+  y: number
+  /** 1 = ajustado al cuadro. */
+  zoom: number
+  /** Grados, en el sentido del reloj. */
+  rotate: number
+  opacity: number
+}
+
+export type Pose = Omit<Keyframe, 'at'>
+export type KeyEase = 'smooth' | 'linear' | 'brake' | 'speed' | 'back' | 'elastic' | 'bounce'
+
+export const KEY_EASES: [id: KeyEase, name: string][] = [
+  ['smooth', 'Suave'], ['linear', 'Constante'], ['brake', 'Frena al llegar'], ['speed', 'Arranca despacio'], ['back', 'Se pasa y vuelve'], ['elastic', 'Muelle'], ['bounce', 'Rebota'],
+]
+
+function bounce(p: number): number {
+  const k = 7.5625
+  if (p < 1 / 2.75) return k * p * p
+  if (p < 2 / 2.75) return k * (p -= 1.5 / 2.75) * p + 0.75
+  if (p < 2.5 / 2.75) return k * (p -= 2.25 / 2.75) * p + 0.9375
+  return k * (p -= 2.625 / 2.75) * p + 0.984375
+}
+
+/** Todas empiezan en 0 y acaban en 1; por el camino cada una reparte a su manera. */
+const CURVES: Record<KeyEase, (p: number) => number> = {
+  smooth: (p) => p * p * (3 - 2 * p),
+  linear: (p) => p,
+  brake: (p) => 1 - (1 - p) ** 3,
+  speed: (p) => p ** 3,
+  back: (p) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2,
+  elastic: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1),
+  bounce,
+}
+
+export const STILL: Pose = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }
+
+/** Dos claves a menos de esto son la misma (menos de un cuadro). */
+export const SAME = 0.02
+
+const round = (v: number) => Math.round(v * 1e4) / 1e4
+
+/** Cómo está en ese instante: antes de la primera y después de la última se queda quieto. */
+export function poseAt(keys: Keyframe[], at: number, ease: KeyEase = 'smooth'): Pose {
+  if (!keys.length) return STILL
+  const next = keys.findIndex((k) => k.at > at)
+  if (next === 0) return poseOf(keys[0])
+  if (next < 0) return poseOf(keys[keys.length - 1])
+  const a = keys[next - 1]
+  const b = keys[next]
+  const raw = (at - a.at) / Math.max(1e-6, b.at - a.at)
+  const p = (CURVES[ease] ?? CURVES.smooth)(Math.max(0, Math.min(1, raw)))
+  const mix = (from: number, to: number) => from + (to - from) * p
+  return { x: mix(a.x, b.x), y: mix(a.y, b.y), zoom: mix(a.zoom, b.zoom), rotate: mix(a.rotate, b.rotate), opacity: mix(a.opacity, b.opacity) }
+}
+
+export const poseOf = ({ at: _, ...pose }: Keyframe): Pose => pose
+
+export const keyNear = (keys: Keyframe[] | undefined, at: number): number => (keys ?? []).findIndex((k) => Math.abs(k.at - at) < SAME)
+
+/** Pone o cambia la clave de ese instante, partiendo de cómo está ahí. */
+export function setKey(keys: Keyframe[], at: number, change: Partial<Pose>, start: Pose = STILL, ease: KeyEase = 'smooth'): Keyframe[] {
+  const found = keyNear(keys, at)
+  const base = found >= 0 ? poseOf(keys[found]) : keys.length ? poseAt(keys, at, ease) : start
+  const key: Keyframe = { at: round(found >= 0 ? keys[found].at : at), ...base, ...change }
+  for (const name of ['x', 'y', 'zoom', 'rotate', 'opacity'] as const) key[name] = round(key[name])
+  const others = found >= 0 ? keys.filter((_, i) => i !== found) : keys
+  return [...others, key].sort((a, b) => a.at - b.at)
+}
+
+export const removeKey = (keys: Keyframe[], at: number): Keyframe[] => keys.filter((k) => Math.abs(k.at - at) >= SAME)
+
+/** Lo que llegue de un proyecto guardado, ordenado y sin nada raro. */
+export const tidyKeys = (keys: unknown): Keyframe[] =>
+  (Array.isArray(keys) ? keys : [])
+    .filter((k): k is Keyframe => ['at', 'x', 'y', 'zoom', 'rotate', 'opacity'].every((n) => Number.isFinite((k as Record<string, unknown>)?.[n])))
+    .sort((a, b) => a.at - b.at)
+
+/**
+ * Quita las claves que casi no aportan (para recorridos medidos cuadro a cuadro):
+ * se conserva una si saltársela movería algo más de `tolerance`.
+ */
+export function simplify(keys: Keyframe[], tolerance = 0.004): Keyframe[] {
+  if (keys.length < 3) return keys
+  const off = (k: Keyframe, a: Keyframe, b: Keyframe) => {
+    const p = (k.at - a.at) / Math.max(1e-6, b.at - a.at)
+    const mix = (name: 'x' | 'y' | 'zoom' | 'rotate') => a[name] + (b[name] - a[name]) * p
+    return Math.max(Math.abs(k.x - mix('x')), Math.abs(k.y - mix('y')), Math.abs(k.zoom - mix('zoom')), Math.abs(k.rotate - mix('rotate')) / 90)
+  }
+  const keep = new Set([0, keys.length - 1])
+  const split = (from: number, to: number) => {
+    let worst = -1
+    let most = tolerance
+    for (let i = from + 1; i < to; i++) {
+      const error = off(keys[i], keys[from], keys[to])
+      if (error > most) [worst, most] = [i, error]
+    }
+    if (worst < 0) return
+    keep.add(worst)
+    split(from, worst)
+    split(worst, to)
+  }
+  split(0, keys.length - 1)
+  return keys.filter((_, i) => keep.has(i))
+}

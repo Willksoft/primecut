@@ -1,0 +1,300 @@
+import { ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
+import { commands, poseNow } from '../commands'
+import { CornerHandles } from './CornerHandles'
+import { TrackBox } from './MotionTools'
+import { RATIOS, type Ratio } from '../model/compose'
+import { duration, length, place, type Clip } from '../model/timeline'
+import { beginChange, currentComposition, player, useStore } from '../store'
+import { canvasColors, useTheme } from '../theme'
+import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
+import { frames } from './format'
+import { Logo } from './Logo'
+import { Scope } from './Scope'
+
+export function Viewer() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const empty = useStore((s) => s.clips.length === 0)
+  const scope = useStore((s) => s.scope)
+  const hasMedia = useStore((s) => s.order.length > 0)
+
+  useEffect(() => {
+    player.attach(canvas.current)
+    return () => player.attach(null)
+  }, [])
+  const framing = useFraming()
+  const view = useViewZoom()
+
+  return (
+    <section className="viewer">
+      <FormatPicker />
+      <Meter />
+      <div className="stage">
+        <canvas
+          ref={canvas}
+          {...framing}
+          onDoubleClick={commands.fullScreen}
+          hidden={empty}
+          data-zoomed={view.scale > 1 || undefined}
+          style={view.scale > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
+        />
+        <CornerHandles />
+        <TrackBox />
+        {empty && (
+          <button className="empty" onClick={commands.importVideos}>
+            <Logo size={46} />
+            <strong>{hasMedia ? 'Añade un video al timeline' : 'Arrastra tus videos, fotos y música aquí'}</strong>
+            <span>
+              {hasMedia
+                ? 'Doble clic en un video de la izquierda, o arrástralo abajo'
+                : 'MP4, MOV, MKV, MP3, WAV, JPG, PNG… · o pulsa Ctrl+O'}
+            </span>
+          </button>
+        )}
+      </div>
+      {scope && !empty && <Scope />}
+      <Transport />
+    </section>
+  )
+}
+
+/** El clip elegido que se está viendo ahora mismo. */
+function selectedVisible(): Clip | undefined {
+  const { clips, items, selection } = useStore.getState()
+  const time = player.time
+  const main = place(clips).find((p) => time >= p.start - 0.002 && time < p.end)?.clip
+  const over = items.filter((i) => i.lane > 0 && time >= i.at - 0.002 && time < i.at + length(i))
+  // Lo de dentro de un compuesto lleva un identificador negativo que dice de cuál es.
+  const visible = new Set(currentComposition().tracks.flat().map((l) => (l.clipId < 0 ? Math.floor(-l.clipId / 10_000) : l.clipId)))
+  return [...over, ...(main ? [main] : [])].find((c) => selection.includes(c.id) && visible.has(c.id))
+}
+
+/**
+ * La rueda acerca el visor para mirar de cerca, y entonces arrastrar mueve la vista.
+ * Con un clip elegido, arrastrar lo mueve en el cuadro y Alt + rueda lo agranda: eso
+ * sí cambia el video. Un clic sin arrastrar sigue siendo reproducir o pausar.
+ */
+function useFraming() {
+  const drag = useRef<{ x: number; y: number; clip?: Clip; pan: boolean; moved: boolean; finish?: () => void } | null>(null)
+  const wheel = useRef<{ finish: () => void; timer: number } | null>(null)
+
+  return {
+    onPointerDown(e: PointerEvent<HTMLCanvasElement>) {
+      // El botón central mueve la vista aunque haya un clip elegido.
+      if (e.button !== 0 && e.button !== 1) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      const pan = e.button === 1 || (useViewZoom.getState().scale > 1 && !e.altKey)
+      drag.current = { x: e.clientX, y: e.clientY, clip: pan ? undefined : selectedVisible(), pan, moved: false }
+    },
+    onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
+      const current = drag.current
+      if (!current || (!current.clip && !current.pan)) return
+      const dx = e.clientX - current.x
+      const dy = e.clientY - current.y
+      if (!current.moved && Math.hypot(dx, dy) < 5) return
+      current.moved = true
+      if (current.pan) {
+        panView(dx, dy)
+        current.x = e.clientX
+        current.y = e.clientY
+        return
+      }
+      current.finish ??= beginChange()
+      const box = e.currentTarget.getBoundingClientRect()
+      const clip = current.clip!
+      if (clip.keys?.length) {
+        // El movimiento se mide desde el último punto: la posición cambia con la clave.
+        const pose = poseNow(clip)
+        commands.setKeyValue(clip.id, { x: pose.x + dx / box.width, y: pose.y + dy / box.height })
+        current.x = e.clientX
+        current.y = e.clientY
+        current.clip = selectedVisible()
+        return
+      }
+      if (clip.title) {
+        const inside = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000
+        commands.setTitle(new Set([clip.id]), { x: inside(clip.title.x + dx / box.width), y: inside(clip.title.y + dy / box.height) })
+        return
+      }
+      commands.setLook(new Set([clip.id]), {
+        x: (clip.look?.x ?? 0) + dx / box.width,
+        y: (clip.look?.y ?? 0) + dy / box.height,
+      })
+    },
+    onPointerUp(e: PointerEvent<HTMLCanvasElement>) {
+      const current = drag.current
+      drag.current = null
+      if (!current) return
+      if (current.moved) current.finish?.()
+      else if (e.button === 0) commands.togglePlay()
+    },
+    onWheel(e: WheelEvent<HTMLCanvasElement>) {
+      if (!e.altKey) {
+        const canvas = e.currentTarget
+        const box = canvas.getBoundingClientRect()
+        const { x, y } = useViewZoom.getState()
+        measureView(canvas.offsetWidth, canvas.offsetHeight)
+        zoomView(Math.exp(-e.deltaY / 400), {
+          x: e.clientX - (box.left + box.width / 2) + x,
+          y: e.clientY - (box.top + box.height / 2) + y,
+        })
+        return
+      }
+      const clip = selectedVisible()
+      if (!clip) return
+      // Varios pasos seguidos de rueda cuentan como un solo cambio.
+      if (wheel.current) clearTimeout(wheel.current.timer)
+      const finish = wheel.current?.finish ?? beginChange()
+      const grow = Math.exp(-e.deltaY / 1000)
+      const round = (v: number, least: number, most: number) => Math.round(Math.min(most, Math.max(least, v)) * 1000) / 1000
+      const { title } = clip
+      if (clip.keys?.length) commands.setKeyValue(clip.id, { zoom: round(poseNow(clip).zoom * grow, 0.05, 5) })
+      else if (title?.graphic) commands.setTitle(new Set([clip.id]), { graphic: { ...title.graphic, size: round((title.graphic.size ?? 1) * grow, 0.2, 4) } })
+      else if (title?.shape)
+        commands.setTitle(new Set([clip.id]), {
+          shape: { ...title.shape, width: round(title.shape.width * grow, 0.02, 2), height: round(title.shape.height * grow, 0.005, 1.2) },
+        })
+      else if (title) commands.setTitle(new Set([clip.id]), { size: round(title.size * grow, 0.02, 0.4) })
+      else commands.setLook(new Set([clip.id]), { zoom: round((clip.look?.zoom ?? 1) * grow, 0.1, 4) })
+      wheel.current = {
+        finish,
+        timer: window.setTimeout(() => {
+          wheel.current?.finish()
+          wheel.current = null
+        }, 400),
+      }
+    },
+  }
+}
+
+/** Nivel de lo que suena: verde, amarillo cerca del tope y rojo al saturar. */
+function Meter() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    const g = canvas.getContext('2d')!
+    const samples = new Float32Array(1024)
+    let level = 0
+    let hold = 0
+    let frame = 0
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const meter = player.playing ? player.meter : null
+      let peak = 0
+      if (meter) {
+        meter.getFloatTimeDomainData(samples)
+        for (const v of samples) peak = Math.max(peak, Math.abs(v))
+      }
+      // De -48 dB (abajo) a 0 dB (arriba).
+      const next = peak > 0 ? Math.max(0, 1 + (20 * Math.log10(peak)) / 48) : 0
+      const shown = Math.max(next, level - 0.02)
+      if (shown === level && !meter) return
+      level = shown
+      hold = Math.max(next, hold - 0.004)
+      const { width, height } = canvas
+      g.clearRect(0, 0, width, height)
+      g.fillStyle = level > 0.99 ? '#ff453a' : level > 0.875 ? '#ffd60a' : '#30d158'
+      g.fillRect(0, height * (1 - level), width, height * level)
+      if (hold > 0.01) {
+        g.fillStyle = canvasColors(useTheme.getState().dark).peak
+        g.fillRect(0, height * (1 - hold), width, 2)
+      }
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <canvas ref={ref} className="meter" width={6} height={160} role="img" aria-label="Medidor de nivel de audio" />
+}
+
+/** Forma del cuadro del proyecto. */
+function FormatPicker() {
+  const format = useStore((s) => s.format)
+  return (
+    <select
+      className="ratio"
+      value={format}
+      onChange={(e) => commands.setFormat(e.target.value as Ratio)}
+      aria-label="Formato del proyecto"
+      title="Formato del proyecto"
+    >
+      {RATIOS.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/** Zoom del visor: la rueda sobre la imagen hace lo mismo. */
+function ViewControls({ disabled }: { disabled: boolean }) {
+  const scale = useViewZoom((s) => s.scale)
+  const zoom = (factor: number) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.stage canvas')!
+    measureView(canvas.offsetWidth, canvas.offsetHeight)
+    zoomView(factor)
+  }
+  return (
+    <div className="view-zoom" role="group" aria-label="Zoom del visor">
+      <button className="icon" onClick={() => zoom(1 / 1.25)} disabled={disabled || scale <= 1} title="Alejar el visor" aria-label="Alejar el visor">
+        <Minus size={14} />
+      </button>
+      <button onClick={fitView} disabled={disabled || scale <= 1} title="Ver la imagen entera" aria-label="Ver la imagen entera">
+        {Math.round(scale * 100)} %
+      </button>
+      <button className="icon" onClick={() => zoom(1.25)} disabled={disabled || scale >= MAX_VIEW} title="Acercar el visor (o rueda sobre la imagen)" aria-label="Acercar el visor">
+        <Plus size={14} />
+      </button>
+    </div>
+  )
+}
+
+/** El tiempo se escribe directo en el DOM: no hace falta redibujar React en cada cuadro. */
+function Transport() {
+  const time = useRef<HTMLSpanElement>(null)
+  const total = useStore((s) => duration(s.clips))
+  const fps = useStore((s) => s.media[s.clips.find((c) => c.mediaId)?.mediaId ?? '']?.info.fps || 30)
+  const [state, setState] = useState({ playing: false, rate: 0 })
+
+  useEffect(() => {
+    const update = () => {
+      if (time.current) time.current.textContent = frames(player.time, fps)
+      setState((old) =>
+        old.playing === player.playing && old.rate === player.rate
+          ? old
+          : { playing: player.playing, rate: player.rate },
+      )
+    }
+    update()
+    return player.subscribe(update)
+  }, [fps])
+
+  const disabled = total === 0
+
+  return (
+    <div className="transport">
+      <div className="time">
+        <span ref={time}>00:00:00:00</span> <em>/ {frames(total, fps)}</em>
+      </div>
+      <div className="playback">
+        <button className="icon" onClick={commands.previousCut} disabled={disabled} title="Corte anterior (↑)" aria-label="Corte anterior">
+          <ChevronLeft size={18} />
+        </button>
+        <button className="play" onClick={commands.togglePlay} disabled={disabled} title="Reproducir o pausar (Espacio)" aria-label="Reproducir o pausar">
+          {state.playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+        </button>
+        <button className="icon" onClick={commands.nextCut} disabled={disabled} title="Corte siguiente (↓)" aria-label="Corte siguiente">
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      <div className="rate">
+        <span aria-live="polite">{state.playing && state.rate !== 1 ? `${state.rate}×` : ''}</span>
+        <ViewControls disabled={disabled} />
+        <button className="icon" onClick={commands.fullScreen} disabled={disabled} title="Pantalla completa (F)" aria-label="Pantalla completa">
+          <Maximize2 size={15} />
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,146 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { commands } from '../commands'
+import { ADJUSTMENT } from '../model/fx'
+import { isGap } from '../model/gaps'
+import { TITLE } from '../model/title'
+import { useHint } from '../shortcuts'
+import { player, replaceWith, useStore } from '../store'
+
+/** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
+export interface MenuAt {
+  x: number
+  y: number
+  time: number
+  /** Sin clip: se pulsó en un sitio vacío. */
+  clipId: number | null
+}
+
+type Entry = { label: string; run: () => void; disabled?: boolean; hint?: string; danger?: boolean } | null
+
+/** El menú del clic derecho sobre el timeline. */
+export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [replacing, setReplacing] = useState(false)
+  const [place, setPlace] = useState({ left: at.x, top: at.y })
+  const hint = useHint()
+  const { clips, items, media, order, selection, clipboard } = useStore.getState()
+
+  const item = items.find((i) => i.id === at.clipId)
+  const clip = item ?? clips.find((c) => c.id === at.clipId && !isGap(c))
+  const info = clip ? media[clip.mediaId]?.info : undefined
+  const title = clip?.mediaId === TITLE
+  const layer = clip?.mediaId === ADJUSTMENT
+  const video = Boolean(info && !info.image && !info.audioOnly)
+  const visual = Boolean(clip && !(item && item.lane < 0) && !info?.audioOnly)
+  const sound = Boolean(info?.hasAudio || info?.audioOnly)
+  const pasteable = clipboard.clips.length + clipboard.items.length > 0
+  // Los archivos que pueden ocupar su sitio: sonido por sonido, imagen por imagen.
+  const others = clip && info ? order.filter((id) => id !== clip.mediaId && media[id].asset && media[id].info.audioOnly === info.audioOnly) : []
+
+  const from = (work: () => void) => () => {
+    close()
+    work()
+  }
+  /** Lo que actúa en el cursor lo hace donde se pulsó. */
+  const there = (work: () => void) =>
+    from(() => {
+      player.seek(at.time)
+      work()
+    })
+  const open = (inspectorTab: 'motion' | 'color' | 'speed' | 'video') => from(() => useStore.setState({ inspectorTab }))
+  const hide = () =>
+    useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
+
+  const entries: Entry[] = clip
+    ? [
+        { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
+        info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
+        { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
+        { label: 'Copiar', run: from(commands.copy) },
+        { label: 'Cortar al portapapeles', run: from(commands.cut) },
+        { label: 'Pegar aquí', disabled: !pasteable, run: there(commands.paste) },
+        { label: 'Eliminar', danger: true, run: from(commands.deleteSelection) },
+        sound ? { label: clip.muted ? 'Activar el sonido' : 'Silenciar', run: from(commands.toggleMute) } : null,
+        !item && info?.hasAudio && !clip.muted ? { label: 'Separar el audio', run: from(commands.detachAudio) } : null,
+        video ? { label: 'Congelar este cuadro', run: there(() => void commands.freeze()) } : null,
+        video ? { label: 'Invertir (al revés)', run: from(() => void commands.reverse()) } : null,
+        item && item.lane > 0 ? { label: item.hidden ? 'Mostrar' : 'Ocultar', run: from(hide) } : null,
+        visual ? { label: 'Animar…', run: open('motion') } : null,
+        visual && !title ? { label: 'Color…', run: open('color') } : null,
+        video ? { label: 'Velocidad…', run: open('speed') } : null,
+        visual && !layer ? { label: 'Posición y tamaño…', run: open('video') } : null,
+        selection.length > 1 ? { label: 'Agrupar', run: from(commands.group) } : null,
+        clip.group ? { label: 'Desagrupar', run: from(commands.ungroup) } : null,
+        selection.length > 1 ? { label: 'Crear clip compuesto', run: from(commands.compound) } : null,
+        clip.inner ? { label: 'Deshacer clip compuesto', run: from(commands.uncompound) } : null,
+        { label: 'Poner marcador aquí', run: there(commands.addMarker) },
+      ]
+    : [
+        { label: 'Pegar aquí', disabled: !pasteable, run: there(commands.paste) },
+        { label: 'Poner marcador aquí', disabled: !clips.length, run: there(commands.addMarker) },
+        { label: 'Añadir texto aquí', disabled: !clips.length, run: there(commands.addTitle) },
+        { label: 'Importar archivos…', run: from(commands.importVideos) },
+      ]
+
+  // El menú no se sale de la ventana.
+  useLayoutEffect(() => {
+    const box = ref.current!.getBoundingClientRect()
+    setPlace({
+      left: Math.max(4, Math.min(at.x, window.innerWidth - box.width - 4)),
+      top: Math.max(4, Math.min(at.y, window.innerHeight - box.height - 4)),
+    })
+    ref.current!.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+  }, [at, replacing])
+
+  useEffect(() => {
+    const outside = (e: Event) => !ref.current?.contains(e.target as Node) && close()
+    const key = (e: KeyboardEvent) => {
+      // Las teclas son del menú mientras está abierto.
+      e.stopPropagation()
+      if (e.key === 'Escape') close()
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      e.preventDefault()
+      const buttons = [...ref.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
+      const now = buttons.indexOf(document.activeElement as HTMLButtonElement)
+      buttons[(now + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus()
+    }
+    window.addEventListener('pointerdown', outside, true)
+    window.addEventListener('wheel', outside, true)
+    window.addEventListener('keydown', key, true)
+    window.addEventListener('blur', close)
+    return () => {
+      window.removeEventListener('pointerdown', outside, true)
+      window.removeEventListener('wheel', outside, true)
+      window.removeEventListener('keydown', key, true)
+      window.removeEventListener('blur', close)
+    }
+  }, [close])
+
+  return (
+    <div ref={ref} className="context-menu glass" role="menu" style={place} onContextMenu={(e) => e.preventDefault()}>
+      {replacing ? (
+        <>
+          <button role="menuitem" onClick={() => setReplacing(false)}>
+            ‹ Volver
+          </button>
+          {others.map((id) => (
+            <button key={id} role="menuitem" title={media[id].info.name} onClick={from(() => replaceWith(clip!.id, id))}>
+              <span>{media[id].info.name}</span>
+            </button>
+          ))}
+          {!others.length && <p>Importa primero el archivo que debe ocupar su sitio.</p>}
+        </>
+      ) : (
+        entries.map(
+          (entry) =>
+            entry && (
+              <button key={entry.label} role="menuitem" disabled={entry.disabled} data-danger={entry.danger || undefined} onClick={entry.run}>
+                <span>{entry.label}</span>
+                {entry.hint && <kbd>{entry.hint.replace(/[()]/g, '').trim()}</kbd>}
+              </button>
+            ),
+        )
+      )}
+    </div>
+  )
+}
