@@ -3,6 +3,8 @@
  * (media/gl.ts) y la exportación con filtros de FFmpeg que hacen la misma cuenta.
  */
 
+import type { FxKeys } from './fxanim.ts'
+import type { LayerFx } from './layerfx.ts'
 import { LUT_ENTRIES } from './luts.ts'
 
 /** Identificador de las capas de efectos: no usan archivo, actúan sobre lo de debajo. */
@@ -15,6 +17,8 @@ export interface Transition {
 }
 
 export interface Applied {
+  /** Solo en `LAYER_EFFECT` (lo pone la composición): las propiedades de la capa y su reloj. */
+  layer?: { fx?: LayerFx; keys?: FxKeys; shift: number; rate: number }
   id: string
   /** Intensidad, de 0 a 1. */
   amount: number

@@ -1,8 +1,14 @@
-import { Monitor, Moon, RotateCcw, Sun, X } from 'lucide-react'
-import { useState, type KeyboardEvent, type RefObject } from 'react'
+import { CircleHelp, Download, FolderOpen, Keyboard, Monitor, Moon, Palette, RotateCcw, Save, Scissors, SlidersHorizontal, Sun, X } from 'lucide-react'
+import { useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
+import { PHOTO_CHOICES, TEXT_CHOICES } from '../model/preferences'
+import { hosted, platform } from '../platform'
+import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
+import { ask, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
+import { Help } from './Help'
 
 const GROUPS = ['Reproducir', 'Cortar', 'Organizar', 'Vista y archivo'] as const
 const THEMES: [Theme, string, typeof Moon][] = [
@@ -11,11 +17,187 @@ const THEMES: [Theme, string, typeof Moon][] = [
   ['system', 'Sistema', Monitor],
 ]
 
-/** Apariencia y atajos: cada tecla se cambia pulsándola. */
-export function SettingsDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
-  const overrides = useKeys((s) => s.overrides)
+const SECTIONS = [
+  ['general', 'General', SlidersHorizontal],
+  ['look', 'Apariencia', Palette],
+  ['saving', 'Guardado', Save],
+  ['editing', 'Edición', Scissors],
+  ['export', 'Exportación', Download],
+  ['keys', 'Atajos', Keyboard],
+  ['help', 'Ayuda', CircleHelp],
+] as const
+
+type SectionId = (typeof SECTIONS)[number][0]
+
+/** Una opción: su nombre y una línea que la explica, con el control a la derecha. */
+function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="setting">
+      <div>
+        <strong>{title}</strong>
+        {hint && <span>{hint}</span>}
+      </div>
+      <div className="setting-control">{children}</div>
+    </div>
+  )
+}
+
+function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map(([id, name]) => (
+        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+}
+
+function General() {
+  const startup = usePrefs((s) => s.startup)
+  const reset = async () => {
+    const yes = await ask({ title: '¿Restablecer los ajustes?', text: 'Vuelven a como venían. Tus proyectos y atajos no se tocan.', action: 'Restablecer' })
+    if (!yes) return
+    resetPrefs()
+    setTheme('dark')
+    setScale(0.85)
+    for (const key of ['magnet', 'snapping', 'elementSounds'] as const) setPreference(key, true)
+    setExportPreset(usePrefs.getState().exportPreset)
+  }
+  return (
+    <>
+      <Row title="Al abrir la aplicación" hint="Qué se ve al empezar.">
+        <Choice label="Al abrir la aplicación" value={startup} onChange={(v) => setPref('startup', v)} options={[['home', 'Inicio'], ['last', 'Último proyecto']]} />
+      </Row>
+      <Row title="Carpeta de proyectos" hint="Documentos\Prime Cut Pro">
+        <button className="secondary" disabled={!hosted} onClick={() => platform.openFolder('projects')}>
+          <FolderOpen size={14} /> Abrir carpeta de proyectos
+        </button>
+      </Row>
+      <Row title="Carpeta de sonidos" hint="Una subcarpeta por categoría: lo que dejes ahí aparece en Audio.">
+        <button className="secondary" disabled={!hosted} onClick={() => platform.openFolder('sounds')}>
+          <FolderOpen size={14} /> Abrir carpeta de sonidos
+        </button>
+      </Row>
+      <Row title="Volver a como venía">
+        <button className="secondary" onClick={() => void reset()}>
+          <RotateCcw size={14} /> Restablecer ajustes
+        </button>
+      </Row>
+    </>
+  )
+}
+
+function Look() {
   const theme = useTheme((s) => s.theme)
   const scale = useScale((s) => s.scale)
+  return (
+    <>
+      <Row title="Tema">
+        <div className="segmented" role="group" aria-label="Tema">
+          {THEMES.map(([id, name, Icon]) => (
+            <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)}>
+              <Icon size={13} aria-hidden />
+              {name}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row title="Tamaño de la interfaz" hint="Letras y botones.">
+        <Choice label="Tamaño" value={scale} onChange={setScale} options={SCALES.map((v) => [v, `${Math.round(v * 100)} %`])} />
+      </Row>
+    </>
+  )
+}
+
+function Saving() {
+  const mode = usePrefs((s) => s.saveMode)
+  return (
+    <>
+      <Row title="Cómo se guarda" hint={mode === 'auto' ? 'Cada cambio se guarda solo. No hay que acordarse.' : 'Al cerrar o cambiar de proyecto se pregunta si guardar. Ctrl+S guarda cuando quieras.'}>
+        <Choice label="Cómo se guarda" value={mode} onChange={(v) => setPref('saveMode', v)} options={[['auto', 'Solo'], ['ask', 'Preguntarme']]} />
+      </Row>
+      <p className="note">
+        {mode === 'ask'
+          ? 'Si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece recuperar los cambios.'
+          : 'Para tener una copia aparte, usa «Guardar una copia» (Ctrl+S).'}
+      </p>
+    </>
+  )
+}
+
+function Editing() {
+  const magnet = useStore((s) => s.magnet)
+  const snapping = useStore((s) => s.snapping)
+  const sounds = useStore((s) => s.elementSounds)
+  const { entrances, photoSeconds, textSeconds } = usePrefs()
+  return (
+    <>
+      <Row title="Imán de pista" hint="Al borrar se cierra el hueco (tecla P).">
+        <Switch label="Imán de pista" checked={magnet} onChange={(v) => setPreference('magnet', v)} />
+      </Row>
+      <Row title="Ajuste a los cortes" hint="Lo que arrastras se pega a los cortes (tecla N).">
+        <Switch label="Ajuste a los cortes" checked={snapping} onChange={(v) => setPreference('snapping', v)} />
+      </Row>
+      <Row title="Piezas con sonido" hint="Al añadir una pieza entra también su efecto.">
+        <Switch label="Piezas con sonido" checked={sounds} onChange={(v) => setPreference('elementSounds', v)} />
+      </Row>
+      <Row title="Piezas con entrada y salida" hint="Las recién puestas ya entran y salen animadas.">
+        <Switch label="Piezas con entrada y salida" checked={entrances} onChange={(v) => setPref('entrances', v)} />
+      </Row>
+      <Row title="Duración de una foto nueva">
+        <Choice label="Duración de una foto nueva" value={photoSeconds} onChange={(v) => setPref('photoSeconds', v)} options={PHOTO_CHOICES.map((v) => [v, `${v} s`])} />
+      </Row>
+      <Row title="Duración de un texto nuevo">
+        <Choice label="Duración de un texto nuevo" value={textSeconds} onChange={(v) => setPref('textSeconds', v)} options={TEXT_CHOICES.map((v) => [v, `${v} s`])} />
+      </Row>
+    </>
+  )
+}
+
+function Exporting() {
+  const preset = usePrefs((s) => s.exportPreset)
+  const folder = usePrefs((s) => s.exportFolder)
+  return (
+    <>
+      <Row title="Preajuste de siempre" hint={PRESETS.find((p) => p.id === preset)?.hint}>
+        <select
+          aria-label="Preajuste de siempre"
+          value={preset}
+          onChange={(e) => {
+            setPref('exportPreset', e.target.value)
+            setExportPreset(e.target.value)
+          }}
+        >
+          {PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row title="Carpeta donde exportar" hint={folder || 'La del primer video del proyecto.'}>
+        <button className="secondary" disabled={!hosted} onClick={() => void platform.chooseFolder(folder).then((chosen) => chosen && setPref('exportFolder', chosen))}>
+          Elegir…
+        </button>
+        {folder && (
+          <button className="secondary" onClick={() => setPref('exportFolder', '')}>
+            Quitar
+          </button>
+        )}
+      </Row>
+    </>
+  )
+}
+
+/** Cada tecla se cambia pulsándola. */
+function Keys() {
+  const overrides = useKeys((s) => s.overrides)
   const [capturing, setCapturing] = useState<string | null>(null)
   const [note, setNote] = useState('')
 
@@ -32,44 +214,9 @@ export function SettingsDialog({ dialog }: { dialog: RefObject<HTMLDialogElement
     setNote(taken.length ? `${keyName(pressed)} ya no sirve para: ${taken.join(', ')}.` : '')
   }
 
-  const close = () => {
-    setCapturing(null)
-    setNote('')
-    dialog.current?.close()
-  }
-
   return (
-    <dialog
-      ref={dialog}
-      className="help glass"
-      aria-label="Apariencia y atajos"
-      onClose={() => setCapturing(null)}
-      onClick={(e) => e.target === dialog.current && close()}
-    >
-      <div className="help-title">
-        <h2>Apariencia y atajos</h2>
-        <button className="icon" onClick={close} aria-label="Cerrar">
-          <X size={16} />
-        </button>
-      </div>
+    <>
       <div className="appearance">
-        <h3 id="theme-title">Tema</h3>
-        <div className="segmented" role="group" aria-labelledby="theme-title">
-          {THEMES.map(([id, name, Icon]) => (
-            <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)}>
-              <Icon size={13} aria-hidden />
-              {name}
-            </button>
-          ))}
-        </div>
-        <h3 id="size-title">Tamaño</h3>
-        <div className="segmented" role="group" aria-labelledby="size-title">
-          {SCALES.map((value) => (
-            <button key={value} aria-pressed={scale === value} onClick={() => setScale(value)}>
-              {Math.round(value * 100)} %
-            </button>
-          ))}
-        </div>
         <p className="keys-note" aria-live="polite">
           {capturing ? 'Pulsa la tecla nueva (Esc para dejarlo como está).' : note || 'Pulsa una tecla de la lista para cambiarla.'}
         </p>
@@ -113,6 +260,39 @@ export function SettingsDialog({ dialog }: { dialog: RefObject<HTMLDialogElement
             </dl>
           </section>
         ))}
+      </div>
+    </>
+  )
+}
+
+const PAGES: Record<SectionId, () => ReactNode> = { general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, help: Help }
+
+/** Los ajustes de la aplicación, por apartados. */
+export function SettingsDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
+  const [section, setSection] = useState<SectionId>('general')
+  const Page = PAGES[section]
+  const close = () => dialog.current?.close()
+
+  return (
+    <dialog ref={dialog} className="help glass" aria-label="Ajustes" onClick={(e) => e.target === dialog.current && close()}>
+      <div className="help-title">
+        <h2>Ajustes</h2>
+        <button className="icon" onClick={close} aria-label="Cerrar">
+          <X size={16} />
+        </button>
+      </div>
+      <div className="settings">
+        <nav aria-label="Apartados">
+          {SECTIONS.map(([id, name, Icon]) => (
+            <button key={id} aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}>
+              <Icon size={15} aria-hidden />
+              {name}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-page" key={section}>
+          <Page />
+        </div>
       </div>
     </dialog>
   )

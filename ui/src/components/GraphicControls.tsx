@@ -1,7 +1,7 @@
 import { PartsControls } from './PartsControls'
 import type { ReactNode } from 'react'
 import { commands } from '../commands'
-import { graphicKind, GRAPHICS, isBackground, PALETTES, USES_IMAGES, type Graphic } from '../model/graphics'
+import { graphicKind, GRAPHICS, isBackground, PALETTES, TAKES_LOGO, USES_IMAGES, type Graphic } from '../model/graphics'
 import { ICON_MOVES, ICON_STYLES } from '../model/icons'
 import { MAP_STYLES, MAP_THEMES } from '../model/kit-maps'
 import { CALENDAR_THEMES, CHAT_THEMES, GLOW_THEMES, TEXT_PAINTS } from '../model/kit-extra'
@@ -57,10 +57,39 @@ const SECOND: Record<string, string> = {
 const MUTE = ['cursor', 'icon', 'emoji', 'clock', 'code', 'swoosh', 'border', 'rule']
 const VALUE: Record<string, [label: string, max: number]> = { counter: ['Hasta', 1000000], progress: ['Llega al %', 100], donut: ['Porcentaje', 100] }
 
-/** Los ajustes de un fondo o de un elemento animado. */
-export function GraphicControls({ title, ids, slider }: { title: Title; ids: Set<number>; slider: SliderRow }) {
-  const graphic = title.graphic!
+/** Lo que una pieza lleva dentro: qué se escribe, qué número y qué fotos. */
+function contentOf(graphic: Graphic) {
   const background = isBackground(graphic.kind)
+  const start = graphicKind(graphic.kind).start
+  const kit = kitKind(graphic.kind)
+  /** Escenas, textos, clics, formas y cortinas: ya traen su movimiento. */
+  const motion = /^(sc|tx|cl|mf|ct|sub)-/.test(graphic.kind)
+  const mute = MUTE.includes(graphic.kind) || Boolean(motion && kit && kit.text === '' && !['sc-app', 'mf-shapes'].includes(graphic.kind))
+  const second = kit ? kit.hint : (SECOND[graphic.kind] ?? (start?.second !== undefined ? 'Segundo texto' : undefined))
+  const value = kit
+    ? kit.value !== undefined
+      ? ([kit.valueName ?? 'Número', 1_000_000_000] as const)
+      : undefined
+    : (VALUE[graphic.kind] ?? (start?.value !== undefined ? (['Número', 1_000_000_000] as const) : undefined))
+  const text = !background && !mute
+  const photos = USES_IMAGES.includes(graphic.kind)
+  const app = graphic.kind.startsWith('nt-')
+  const icon = Boolean(kit?.icon)
+  return { background, start, kit, motion, text, second, value, photos, app, icon }
+}
+
+/** Si la pieza tiene algo que enseñar en «Contenido». */
+export function hasContent(graphic: Graphic): boolean {
+  const c = contentOf(graphic)
+  return c.text || Boolean(c.second) || Boolean(c.value) || c.photos || c.app || c.icon || TAKES_LOGO.has(graphic.kind)
+}
+
+export type PiecePart = 'content' | 'style' | 'motion' | 'more'
+
+/** Los ajustes de un fondo o de un elemento animado, por pestaña. */
+export function GraphicControls({ title, ids, slider, part }: { title: Title; ids: Set<number>; slider: SliderRow; part: PiecePart }) {
+  const graphic = title.graphic!
+  const { background, start, kit, motion, text, second: secondLabel, value, photos } = contentOf(graphic)
   /** Las piezas de «Elementos»: su dibujo se elige aquí. */
   const piece = PIECES.some((p) => p.kind === graphic.kind) && graphic.style ? { kind: graphic.kind, design: graphic.style } : null
   const colors = graphic.colors ?? []
@@ -72,126 +101,48 @@ export function GraphicControls({ title, ids, slider }: { title: Title; ids: Set
   const live = (change: Partial<Graphic>) => commands.setTitle(ids, { graphic: { ...graphic, ...change } })
   const map = graphic.kind.startsWith('map-')
   const names = background ? ['Base', 'Color 1', 'Color 2', 'Color 3'] : map ? ['Lo señalado', 'Tierra', 'Mar y fondo'] : ['Acento', 'Panel', 'Tinta']
-  // Los del catálogo no tienen nombre propio para su segundo texto ni su número.
-  const start = graphicKind(graphic.kind).start
-  const kit = kitKind(graphic.kind)
-  /** Escenas, textos, clics, formas y cortinas: ya traen su movimiento. */
-  const motion = /^(sc|tx|cl|mf|ct|sub)-/.test(graphic.kind)
-  const mute = MUTE.includes(graphic.kind) || Boolean(motion && kit && kit.text === '' && !['sc-app', 'mf-shapes'].includes(graphic.kind))
+  const icons = graphic.kind === 'icon' || graphic.kind === 'emoji'
   const [pointerKind = '', burstKind = '', from = ''] = graphic.kind.startsWith('cl-') ? (graphic.style ?? '').split('|') : []
-  const click = (at: number, value: string) => set({ style: [pointerKind, burstKind, from].map((v, i) => (i === at ? value : v)).join('|') })
-  const secondLabel = kit ? kit.hint : (SECOND[graphic.kind] ?? (start?.second !== undefined ? 'Segundo texto' : undefined))
-  const value = kit
-    ? kit.value !== undefined
-      ? ([kit.valueName ?? 'Número', 1_000_000_000] as const)
-      : undefined
-    : (VALUE[graphic.kind] ?? (start?.value !== undefined ? (['Número', 1_000_000_000] as const) : undefined))
+  const click = (at: number, next: string) => set({ style: [pointerKind, burstKind, from].map((v, i) => (i === at ? next : v)).join('|') })
 
-  return (
-    <>
-      <div className="section-body">
-        {!background && <Entrances graphic={graphic} set={set} live={live} slider={slider} />}
-        {graphic.kind === 'icon' || graphic.kind === 'emoji' ? (
-          <>
-            <label className="row switch">
-              <span>Estilo</span>
-              <select value={graphic.style ?? 'plano'} onChange={(e) => set({ style: e.target.value })}>
-                {ICON_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="row switch">
-              <span>Movimiento</span>
-              <select value={graphic.move ?? 'pop'} onChange={(e) => set({ move: e.target.value })}>
-                {ICON_MOVES.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        ) : (
-          <label className="row switch">
-            <span>Tipo</span>
-            <select value={graphic.kind} onChange={(e) => set({ kind: e.target.value })}>
-              {GRAPHICS.filter((g) => g.group === graphicKind(graphic.kind).group).map((g) => (
-                <option key={g.kind} value={g.kind}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
+  /** Un desplegable con su nombre a la izquierda. */
+  const choose = (label: string, current: string, options: readonly (readonly [string, string])[], onChange: (value: string) => void, placeholder?: string) => (
+    <label className="row switch" key={label}>
+      <span>{label}</span>
+      <select value={current} onChange={(e) => onChange(e.target.value)}>
+        {placeholder !== undefined && (
+          <option value="" disabled={placeholder === 'Elegir…'}>
+            {placeholder}
+          </option>
         )}
-        {!background && !mute && (
-          <>
-            {graphic.kind.startsWith('tx-') && <span className="label">Cada línea es un paso</span>}
+        {options.map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
+  if (part === 'content')
+    return (
+      <div className="section-body">
+        {text && (
+          <label className="field">
+            <span>{graphic.kind.startsWith('tx-') ? 'Texto (cada línea es un paso)' : kit && kit.text === '' ? 'Título (opcional)' : 'Texto'}</span>
             <textarea
               rows={Math.min(8, Math.max(2, title.text.split('\n').length))}
               value={title.text}
               aria-label={`Texto de ${graphicKind(graphic.kind).name}`}
               onChange={(e) => commands.setTitle(ids, { text: e.target.value })}
             />
-          </>
-        )}
-        {!background && graphic.kind !== 'icon' && graphic.kind !== 'emoji' && (kitKind(graphic.kind) !== undefined) && (
-          <div className="row switch">
-            <span>Letra</span>
-            <FontPicker value={graphic.font} onPick={(font) => set({ font })} />
-          </div>
-        )}
-        {graphic.kind.startsWith('tx-') && (
-          <label className="row switch">
-            <span>Acabado de la letra</span>
-            <select value={graphic.style ?? ''} onChange={(e) => set({ style: e.target.value || undefined })}>
-              {LOOKS.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
           </label>
         )}
-        {!background && !graphic.kind.startsWith('ct-') && (
-          <label className="row switch">
-            <span>Fondo desenfocado</span>
-            <select value={graphic.back ?? ''} onChange={(e) => set({ back: e.target.value || undefined })}>
-              {BACKS.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {graphic.kind.startsWith('cl-') &&
-          (
-            [
-              ['Cursor', 0, pointerKind, POINTERS],
-              ['Al hacer clic', 1, burstKind, BURSTS],
-              ['Llega desde', 2, from, [['br', 'Abajo derecha'], ['bl', 'Abajo izquierda'], ['tr', 'Arriba derecha'], ['tl', 'Arriba izquierda'], ['r', 'La derecha'], ['b', 'Abajo']]],
-            ] as [string, number, string, [string, string][]][]
-          ).map(([label, at, value, options]) => (
-            <label className="row switch" key={label}>
-              <span>{label}</span>
-              <select value={value} onChange={(e) => click(at, e.target.value)}>
-                <option value="">Como viene</option>
-                {options.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
         {secondLabel && (
-          <>
-            <span className="label">{secondLabel}</span>
-            <textarea rows={Math.min(6, (start?.second ?? '').split('\n').length)} value={graphic.second ?? ''} aria-label={secondLabel} onChange={(e) => live({ second: e.target.value })} />
-          </>
+          <label className="field">
+            <span>{secondLabel}</span>
+            <textarea rows={Math.min(8, Math.max(2, (graphic.second ?? start?.second ?? '').split('\n').length))} value={graphic.second ?? ''} aria-label={secondLabel} onChange={(e) => live({ second: e.target.value })} />
+          </label>
         )}
         {value && (
           <label className="row switch">
@@ -199,236 +150,122 @@ export function GraphicControls({ title, ids, slider }: { title: Title; ids: Set
             <input type="number" min={0} max={value[1]} value={graphic.value ?? 0} onChange={(e) => set({ value: Number(e.target.value) })} />
           </label>
         )}
-        {USES_IMAGES.includes(graphic.kind) && <PhotoList graphic={graphic} set={set} id={[...ids][0]} />}
-        {ids.size === 1 && graphic.kind !== 'icon' && graphic.kind !== 'emoji' && <PartsControls title={title} id={[...ids][0]} set={set} />}
-        {!background && (
-          <label className="row switch">
-            <span>Mientras está</span>
-            <select value={graphic.loop ?? (motion ? 'quieto' : 'vivo')} onChange={(e) => set({ loop: e.target.value })}>
-              {(motion ? [['quieto', 'Solo su animación'] as [string, string], ...LOOPS.filter(([id]) => CAMERA.includes(id))] : LOOPS).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {kit && (
-          <>
-            {!motion && (
-              <label className="row switch">
-                <span>Aparece con</span>
-                <select value={graphic.appear ?? ''} onChange={(e) => set({ appear: e.target.value || undefined })}>
-                  <option value="">Como viene</option>
-                  {APPEARS.map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kit.icon && (
-              <label className="row switch">
-                <span>Icono</span>
-                <select value={graphic.icon ?? kit.icon} onChange={(e) => set({ icon: e.target.value })}>
-                  {[...new Set([graphic.icon ?? kit.icon, ...KIT_ICONS])].map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kit.every !== undefined &&
-              slider('kit-every', 'Cambia cada', `${(graphic.interval ?? kit.every).toFixed(1)} s`, 2, 80, 1, Math.round((graphic.interval ?? kit.every) * 10), (v) => live({ interval: v / 10 }))}
-            {!motion && slider('kit-round', 'Esquinas', `${Math.round((graphic.round ?? 1) * 100)} %`, 0, 250, 5, Math.round((graphic.round ?? 1) * 100), (v) => live({ round: v / 100 }))}
-            {!motion && slider('kit-gap', 'Separación', `${Math.round((graphic.gap ?? 1) * 100)} %`, 0, 300, 5, Math.round((graphic.gap ?? 1) * 100), (v) => live({ gap: v / 100 }))}
-            {graphic.kind.startsWith('nt-') && (
-              <>
-                <label className="row switch">
-                  <span>Aplicación</span>
-                  <select value={graphic.app ?? kit.app} onChange={(e) => set({ app: e.target.value })}>
-                    {APPS.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="row switch">
-                  <span>Estilo</span>
-                  <select value={graphic.style || 'claro'} onChange={(e) => set({ style: e.target.value })}>
-                    {SKINS.map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-            {kit.glass && !graphic.kind.startsWith('nt-') && (
-              <label className="row switch">
-                <span>Acabado</span>
-                <select value={graphic.style ?? 'cristal'} onChange={(e) => set({ style: e.target.value })}>
-                  {FINISHES.map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {graphic.kind.startsWith('car-') && !kit.glass && (
-              <label className="row switch">
-                <span>Marco de las fotos</span>
-                <select value={graphic.style ?? ''} onChange={(e) => set({ style: e.target.value || undefined })}>
-                  {FRAMES.map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kit.glass && (
-              <>
-                {slider('kit-frost', 'Desenfoque del cristal', `${graphic.frost ?? 18}`, 0, 40, 1, graphic.frost ?? 18, (v) => live({ frost: v }))}
-                {slider('kit-tint', 'Color del cristal', `${graphic.tint ?? 16} %`, 0, 70, 1, graphic.tint ?? 16, (v) => live({ tint: v }))}
-              </>
-            )}
-          </>
-        )}
+        {graphic.kind.startsWith('nt-') && choose('Aplicación', graphic.app ?? kit?.app ?? '', APPS.map((a) => [a.id, a.name] as const), (app) => set({ app }))}
+        {kit?.icon && choose('Icono', graphic.icon ?? kit.icon, [...new Set([graphic.icon ?? kit.icon, ...KIT_ICONS])].map((n) => [n, n] as const), (icon) => set({ icon }))}
+        {photos && <PhotoList graphic={graphic} set={set} id={[...ids][0]} />}
+      </div>
+    )
+
+  if (part === 'motion')
+    return (
+      <div className="section-body">
+        {!background && <Entrances graphic={graphic} set={set} live={live} slider={slider} />}
+        {!background &&
+          choose(
+            'Mientras está',
+            graphic.loop ?? (motion ? 'quieto' : 'vivo'),
+            motion ? [['quieto', 'Solo su animación'] as const, ...LOOPS.filter(([id]) => CAMERA.includes(id))] : LOOPS,
+            (loop) => set({ loop }),
+          )}
+        {kit && !motion && choose('Aparece con', graphic.appear ?? '', APPEARS, (appear) => set({ appear: appear || undefined }), 'Como viene')}
+        {icons && choose('Movimiento', graphic.move ?? 'pop', ICON_MOVES.map((m) => [m.id, m.name] as const), (move) => set({ move }))}
+        {slider('graphic-speed', 'Velocidad', `${(graphic.speed ?? 1).toFixed(2)}×`, 0, 400, 5, Math.round((graphic.speed ?? 1) * 100), (v) => live({ speed: v / 100 }))}
+        {kit?.every !== undefined &&
+          slider('kit-every', 'Cambia cada', `${(graphic.interval ?? kit.every).toFixed(1)} s`, 2, 80, 1, Math.round((graphic.interval ?? kit.every) * 10), (v) => live({ interval: v / 10 }))}
         {!background && (
           <label className="row switch">
             <span>Desenfoque de movimiento</span>
             <input type="checkbox" role="switch" checked={graphic.blur !== false} onChange={() => set({ blur: graphic.blur === false ? undefined : false })} />
           </label>
         )}
-        {background && (
-          <label className="row switch">
-            <span>Paleta</span>
-            <select value="" onChange={(e) => set({ colors: [...PALETTES.find((p) => p.id === e.target.value)!.colors] })}>
-              <option value="" disabled>
-                Elegir…
-              </option>
-              {PALETTES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {!background && !/^(tx|tf|cl|ct|sub)-/.test(graphic.kind) && graphic.kind !== 'icon' && graphic.kind !== 'emoji' && (
-          <label className="row switch">
-            <span>Fondo de la pieza</span>
-            <input type="checkbox" checked={!graphic.bare} onChange={(e) => set({ bare: e.target.checked ? undefined : true })} />
-          </label>
-        )}
-        {themesFor(graphic.kind).length > 0 && (
-          <label className="row switch">
-            <span>Colores listos</span>
-            <select value="" onChange={(e) => set({ colors: [...themesFor(graphic.kind).find(([id]) => id === e.target.value)![2]] })}>
-              <option value="" disabled>
-                Elegir…
-              </option>
-              {themesFor(graphic.kind).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {!background && colors.length > 0 && (
-          <div className="swatches" role="group" aria-label="Color principal">
-            {ACCENTS.map(([color, name]) => (
-              <button key={color} aria-pressed={colors[0] === color} aria-label={name} title={name} style={{ background: color }} onClick={() => set({ colors: [color, ...colors.slice(1)] })} />
-            ))}
-          </div>
-        )}
-        {piece && (
-          <>
-            <label className="row switch">
-              <span>Diseño</span>
-              <select value={shapeOfDesign(piece)} onChange={(e) => set({ style: piece.design.includes('.') ? `${e.target.value}.${piece.design.split('.')[1]}` : e.target.value })}>
-                {DESIGNS.filter((p) => p.kind === piece.kind).map((p) => (
-                  <option key={p.design} value={shapeOfDesign(p)}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {piece.design.includes('.') && (
-              <label className="row switch">
-                <span>Acabado</span>
-                <select value={piece.design.split('.')[1]} onChange={(e) => set({ style: `${shapeOfDesign(piece)}.${e.target.value}` })}>
-                  {[...new Set(PRESETS.filter((p) => p.kind === piece.kind).map((p) => p.design.split('.')[1]))].map((finish) => (
-                    <option key={finish} value={finish}>
-                      {FINISH_NAMES[finish] ?? finish}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </>
-        )}
-        {graphic.kind.startsWith('tf-') && (
-          <label className="row switch">
-            <span>Pintura</span>
-            <select value={graphic.style || 'liso'} onChange={(e) => set({ style: e.target.value })}>
-              {TEXT_PAINTS.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {map && (
-          <label className="row switch">
-            <span>Dibujo del mapa</span>
-            <select value={graphic.style || 'plano'} onChange={(e) => set({ style: e.target.value })}>
-              {MAP_STYLES.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {map && (
-          <label className="row switch">
-            <span>Estilo del mapa</span>
-            <select value="" onChange={(e) => set({ colors: [...MAP_THEMES.find(([id]) => id === e.target.value)![2]] })}>
-              <option value="" disabled>
-                Elegir…
-              </option>
-              {MAP_THEMES.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {names.slice(0, colors.length).map((name, i) => (
-          <label className="row switch" key={name}>
-            <span>{name}</span>
-            <input type="color" value={colors[i]} onChange={(e) => live({ colors: colors.map((c, k) => (k === i ? e.target.value : c)) })} />
-          </label>
-        ))}
-        {slider('graphic-speed', 'Velocidad', `${(graphic.speed ?? 1).toFixed(2)}×`, 0, 400, 5, Math.round((graphic.speed ?? 1) * 100), (v) => live({ speed: v / 100 }))}
-        {!background && (
-          <>
-            {slider('graphic-size', 'Tamaño', `${Math.round((graphic.size ?? 1) * 100)} %`, 20, 400, 5, Math.round((graphic.size ?? 1) * 100), (v) => live({ size: v / 100 }))}
-            {slider('graphic-x', 'Horizontal', `${Math.round(title.x * 100)} %`, 0, 100, 1, Math.round(title.x * 100), (v) => commands.setTitle(ids, { x: v / 100 }))}
-            {slider('graphic-y', 'Vertical', `${Math.round(title.y * 100)} %`, 0, 100, 1, Math.round(title.y * 100), (v) => commands.setTitle(ids, { y: v / 100 }))}
-          </>
-        )}
       </div>
-    </>
+    )
+
+  if (part === 'more')
+    return (
+      <div className="section-body">
+        {!background && !graphic.kind.startsWith('ct-') && choose('Fondo desenfocado', graphic.back ?? '', BACKS, (back) => set({ back: back || undefined }))}
+        {ids.size === 1 && !icons && <PartsControls title={title} id={[...ids][0]} set={set} />}
+      </div>
+    )
+
+  const themes = themesFor(graphic.kind)
+  return (
+    <div className="section-body">
+      {/* Los colores, arriba: es lo que más se cambia del aspecto. */}
+      {!background && colors.length > 0 && (
+        <div className="swatches" role="group" aria-label="Color principal">
+          {ACCENTS.map(([color, name]) => (
+            <button key={color} aria-pressed={colors[0] === color} aria-label={name} title={name} style={{ background: color }} onClick={() => set({ colors: [color, ...colors.slice(1)] })} />
+          ))}
+        </div>
+      )}
+      {background && choose('Paleta', '', PALETTES.map((p) => [p.id, p.name] as const), (id) => set({ colors: [...PALETTES.find((p) => p.id === id)!.colors] }), 'Elegir…')}
+      {themes.length > 0 && choose('Colores listos', '', themes.map(([id, name]) => [id, name] as const), (id) => set({ colors: [...themes.find((t) => t[0] === id)![2]] }), 'Elegir…')}
+      {names.slice(0, colors.length).map((name, i) => (
+        <label className="row switch" key={name}>
+          <span>{name}</span>
+          <input type="color" value={colors[i]} onChange={(e) => live({ colors: colors.map((c, k) => (k === i ? e.target.value : c)) })} />
+        </label>
+      ))}
+
+      <h3 className="panel-title">Diseño</h3>
+      {icons
+        ? choose('Estilo', graphic.style ?? 'plano', ICON_STYLES.map((s) => [s.id, s.name] as const), (style) => set({ style }))
+        : choose('Tipo', graphic.kind, GRAPHICS.filter((g) => g.group === graphicKind(graphic.kind).group).map((g) => [g.kind, g.name] as const), (kind) => set({ kind }))}
+      {!background && !icons && kit !== undefined && (
+        <div className="row switch">
+          <span>Letra</span>
+          <FontPicker value={graphic.font} onPick={(font) => set({ font })} />
+        </div>
+      )}
+      {graphic.kind.startsWith('tx-') && choose('Acabado de la letra', graphic.style ?? '', LOOKS, (style) => set({ style: style || undefined }))}
+      {graphic.kind.startsWith('cl-') && (
+        <>
+          {choose('Cursor', pointerKind, POINTERS, (v) => click(0, v), 'Como viene')}
+          {choose('Al hacer clic', burstKind, BURSTS, (v) => click(1, v), 'Como viene')}
+          {choose('Llega desde', from, [['br', 'Abajo derecha'], ['bl', 'Abajo izquierda'], ['tr', 'Arriba derecha'], ['tl', 'Arriba izquierda'], ['r', 'La derecha'], ['b', 'Abajo']], (v) => click(2, v), 'Como viene')}
+        </>
+      )}
+      {graphic.kind.startsWith('nt-') && choose('Estilo', graphic.style || 'claro', SKINS, (style) => set({ style }))}
+      {kit?.glass && !graphic.kind.startsWith('nt-') && choose('Acabado', graphic.style ?? 'cristal', FINISHES, (style) => set({ style }))}
+      {graphic.kind.startsWith('car-') && !kit?.glass && choose('Marco de las fotos', graphic.style ?? '', FRAMES, (style) => set({ style: style || undefined }))}
+      {piece &&
+        choose('Forma', shapeOfDesign(piece), DESIGNS.filter((p) => p.kind === piece.kind).map((p) => [shapeOfDesign(p), p.name] as const), (shape) =>
+          set({ style: piece.design.includes('.') ? `${shape}.${piece.design.split('.')[1]}` : shape }),
+        )}
+      {piece?.design.includes('.') &&
+        choose('Acabado', piece.design.split('.')[1], [...new Set(PRESETS.filter((p) => p.kind === piece.kind).map((p) => p.design.split('.')[1]))].map((f) => [f, FINISH_NAMES[f] ?? f] as const), (finish) =>
+          set({ style: `${shapeOfDesign(piece)}.${finish}` }),
+        )}
+      {graphic.kind.startsWith('tf-') && choose('Pintura', graphic.style || 'liso', TEXT_PAINTS, (style) => set({ style }))}
+      {map && choose('Dibujo del mapa', graphic.style || 'plano', MAP_STYLES, (style) => set({ style }))}
+      {map && choose('Estilo del mapa', '', MAP_THEMES.map(([id, name]) => [id, name] as const), (id) => set({ colors: [...MAP_THEMES.find((t) => t[0] === id)![2]] }), 'Elegir…')}
+
+      {!background && (
+        <>
+          <h3 className="panel-title">Posición y tamaño</h3>
+          {slider('graphic-size', 'Tamaño', `${Math.round((graphic.size ?? 1) * 100)} %`, 20, 400, 5, Math.round((graphic.size ?? 1) * 100), (v) => live({ size: v / 100 }))}
+          {slider('graphic-x', 'Horizontal', `${Math.round(title.x * 100)} %`, 0, 100, 1, Math.round(title.x * 100), (v) => commands.setTitle(ids, { x: v / 100 }))}
+          {slider('graphic-y', 'Vertical', `${Math.round(title.y * 100)} %`, 0, 100, 1, Math.round(title.y * 100), (v) => commands.setTitle(ids, { y: v / 100 }))}
+        </>
+      )}
+
+      {!background && (
+        <details className="fine">
+          <summary>Ajustes finos</summary>
+          {kit && !motion && slider('kit-round', 'Esquinas', `${Math.round((graphic.round ?? 1) * 100)} %`, 0, 250, 5, Math.round((graphic.round ?? 1) * 100), (v) => live({ round: v / 100 }))}
+          {kit && !motion && slider('kit-gap', 'Separación', `${Math.round((graphic.gap ?? 1) * 100)} %`, 0, 300, 5, Math.round((graphic.gap ?? 1) * 100), (v) => live({ gap: v / 100 }))}
+          {kit?.glass && slider('kit-frost', 'Desenfoque del cristal', `${graphic.frost ?? 18}`, 0, 40, 1, graphic.frost ?? 18, (v) => live({ frost: v }))}
+          {kit?.glass && slider('kit-tint', 'Color del cristal', `${graphic.tint ?? 16} %`, 0, 70, 1, graphic.tint ?? 16, (v) => live({ tint: v }))}
+          {!/^(tx|tf|cl|ct|sub)-/.test(graphic.kind) && !icons && (
+            <label className="row switch">
+              <span>Fondo de la pieza</span>
+              <input type="checkbox" role="switch" checked={!graphic.bare} onChange={(e) => set({ bare: e.target.checked ? undefined : true })} />
+            </label>
+          )}
+        </details>
+      )}
+    </div>
   )
 }

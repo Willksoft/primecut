@@ -19,6 +19,28 @@ internal static class SoundLibrary
             })
         : [];
 
+    /// <summary>Pone en la biblioteca el audio de las plantillas que falte; lo que ya está no se toca.</summary>
+    public static void Seed(string folder, string bundled)
+    {
+        if (!Directory.Exists(bundled)) return;
+        var place = Path.Combine(folder, "Audio original");
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(bundled))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                // Vale cualquier formato con ese nombre: puede que ya tengas el tuyo.
+                if (Directory.Exists(place) && Directory.EnumerateFiles(place, name + ".*").Any()) continue;
+                Directory.CreateDirectory(place);
+                File.Copy(file, Path.Combine(place, Path.GetFileName(file)));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Sin permiso o sin sitio: las plantillas suenan con los efectos de repuesto.
+        }
+    }
+
     /// <summary>Copia audios elegidos por el usuario a una categoría, sin pisar los que ya estén.</summary>
     public static int Add(string folder, string group, IEnumerable<string> files)
     {

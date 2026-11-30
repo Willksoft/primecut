@@ -67,6 +67,10 @@ node agent/cli.ts abrir C:\Videos\mi-promo.primecut
 | `PRIMECUT_SOUNDS` | Otra carpeta de sonidos |
 | `FFPROBE` | Ruta de `ffprobe.exe` |
 
+## Sonido de las plantillas
+
+Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para el audio original, en `audios-plantillas` del repositorio.
+
 ## Cómo está hecho
 
 `core.ts` usa el mismo modelo que la aplicación (`ui/src/model`), así que escribe proyectos normales. `tools.ts` define cada orden una vez; `mcp.ts` las ofrece por MCP (stdio) y `cli.ts` como comandos. Las pruebas:

@@ -2,6 +2,8 @@
  * Dibuja los textos como imágenes transparentes del tamaño del cuadro. La vista
  * previa y la exportación usan este mismo dibujo, así salen idénticos.
  */
+import { filterOf, hasLayerFx, type LayerFx } from '../model/layerfx'
+import { titleAt } from '../model/fxanim'
 import { filmGraphic } from './camera'
 import { poseAt, posing } from '../model/poses'
 import { animationTime, combine, loopOf, motionOf, moving, noise, progressOf, REST, scrambled, type Motion, type State, type Unit } from '../model/anim'
@@ -44,7 +46,9 @@ const stillOr = (title: Title, moment: Moment | undefined): Moment | undefined =
 
 export function titleKey(title: Title, size: Size, moment?: Moment): string {
   const live = stillOr(title, moment)
-  return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : [])])
+  // Lo animado cambia el dibujo aunque el título guardado sea el mismo.
+  const changing = title.fxKeys || title.colorKeys ? [now(title, moment)] : []
+  return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : []), ...changing])
 }
 
 /** Parte el texto en líneas que quepan. */
@@ -264,7 +268,21 @@ function tilted(canvas: OffscreenCanvas, title: Title, size: Size): OffscreenCan
 }
 
 export function drawTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
-  return tilted(drawFlat(title, size, at), title, size)
+  const seen = now(title, at)
+  return filtered(tilted(drawFlat(seen, size, at), seen, size), seen.fx)
+}
+
+/** La capa en ese instante; sin instante (una miniatura), como al tercer segundo. */
+const now = (title: Title, at: Moment | undefined) => titleAt(title, (at?.time ?? 3) + (title.fxShift ?? 0))
+
+/** Resplandor, desenfoque y demás propiedades añadidas, sobre la capa ya dibujada. */
+function filtered(canvas: OffscreenCanvas, fx: LayerFx | undefined): OffscreenCanvas {
+  if (!hasLayerFx(fx)) return canvas
+  const out = new OffscreenCanvas(canvas.width, canvas.height)
+  const g = out.getContext('2d')!
+  g.filter = filterOf(fx!, canvas.height)
+  g.drawImage(canvas, 0, 0)
+  return out
 }
 
 function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {

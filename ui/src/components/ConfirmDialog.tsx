@@ -1,11 +1,13 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useFarewell } from '../farewell'
 import { useStore, type Confirm } from '../store'
 
 function Question({ question }: { question: Confirm }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const safe = useRef<HTMLButtonElement>(null)
   const yes = useRef<HTMLButtonElement>(null)
+  useFarewell(dialog)
 
   useEffect(() => {
     dialog.current!.showModal()
@@ -31,6 +33,11 @@ function Question({ question }: { question: Confirm }) {
         <button ref={safe} className="secondary" onClick={() => question.resolve(false)}>
           Cancelar
         </button>
+        {question.other && (
+          <button className="secondary" onClick={() => question.resolve('other')}>
+            {question.other}
+          </button>
+        )}
         <button ref={yes} className={question.danger ? 'primary danger' : 'primary'} onClick={() => question.resolve(true)}>
           {question.action}
         </button>

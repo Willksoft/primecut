@@ -17,6 +17,14 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
+  <!--
+    El audio original de los proyectos listos: acompaña a lo que se compila desde el código, pero no
+    se publica ni entra en el instalador (viene de videos ajenos).
+  -->
+  <ItemGroup>
+    <None Include="..\..\audios-plantillas\*.*" Exclude="..\..\audios-plantillas\*.md" Link="audios-plantillas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <!-- La interfaz compilada con "npm run build" viaja junto a la aplicación. -->
   <ItemGroup>
     <None Include="..\..\ui\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

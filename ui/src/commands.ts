@@ -674,6 +674,16 @@ export const commands = {
     useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
   },
 
+  /** Las propiedades de los videos y fotos elegidos, y las que cambian con el tiempo. */
+  setClipFx: (ids: Set<number>, fx: edit.Clip['fx'], fxKeys: edit.Clip['fxKeys']) => {
+    const put = <T extends edit.Clip>(c: T): T => (ids.has(c.id) && !c.title ? { ...c, fx, fxKeys } : c)
+    useStore.setState({ clips: state().clips.map(put), items: state().items.map(put) })
+  },
+  /** El nombre con el que la capa sale en el timeline; vacío, el de siempre. */
+  setName: (id: number, name: string) => {
+    const named = <T extends edit.Clip>(c: T): T => (c.id === id ? { ...c, name: name || undefined } : c)
+    useStore.setState({ clips: state().clips.map(named), items: state().items.map(named) })
+  },
   setFormat: (format: Ratio) => useStore.setState({ format }),
 
   /** Pone una transición en el clip elegido o en el corte más cercano al cursor. */

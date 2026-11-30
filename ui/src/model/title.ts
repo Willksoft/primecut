@@ -1,5 +1,7 @@
 /** Textos sobre la imagen: títulos, rótulos y subtítulos. */
 
+import type { LayerFx } from './layerfx.ts'
+import type { ColorKeys, FxKeys } from './fxanim.ts'
 import type { Perspective } from './perspective.ts'
 import type { Graphic } from './graphics.ts'
 import type { Shape } from './shapes.ts'
@@ -57,6 +59,14 @@ export interface Title {
   flat?: boolean
   /** Fondo o elemento animado (ver graphics.ts). */
   graphic?: Graphic
+  /** Propiedades añadidas a la capa (ver layerfx.ts). */
+  fx?: LayerFx
+  /** Las que cambian con el tiempo (ver fxanim.ts). */
+  fxKeys?: FxKeys
+  /** Los colores que cambian con el tiempo. */
+  colorKeys?: ColorKeys
+  /** Solo al componer: segundos que se han recortado del principio de la capa. No se guarda. */
+  fxShift?: number
   /** Perspectiva ajustada del plano (ver perspective.ts). */
   perspective?: Perspective
   /** Con forma no hay texto: se dibuja la figura (ver shapes.ts). */

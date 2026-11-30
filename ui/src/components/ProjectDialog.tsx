@@ -1,0 +1,112 @@
+/** La configuración del proyecto abierto: nombre, formato, resolución, fotogramas, logo y archivos. */
+import { Copy, FolderInput, ImagePlus } from 'lucide-react'
+import { useState } from 'react'
+import { commands } from '../commands'
+import { RATIOS } from '../model/compose'
+import { TAKES_LOGO } from '../model/graphics'
+import { duration } from '../model/timeline'
+import { collectProject, importProjectLogo, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
+import { clock } from './format'
+import { Sheet } from './Sheet'
+
+export function ProjectDialog() {
+  const projectId = useStore((s) => s.projectId)
+  const project = useStore((s) => s.project)
+  const format = useStore((s) => s.format)
+  const clips = useStore((s) => s.clips)
+  const items = useStore((s) => s.items)
+  const order = useStore((s) => s.order)
+  const media = useStore((s) => s.media)
+  const [name, setName] = useState(project ?? '')
+
+  const fps = useStore((s) => s.fps)
+  const resolution = useStore((s) => s.resolution)
+  const total = duration(clips)
+  const size = projectCanvas()
+  /** Los del primer video, que es lo que vale mientras no se elija otra cosa. */
+  const video = clips.map((c) => media[c.mediaId]?.info).find((i) => i && !i.image && !i.audioOnly)
+
+  const branded = items.filter((i) => i.title?.graphic && TAKES_LOGO.has(i.title.graphic.kind))
+  const logo = branded.find((i) => i.title!.graphic!.logo)?.title!.graphic!.logo
+  const pictures = order.filter((m) => media[m]?.info.image && !media[m].info.name.startsWith('Base '))
+  const missing = order.filter((m) => media[m]?.info.missing).length
+
+  return (
+    <Sheet
+      title="Configuración del proyecto"
+      action="Listo"
+      only
+      aside={`${clock(total)} · ${items.length} ${items.length === 1 ? 'capa' : 'capas'}`}
+      onSubmit={() => {
+        void renameOpenProject(name)
+        useStore.setState({ dialog: null })
+      }}
+    >
+      <div className="fields">
+        <label htmlFor="project-title">Nombre</label>
+        <input id="project-title" type="text" maxLength={80} value={name} disabled={!projectId} onChange={(e) => setName(e.target.value)} onBlur={() => void renameOpenProject(name)} />
+
+        <label htmlFor="project-format">Formato</label>
+        <select id="project-format" value={format} onChange={(e) => commands.setFormat(e.target.value as typeof format)}>
+          {RATIOS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.id === 'auto' ? 'Como el primer video' : r.label}
+            </option>
+          ))}
+        </select>
+
+        <label htmlFor="project-resolution">Resolución</label>
+        <select id="project-resolution" value={resolution} onChange={(e) => useStore.setState({ resolution: Number(e.target.value) })}>
+          <option value={0}>Automática{video ? ' (la del video)' : ''}</option>
+          <option value={720}>720p (HD)</option>
+          <option value={1080}>1080p (Full HD)</option>
+          <option value={1440}>1440p (2K)</option>
+          <option value={2160}>2160p (4K)</option>
+        </select>
+
+        <label htmlFor="project-fps">Fotogramas por segundo</label>
+        <select id="project-fps" value={fps} onChange={(e) => useStore.setState({ fps: Number(e.target.value) })}>
+          <option value={0}>Automáticos{video ? ` (${Math.round(video.fps * 100) / 100} del video)` : ''}</option>
+          {[24, 25, 30, 50, 60].map((v) => (
+            <option key={v} value={v}>
+              {v} fps
+            </option>
+          ))}
+        </select>
+        <p className="note">
+          El cuadro mide {size.width}×{size.height}. Resolución y fotogramas se aplican al exportar recodificando.
+        </p>
+
+        <label htmlFor="project-logo">Logo</label>
+        <select id="project-logo" value={logo && media[logo] ? logo : ''} disabled={!branded.length} onChange={(e) => setPieceLogo(0, { logo: e.target.value || undefined }, true)}>
+          <option value="">El de cada pieza</option>
+          {pictures.map((m) => (
+            <option key={m} value={m}>
+              {media[m].info.name}
+            </option>
+          ))}
+        </select>
+        <span />
+        <button type="button" className="secondary" disabled={!branded.length} onClick={() => void importProjectLogo()}>
+          <ImagePlus size={14} /> Importar logo…
+        </button>
+        <p className="note">
+          {branded.length ? `Se pone en las ${branded.length} piezas del proyecto que enseñan una marca.` : 'Este proyecto no tiene piezas con marca.'}
+        </p>
+
+        <label>Archivos</label>
+        <span>
+          {order.length} en el proyecto{missing ? ` · ${missing} sin encontrar` : ''}
+        </span>
+        <span />
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void collectProject()}>
+          <FolderInput size={14} /> Reunir en una carpeta…
+        </button>
+        <span />
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void saveCopy()}>
+          <Copy size={14} /> Guardar una copia…
+        </button>
+      </div>
+    </Sheet>
+  )
+}

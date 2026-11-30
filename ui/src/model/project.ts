@@ -13,6 +13,9 @@ import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
 
 interface SavedClip {
+  name?: string
+  fx?: Clip['fx']
+  fxKeys?: Clip['fxKeys']
   media: number
   from: number
   to: number
@@ -61,6 +64,9 @@ export interface ProjectFile {
   tracks?: Tracks
   /** Formato del cuadro; sin definir, como el primer video. */
   format?: Ratio
+  /** Fotogramas por segundo y lado corto del cuadro; sin definir, automáticos. */
+  fps?: number
+  resolution?: number
   markers?: { at: number; name: string }[]
   /** Entrada y salida marcadas en la biblioteca: número de archivo → [desde, hasta]. */
   marks?: Record<number, [number, number]>
@@ -82,6 +88,7 @@ export function serialize(
   format: Ratio = 'auto',
   markers: Marker[] = [],
   marksOf: (mediaId: string) => [number, number] | undefined = () => undefined,
+  quality: { fps?: number; resolution?: number } = {},
 ): ProjectFile {
   // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
   const all = everyClip([...clips, ...items])
@@ -121,6 +128,9 @@ export function serialize(
     media: isGap(c) ? -1 : c.title ? -2 : c.mediaId === ADJUSTMENT ? -3 : c.inner ? -4 : ids.indexOf(c.mediaId),
     ...(c.inner ? { inner: { clips: c.inner.clips.filter(kept).map(saved), items: c.inner.items.filter(kept).map(savedItem) } } : {}),
     ...(c.title ? { title: numbered(c.title) } : {}),
+    ...(c.name ? { name: c.name } : {}),
+    ...(c.fx ? { fx: c.fx } : {}),
+    ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
     ...(c.group ? { group: c.group } : {}),
     ...(c.points?.length ? { points: c.points } : {}),
     ...(c.color ? { color: c.color } : {}),
@@ -154,6 +164,8 @@ export function serialize(
     items: items.filter(kept).map(savedItem),
     ...(Object.keys(tracks).length ? { tracks } : {}),
     ...(format !== 'auto' ? { format } : {}),
+    ...(quality.fps ? { fps: quality.fps } : {}),
+    ...(quality.resolution ? { resolution: quality.resolution } : {}),
     ...(markers.length ? { markers: markers.map(({ at, name }) => ({ at, name })) } : {}),
     ...(ids.some(marksOf) ? { marks: Object.fromEntries(ids.flatMap((id, i) => (marksOf(id) ? [[i, marksOf(id)!]] : []))) } : {}),
   }
@@ -181,7 +193,7 @@ export function parse(data: unknown): ProjectFile {
 export function restore(
   file: ProjectFile,
   ids: (string | null)[],
-): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[] } {
+): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number } {
   // Las posiciones guardadas vuelven a ser los identificadores de ahora.
   const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
     const logo = saved.graphic?.logo
@@ -224,6 +236,9 @@ export function restore(
         ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
         ...(c.title ? { title: named(c.title) } : {}),
+        ...(typeof c.name === 'string' && c.name ? { name: c.name } : {}),
+        ...(c.fx ? { fx: c.fx } : {}),
+        ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
         ...(c.group ? { group: c.group } : {}),
         ...(c.points?.length ? { points: c.points } : {}),
         ...(c.color ? { color: c.color } : {}),
@@ -254,5 +269,7 @@ export function restore(
     markers: (file.markers ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) })),
     tracks: file.tracks ?? {},
     format: file.format ?? 'auto',
+    fps: Number(file.fps) > 0 ? Number(file.fps) : 0,
+    resolution: Number(file.resolution) > 0 ? Number(file.resolution) : 0,
   }
 }

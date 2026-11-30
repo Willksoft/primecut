@@ -127,7 +127,14 @@ export function sounds(): { carpeta: string; nombre: string; ruta: string }[] {
     )
 }
 
-const sound = (group: string, name: string) => sounds().find((s) => s.carpeta === group && s.nombre === name)?.ruta
+/** En tu biblioteca o, para el audio de las plantillas, en el que trae el repositorio. */
+function sound(group: string, name: string): string | undefined {
+  const mine = sounds().find((s) => s.carpeta === group && s.nombre === name)?.ruta
+  if (mine || group !== 'Audio original') return mine
+  const bundled = join(ROOT, 'audios-plantillas')
+  const found = existsSync(bundled) ? readdirSync(bundled).find((f) => AUDIO.includes(extname(f).toLowerCase()) && basename(f, extname(f)) === name) : undefined
+  return found ? join(bundled, found) : undefined
+}
 
 // ---------- El archivo de proyecto ----------
 
@@ -581,6 +588,7 @@ export function describe(s: Session) {
       const graphic = item.title?.graphic
       return {
         capa: i + 1,
+        ...(item.name ? { nombreDeCapa: item.name } : {}),
         en: item.at,
         segundos: round(length(item)),
         pista: item.lane,

@@ -107,6 +107,17 @@ class TimelineView {
     this.changed()
   }
 
+  /** Segundos que caben a lo ancho. */
+  get visible(): number {
+    return (this.width - PADDING) / this.scale
+  }
+
+  scrollTo(seconds: number): void {
+    this.scroll = seconds
+    this.clamp()
+    this.changed()
+  }
+
   /** Desplaza lo justo para que el cursor siga a la vista. */
   reveal(time: number): void {
     const x = this.x(time)

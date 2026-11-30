@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
+import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
 import { CornerHandles } from './CornerHandles'
@@ -6,6 +6,7 @@ import { TrackBox } from './MotionTools'
 import { RATIOS, type Ratio } from '../model/compose'
 import { duration, length, place, type Clip } from '../model/timeline'
 import { beginChange, currentComposition, player, useStore } from '../store'
+import { usePrefs } from '../preferences'
 import { canvasColors, useTheme } from '../theme'
 import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
 import { frames } from './format'
@@ -27,6 +28,7 @@ export function Viewer() {
 
   return (
     <section className="viewer">
+      <ProjectName />
       <FormatPicker />
       <Meter />
       <div className="stage">
@@ -207,6 +209,26 @@ function Meter() {
   return <canvas ref={ref} className="meter" width={6} height={160} role="img" aria-label="Medidor de nivel de audio" />
 }
 
+/** El nombre del proyecto abierto, con el aviso de cambios sin guardar. */
+function ProjectName() {
+  const project = useStore((s) => s.project)
+  const projectId = useStore((s) => s.projectId)
+  const asking = usePrefs((s) => s.saveMode === 'ask')
+  const unsaved = useStore((s) => s.unsaved) && asking
+
+  return (
+    <div className="viewer-title">
+      <h1 title={project ?? undefined}>{project}</h1>
+      {unsaved && <span className="unsaved" title="Cambios sin guardar" aria-label="Cambios sin guardar" role="img" />}
+      {projectId && (
+        <button className="icon rename" onClick={() => commands.renameProject(projectId)} title="Cambiar nombre" aria-label="Cambiar el nombre del proyecto">
+          <Pencil size={13} />
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** Forma del cuadro del proyecto. */
 function FormatPicker() {
   const format = useStore((s) => s.format)
@@ -254,7 +276,7 @@ function ViewControls({ disabled }: { disabled: boolean }) {
 function Transport() {
   const time = useRef<HTMLSpanElement>(null)
   const total = useStore((s) => duration(s.clips))
-  const fps = useStore((s) => s.media[s.clips.find((c) => c.mediaId)?.mediaId ?? '']?.info.fps || 30)
+  const fps = useStore((s) => s.fps || s.media[s.clips.find((c) => c.mediaId)?.mediaId ?? '']?.info.fps || 30)
   const [state, setState] = useState({ playing: false, rate: 0 })
 
   useEffect(() => {

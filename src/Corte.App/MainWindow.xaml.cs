@@ -40,6 +40,9 @@ public partial class MainWindow : Window
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
             : ProjectFiles.DefaultFolder);
         if (!Selftest) projects.MigrateAutosave();
+        // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
+        if (!Selftest || arguments[2] == "ajustes")
+            SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
         SourceInitialized += (_, _) => TitleBar(dark: true);
         Closing += ConfirmClose;
@@ -270,6 +273,20 @@ public partial class MainWindow : Window
                 case "snapshot":
                     result = await SnapshotAsync(root);
                     break;
+                case "guardClose":
+                    guardClose = root.GetProperty("value").GetBoolean();
+                    return;
+                case "closeCancelled":
+                    askedToClose = false;
+                    return;
+                case "openFolder":
+                    var folder = root.GetProperty("which").GetString() == "sounds" ? SoundFolder : ProjectFiles.DefaultFolder;
+                    if (!Selftest)
+                    {
+                        Directory.CreateDirectory(folder);
+                        System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
+                    }
+                    return;
                 case "closeConfirmed":
                     closeAfterExport = true;
                     if (export is null) Close();
@@ -1348,11 +1365,13 @@ public partial class MainWindow : Window
     }
 
     private bool askedToClose;
+    /// <summary>Hay un proyecto abierto: la interfaz guarda o pregunta antes de cerrar.</summary>
+    private bool guardClose;
 
     private void ConfirmClose(object? sender, CancelEventArgs e)
     {
         // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
-        if (export is null || closeAfterExport || askedToClose || Selftest)
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest)
         {
             export?.Cancel();
             return;

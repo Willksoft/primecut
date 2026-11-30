@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useFarewell } from '../farewell'
 import { useStore } from '../store'
 
 /** Diálogo modal translúcido: Esc lo cierra y Enter confirma. */
@@ -28,6 +29,7 @@ export function Sheet({
   const confirm = useRef<HTMLButtonElement>(null)
   const close = () => useStore.setState({ dialog: null })
   const heading = useId()
+  useFarewell(dialog)
 
   useEffect(() => {
     dialog.current!.showModal()

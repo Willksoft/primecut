@@ -18,6 +18,8 @@ import { audioStats } from './media/readers'
 import { pictureTrack, soundTracks, type Placed } from './model/connected'
 import { newClip, type Clip } from './model/timeline'
 import { platform } from './platform'
+import { resetPrefs, setPref, usePrefs } from './preferences'
+import { READY } from './model/ready'
 import { defaultAmount, EFFECTS, TRANSITIONS } from './model/fx'
 import type { Item } from './model/connected'
 import { BLENDS } from './model/blend'
@@ -35,6 +37,8 @@ import { setScale, setTheme } from './theme'
 import { TEXT_DRAG } from './components/Timeline'
 import {
   addImported,
+  hasChanges,
+  projectCanvas,
   addMarker,
   addTitle,
   renameMarker,
@@ -78,6 +82,9 @@ import { architect, buildYourApp, endlessQuestions, goodMorning, ideaToApp, noMo
 import { adopt, setElementSound, setPieceLogo } from './store'
 import { useMyElements } from './myElements'
 import { commands } from './commands'
+import { drawTitle } from './media/titles'
+import { fxAt, titleAt } from './model/fxanim'
+import { PRESETS } from './model/export'
 import { valueAt } from './model/audio'
 import { timelineView } from './timelineView'
 import { parseSrt } from './model/srt'
@@ -124,7 +131,7 @@ export async function selftest(): Promise<void> {
     setTheme('dark')
     // La segunda parte de la prueba de la cola necesita lo que dejó la primera.
     if (script !== 'queue-run') useStore.setState({ queue: [] })
-    const scripts: Record<string, () => Promise<object>> = { media: mediaKinds, promo: promoShots, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
+    const scripts: Record<string, () => Promise<object>> = { media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
     const stuck = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error(`Colgado después de: ${step}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'canvas' || script === 'promo' ? 400_000 : 150_000),
     )
@@ -133,6 +140,491 @@ export async function selftest(): Promise<void> {
   } catch (e) {
     await platform.report({ error: (e as Error).stack ?? String(e), notice: state().notice })
   }
+}
+
+/** Ajustes, ayuda, configuración del proyecto, preguntar antes de guardar y audio de las plantillas. No exporta. */
+async function settingsAndSaving(): Promise<object> {
+  const checks: Record<string, boolean | string> = {}
+  const button = (text: string, inside = 'body') => [...document.querySelectorAll<HTMLButtonElement>(`${inside} button`)].find((b) => b.textContent?.trim() === text)
+  const press = (text: string, inside?: string) => button(text, inside)!.click()
+  const asked = () => until(() => document.querySelector('dialog.confirm') !== null, 'la pregunta', 5000)
+  const type = async (selector: string, value: string) => {
+    const input = document.querySelector<HTMLInputElement>(selector)!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await sleep(300)
+  }
+  const titles = () => state().items.filter((i) => i.title && !i.title.graphic).length
+  resetPrefs()
+  localStorage.removeItem('shortcuts')
+  for (const old of await platform.projects()) await platform.deleteProject(old.id)
+
+  await goHome()
+  await sleep(600)
+  // Nada se sale ni se corta: se mira apartado por apartado, también en una ventana pequeña.
+  const spilled = (root: string) => {
+    const box = document.querySelector(root)!.getBoundingClientRect()
+    return [...document.querySelectorAll<HTMLElement>(`${root} :is(button, select, strong, span, p, summary, h3, dt, kbd, li, label)`)]
+      .filter((el) => el.offsetParent && el.clientWidth > 0)
+      .filter((el) => el.getBoundingClientRect().right > box.right + 1 || (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible'))
+      .map((el) => `${el.tagName} «${el.textContent?.trim().slice(0, 30)}»`)
+  }
+  press('Ajustes', '.home-bar')
+  await sleep(500)
+  await platform.snap('ajustes-general')
+  for (const [tab, name] of [['Guardado', 'ajustes-guardado'], ['Edición', 'ajustes-edicion'], ['Exportación', 'ajustes-exportacion'], ['Ayuda', 'ajustes-ayuda']]) {
+    press(tab, '.settings nav')
+    await sleep(300)
+    await platform.snap(name)
+  }
+  await type('.help-search input', 'logo')
+  const found = [...document.querySelectorAll('.help-topics summary')].map((s) => s.textContent)
+  checks['la ayuda se busca'] = (found.length > 0 && found.length < 12 && found.includes('Poner mi logo')) || found.join(', ')
+  await type('.help-search input', '')
+  checks['la ayuda es completa'] = document.querySelectorAll('.help-topics summary').length >= 50 || `${document.querySelectorAll('.help-topics summary').length}`
+  press('Exportar', '.help-categories')
+  await sleep(300)
+  checks['la ayuda se filtra por categoría'] = document.querySelectorAll('.help-topics section').length === 1
+  document.querySelector<HTMLElement>('.help-topics summary')!.click()
+  await sleep(400)
+  await platform.snap('ajustes-ayuda-tema')
+  press('Todas', '.help-categories')
+
+  for (const [width, height] of [[1366, 700], [860, 560]]) {
+    await platform.device(width, height, 1)
+    await sleep(600)
+    const bad: string[] = []
+    for (const tab of ['General', 'Apariencia', 'Guardado', 'Edición', 'Exportación', 'Atajos', 'Ayuda']) {
+      press(tab, '.settings nav')
+      await sleep(350)
+      const page = document.querySelector<HTMLElement>('.settings-page')!
+      if (page.scrollWidth > page.clientWidth + 1) bad.push(`${tab}: se desplaza de lado`)
+      bad.push(...spilled('.settings-page').map((s) => `${tab}: ${s}`), ...spilled('.settings nav'))
+      await platform.snap(`tam-${width}-${tab.normalize('NFD').replace(/[^A-Za-z]/g, '')}`)
+    }
+    checks[`ajustes sin desbordes a ${width}×${height}`] = bad.length === 0 || bad.slice(0, 8).join(' | ')
+  }
+  press('General', '.settings nav')
+  press('Guardado', '.settings nav')
+  await sleep(200)
+  press('Preguntarme', '.settings-page')
+  checks['elegir preguntar'] = usePrefs.getState().saveMode === 'ask'
+  document.querySelector<HTMLDialogElement>('dialog.help')!.close()
+
+  await createProject('Prueba de guardado')
+  const first = state().projectId!
+  addTitle()
+  await sleep(1500)
+  checks['avisa de cambios sin guardar'] = (state().unsaved && document.querySelector('.unsaved') !== null) || `${state().unsaved} ${titles()}`
+  checks['deja copia de recuperación'] = localStorage.getItem(`recovery:${first}`) !== null
+  await platform.snap('editor-sin-guardar')
+
+  let leaving = goHome()
+  await asked()
+  await platform.snap('pregunta-guardar')
+  checks['tres salidas'] = Boolean(button('Cancelar', 'dialog.confirm') && button('No guardar', 'dialog.confirm') && button('Guardar', 'dialog.confirm'))
+  press('Cancelar', 'dialog.confirm')
+  await leaving
+  checks['cancelar se queda'] = state().screen === 'editor' && titles() === 1
+
+  await saveProject()
+  await sleep(300)
+  checks['guardar quita el aviso'] = !state().unsaved && !hasChanges() && localStorage.getItem(`recovery:${first}`) === null
+
+  addTitle()
+  await sleep(900)
+  leaving = goHome()
+  await asked()
+  press('No guardar', 'dialog.confirm')
+  await leaving
+  checks['no guardar va al inicio'] = state().screen === 'home'
+  await openStored(first)
+  checks['lo no guardado se descartó'] = titles() === 1 || `${titles()}`
+
+  await createProject('Para descartar')
+  addTitle()
+  await sleep(900)
+  leaving = goHome()
+  await asked()
+  press('No guardar', 'dialog.confirm')
+  await leaving
+  const names = (await platform.projects()).map((p) => p.name)
+  checks['un proyecto nuevo sin guardar no se queda'] = (names.length === 1 && names[0] === 'Prueba de guardado') || names.join(', ')
+
+  // Una copia de recuperación que quedó de un cierre brusco.
+  await openStored(first)
+  addTitle()
+  await sleep(900)
+  const lost = localStorage.getItem(`recovery:${first}`)!
+  leaving = goHome()
+  await asked()
+  press('No guardar', 'dialog.confirm')
+  await leaving
+  localStorage.setItem(`recovery:${first}`, lost)
+  const opening = openStored(first)
+  await asked()
+  press('Recuperar', 'dialog.confirm')
+  await opening
+  await sleep(600)
+  checks['recuperar los cambios'] = (titles() === 2 && state().unsaved) || `${titles()} ${state().unsaved}`
+
+  setPref('saveMode', 'auto')
+  await sleep(600)
+  checks['volver a automático guarda'] = !hasChanges()
+  leaving = goHome()
+  await leaving
+  await openStored(first)
+  checks['automático no pregunta y conserva'] = titles() === 2 || `${titles()}`
+
+  checks['el nombre va sobre el visor'] = document.querySelector('.viewer .viewer-title h1')?.textContent === 'Prueba de guardado' && !document.querySelector('.bar h1')
+  await platform.snap('visor-con-nombre')
+  document.querySelector<HTMLElement>('[aria-label="Configuración del proyecto"]')!.click()
+  await sleep(500)
+  checks['configuración del proyecto sin desbordes'] = spilled('dialog.sheet').join(' | ') || true
+  await platform.snap('configuracion-proyecto')
+  await type('#project-title', 'Nombre nuevo')
+  const pick = async (selector: string, value: string) => {
+    const select = document.querySelector<HTMLSelectElement>(selector)!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await sleep(500)
+  }
+  checks['ya no pide duración'] = !document.querySelector('#project-seconds')
+  await pick('#project-resolution', '720')
+  await pick('#project-fps', '25')
+  press('Listo', 'dialog.sheet')
+  await sleep(40)
+  checks['al cerrar se desvanece'] = document.querySelector('.farewell') !== null && document.querySelector('dialog.sheet') === null
+  await sleep(800)
+  checks['y no deja rastro'] = !document.querySelector('.farewell, .farewell-veil')
+  const frame = projectCanvas()
+  checks['nombre, resolución y fotogramas'] = (state().project === 'Nombre nuevo' && state().fps === 25 && Math.min(frame.width, frame.height) === 720) || `${state().project} ${state().fps} ${frame.width}×${frame.height}`
+  const id = state().projectId!
+  await goHome()
+  await openStored(id)
+  checks['se guardan con el proyecto'] = (state().fps === 25 && state().resolution === 720) || `${state().fps} ${state().resolution}`
+
+  const mine = (await platform.soundLibrary()).sounds.filter((s) => s.group === 'Audio original')
+  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 15 || `${mine.length}`
+  const swiss = READY.find((r) => r.id === 'swiss')!
+  await openReady(swiss.name, swiss.plan)
+  await sleep(2500)
+  const heard = state().items.filter((i) => i.lane < 0).map((i) => state().media[i.mediaId]?.info.name)
+  checks['la plantilla suena'] = heard.includes('Postales de Suiza.m4a') || heard.join(', ')
+
+  resetPrefs()
+  return { checks }
+}
+
+/** El panel derecho: qué pestañas salen con cada cosa y que nada se salga ni se pierda. No exporta. */
+async function rightPanel(): Promise<object> {
+  const checks: Record<string, boolean | string> = {}
+  await until(() => state().clips.length === 1, 'que entre al timeline')
+  const panel = () => document.querySelector<HTMLElement>('aside.inspector')!
+  const tabs = () => [...panel().querySelectorAll('[role=tab]')].map((t) => t.textContent!.trim())
+  const open = async (name: string) => {
+    panel().querySelector<HTMLButtonElement>(`[role=tab][aria-label="${name}"]`)!.click()
+    await sleep(350)
+  }
+  const seen = (text: string) => [...panel().querySelectorAll<HTMLElement>('summary, h3, .section-title, label, label span, .field span, button')].some((el) => el.offsetParent && el.textContent!.trim().startsWith(text))
+  const spilled = () => {
+    const box = panel().getBoundingClientRect()
+    return [...panel().querySelectorAll<HTMLElement>(':is(button, select, textarea, input, label, h2, h3, summary)')]
+      .filter((el) => el.offsetParent && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > box.right + 1)
+      .map((el) => `${el.tagName} «${el.textContent?.trim().slice(0, 24)}»`)
+  }
+  const walk = async (what: string, expected: string[]) => {
+    checks[`${what}: pestañas`] = tabs().join() === expected.join() || tabs().join()
+    const bad: string[] = []
+    for (const name of expected) {
+      await open(name)
+      bad.push(...spilled().map((x) => `${name}: ${x}`))
+      await platform.snap(`${what}-${name.normalize('NFD').replace(/[^A-Za-z]/g, '')}`)
+    }
+    checks[`${what}: nada se sale`] = bad.length === 0 || bad.slice(0, 6).join(' | ')
+    await open(expected[0])
+  }
+  localStorage.removeItem('inspector-framing')
+  await platform.device(1366, 760, 1)
+  await sleep(700)
+
+  useStore.setState({ selection: [state().clips[0].id], inspectorTab: 'video' })
+  await sleep(600)
+  await walk('video', ['Básico', 'Color', 'Audio', 'Animar', 'Más'])
+  checks['video: lo común a la vista'] = seen('Posición y tamaño') && seen('Velocidad') && seen('Volumen') && !seen('Croma')
+  await open('Más')
+  checks['video: lo avanzado en Más'] = seen('Croma') && seen('Máscara') && seen('Curva de velocidad')
+  // «Velocidad…» del menú del timeline lleva a la primera pestaña.
+  useStore.setState({ inspectorTab: 'speed' })
+  await sleep(300)
+  checks['velocidad lleva a Básico'] = panel().querySelector('[role=tab][aria-selected=true]')!.textContent!.trim() === 'Básico'
+
+  await addGraphic(graphicTitle('prod-card'), 0)
+  await sleep(1200)
+  useStore.setState({ inspectorTab: 'text' })
+  await sleep(400)
+  await walk('pieza', ['Contenido', 'Estilo', 'Animar', 'Más'])
+  const first = panel().querySelector<HTMLTextAreaElement>('.inspector-body textarea')!
+  checks['pieza: el texto es lo primero'] = Boolean(first) && first.getBoundingClientRect().bottom < panel().getBoundingClientRect().bottom && !seen('Perspectiva')
+  const before = state().items.find((i) => i.id === state().selection[0])!.title!.text
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(first, 'Otro nombre')
+  first.dispatchEvent(new Event('input', { bubbles: true }))
+  await sleep(400)
+  checks['pieza: escribir cambia la pieza'] = (state().items.find((i) => i.id === state().selection[0])!.title!.text === 'Otro nombre' && before !== 'Otro nombre') || before
+  await open('Estilo')
+  checks['pieza: colores y posición en Estilo'] = Boolean(panel().querySelector('.swatches')) && seen('Posición y tamaño')
+  await open('Animar')
+  checks['pieza: entrada, salida y sonido en Animar'] = seen('Entrada') && seen('Salida') && seen('Mientras está') && seen('Sonido')
+  await open('Más')
+  checks['pieza: lo avanzado en Más'] = seen('Perspectiva') && seen('Mezcla y opacidad')
+
+  const count = state().items.length
+  panel().querySelector<HTMLButtonElement>('[aria-label="Más acciones"]')!.click()
+  await sleep(300)
+  await platform.snap('menu-tres-puntos')
+  const entries = [...panel().querySelectorAll('[role=menuitem]')].map((e) => e.textContent)
+  checks['menú de tres puntos'] = (entries.includes('Guardar como elemento') && entries.includes('Duplicar')) || entries.join()
+  ;[...panel().querySelectorAll<HTMLButtonElement>('[role=menuitem]')].find((e) => e.textContent === 'Duplicar')!.click()
+  await sleep(600)
+  checks['duplicar desde el menú'] = state().items.length > count && !panel().querySelector('[role=menu]')
+
+  addTitle()
+  await sleep(900)
+  useStore.setState({ inspectorTab: 'text' })
+  await sleep(300)
+  await walk('texto', ['Contenido', 'Estilo', 'Animar', 'Más'])
+
+  // Propiedades añadidas: cada una cambia lo que se dibuja y se quita sin dejar rastro.
+  const chosen = () => state().items.find((i) => i.id === state().selection[0])!
+  await open('Estilo')
+  const add = async (id: string) => {
+    const select = panel().querySelector<HTMLSelectElement>('[aria-label="Añadir propiedad"]')!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, id)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await sleep(500)
+  }
+  const drawn = () => {
+    const canvas = drawTitle(chosen().title!, { width: 320, height: 180 })
+    const data = canvas.getContext('2d')!.getImageData(0, 0, 320, 180).data
+    let sum = 0
+    for (let i = 0; i < data.length; i += 4) sum += data[i] + 3 * data[i + 1] + 7 * data[i + 2] + 11 * data[i + 3]
+    return sum
+  }
+  const same: string[] = []
+  for (const id of ['glow', 'shadow', 'blur', 'brightness', 'contrast', 'saturation', 'hue']) {
+    // Con color, para que la saturación y el tono tengan algo que cambiar.
+    commands.setTitle(new Set([chosen().id]), { color: '#ff8030' })
+    const before = drawn()
+    await add(id)
+    if (drawn() === before) same.push(id)
+  }
+  checks['cada propiedad cambia el dibujo'] = same.length === 0 || same.join()
+  checks['las siete quedan puestas'] = Object.keys(chosen().title!.fx ?? {}).length === 7 || JSON.stringify(chosen().title!.fx)
+  panel().querySelector('.layer-fx')!.scrollIntoView({ block: 'start' })
+  await sleep(300)
+  await platform.snap('propiedades')
+  checks['propiedades: nada se sale'] = spilled().join(' | ') || true
+  for (const button of [...panel().querySelectorAll<HTMLButtonElement>('.layer-fx .effect-head button')]) {
+    button.click()
+    await sleep(150)
+    panel().querySelector<HTMLButtonElement>('.layer-fx .effect-head button')?.click()
+    await sleep(150)
+  }
+  await sleep(300)
+  checks['y se quitan'] = !chosen().title!.fx || JSON.stringify(chosen().title!.fx)
+
+  // Animar propiedades: se ve en el visor, sobrevive al dividir y el planificador lo tiene en cuenta (sin exportar).
+  const text = chosen().id
+  const layer = () => state().items.find((i) => i.id === text)!
+  commands.setTitle(new Set([text]), { color: '#ff8030', fx: undefined, fxKeys: undefined })
+  await add('blur')
+  const choose = async (label: string, value: string) => {
+    const select = panel().querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await sleep(500)
+  }
+  player.seek(layer().at + 0.05)
+  await sleep(600)
+  commands.setTitle(new Set([text]), { fx: { blur: 0.03 } })
+  await sleep(300)
+  await choose('Animación de Desenfoque', 'fall')
+  const blurTrack = () => layer().title!.fxKeys?.blur
+  checks['animación de un clic'] = (blurTrack()?.keys.length === 2 && blurTrack()!.keys[0][1] === 0.03 && blurTrack()!.keys[1][1] === 0) || JSON.stringify(blurTrack())
+  const stage = () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.stage canvas')!
+    const copy = new OffscreenCanvas(160, 90)
+    const g = copy.getContext('2d')!
+    g.drawImage(canvas, 0, 0, 160, 90)
+    return g.getImageData(0, 0, 160, 90).data.join()
+  }
+  player.seek(layer().at + 0.02)
+  await sleep(900)
+  const blurred = stage()
+  await platform.snap('animada-inicio')
+  player.seek(layer().at + 1.6)
+  await sleep(900)
+  checks['el visor cambia con el tiempo'] = stage() !== blurred
+  await platform.snap('animada-despues')
+
+  // Una clave a mano con el rombo y su valor desde el deslizador.
+  const diamond = () => panel().querySelector<HTMLButtonElement>('.key-toggle')!
+  diamond().click()
+  await sleep(500)
+  checks['el rombo pone una clave en el cursor'] = blurTrack()!.keys.length === 3 || JSON.stringify(blurTrack())
+  const range = panel().querySelector<HTMLInputElement>('#fx-blur')!
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, '20')
+  range.dispatchEvent(new Event('input', { bubbles: true }))
+  range.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+  await sleep(500)
+  checks['el deslizador escribe en esa clave'] = (blurTrack()!.keys.length === 3 && Math.abs(blurTrack()!.keys[2][1] - 0.02) < 0.001) || JSON.stringify(blurTrack())
+  checks['las claves se listan'] = panel().querySelectorAll('.key-times button').length === 3
+  panel().querySelector('.layer-fx')!.scrollIntoView({ block: 'start' })
+  await sleep(300)
+  await platform.snap('animar-panel')
+  checks['animación: nada se sale'] = spilled().join(' | ') || true
+  diamond().click()
+  await sleep(400)
+  checks['el mismo rombo la quita'] = blurTrack()!.keys.length === 2
+
+  // Dividida, la segunda parte sigue donde iba la animación.
+  const cut = layer().at + 0.4
+  const wanted = fxAt(layer().title!.fx, layer().title!.fxKeys, layer().from + 0.4)!.blur!
+  player.seek(cut)
+  await sleep(400)
+  commands.splitAt(player.time, text)
+  await sleep(600)
+  const second = state().items.find((i) => i.id !== text && i.title?.fxKeys && Math.abs(i.at - cut) < 0.1)
+  const composed = second && currentComposition().tracks.flat().find((l) => l.clipId === second.id)?.title
+  const got = composed && fxAt(composed.fx, composed.fxKeys, (composed.fxShift ?? 0))!.blur!
+  checks['al dividir sigue la animación'] = (got !== undefined && Math.abs(got - wanted) < 0.003) || `${got} frente a ${wanted}`
+
+  // Un corte pasado el final de la animación: ese tramo ya no cambia.
+  player.seek(second!.at + 1.4)
+  await sleep(400)
+  commands.splitAt(player.time, second!.id)
+  await sleep(600)
+
+  // Lo que se prepararía al exportar: cuadro a cuadro mientras cambia y una sola imagen cuando ya no.
+  useStore.setState({ queue: [] })
+  await queueExport({ ...PRESETS.find((x) => x.settings.mode === 'full')!.settings, name: 'animada', folder: '' })
+  const shots = state().queue[0]?.job.titles ?? []
+  const moving = shots.filter((x) => x.motion && x.title.fxKeys?.blur)
+  const still = shots.filter((x) => !x.motion && x.title.color === '#ff8030')
+  checks['al exportar va cuadro a cuadro mientras cambia'] = moving.length > 0 || JSON.stringify(shots.map((x) => [x.title.text, Boolean(x.motion)]))
+  checks['y quieta con su último valor después'] = still.some((x) => !x.title.fxKeys && !x.title.fx?.blur) || still.length + ' quietas'
+  useStore.setState({ queue: [] })
+
+  // Colores que cambian: la capa pasa de uno a otro y la luz también.
+  addTitle()
+  await sleep(900)
+  const painted = state().selection[0]
+  const word = () => state().items.find((i) => i.id === painted)!
+  useStore.setState({ inspectorTab: 'style' })
+  await sleep(400)
+  player.seek(word().at + 0.05)
+  await sleep(600)
+  await add('color:color')
+  const swatch = () => panel().querySelector<HTMLInputElement>('input[type=color][aria-label="Color en el cursor"]')!
+  const paintWith = async (input: HTMLInputElement, color: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, color)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await sleep(500)
+  }
+  await paintWith(swatch(), '#ff0000')
+  player.seek(word().at + 2)
+  await sleep(600)
+  await paintWith(swatch(), '#0000ff')
+  const tints = () => word().title!.colorKeys?.color
+  checks['dos claves de color'] = (tints()?.keys.length === 2 && tints()!.keys[0][1] === '#ff0000' && tints()!.keys[1][1] === '#0000ff') || JSON.stringify(tints())
+  const middle = titleAt(word().title!, (tints()!.keys[0][0] + tints()!.keys[1][0]) / 2).color
+  checks['a medio camino, mezclado'] = /^#[6-9a][0-9a-f]00[6-9a][0-9a-f]$/.test(middle) || middle
+  player.seek(word().at + 0.05)
+  await sleep(900)
+  const red = stage()
+  player.seek(word().at + 2)
+  await sleep(900)
+  checks['el visor cambia de color'] = stage() !== red
+  await add('glow')
+  const glowDiamond = () => panel().querySelector<HTMLButtonElement>('[aria-label="Poner clave: Color de la luz"]')
+  glowDiamond()?.click()
+  await sleep(500)
+  checks['la luz también tiene claves de color'] = word().title!.colorKeys?.['glow.color']?.keys.length === 1 || JSON.stringify(word().title!.colorKeys)
+  await platform.snap('colores-animados')
+  checks['colores: nada se sale'] = spilled().join(' | ') || true
+
+  // Propiedades en un video: se ven, se animan y se preparan para exportar (sin exportar).
+  const video = () => state().clips[0]
+  useStore.setState({ selection: [video().id], inspectorTab: 'color' })
+  player.seek(0.05)
+  await sleep(900)
+  const clean = stage()
+  const offered = [...panel().querySelectorAll<HTMLOptionElement>('[aria-label="Añadir propiedad"] option')].map((o) => o.value).filter(Boolean)
+  checks['en video se ofrecen las de luz, color y desenfoque'] = offered.join() === 'blur,brightness,contrast,saturation,hue' || offered.join()
+  const changed: string[] = []
+  for (const id of offered) {
+    commands.setClipFx(new Set([video().id]), undefined, undefined)
+    await sleep(500)
+    const before = stage()
+    await add(id)
+    await sleep(600)
+    if (stage() === before) changed.push(id)
+  }
+  checks['cada una cambia el video en el visor'] = changed.length === 0 || changed.join()
+  commands.setClipFx(new Set([video().id]), { blur: 0.04 }, undefined)
+  await sleep(500)
+  await choose('Animación de Desenfoque', 'fall')
+  checks['el desenfoque del video queda animado'] = video().fxKeys?.blur?.keys.length === 2 || JSON.stringify(video().fxKeys)
+  player.seek(0.02)
+  await sleep(900)
+  const soft = stage()
+  player.seek(2)
+  await sleep(900)
+  const sharp = stage()
+  checks['el video se enfoca con el tiempo'] = soft !== sharp
+  await platform.snap('video-propiedades')
+  checks['video: nada se sale'] = spilled().join(' | ') || true
+  useStore.setState({ queue: [] })
+  await queueExport({ ...PRESETS.find((x) => x.settings.mode === 'full')!.settings, name: 'con-video', folder: '' })
+  const animatedLayers = (state().queue[0]?.job.picture ?? []).flatMap((c) => c.layers ?? []).filter((l) => l.motion)
+  checks['al exportar el video lleva sus números por cuadro'] = animatedLayers.length > 0 || 'ninguna'
+  useStore.setState({ queue: [] })
+  commands.setClipFx(new Set([video().id]), undefined, undefined)
+  await sleep(500)
+  player.seek(0.05)
+  await sleep(900)
+  checks['quitadas, el video vuelve a como era'] = stage() === clean
+
+  // La barra del timeline: acercando aparece recorrido y arrastrarla mueve la vista.
+  const track = () => document.querySelector<HTMLElement>('.timeline-scroll-track')!
+  const thumb = () => document.querySelector<HTMLElement>('.timeline-scroll-thumb')!
+  checks['hay barra horizontal'] = Boolean(track())
+  timelineView.fit()
+  await sleep(300)
+  const whole = thumb().getBoundingClientRect().width
+  timelineView.zoom(6)
+  await sleep(300)
+  checks['al acercar el asa se acorta'] = thumb().getBoundingClientRect().width < whole * 0.6 || `${thumb().getBoundingClientRect().width} de ${whole}`
+  timelineView.scrollTo(0)
+  await sleep(200)
+  const box = track().getBoundingClientRect()
+  await platform.mouse('mousePressed', box.right - 6, box.top + 5)
+  await platform.mouse('mouseReleased', box.right - 6, box.top + 5)
+  await sleep(400)
+  checks['un clic al final lleva la vista allí'] = timelineView.scroll > 1 || `${timelineView.scroll}`
+  const at = timelineView.scroll
+  const handle = thumb().getBoundingClientRect()
+  await platform.mouse('mousePressed', handle.left + handle.width / 2, handle.top + 4)
+  await platform.mouse('mouseMoved', handle.left + handle.width / 2 - 160, handle.top + 4)
+  await platform.mouse('mouseReleased', handle.left + handle.width / 2 - 160, handle.top + 4)
+  await sleep(400)
+  checks['arrastrar el asa desplaza'] = timelineView.scroll < at - 0.2 || `${at} → ${timelineView.scroll}`
+  await platform.snap('barra-timeline')
+
+  await addGraphic(graphicTitle('bg-waves'), 0)
+  await sleep(1200)
+  checks['fondo: sin pestaña vacía'] = (!tabs().includes('Contenido') && tabs()[0] === 'Estilo') || tabs().join()
+  return { checks }
 }
 
 /** Cómo quedó cada archivo importado: foto, video o sonido, y su tamaño. No exporta. */
@@ -1423,13 +1915,18 @@ async function more() {
   commands.setSpeed(new Set([state().clips[0].id]), 1)
   await sleep(400)
 
-  find('Apariencia y atajos').click()
+  find('Ajustes').click()
+  await sleep(200)
+  const tab = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.settings nav button')].find((b) => b.textContent === name)!
+  tab('Apariencia').click()
   await sleep(300)
   await platform.shot('ajustes')
   setTheme('light')
   await sleep(400)
   await platform.shot('ajustesclaro')
   setTheme('dark')
+  await sleep(200)
+  tab('Atajos').click()
   await sleep(200)
   find('Cambiar la tecla de: Silenciar').click()
   await sleep(100)
@@ -1629,7 +2126,7 @@ async function fx() {
     ;[...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find((e) => e.textContent!.trim() === text)!.click()
     await sleep(300)
   }
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Velocidad"]')!.click()
+  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Básico"]')!.click()
   await sleep(300)
   await click('Héroe')
   const curved = state().clips[0]

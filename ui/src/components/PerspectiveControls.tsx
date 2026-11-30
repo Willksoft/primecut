@@ -51,7 +51,7 @@ export function PerspectiveControls({ title, ids, slider }: { title: Title; ids:
   }
 
   return (
-    <details className="space-box" open>
+    <details className="space-box">
       <summary>Perspectiva</summary>
       <div className="chips tight" role="group" aria-label="Perspectivas listas">
         {PERSPECTIVE_LOOKS.map(([name, value]) => (

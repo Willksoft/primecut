@@ -70,8 +70,10 @@ test('lo que no existe se dice claro y no cambia el archivo', () => {
 test('una plantilla se monta entera y avisa del audio que falta', () => {
   const made = core.fromTemplate('swiss', join(folder, 'suiza.primecut'))
   assert.equal(core.seconds(made.session), 13.933)
-  assert.equal(core.load(made.session.file).items.length, 3)
-  assert.deepEqual(made.sinAudio, ['Audio original/Postales de Suiza'])
+  assert.equal(core.load(made.session.file).items.length, 4)
+  // El audio original va en el repositorio, aunque tu biblioteca esté vacía.
+  assert.deepEqual(made.sinAudio, [])
+  assert.ok(core.load(made.session.file).media.some((m) => m.includes('audios-plantillas')))
   assert.throws(() => core.fromTemplate('nada', join(folder, 'n.primecut')), /No existe el proyecto listo/)
   // Todas las plantillas se pueden montar.
   for (const ready of core.readyProjects()) core.fromTemplate(ready.id, join(folder, `p-${ready.id}.primecut`))

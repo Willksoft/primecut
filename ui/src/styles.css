@@ -60,7 +60,7 @@ h3 {
 
 .bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
@@ -215,7 +215,7 @@ main {
 
 /* En ventanas estrechas quedan solo los iconos (el nombre sale al pasar por encima). */
 @media (max-width: 1180px) {
-  .sections span {
+  .sections span:not(.fx-icon) {
     display: none;
   }
 
@@ -739,10 +739,27 @@ progress {
   text-align: center;
 }
 
-.bar h1 {
+.viewer-title {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 96px 0;
+}
+
+.viewer-title h1 {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-title .rename {
+  flex: none;
+  padding: 4px;
+  color: var(--muted);
 }
 
 .empty strong {
@@ -842,10 +859,15 @@ footer {
 
 /* Con más especificidad que .glass, que quita el margen interior. */
 .glass.help {
-  width: min(1180px, 96vw);
-  max-height: 90vh;
-  padding: 0 22px 18px;
-  overflow-y: auto;
+  width: min(940px, 96vw);
+  height: min(640px, 90vh);
+  padding: 0;
+  overflow: hidden;
+}
+
+.glass.help[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .help-title {
@@ -855,7 +877,6 @@ footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 0 -22px 12px;
   padding: 14px 16px 12px 22px;
   border-bottom: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
   background: light-dark(rgb(250 250 252 / 0.92), rgb(30 30 38 / 0.9));
@@ -1419,6 +1440,12 @@ progress::-webkit-progress-value {
   gap: 2px;
 }
 
+/* Las tres herramientas van en fila, por estrecha que sea la ventana. */
+.toolbar .segmented {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
 .zoom-slider {
   display: inline-flex;
   width: 96px;
@@ -1636,10 +1663,7 @@ dialog::backdrop {
   min-height: 0;
 }
 
-.bar .rename {
-  padding: 4px;
-  color: var(--muted);
-}
+
 
 /* ---------- Pantalla de inicio ---------- */
 
@@ -2273,9 +2297,13 @@ textarea {
 
 .inspector-name {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
+}
+
+.inspector-name h2 {
+  flex: 1;
+  min-width: 0;
 }
 
 .inspector-top .inspector-tabs {
@@ -2638,12 +2666,10 @@ textarea {
 
 .inspector .row > label,
 .inspector .row > span:first-child {
-  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .inspector .row output {
@@ -3759,4 +3785,536 @@ textarea {
   font-size: 0.72em;
   font-weight: 400;
   opacity: 0.6;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.settings nav button {
+  display: flex;
+  flex: none;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.settings nav button:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+}
+
+.settings nav button[aria-current='page'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.settings-page {
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 8px 22px 20px;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting strong {
+  display: block;
+  font-weight: 500;
+}
+
+.setting span {
+  display: block;
+  max-width: 46ch;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.setting > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.setting-control {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.setting-control button {
+  white-space: nowrap;
+}
+
+.setting-control .segmented {
+  margin: 0;
+}
+
+.setting-control .segmented button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 14px;
+}
+
+.setting-control select {
+  max-width: 100%;
+}
+
+/* Con tres salidas, en una fila. */
+.confirm-buttons:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.setting select {
+  padding: 6px 10px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.1));
+  border-radius: 8px;
+  background: light-dark(#ffffff, #1c1c22);
+  color: var(--text);
+}
+
+.settings-page > .note {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.settings-page .appearance {
+  padding-top: 8px;
+}
+
+.help-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.help-search input {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--text);
+  outline: none;
+}
+
+.help-search:focus-within {
+  border-color: var(--accent);
+}
+
+.help-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.help-categories button {
+  white-space: nowrap;
+}
+
+.help-topics details > p,
+.help-topics ul {
+  max-width: 68ch;
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.help-topics details > p {
+  color: var(--text);
+}
+
+.help-topics ul {
+  padding: 8px 12px 8px 28px;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.help-topics h3 {
+  margin: 14px 0 4px;
+}
+
+.help-topics details {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.help-topics details[open] > :not(summary) {
+  animation: rise-in 200ms ease-out;
+}
+
+.help-topics summary {
+  padding: 9px 0;
+  cursor: pointer;
+}
+
+.help-topics ol {
+  max-width: 68ch;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.home-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.unsaved {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+/* ---------- Entradas y salidas suaves ---------- */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+/* Pantallas: inicio y editor. */
+.home {
+  animation: rise-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editor:not([hidden]) {
+  animation: fade-in 280ms ease-out;
+}
+
+dialog.glass:not(.help)[open] {
+  animation: pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.glass:not(.help)[open]::backdrop {
+  animation: fade-in 220ms ease-out;
+}
+
+.farewell {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  animation: pop-out 180ms ease-in forwards;
+}
+
+.farewell-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: light-dark(rgb(40 40 50 / 0.16), rgb(6 6 10 / 0.28));
+  animation: fade-out 180ms ease-in forwards;
+}
+
+/* Ajustes no se desmonta: entra y sale con una transición. */
+dialog.help {
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition:
+    opacity 200ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.help[open] {
+  opacity: 1;
+  transform: none;
+}
+
+dialog.help::backdrop {
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.help[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.help[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+
+  dialog.help[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.settings-page {
+  animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.library > * {
+  animation: fade-in 180ms ease-out;
+}
+
+[role='menu'] {
+  animation: fade-in 130ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Muy estrecha: el zoom del timeline se queda en sus botones. */
+@media (max-width: 960px) {
+  .zoom-slider {
+    display: none;
+  }
+}
+
+/* ---------- Panel derecho ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.inspector input[type='number'] {
+  width: 96px;
+  padding: 5px 8px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.1));
+  border-radius: 8px;
+  background: light-dark(#ffffff, rgb(0 0 0 / 0.28));
+  color: var(--text);
+}
+
+.inspector .fine summary {
+  padding: 6px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.inspector .fine[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector .basic {
+  padding-top: 4px;
+}
+
+.inspector [role='tabpanel'] {
+  animation: rise-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.more-menu {
+  position: relative;
+  flex: none;
+}
+
+.more-menu > button {
+  padding: 4px;
+  color: var(--muted);
+}
+
+.more-menu [role='menu'] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.more-menu [role='menuitem'] {
+  justify-content: flex-start;
+  padding: 7px 10px;
+  border-radius: 7px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.more-menu [role='menuitem']:hover,
+.more-menu [role='menuitem']:focus-visible {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- Propiedades añadidas a una capa ---------- */
+
+.layer-fx {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 12px;
+}
+
+.add-fx {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.add-fx:focus-within {
+  border-color: var(--accent);
+}
+
+.add-fx select {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.add-fx option {
+  background: light-dark(#ffffff, #1c1c22);
+}
+
+/* ---------- Barra horizontal del timeline ---------- */
+
+.timeline-box {
+  min-width: 0;
+}
+
+.timeline-scroll {
+  padding-block: 3px 5px;
+  padding-right: 12px;
+}
+
+.timeline-scroll-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
+  cursor: pointer;
+  touch-action: none;
+}
+
+.timeline-scroll-thumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 28px;
+  border-radius: 999px;
+  background: light-dark(rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.3));
+  cursor: grab;
+}
+
+.timeline-scroll-track:hover .timeline-scroll-thumb,
+.timeline-scroll-track:focus-visible .timeline-scroll-thumb {
+  background: var(--accent);
+}
+
+.timeline-scroll-thumb:active {
+  cursor: grabbing;
+}
+
+.keyed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 2px;
+}
+
+.key-toggle {
+  padding: 4px;
+  color: var(--muted);
+}
+
+/* Animada: el rombo toma el color de las marcas del timeline. */
+.key-toggle[data-animated] {
+  color: #2f9fd8;
+}
+
+.key-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.keyed-row > .row {
+  min-width: 0;
 }

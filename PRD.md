@@ -1,254 +1,232 @@
 # PRD — Prime Cut Pro
 
-Editor de video para Windows: **cortar, ordenar y exportar, lo más rápido posible.**
+**Dale vida a tus ideas.** Editor de video para Windows para cortar rápido y crear videos animados sin saber de motion graphics.
 
 | | |
 |---|---|
-| Versión | 0.1 (borrador para aprobar) |
-| Fecha | 27 de noviembre de 2026 |
+| Versión del documento | 1.0 (sustituye al borrador 0.1 del 27 de noviembre de 2026) |
+| Fecha | 30 de noviembre de 2026 |
+| Versión publicada | 1.0.0 (lo marcado «sin publicar» está en el código, todavía sin instalador) |
 | Plataforma | Windows 10/11 x64 |
-| Stack | C# (.NET 10) + WebView2 + React + TypeScript + FFmpeg |
+| Tecnología | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg |
+
+Cómo se usa cada función está en el [README](README.md). Este documento dice qué es el producto, para quién, qué incluye, qué no y qué falta.
 
 ## 1. Problema
 
 - Final Cut Pro solo existe en Mac.
-- CapCut y similares cargan efectos, plantillas, nube y cuentas que estorban a quien solo quiere cortar.
-- Exportar suele recodificar todo el video, aunque solo se hayan quitado unos segundos.
+- Los editores sencillos obligan a cuenta y nube; los profesionales exigen saber mucho.
+- Hacer un anuncio animado (interfaces, notificaciones, textos al ritmo) pide After Effects y horas de trabajo.
+- Exportar suele recodificar todo el video aunque solo se hayan quitado unos segundos.
 
 ## 2. Producto
 
-Un editor local que abre al instante, se maneja casi todo con el teclado y, cuando el material lo permite, exporta **sin recodificar**.
+Un editor local que junta dos cosas:
 
-**Usuario principal:** quien graba (YouTube, reels, cursos, entrevistas, reuniones, gameplay) y necesita limpiar y publicar el mismo día.
+1. **Corte rápido**: timeline magnético, teclado y exportación sin recodificar cuando el material lo permite.
+2. **Motion graphics ya hechos**: un catálogo de piezas animadas y proyectos completos que se personalizan cambiando textos, colores, fotos y logo.
 
-**Principios**
+### Usuarios
 
-1. Velocidad antes que funciones. Si algo hace lenta la edición, no entra.
-2. Nada bloquea la interfaz: importar, miniaturas, proxies y exportar van en segundo plano.
-3. No destructivo: los archivos originales nunca se modifican.
-4. Local: sin cuenta, sin nube, sin telemetría.
-5. Interfaz limpia y silenciosa: el video es el protagonista.
-
-## 3. Alcance
-
-### Dentro de la v1
-
-**P0: sin esto no hay producto**
-
-| Área | Función |
+| Quién | Qué quiere |
 |---|---|
-| Importar | Arrastrar y soltar; MP4, MOV, MKV, WebM, AVI, MP3, WAV, M4A, PNG, JPG |
-| Medios | Biblioteca del proyecto con miniatura, duración, resolución y códec |
-| Preview | Reproducir, pausar, avanzar cuadro a cuadro, J/K/L, scrubbing |
-| Timeline | Pista principal magnética (sin huecos, como Final Cut) |
-| Corte | Dividir en el cursor, recortar bordes, borrar con cierre de hueco, marcar entrada/salida |
-| Orden | Arrastrar para reordenar, copiar, pegar, duplicar |
-| Historial | Deshacer y rehacer ilimitado |
-| Audio | Forma de onda, volumen por clip, silenciar |
-| Proyecto | Autoguardado, abrir recientes, reenlazar archivos movidos |
-| Exportar | Modos Instantáneo, Inteligente y Completo (sección 6) |
+| Creador (reels, YouTube, cursos) | Limpiar y publicar el mismo día |
+| Negocio o vendedor sin conocimientos técnicos | Un anuncio con su marca, partiendo de un proyecto listo |
+| Quien trabaja con agentes (Claude, Gemini, Codex, OpenCode) | Pedir el video por escrito y retocarlo después |
 
-**P1: completa la v1**
+### Principios
 
-- Pistas de audio adicionales (música, voz en off) y separar audio de un clip.
-- Segunda pista de video para insertos (B-roll) a pantalla completa, sin composición.
-- Formato del lienzo: 16:9, 9:16, 1:1, 4:5, con encajar o rellenar.
-- Cola de exportación con progreso, tiempo restante y cancelar.
-- Presets: YouTube, Reels/TikTok, Original, Solo audio.
-- Atajos configurables.
+1. Fácil para quien no sabe de edición: lo común, a un clic y en español.
+2. No destructivo: los originales nunca se modifican.
+3. Local: sin cuenta, sin nube, sin telemetría.
+4. Lo que se ve es lo que se exporta.
+5. Cada diseño aparece una vez; color, fondo y acabado son ajustes, no copias en el catálogo.
+6. Se puede construir desde cero y personalizar, y lo que no se puede se dice.
 
-### Después de la v1
+## 3. Alcance actual
 
-- Quitar silencios automáticamente (gran ahorro de tiempo; primer candidato).
-- Cambio de velocidad.
-- Normalizar volumen.
-- Marcadores y exportar capítulos.
+### 3.1 Edición
 
-### Fuera de alcance
+| Área | Incluye |
+|---|---|
+| Importar | Video, audio y fotos (JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP, SVG), reconocidos por su contenido |
+| Timeline | Pista principal magnética, 32 pistas de video y 32 de audio, bloquear, silenciar y ocultar pista |
+| Corte | Dividir, recortar, reemplazar, herramienta de ajuste, quitar silencios, cortar por el texto |
+| Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
+| Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; congelar e invertir |
+| Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar |
+| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático |
+| Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
+| Audio | Biblioteca propia, fundidos, música que baja con la voz, voz en off, narrador, ruido, ecualizador |
 
-Efectos, transiciones, filtros, corrección de color, textos y títulos, stickers, keyframes, plantillas, IA generativa, nube, colaboración, móvil y Mac.
+### 3.2 Motion graphics
+
+| Área | Incluye |
+|---|---|
+| Catálogo | 828 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
+| Formas | Formas, línea y figura libres, iconos y emojis |
+| Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas |
+| Proyectos listos | 23, con sus capas en el timeline y su audio |
+| Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos: formas y textos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
+| Propiedades por capa *(sin publicar)* | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
+| Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
+
+### 3.3 Proyecto, ajustes y ayuda
+
+| Función | Detalle |
+|---|---|
+| Inicio | Proyecto nuevo, seguir el último, miniaturas, duplicar, renombrar, borrar a la papelera |
+| Guardado *(preguntar: sin publicar)* | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
+| Configuración del proyecto *(sin publicar)* | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
+| Ajustes *(sin publicar)* | General, apariencia, guardado, edición, exportación, atajos y ayuda |
+| Ayuda *(sin publicar)* | Temas cortos con buscador, dentro de Ajustes |
+
+### 3.4 Agentes y consola *(sin publicar)*
+
+Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. No dibujan ni exportan: eso lo hace la aplicación.
+
+### 3.5 Fuera de alcance
+
+| Qué | Estado |
+|---|---|
+| Quitar el fondo sin pantalla verde | Descartado |
+| Grabar pantalla o cámara | Descartado |
+| Versión para Mac | Aplazada (ver §10) |
+| Código abierto para que otros creen elementos | Por revisar |
+| Móvil, nube, colaboración en línea | No |
 
 ## 4. Experiencia de uso
 
-**Flujo principal:** abrir → arrastrar videos → cortar con el teclado → `Ctrl+E` → listo.
+**Flujo de corte:** abrir → arrastrar videos → cortar con el teclado → `Ctrl+E`.
 
-### Distribución de la ventana
+**Flujo de anuncio:** proyecto listo → cambiar textos, colores y logo → exportar.
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│  ● Proyecto sin título                          [Exportar] │
-├──────────────┬──────────────────────────────┬──────────────┤
-│              │                              │              │
-│   Medios     │           Preview            │  Inspector   │
-│              │                              │  (oculto si  │
-│              │      00:01:24:12  ▶          │  no hay      │
-│              │                              │  selección)  │
-├──────────────┴──────────────────────────────┴──────────────┤
-│  Timeline: regla · clips con miniaturas · forma de onda    │
-└────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ Inicio · Proyecto · Importar · Guardar · Añadir…  Ajustes Exportar│
+├──────────────┬──────────────────────────────┬────────────────────┤
+│  Biblioteca  │            Visor             │  Panel de ajustes  │
+│  (según lo   │                              │  de lo elegido     │
+│  que añades) │       00:01:24:12  ▶         │                    │
+├──────────────┴──────────────────────────────┴────────────────────┤
+│  Herramientas · Timeline: regla, pistas, miniaturas y ondas      │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-### Lenguaje visual
+**Lenguaje visual:** oscuro por defecto (claro y según el sistema), un solo color de acento, DM Sans, números tabulares, iconos Lucide, tamaños de interfaz de 75, 85 y 100 %.
 
-Sobrio, estilo premium de Apple, sin copiar su marca.
+**Idioma:** español.
 
-- Tema oscuro por defecto (claro en P1). Fondo casi negro, superficies en gris neutro.
-- Un solo color de acento para selección, cursor de reproducción y botón principal.
-- Tipografía Inter o Segoe UI Variable; números tabulares en los tiempos.
-- Rejilla de 4/8 px, radios de 8 a 12 px, bordes de 1 px muy sutiles, material Mica en la barra de título.
-- Animaciones de 120 a 200 ms, solo para explicar cambios; respetan "reducir movimiento".
-- Iconos Lucide. SF Symbols no se usa: su licencia lo limita a plataformas de Apple.
-- Estados vacíos que enseñan el siguiente paso.
+**Timeline** *(sin publicar)*: barra horizontal para desplazarlo.
 
-### Atajos
+**Panel derecho** *(sin publicar)*: pestañas por intención. Piezas y textos: Contenido, Estilo, Animar y Más. Video: Básico, Color, Audio, Animar y Más.
 
-| Acción | Tecla |
-|---|---|
-| Reproducir / pausar | `Espacio` |
-| Retroceder / parar / avanzar | `J` `K` `L` |
-| Un cuadro | `←` `→` |
-| Corte anterior / siguiente | `↑` `↓` |
-| Dividir | `S` o `Ctrl+B` |
-| Entrada / salida | `I` `O` |
-| Borrar y cerrar hueco | `Supr` |
-| Recortar inicio / final hasta el cursor | `Q` `W` |
-| Zoom del timeline | `Ctrl` + rueda |
-| Ajustar timeline a la ventana | `Shift+Z` |
-| Deshacer / rehacer | `Ctrl+Z` / `Ctrl+Shift+Z` |
-| Exportar | `Ctrl+E` |
+**Pendiente:** seguir simplificando la experiencia de uso con lo que indique el usuario.
 
 ## 5. Arquitectura
 
 ```
-┌──────────────── Corte.exe (C# / .NET 10) ────────────────┐
-│  Ventana nativa + WebView2                               │
-│  ┌────────────── React + TypeScript ──────────────┐      │
-│  │ UI · timeline (canvas) · preview (WebCodecs)   │      │
-│  └───────────────▲────────────────────────────────┘      │
-│                  │ mensajes JSON tipados                 │
-│  Núcleo C#: proyecto · análisis · miniaturas · ondas     │
-│             proxies · planificador de exportación        │
-└──────────────────┼───────────────────────────────────────┘
+┌──────────── Prime Cut Pro (C# / .NET 10, WPF) ────────────┐
+│  WebView2                                                 │
+│  ┌──────────── React + TypeScript ───────────────┐        │
+│  │ Interfaz · timeline · visor (WebCodecs)       │        │
+│  │ Dibujo de piezas · modelo del proyecto        │◄───────┼── agent/ (consola y MCP)
+│  └───────────────▲───────────────────────────────┘        │      usa el mismo modelo
+│                  │ mensajes JSON                          │
+│  Corte.App: archivos, proyectos, sonidos, voz             │
+│  Corte.Engine: análisis, plan y exportación               │
+└──────────────────┼────────────────────────────────────────┘
                    ▼
           FFmpeg / FFprobe (procesos aparte)
 ```
 
 | Capa | Elección | Motivo |
 |---|---|---|
-| Contenedor | WPF + WebView2 | C# nativo, ligero; WebView2 ya viene en Windows 11 |
-| UI | React, TypeScript, Vite, Zustand | Estado simple y rápido |
-| Timeline | Canvas propio | El DOM no escala con cientos de clips |
-| Preview | WebCodecs + canvas + Web Audio | Precisión de cuadro y decodificación por GPU |
-| Motor | FFmpeg como proceso externo | Cubre casi cualquier formato; si falla no tumba la app |
-| Proyecto | JSON (`.corte`) con tiempos en fracciones enteras | Legible y sin errores de redondeo |
+| Ventana | WPF + WebView2 | Ligera; WebView2 viene con Windows 11 |
+| Interfaz | React, TypeScript, Vite, Zustand | Estado simple y rápido |
+| Preview | WebCodecs, canvas, Web Audio | Precisión de cuadro |
+| Piezas | Canvas 2D | La misma función dibuja la miniatura, el visor y la exportación |
+| Motor | FFmpeg externo | Casi cualquier formato; si falla no tumba la aplicación |
+| Proyecto | JSON `.primecut`, tiempos en segundos | Legible y fácil de generar |
 
-**Proxies:** solo cuando el original no se pueda reproducir con fluidez (4K, HEVC 10 bits, ProRes, GOP muy largo). 540p H.264, en segundo plano. La exportación usa siempre el original.
+**Datos del usuario:** proyectos, sonidos y archivos generados en `Documentos\Prime Cut Pro`; caché y modelo de voz en `%LOCALAPPDATA%\Prime Cut Pro`.
 
-> Nota: .NET 8 dejó de tener soporte el 10 de noviembre de 2026, por eso se usa .NET 10 (LTS).
+**Internet:** solo para letras del catálogo, contornos de mapas (la primera vez) y bajar el modelo de subtítulos. El resto funciona sin conexión.
 
 ## 6. Exportación
 
-### Tres modos
-
 | Modo | Qué hace | Precisión | Cuándo |
 |---|---|---|---|
-| **Instantáneo** | Copia el video sin recodificar | El corte salta al keyframe cercano | Borradores y recortes grandes |
-| **Inteligente** (por defecto si aplica) | Copia casi todo y recodifica solo los bordes de cada corte | Al cuadro | Misma resolución, fps y códec que el original |
-| **Completo** | Recodifica todo con GPU (o CPU) | Al cuadro | Cambiar formato, códec, tamaño o mezclar fuentes distintas |
+| Instantáneo | Copia sin recodificar | El corte salta al keyframe cercano | Borradores y recortes grandes |
+| Sin recodificar | Recodifica solo los bordes de cada corte | Al cuadro | Un H.264 con el mismo tamaño |
+| Recodificar | Todo, con GPU si responde | Al cuadro | Textos, piezas, efectos, mezcla de fuentes |
 
-La app elige el modo más rápido posible y dice por qué cuando no puede usar uno.
-
-### Formatos
-
-"Todos los formatos" significa en la v1 esta lista:
-
-| Contenedor | Video | Audio | Velocidad esperada en este PC |
-|---|---|---|---|
-| MP4 | H.264, HEVC | AAC | Rápida (GPU) |
-| MP4 / WebM | AV1 | AAC / Opus | Muy lenta (CPU) |
-| MOV | H.264, HEVC | AAC, PCM | Rápida (GPU) |
-| MOV | ProRes | PCM | Muy lenta (CPU) |
-| MOV / MXF | DNxHR | PCM | Lenta (CPU) |
-| MKV | H.264, HEVC, AV1 | AAC, Opus, FLAC | Según el códec |
-| WebM | VP9 | Opus | Lenta (CPU) |
-| AVI | MPEG-4 | MP3 | Media (CPU) |
-| GIF | GIF | — | Solo clips cortos |
-| Solo audio | — | MP3, M4A, WAV, FLAC, Opus | Rápida |
-
-**Opciones:** resolución (original, 4K, 1080p, 720p), fps, calidad (Alta, Media, Ligera o bitrate manual) y tamaño estimado antes de exportar.
-
-**Codificadores:** se detectan al arrancar con una prueba real (NVENC, Quick Sync, AMF) y se cae a CPU si fallan.
+- **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF y GIF.
+- **Audio:** MP3, M4A, WAV, FLAC y Opus.
+- Preajustes, cola, exportar solo un tramo, capítulos desde marcadores. Nunca se sobrescribe un archivo.
+- Codificadores de GPU (NVENC, Quick Sync, AMF) comprobados al arrancar; si fallan, CPU.
 
 ## 7. Rendimiento
 
-### Medido en este equipo
+Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16 GB, con video sintético 1080p30. No se ha vuelto a medir desde que se añadieron las piezas.
 
-i5-7300U (2 núcleos), Intel HD 620, 16 GB, FFmpeg 8.1.1. Video sintético 1080p30 de 20 s; con material real los números pueden variar.
-
-| Operación | Velocidad | 10 min de video tardan aprox. |
+| Operación | Velocidad | 10 min de video |
 |---|---|---|
 | Copia sin recodificar | 12,6x o más | menos de 1 min |
 | H.264 Quick Sync | 3,0x | 3 min 20 s |
-| Generar proxy 540p | 3,1x | 3 min 15 s |
-| HEVC Quick Sync | 1,9x | 5 min |
-| H.264 CPU (x264 veryfast) | 1,2x | 8 min |
+| H.264 CPU | 1,2x | 8 min |
 | AV1 CPU | 0,7x | 15 min |
 | ProRes CPU | 0,1x | 1 h 15 min |
 
-La cifra de copia está limitada por el arranque del proceso en un archivo tan corto. VP9 por Quick Sync falló en la prueba, así que VP9 va por CPU.
-
-**Consecuencia de diseño:** en este hardware la velocidad se gana **evitando recodificar**. Por eso el modo Inteligente es el corazón del producto.
-
-### Metas de la v1 (en este equipo)
+### Metas (no verificadas con la versión actual)
 
 | Métrica | Meta |
 |---|---|
-| Abrir la app | < 2 s |
-| Importar un video y poder cortarlo | < 2 s (miniaturas y onda llegan después) |
+| Abrir la aplicación | < 2 s |
+| Importar y poder cortar | < 2 s |
 | Respuesta a un corte | < 50 ms |
-| Preview 1080p | 30 fps sin saltos, también al cruzar cortes |
-| Memoria con proyecto de 1 hora | < 800 MB |
-| Exportar 10 min en modo Instantáneo | < 30 s |
-| Exportar 10 min en modo Inteligente (20 cortes) | < 60 s |
-| Exportar 10 min en modo Completo H.264 1080p | < 4 min |
+| Preview 1080p | 30 fps sin saltos |
+| Memoria con un proyecto de 1 hora | < 800 MB |
 
-## 8. Plan de entregas
+## 8. Calidad
 
-| Fase | Entrega | Se aprueba cuando |
-|---|---|---|
-| **0. Prueba técnica** | Preview con cortes en WebCodecs y exportación Inteligente de un H.264 | Sin saltos visibles y audio sincronizado con material real |
-| **1. Núcleo** | Shell C# + React, importar, preview, timeline, cortes, deshacer | Se edita un video completo con el teclado |
-| **2. Exportación** | Tres modos, formatos principales, progreso y cola | Los archivos abren en VLC, navegador y YouTube |
-| **3. Pulido** | Audio extra, B-roll, lienzos, autoguardado, diseño final | Se cumplen las metas de rendimiento |
-| **4. Distribución** | Todos los formatos, instalador, atajos configurables | Instala y funciona en un PC limpio |
+| Qué | Cómo |
+|---|---|
+| Modelo (cortes, proyecto, piezas, preferencias) | `npm test` en `ui/` |
+| Consola y MCP | `node --test agent/agent.test.ts` |
+| Aplicación completa | Autopruebas dentro de la ventana (`--selftest`) y guiones de `tests/` |
 
-**Requisito previo:** instalar el SDK de .NET 10 (este PC solo tiene el runtime de .NET 8). Node 24 y FFmpeg 8.1.1 ya están.
+## 9. Distribución y derechos
 
-## 9. Riesgos
+- Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). Sin actualizaciones automáticas.
+- Repositorios privados en GitHub.
+- **Antes de vender o publicar:** el audio de `audios-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. No van en el instalador y no se deben repartir sin derechos.
+- Marcas de ejemplo genéricas; los iconos de aplicaciones son dibujos simplificados de marcas ajenas.
+- H.264 y HEVC tienen patentes: revisar si se vende.
+
+## 10. Pendiente
+
+| Prioridad | Qué |
+|---|---|
+| 1 | Simplificar la experiencia de uso (detalles por definir) |
+| 2 | Recrear los videos de referencia que quedan, como proyectos listos |
+| 3 | Publicar una versión con lo nuevo (instalador), cuando se pida |
+| 4 | Cambiar el cierre «Para Windows y Mac» de la promo mientras no exista la de Mac |
+| Después | Mac: Electron con el motor en C#, empezando por separar la lógica de la ventana. Hace falta alguien con un Mac para probar |
+| Después | Revisar el código abierto y la creación de elementos por terceros |
+
+## 11. Riesgos
 
 | Riesgo | Impacto | Respuesta |
 |---|---|---|
-| El modo Inteligente produce saltos o archivos que algunos reproductores no leen | Alto | Probarlo en la fase 0; si falla, usar modo Completo en ese caso |
-| Videos de móvil con fps variable desincronizan el audio | Alto | Detectarlo al importar y tratar los tiempos reales por cuadro |
-| WebCodecs no decodifica un códec | Medio | Proxy automático |
-| CPU de 2 núcleos saturada por tareas de fondo | Medio | Una tarea pesada a la vez, con prioridad baja y pausa al reproducir |
-| Licencias de FFmpeg (GPL) y patentes H.264/HEVC si se vende | Medio | Decidir la distribución antes de la fase 4 |
-| "Final Cut" y "CapCut" son marcas ajenas | Bajo | Nombre propio y diseño original |
+| Derechos del material de terceros | Alto | No distribuirlo; sustituirlo por audio propio antes de vender |
+| Equipos modestos: preview a saltos y exportación lenta con piezas | Medio | Medir de nuevo; la exportación sin videos ya la compone la interfaz |
+| Demasiadas opciones para quien empieza | Medio | Simplificar la experiencia y apoyarse en proyectos listos |
+| Videos de móvil con fps variable | Medio | Se usan los tiempos reales de cada cuadro; probar con más material |
+| Depender de WebView2 y de FFmpeg instalado | Bajo | El instalador avisa; hay variante con FFmpeg |
 
-## 10. Cómo sabremos que funciona
+## 12. Cómo sabremos que funciona
 
 - Limpiar un video de 10 minutos y exportarlo lleva menos de 5 minutos en total.
-- Una persona nueva hace su primer corte y exporta sin ayuda.
+- Una persona nueva hace un anuncio con su logo a partir de un proyecto listo sin ayuda.
 - Cero pérdidas de trabajo tras un cierre inesperado.
-
-## 11. Decisiones pendientes
-
-Si no se indica otra cosa, se aplica la propuesta.
-
-| Pregunta | Propuesta |
-|---|---|
-| ¿Nombre? | Prime Cut Pro (elegido) |
-| ¿Uso personal o para vender? | Personal primero |
-| ¿B-roll en la v1? | Sí, como P1 |
-| ¿Textos o subtítulos? | No en la v1 |
-| ¿Idioma de la interfaz? | Español, preparado para inglés |

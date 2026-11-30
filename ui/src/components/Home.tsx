@@ -1,4 +1,4 @@
-import { Copy, FolderOpen, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { Copy, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { commands } from '../commands'
 import type { ProjectSummary } from '../platform'
@@ -76,7 +76,7 @@ function Card({ project }: { project: ProjectSummary }) {
   )
 }
 
-export function Home() {
+export function Home({ onSettings }: { onSettings: () => void }) {
   const projects = useStore((s) => s.projects)
   const [order, setOrder] = useState<Order>('modified')
 
@@ -91,9 +91,14 @@ export function Home() {
         <h1>
           <Logo size={22} /> Prime Cut Pro <span className="slogan">Dale vida a tus ideas</span>
         </h1>
-        <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
-          <FolderOpen size={15} /> Abrir archivo
-        </button>
+        <div className="home-actions">
+          <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
+            <FolderOpen size={15} /> Abrir archivo
+          </button>
+          <button className="pill" onClick={onSettings} title="Ajustes y ayuda">
+            <Settings size={15} /> Ajustes
+          </button>
+        </div>
       </header>
 
       <div className="home-top">

@@ -10,6 +10,28 @@ import { ARCHITECT_KIT } from './kit-architect.ts'
 import { SPEECH_KIT } from './kit-speech.ts'
 import { READY } from './ready.ts'
 
+test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
+  const layered = READY.slice(0, 3)
+  assert.deepEqual(layered.map((r) => r.id), ['sfx-noche', 'sfx-verde', 'sfx'])
+  for (const project of layered) {
+    const plan = project.plan([])
+    for (const item of plan.items) assert.ok(item.name && item.title && !item.title.graphic, `${project.id}: ${item.name}`)
+    assert.equal(new Set(plan.items.map((i) => i.name)).size, plan.items.length, project.id)
+    // Cada tarjeta y su onda se mueven con las mismas claves, y la onda va encima.
+    for (const card of plan.items.filter((i) => i.name!.startsWith('Tarjeta '))) {
+      const wave = plan.items.find((i) => i.name === card.name!.replace('Tarjeta', 'Onda'))!
+      assert.deepEqual(wave.keys, card.keys)
+      assert.ok(wave.lane > card.lane)
+    }
+    for (const item of plan.items) {
+      const times = (item.keys ?? []).map((k) => k.at)
+      assert.deepEqual(times, [...times].sort((a, b) => a - b), `${project.id}: ${item.name}`)
+      assert.ok(times.every((t) => t >= -0.001 && t <= item.to + 0.001), `${project.id}: ${item.name}`)
+    }
+    assert.ok(plan.sounds.length >= 5)
+  }
+})
+
 test('cada proyecto listo trae sus capas dentro de su duración y sin pisarse', () => {
   for (const project of READY) {
     const plan = project.plan([])

@@ -1,17 +1,43 @@
 # Prime Cut Pro
 
-**Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs, y
-exportar rápido.
+**Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
+crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
+
+- 828 piezas animadas y 23 proyectos listos para personalizar con tus textos, colores, fotos y logo.
+- Timeline magnético con 32 pistas de video y 32 de audio, y exportación sin recodificar cuando el material lo permite.
+- Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
+- Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
+
+## Índice
+
+| Empezar | Crear | Sonido y salida | Para desarrollar |
+|---|---|---|---|
+| [Abrir](#abrir) | [Texto y subtítulos](#texto-y-subtítulos) | [Audio](#audio) | [Agentes y consola](#agentes-y-consola) |
+| [Inicio y proyectos](#inicio-y-proyectos) | [Proyectos listos](#proyectos-listos) | [Gráficos y sonidos](#gráficos-y-sonidos) | [Cómo está hecho](#cómo-está-hecho) |
+| [Guardado](#guardado) | [Construir desde cero](#construir-desde-cero) | [Exportar](#exportar) | [Pruebas](#pruebas) |
+| [Ajustes y ayuda](#ajustes-y-ayuda) | [Animar sin keyframes](#animar-sin-keyframes) | [Límites](#límites) | [Derechos](#derechos-y-privacidad) |
+
+El qué y el porqué del producto están en el [PRD](PRD.md).
 
 ## Abrir
 
-El ejecutable es `app\Prime Cut Pro.exe` (doble clic). Necesita FFmpeg instalado, que en este equipo ya está.
+**Necesitas:** Windows 10 u 11 de 64 bits, [FFmpeg](https://ffmpeg.org) instalado y WebView2 (viene con Windows 11).
+Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
 
-Para volver a generarlo después de cambiar el código:
+**Desde el código** (compila lo que haya cambiado y abre la aplicación):
+
+```powershell
+.\run.cmd
+```
+
+**Ejecutable de doble clic:** `app\Prime Cut Pro.exe`. Para generarlo:
 
 ```powershell
 .\publicar.cmd
 ```
+
+**Instalado:** en la sección *Releases* del repositorio están los instaladores de la versión 1.0.0. Esa versión no
+incluye todavía la configuración del proyecto, los ajustes nuevos, la ayuda ni los agentes.
 
 ### Instalador
 
@@ -25,18 +51,47 @@ GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que 
 menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
 encima; no hay actualizaciones automáticas porque no hay un sitio donde publicarlas. En otro equipo hace falta FFmpeg.
 
-## Agentes y consola
+## Inicio y proyectos
 
-Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar proyectos: el repositorio trae el servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
+Al abrir aparece la pantalla de inicio: **Proyecto nuevo** (con nombre), tu último proyecto para seguir, los proyectos
+listos y la lista con miniaturas, ordenada por fecha o nombre. Desde cada tarjeta se puede cambiar el nombre, duplicar
+o borrar (va a la papelera; tus videos no se tocan). Los proyectos están en `Documentos\Prime Cut Pro`. Arriba:
+**Abrir archivo** (un `.primecut` de cualquier sitio) y **Ajustes**.
 
-## Proyectos
+El nombre del proyecto abierto se ve arriba del visor.
 
-Al abrir aparece la pantalla de inicio: **Proyecto nuevo** (con nombre), tu último proyecto para seguir y la lista con
-miniaturas, ordenada por fecha o nombre. Desde cada tarjeta se puede cambiar el nombre, duplicar o borrar (va a la
-papelera; tus videos no se tocan). Los proyectos se guardan solos en `Documentos\Prime Cut Pro`.
+**Configuración del proyecto** (el icono de barritas, junto a Inicio): nombre, formato, **resolución** (720p a 4K),
+**fotogramas por segundo** (24 a 60), **tu logo en todas las piezas con marca**, reunir en una carpeta y guardar una
+copia. Resolución y fotogramas se guardan con el proyecto y se aplican al exportar recodificando.
 
 Las vistas previas y formas de onda se guardan en `%LOCALAPPDATA%\Prime Cut Pro\Cache`, así que al reabrir un proyecto
 no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más antiguo) y se puede borrar sin perder nada.
+
+## Guardado
+
+Se elige en **Ajustes → Guardado**:
+
+| Modo | Qué pasa |
+|---|---|
+| **Solo** (de fábrica) | Cada cambio se guarda mientras editas. `Ctrl+S` saca una copia `.primecut` |
+| **Preguntarme** | Al cerrar, ir al inicio, abrir otro o crear uno nuevo, pregunta **Guardar / No guardar / Cancelar**. `Ctrl+S` guarda y un punto junto al nombre avisa de que hay cambios |
+
+Preguntando, si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece **recuperar los cambios**. Un
+proyecto nuevo que no se quiere guardar va a la papelera.
+
+## Ajustes y ayuda
+
+El engranaje (arriba a la derecha, o **Ajustes** en el inicio):
+
+| Apartado | Qué tiene |
+|---|---|
+| General | Abrir en el inicio o en el último proyecto, abrir las carpetas de proyectos y sonidos, restablecer |
+| Apariencia | Tema oscuro, claro o del sistema; tamaño de la interfaz (75, 85 o 100 %) |
+| Guardado | Solo o preguntando |
+| Edición | Imán, ajuste a los cortes, piezas con sonido, piezas con entrada y salida, duración de fotos y textos nuevos |
+| Exportación | Preajuste y carpeta de siempre |
+| Atajos | Cada tecla se cambia pulsándola |
+| Ayuda | Guías paso a paso por categorías, con consejos y buscador |
 
 ## Cómo se usa
 
@@ -112,10 +167,10 @@ colores normales.
 
 Los bordes entre biblioteca, visor, inspector y timeline se arrastran para cambiar su tamaño (doble clic: original).
 
-El botón con forma de teclado (arriba a la derecha) muestra todos los atajos.
+Todos los atajos se ven y se cambian en **Ajustes → Atajos**.
 
-`Ctrl+N` proyecto nuevo · `Ctrl+Mayús+H` inicio · `Ctrl+S` guarda una copia `.primecut` · `Ctrl+Mayús+O` abre un
-archivo `.primecut`.
+`Ctrl+N` proyecto nuevo · `Ctrl+Mayús+H` inicio · `Ctrl+S` guardar (o una copia, si ya se guarda solo) ·
+`Ctrl+Mayús+O` abre un archivo `.primecut`.
 
 ## Añadir: la barra de arriba
 
@@ -177,12 +232,18 @@ se abre desde una línea (o, al salir, se cierra).
 Para que una entrada o una salida vaya **con el sonido**: reproduce y pulsa `Ctrl+M` en cada golpe, elige el clip o la
 capa y pulsa **Golpes en las marcas**. Avanza un paso en cada una. Si luego mueves la capa, hay que volver a pulsarlo.
 
-## Proyectos
+## Proyectos listos
 
 En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se ven en movimiento al pasar el cursor.
 Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
 abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 
+- **Sonidos premium (en capas)** (vertical, 11 s): un anuncio de efectos de sonido hecho solo con formas y textos, 31
+  capas con nombre y fotogramas clave, y un sonido aparte en cada efecto. Su ficha, capa por capa, está en
+  [docs/recetas/sfx.md](docs/recetas/sfx.md). Usa los sonidos de «Premium naranja» si los tienes.
+- **Sonidos verdes** (13 s, [ficha](docs/recetas/sfx-verde.md)) y **Biblioteca de sonidos** (10 s,
+  [ficha](docs/recetas/sfx-noche.md)), también en capas: título que se escribe, halos desenfocados y tarjetas que
+  corren. Usan «Premium verde» y «SFX nocturno».
 - **Escuchando juntos** (12 s, 8 piezas) y **Muestrario** (19 s, 7): dos videos de referencia más, apaisados y con
   marcas genéricas. El primero sale de una grabación de un monitor, así que va sin la habitación.
 - **Promo: dale vida a tus ideas** (2:44): el guion en trece momentos, sobre blanco, con escenas de los otros proyectos, la interfaz real, el logo animado y el
@@ -215,12 +276,11 @@ Las marcas, textos y sellos de ejemplo son genéricos («Tu Marca») y los nombr
 **Fotos de ejemplo:** una pieza sin fotos propias enseña las de `ui/public/muestras` (hechas con IA, de
 `biblioteca-mocks`): productos, lugares, personas y caras para los avatares. Con tus fotos, mandan las tuyas.
 
-**Audio original:** si en `Documentos\Prime Cut Pro\Sonidos\Audio original` están `Agentes de voz.m4a`,
-`Motor de voz.m4a`, `Arquitecto de agentes.m4a`, `Bandeja inteligente.m4a`, `De la idea a la app.m4a`,
-`Flujo pro.m4a`, `Crea tu app.m4a`, `Buenos días.m4a`, `Preguntas sin fin.m4a`, `Sin dar vueltas.m4a`,
-`Un solo escritorio.m4a` y `Postales de Suiza.m4a`, cada proyecto se abre con ese audio entero; si no, con música y
-efectos de repuesto. Ese audio es de quien hizo el video: se queda en tu equipo y no va en el programa ni en el
-instalador.
+**Audio de los proyectos listos:** los que recrean un video suenan con su audio, que está en `audios-plantillas`. Al
+compilar desde el código, la aplicación copia a `Documentos\Prime Cut Pro\Sonidos\Audio original` los que falten.
+La mayoría es de quien hizo cada video: sirve para uso propio, **no entra en el instalador** y no se debe repartir.
+«Asistente», «Anuncio de app» y «Palabras al ritmo» usan música generada con ElevenLabs, que no está en el
+repositorio: sin ella suenan solo con los efectos de repuesto.
 
 ## Construir desde cero
 
@@ -258,10 +318,27 @@ Eligiendo dos o más videos o fotos, la pestaña *Video* ofrece:
 
 ## El panel de la derecha
 
-Arriba, qué está elegido y cuánto dura; debajo, solo las pestañas que le valen: un video tiene **Ajustes, Animar,
-Color, Velocidad y Audio**; un texto o una forma, **dos** (la suya y Animar); una capa, **Efectos, Animar y Color**. Un
-punto azul marca los apartados con algo cambiado, y solo entonces salen el ojo (apagar sin perder) y la flecha
-(restablecer). La información del archivo va plegada al final.
+Arriba, el nombre de lo elegido, cuánto dura y un menú de tres puntos (guardar como elemento o preajuste, duplicar,
+eliminar). Debajo, las pestañas que le valen:
+
+| Elegido | Pestañas |
+|---|---|
+| Pieza o texto | **Contenido** (textos, fotos, logo) · **Estilo** (colores, letra, tamaño, posición) · **Animar** (entrada, salida, sonido, claves) · **Más** |
+| Forma | **Estilo** · **Animar** · **Más** |
+| Video o foto | **Básico** (posición, velocidad, volumen) · **Color** · **Audio** · **Animar** · **Más** (croma, máscara, estabilizar, recortar, curva) |
+
+En **Más → Información** se le puede poner **nombre a una capa**: es el que enseña el timeline.
+
+**Propiedades añadidas:** *Añadir propiedad* está arriba de **Estilo** (textos, formas y piezas) y de **Color**
+(videos, fotos y capas de efectos). Textos, formas y piezas admiten **Resplandor, Sombra, Desenfoque, Brillo,
+Contraste, Saturación** y **Tono**; videos y fotos, las cinco últimas (no resplandor ni sombra).
+
+**Animarlas:** cada propiedad tiene *Animación* (sube o baja al empezar o al terminar, o late) y, a mano, un **rombo**
+junto a cada número que pone una clave en el cursor. Las claves se ven en el timeline como rombos celestes, se salta
+entre ellas desde el panel y se elige cómo se pasa de una a otra.
+
+**Animar colores:** el del texto o la forma, el segundo color, el de acento de una pieza, el de la luz y el de la
+sombra. Cada uno con su rombo; entre claves el color se mezcla.
 
 ## Gráficos y sonidos
 
@@ -491,12 +568,11 @@ dice cuánto duran sus animaciones de entrada y de salida.
 
 ## Vista
 
-- **Timeline:** deslizador de zoom, lupas o `Ctrl` + rueda; llega a ver cuadro a cuadro. La escala **no cambia sola**
+- **Timeline:** barra horizontal debajo para desplazarlo (o la rueda); deslizador de zoom, lupas o `Ctrl` + rueda; llega a ver cuadro a cuadro. La escala **no cambia sola**
   al cortar, mover o alargar clips; el botón ↔ ajusta todo a la ventana. Arrastrando un clip hasta un lado, se desplaza.
 - **Visor:** la rueda acerca la imagen solo para mirar (y arrastrando te mueves); con el porcentaje se vuelve a la
   imagen entera. `Alt` + rueda agranda el clip dentro del cuadro: eso sí cambia el video.
-- **Apariencia y atajos** (el engranaje): tema oscuro, claro o el del sistema, tamaño de la interfaz (75, 85 o 100 %;
-  viene en 85) y cada atajo se cambia pulsando la tecla.
+- **Apariencia** (Ajustes): tema y tamaño de la interfaz (viene en 85 %).
 
 ## Exportar
 
@@ -523,7 +599,7 @@ otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
 
 ## Límites
 
-- Hasta 16 pistas de B-roll y 16 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
+- Hasta 32 pistas de B-roll y 32 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
   audio no cambian la imagen. Una **capa de efectos** actúa sobre todo lo que tenga **debajo**, no sobre lo de encima.
 - Con huecos en la pista principal hay que exportar recodificando.
 - Textos, color, transiciones, efectos, LUTs, capas, curvas de velocidad y fusión obligan a exportar
@@ -540,6 +616,39 @@ otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
 - `J` retrocede mostrando cuadros sueltos y sin sonido.
 - Un video cuyo inicio esté recortado por "lista de edición" puede rechazarse al exportar sin recodificar.
 
+## Agentes y consola
+
+Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar proyectos: el repositorio trae el
+servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
+
+```powershell
+node agent/cli.ts ayuda
+```
+
+## Cómo está hecho
+
+| Carpeta | Qué hay |
+|---|---|
+| `ui/` | Interfaz (React + TypeScript). `src/model` es el modelo puro; `src/media` dibuja piezas y reproduce |
+| `src/Corte.App/` | La ventana (WPF + WebView2): archivos, proyectos, sonidos, voz |
+| `src/Corte.Engine/` | Análisis y exportación con FFmpeg |
+| `src/Corte.Cli/` | Consola de verificación del motor |
+| `agent/` | Consola y servidor MCP para agentes |
+| `audios-plantillas/` | Audio de los proyectos listos |
+| `instalador/`, `tools/`, `tests/`, `docs/` | Instalador, utilidades, pruebas y notas de las primeras fases |
+
+La interfaz y la aplicación se hablan con mensajes JSON. Un proyecto `.primecut` es un JSON con la lista de archivos,
+los clips y las capas.
+
+## Derechos y privacidad
+
+- Todo se procesa en tu equipo, sin cuenta ni telemetría. Solo se usa internet para las letras del catálogo y los
+  mapas (la primera vez) y para bajar el modelo de subtítulos.
+- Antes de vender o publicar, revisa los derechos del material de terceros: `audios-plantillas`, parte de `ejemplo/`
+  y varios paquetes de sonido. Los repositorios son privados.
+- FFmpeg es GPL; H.264 y HEVC tienen patentes.
+- Nunca subas `.env`: ahí va la clave de ElevenLabs.
+
 ## Pruebas
 
 Los guiones de `tests/` comparan lo exportado cuadro a cuadro con los originales y conducen la aplicación solos.
@@ -549,7 +658,7 @@ bash tests/make-media.sh <carpeta>
 ```
 
 ```bash
-cd ui && npm test && npm run build && cd .. && dotnet build -c Release
+cd ui && npm test && npm run build && cd .. && node --test agent/agent.test.ts && dotnet build -c Release
 ```
 
 ```bash
@@ -573,4 +682,4 @@ bash tests/verify.sh <carpeta>     # exportar sin recodificar
 bash tests/formats.sh <carpeta>    # todos los formatos
 ```
 
-El diseño original está en [PRD.md](PRD.md); los resultados de las primeras fases, en [docs](docs).
+El producto está descrito en [PRD.md](PRD.md); los resultados de las primeras fases, en [docs](docs).

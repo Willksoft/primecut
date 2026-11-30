@@ -1,0 +1,50 @@
+/** Las preferencias de la aplicación: sus valores y cómo se leen de lo guardado. */
+export interface Preferences {
+  /** Qué se enseña al abrir la aplicación. */
+  startup: 'home' | 'last'
+  /** `auto`: se guarda solo. `ask`: se pregunta al cerrar o al cambiar de proyecto. */
+  saveMode: 'auto' | 'ask'
+  /** Lo que dura una foto o un texto recién puestos. */
+  photoSeconds: number
+  textSeconds: number
+  /** Las piezas recién puestas traen entrada y salida. */
+  entrances: boolean
+  /** Preajuste con el que se abre «Exportar». */
+  exportPreset: string
+  /** Carpeta que propone «Exportar»; vacía, la del primer video. */
+  exportFolder: string
+}
+
+export const DEFAULTS: Preferences = {
+  startup: 'home',
+  saveMode: 'auto',
+  photoSeconds: 5,
+  textSeconds: 3,
+  entrances: true,
+  exportPreset: 'smart',
+  exportFolder: '',
+}
+
+export const PHOTO_CHOICES = [3, 5, 8, 10]
+export const TEXT_CHOICES = [2, 3, 4, 6]
+
+/** Lo guardado que no valga se queda como de fábrica. */
+export function parsePreferences(raw: string | null): Preferences {
+  let data: Partial<Preferences> = {}
+  try {
+    const read = JSON.parse(raw ?? '{}')
+    if (read && typeof read === 'object') data = read
+  } catch {
+    // Dañado: de fábrica.
+  }
+  const one = <T>(value: unknown, allowed: readonly T[], usual: T): T => (allowed.includes(value as T) ? (value as T) : usual)
+  return {
+    startup: one(data.startup, ['home', 'last'] as const, DEFAULTS.startup),
+    saveMode: one(data.saveMode, ['auto', 'ask'] as const, DEFAULTS.saveMode),
+    photoSeconds: one(data.photoSeconds, PHOTO_CHOICES, DEFAULTS.photoSeconds),
+    textSeconds: one(data.textSeconds, TEXT_CHOICES, DEFAULTS.textSeconds),
+    entrances: typeof data.entrances === 'boolean' ? data.entrances : DEFAULTS.entrances,
+    exportPreset: typeof data.exportPreset === 'string' ? data.exportPreset : DEFAULTS.exportPreset,
+    exportFolder: typeof data.exportFolder === 'string' ? data.exportFolder : DEFAULTS.exportFolder,
+  }
+}

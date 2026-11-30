@@ -1,0 +1,196 @@
+/**
+ * Las propiedades añadidas, animadas: cada una con sus propias claves, aparte de las de posición.
+ * El instante de una clave es del original (en textos y formas, desde su principio), así siguen en
+ * su sitio al recortar o dividir la capa.
+ */
+import { easeBy, SAME, type KeyEase } from './keyframes.ts'
+import type { FxId, LayerFx } from './layerfx.ts'
+import type { Title } from './title.ts'
+
+export type FxParam = 'glow.size' | 'shadow.size' | 'shadow.x' | 'shadow.y' | 'blur' | 'brightness' | 'contrast' | 'saturation' | 'hue'
+
+export interface FxTrack {
+  keys: [at: number, value: number][]
+  ease?: KeyEase
+}
+
+export type FxKeys = Partial<Record<FxParam, FxTrack>>
+
+/** Lo que se puede animar de cada propiedad. */
+export const ANIMATABLE: Record<FxId, [param: FxParam, name: string][]> = {
+  glow: [['glow.size', 'Hasta dónde llega']],
+  shadow: [
+    ['shadow.size', 'Suavidad'],
+    ['shadow.x', 'A los lados'],
+    ['shadow.y', 'Hacia abajo'],
+  ],
+  blur: [['blur', 'Desenfoque']],
+  brightness: [['brightness', 'Brillo']],
+  contrast: [['contrast', 'Contraste']],
+  saturation: [['saturation', 'Saturación']],
+  hue: [['hue', 'Tono']],
+}
+
+export const ownerOf = (param: FxParam) => param.split('.')[0] as FxId
+
+const round = (v: number) => Math.round(v * 1e5) / 1e5
+
+export function readFx(fx: LayerFx | undefined, param: FxParam): number | undefined {
+  const [id, part] = param.split('.') as [FxId, string?]
+  const value = fx?.[id]
+  return value === undefined ? undefined : part ? (value as unknown as Record<string, number>)[part] : (value as number)
+}
+
+/** Una copia con ese número cambiado; si la propiedad no está puesta, tal cual. */
+export function writeFx(fx: LayerFx | undefined, param: FxParam, value: number): LayerFx {
+  const [id, part] = param.split('.') as [FxId, string?]
+  if (fx?.[id] === undefined) return fx ?? {}
+  return { ...fx, [id]: part ? { ...(fx[id] as object), [part]: value } : value }
+}
+
+/** El número en ese instante: antes de la primera clave y después de la última, quieto. */
+export function trackValue({ keys, ease = 'smooth' }: FxTrack, at: number): number {
+  const next = keys.findIndex(([time]) => time > at)
+  if (next === 0) return keys[0][1]
+  if (next < 0) return keys[keys.length - 1][1]
+  const [from, a] = keys[next - 1]
+  const [to, b] = keys[next]
+  return a + (b - a) * easeBy(ease, (at - from) / Math.max(1e-6, to - from))
+}
+
+/** Las propiedades tal como están en ese instante. */
+export function fxAt(fx: LayerFx | undefined, keys: FxKeys | undefined, at: number): LayerFx | undefined {
+  if (!keys) return fx
+  let now = fx
+  for (const [param, track] of Object.entries(keys) as [FxParam, FxTrack][])
+    if (track.keys.length && now?.[ownerOf(param)] !== undefined) now = writeFx(now, param, round(trackValue(track, at)))
+  return now
+}
+
+/** Si en ese tramo algo cambia: entonces cada cuadro es un dibujo distinto. */
+export function fxMoves(keys: FxKeys | undefined, from: number, to: number): boolean {
+  return Object.values(keys ?? {}).some((track) =>
+    track!.keys.some(([time, value], i) => {
+      const next = track!.keys[i + 1]
+      return Boolean(next) && next[1] !== value && next[0] > from + 0.001 && time < to - 0.001
+    }),
+  )
+}
+
+export const keyIndex = (track: FxTrack | undefined, at: number): number => (track?.keys ?? []).findIndex(([time]) => Math.abs(time - at) < SAME)
+
+/** Pone o cambia la clave de ese instante. */
+export function setFxKey(track: FxTrack | undefined, at: number, value: number): FxTrack {
+  const found = keyIndex(track, at)
+  const key: [number, number] = [round(found >= 0 ? track!.keys[found][0] : at), round(value)]
+  const others = (track?.keys ?? []).filter((_, i) => i !== found)
+  return { ...track, keys: [...others, key].sort((a, b) => a[0] - b[0]) }
+}
+
+export function removeFxKey(track: FxTrack, at: number): FxTrack | undefined {
+  const keys = track.keys.filter(([time]) => Math.abs(time - at) >= SAME)
+  return keys.length ? { ...track, keys } : undefined
+}
+
+/** Animaciones de un clic, a partir del valor que tiene puesto. */
+export const FX_PRESETS = [
+  ['rise', 'Sube al empezar'],
+  ['fall', 'Baja al empezar'],
+  ['leave', 'Baja al terminar'],
+  ['grow', 'Sube al terminar'],
+  ['pulse', 'Late'],
+] as const
+
+export type FxPreset = (typeof FX_PRESETS)[number][0]
+
+/** `from` es el instante del original donde empieza la capa y `length` lo que dura. */
+export function presetTrack(preset: FxPreset, value: number, from: number, length: number): FxTrack {
+  const span = round(Math.min(0.8, length / 2))
+  const end = round(from + length)
+  const keys = (list: [number, number][], ease: KeyEase = 'smooth'): FxTrack => ({ keys: list.map(([t, v]) => [round(t), round(v)]), ease })
+  if (preset === 'rise') return keys([[from, 0], [from + span, value]], 'brake')
+  if (preset === 'fall') return keys([[from, value], [from + span, 0]], 'brake')
+  if (preset === 'leave') return keys([[end - span, value], [end, 0]], 'speed')
+  if (preset === 'grow') return keys([[end - span, 0], [end, value]], 'speed')
+  // Late una vez por segundo, entre un tercio y todo.
+  const beats = Math.max(1, Math.min(60, Math.round(length)))
+  const list: [number, number][] = []
+  for (let i = 0; i <= beats * 2; i++) list.push([from + (length * i) / (beats * 2), i % 2 ? value : value * 0.35])
+  return keys(list)
+}
+
+// ---------- Colores ----------
+
+/** El de la capa, el segundo de una forma, el de acento de una pieza, el de la luz y el de la sombra. */
+export type ColorParam = 'color' | 'color2' | 'accent' | 'glow.color' | 'shadow.color'
+
+export interface ColorTrack {
+  keys: [at: number, color: string][]
+  ease?: KeyEase
+}
+
+export type ColorKeys = Partial<Record<ColorParam, ColorTrack>>
+
+const channels = (hex: string): number[] => {
+  const raw = hex.replace('#', '')
+  const full = raw.length < 6 ? [...raw.slice(0, 3)].map((c) => c + c).join('') : raw.slice(0, 6)
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0)
+}
+
+/** El color a medio camino entre dos, canal a canal. */
+export function mixColor(a: string, b: string, p: number): string {
+  const [from, to] = [channels(a), channels(b)]
+  return `#${from.map((v, i) => Math.round(Math.max(0, Math.min(255, v + (to[i] - v) * p))).toString(16).padStart(2, '0')).join('')}`
+}
+
+export function colorAt({ keys, ease = 'smooth' }: ColorTrack, at: number): string {
+  const next = keys.findIndex(([time]) => time > at)
+  if (next === 0) return keys[0][1]
+  if (next < 0) return keys[keys.length - 1][1]
+  const [from, a] = keys[next - 1]
+  const [to, b] = keys[next]
+  return mixColor(a, b, easeBy(ease, (at - from) / Math.max(1e-6, to - from)))
+}
+
+export const colorKeyIndex = (track: ColorTrack | undefined, at: number): number => (track?.keys ?? []).findIndex(([time]) => Math.abs(time - at) < SAME)
+
+export function setColorKey(track: ColorTrack | undefined, at: number, color: string): ColorTrack {
+  const found = colorKeyIndex(track, at)
+  const key: [number, string] = [round(found >= 0 ? track!.keys[found][0] : at), color]
+  const others = (track?.keys ?? []).filter((_, i) => i !== found)
+  return { ...track, keys: [...others, key].sort((a, b) => a[0] - b[0]) }
+}
+
+export function removeColorKey(track: ColorTrack, at: number): ColorTrack | undefined {
+  const keys = track.keys.filter(([time]) => Math.abs(time - at) >= SAME)
+  return keys.length ? { ...track, keys } : undefined
+}
+
+export function colorMoves(keys: ColorKeys | undefined, from: number, to: number): boolean {
+  return Object.values(keys ?? {}).some((track) =>
+    track!.keys.some(([time, color], i) => {
+      const next = track!.keys[i + 1]
+      return Boolean(next) && next[1] !== color && next[0] > from + 0.001 && time < to - 0.001
+    }),
+  )
+}
+
+/** La capa tal como se ve en ese instante: propiedades y colores en su sitio. */
+export function titleAt(title: Title, at: number): Title {
+  if (!title.fxKeys && !title.colorKeys) return title
+  let out: Title = { ...title, fx: fxAt(title.fx, title.fxKeys, at) }
+  for (const [param, track] of Object.entries(title.colorKeys ?? {}) as [ColorParam, ColorTrack][]) {
+    if (!track.keys.length) continue
+    const color = colorAt(track, at)
+    if (param === 'color') out = { ...out, color, gradient: undefined }
+    else if (param === 'color2' && out.shape) out = { ...out, shape: { ...out.shape, color2: color } }
+    else if (param === 'accent' && out.graphic?.colors) out = { ...out, graphic: { ...out.graphic, colors: [color, ...out.graphic.colors.slice(1)] } }
+    else if (param === 'glow.color' && out.fx?.glow) out = { ...out, fx: { ...out.fx, glow: { ...out.fx.glow, color } } }
+    else if (param === 'shadow.color' && out.fx?.shadow) out = { ...out, fx: { ...out.fx, shadow: { ...out.fx.shadow, color } } }
+  }
+  return out
+}
+
+/** Quieta en ese instante, sin claves: para dibujarla una sola vez. */
+export const frozenAt = (title: Title, at: number): Title => ({ ...titleAt(title, at), fxKeys: undefined, colorKeys: undefined, fxShift: undefined })
+

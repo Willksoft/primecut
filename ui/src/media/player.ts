@@ -410,8 +410,12 @@ export class Player {
   }
 
   /** Avanza o retrocede cuadros respetando los tiempos reales (fps variable). */
+  /** Fotogramas por segundo del proyecto; 0 = los del video. */
+  frameRate = 0
+
   step(frames: number): void {
     this.pause()
+    if (this.frameRate) return this.seek(this.time + frames / this.frameRate + 0.0001)
     // Sin video que recorrer (fotos), pasos de un cuadro a 30.
     const nudge = () => this.seek(this.time + frames / 30 + 0.0001)
     if (this.spans.length === 0) return this.duration ? nudge() : undefined

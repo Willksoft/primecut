@@ -1,0 +1,504 @@
+/** Los temas de Ajustes → Ayuda. Todo lo que se cuenta es algo que la aplicación hace hoy. */
+export interface HelpTopic {
+  title: string
+  /** Para qué sirve, en una frase. */
+  about?: string
+  steps: string[]
+  /** Cosas que conviene saber: límites, trucos. */
+  tips?: string[]
+}
+
+export const HELP: { name: string; topics: HelpTopic[] }[] = [
+  {
+    name: 'Primeros pasos',
+    topics: [
+      {
+        title: 'Hacer mi primer video',
+        about: 'De los archivos al video exportado.',
+        steps: [
+          'En el inicio, pulsa «Proyecto nuevo», ponle nombre y pulsa «Crear».',
+          'Importa con Ctrl+O o arrastra tus videos, fotos y música a la ventana. Los videos y las fotos entran en la pista principal, en orden.',
+          'Recorta: pon el cursor donde quieras y pulsa S para dividir; elige el trozo que sobra y pulsa Supr.',
+          'Añade texto, piezas o música desde la barra de arriba.',
+          'Pulsa «Exportar» (Ctrl+E), elige un preajuste y confirma.',
+        ],
+        tips: ['Tus archivos originales nunca se modifican.', 'Ctrl+Z deshace cualquier cambio.'],
+      },
+      {
+        title: 'Cómo está organizada la ventana',
+        steps: [
+          'Arriba: inicio, configuración del proyecto, importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Gráficos, LUTs y Proyectos).',
+          'A la izquierda, la biblioteca de lo que hayas elegido arriba.',
+          'En el centro, el visor con el nombre del proyecto y el formato.',
+          'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
+          'Abajo, las herramientas y el timeline con sus pistas.',
+        ],
+        tips: ['Los bordes entre paneles se arrastran para cambiar su tamaño; doble clic los devuelve a como venían.'],
+      },
+      {
+        title: 'Empezar desde un proyecto ya hecho',
+        about: 'La forma más rápida de tener un anuncio animado.',
+        steps: [
+          'En el inicio, o en «Proyectos» arriba, pasa el cursor por una ficha para verla moverse.',
+          'Ábrela: quedan todas sus piezas en el timeline.',
+          'Elige cada capa: sus textos y fotos están en «Contenido» y sus colores en «Estilo».',
+          'Pon tu logo en todas desde el icono de barritas.',
+        ],
+        tips: ['Si lo que tienes abierto ya tiene algo, se crea un proyecto nuevo: no se pisa nada.'],
+      },
+    ],
+  },
+  {
+    name: 'Proyectos',
+    topics: [
+      {
+        title: 'La pantalla de inicio',
+        steps: [
+          '«Proyecto nuevo» crea uno; la tarjeta grande sigue el último.',
+          'En cada proyecto: cambiar nombre, duplicar o borrar.',
+          '«Abrir archivo» abre un .primecut guardado en otro sitio.',
+        ],
+        tips: ['Borrar manda el proyecto a la papelera de Windows; tus videos no se tocan.', 'En Ajustes → General puedes abrir directamente el último proyecto.'],
+      },
+      {
+        title: 'Configuración del proyecto',
+        about: 'El icono de barritas, junto a Inicio.',
+        steps: [
+          'Cambia el nombre y el formato.',
+          'Elige la resolución (720p, 1080p, 1440p o 4K) y los fotogramas por segundo (24, 25, 30, 50 o 60).',
+          'Elige o importa un logo: se pone en todas las piezas con marca.',
+          'Reúne el proyecto en una carpeta o guarda una copia.',
+        ],
+        tips: ['Resolución y fotogramas se aplican al exportar recodificando; en «Automática» mandan los de tu primer video.'],
+      },
+      {
+        title: 'Cómo se guarda mi proyecto',
+        steps: [
+          'De fábrica se guarda solo mientras editas.',
+          'En Ajustes → Guardado puedes elegir «Preguntarme»: al cerrar, ir al inicio, abrir otro o crear uno nuevo pregunta Guardar, No guardar o Cancelar.',
+          'Preguntando, Ctrl+S guarda; el punto junto al nombre indica que hay cambios sin guardar.',
+        ],
+        tips: [
+          'Preguntando, si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece recuperar los cambios.',
+          'Un proyecto nuevo que no quieras guardar va a la papelera.',
+        ],
+      },
+      {
+        title: 'Guardar mis propios proyectos base',
+        steps: ['Monta tu proyecto.', 'Abre «Proyectos» y pulsa «Guardar este montaje».', 'Vuelve a usarlo cuando quieras, si quieres con tus videos y fotos.'],
+      },
+      {
+        title: 'Llevar un proyecto a otro equipo',
+        steps: ['Icono de barritas → «Reunir en una carpeta».', 'Copia esa carpeta entera al otro equipo.', 'Allí, «Abrir archivo» y elige el .primecut.'],
+        tips: ['Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
+      },
+    ],
+  },
+  {
+    name: 'Cortar y montar',
+    topics: [
+      {
+        title: 'Cortar y recortar',
+        steps: [
+          'S (o Ctrl+B) divide en el cursor.',
+          'Q recorta desde el inicio hasta el cursor y W desde el cursor hasta el final.',
+          'Supr borra lo elegido y cierra el hueco.',
+          'También puedes arrastrar el borde de un clip.',
+        ],
+        tips: ['La cuchilla (B) corta donde hagas clic; A vuelve a la herramienta de selección.'],
+      },
+      {
+        title: 'Moverme por el video',
+        steps: [
+          'Espacio reproduce o pausa; J, K y L van atrás, paran y avanzan (repetir acelera).',
+          'Las flechas ← → avanzan un cuadro; con Mayús, diez.',
+          '↑ ↓ saltan entre cortes; Inicio y Fin van a los extremos.',
+          'Ctrl + rueda acerca el timeline; el botón ↔ lo ajusta a la ventana.',
+          'La barra de debajo del timeline lo desplaza a los lados: arrastra el asa o haz clic en ella.',
+        ],
+      },
+      {
+        title: 'Imán, ajuste y huecos',
+        steps: [
+          'Con el imán (P) encendido, al borrar se cierra el hueco.',
+          'Apagado, queda un hueco negro y en silencio y colocas los clips donde quieras.',
+          'El ajuste (N) pega lo que arrastras a los cortes.',
+        ],
+      },
+      {
+        title: 'Poner un video o una foto encima de otro (B-roll)',
+        steps: [
+          'Elige el archivo en la biblioteca y pulsa C, usa el botón B-roll o arrástralo a la pista de arriba.',
+          'Arrástralo sobre el visor para colocarlo; Alt + rueda lo agranda.',
+          'En «Básico» → «Posición y tamaño» hay botones para dejarlo en una esquina.',
+        ],
+        tips: ['La imagen tapa a la principal, pero la voz de la principal sigue sonando.', 'Hay hasta 32 pistas de video encima y 32 de audio.'],
+      },
+      {
+        title: 'Quitar silencios',
+        steps: ['Pulsa X.', 'Ajusta el nivel y la duración mínima del silencio.', 'Confirma: se quitan y se cierran los huecos.'],
+      },
+      {
+        title: 'Cortar por el texto',
+        about: 'Quitar palabras, muletillas o pausas tachándolas.',
+        steps: ['En «Texto» pulsa «Cortar por el texto…».', 'La primera vez hay que descargar el modelo de voz en «Subtítulos».', 'Tacha lo que sobra y se quita del timeline.'],
+      },
+      {
+        title: 'Revisar y marcar un trozo antes de añadirlo',
+        steps: ['Pulsa el botón de corchetes de un video en la biblioteca.', 'Marca la entrada con I y la salida con O.', 'Añádelo: entra solo ese trozo.'],
+      },
+      {
+        title: 'Reemplazar un clip',
+        steps: ['Elige el archivo nuevo en la biblioteca.', 'Elige el clip del timeline y pulsa R. Conserva su sitio y su duración.'],
+      },
+      {
+        title: 'Marcadores y grupos',
+        steps: ['Ctrl+M pone un marcador; doble clic le cambia el nombre.', 'Ctrl+G agrupa lo elegido y Ctrl+Mayús+G lo desagrupa.'],
+        tips: ['Los marcadores se exportan como capítulos en MP4, MOV, MKV, WebM y M4A.'],
+      },
+      {
+        title: 'Multicámara',
+        steps: ['Elige un clip.', 'En la biblioteca, elige la otra cámara o grabadora y pulsa «Sincronizar»: se alinean por el sonido.', 'Las teclas 1, 2… eligen qué cámara se ve desde el cursor.'],
+      },
+      {
+        title: 'Clip compuesto',
+        steps: ['Elige varios clips y, con clic derecho, «Crear clip compuesto».', 'Se mueve, escala, recorta y anima como uno solo.', '«Deshacer clip compuesto» permite cambiar lo de dentro.'],
+        tips: ['No admite cambio de velocidad, croma, máscara ni animaciones de la lista.'],
+      },
+      {
+        title: 'Clic derecho en el timeline',
+        steps: ['Sobre un clip: cortar, reemplazar, duplicar, copiar, silenciar, separar el audio, congelar, invertir, ocultar, animar, color, velocidad, posición y marcador.', 'En un sitio vacío: pegar, marcador, texto o importar.'],
+      },
+      {
+        title: 'Pistas: silenciar, ocultar y bloquear',
+        steps: ['Junto al nombre de cada pista: el ojo oculta, el altavoz silencia y el candado bloquea.'],
+        tips: ['Lo oculto no se ve ni se exporta, pero su sonido sigue.', 'Lo bloqueado no se puede mover ni cambiar.'],
+      },
+    ],
+  },
+  {
+    name: 'Imagen y color',
+    topics: [
+      {
+        title: 'Formato: horizontal, vertical, cuadrado',
+        steps: ['Usa el desplegable de la esquina del visor o la configuración del proyecto.', 'En cada clip, «Básico» → «Posición y tamaño» decide si se ajusta o rellena y permite girar; recortar está en «Más».'],
+      },
+      {
+        title: 'Velocidad, congelar e invertir',
+        steps: [
+          'En la pestaña «Básico», de 0,25× a 4×.',
+          'En «Más» → «Curva de velocidad»: nueve preajustes y puntos que se arrastran.',
+          '«Congelar» inserta 2 segundos con el cuadro del cursor; «Invertir» crea un video al revés.',
+        ],
+        tips: ['Con una curva muy brusca puede notarse algún salto en el sonido.'],
+      },
+      {
+        title: 'Corregir el color',
+        steps: ['En la pestaña «Color»: exposición, contraste, saturación, temperatura, tinte y tono.', 'Cuatro ruedas para sombras, medios, luces y todo.', '«Igualar color con» copia el aspecto de otro clip.'],
+        tips: ['La parada RGB bajo el visor ayuda a medir.', 'Los videos HDR se convierten solos a colores normales.'],
+      },
+      {
+        title: 'LUTs, efectos y transiciones',
+        steps: [
+          'Ábrelos desde la barra de arriba; las miniaturas enseñan cómo quedan.',
+          'Se ponen con un clic o arrastrándolos.',
+          'Las transiciones entran en el corte elegido o en el más cercano al cursor.',
+          'Un efecto puede ir en un clip o como capa que afecta a todo lo que tiene debajo.',
+        ],
+        tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
+      },
+      {
+        title: 'Quitar un fondo verde (croma)',
+        steps: ['Elige el clip y, en «Más», abre «Croma (pantalla verde)».', 'El color se detecta solo; ajusta tolerancia, borde y reflejo.'],
+        tips: ['Sin pantalla verde o azul no se puede quitar el fondo.'],
+      },
+      {
+        title: 'Máscaras, esquinas y estabilizar',
+        steps: [
+          'En la pestaña «Más»: «Máscara» (círculo, rectángulo, franja, estrella o corazón).',
+          '«Esquinas»: arrastra cuatro puntos para pegar una imagen en una pantalla o un cartel.',
+          '«Estabilizar y obturador» crea una copia del video; se puede volver al original.',
+        ],
+      },
+      {
+        title: 'Reencuadrar a vertical',
+        steps: ['Elige el video y, en «Más», abre «Reencuadre automático».', 'El encuadre sigue movimiento, piel y detalle.'],
+        tips: ['No reconoce caras: revisa el resultado y retoca las claves.'],
+      },
+    ],
+  },
+  {
+    name: 'Texto y subtítulos',
+    topics: [
+      {
+        title: 'Añadir y dar estilo a un texto',
+        steps: [
+          'Pulsa Ctrl+T o abre «Texto» y elige un estilo.',
+          'Escribe en «Contenido» y arrástralo sobre el visor.',
+          'En «Estilo»: letra, color, contorno, resplandor, caja y espaciado.',
+          'Guárdalo como estilo propio si lo vas a repetir.',
+        ],
+      },
+      {
+        title: 'Animar un texto',
+        steps: ['En «Texto → Animaciones» elige entrada, salida o en bucle.', 'Pueden ir por letra, palabra, línea o todo a la vez.', 'Arrastra la animación sobre un texto para ponérsela a ese.'],
+      },
+      {
+        title: 'Cambiar de letra',
+        steps: ['«Texto → Letras», o la pestaña «Estilo» de lo elegido.', 'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.'],
+        tips: ['Las letras del catálogo necesitan internet la primera vez.'],
+      },
+      {
+        title: 'Subtítulos automáticos',
+        steps: [
+          'Pulsa «Subtítulos» en las herramientas.',
+          'La primera vez, descarga el modelo de voz (148 MB). Después funciona sin internet.',
+          'Genera y revisa el resultado.',
+          'También puedes importar y guardar archivos .srt.',
+        ],
+        tips: ['Revísalos siempre, sobre todo con ruido o música de fondo.', 'En un equipo modesto tarda cerca de lo que dura el video.'],
+      },
+      {
+        title: 'Subtítulos palabra por palabra',
+        steps: ['En «Texto → Subtítulos» elige palabra resaltada, una grande cada vez o que vayan apareciendo.'],
+      },
+    ],
+  },
+  {
+    name: 'Piezas y animación',
+    topics: [
+      {
+        title: 'Añadir resplandor, desenfoque o brillo a una capa',
+        about: 'Textos, formas y piezas admiten todas; videos y fotos, las de desenfoque, luz y color.',
+        steps: [
+          'Elige la capa y abre «Estilo» (en un video o una foto, «Color»).',
+          'Arriba, en «Añadir propiedad…», elige Resplandor, Sombra, Desenfoque, Brillo, Contraste, Saturación o Tono.',
+          'Ajusta sus deslizadores; la X la quita.',
+          'Para ponerlo a varias capas a la vez, elígelas todas antes de añadirlo.',
+        ],
+        tips: [
+          'Cada una se puede animar: mira «Animar una propiedad».',
+          'En videos y fotos no hay Resplandor ni Sombra.',
+          'El desenfoque y el resplandor grandes en muchas capas pueden alargar la exportación.',
+        ],
+      },
+      {
+        title: 'Animar una propiedad (resplandor, desenfoque, brillo…)',
+        about: 'Hacer que cambie con el tiempo, con un clic o a mano.',
+        steps: [
+          'Elige la capa, abre «Estilo» y añade la propiedad.',
+          'Rápido: en «Animación», elige «Sube al empezar», «Baja al empezar», «Baja al terminar», «Sube al terminar» o «Late».',
+          'A mano: pon el cursor donde quieras, ajusta el número y pulsa el rombo de al lado; muévete a otro momento y cambia el número.',
+          'Los botones con segundos saltan a cada clave; «Entre claves» elige cómo pasa de una a otra.',
+          'Para dejarla quieta, elige «Quieta» en «Animación».',
+        ],
+        tips: [
+          'En el timeline, las claves de propiedades son los rombos celestes de abajo; las de posición, los amarillos de arriba.',
+          'Para enfocar al entrar: añade Desenfoque, súbelo y elige «Baja al empezar».',
+          'Se anima una capa cada vez. La intensidad del resplandor no se anima.',
+          'Mientras una propiedad cambia, esa capa se dibuja cuadro a cuadro al exportar y tarda más.',
+        ],
+      },
+      {
+        title: 'Hacer que un color cambie',
+        about: 'El de un texto o una forma, el de acento de una pieza, el de la luz o el de la sombra.',
+        steps: [
+          'Elige la capa y abre «Estilo».',
+          'Pon el cursor donde empieza el cambio.',
+          'En «Añadir propiedad…», elige «Animar: color del texto» (o el que quieras).',
+          'Mueve el cursor a otro momento y elige otro color: pasa de uno a otro.',
+          'Para la luz o la sombra, añade la propiedad y pulsa el rombo junto a su color.',
+        ],
+        tips: ['Un texto con degradado pasa a un color liso mientras se anima.', 'En videos y fotos, anima Tono, Saturación o Brillo.'],
+      },
+      {
+        title: 'Ver cómo está hecho un proyecto en capas',
+        about: 'Los proyectos «(en capas)» no usan piezas: cada cosa es una forma o un texto en su capa.',
+        steps: [
+          'Ábrelo desde «Proyectos». El nombre de cada capa se ve en el timeline.',
+          'Elige una capa: en «Estilo» están sus medidas y colores, y en «Animar», sus fotogramas clave.',
+          'Cámbiala, quítala o duplícala sin tocar las demás.',
+          'Para renombrar una capa: «Más» → «Información» → «Nombre de la capa».',
+        ],
+        tips: ['La ficha de cada uno, capa por capa, está en docs/recetas.'],
+      },
+      {
+        title: 'Añadir una pieza animada',
+        about: 'Fondos, cristal, notificaciones, mensajes, llamadas, carruseles, datos, mapas y más.',
+        steps: ['Abre «Gráficos» y elige una categoría, o usa el buscador.', 'Un clic la pone en el cursor; también se arrastra al timeline.', 'Cambia los textos en «Contenido» y los colores y el tamaño en «Estilo».'],
+        tips: ['Un fondo va debajo de todo y, sin videos, se crea un lienzo negro.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Ajustes → Edición.'],
+      },
+      {
+        title: 'Poner mi logo',
+        steps: ['En todo el proyecto: icono de barritas → «Importar logo».', 'En una sola pieza: elígela y abre «Logo» en «Contenido».', 'Si hace falta, píntalo de un color.'],
+        tips: ['Sirven SVG, PNG, WebP, AVIF y JPG.'],
+      },
+      {
+        title: 'Usar mis fotos en una pieza',
+        steps: ['Elige la pieza y, en «Contenido», pulsa «Elegir y encuadrar fotos…».', 'Añade, cambia el orden arrastrando y encuadra cada una.'],
+        tips: ['Al ponerla se llena con las fotos de tu biblioteca; la primera que elijas empieza tu propia lista.'],
+      },
+      {
+        title: 'Separar las partes de una pieza',
+        steps: ['Elige la pieza → pestaña «Más» → «Ver las partes».', 'Oculta, cambia de color o reescribe cada parte.', '«Sacar a su capa» o «Separar todas en capas» para moverlas por separado.'],
+        tips: ['La forma de una parte y el recorrido de su animación no se pueden cambiar.'],
+      },
+      {
+        title: 'Mapas',
+        steps: ['«Gráficos → Mapas».', 'A la derecha: lugares, colores y estilo del dibujo.', 'Un lugar es un país, una ciudad de la lista o Nombre|18.47, -69.9.'],
+        tips: ['Los contornos necesitan internet la primera vez.', 'Los planos de calles son inventados, no tu barrio real.'],
+      },
+      {
+        title: 'Notificaciones y mensajes',
+        steps: ['«Gráficos → Notificaciones» o «Mensajes».', 'La app se elige en «Contenido» y el aspecto en «Estilo».', 'Si lleva varios avisos, cada línea es app|quién|mensaje.'],
+      },
+      {
+        title: 'Armar un video sin saber de animación',
+        about: '«A mi manera» monta fondos, escenas, cortinas, sonidos y música.',
+        steps: ['«Proyectos → A mi manera».', 'Elige un punto de partida y cambia los textos de cada escena.', 'Elige formato, colores y ritmo y pulsa «Crear video».'],
+      },
+      {
+        title: 'Construir desde cero con formas',
+        steps: [
+          'En «Formas», elige figuras, líneas libres o figuras libres.',
+          'Rellénalas con color, degradado, esfera, mármol o cristal.',
+          'Anímalas con fotogramas clave.',
+          '«Guardar como elemento» las deja en «Gráficos → Mis elementos».',
+        ],
+        tips: ['A mano no se pueden hacer transformaciones de una forma en otra, partículas ni cosas en 3D.'],
+      },
+      {
+        title: 'Animar sin fotogramas clave',
+        steps: ['Elige un video, foto, logo o texto y abre «Animar».', 'Escoge «Entrada», «Salida» o «Mientras dura».', 'Ajusta intensidad, duración y comportamiento.'],
+        tips: ['Para que vaya con la música: pulsa Ctrl+M en cada golpe y luego «Golpes en las marcas».'],
+      },
+      {
+        title: 'Fotogramas clave y seguimiento',
+        steps: [
+          'En «Animar», marca posición, escala, giro u opacidad; muévete en el tiempo y cambia lo que quieras.',
+          'Los rombos del timeline son las claves.',
+          '«Seguimiento» pega un texto o imagen a algo que se mueve en el video.',
+        ],
+      },
+      {
+        title: 'Pantalla dividida y cortes al ritmo',
+        steps: ['Elige dos o más videos o fotos.', 'En el panel de la derecha: columnas, filas o cuadrícula, o que todos duren lo mismo.'],
+      },
+    ],
+  },
+  {
+    name: 'Sonido',
+    topics: [
+      {
+        title: 'Música y efectos',
+        steps: ['Abre «Audio»: los sonidos salen por categorías y con buscador.', 'Escucha con ▶ y añade con +, doble clic o arrastrando.', '«Añadir música o sonido…» importa un archivo suelto.', '«Añadir a mi biblioteca…» guarda tus audios para otras veces.'],
+        tips: ['Tu biblioteca es Documentos\\Prime Cut Pro\\Sonidos, una carpeta por categoría.', 'Revisa los derechos de un sonido antes de usarlo en algo comercial.'],
+      },
+      {
+        title: 'Fundidos y volumen',
+        steps: ['Elige el clip y, en la pestaña «Audio», ajusta volumen y fundidos.', 'Alt+clic sobre la onda pone un punto de volumen; doble clic lo quita.', '«Igualar volumen» hace que varios suenen parecido.'],
+      },
+      {
+        title: 'Que la música baje cuando alguien habla',
+        steps: ['Una música de más de 15 segundos lo trae activado.', 'Ajusta cuánto baja en el panel de la derecha.'],
+        tips: ['Detecta la voz por volumen: un ruido fuerte en otra pista también la baja.'],
+      },
+      {
+        title: 'Voz en off y narrador',
+        steps: ['«Voz en off» (o el micrófono de las herramientas) graba desde el cursor.', '«Narrar un texto…» lo lee una voz instalada en Windows, sin internet.'],
+      },
+      {
+        title: 'Cambiar la voz y limpiar el sonido',
+        steps: ['«Voz, ecualizador y compresor»: grave, aguda, robot, radio, eco y más. Pulsa «Aplicar».', '«Reducir ruido» crea una copia limpia.'],
+        tips: ['Se crea una copia: el original no se toca.'],
+      },
+      {
+        title: 'Marcar los golpes de la música',
+        steps: ['Elige el audio y pulsa «Marcar picos o ritmo» (el botón de la onda).', 'Lo que muevas se pega a esas marcas.'],
+      },
+      {
+        title: 'Sonido de las piezas',
+        steps: ['Al añadir una pieza entra también su efecto, atado a ella.', 'En la pestaña «Animar» → «Sonido» se escucha, se cambia o se quita.'],
+        tips: ['Se apaga para las siguientes en Ajustes → Edición → «Piezas con sonido».'],
+      },
+    ],
+  },
+  {
+    name: 'Exportar',
+    topics: [
+      {
+        title: 'Elegir cómo exportar',
+        steps: [
+          '«Sin recodificar» es el más rápido: copia el video y rehace solo los bordes de cada corte (un H.264 con el mismo tamaño).',
+          '«Instantáneo» no recodifica nada; el corte se amplía hasta el fotograma clave cercano.',
+          '«Recodificar» vale para todo: textos, piezas, efectos, otro formato o mezcla de videos.',
+        ],
+      },
+      {
+        title: 'Formatos y preajustes',
+        steps: ['Video: MP4, MOV, MKV, WebM, AVI, MXF o GIF.', 'Audio: MP3, M4A, WAV, FLAC u Opus.', 'Preajustes para YouTube, Reels/TikTok, cuadrado y solo audio.'],
+        tips: ['Nunca se sobrescribe un archivo: si el nombre existe, se numera.', 'En Ajustes → Exportación eliges el preajuste y la carpeta de siempre.'],
+      },
+      {
+        title: 'Exportar un tramo o varios videos',
+        steps: ['Marca entrada (I) y salida (O) y activa «Solo el tramo marcado».', '«Añadir a la cola» permite exportar varios seguidos; la cola se conserva al cerrar.'],
+      },
+      {
+        title: 'La exportación tarda mucho',
+        steps: ['Los efectos en movimiento, las capas, el croma y las máscaras se calculan cuadro a cuadro.', 'Pon «Mientras está» en «quieta» en las piezas que no necesiten moverse.', 'Cierra programas pesados.'],
+      },
+    ],
+  },
+  {
+    name: 'Agentes y consola',
+    topics: [
+      {
+        title: 'Pedir un video a un agente',
+        about: 'Claude Code, Gemini CLI, Codex, OpenCode, Cursor o VS Code.',
+        steps: [
+          'Abre con tu agente la carpeta del código de Prime Cut Pro: ya trae el servidor MCP y la skill.',
+          'Pide el video: formato, duración, textos y logo.',
+          'El agente crea un archivo .primecut.',
+          'Ábrelo en la aplicación para verlo, retocarlo y exportarlo.',
+        ],
+        tips: ['El agente no ve ni exporta el video.', 'La guía completa está en agent/README.md.'],
+      },
+      {
+        title: 'Usar la consola',
+        steps: ['Necesitas Node.js 24.', 'En la carpeta del código: node agent/cli.ts ayuda', 'Crea proyectos, usa plantillas, añade piezas, textos y archivos y ábrelos.'],
+      },
+    ],
+  },
+  {
+    name: 'Si algo falla',
+    topics: [
+      {
+        title: 'Un archivo sale en rojo o «sin encontrar»',
+        steps: ['Se movió, cambió de nombre o se borró.', 'En «Medios», pulsa «Localizar…» y elígelo.'],
+        tips: ['Sus clips se conservan mientras tanto.'],
+      },
+      {
+        title: 'La vista previa va a saltos',
+        steps: ['Cierra programas pesados (navegadores, otros editores).', 'Varias capas de video y efectos en movimiento exigen más.'],
+        tips: ['La exportación sale completa aunque la vista previa salte.'],
+      },
+      {
+        title: 'No se oye',
+        steps: ['Comprueba el altavoz de cada pista en el timeline.', 'Mira que el clip no esté silenciado (M) y su volumen.'],
+      },
+      {
+        title: 'No puedo importar o exportar',
+        steps: ['Hace falta FFmpeg instalado en el equipo.', 'Comprueba que hay sitio en el disco de destino.', 'Si «Sin recodificar» no se deja elegir, la ventana dice por qué: usa «Recodificar».'],
+      },
+      {
+        title: 'Un proyecto listo suena distinto o no suena',
+        steps: ['Su audio está en tu carpeta de sonidos, en «Audio original».', 'Ajustes → General → «Abrir carpeta de sonidos».'],
+        tips: ['Si falta, suena con efectos de repuesto.'],
+      },
+      {
+        title: 'Liberar espacio',
+        steps: ['La caché está en %LOCALAPPDATA%\\Prime Cut Pro\\Cache.', 'Se puede borrar con la aplicación cerrada sin perder nada.'],
+      },
+    ],
+  },
+]

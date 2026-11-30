@@ -42,6 +42,9 @@ const CURVES: Record<KeyEase, (p: number) => number> = {
   bounce,
 }
 
+/** Cuánto se ha avanzado (0 a 1) según la curva elegida. */
+export const easeBy = (ease: KeyEase, p: number): number => (CURVES[ease] ?? CURVES.smooth)(Math.max(0, Math.min(1, p)))
+
 export const STILL: Pose = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }
 
 /** Dos claves a menos de esto son la misma (menos de un cuadro). */

@@ -53,7 +53,7 @@ export interface Track {
 export type Tracks = Record<number, Track>
 
 /** Tope de pistas por encima y por debajo de la principal. */
-export const MAX_LANES = 16
+export const MAX_LANES = 32
 export const VIDEO_LANES = Array.from({ length: MAX_LANES }, (_, i) => i + 1)
 export const AUDIO_LANES = Array.from({ length: MAX_LANES }, (_, i) => -(i + 1))
 const EPS = 0.0005

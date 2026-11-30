@@ -3,6 +3,7 @@
  * momento dado. La salida es la entrada vista al revés.
  */
 
+import { colorMoves, fxMoves, type ColorKeys, type FxKeys } from './fxanim.ts'
 import { ADDITIONS, additionOf, mixed, touched } from './anim-mix.ts'
 import { MORE_EFFECTS, MORE_LOOPS } from './anim-more.ts'
 
@@ -347,6 +348,10 @@ export const ANIMATION_TIME = 0.8
 
 /** Lo que hace falta de un título para saber si se mueve. */
 export interface Animated {
+  /** Propiedades animadas y lo recortado del principio de la capa (ver fxanim.ts). */
+  fxKeys?: FxKeys
+  colorKeys?: ColorKeys
+  fxShift?: number
   /** Los gráficos dependen siempre del instante. */
   graphic?: unknown
   /** Las formas animadas, igual. */
@@ -370,6 +375,8 @@ export function moving(title: Animated, time: number, length: number): boolean {
 
 /** ¿Se mueve en algún momento del tramo? */
 export function movesBetween(title: Animated, from: number, to: number, length: number): boolean {
+  const shift = title.fxShift ?? 0
+  if (fxMoves(title.fxKeys, from + shift, to + shift) || colorMoves(title.colorKeys, from + shift, to + shift)) return true
   if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)
   return (Boolean(motionOf(title.animIn)) && from < span - 0.001) || (Boolean(motionOf(title.animOut)) && to > length - span + 0.001)

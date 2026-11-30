@@ -41,6 +41,7 @@ import {
 } from '../store'
 import { canvasColors, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
+import { TimelineScroll } from './TimelineScroll'
 import { clock } from './format'
 
 export const MEDIA_DRAG = 'application/x-corte-media'
@@ -280,6 +281,22 @@ export function Timeline() {
         g.fillStyle = '#ffd60a'
         g.fill()
       }
+      // Las claves de las propiedades añadidas, como rombos celestes en el borde de abajo.
+      const animated = [clip.title?.fxKeys, clip.title?.colorKeys, clip.fxKeys].flatMap((keys) => Object.values(keys ?? {}) as { keys: [number, unknown][] }[])
+      for (const track of animated)
+        for (const [at] of track.keys) {
+          if (at < clip.from - 0.02 || at > clip.to + 0.02) continue
+          const x = left + edit.offsetOf(clip, at) * view.scale
+          const y = top + size - 6
+          g.beginPath()
+          g.moveTo(x, y - 4)
+          g.lineTo(x + 4, y)
+          g.lineTo(x, y + 4)
+          g.lineTo(x - 4, y)
+          g.closePath()
+          g.fillStyle = '#5ac8fa'
+          g.fill()
+        }
       for (const [source, gain] of clip.points ?? []) {
         if (source < clip.from || source > clip.to) continue
         g.beginPath()
@@ -383,7 +400,7 @@ export function Timeline() {
           : layer
           ? `Efectos: ${applied.join(', ') || 'ninguno'}`
           : clip.title
-            ? clip.title.graphic ? graphicKind(clip.title.graphic.kind).name + (clip.title.graphic.only?.length ? ` · parte ${clip.title.graphic.only[0] + 1}` : '') : clip.title.shape ? shapeName(clip.title.shape.kind) : clip.title.text.replace(/\s+/g, ' ')
+            ? clip.name ?? (clip.title.graphic ? graphicKind(clip.title.graphic.kind).name + (clip.title.graphic.only?.length ? ` · parte ${clip.title.graphic.only[0] + 1}` : '') : clip.title.shape ? shapeName(clip.title.shape.kind) : clip.title.text.replace(/\s+/g, ' '))
             : info?.missing
               ? `Falta: ${info.name}`
               : (info?.name ?? '')
@@ -391,10 +408,15 @@ export function Timeline() {
         const sound = clip.title || layer ? '' : clip.muted ? ' · silencio' : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
         const badge = speed + sound
         const label = `${name} · ${clock(edit.length(clip))}${badge}`
-        g.fillStyle = 'rgb(0 0 0 / 0.5)'
-        g.fillRect(left, top, Math.min(w, g.measureText(label).width + 12), 15)
-        g.fillStyle = '#f2f2f4'
-        g.fillText(label, left + 6, top + 8)
+        // El nombre sigue a la vista aunque el principio de la capa haya quedado atrás.
+        const from = Math.max(left, GUTTER)
+        const seen = left + w - from
+        if (seen > 30) {
+          g.fillStyle = 'rgb(0 0 0 / 0.5)'
+          g.fillRect(from, top, Math.min(seen, g.measureText(label).width + 12), 15)
+          g.fillStyle = '#f2f2f4'
+          g.fillText(label, from + 6, top + 8)
+        }
       }
       g.restore()
       if (selected) {
@@ -1169,11 +1191,14 @@ export function Timeline() {
   }, [])
 
   return (
+    <div className="timeline-box">
     <div className="timeline" style={chosen ? { height: chosen, maxHeight: 'none' } : { height }}>
-      <canvas ref={ref} style={{ height }} aria-label="Timeline. Usa el teclado para moverte y cortar." />
+      <canvas id="timeline-canvas" ref={ref} style={{ height }} aria-label="Timeline. Usa el teclado para moverte y cortar." />
       <TrackButtons />
       {menu && <TimelineMenu key={`${menu.x}-${menu.y}`} at={menu} close={closeMenu} />}
       <div ref={head} className="playhead" style={{ height }} />
+    </div>
+    <TimelineScroll />
     </div>
   )
 }

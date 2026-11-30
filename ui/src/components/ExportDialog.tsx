@@ -16,6 +16,7 @@ import {
 } from '../model/export'
 import { duration, length } from '../model/timeline'
 import { platform } from '../platform'
+import { usePrefs } from '../preferences'
 import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, unqueue, useStore } from '../store'
 import { clock } from './format'
 import { Sheet } from './Sheet'
@@ -44,7 +45,7 @@ export function ExportDialog() {
     ...(blocked(last.mode) ? PRESETS[2].settings : last),
     name: exportName(project, clips.flatMap((c) => (media[c.mediaId] ? [media[c.mediaId].info] : []))),
     // La base negra vive en una carpeta interna: ahí no se proponen los videos.
-    folder: last.folder || (first?.path && !/[\\/]Generados[\\/]/.test(first.path) ? folderOf(first.path) : ''),
+    folder: last.folder || usePrefs.getState().exportFolder || (first?.path && !/[\\/]Generados[\\/]/.test(first.path) ? folderOf(first.path) : ''),
   }))
   // La imagen que hay ahora en el visor sirve de portada.
   const [copied, setCopied] = useState(false)
@@ -83,7 +84,7 @@ export function ExportDialog() {
     return sum + (info?.duration ? (info.size * length(c)) / info.duration : 0)
   }, 0)
   // "Original" es el cuadro del proyecto.
-  const source = { ...projectCanvas(), fps: first?.fps || 30 }
+  const source = { ...projectCanvas(), fps: useStore.getState().fps || first?.fps || 30 }
   const estimate = estimateBytes(settings, total, { ...source, bytesPerSecond: total ? original / total : 0 })
 
   const width = full && settings.width ? settings.width : source.width

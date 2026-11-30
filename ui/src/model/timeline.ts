@@ -4,6 +4,8 @@
  * Todas las funciones devuelven una lista nueva y no tocan la original.
  */
 
+import type { FxKeys } from './fxanim.ts'
+import type { LayerFx } from './layerfx.ts'
 import type { Chroma } from './chroma.ts'
 import type { Inner } from './compound.ts'
 import type { SoundFx } from './voice.ts'
@@ -35,6 +37,11 @@ export type Part = 'transform' | 'crop' | 'color' | 'effects' | 'motion'
 
 export interface Clip {
   id: number
+  /** Nombre puesto a la capa: es lo que enseña el timeline. */
+  name?: string
+  /** Propiedades añadidas a un video o una foto, y las que cambian con el tiempo (ver fxanim.ts). */
+  fx?: LayerFx
+  fxKeys?: FxKeys
   mediaId: string
   /** Segundos del original. */
   from: number

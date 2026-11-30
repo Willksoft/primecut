@@ -2,6 +2,7 @@ import { Pause, Play, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Player } from '../media/player'
 import { geometry } from '../model/compose'
+import { useFarewell } from '../farewell'
 import { appendMedia, connectMedia, player as timeline, setMarks, useStore } from '../store'
 import { clock } from './format'
 import { Slider } from './Slider'
@@ -22,6 +23,7 @@ export function SourceViewer({ id }: { id: string }) {
   const [from, to] = media?.marks ?? [0, total]
   const close = () => useStore.setState({ dialog: null })
 
+  useFarewell(dialog)
   useEffect(() => {
     if (!asset) return
     dialog.current!.showModal()

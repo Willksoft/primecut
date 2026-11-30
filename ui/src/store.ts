@@ -13,6 +13,8 @@ import { matchColor, tonesOf } from './model/match'
 import { frameAt } from './media/thumbnails'
 import { keepTemplates, templatePictures, useMyTemplates } from './myTemplates'
 import { graphicTitle, TAKES_LOGO } from './model/graphics'
+import { frozenAt } from './model/fxanim'
+import { usePrefs } from './preferences'
 import { assembleWords, cards, type Word } from './model/words'
 import { keying } from './model/chroma'
 import { kitKind } from './model/kit'
@@ -26,7 +28,7 @@ import { create } from 'zustand'
 import { demux } from './media/demux'
 import { firstAfter, Player, type Asset } from './media/player'
 import { BlockCache, urlSource, type ByteSource } from './media/source'
-import { canvasSize, compose, isDefault, type Composition, type Layer, type Ratio, type Segment, type Size, windows } from './model/compose'
+import { atResolution, canvasSize, compose, isDefault, type Composition, type Layer, type Ratio, type Segment, type Size, windows } from './model/compose'
 import { AUDIO_LANES, connect, follow, freeLane, MAX_LANES, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Tracks, flush } from './model/connected'
 import { anyHidden, shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
@@ -88,8 +90,12 @@ export interface Confirm {
   action: string
   /** Borra o descarta algo: el foco empieza en Cancelar. */
   danger?: boolean
-  resolve: (yes: boolean) => void
+  /** Texto de una tercera salida, aparte de aceptar y cancelar. */
+  other?: string
+  resolve: (answer: boolean | 'other') => void
 }
+
+const presetSettings = (id: string) => (PRESETS.find((p) => p.id === id) ?? PRESETS[0]).settings
 
 /** Preferencias que se recuerdan entre sesiones. */
 const preference = (key: string, usual: boolean) => (localStorage.getItem(key) ?? String(usual)) === 'true'
@@ -147,14 +153,14 @@ interface State {
   elementSounds: boolean
   /** Ajuste: lo que se arrastra se pega a los cortes y al cursor. */
   snapping: boolean
-  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | null
+  dialog: 'project' | 'export' | 'silence' | 'newProject' | 'renameProject' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | null
   /** La pieza cuyas fotos se están eligiendo. */
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
   section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'graphics' | 'filters' | 'templates'
   /** Pestaña elegida en el panel derecho. */
-  inspectorTab: 'text' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'info'
+  inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */
   liveFx: boolean
   /** El clip cuyas esquinas se están arrastrando en el visor. */
@@ -169,6 +175,11 @@ interface State {
   project: string | null
   /** Proyecto cuyo nombre se está cambiando. */
   renaming: string | null
+  /** Fotogramas por segundo y lado corto del cuadro del proyecto; 0 = automáticos. */
+  fps: number
+  resolution: number
+  /** Hay cambios sin guardar (solo cuando se pregunta antes de guardar). */
+  unsaved: boolean
 }
 
 const emptyTimeline = {
@@ -176,6 +187,8 @@ const emptyTimeline = {
   items: [],
   tracks: {},
   format: 'auto',
+  fps: 0,
+  resolution: 0,
   markers: [],
   selection: [],
   past: [],
@@ -194,7 +207,7 @@ export const useStore = create<State>()(() => ({
   source: null,
   recording: false,
   queue: parseQueue(localStorage.getItem('queue')).map((q) => ({ ...q, id: nextId() })),
-  settings: PRESETS[0].settings,
+  settings: presetSettings(usePrefs.getState().exportPreset),
   progress: null,
   progressSince: 0,
   notice: null,
@@ -217,9 +230,19 @@ export const useStore = create<State>()(() => ({
   projectId: null,
   project: null,
   renaming: null,
+  unsaved: false,
 }))
 
 const { getState: get, setState: set } = useStore
+
+// Con un proyecto abierto, la ventana pregunta antes de cerrarse: así se guarda lo último.
+useStore.subscribe((state, previous) => {
+  if (state.projectId !== previous.projectId) platform.guardClose(Boolean(state.projectId))
+})
+// Al cambiar la forma de guardar, lo que hay en pantalla pasa al disco.
+usePrefs.subscribe((now, before) => {
+  if (now.saveMode !== before.saveMode) void saveNow()
+})
 
 export const player = new Player((id) => get().media[id]?.asset)
 
@@ -251,7 +274,7 @@ function firstPicture(state: State): MediaDto | undefined {
 
 export function projectCanvas(state: State = get()): Size {
   const first = firstPicture(state)
-  return canvasSize(state.format, first, first?.image)
+  return atResolution(canvasSize(state.format, first, first?.image), state.resolution)
 }
 
 let composed: { key: unknown[]; value: Composition } | null = null
@@ -287,6 +310,7 @@ function sizeOf(media: Record<string, Media>, canvas: Size): (id: string) => Siz
 
 function updatePlayer(): void {
   const { clips, items } = get()
+  player.frameRate = get().fps
   const { main, extra } = currentSound()
   const { tracks, windows, partners } = currentComposition()
   const visible = shown(clips, items, get().tracks)
@@ -307,7 +331,9 @@ useStore.subscribe((state, previous) => {
     state.clips !== previous.clips ||
     state.items !== previous.items ||
     state.tracks !== previous.tracks ||
-    state.format !== previous.format
+    state.format !== previous.format ||
+    state.resolution !== previous.resolution ||
+    state.fps !== previous.fps
   if (edited) updatePlayer()
   const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media
   if (edited || kept) scheduleAutosave()
@@ -424,7 +450,12 @@ export const dismiss = (match: number | string) =>
   set((s) => ({ toasts: s.toasts.filter((t) => t.id !== match && t.key !== match) }))
 
 /** Pregunta con un diálogo propio; resuelve con la respuesta. */
-export function ask(question: Omit<Confirm, 'resolve'>): Promise<boolean> {
+export function ask(question: Omit<Confirm, 'resolve' | 'other'>): Promise<boolean> {
+  return askMore(question).then((answer) => answer === true)
+}
+
+/** Como `ask`, con una tercera salida: devuelve 'other' si se elige. */
+export function askMore(question: Omit<Confirm, 'resolve'>): Promise<boolean | 'other'> {
   get().confirm?.resolve(false)
   return new Promise((resolve) =>
     set({
@@ -439,6 +470,11 @@ export function ask(question: Omit<Confirm, 'resolve'>): Promise<boolean> {
   )
 }
 
+/** Los ajustes con los que se abre «Exportar». */
+export function setExportPreset(id: string): void {
+  set({ settings: presetSettings(id) })
+}
+
 export function setPreference(key: 'magnet' | 'snapping' | 'elementSounds', value: boolean): void {
   localStorage.setItem(key, String(value))
   set(key === 'magnet' ? { magnet: value } : key === 'snapping' ? { snapping: value } : { elementSounds: value })
@@ -446,10 +482,9 @@ export function setPreference(key: 'magnet' | 'snapping' | 'elementSounds', valu
 
 const MUSIC_SECONDS = 15
 /** Una foto entra con estos segundos y se puede alargar hasta el tope. */
-const PHOTO_SECONDS = 5
 const PHOTO_LIMIT = 3600
 
-const defaultLength = (asset: Asset) => (asset.image ? PHOTO_SECONDS : asset.media.duration)
+const defaultLength = (asset: Asset) => (asset.image ? usePrefs.getState().photoSeconds : asset.media.duration)
 
 /** Aplica la entrada y salida marcadas al revisar el archivo. */
 const marked = (clip: Clip, media: Media): Clip =>
@@ -1116,12 +1151,20 @@ platform.listen({
   progress: (progress) => set((s) => (s.progress === null ? s : { progress: progressFrom + progress * (1 - progressFrom) })),
   notice: (text) => notify(text),
   confirmClose() {
-    void ask({
-      title: '¿Cerrar mientras exporta?',
-      text: 'La exportación en curso se cancelará y el archivo a medias se borrará.',
-      action: 'Cancelar exportación y cerrar',
-      danger: true,
-    }).then((yes) => yes && platform.closeConfirmed())
+    void (async () => {
+      if (get().progress !== null) {
+        const yes = await ask({
+          title: '¿Cerrar mientras exporta?',
+          text: 'La exportación en curso se cancelará y el archivo a medias se borrará.',
+          action: 'Cancelar exportación y cerrar',
+          danger: true,
+        })
+        if (!yes) return platform.closeCancelled()
+      }
+      if (!(await leaveProject())) return platform.closeCancelled()
+      await dropDiscarded()
+      platform.closeConfirmed()
+    })()
   },
 })
 
@@ -1143,18 +1186,75 @@ export function removeMedia(id: string): void {
 // ---------- Proyecto ----------
 
 const currentProject = (): ProjectFile => {
-  const { order, clips, items, media, tracks, format, markers } = get()
-  return serialize(order, clips, items, (id) => media[id]?.info.path || undefined, tracks, format, markers, (id) => media[id]?.marks)
+  const { order, clips, items, media, tracks, format, markers, fps, resolution } = get()
+  return serialize(order, clips, items, (id) => media[id]?.info.path || undefined, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
 }
 
 /** Mientras se carga un proyecto no se escribe: se perdería lo que aún no ha llegado. */
 let restoring = false
 let autosaveTimer = 0
 
+/** El proyecto tal como está en el disco, para saber si hay cambios. */
+let saved = ''
+/** Proyecto recién creado que aún no se ha guardado, y el que no se quiso guardar. */
+let fresh: string | null = null
+let dropped: string | null = null
+
+const recoveryKey = (id: string) => `recovery:${id}`
+const projectText = () => JSON.stringify(currentProject())
+export const hasChanges = (): boolean => Boolean(get().projectId) && !restoring && projectText() !== saved
+
+/** Preguntando antes de guardar, queda una copia por si la aplicación se cierra de golpe. */
+function keepRecovery(): void {
+  const id = get().projectId
+  if (!id || restoring) return
+  const changed = hasChanges()
+  if (changed !== get().unsaved) set({ unsaved: changed })
+  try {
+    if (changed) localStorage.setItem(recoveryKey(id), projectText())
+    else localStorage.removeItem(recoveryKey(id))
+  } catch {
+    // Sin sitio para la copia: se sigue igual.
+  }
+}
+
 function scheduleAutosave(): void {
   if (!get().projectId || restoring) return
   clearTimeout(autosaveTimer)
-  autosaveTimer = window.setTimeout(() => void saveNow(), 600)
+  const asking = usePrefs.getState().saveMode === 'ask'
+  autosaveTimer = window.setTimeout(() => (asking ? keepRecovery() : void saveNow()), 600)
+}
+
+/** Antes de dejar el proyecto: guarda o pregunta. Falso si hay que quedarse. */
+export async function leaveProject(): Promise<boolean> {
+  const id = get().projectId
+  dropped = null
+  if (!id || restoring) return true
+  if (usePrefs.getState().saveMode === 'auto') return saveNow()
+  clearTimeout(autosaveTimer)
+  if (!hasChanges()) return true
+  player.pause()
+  const answer = await askMore({
+    title: `¿Guardar los cambios de «${get().project}»?`,
+    text: 'Si no los guardas, se pierden.',
+    action: 'Guardar',
+    other: 'No guardar',
+  })
+  if (answer === true) return saveNow()
+  if (answer !== 'other') {
+    keepRecovery()
+    return false
+  }
+  localStorage.removeItem(recoveryKey(id))
+  if (fresh === id) dropped = id
+  return true
+}
+
+/** Un proyecto nuevo que no se quiso guardar va a la papelera, una vez fuera de él. */
+async function dropDiscarded(): Promise<void> {
+  const id = dropped
+  dropped = null
+  if (id) await platform.deleteProject(id).catch(() => {})
 }
 
 /**
@@ -1174,13 +1274,21 @@ function poster(): string | null {
   return small.toDataURL('image/jpeg', 0.92)
 }
 
-export async function saveNow(): Promise<void> {
+export async function saveNow(): Promise<boolean> {
   clearTimeout(autosaveTimer)
-  if (!get().projectId || restoring) return
+  const id = get().projectId
+  if (!id || restoring) return true
   try {
+    const now = projectText()
     await platform.autosave(currentProject(), duration(get().clips), poster())
+    saved = now
+    fresh = dropped = null
+    localStorage.removeItem(recoveryKey(id))
+    if (get().unsaved) set({ unsaved: false })
+    return true
   } catch (e) {
     notify(`No se pudo guardar el proyecto: ${(e as Error).message}`, { kind: 'error' })
+    return false
   }
 }
 
@@ -1190,7 +1298,8 @@ function reset(projectId: string | null, project: string | null): void {
   player.pause()
   appended.clear()
   proxyRequested.clear()
-  set({ ...emptyTimeline, media: {}, order: [], activeMedia: null, projectId, project, notice: null, toasts: [] })
+  set({ ...emptyTimeline, media: {}, order: [], activeMedia: null, projectId, project, notice: null, toasts: [], unsaved: false })
+  fresh = null
 }
 
 async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
@@ -1215,6 +1324,7 @@ async function loadProject(data: unknown, id: string | null, name: string | null
     await loading
     set({ ...restore(file, ids), past: [] })
     for (const [index, marks] of Object.entries(file.marks ?? {})) setMarks(ids[Number(index)], marks)
+    saved = projectText()
     player.seek(0)
     if (lost.length)
       notify(
@@ -1300,18 +1410,28 @@ export async function refreshProjects(): Promise<void> {
 }
 
 /** Crea un proyecto vacío y entra al editor. */
-export async function createProject(name: string): Promise<void> {
-  await saveNow()
+export async function createProject(name: string): Promise<boolean> {
+  if (!(await leaveProject())) {
+    set({ dialog: null })
+    return false
+  }
   const id = await platform.createProject(name)
+  await dropDiscarded()
   reset(id, name)
   set({ screen: 'editor', dialog: null })
+  saved = projectText()
+  fresh = id
+  return true
 }
 
 /** El .primecut con el que se abrió la aplicación (consola, agentes o «Abrir con»). */
 export async function openStartup(): Promise<void> {
   try {
     const opened = await platform.startupProject()
-    if (opened) await loadProject(opened.project, opened.id, (opened.project as { name?: string }).name ?? null)
+    if (opened) return await loadProject(opened.project, opened.id, (opened.project as { name?: string }).name ?? null)
+    if (usePrefs.getState().startup !== 'last' || get().screen !== 'home') return
+    const [latest] = [...get().projects].sort((a, b) => b.modified - a.modified)
+    if (latest) await openStored(latest.id)
   } catch (e) {
     notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
   }
@@ -1321,16 +1441,37 @@ export async function openStored(id: string): Promise<void> {
   const summary = get().projects.find((p) => p.id === id)
   try {
     await loadProject(await platform.openProject(id), id, summary?.name ?? null)
+    await offerRecovery(id)
   } catch (e) {
     notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
   }
 }
 
-/** Guarda y vuelve a la pantalla de inicio. */
+/** Cambios que quedaron sin guardar porque la aplicación se cerró sin preguntar. */
+async function offerRecovery(id: string): Promise<void> {
+  const kept = localStorage.getItem(recoveryKey(id))
+  if (!kept || kept === projectText()) return localStorage.removeItem(recoveryKey(id))
+  const answer = await askMore({
+    title: '¿Recuperar los cambios sin guardar?',
+    text: 'La última vez quedaron cambios sin guardar en este proyecto.',
+    action: 'Recuperar',
+    other: 'Descartar',
+  })
+  if (answer === 'other') return localStorage.removeItem(recoveryKey(id))
+  if (answer !== true) return
+  const disk = saved
+  await loadProject(JSON.parse(kept), id, get().project)
+  saved = disk
+  if (usePrefs.getState().saveMode === 'ask') keepRecovery()
+  else await saveNow()
+}
+
+/** Guarda o pregunta y vuelve a la pantalla de inicio. */
 export async function goHome(): Promise<void> {
   player.pause()
-  await saveNow()
+  if (!(await leaveProject())) return
   await platform.closeProject()
+  await dropDiscarded()
   reset(null, null)
   set({ screen: 'home', dialog: null })
   await refreshProjects()
@@ -1353,11 +1494,24 @@ export async function deleteProject(id: string): Promise<void> {
   await refreshProjects()
 }
 
-/** Ctrl+S: el proyecto ya se guarda solo; esto saca una copia en otro sitio. */
+export async function renameOpenProject(name: string): Promise<void> {
+  const id = get().projectId
+  if (!id || !name.trim() || name.trim() === get().project) return
+  await platform.renameProject(id, name.trim())
+  set({ project: name.trim() })
+  await refreshProjects()
+}
+
+/** Ctrl+S: guarda si se pregunta antes de guardar; si ya se guarda solo, saca una copia. */
 export async function saveProject(): Promise<void> {
+  if (usePrefs.getState().saveMode !== 'ask' || !get().projectId) return saveCopy()
+  if (await saveNow()) notify('Proyecto guardado.', { kind: 'success' })
+}
+
+export async function saveCopy(): Promise<void> {
   if (!hosted) return notify('Guardar necesita la aplicación de escritorio.')
   try {
-    await saveNow()
+    if (usePrefs.getState().saveMode === 'auto') await saveNow()
     const name = await platform.saveCopy(currentProject(), get().project ?? 'Proyecto')
     if (name) notify(`Copia guardada: ${name}`)
   } catch (e) {
@@ -1368,9 +1522,10 @@ export async function saveProject(): Promise<void> {
 export async function openProject(): Promise<void> {
   if (!hosted) return notify('Abrir proyectos necesita la aplicación de escritorio.')
   try {
-    await saveNow()
+    if (!(await leaveProject())) return
     const opened = await platform.importProject()
     if (!opened) return
+    await dropDiscarded()
     const name = (opened.project as { name?: string }).name ?? null
     await loadProject(opened.project, opened.id, name)
   } catch (e) {
@@ -1404,7 +1559,8 @@ export function addTitle(style = 'title'): void {
   player.pause()
   const at = snapTime(Math.min(player.time, Math.max(0, duration(clips) - 0.1)))
   const placed = avoiding(tracks, items, (list) => {
-    const item: Item = { ...textClip(styled(style, 'Escribe aquí'), 3), at, lane: laneAbove(list, at, at + 3) }
+    const seconds = usePrefs.getState().textSeconds
+    const item: Item = { ...textClip(styled(style, 'Escribe aquí'), seconds), at, lane: laneAbove(list, at, at + seconds) }
     return { items: [...list, item], added: item }
   })
   if (commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })) void makeRoom(items)
@@ -1550,7 +1706,7 @@ export function addGraphic(title: NonNullable<Clip['title']>, time = player.time
 }
 
 async function putGraphic(title: NonNullable<Clip['title']>, time: number, lane?: number): Promise<void> {
-  title = lively(title)
+  if (usePrefs.getState().entrances) title = lively(title)
   // Los que enseñan fotos cogen las de la biblioteca.
   if (title.graphic && TAKES_PHOTOS.includes(title.graphic.kind) && !title.graphic.images?.length)
     title = { ...title, graphic: { ...title.graphic, images: libraryPhotos(), auto: true } }
@@ -1638,6 +1794,18 @@ export function setPieceLogo(id: number, change: { logo?: string; logoColor?: st
   if (all) notify(`Logo puesto en ${count} ${count === 1 ? 'pieza' : 'piezas'}.`, { kind: 'success' })
 }
 
+/** Elige un archivo de logo y lo pone en todas las piezas con marca. */
+export async function importProjectLogo(): Promise<void> {
+  try {
+    const made = await platform.pickPicture()
+    if (!made) return
+    await adopt(made)
+    setPieceLogo(0, { logo: made.id }, true)
+  } catch (e) {
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
 /** Elige un archivo de logo y lo pone en la pieza. */
 export async function importLogo(id: number): Promise<void> {
   try {
@@ -1668,7 +1836,7 @@ export async function setElementSound(id: number, choice: SoundChoice | null): P
 export async function openReady(name: string, plan: (photos: string[]) => MotionPlan): Promise<void> {
   if (get().progress !== null) return
   try {
-    if (get().screen === 'home' || get().clips.length) await createProject(name)
+    if ((get().screen === 'home' || get().clips.length) && !(await createProject(name))) return
     await applyMotion(plan(libraryPhotos()))
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
@@ -1943,7 +2111,8 @@ export function dropText({ style, animation, shape }: TextDrag, time: number, la
   const base = shape ?? (style ? { ...style, text: 'Escribe aquí' } : styled('title', 'Escribe aquí'))
   const placed = avoiding(tracks, items, (list) => {
     // Encima del video: soltado en la principal o en las de audio, va a la primera libre de arriba.
-    const result = connect(list, TITLE, 3, (lane > 0 ? flush(list, lane, at, 3) : null) ?? at, false, lane > 0 ? lane : undefined)
+    const seconds = usePrefs.getState().textSeconds
+    const result = connect(list, TITLE, seconds, (lane > 0 ? flush(list, lane, at, seconds) : null) ?? at, false, lane > 0 ? lane : undefined)
     const added: Item = { ...result.added, muted: true, title: { ...base, ...motion } }
     return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
   })
@@ -2048,7 +2217,7 @@ export async function narrate(text: string, voice: string, rate: number): Promis
 export async function collectProject(): Promise<void> {
   if (!hosted) return notify('Reunir el proyecto necesita la aplicación de escritorio.')
   try {
-    await saveNow()
+    if (usePrefs.getState().saveMode === 'auto') await saveNow()
     const done = await platform.collect(currentProject(), get().project ?? 'Proyecto')
     if (!done) return
     const lost = done.missing.length ? ` Faltan ${done.missing.length}: ${done.missing.join(', ')}.` : ''
@@ -2232,6 +2401,7 @@ export function exportProblem(state: State): string | null {
   if (seen.some((c) => !isDefault(c.look) || c.keys?.length)) return 'Hay clips con encuadre propio: hay que recodificar.'
   if (seen.some((c) => !isNeutral(c.color))) return 'Hay clips con corrección de color: hay que recodificar.'
   if (seen.some((c) => c.filter || c.effects?.length)) return 'Hay clips con LUTs o efectos: hay que recodificar.'
+  if (seen.some((c) => c.fx && !c.title)) return 'Hay clips con propiedades añadidas: hay que recodificar.'
   if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Hay capas de efectos: hay que recodificar.'
   if (seen.some((c) => c.mask || c.corners)) return 'Hay máscaras o esquinas movidas: hay que recodificar.'
   if (seen.some((c) => c.chroma)) return 'Hay clips con croma: hay que recodificar.'
@@ -2240,6 +2410,8 @@ export function exportProblem(state: State): string | null {
   if (new Set(used.map((m) => m.signature).filter(Boolean)).size > 1)
     return 'Los videos del timeline tienen distinto tamaño u orientación: hay que recodificar.'
   const first = firstPicture(state)
+  if (first && ((state.fps && Math.abs(state.fps - first.fps) > 0.05) || (state.resolution && Math.min(first.width, first.height) !== state.resolution)))
+    return 'El proyecto pide otra resolución u otros fotogramas: hay que recodificar.'
   if (first && state.format !== 'auto') {
     const canvas = projectCanvas(state)
     if (Math.abs(canvas.width / canvas.height - first.width / first.height) > 0.01)
@@ -2387,7 +2559,7 @@ function toExport(
     // Un texto repetido se dibuja una sola vez. Si en este tramo se mueve, va cuadro a cuadro.
     const shot: TitleShot = movesBetween(title, titleAt, titleAt + segment.duration, titleLength)
       ? { title, motion: { start: titleAt, seconds: segment.duration, length: titleLength } }
-      : { title }
+      : { title: title.fxKeys || title.colorKeys ? frozenAt(title, titleAt + (title.fxShift ?? 0)) : title }
     const key = JSON.stringify(shot)
     titles.set(key, shot)
     const number = (wanted: string) => String([...titles.keys()].indexOf(wanted))
@@ -2497,7 +2669,9 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const own = settings.mode === 'full' ? settings.fps : 0
   // Con gráficos animados, lo normal es 60: así se mueven fluidos.
   const smooth = settings.mode === 'full' && !gif && state.items.some((i) => i.title?.graphic)
-  const fps = own || (smooth ? 60 : Math.min(gif ? 15 : 60, firstPicture(state)?.fps || 30))
+  // Manda lo elegido al exportar; después, lo del proyecto.
+  const wanted = gif ? 0 : state.fps
+  const fps = own || wanted || (smooth ? 60 : Math.min(gif ? 15 : 60, firstPicture(state)?.fps || 30))
   const connected = state.items.length > 0
   const composing = needsComposing(segments, state.media)
   const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed)
@@ -2506,10 +2680,10 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
     return null
   }
   // El cuadro del proyecto manda al recodificar; con tamaño "original" se exporta a su medida.
-  const shaped = settings.mode === 'full' && (composing || state.format !== 'auto')
+  const shaped = settings.mode === 'full' && (composing || state.format !== 'auto' || state.resolution > 0)
   const canvas = shaped ? projectCanvas() : undefined
   const sized = canvas && !settings.width ? { ...settings, ...canvas } : settings
-  const output = smooth && !own ? { ...sized, fps: 60 } : sized
+  const output = settings.mode === 'full' && !own && (wanted || smooth) ? { ...sized, fps: wanted || 60 } : sized
   const titles = new Map<string, TitleShot>()
   const luts: string[] = []
   // Con pistas conectadas viaja la imagen ya resuelta y, aparte, lo que se mezcla.

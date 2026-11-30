@@ -326,6 +326,10 @@ export const platform = {
   chooseFolder: (current: string) => (webview ? call<string | null>('chooseFolder', { current }) : Promise.resolve(null)),
   reveal: (path: string) => webview?.postMessage({ id: 0, type: 'reveal', path }),
   closeConfirmed: () => webview?.postMessage({ id: 0, type: 'closeConfirmed' }),
+  closeCancelled: () => webview?.postMessage({ id: 0, type: 'closeCancelled' }),
+  /** Con `value`, la ventana pregunta a la interfaz antes de cerrarse. */
+  guardClose: (value: boolean) => webview?.postMessage({ id: 0, type: 'guardClose', value }),
+  openFolder: (which: 'projects' | 'sounds') => webview?.postMessage({ id: 0, type: 'openFolder', which }),
   /** Guarda como PNG el cuadro de un original; devuelve la ruta. */
   snapshot: (media: string, time: number) => call<string>('snapshot', { media, time }),
 

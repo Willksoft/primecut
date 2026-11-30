@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Pencil, Save, Settings, Share, Type } from 'lucide-react'
+import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { commands } from './commands'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -10,6 +10,7 @@ import { PhotoEditor } from './components/Photos'
 import { Home } from './components/Home'
 import { Splitter } from './components/Splitter'
 import { NameDialog } from './components/NameDialog'
+import { ProjectDialog } from './components/ProjectDialog'
 import { Inspector } from './components/Inspector'
 import { Library } from './components/Library'
 import { SettingsDialog } from './components/SettingsDialog'
@@ -24,6 +25,7 @@ import { Viewer } from './components/Viewer'
 import { platform } from './platform'
 import { useLayout } from './layout'
 import { handleKey, useHint } from './shortcuts'
+import { usePrefs } from './preferences'
 import { useStore } from './store'
 
 /** El icono de efectos: las dos letras de siempre. */
@@ -75,7 +77,7 @@ export function App() {
         if (!home && e.dataTransfer.files.length) platform.drop(e.dataTransfer.files)
       }}
     >
-      {home && <Home />}
+      {home && <Home onSettings={() => help.current?.showModal()} />}
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
       <div className="editor" hidden={home}>
       <Header onHelp={() => help.current?.showModal()} />
@@ -105,6 +107,7 @@ export function App() {
       {dialog === 'marker' && <MarkerDialog />}
       {dialog === 'source' && source && <SourceViewer id={source} />}
       {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
+      {dialog === 'project' && <ProjectDialog />}
 
       <SettingsDialog dialog={help} />
     </div>
@@ -114,10 +117,11 @@ export function App() {
 function Header({ onHelp }: { onHelp: () => void }) {
   const empty = useStore((s) => s.clips.length === 0)
   const exporting = useStore((s) => s.progress !== null)
-  const project = useStore((s) => s.project)
-  const projectId = useStore((s) => s.projectId)
   const hint = useHint()
   const section = useStore((s) => s.section)
+  const asking = usePrefs((s) => s.saveMode === 'ask')
+  const unsaved = useStore((s) => s.unsaved) && asking
+  const saveName = asking ? 'Guardar' : 'Guardar una copia'
 
   return (
     <header className="bar">
@@ -125,10 +129,13 @@ function Header({ onHelp }: { onHelp: () => void }) {
         <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
           <House size={17} />
         </button>
+        <button className="icon" onClick={() => useStore.setState({ dialog: 'project' })} title="Configuración del proyecto" aria-label="Configuración del proyecto">
+          <SlidersHorizontal size={17} />
+        </button>
         <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
           <FilePlus2 size={17} />
         </button>
-        <button className="icon" onClick={commands.saveProject} disabled={empty} title={`Guardar una copia${hint('Guardar una copia…')}`} aria-label="Guardar una copia">
+        <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
           <Save size={17} />
         </button>
         <nav className="sections" aria-label="Añadir">
@@ -140,16 +147,8 @@ function Header({ onHelp }: { onHelp: () => void }) {
           ))}
         </nav>
       </div>
-      <h1>
-        {project}
-        {projectId && (
-          <button className="icon rename" onClick={() => commands.renameProject(projectId)} title="Cambiar nombre" aria-label="Cambiar el nombre del proyecto">
-            <Pencil size={13} />
-          </button>
-        )}
-      </h1>
       <div className="actions">
-        <button className="icon" onClick={onHelp} title="Apariencia y atajos" aria-label="Apariencia y atajos">
+        <button className="icon" onClick={onHelp} title="Ajustes y ayuda" aria-label="Ajustes">
           <Settings size={17} />
         </button>
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>

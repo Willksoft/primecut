@@ -3,6 +3,8 @@
  * capas apiladas (imagen sobre imagen). La vista previa y la exportación usan
  * estas mismas cuentas, así coinciden.
  */
+import { LAYER_EFFECT } from './animfx.ts'
+import type { Applied as LayerEffectApplied } from './fx.ts'
 import type { Chroma } from './chroma.ts'
 import type { Corners, Mask } from './mask.ts'
 import { blendOf, mixes } from './blend.ts'
@@ -38,6 +40,13 @@ export interface Size {
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2)
 
 /** Tamaño del cuadro del proyecto. En automático manda el primer video. */
+/** El mismo cuadro con ese lado corto: 1080 es «1080p», sea apaisado o vertical. */
+export function atResolution(size: Size, short: number): Size {
+  if (!short || !size.width || !size.height) return size
+  const scale = short / Math.min(size.width, size.height)
+  return { width: even(size.width * scale), height: even(size.height * scale) }
+}
+
 export function canvasSize(ratio: Ratio, first: Size | undefined, photo = false): Size {
   const chosen = RATIOS.find((r) => r.id === ratio)!
   if (chosen.width) return { width: chosen.width, height: chosen.height }
@@ -237,6 +246,9 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   const lanes = [...new Set(overlays.map((i) => i.lane))]
 
   const transitions = windows(clips)
+  /** Las propiedades de un video o una foto, como un efecto animado más. Los textos las dibujan ellos. */
+  const ownEffect = (clip: Clip): LayerEffectApplied | null =>
+    clip.fx && !clip.title ? { id: LAYER_EFFECT, amount: 1, layer: { fx: clip.fx, keys: clip.fxKeys, shift: clip.from, rate: speedOf(clip) } } : null
   const layerOf = (source: Clip, start: number, a: number, b: number): Layer => build(effective(source), start, a, b)
   const build = (clip: Clip, start: number, a: number, b: number): Layer => ({
     clipId: clip.id,
@@ -250,18 +262,19 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
         ? {}
         : { speed: clip.speed }),
     geometry: geometry(sizeOf(clip.mediaId), canvas, clip.look),
-    plain: isDefault(clip.look) && isNeutral(clip.color) && !clip.filter && !clip.effects?.length && !mixes(clip) && !clip.curve,
+    plain: isDefault(clip.look) && isNeutral(clip.color) && !clip.filter && !clip.effects?.length && !clip.fx && !mixes(clip) && !clip.curve,
     ...(isNeutral(clip.color) ? {} : { color: clip.color }),
-    ...(clip.title ? { title: clip.title, titleAt: a - start, titleLength: length(clip) } : {}),
+    // Con propiedades animadas, el dibujo necesita saber cuánto se recortó del principio.
+    ...(clip.title ? { title: (clip.title.fxKeys || clip.title.colorKeys) && clip.from ? { ...clip.title, fxShift: clip.from } : clip.title, titleAt: a - start, titleLength: length(clip) } : {}),
     ...(clip.mediaId === ADJUSTMENT ? { adjust: true, plain: false, seeThrough: true } : {}),
-    ...(clip.effects?.some((e) => e.id.startsWith('a-')) ? { fxAt: a - start } : {}),
+    ...(clip.effects?.some((e) => e.id.startsWith('a-')) || ownEffect(clip) ? { fxAt: a - start } : {}),
     ...(hasMotion(clip.motion) ? { move: clip.motion, moveAt: a - start, moveLength: length(clip), plain: false, seeThrough: true } : {}),
     // Lo que se mezcla o se transparenta nunca tapa lo de debajo.
     ...(sizeOf(clip.mediaId).seeThrough || mixes(clip) ? { seeThrough: true } : {}),
     ...(blendOf(clip.blend) ? { blend: clip.blend } : {}),
     ...(mixes(clip) && clip.opacity !== undefined ? { opacity: clip.opacity } : {}),
     ...(clip.filter ? { filter: clip.filter } : {}),
-    ...(clip.effects?.length ? { effects: clip.effects } : {}),
+    ...(clip.effects?.length || ownEffect(clip) ? { effects: [...(clip.effects ?? []), ...(ownEffect(clip) ? [ownEffect(clip)!] : [])] } : {}),
     ...(clip.chroma ? { chroma: clip.chroma, plain: false, seeThrough: true } : {}),
     ...(clip.mask ? { mask: clip.mask, plain: false, seeThrough: true } : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),

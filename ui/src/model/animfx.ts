@@ -4,6 +4,8 @@
  * (Animate.cs) aplican esos mismos números con la misma cuenta, así coinciden.
  */
 import { MORE_EFFECTS } from './animfx-more.ts'
+import { fxAt } from './fxanim.ts'
+import type { LayerFx } from './layerfx.ts'
 import { ALL_EFFECTS, type Applied, type Entry } from './fx.ts'
 
 /** El orden de los números. No cambiarlo sin cambiar también el motor y el sombreador. */
@@ -139,7 +141,24 @@ export const ANIMATED: Animated[] = [
 ANIMATED.push(...MORE_EFFECTS.map(([group, id, name, at]) => fx(group, `m-${id}`, name, at)))
 
 const byId = new Map(ANIMATED.map((e) => [e.id, e]))
-export const isAnimated = (id: string) => byId.has(id)
+/** El efecto que aplica las propiedades de un video o una foto. Empieza por «a-» como los animados. */
+export const LAYER_EFFECT = 'a-capa'
+
+export const isAnimated = (id: string) => id === LAYER_EFFECT || byId.has(id)
+
+/** Los números que dibujan unas propiedades: los mismos en la vista previa y en el motor. */
+export function layerParams(fx: LayerFx | undefined): Params {
+  const light = fx?.brightness ?? 0
+  return {
+    blur: fx?.blur ?? 0,
+    // Más brillo va hacia el blanco; menos, hacia el negro.
+    flash: Math.max(0, Math.min(1, light)),
+    dark: Math.max(0, Math.min(1, -light)),
+    saturation: Math.max(0, 1 + (fx?.saturation ?? 0)),
+    contrast: Math.max(0, 1 + (fx?.contrast ?? 0)),
+    hue: ((fx?.hue ?? 0) * Math.PI) / 180,
+  }
+}
 export const ANIMATED_ENTRIES: Entry[] = ANIMATED.map(({ id, name, group }) => ({ id, name, group }))
 ALL_EFFECTS.push(...ANIMATED_ENTRIES)
 
@@ -209,7 +228,11 @@ function tuned(params: Params, { tune, tint }: Tuning): Params {
 }
 
 /** Los números de un efecto en un instante, en el orden de PARAMS. */
-export function paramsAt(id: string, time: number, amount: number, own: Tuning = {}): number[] {
+export function paramsAt(id: string, time: number, amount: number, own: Tuning & Pick<Applied, 'layer'> = {}): number[] {
+  if (id === LAYER_EFFECT && own.layer) {
+    const { fx: still, keys, shift, rate } = own.layer
+    return pack(layerParams(fxAt(still, keys, shift + time * rate)))
+  }
   const params = byId.get(id)?.at(time * (own.speed ?? 1), Math.max(0, Math.min(1, amount))) ?? {}
   // Con pocos decimales ocupan menos y las dos partes parten de lo mismo.
   return pack(own.tune || own.tint ? tuned(params, own) : params)

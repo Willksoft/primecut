@@ -7,7 +7,7 @@ import { FollowSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
 import { CornersSection, MaskSection } from './MaskSection'
 import { Keyframes } from './Keyframes'
-import { AudioLines, ChevronRight, Eye, EyeOff, Gauge, Info, Palette, RotateCcw, Shapes, Type, Video, Volume2, VolumeX, Wand2, X } from 'lucide-react'
+import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, VolumeX, Wand2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { ANIMATION_TIME, loopOf, motionOf } from '../model/anim'
@@ -32,7 +32,9 @@ import { ElementSound } from './ElementSound'
 import { PieceLogo } from './PieceLogo'
 import { MontageSection } from './MontageSection'
 import { graphicKind } from '../model/graphics'
-import { GraphicControls } from './GraphicControls'
+import { GraphicControls, hasContent } from './GraphicControls'
+import { LayerEffects } from './LayerEffects'
+import { MoreMenu } from './MoreMenu'
 import { MotionPanel } from './MotionPanel'
 import { timecode } from './format'
 import { Slider } from './Slider'
@@ -56,15 +58,16 @@ const COLORS: [key: 'exposure' | 'contrast' | 'saturation' | 'temperature' | 'ti
   ['hue', 'Tono'],
 ]
 
-type Tab = 'text' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'info'
-const TABS: Record<Tab, [name: string, icon: typeof Video]> = {
-  text: ['Texto', Type],
-  video: ['Video', Video],
-  motion: ['Animar', Wand2],
-  speed: ['Velocidad', Gauge],
+type Tab = 'text' | 'style' | 'video' | 'color' | 'audio' | 'motion' | 'more'
+/** Las mismas pestañas siempre en el mismo orden: qué lleva, cómo se ve, cómo se mueve y lo demás. */
+const TABS: Record<Tab, [name: string, icon: typeof Type]> = {
+  text: ['Contenido', Type],
+  style: ['Estilo', Palette],
+  video: ['Básico', SlidersHorizontal],
   color: ['Color', Palette],
   audio: ['Audio', AudioLines],
-  info: ['Info', Info],
+  motion: ['Animar', Wand2],
+  more: ['Más', Ellipsis],
 }
 
 /** Apartado plegable, con botón para apagarlo y para dejarlo como estaba. */
@@ -213,21 +216,25 @@ export function Inspector() {
 
   const shape = text?.shape
   const graphic = text?.graphic
-  // Solo las pestañas que sirven para lo elegido; un texto o una forma tienen dos.
+  const single = chosen.length === 1
+  // Solo las pestañas que sirven para lo elegido.
   const tabs: Tab[] = text
-    ? ['text', ...(chosen.length === 1 ? (['motion'] as const) : [])]
-    : [
-        ...(visual ? (['video'] as const) : []),
-        ...(visual && chosen.length === 1 ? (['motion'] as const) : []),
-        ...(visual ? (['color'] as const) : []),
-        ...(timed && visual ? (['speed'] as const) : []),
-        ...(hasAudio ? (['audio'] as const) : []),
-        ...(timed && !visual ? (['speed'] as const) : []),
+    ? [
+        ...(!shape && (!graphic || hasContent(graphic)) ? (['text'] as const) : []),
+        'style',
+        ...(single ? (['motion'] as const) : []),
+        'more',
       ]
-  // La pestaña elegida se mantiene al cambiar de clip, si ese clip la tiene.
-  const tab = tabs.includes(wanted) ? wanted : (tabs[0] ?? 'info')
-  const nameOfTab = (id: Tab) =>
-    id === 'text' && graphic ? 'Gráfico' : id === 'text' && shape ? 'Forma' : id === 'video' ? (adjustment ? 'Efectos' : 'Ajustes') : TABS[id][0]
+    : [
+        ...(visual ? (['video', 'color'] as const) : []),
+        ...(hasAudio ? (['audio'] as const) : []),
+        ...(visual && single ? (['motion'] as const) : []),
+        'more',
+      ]
+  // La pestaña elegida se mantiene al cambiar de clip. «Velocidad» está en la primera.
+  const asked = wanted === 'speed' ? (visual ? 'video' : 'audio') : wanted === 'info' ? 'more' : wanted
+  const tab = tabs.includes(asked as Tab) ? (asked as Tab) : tabs[0]
+  const opening = tab === tabs[0]
 
   const end = () => {
     finish.current?.()
@@ -285,7 +292,9 @@ export function Inspector() {
   const toggleDuck = () => commit(main, { items: items.map((i) => (ids.has(i.id) ? { ...i, duck: !ducking } : i)) })
 
   const kind =
-    chosen.length > 1
+    chosen.length === 1 && first.name
+      ? first.name
+      : chosen.length > 1
       ? `${chosen.length} clips`
       : first.inner
         ? 'Clip compuesto'
@@ -469,8 +478,6 @@ export function Inspector() {
               set({ stroke: v / 1000 }),
             )}
           {toggle('Sombra', !text!.flat, () => replaceTitle({ flat: text!.flat ? undefined : true }))}
-          {toggle('Resplandor', Boolean(text!.glow), () => replaceTitle({ glow: text!.glow ? undefined : '#00d4ff' }))}
-          {text!.glow && color('Color del resplandor', text!.glow, (v) => replaceTitle({ glow: v }))}
         </Section>
         {(figure.kind === 'custom' || figure.kind === 'free') && (
           <Section id="shape-points" title="Puntos" initially>
@@ -491,7 +498,85 @@ export function Inspector() {
 
   const transformed = Boolean(look.fill || look.zoom || look.x || look.y || look.rotate)
   const cropped = crop.some((c) => c > 0)
-  const adjusted = first as Clip
+
+  const speedButtons = (
+    <>
+      <h3 className="panel-title">Velocidad{first.curve ? ' · curva' : speedOf(first) === 1 ? '' : ` · ${speedOf(first)}×`}</h3>
+      <div className="segmented speeds" role="group" aria-label="Velocidad">
+        {SPEEDS.map((speed) => (
+          <button key={speed} aria-pressed={!first.curve && speedOf(first) === speed} onClick={() => commands.setSpeed(ids, speed)}>
+            {speed}×
+          </button>
+        ))}
+      </div>
+    </>
+  )
+
+  const volumeRow = slider('volume', 'Volumen', muted ? 'Silencio' : `${volume} %`, 0, Math.max(200, volume), 5, muted ? 0 : volume, (v) => commands.setVolume(ids, v / 100))
+  const muteButton = (
+    <button className="toggle" onClick={commands.toggleMute} aria-pressed={muted}>
+      {muted ? <VolumeX size={14} /> : <Volume2 size={14} />} {muted ? 'Activar sonido' : 'Silenciar'}
+    </button>
+  )
+
+  const information = (
+    <Section id="info" title="Información">
+      {single && (
+        <label className="field">
+          <span>Nombre de la capa</span>
+          <input type="text" maxLength={60} value={first.name ?? ''} placeholder="El de siempre" onFocus={start} onChange={(e) => commands.setName(first.id, e.target.value)} onBlur={end} />
+        </label>
+      )}
+      <dl>
+        <dt>Duración</dt>
+        <dd>{timecode(chosen.reduce((sum, c) => sum + length(c), 0))}</dd>
+        {single && connected && (
+          <>
+            <dt>Empieza en</dt>
+            <dd>{timecode(connected.at)}</dd>
+          </>
+        )}
+        {single && !photo && !text && !adjustment && (
+          <>
+            <dt>Entrada</dt>
+            <dd>{timecode(first.from)}</dd>
+            <dt>Salida</dt>
+            <dd>{timecode(first.to)}</dd>
+          </>
+        )}
+        {single && info && !info.audioOnly && info.width > 0 && (
+          <>
+            <dt>Tamaño</dt>
+            <dd>
+              {info.width}×{info.height}
+            </dd>
+          </>
+        )}
+        {single && info && !info.image && info.fps > 0 && (
+          <>
+            <dt>Cuadros</dt>
+            <dd>{Math.round(info.fps * 100) / 100} fps</dd>
+          </>
+        )}
+        {single && info?.codec && !photo && (
+          <>
+            <dt>Códec</dt>
+            <dd>{info.codec}</dd>
+          </>
+        )}
+      </dl>
+      {single && info?.path && <p className="path">{info.path}</p>}
+    </Section>
+  )
+
+  /** Lo que se mueve, igual para todo. */
+  const movement = single && !adjustment && (
+    <>
+      <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
+      {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
+      {!first.inner && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />}
+    </>
+  )
 
   return (
     <aside className="inspector" aria-label="Inspector">
@@ -499,140 +584,222 @@ export function Inspector() {
         <div className="inspector-name">
           <h2>{kind}</h2>
           <output>{timecode(chosen.reduce((sum, c) => sum + length(c), 0))}</output>
+          <MoreMenu
+            items={[
+              ...(chosen.every((c) => c.title || c.inner) ? [{ label: 'Guardar como elemento', run: () => saveElement() }] : []),
+              ...(text && !shape && !graphic ? [{ label: 'Guardar como mi estilo', run: () => notify(`Guardado como «${saveStyle(text)}» en el panel Texto.`) }] : []),
+              ...(visual && !text && !adjustment ? [{ label: 'Guardar preajuste', run: () => notify(`Guardado como «${savePreset(first as Clip)}».`) }] : []),
+              { label: 'Duplicar', run: commands.duplicate },
+              { label: 'Eliminar', run: commands.deleteSelection },
+            ]}
+          />
         </div>
-        {chosen.length === 1 && (info?.name ?? text?.text) && <p className="name">{info?.name ?? text?.text}</p>}
-        {chosen.every((c) => c.title || c.inner) && (
-          <button className="secondary save-element" onClick={() => saveElement()} title="Queda en Gráficos → Mis elementos">
-            Guardar como elemento
-          </button>
-        )}
-        {tabs.length > 1 && (
-          <div className="inspector-tabs" role="tablist" aria-label="Ajustes">
-            {tabs.map((id) => {
-              const Icon = id === 'text' && shape ? Shapes : TABS[id][1]
-              return (
-                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setWanted(id)} aria-label={nameOfTab(id)}>
-                  <Icon size={16} aria-hidden />
-                  <span>{nameOfTab(id)}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+        {single && (info?.name ?? text?.text) && <p className="name">{info?.name ?? text?.text}</p>}
+        <div className="inspector-tabs" role="tablist" aria-label="Ajustes">
+          {tabs.map((id) => {
+            const Icon = TABS[id][1]
+            return (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setWanted(id)} aria-label={TABS[id][0]}>
+                <Icon size={16} aria-hidden />
+                <span>{TABS[id][0]}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      <div className="inspector-body">
-        {shape && (
-          <div role="tabpanel" hidden={tab !== 'text'}>
-            {shapeControls()}
-            <PerspectiveControls title={text!} ids={ids} slider={slider} />
-            {blendSection}
-          </div>
-        )}
+      <div className="inspector-body" data-tab={tab}>
+        {opening && <Montage ids={ids} />}
+
         {graphic && (
-          <div role="tabpanel" hidden={tab !== 'text'}>
-            {/* El logo, arriba: es lo primero que se cambia de una plantilla. */}
-            {ids.size === 1 && <PieceLogo id={[...ids][0]} />}
-            <PerspectiveControls title={text!} ids={ids} slider={slider} />
-            <GraphicControls title={text!} ids={ids} slider={slider} />
-            {ids.size === 1 && <ElementSound id={[...ids][0]} />}
-            {blendSection}
-          </div>
-        )}
-        {text && !shape && !graphic && (
-          <div role="tabpanel" hidden={tab !== 'text'}>
-            <PerspectiveControls title={text!} ids={ids} slider={slider} />
-            <Section id="text" title="Texto" initially>
-              <textarea
-                id="title-text"
-                rows={3}
-                value={text.text}
-                aria-label="Texto en pantalla"
-                onFocus={start}
-                onChange={(e) => commands.setTitle(new Set([first.id]), { text: e.target.value })}
-                onBlur={end}
-              />
-              <label className="row switch">
-                <span>Estilo</span>
-                <select value="" onChange={(e) => commands.applyStyle(STYLES.find((s) => s.id === e.target.value)!.style)}>
-                  <option value="" disabled>
-                    Elegir…
-                  </option>
-                  {STYLES.map(({ id, label }) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="segmented" role="group" aria-label="Alineación">
-                {(['left', 'center', 'right'] as const).map((align) => (
-                  <button key={align} aria-pressed={text.align === align} onClick={() => replaceTitle({ align })}>
-                    {{ left: 'Izquierda', center: 'Centro', right: 'Derecha' }[align]}
-                  </button>
-                ))}
-              </div>
-              <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} />
-              {slider('title-size', 'Tamaño', `${Math.round(text.size * 1000) / 10} %`, 2, 25, 0.5, Math.round(text.size * 200) / 2, (v) =>
-                commands.setTitle(ids, { size: v / 100 }),
-              )}
-              {slider('title-x', 'Horizontal', `${Math.round(text.x * 100)} %`, 0, 100, 1, Math.round(text.x * 100), (v) => commands.setTitle(ids, { x: v / 100 }))}
-              {slider('title-y', 'Altura', `${Math.round(text.y * 100)} %`, 0, 100, 1, Math.round(text.y * 100), (v) => commands.setTitle(ids, { y: v / 100 }))}
-              {slider('title-spacing', 'Entrecaracteres', `${Math.round((text.spacing ?? 0) * 100)}`, -10, 100, 1, Math.round((text.spacing ?? 0) * 100), (v) =>
-                commands.setTitle(ids, { spacing: v / 100 }),
-              )}
-              {slider('title-leading', 'Entrelineado', (text.leading ?? 1.25).toFixed(2), 70, 300, 5, Math.round((text.leading ?? 1.25) * 100), (v) =>
-                commands.setTitle(ids, { leading: v / 100 }),
-              )}
-              <label className="row switch">
-                <span>Color</span>
-                <input type="color" value={text.color} onChange={(e) => replaceTitle({ color: e.target.value })} />
-              </label>
-              {toggle('Negrita', text.bold, () => replaceTitle({ bold: !text.bold }))}
-              {toggle('Cursiva', Boolean(text.italic), () => replaceTitle({ italic: !text.italic }))}
-              {toggle('Mayúsculas', Boolean(text.uppercase), () => replaceTitle({ uppercase: !text.uppercase }))}
-            </Section>
-            <Section id="text-look" title="Contorno, caja y resplandor">
-              {toggle('Contorno', Boolean(text.outline), () => replaceTitle({ outline: text.outline ? undefined : '#000000' }))}
-              {text.outline && (
-                <>
-                  <label className="row switch">
-                    <span>Color del contorno</span>
-                    <input type="color" value={text.outline} onChange={(e) => replaceTitle({ outline: e.target.value })} />
-                  </label>
-                  {slider('title-outline', 'Grosor', `${Math.round((text.outlineWidth ?? 0.1) * 100)}`, 2, 25, 1, Math.round((text.outlineWidth ?? 0.1) * 100), (v) =>
-                    commands.setTitle(ids, { outlineWidth: v / 100 }),
-                  )}
-                </>
-              )}
-              {toggle('Sombra suave', !text.flat, () => replaceTitle({ flat: text.flat ? undefined : true }))}
-              {toggle('Resplandor', Boolean(text.glow), () => replaceTitle({ glow: text.glow ? undefined : '#00d4ff' }))}
-              {text.glow && (
-                <label className="row switch">
-                  <span>Color del resplandor</span>
-                  <input type="color" value={text.glow} onChange={(e) => replaceTitle({ glow: e.target.value })} />
-                </label>
-              )}
-              {toggle('Caja de fondo', text.box, () => replaceTitle({ box: !text.box }))}
-              {text.box && (
-                <>
-                  <label className="row switch">
-                    <span>Color de la caja</span>
-                    <input type="color" value={text.boxColor ?? '#000000'} onChange={(e) => replaceTitle({ boxColor: e.target.value })} />
-                  </label>
-                  {slider('title-box', 'Opacidad', `${Math.round((text.boxOpacity ?? 0.62) * 100)} %`, 10, 100, 2, Math.round((text.boxOpacity ?? 0.62) * 100), (v) =>
-                    commands.setTitle(ids, { boxOpacity: v / 100 }),
-                  )}
-                </>
-              )}
-            </Section>
-            {blendSection}
+          <div role="tabpanel" key={tab}>
+            {tab === 'text' && (
+              <>
+                <GraphicControls part="content" title={text!} ids={ids} slider={slider} />
+                {single && <PieceLogo id={first.id} />}
+              </>
+            )}
+            {tab === 'style' && (
+              <>
+                <LayerEffects title={text!} ids={ids} slider={slider} />
+                <GraphicControls part="style" title={text!} ids={ids} slider={slider} />
+              </>
+            )}
+            {tab === 'motion' && (
+              <>
+                <GraphicControls part="motion" title={text!} ids={ids} slider={slider} />
+                {single && <ElementSound id={first.id} />}
+                {movement}
+              </>
+            )}
+            {tab === 'more' && (
+              <>
+                <PerspectiveControls title={text!} ids={ids} slider={slider} />
+                <GraphicControls part="more" title={text!} ids={ids} slider={slider} />
+                {blendSection}
+                {information}
+              </>
+            )}
           </div>
         )}
 
-        {visual && !text && (
+        {shape && (
+          <div role="tabpanel" key={tab}>
+            {tab === 'style' && (
+              <>
+                <LayerEffects title={text!} ids={ids} slider={slider} />
+                {shapeControls()}
+              </>
+            )}
+            {tab === 'motion' && movement}
+            {tab === 'more' && (
+              <>
+                <PerspectiveControls title={text!} ids={ids} slider={slider} />
+                {blendSection}
+                {information}
+              </>
+            )}
+          </div>
+        )}
+
+        {text && !shape && !graphic && (
+          <div role="tabpanel" key={tab}>
+            {tab === 'text' && (
+              <div className="section-body">
+                <label className="field">
+                  <span>Texto</span>
+                  <textarea
+                    id="title-text"
+                    rows={3}
+                    value={text.text}
+                    aria-label="Texto en pantalla"
+                    onFocus={start}
+                    onChange={(e) => commands.setTitle(new Set([first.id]), { text: e.target.value })}
+                    onBlur={end}
+                  />
+                </label>
+                <label className="row switch">
+                  <span>Estilo listo</span>
+                  <select value="" onChange={(e) => commands.applyStyle(STYLES.find((s) => s.id === e.target.value)!.style)}>
+                    <option value="" disabled>
+                      Elegir…
+                    </option>
+                    {STYLES.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+            {tab === 'style' && (
+              <>
+                <LayerEffects title={text} ids={ids} slider={slider} />
+                <Section id="text" title="Letra" initially>
+                  <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} />
+                  {slider('title-size', 'Tamaño', `${Math.round(text.size * 1000) / 10} %`, 2, 25, 0.5, Math.round(text.size * 200) / 2, (v) =>
+                    commands.setTitle(ids, { size: v / 100 }),
+                  )}
+                  <label className="row switch">
+                    <span>Color</span>
+                    <input type="color" value={text.color} onChange={(e) => replaceTitle({ color: e.target.value })} />
+                  </label>
+                  {toggle('Negrita', text.bold, () => replaceTitle({ bold: !text.bold }))}
+                  {toggle('Cursiva', Boolean(text.italic), () => replaceTitle({ italic: !text.italic }))}
+                  {toggle('Mayúsculas', Boolean(text.uppercase), () => replaceTitle({ uppercase: !text.uppercase }))}
+                </Section>
+                <Section id="text-place" title="Posición y espaciado" initially>
+                  <div className="segmented" role="group" aria-label="Alineación">
+                    {(['left', 'center', 'right'] as const).map((align) => (
+                      <button key={align} aria-pressed={text.align === align} onClick={() => replaceTitle({ align })}>
+                        {{ left: 'Izquierda', center: 'Centro', right: 'Derecha' }[align]}
+                      </button>
+                    ))}
+                  </div>
+                  {slider('title-x', 'Horizontal', `${Math.round(text.x * 100)} %`, 0, 100, 1, Math.round(text.x * 100), (v) => commands.setTitle(ids, { x: v / 100 }))}
+                  {slider('title-y', 'Altura', `${Math.round(text.y * 100)} %`, 0, 100, 1, Math.round(text.y * 100), (v) => commands.setTitle(ids, { y: v / 100 }))}
+                  {slider('title-spacing', 'Entrecaracteres', `${Math.round((text.spacing ?? 0) * 100)}`, -10, 100, 1, Math.round((text.spacing ?? 0) * 100), (v) =>
+                    commands.setTitle(ids, { spacing: v / 100 }),
+                  )}
+                  {slider('title-leading', 'Entrelineado', (text.leading ?? 1.25).toFixed(2), 70, 300, 5, Math.round((text.leading ?? 1.25) * 100), (v) =>
+                    commands.setTitle(ids, { leading: v / 100 }),
+                  )}
+                </Section>
+                <Section id="text-look" title="Contorno, sombra y caja">
+                  {toggle('Contorno', Boolean(text.outline), () => replaceTitle({ outline: text.outline ? undefined : '#000000' }))}
+                  {text.outline && (
+                    <>
+                      <label className="row switch">
+                        <span>Color del contorno</span>
+                        <input type="color" value={text.outline} onChange={(e) => replaceTitle({ outline: e.target.value })} />
+                      </label>
+                      {slider('title-outline', 'Grosor', `${Math.round((text.outlineWidth ?? 0.1) * 100)}`, 2, 25, 1, Math.round((text.outlineWidth ?? 0.1) * 100), (v) =>
+                        commands.setTitle(ids, { outlineWidth: v / 100 }),
+                      )}
+                    </>
+                  )}
+                  {toggle('Sombra suave', !text.flat, () => replaceTitle({ flat: text.flat ? undefined : true }))}
+                  {toggle('Caja de fondo', text.box, () => replaceTitle({ box: !text.box }))}
+                  {text.box && (
+                    <>
+                      <label className="row switch">
+                        <span>Color de la caja</span>
+                        <input type="color" value={text.boxColor ?? '#000000'} onChange={(e) => replaceTitle({ boxColor: e.target.value })} />
+                      </label>
+                      {slider('title-box', 'Opacidad', `${Math.round((text.boxOpacity ?? 0.62) * 100)} %`, 10, 100, 2, Math.round((text.boxOpacity ?? 0.62) * 100), (v) =>
+                        commands.setTitle(ids, { boxOpacity: v / 100 }),
+                      )}
+                    </>
+                  )}
+                </Section>
+              </>
+            )}
+            {tab === 'motion' && (
+              <>
+                <Section id="text-motion" title="Letra por letra" initially>
+                {(
+                  [
+                    ['animIn', 'Entrada'],
+                    ['animOut', 'Salida'],
+                    ['animLoop', 'Bucle'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="row switch" key={key}>
+                    <span>{label}</span>
+                    <span className="anim-name">{(key === 'animLoop' ? loopOf(text.animLoop)?.name : motionOf(text[key])?.name) ?? 'Sin animación'}</span>
+                    {text[key] && (
+                      <button className="icon" onClick={() => commands.setAnimation(key, undefined)} aria-label={`Quitar la animación de ${label.toLowerCase()}`}>
+                        <X size={12} />
+                      </button>
+                    )}
+                  </label>
+                ))}
+                {(text.animIn || text.animOut) &&
+                  slider('title-anim-time', 'Duración', `${(text.animTime ?? ANIMATION_TIME).toFixed(1)} s`, 0.2, 3, 0.1, text.animTime ?? ANIMATION_TIME, (v) =>
+                    commands.setAnimationTime(ids, v),
+                  )}
+                <button className="toggle" onClick={() => useStore.setState({ section: 'text' })}>
+                  Elegir animaciones de letras
+                </button>
+                </Section>
+                <h3 className="panel-title">El texto entero</h3>
+                {movement}
+              </>
+            )}
+            {tab === 'more' && (
+              <>
+                <PerspectiveControls title={text!} ids={ids} slider={slider} />
+                {blendSection}
+                {information}
+              </>
+            )}
+          </div>
+        )}
+
+        {!text && visual && (
           <div role="tabpanel" hidden={tab !== 'video'}>
-            {chosen.length > 1 && !text && !adjustment && <MontageSection ids={ids} />}
+            {single || adjustment ? null : <MontageSection ids={ids} />}
             {(adjustment || Boolean(first.effects?.length)) && (
               <Section
                 // Al poner o quitar uno se vuelve a leer si debe estar abierto.
@@ -670,7 +837,7 @@ export function Inspector() {
               </Section>
             )}
 
-            {!text && !adjustment && (
+            {!adjustment && (
               <>
                 <Section
                   id="framing"
@@ -706,7 +873,113 @@ export function Inspector() {
                     </button>
                   </div>
                 </Section>
+                {(timed || hasAudio) && (
+                  <div className="section-body basic">
+                    {timed && speedButtons}
+                    {hasAudio && (
+                      <>
+                        <h3 className="panel-title">Sonido</h3>
+                        {volumeRow}
+                        {muteButton}
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
+        {visual && !text && (
+          <div role="tabpanel" hidden={tab !== 'color'}>
+            {tab === 'color' && <LayerEffects clip={first as Clip} ids={ids} slider={slider} />}
+            <button className="toggle" aria-pressed={scope} onClick={() => useStore.setState({ scope: !scope })}>
+              {scope ? 'Ocultar la parada RGB' : 'Ver la parada RGB'}
+            </button>
+            {!adjustment && <MatchColor ids={ids} />}
+            <Section
+              id="wheels"
+              title="Ruedas de color"
+              initially
+              on={on('color')}
+              onToggle={() => commands.togglePart(ids, 'color')}
+              onReset={!isNeutral(first.color) ? () => commands.resetColor(ids) : undefined}
+            >
+              <ColorWheels color={first.color} onStart={start} onChange={(change: Partial<Color>) => commands.setColor(ids, change)} onEnd={end} />
+            </Section>
+            <Section id="color" title="Ajustes" initially>
+              {COLORS.map(([key, label]) =>
+                slider(`color-${key}`, label, `${Math.round((first.color?.[key] ?? 0) * 100)}`, -100, 100, 1, Math.round((first.color?.[key] ?? 0) * 100), (v) =>
+                  commands.setColor(ids, { [key]: v / 100 }),
+                ),
+              )}
+              <button className="toggle" onClick={() => commands.resetColor(ids)} disabled={isNeutral(first.color)}>
+                Restablecer color
+              </button>
+            </Section>
+            {first.filter && (
+              <Section id="filter" title={`LUT · ${nameOf(FILTERS, first.filter.id)}`} initially>
+                {slider('filter-amount', 'Intensidad', `${Math.round(first.filter.amount * 100)} %`, 5, 100, 5, Math.round(first.filter.amount * 100), (v) =>
+                  commands.setFilterAmount(ids, v / 100),
+                )}
+                <LutFinish id={first.filter.id} />
+                <button className="toggle" onClick={() => commands.setFilter(null)}>
+                  Quitar el LUT
+                </button>
+              </Section>
+            )}
+          </div>
+        )}
+
+        {hasAudio && tab === 'audio' && (
+          <div role="tabpanel">
+            {!visual && timed && <div className="section-body">{speedButtons}</div>}
+            <Section id="audio" title="Volumen" initially>
+              {volumeRow}
+              {muteButton}
+              {chosen.length === 1 && (
+                <button className="toggle" onClick={() => commands.addPoint(first.id)} title="También con Alt+clic sobre la onda del clip">
+                  Punto de volumen en el cursor
+                </button>
+              )}
+              {chosen.some((c) => c.points?.length) && (
+                <button className="toggle" onClick={() => commands.clearPoints(ids)}>
+                  Quitar los puntos
+                </button>
+              )}
+              {fade('fadeIn', 'Fundido entrada')}
+              {fade('fadeOut', 'Fundido salida')}
+              {music && (
+                <>
+                  {toggle('Bajar cuando hay voz', ducking, toggleDuck)}
+                  {ducking && slider('duck-level', 'Mientras hablan', `${level} %`, 5, 80, 5, level, (v) => commands.adjust(ids, { duckLevel: v / 100 }))}
+                </>
+              )}
+            </Section>
+            <Section id="audio-voice" title="Voz, ecualizador y compresor">
+              <SoundFxSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
+            </Section>
+            <Section id="audio-fix" title="Mejorar" initially>
+              <button className="toggle" onClick={commands.matchLoudness} title="Ajusta el volumen para que todos los elegidos suenen parecido">
+                Igualar volumen
+              </button>
+              <button className="toggle" onClick={commands.reduceNoise} title="Crea una copia con el ruido de fondo reducido">
+                Reducir ruido
+              </button>
+            </Section>
+          </div>
+        )}
+
+        {!text && (
+          <div role="tabpanel" hidden={tab !== 'motion'}>
+            {visual && tab === 'motion' && movement}
+          </div>
+        )}
+
+        {!text && (
+          <div role="tabpanel" hidden={tab !== 'more'}>
+            {!adjustment && visual && (
+              <>
                 {chosen.length === 1 && !first.inner && (
                   <Section id="chroma" title="Croma (pantalla verde)">
                     <ChromaSection key={first.id} clip={first as Clip} />
@@ -750,233 +1023,47 @@ export function Inspector() {
                 </Section>}
               </>
             )}
-
-            {blendSection}
-
-          </div>
-        )}
-
-        {visual && chosen.length === 1 && tab === 'motion' && (
-          <div role="tabpanel">
-            {text && !shape && !graphic && (
-              <Section id="text-motion" title="Letra por letra" initially>
-                {(
-                  [
-                    ['animIn', 'Entrada'],
-                    ['animOut', 'Salida'],
-                    ['animLoop', 'Bucle'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label className="row switch" key={key}>
-                    <span>{label}</span>
-                    <span className="anim-name">{(key === 'animLoop' ? loopOf(text.animLoop)?.name : motionOf(text[key])?.name) ?? 'Sin animación'}</span>
-                    {text[key] && (
-                      <button className="icon" onClick={() => commands.setAnimation(key, undefined)} aria-label={`Quitar la animación de ${label.toLowerCase()}`}>
-                        <X size={12} />
-                      </button>
-                    )}
-                  </label>
-                ))}
-                {(text.animIn || text.animOut) &&
-                  slider('title-anim-time', 'Duración', `${(text.animTime ?? ANIMATION_TIME).toFixed(1)} s`, 0.2, 3, 0.1, text.animTime ?? ANIMATION_TIME, (v) =>
-                    commands.setAnimationTime(ids, v),
+            {timed && (
+              <Section id="curve" title="Curva de velocidad y cuadros">
+                <CurveEditor curve={first.curve} onChange={(curve) => commands.setCurve(ids, curve)} />
+                {visual && (
+                  <>
+                    <button className="toggle" onClick={() => void commands.freeze()}>
+                      Congelar el cuadro del cursor
+                    </button>
+                    <button className="toggle" onClick={() => void commands.reverse()}>
+                      Invertir (al revés)
+                    </button>
+                  </>
+                )}
+              </Section>
+            )}
+            {visual && blendSection}
+            {visual && !adjustment && (
+              <div className="inspector-foot">
+                <div className="presets-row">
+                  {presets.length > 0 && (
+                    <select value="" aria-label="Aplicar un preajuste" onChange={(e) => commands.applyPreset(ids, presets.find((p) => p.name === e.target.value)!.values)}>
+                      <option value="" disabled>
+                        Aplicar preajuste…
+                      </option>
+                      {presets.map((p) => (
+                        <option key={p.name}>{p.name}</option>
+                      ))}
+                    </select>
                   )}
-                <button className="toggle" onClick={() => useStore.setState({ section: 'text' })}>
-                  Elegir animaciones de letras
-                </button>
-              </Section>
-            )}
-            {text && !shape && !graphic && <h3 className="panel-title">El texto entero</h3>}
-            {first.mediaId !== ADJUSTMENT && <Keyframes key={`keys-${first.id}`} clip={first as Clip} />}
-            {connected && first.mediaId !== ADJUSTMENT && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
-            {!first.inner && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />}
-          </div>
-        )}
-
-        {timed && (
-          <div role="tabpanel" hidden={tab !== 'speed'}>
-            <h3 className="panel-title">Velocidad{first.curve ? ' · curva' : speedOf(first) === 1 ? '' : ` · ${speedOf(first)}×`}</h3>
-            <div className="segmented speeds" role="group" aria-label="Velocidad">
-              {SPEEDS.map((speed) => (
-                <button key={speed} aria-pressed={!first.curve && speedOf(first) === speed} onClick={() => commands.setSpeed(ids, speed)}>
-                  {speed}×
-                </button>
-              ))}
-            </div>
-            <h3 className="panel-title">Curva de velocidad</h3>
-            <CurveEditor curve={first.curve} onChange={(curve) => commands.setCurve(ids, curve)} />
-            {visual && (
-              <div className="section-body">
-                <button className="toggle" onClick={() => void commands.freeze()}>
-                  Congelar el cuadro del cursor
-                </button>
-                <button className="toggle" onClick={() => void commands.reverse()}>
-                  Invertir (al revés)
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {visual && !text && (
-          <div role="tabpanel" hidden={tab !== 'color'}>
-            <button className="toggle" aria-pressed={scope} onClick={() => useStore.setState({ scope: !scope })}>
-              {scope ? 'Ocultar la parada RGB' : 'Ver la parada RGB'}
-            </button>
-            {!adjustment && <MatchColor ids={ids} />}
-            <Section
-              id="wheels"
-              title="Ruedas de color"
-              initially
-              on={on('color')}
-              onToggle={() => commands.togglePart(ids, 'color')}
-              onReset={!isNeutral(first.color) ? () => commands.resetColor(ids) : undefined}
-            >
-              <ColorWheels color={first.color} onStart={start} onChange={(change: Partial<Color>) => commands.setColor(ids, change)} onEnd={end} />
-            </Section>
-            <Section id="color" title="Ajustes" initially>
-              {COLORS.map(([key, label]) =>
-                slider(`color-${key}`, label, `${Math.round((first.color?.[key] ?? 0) * 100)}`, -100, 100, 1, Math.round((first.color?.[key] ?? 0) * 100), (v) =>
-                  commands.setColor(ids, { [key]: v / 100 }),
-                ),
-              )}
-              <button className="toggle" onClick={() => commands.resetColor(ids)} disabled={isNeutral(first.color)}>
-                Restablecer color
-              </button>
-            </Section>
-            {first.filter && (
-              <Section id="filter" title={`LUT · ${nameOf(FILTERS, first.filter.id)}`} initially>
-                {slider('filter-amount', 'Intensidad', `${Math.round(first.filter.amount * 100)} %`, 5, 100, 5, Math.round(first.filter.amount * 100), (v) =>
-                  commands.setFilterAmount(ids, v / 100),
-                )}
-                <LutFinish id={first.filter.id} />
-                <button className="toggle" onClick={() => commands.setFilter(null)}>
-                  Quitar el LUT
-                </button>
-              </Section>
-            )}
-          </div>
-        )}
-
-        {hasAudio && (
-          <div role="tabpanel" hidden={tab !== 'audio'}>
-            <Section id="audio" title="Volumen" initially>
-              {slider('volume', 'Volumen', muted ? 'Silencio' : `${volume} %`, 0, Math.max(200, volume), 5, muted ? 0 : volume, (v) =>
-                commands.setVolume(ids, v / 100),
-              )}
-              <button className="toggle" onClick={commands.toggleMute} aria-pressed={muted}>
-                {muted ? <VolumeX size={14} /> : <Volume2 size={14} />} {muted ? 'Activar sonido' : 'Silenciar'}
-              </button>
-              {chosen.length === 1 && (
-                <button className="toggle" onClick={() => commands.addPoint(first.id)} title="También con Alt+clic sobre la onda del clip">
-                  Punto de volumen en el cursor
-                </button>
-              )}
-              {chosen.some((c) => c.points?.length) && (
-                <button className="toggle" onClick={() => commands.clearPoints(ids)}>
-                  Quitar los puntos
-                </button>
-              )}
-              {fade('fadeIn', 'Fundido entrada')}
-              {fade('fadeOut', 'Fundido salida')}
-              {music && (
-                <>
-                  {toggle('Bajar cuando hay voz', ducking, toggleDuck)}
-                  {ducking && slider('duck-level', 'Mientras hablan', `${level} %`, 5, 80, 5, level, (v) => commands.adjust(ids, { duckLevel: v / 100 }))}
-                </>
-              )}
-            </Section>
-            <Section id="audio-voice" title="Voz, ecualizador y compresor">
-              <SoundFxSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
-            </Section>
-            <Section id="audio-fix" title="Mejorar" initially>
-              <button className="toggle" onClick={commands.matchLoudness} title="Ajusta el volumen para que todos los elegidos suenen parecido">
-                Igualar volumen
-              </button>
-              <button className="toggle" onClick={commands.reduceNoise} title="Crea una copia con el ruido de fondo reducido">
-                Reducir ruido
-              </button>
-            </Section>
-          </div>
-        )}
-
-        <div hidden={tab !== (tabs[0] ?? 'info')}>
-          <Montage ids={ids} />
-          <Section id="info" title="Información">
-          <dl>
-            <dt>Duración</dt>
-            <dd>{timecode(chosen.reduce((sum, c) => sum + length(c), 0))}</dd>
-            {chosen.length === 1 && connected && (
-              <>
-                <dt>Empieza en</dt>
-                <dd>{timecode(connected.at)}</dd>
-              </>
-            )}
-            {chosen.length === 1 && !photo && !text && !adjustment && (
-              <>
-                <dt>Entrada</dt>
-                <dd>{timecode(first.from)}</dd>
-                <dt>Salida</dt>
-                <dd>{timecode(first.to)}</dd>
-              </>
-            )}
-            {chosen.length === 1 && info && !info.audioOnly && info.width > 0 && (
-              <>
-                <dt>Tamaño</dt>
-                <dd>
-                  {info.width}×{info.height}
-                </dd>
-              </>
-            )}
-            {chosen.length === 1 && info && !info.image && info.fps > 0 && (
-              <>
-                <dt>Cuadros</dt>
-                <dd>{Math.round(info.fps * 100) / 100} fps</dd>
-              </>
-            )}
-            {chosen.length === 1 && info?.codec && !photo && (
-              <>
-                <dt>Códec</dt>
-                <dd>{info.codec}</dd>
-              </>
-            )}
-          </dl>
-          {chosen.length === 1 && info?.path && <p className="path">{info.path}</p>}
-          </Section>
-        </div>
-        {/* Lo de guardar va siempre abajo del todo. */}
-        {((visual && !text && !adjustment && tab === 'video') || (text && !shape && !graphic && tab === 'text')) && (
-          <div className="inspector-foot">
-            {text && tab === 'text' ? (
-              <button className="secondary" onClick={() => notify(`Guardado como «${saveStyle(text)}» en el panel Texto.`)}>
-                Guardar como mi estilo
-              </button>
-            ) : (
-              <div className="presets-row">
-                {presets.length > 0 && (
-                  <select
-                    value=""
-                    aria-label="Aplicar un preajuste"
-                    onChange={(e) => commands.applyPreset(ids, presets.find((p) => p.name === e.target.value)!.values)}
-                  >
-                    <option value="" disabled>
-                      Aplicar preajuste…
-                    </option>
-                    {presets.map((p) => (
-                      <option key={p.name}>{p.name}</option>
-                    ))}
-                  </select>
-                )}
-                <button className="secondary" onClick={() => notify(`Guardado como «${savePreset(adjusted)}».`)}>
-                  Guardar preajuste
-                </button>
-                {presets.length > 0 && (
-                  <button className="icon" onClick={() => removePreset(presets.at(-1)!.name)} title={`Borrar «${presets.at(-1)!.name}»`} aria-label="Borrar el último preajuste">
-                    <X size={12} />
+                  <button className="secondary" onClick={() => notify(`Guardado como «${savePreset(first as Clip)}».`)}>
+                    Guardar preajuste
                   </button>
-                )}
+                  {presets.length > 0 && (
+                    <button className="icon" onClick={() => removePreset(presets.at(-1)!.name)} title={`Borrar «${presets.at(-1)!.name}»`} aria-label="Borrar el último preajuste">
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
+            {information}
           </div>
         )}
       </div>
