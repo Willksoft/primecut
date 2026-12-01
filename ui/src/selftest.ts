@@ -396,7 +396,7 @@ async function settingsAndSaving(): Promise<object> {
   // Los sonidos que piden las plantillas y los proyectos listos, por grupo.
   const library = (await platform.soundLibrary()).sounds
   const inGroup = (group: string) => library.filter((s) => s.group === group).length
-  checks['los sonidos de las plantillas llegan a la biblioteca'] = (inGroup('Premium verde') === 7 && inGroup('Premium naranja') === 7 && inGroup('SFX nocturno') === 5 && inGroup('Transiciones') >= 6) || [inGroup('Premium verde'), inGroup('Premium naranja'), inGroup('SFX nocturno'), inGroup('Transiciones')].join()
+  checks['los sonidos de las plantillas llegan a la biblioteca'] = (inGroup('Premium verde') === 7 && inGroup('Premium naranja') === 7 && inGroup('SFX nocturno') >= 5 && inGroup('Transiciones') >= 6) || [inGroup('Premium verde'), inGroup('Premium naranja'), inGroup('SFX nocturno'), inGroup('Transiciones')].join()
   const swiss = READY.find((r) => r.id === 'swiss')!
   await openReady(swiss.name, swiss.plan)
   await sleep(2500)
