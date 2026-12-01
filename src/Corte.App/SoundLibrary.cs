@@ -50,6 +50,35 @@ internal static class SoundLibrary
         }
     }
 
+    /// <summary>
+    /// Pone en la biblioteca los sonidos que usan las plantillas y los proyectos listos (carpeta
+    /// «sonidos-plantillas»: una subcarpeta por grupo, ya con su nombre). Lo que ya está no se toca.
+    /// </summary>
+    public static void SeedPack(string folder, string bundled)
+    {
+        if (!Directory.Exists(bundled)) return;
+        try
+        {
+            foreach (var group in Directory.EnumerateDirectories(bundled))
+            {
+                var place = Path.Combine(folder, Path.GetFileName(group));
+                foreach (var file in Directory.EnumerateFiles(group))
+                {
+                    if (!Formats.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
+                    var target = Path.Combine(place, Path.GetFileName(file));
+                    // Vale cualquier formato con ese nombre: puede que ya tengas el tuyo.
+                    if (Directory.Exists(place) && Directory.EnumerateFiles(place, Path.GetFileNameWithoutExtension(file) + ".*").Any()) continue;
+                    Directory.CreateDirectory(place);
+                    File.Copy(file, target);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Sin permiso o sin sitio: las plantillas suenan con los efectos de repuesto.
+        }
+    }
+
     private static readonly Dictionary<string, string> Categories = new()
     {
         ["botones-e-interfaz"] = "Botones e interfaz",

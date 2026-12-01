@@ -3,7 +3,8 @@
 El audio original de cada proyecto listo. Al compilar desde el código, la aplicación copia a
 `Documentos\Prime Cut Pro\Sonidos\Audio original` los que falten; la consola y el servidor MCP también los usan.
 
-La mayoría sale de videos de referencia de otras personas: es para uso propio. No va en el instalador y no hay que
-publicar este repositorio ni repartir estos archivos sin tener los derechos.
+La mayoría sale de videos de referencia de otras personas. Desde el 1/12/2026 van también en el instalador (a petición
+del dueño del proyecto) para que las plantillas y los proyectos suenen igual en cualquier equipo; repartirlos, o hacer
+público este repositorio, es responsabilidad de quien tiene los derechos.
 
-No incluye la música ni los efectos generados con ElevenLabs.
+La música y los sonidos que usan las plantillas están en `sonidos-plantillas/`, y los efectos propios, en `audios/`.

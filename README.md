@@ -334,7 +334,7 @@ Las marcas, textos y sellos de ejemplo son genéricos («Tu Marca») y los nombr
 
 **Audio de los proyectos listos:** los que recrean un video suenan con su audio, que está en `audios-plantillas`. Al
 compilar desde el código, la aplicación copia a `Documentos\Prime Cut Pro\Sonidos\Audio original` los que falten.
-La mayoría es de quien hizo cada video: sirve para uso propio, **no entra en el instalador** y no se debe repartir.
+La mayoría es de quien hizo cada video. Desde el 1/12/2026 entra en el instalador, junto a `audios/` (tus efectos) y `sonidos-plantillas/` (los 54 sonidos y músicas que usan las plantillas): en el primer arranque se copian a `Sonidos` lo que falte. Repartirlos es cosa de quien tiene los derechos.
 «Asistente», «Anuncio de app» y «Palabras al ritmo» usan música generada con ElevenLabs, que no está en el
 repositorio: sin ella suenan solo con los efectos de repuesto.
 
@@ -709,6 +709,7 @@ node agent/cli.ts ayuda
 | `src/Corte.Cli/` | Consola de verificación del motor |
 | `agent/` | Consola y servidor MCP para agentes |
 | `audios-plantillas/` | Audio de los proyectos listos |
+| `audios/`, `sonidos-plantillas/` | Tus efectos de sonido y los sonidos que usan las plantillas |
 | `instalador/`, `tools/`, `tests/`, `docs/` | Instalador, utilidades, pruebas y notas de las primeras fases |
 
 La interfaz y la aplicación se hablan con mensajes JSON. Un proyecto `.primecut` es un JSON con la lista de archivos,

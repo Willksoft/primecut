@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         {
             SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
             SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
+            SoundLibrary.SeedPack(SoundFolder, Path.Combine(AppContext.BaseDirectory, "sonidos-plantillas"));
         }
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
         SourceInitialized += (_, _) => TitleBar(dark: true);
