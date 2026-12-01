@@ -4,6 +4,7 @@
  * sigue trabajando con clips normales.
  */
 import type { Size } from './compose.ts'
+import { baked } from './channels.ts'
 import type { Item, Tracks } from './connected.ts'
 import { gap, isGap } from './gaps.ts'
 import { poseAt, simplify, type Keyframe, type Pose } from './keyframes.ts'
@@ -192,7 +193,7 @@ export function flatten(clips: Clip[], items: Item[], tracks: Tracks, canvas: Si
 const TRIVIAL: Pose = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }
 
 /** Si el texto crece desde donde está escrito (como en compose), no desde el centro. */
-const pivots = (c: Clip) => (c.title && c.mediaId === TITLE && !c.title.graphic && !c.title.shape ? c.title : null)
+const pivots = (c: Clip) => (c.title && c.mediaId === TITLE && !c.title.graphic ? c.title : null)
 
 /** Colocación de verdad (respecto al centro del cuadro) de un clip en uno de sus instantes. */
 function poseOfClip(clip: Clip, offset: number): Pose {
@@ -227,7 +228,10 @@ export function combine(outer: Pose, inner: Pose, canvas: Size): Pose {
 const same = (a: Pose, b: Pose) => (Object.keys(a) as (keyof Pose)[]).every((k) => Math.abs(a[k] - b[k]) < 1e-9)
 
 /** Un hijo con el sonido, el color y la colocación del compuesto. `at`: cuándo empieza dentro de él. */
-function applied(compound: Clip, child: Clip, at: number, total: number, canvas: Size): Clip {
+function applied(given: Clip, inside: Clip, at: number, total: number, canvas: Size): Clip {
+  // Las propiedades con pista propia cuentan como claves.
+  const compound = baked(given)
+  const child = baked(inside)
   let result: Clip = {
     ...child,
     volume: child.volume * compound.volume,

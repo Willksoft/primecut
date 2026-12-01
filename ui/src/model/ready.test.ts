@@ -15,8 +15,8 @@ import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
-  const layered = READY.slice(0, 5)
-  assert.deepEqual(layered.map((r) => r.id), ['focus', 'music', 'sfx-noche', 'sfx-verde', 'sfx'])
+  const layered = READY.slice(0, 6)
+  assert.deepEqual(layered.map((r) => r.id), ['premium', 'focus', 'music', 'sfx-noche', 'sfx-verde', 'sfx'])
   for (const project of layered) {
     const plan = project.plan([])
     for (const item of plan.items) assert.ok(item.name && item.title && !item.title.graphic, `${project.id}: ${item.name}`)

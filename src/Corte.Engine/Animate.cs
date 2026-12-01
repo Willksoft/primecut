@@ -278,7 +278,7 @@ public static class Animate
     /// </summary>
     public static async Task PlaceAsync(
         IReadOnlyList<string> input, int sourceWidth, int sourceHeight, int width, int height, string rate, int frames,
-        float[] boxes, string output, CancellationToken ct = default)
+        float[] boxes, string output, CancellationToken ct = default, int samples = 1)
     {
         string Count(int v) => v.ToString(CultureInfo.InvariantCulture);
         using var reader = Open(
@@ -295,11 +295,18 @@ public static class Animate
 
         var source = new byte[sourceWidth * sourceHeight * 4];
         var target = new byte[width * height * 4];
-        var rows = boxes.Length / 6;
+        samples = Math.Max(1, samples);
+        var rows = boxes.Length / (6 * samples);
+        // Con desenfoque de movimiento, cada cuadro es la media de varios instantes.
+        var one = samples > 1 ? new byte[target.Length] : null;
+        var sum = samples > 1 ? new float[target.Length] : null;
         var n = 0;
         while (n < frames && await FillAsync(reader.StandardOutput.BaseStream, source, ct))
         {
-            Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(Math.Min(n, rows - 1) * 6, 6).ToArray());
+            var row = Math.Min(n, rows - 1) * samples;
+            // En los cuadros en los que la capa no se mueve basta con colocarla una vez.
+            if (samples == 1 || Still(boxes, row, samples)) Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(row * 6, 6).ToArray());
+            else Average(source, sourceWidth, sourceHeight, target, one!, sum!, width, height, boxes, row, samples);
             await writer.StandardInput.BaseStream.WriteAsync(target, ct);
             n++;
         }
@@ -308,6 +315,47 @@ public static class Animate
         await writer.WaitForExitAsync(ct);
         if (n == 0 || writer.ExitCode != 0)
             throw new FFmpegException($"No se pudo colocar la capa: {(await writeErrors).Trim()} {(await readErrors).Trim()}".Trim());
+    }
+
+    /// <summary>Se promedia con el color ya multiplicado por su transparencia, igual que la vista previa.</summary>
+    private static void Average(
+        byte[] source, int sw, int sh, byte[] target, byte[] one, float[] sum, int width, int height, float[] boxes, int row, int samples)
+    {
+        Array.Clear(sum);
+        for (var s = 0; s < samples; s++)
+        {
+            Place(source, sw, sh, one, width, height, boxes.AsSpan((row + s) * 6, 6).ToArray());
+            Parallel.For(0, height, y =>
+            {
+                for (int i = y * width * 4, end = i + width * 4; i < end; i += 4)
+                {
+                    var alpha = one[i + 3] / 255f;
+                    if (alpha <= 0) continue;
+                    sum[i] += one[i] * alpha;
+                    sum[i + 1] += one[i + 1] * alpha;
+                    sum[i + 2] += one[i + 2] * alpha;
+                    sum[i + 3] += alpha;
+                }
+            });
+        }
+        Parallel.For(0, height, y =>
+        {
+            for (int i = y * width * 4, end = i + width * 4; i < end; i += 4)
+            {
+                var alpha = sum[i + 3];
+                for (var c = 0; c < 3; c++) target[i + c] = alpha > 0 ? (byte)Math.Clamp(sum[i + c] / alpha + 0.5f, 0, 255) : (byte)0;
+                target[i + 3] = (byte)Math.Clamp(alpha / samples * 255 + 0.5f, 0, 255);
+            }
+        });
+    }
+
+    /// <summary>¿Las muestras de ese cuadro son todas iguales?</summary>
+    private static bool Still(float[] boxes, int row, int samples)
+    {
+        for (var s = 1; s < samples; s++)
+            for (var v = 0; v < 6; v++)
+                if (Math.Abs(boxes[(row + s) * 6 + v] - boxes[row * 6 + v]) > 1e-5f) return false;
+        return true;
     }
 
     private static void Place(byte[] source, int sw, int sh, byte[] target, int width, int height, float[] box)

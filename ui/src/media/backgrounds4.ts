@@ -3,8 +3,29 @@
  * despacio. Medidas en proporción al cuadro, así valen en vertical y apaisado.
  */
 
+import { GRADIENTS } from '../model/gradients'
+import { applyMaterial } from './material'
+
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 type Background = (g: G, colors: [string, string, string, string], t: number, W: number, H: number) => void
+
+let white: OffscreenCanvas | undefined
+/** Un lienzo blanco del tamaño pedido: la silueta de todo el cuadro (se reutiliza). */
+function solid(width: number, height: number): OffscreenCanvas {
+  if (white?.width === width && white.height === height) return white
+  white = new OffscreenCanvas(width, height)
+  const g = white.getContext('2d')!
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, width, height)
+  return white
+}
+
+/** Uno de los degradados de luz a pantalla completa. `colors`: base, principal, segundo y la base otra vez. */
+const gradient =
+  (design: string): Background =>
+  (g, [base, main, second], t, W, H) => {
+    g.drawImage(applyMaterial(solid(Math.round(W), Math.round(H)), { kind: 'gradient', design, tint: main, tint2: second, tint3: base, shine: 0, speed: 0.7, grain: 0.03 }, t), 0, 0, W, H)
+  }
 
 const rgba = (hex: string, alpha: number) => {
   const part = (at: number) => parseInt(hex.slice(at, at + 2), 16)
@@ -58,6 +79,7 @@ function wave(g: G, points: [number, number][], t: number, W: number, H: number,
 }
 
 export const BACKGROUNDS4: Record<string, Background> = {
+  ...Object.fromEntries(GRADIENTS.map((x) => [`bg-g-${x.id}`, gradient(x.id)])),
   // Masas azules que se mueven como líquido (la barra «liquid glass»).
   'bg-liquidblue': (g, [base, a, b, c], t, W, H) => {
     fill(g, base, W, H)

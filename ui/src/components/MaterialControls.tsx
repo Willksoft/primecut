@@ -2,6 +2,7 @@
  * El material de un texto o una forma: cuál es, cómo se ve y cómo cambia. Cada número y cada color
  * tiene su rombo: pone una clave en el cursor y, entre claves, va pasando de una a otra.
  */
+import { backdropOf } from '../model/glass'
 import { Diamond } from 'lucide-react'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
@@ -24,7 +25,8 @@ const FROST: Row = ['frost', 'Desenfoque de lo de debajo', 1000, 0, 60, '']
 const INSIDE = (label: string): Row => ['inside', label, 100, 0, 100, ' %']
 
 const ROWS: Record<MaterialKind, Row[]> = {
-  metal: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, ['brush', 'Cepillado', 100, 0, 100, ' %']],
+  metal: [DEPTH, SHINE, INSIDE('Contraste del reflejo'), ANGLE, SPEED, GRAIN, ['brush', 'Cepillado', 100, 0, 100, ' %']],
+  gradient: [DEPTH, ['shine', 'Brillo del canto', 100, 0, 200, ' %'], SPEED, GRAIN, ['brush', 'Trama de puntos', 100, 0, 100, ' %']],
   glass: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, FROST],
   liquid: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, FROST, ['refraction', 'Cuánto tuerce', 1000, 0, 100, '']],
   iridescent: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, INSIDE('Color por dentro')],
@@ -41,6 +43,7 @@ const COLORS: Record<MaterialKind, [MaterialColor, string][]> = {
   frost: [['tint', 'Color del velo']],
   edge: [['tint', 'Color de la luz'], ['tint2', 'Color del filo'], ['tint3', 'Color del fondo']],
   aura: [['tint', 'Color base'], ['tint2', 'Mancha izquierda'], ['tint3', 'Mancha derecha']],
+  gradient: [['tint', 'Color principal'], ['tint2', 'Segundo color'], ['tint3', 'Color de fondo']],
 }
 
 export function MaterialControls({ title, ids, slider }: { title: Title; ids: Set<number>; slider: SliderRow }) {
@@ -165,4 +168,11 @@ export function MaterialControls({ title, ids, slider }: { title: Title; ids: Se
       )}
     </div>
   )
+}
+
+/** Cuánto desenfoca una forma o la caja de un texto lo que tiene detrás: cristal sin cambiar su color. */
+export function BackdropControl({ title, ids, slider }: { title: Title; ids: Set<number>; slider: SliderRow }) {
+  if (title.graphic || title.material) return null
+  const value = Math.round(backdropOf(title) * 1000)
+  return slider('backdrop', 'Cristal: desenfocar lo de detrás', value ? `${value}` : 'No', 0, 60, 1, value, (v) => commands.setTitle(ids, { backdrop: v / 1000 }))
 }

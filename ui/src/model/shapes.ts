@@ -32,6 +32,29 @@ export interface Shape {
   closed?: boolean
   /** Cómo se mueve (ver MOVES). */
   anim?: string
+  /** Tiradores de cada punto de una figura libre (ver pen.ts). */
+  handles?: ([number, number, number, number] | null)[]
+  /** Deformadores (ver pathops.ts). */
+  bloat?: number
+  twist?: number
+  zigzag?: number
+  zigzagRidges?: number
+  wiggle?: number
+  wiggleDetail?: number
+  wiggleSpeed?: number
+  roundAll?: number
+  /** Recortar el trazado: de dónde a dónde se dibuja (0 a 1) y cuántas vueltas se corre. */
+  trimStart?: number
+  trimEnd?: number
+  trimOffset?: number
+  /** Repetidor: cuántas copias y qué cambia de una a la siguiente. */
+  repeatCount?: number
+  repeatX?: number
+  repeatY?: number
+  repeatRotate?: number
+  repeatScale?: number
+  /** Opacidad de la última copia; las de en medio van entre la primera y esa. */
+  repeatOpacity?: number
   /** Foto que la rellena: de la biblioteca o de ejemplo («muestra:nombre»). */
   photo?: string
   /** Cuánto se acerca (1 = justo la llena) y qué parte se ve (-0,5 a 0,5). */

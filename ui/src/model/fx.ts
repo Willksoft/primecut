@@ -1,3 +1,4 @@
+import type { FxTrack } from './fxanim.ts'
 /**
  * Catálogo de transiciones, efectos y filtros. La vista previa los dibuja con WebGL
  * (media/gl.ts) y la exportación con filtros de FFmpeg que hacen la misma cuenta.
@@ -28,6 +29,10 @@ export interface Applied {
   tune?: Record<string, number>
   /** Otro color para los de luz. */
   tint?: string
+  /** La fuerza cambiando con el tiempo (solo los animados). El instante es del original. */
+  amountKeys?: FxTrack
+  /** Solo al componer: de dónde cuenta ese tiempo. */
+  clock?: { shift: number; rate: number }
 }
 
 export interface Entry {

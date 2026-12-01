@@ -30,21 +30,21 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         FitScreen();
-        if (Stills) HideForStills();
+        if (Headless) HideForStills();
         if (Selftest)
         {
             Title = "Prime Cut Pro · PRUEBA AUTOMÁTICA (se cierra sola)";
         }
-        library = new MediaLibrary(server, Selftest ? SelftestCache() : Stills ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : null) { Rasterize = RasterizeSvgAsync };
+        library = new MediaLibrary(server, Selftest ? SelftestCache() : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : null) { Rasterize = RasterizeSvgAsync };
         // En la autoprueba los proyectos van junto al informe, no a los Documentos del usuario.
         projects = new ProjectFiles(Selftest
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
-            // Sacar cuadros no añade nada a «Tus proyectos».
-            : Stills ? Path.Combine(StillsFolder(), "_proyecto")
+            // Sacar cuadros o hacer una tarea no añade nada a «Tus proyectos».
+            : Headless ? Path.Combine(StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
-        if (!Selftest && !Stills) projects.MigrateAutosave();
+        if (!Selftest && !Headless) projects.MigrateAutosave();
         // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
-        if (!Stills && (!Selftest || arguments[2] == "ajustes"))
+        if (!Headless && (!Selftest || arguments[2] == "ajustes"))
         {
             SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
             SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
@@ -65,7 +65,7 @@ public partial class MainWindow : Window
             }
             catch (Exception e)
             {
-                if (Stills) StillsEnd(e.Message);
+                if (Headless) StillsEnd(e.Message);
                 else MessageBox.Show(this, e.Message, "Prime Cut Pro no pudo iniciar", MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
             }
@@ -78,6 +78,12 @@ public partial class MainWindow : Window
     /// <summary><c>--cuadros pedido.json</c>: guarda como imagen unos segundos de un proyecto y se cierra.</summary>
     private bool Stills => arguments.Length == 3 && arguments[1] == "--cuadros";
 
+    /// <summary><c>--tarea pedido.json</c>: hace en un proyecto lo que pide un agente y se cierra.</summary>
+    private bool Job => arguments.Length == 3 && arguments[1] == "--tarea";
+
+    /// <summary>Sin nadie delante: fuera de la pantalla y sin abrir ninguna ventana de elegir.</summary>
+    private bool Headless => Stills || Job;
+
     private JsonDocument? stillsRequest;
 
     private JsonElement StillsRequest() => (stillsRequest ??= JsonDocument.Parse(File.ReadAllText(arguments[2]))).RootElement;
@@ -87,7 +93,7 @@ public partial class MainWindow : Window
     /// <summary>Fuera de la pantalla y sin quitar el foco: quien esté usando el equipo no la nota.</summary>
     private void HideForStills()
     {
-        Title = "Prime Cut Pro · sacando cuadros";
+        Title = Job ? "Prime Cut Pro · trabajando para un agente" : "Prime Cut Pro · sacando cuadros";
         ShowActivated = false;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
@@ -95,7 +101,9 @@ public partial class MainWindow : Window
         Left = -20000;
         Top = 0;
         // Si algo se atasca, no se queda abierta para siempre.
-        var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(4) };
+        // Transcribir o exportar tarda mucho más que sacar unas imágenes.
+        var minutes = !Job ? 4 : StillsRequest().TryGetProperty("minutes", out var wanted) ? Math.Clamp(wanted.GetDouble(), 1, 240) : 60;
+        var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(minutes) };
         limit.Tick += (_, _) =>
         {
             limit.Stop();
@@ -141,10 +149,10 @@ public partial class MainWindow : Window
         // La autoprueba usa su propio perfil: no toca las preferencias del usuario (imán, paneles).
         var data = Selftest
             ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest")
-            : Stills ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros")
+            : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "WebView2");
         // Fuera de la pantalla, Chromium dejaría de pintar si no se le dice lo contrario.
-        var hidden = Stills ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
+        var hidden = Headless ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
         var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required" + hidden);
         await Web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
 
@@ -159,7 +167,7 @@ public partial class MainWindow : Window
         web.NewWindowRequested += (_, e) => e.Handled = true;
         web.WebMessageReceived += async (_, e) => await HandleAsync(e);
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
-        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Stills ? "?cuadros" : "")}");
+        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
     }
 
     private (WindowStyle Style, WindowState State)? beforeFullScreen;
@@ -399,6 +407,16 @@ public partial class MainWindow : Window
                     break;
                 case "stillsDone" when Stills:
                     StillsEnd(root.GetProperty("error").GetString() ?? "");
+                    Close();
+                    return;
+                case "taskJob" when Job:
+                    var order = StillsRequest();
+                    var chosen = projects.Import(Path.GetFullPath(order.GetProperty("project").GetString()!));
+                    result = new { id = chosen, project = projects.Open(chosen), actions = order.GetProperty("actions") };
+                    break;
+                case "taskDone" when Job:
+                    stillsEnded = true;
+                    await File.WriteAllTextAsync(Path.Combine(StillsFolder(), "resultado.json"), root.GetProperty("report").GetRawText());
                     Close();
                     return;
                 case "saveCopy":
@@ -905,6 +923,8 @@ public partial class MainWindow : Window
     {
         var folder = Selftest
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "generados")
+            // Lo que crea un agente se queda junto a su proyecto.
+            : Job ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StillsRequest().GetProperty("project").GetString()!))!, "generados")
             : Path.Combine(ProjectFiles.DefaultFolder, "Generados");
         Directory.CreateDirectory(folder);
         var name = $"{Path.GetFileNameWithoutExtension(source)} - {suffix}";
@@ -940,7 +960,7 @@ public partial class MainWindow : Window
         foreach (var element in request.GetProperty("paths").EnumerateArray())
         {
             var path = element.GetString()!;
-            if (!File.Exists(path) && !Selftest)
+            if (!File.Exists(path) && !Selftest && !Headless)
             {
                 var dialog = new OpenFileDialog
                 {
@@ -1143,7 +1163,7 @@ public partial class MainWindow : Window
         new(l.Path, l.Summary, l.From, l.Speed, l.Box, l.Color)
         {
             Grade = l.Grade, Effects = l.Effects, Lead = l.Lead, Rate = l.Rate,
-            Blend = l.Blend, UnderFirst = l.UnderFirst, Opacity = l.Opacity, Ramp = l.Ramp, Lut = l.Lut, Motion = l.Motion, Move = l.Move, Adjust = l.Adjust, Boxes = l.Boxes, Key = l.Key, Mask = l.Mask, Corners = l.Corners,
+            Blend = l.Blend, UnderFirst = l.UnderFirst, Opacity = l.Opacity, Ramp = l.Ramp, Lut = l.Lut, Motion = l.Motion, Move = l.Move, Adjust = l.Adjust, Boxes = l.Boxes, BoxSamples = l.BoxSamples, Key = l.Key, Mask = l.Mask, Corners = l.Corners,
             Backdrop = l.Backdrop is { } behind ? Rendered(behind) : null, Frost = l.Frost,
         };
 
@@ -1161,6 +1181,7 @@ public partial class MainWindow : Window
         MediaItem? Item, string Path, MediaSummary Summary, double From, double Speed, LayerBox Box, List<double>? Color = null)
     {
         public float[]? Boxes { get; init; }
+        public int BoxSamples { get; init; } = 1;
 
         public ChromaKey? Key { get; init; }
 
@@ -1273,14 +1294,14 @@ public partial class MainWindow : Window
             if (l.TryGetProperty("title", out var number) && number.ValueKind == JsonValueKind.String)
             {
                 var drawing = titles![int.Parse(number.GetString()!)];
-                var shown = new RequestedLayer(null, drawing.Path, drawing.Summary, 0, 1, box) { Rate = drawing.Rate, Move = Motion(l, "move"), Boxes = Boxes(l), Mask = MaskFile(l), Corners = Corners(l) };
+                var shown = new RequestedLayer(null, drawing.Path, drawing.Summary, 0, 1, box) { Rate = drawing.Rate, Move = Motion(l, "move"), Boxes = Boxes(l), BoxSamples = BoxSamples(l), Mask = MaskFile(l), Corners = Corners(l) };
                 // Cristal: su silueta es otro dibujo, colocado y animado igual.
                 if (l.TryGetProperty("glass", out var stencil) && stencil.ValueKind == JsonValueKind.String)
                 {
                     var shape = titles![int.Parse(stencil.GetString()!)];
                     shown = shown with
                     {
-                        Backdrop = new RequestedLayer(null, shape.Path, shape.Summary, 0, 1, box) { Rate = shape.Rate, Move = Motion(l, "move"), Boxes = Boxes(l) },
+                        Backdrop = new RequestedLayer(null, shape.Path, shape.Summary, 0, 1, box) { Rate = shape.Rate, Move = Motion(l, "move"), Boxes = Boxes(l), BoxSamples = BoxSamples(l) },
                         Frost = Math.Clamp(Number(l, "frost", 0), 0, 0.1),
                     };
                 }
@@ -1296,6 +1317,7 @@ public partial class MainWindow : Window
                     : null,
                 Lead = Number(l, "lead", 0),
                 Boxes = Boxes(l),
+                BoxSamples = BoxSamples(l),
                 Key = Key(l),
                 Mask = MaskFile(l),
                 Corners = Corners(l),
@@ -1313,6 +1335,8 @@ public partial class MainWindow : Window
                 return new ChromaKey(k.GetProperty("u").GetInt32(), k.GetProperty("v").GetInt32(), k.GetProperty("similarity").GetDouble(),
                     k.GetProperty("blend").GetDouble(), k.GetProperty("spill").GetDouble(), k.GetProperty("blue").GetBoolean());
             }
+
+            static int BoxSamples(JsonElement l) => Math.Clamp((int)Number(l, "boxSamples", 1), 1, 16);
 
             static float[]? Boxes(JsonElement l)
             {
@@ -1390,6 +1414,7 @@ public partial class MainWindow : Window
         var folder = settings.GetProperty("folder").GetString();
         var name = string.Concat((settings.GetProperty("name").GetString() ?? "").Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.');
         if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder) && name.Length > 0) return true;
+        if (Headless) throw new InvalidOperationException("Falta una carpeta que exista y un nombre para el archivo.");
 
         var format = settings.GetProperty("mode").GetString() == "full" ? settings.GetProperty("format").GetString()! : "mp4";
         // El primer archivo del montaje propone la carpeta; un trabajo de la cola lo nombra por su ruta.
@@ -1412,6 +1437,7 @@ public partial class MainWindow : Window
 
     private string? AskOutput(string source, string format, string? name = null)
     {
+        if (Headless) throw new InvalidOperationException("Falta una carpeta que exista y un nombre para el archivo.");
         var dialog = new SaveFileDialog
         {
             Filter = $"Archivo {format.ToUpperInvariant()}|*.{format}",

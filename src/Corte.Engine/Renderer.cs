@@ -59,6 +59,8 @@ public sealed record RenderLayer(
 
     /// <summary>Fotogramas clave: por cuadro de salida, x, y, ancho, alto, giro y opacidad (ver <see cref="Animate.PlaceAsync"/>).</summary>
     public float[]? Boxes { get; init; }
+    /// <summary>Instantes por cuadro en <see cref="Boxes"/> que se promedian (desenfoque de movimiento).</summary>
+    public int BoxSamples { get; init; } = 1;
 
     /// <summary>Animaciones del clip: una lista de números por cuadro, sobre el cuadro entero.</summary>
     public Animate.Track? Move { get; init; }
@@ -429,7 +431,7 @@ public static class Renderer
                 args = ["-i", animated];
             }
             var file = Next();
-            await Animate.PlaceAsync(args, w, h, width, height, fps.Text, count, boxes, file, ct);
+            await Animate.PlaceAsync(args, w, h, width, height, fps.Text, count, boxes, file, ct, layer.BoxSamples);
             return await Placed(new RenderLayer(file, Rendered(width, height, fps.Value), 0, 1, new LayerBox(0, 0, 0, 0, 1, 1, 0.5, 0.5, 0))
             {
                 Blend = layer.Blend,

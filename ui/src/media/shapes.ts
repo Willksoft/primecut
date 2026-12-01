@@ -4,6 +4,8 @@ import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
 import type { Shape } from '../model/shapes'
 import { customLength, customPath, fillPaint } from './shapepaint'
+import { Recorder, trimmed } from '../model/pathflat'
+import { deform, deforms } from '../model/pathops'
 
 type Point = [number, number]
 
@@ -388,8 +390,7 @@ function family(path: Path2D, kind: string, w: number, h: number): void {
   }
 }
 
-export function shapePath(kind: string, w: number, h: number, shape?: Shape): Path2D {
-  const path = new Path2D()
+export function shapePath(kind: string, w: number, h: number, shape?: Shape, path: Path2D = new Path2D()): Path2D {
   const short = Math.min(w, h)
   if (shape && (kind === 'custom' || kind === 'free')) {
     customPath(path, shape, w, h)
@@ -479,6 +480,27 @@ export function shapePath(kind: string, w: number, h: number, shape?: Shape): Pa
 /** Segundo en que se enseña una forma animada cuando está quieta (miniaturas). */
 const REST_AT = 1.4
 
+/** El trazado deformado y recortado; sin nada de eso, el trazado tal cual. */
+function finalPath(shape: Shape, w: number, h: number, unit: number, time: number): Path2D {
+  const start = shape.trimStart ?? 0
+  const end = shape.trimEnd ?? 1
+  const trim = start > 0 || end < 1
+  if (!trim && !deforms(shape)) return shapePath(shape.kind, w, h, shape)
+  // Las mismas órdenes, apuntadas como puntos para poder trabajarlas.
+  const recorder = new Recorder()
+  shapePath(shape.kind, w, h, shape, recorder as unknown as Path2D)
+  let lines = deforms(shape) ? deform(recorder.lines, shape, unit, time) : recorder.lines
+  // El círculo se traza desde la derecha: se corre para que empiece arriba.
+  const top = shape.kind === 'circle' || shape.kind === 'ring' ? 0.75 : 0
+  if (trim) lines = trimmed(lines, start, end, (shape.trimOffset ?? 0) + top)
+  const path = new Path2D()
+  for (const line of lines) {
+    line.points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)))
+    if (line.closed) path.closePath()
+  }
+  return path
+}
+
 interface Pose {
   dx: number
   dy: number
@@ -528,7 +550,7 @@ function movedAt(anim: string, t: number, length: number): Pose {
 export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, title: Title, size: Size, time?: number, length = 0): void {
   const shape = title.shape!
   const unit = size.height
-  const path = shapePath(shape.kind, shape.width * unit, shape.height * unit, shape)
+  const path = finalPath(shape, shape.width * unit, shape.height * unit, unit, time ?? REST_AT)
   const filled = shape.fill !== false
   const line = Math.max(1, (shape.stroke ?? 0.008) * unit)
   const t = time ?? REST_AT
@@ -624,6 +646,21 @@ export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRendering
       g.restore()
     }
   }
-  paint()
+  const copies = Math.max(1, Math.min(60, Math.round(shape.repeatCount ?? 1)))
+  if (copies === 1) paint()
+  else {
+    const base = g.globalAlpha
+    // La primera queda encima: se pinta desde la última.
+    for (let i = copies - 1; i >= 0; i--) {
+      g.save()
+      g.translate((shape.repeatX ?? 0.06) * unit * i, (shape.repeatY ?? 0) * unit * i)
+      g.rotate((((shape.repeatRotate ?? 0) * Math.PI) / 180) * i)
+      const grow = Math.max(0.001, (shape.repeatScale ?? 1) ** i)
+      g.scale(grow, grow)
+      g.globalAlpha = base * (1 + ((shape.repeatOpacity ?? 1) - 1) * (i / (copies - 1)))
+      paint()
+      g.restore()
+    }
+  }
   g.restore()
 }

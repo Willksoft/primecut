@@ -2,6 +2,7 @@
 import { box, circle, flat, glow, measure, pair, soft, write, type Space } from './agents'
 import { wide } from './architect'
 import { DRAW, hash, rgba, TAU } from './elements'
+import { markGlass } from './kit'
 import { arrow, mark, pop, words } from './launchkit'
 import { unit } from './parts'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase } from './stage'
@@ -69,6 +70,7 @@ DRAW['wf-tray'] = wide((p) => {
     g.strokeStyle = 'rgba(255,255,255,0.75)'
     g.lineWidth = 4
     g.stroke()
+    markGlass(g, -520, -150, 1040, 340, 0, corners)
   })
   const float = Math.sin(t * 2.4) * 5
   glow(g, 0, -80, 110, '#b06aff', 0.6)
@@ -169,6 +171,7 @@ DRAW['wf-progress'] = wide((p) => {
   const h = 150
   const left = p.left - 120
   unit(() => {
+    markGlass(g, left, -h / 2, end - left, h, h / 2)
     box(g, left, -h / 2, end - left, h, h / 2, 'rgba(255,255,255,0.16)')
     box(g, left, -h / 2, end - left, h, h / 2, undefined, 'rgba(255,255,255,0.7)', 3)
     box(g, left, -h / 2 + 8, end - left - 40, h * 0.28, h * 0.14, 'rgba(255,255,255,0.12)')

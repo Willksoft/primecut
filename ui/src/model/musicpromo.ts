@@ -6,6 +6,7 @@
 import type { ColorKeys, FxKeys } from './fxanim.ts'
 import type { Item } from './connected.ts'
 import type { Keyframe, KeyEase } from './keyframes.ts'
+import { GLASS_BLUR } from './glass.ts'
 import { key, layer, shape, text } from './layered.ts'
 import type { MotionPlan } from './motionplans.ts'
 import type { Shape } from './shapes.ts'
@@ -119,7 +120,7 @@ export function planMusicPromo(): MotionPlan {
     { at: 2.7 },
     { at: 2.86, x: (x - 0.5) * (0.2 - 1), y: (y - 0.5) * (0.2 - 1), zoom: 0.2, opacity: 0 },
   ]
-  put('Aviso: cristal', box(0.64, 0.148, 0.51, 0.5, '#ffffff2e', { corner: 0.55, stroke: 0.003 }, { outline: '#ffffff66' }), 1.9, 2.86, into(0.51, 0.5, 1.9))
+  put('Aviso: cristal', box(0.64, 0.148, 0.51, 0.5, '#ffffff2e', { corner: 0.55, stroke: 0.003 }, { outline: '#ffffff66', backdrop: GLASS_BLUR }), 1.9, 2.86, into(0.51, 0.5, 1.9))
   put('Aviso: foto', dot(0.1, 0.235, 0.498, '#7a4a4f', { photo: 'cara:c03' }), 1.94, 2.86, into(0.235, 0.498, 1.94))
   put('Aviso: artista', words('Artista invitado', 0.507, 0.468, 0.03, '#ffffff'), 2, 2.86, into(0.507, 0.468, 2))
   put('Aviso: canción', words('Volver a casa', 0.52, 0.515, 0.043, '#ffffff'), 2.08, 2.86, into(0.52, 0.515, 2.08))
@@ -222,7 +223,7 @@ export function planMusicPromo(): MotionPlan {
     jam(name, dot(size, x, y, '#ffffff4d'), x, y, false, { fx: { blur: 0.045 } })
   jam('Mezcla: saludo', words('¡A sonar, Alex!', 0.5, 0.3, 0.07, '#ffffff'), 0.5, 0.3)
   jam('Mezcla: aviso', words('Tu mezcla está lista', 0.5, 0.383, 0.043, '#ffffff', { bold: false }), 0.5, 0.383)
-  jam('Mezcla: cristal', box(0.59, 0.148, 0.51, 0.527, '#ffffff1f', { corner: 0.5, stroke: 0.003 }, { outline: '#ffffff55' }), 0.51, 0.527)
+  jam('Mezcla: cristal', box(0.59, 0.148, 0.51, 0.527, '#ffffff1f', { corner: 0.5, stroke: 0.003 }, { outline: '#ffffff55', backdrop: GLASS_BLUR }), 0.51, 0.527)
   jam('Mezcla: botón', dot(0.075, 0.26, 0.527, '#ffffff'), 0.26, 0.527)
   jam('Mezcla: triángulo', shape({ kind: 'free', width: 0.026, height: 0.03, points: [[-0.4, -0.5], [0.5, 0], [-0.4, 0.5]], closed: true, smooth: false }, 0.265, 0.527, PINK), 0.265, 0.527)
   jam('Mezcla: escuchar', words('Escuchar', 0.43, 0.51, 0.036, '#ffffff'), 0.43, 0.51)

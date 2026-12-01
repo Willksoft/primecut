@@ -10,6 +10,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { ANIMATED_ENTRIES } from '../ui/src/model/animfx.ts'
+import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
 import { RATIOS, type Ratio } from '../ui/src/model/compose.ts'
 import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
@@ -88,6 +89,10 @@ export function pieceInfo(kind: string) {
     app: title.graphic?.app ?? null,
     valor: kit?.valueName ? { nombre: kit.valueName, usual: kit.value ?? null } : null,
     disenos: kit?.styles?.map(([id, nombre]) => ({ diseno: id, nombre })) ?? null,
+    ...(kit?.icon ? { icono: { usual: kit.icon, como: 'En primecut_capas: «icono» (nombre de Lucide, «punto» o «none» para quitarlo)' } } : {}),
+    ...(buttonSign(kind) ? { ladoDelIcono: buttonSign(kind)![1] } : {}),
+    ...(kit?.group === 'Botones' ? { movimientoDelIcono: BUTTON_MOVES.map(([id, nombre]) => ({ movimientoDelIcono: id, nombre })) } : {}),
+    ...(kit?.every !== undefined ? { cada: kit.every } : {}),
   }
 }
 
@@ -136,6 +141,30 @@ function sound(group: string, name: string): string | undefined {
   const bundled = join(ROOT, 'audios-plantillas')
   const found = existsSync(bundled) ? readdirSync(bundled).find((f) => AUDIO.includes(extname(f).toLowerCase()) && basename(f, extname(f)) === name) : undefined
   return found ? join(bundled, found) : undefined
+}
+
+// ---------- «Tus proyectos» ----------
+
+export const projectFolder = () => process.env.PRIMECUT_PROJECTS ?? join(homedir(), 'Documents', 'Prime Cut Pro')
+
+/** Los proyectos de la pantalla de inicio, del más reciente al más antiguo. */
+export function userProjects(search = '', limit = 40) {
+  const folder = projectFolder()
+  if (!existsSync(folder)) return { carpeta: folder, total: 0, proyectos: [] }
+  const found = readdirSync(folder)
+    .filter((f) => extname(f).toLowerCase() === '.primecut')
+    .flatMap((f) => {
+      const full = join(folder, f)
+      try {
+        const data = JSON.parse(readFileSync(full, 'utf8').replace(/^\uFEFF/, ''))
+        return [{ nombre: String(data.name ?? basename(f, '.primecut')), archivo: full, segundos: round(Number(data.duration) || 0), modificado: statSync(full).mtime.toISOString() }]
+      } catch {
+        return [] // un archivo dañado no impide ver los demás
+      }
+    })
+    .filter((p) => !search || plain(p.nombre).includes(plain(search)))
+    .sort((a, b) => b.modificado.localeCompare(a.modificado))
+  return { carpeta: folder, total: found.length, proyectos: found.slice(0, limit) }
 }
 
 // ---------- El archivo de proyecto ----------

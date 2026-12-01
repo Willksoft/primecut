@@ -3,7 +3,7 @@
  * partir de la silueta de la capa (relieve, reflejos y luz de borde), así valen para cualquier letra o
  * figura y siguen su animación.
  */
-export type MaterialKind = 'metal' | 'glass' | 'liquid' | 'iridescent' | 'frost' | 'edge' | 'aura'
+export type MaterialKind = 'metal' | 'glass' | 'liquid' | 'iridescent' | 'frost' | 'edge' | 'aura' | 'gradient'
 
 /** Lo que se puede animar de un material. */
 export type MaterialNumber = 'depth' | 'shine' | 'angle' | 'speed' | 'grain' | 'brush' | 'inside' | 'frost' | 'refraction'
@@ -26,8 +26,10 @@ export interface Material {
   /** Textura: grano fino y metal cepillado, de 0 a 1. */
   grain?: number
   brush?: number
-  /** Iridiscente: cuánto color lleva por dentro (0 = oscuro con el canto encendido). */
+  /** Iridiscente: cuánto color lleva por dentro (0 = oscuro con el canto encendido). En el metal, el contraste del reflejo. */
   inside?: number
+  /** Degradado: cuál de los diseños (ver gradients.ts). */
+  design?: string
   /** Cristales: cuánto se desenfoca lo de debajo (fracción del alto) y cuánto lo tuerce el canto. */
   frost?: number
   refraction?: number
@@ -41,20 +43,21 @@ export const MATERIAL_KINDS: [id: MaterialKind, name: string][] = [
   ['frost', 'Desenfocado (sin borde)'],
   ['edge', 'Borde de luz'],
   ['aura', 'Manchas de color'],
+  ['gradient', 'Degradado de luz'],
 ]
 
 /** Los metales, como colores para elegir. */
 export const METALS: [id: string, name: string, tint: string][] = [
   ['cromo', 'Cromo', '#dde6f2'],
   ['plata', 'Plata', '#c3c8d0'],
-  ['oro', 'Oro', '#f0bd58'],
+  ['oro', 'Oro', '#ffcb5c'],
   ['oro-rosa', 'Oro rosa', '#e9a99a'],
   ['cobre', 'Cobre', '#d98455'],
   ['grafito', 'Grafito', '#7a808c'],
 ]
 
 const BASE: Record<MaterialKind, Material> = {
-  metal: { kind: 'metal', tint: '#dde6f2', depth: 0.012, shine: 1, angle: -70, speed: 0, grain: 0, brush: 0 },
+  metal: { kind: 'metal', tint: '#dde6f2', depth: 0.012, shine: 1, angle: -70, speed: 0, grain: 0, brush: 0, inside: 0.35 },
   glass: { kind: 'glass', tint: '#b9b4ff', tint2: '#ff9ec4', depth: 0.016, shine: 1, angle: -70, speed: 0, grain: 0, frost: 0.012 },
   liquid: { kind: 'liquid', tint: '#ffffff', tint2: '#cfe4ff', depth: 0.026, shine: 1, angle: -60, speed: 0, grain: 0, frost: 0.004, refraction: 0.035 },
   iridescent: { kind: 'iridescent', tint: '#6f8cff', tint2: '#ff5fb0', tint3: '#ffae5c', depth: 0.012, shine: 1, angle: -70, speed: 0.4, grain: 0 },
@@ -62,6 +65,8 @@ const BASE: Record<MaterialKind, Material> = {
   frost: { kind: 'frost', tint: '#ffffff', inside: 0.18, depth: 0.012, speed: 0, grain: 0.04, frost: 0.035 },
   // Fondo oscuro, color hacia el lado de la luz y un filo fino encendido.
   edge: { kind: 'edge', tint: '#35d3e8', tint2: '#aef6ff', tint3: '#0b0c10', depth: 0.01, shine: 1, angle: 0, speed: 0, grain: 0, inside: 0.6 },
+  // Los degradados de las referencias; `shine` es el brillo del canto y `brush` la trama de puntos.
+  gradient: { kind: 'gradient', design: 'brasa', tint: '#f5240c', tint2: '#ff8a3c', tint3: '#140410', depth: 0.026, shine: 1, speed: 0.5, grain: 0.05, brush: 0 },
   // Manchas de luz que se mueven sobre un color base.
   aura: { kind: 'aura', tint: '#8ec9ff', tint2: '#1f7bff', tint3: '#f2e3d5', depth: 0.008, shine: 1, speed: 0.5, grain: 0, inside: 1 },
 }

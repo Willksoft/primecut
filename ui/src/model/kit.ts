@@ -6,6 +6,7 @@
 import { AGENT_KIT } from './kit-agents.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
 import { LAUNCH_KIT } from './kit-launches.ts'
+import { BUTTON_KIT } from './kit-buttons.ts'
 import { LIGHT_KIT } from './kit-light.ts'
 import { PROMO_KIT, STORY_KIT } from './kit-promo.ts'
 import { REEL_KIT } from './kit-reels.ts'
@@ -18,11 +19,11 @@ import { NOTICE_KIT } from './kit-notices.ts'
 import { MOTION_KIT } from './kit-motion.ts'
 
 export type KitGroup =
-  | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
+  | 'Botones' | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
   | 'Carruseles' | 'Productos' | 'Cristal' | 'Notificaciones' | 'Mensajes' | 'Calendario' | 'Efectos de texto' | 'Tarjetas con brillo' | 'Mapas' | 'Redes' | 'Rótulos' | 'Datos' | 'Llamadas' | 'Motion'
 
 /** «Nuevos» va primero: son las piezas del último video de referencia. */
-export const KIT_GROUPS: KitGroup[] = ['Luz y cristal', 'Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
+export const KIT_GROUPS: KitGroup[] = ['Botones', 'Luz y cristal', 'Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
 
 export interface KitKind {
   kind: string
@@ -75,6 +76,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...BUTTON_KIT,
   ...LIGHT_KIT,
   ...STORY_KIT,
   ...REEL_KIT,

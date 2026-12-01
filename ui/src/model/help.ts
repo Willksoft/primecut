@@ -132,7 +132,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Arrástralo sobre el visor para colocarlo; Alt + rueda lo agranda.',
           'En «Básico» → «Posición y tamaño» hay botones para dejarlo en una esquina.',
         ],
-        tips: ['La imagen tapa a la principal, pero la voz de la principal sigue sonando.', 'Hay hasta 32 pistas de video encima y 32 de audio.'],
+        tips: ['La imagen tapa a la principal, pero la voz de la principal sigue sonando.', 'Hay hasta 64 pistas de video encima y 64 de audio.'],
       },
       {
         title: 'Quitar silencios',
@@ -209,6 +209,27 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
       },
       {
+        title: 'Botones animados',
+        about: 'Quince diseños: con halo, aurora, neón, que se abren, con clic, de descarga, interruptor…',
+        steps: [
+          'Abre «Gráficos» y la categoría «Botones».',
+          'En «Contenido» cambia el texto y elige el icono, «Un punto» o «Sin icono», y a qué lado va.',
+          'En «Animar» elige «Movimiento del icono»: quieto, empuja, vuela, rebota, gira, late o se sacude.',
+          'En «Estilo» cambia los colores; algunos traen «Colores listos».',
+        ],
+        tips: ['En «Barra que se abre» y «Botones redondos», cada línea es «icono|texto».'],
+      },
+      {
+        title: 'Degradados de luz',
+        about: 'Diecisiete degradados que valen como material y como fondo, quietos o en movimiento.',
+        steps: [
+          'Como fondo: «Gráficos» → «Fondos».',
+          'Como material: «Materiales» → «Degradados», con un texto o una forma elegidos.',
+          'En «Estilo» cambia sus colores y pon, si quieres, la trama de puntos.',
+          '«Velocidad» (fondo) o «Movimiento» (material) en 0 los deja fijos.',
+        ],
+      },
+      {
         title: 'Botones y tarjetas con brillo («Luz y cristal»)',
         steps: [
           'Abre «Gráficos» y la categoría «Luz y cristal».',
@@ -252,9 +273,20 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Sin pantalla verde o azul no se puede quitar el fondo.'],
       },
       {
+        title: 'Máscara con letras, a mano o varias a la vez',
+        about: 'La imagen se ve dentro de un texto, de una figura dibujada o de varias formas juntas.',
+        steps: [
+          'Elige el video, la foto o la capa y abre «Más» → «Máscara».',
+          '«Texto»: escribe la palabra, elige su letra y ajusta ancho y alto.',
+          '«Libre»: pulsa «Dibujar sobre el video»; arrastra los puntos, clic para añadir y doble clic para quitar.',
+          '«Añadir otra máscara» suma, resta o deja solo lo común con las anteriores.',
+        ],
+        tips: ['Los fotogramas clave mueven la primera máscara.', 'El difuminado suaviza el borde de cada una.'],
+      },
+      {
         title: 'Máscaras, esquinas y estabilizar',
         steps: [
-          'En la pestaña «Más»: «Máscara» (círculo, rectángulo, franja, estrella o corazón).',
+          'En la pestaña «Más»: «Máscara» (círculo, rectángulo, franja, estrella, corazón, texto o libre).',
           '«Esquinas»: arrastra cuatro puntos para pegar una imagen en una pantalla o un cartel.',
           '«Estabilizar y obturador» crea una copia del video; se puede volver al original.',
         ],
@@ -349,6 +381,97 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Para la luz o la sombra, añade la propiedad y pulsa el rombo junto a su color.',
         ],
         tips: ['Un texto con degradado pasa a un color liso mientras se anima.', 'En videos y fotos, anima Tono, Saturación o Brillo.'],
+      },
+      {
+        title: 'Animar cualquier propiedad con su propia curva',
+        about: 'Ancho, esquinas, tamaño de letra, estirado, anclaje, inclinación… cada una por separado.',
+        steps: [
+          'Elige la capa y abre «Animar» → «Propiedades».',
+          'Escoge la propiedad y pulsa «Animar».',
+          'Mueve el cursor y cambia el valor: queda otra clave.',
+          'Entre dos claves, arrastra los tiradores de su curva.',
+        ],
+        tips: ['Los rombos celestes del timeline son estas claves.', 'Lo que no animes aquí sigue obedeciendo a los fotogramas clave.'],
+      },
+      {
+        title: 'Mover en curva y con desenfoque de movimiento',
+        steps: [
+          'Pon dos claves o más con la posición (pestaña «Animar»).',
+          'Con el cursor entre dos, elige la forma del recorrido o «Suavizar todo».',
+          'En el visor, arrastra los dos tiradores para ajustar la curva.',
+          'Marca «Girar hacia donde va» o «Desenfoque de movimiento» si lo quieres.',
+        ],
+        tips: ['El desenfoque solo se nota en lo que se mueve rápido.', 'Exportar con desenfoque tarda más.'],
+      },
+      {
+        title: 'Poner un material',
+        about: 'Metal, cristal, liquid glass, luz y manchas, en textos y formas.',
+        steps: [
+          'Abre «Materiales» en la barra de arriba.',
+          'Con un texto o una forma elegidos, el clic lo viste. Sin nada elegido, crea uno nuevo.',
+          'Ajusta colores, relieve y reflejos en la pestaña «Estilo».',
+        ],
+        tips: ['El cristal y el liquid glass necesitan algo detrás.', '«Quitar el material» lo deja como era.'],
+      },
+      {
+        title: 'Animar desde el módulo Animaciones',
+        steps: [
+          'Elige la capa y abre «Animaciones».',
+          'Elige «Al entrar» o «Al salir» y pulsa una ficha.',
+          'Recorridos valen para cualquier capa; las de texto y letra a letra, para textos; las de formas, para formas.',
+        ],
+        tips: ['Sin nada elegido, las de texto y formas crean una capa nueva.', 'Un recorrido sustituye las claves que hubiera.'],
+      },
+      {
+        title: 'Hacer que las letras se muevan una a una',
+        about: 'Como los animadores de texto de After Effects: un cambio que un selector pasea por el texto.',
+        steps: [
+          'Elige un texto y abre «Animar» → «Animadores de letras».',
+          'Añade uno hecho y cambia qué hace (subir, crecer, teñir…) y por letra, palabra o línea.',
+          'Para llevar tú el ritmo: «Propiedades» → «Animadores» → «Recorrido».',
+        ],
+        tips: ['Se pueden sumar varios.', '«Moverse a su aire» hace temblar cada letra por su cuenta.'],
+      },
+      {
+        title: 'Dibujar y transformar figuras con la pluma',
+        steps: [
+          'Elige una forma. Un rectángulo o un círculo: pulsa «Convertir en figura editable».',
+          'Pulsa «Editar los puntos» y arrástralos en el visor.',
+          'Añade, quita o curva puntos desde el panel.',
+          'Para que se transforme: «Animar la figura», muévete en el tiempo y cambia los puntos.',
+        ],
+        tips: ['Con la figura animada no se pueden añadir ni quitar puntos.', 'En «Animar» → «Propiedades» → «Deformar» hay temblor, dientes, retorcer y abultar.'],
+      },
+      {
+        title: 'Poner cristal de verdad',
+        about: 'Lo que hay detrás se ve desenfocado.',
+        steps: [
+          'Elige una forma o un texto con caja.',
+          'En «Estilo», sube «Cristal: desenfocar lo de detrás».',
+          'Dale un color translúcido para que se note el vidrio.',
+        ],
+        tips: ['Las piezas y los materiales de cristal ya desenfocan solos.', 'Sin nada detrás no hay qué desenfocar.'],
+      },
+      {
+        title: 'Recortar un trazo y repetir una forma',
+        about: 'Líneas que se dibujan solas y hileras o abanicos de copias.',
+        steps: [
+          'Elige una forma y abre «Animar» → «Propiedades».',
+          'En «Trazo», anima «Recortar: final» de 0 a 100 para que se dibuje.',
+          'En «Repetidor», sube «Copias» y ajusta separación, giro y tamaño de cada una.',
+        ],
+        tips: ['«Recortar: desplazar» animado hace que el trazo dé vueltas.', 'Para ver solo el trazo, pon la forma sin relleno.'],
+      },
+      {
+        title: 'Que una IA haga lo que hacen los botones',
+        about: 'Con el servidor «primecut» conectado, tu asistente puede editar, subtitular, narrar, estabilizar y exportar.',
+        steps: [
+          'Conecta el asistente como explica agent/README.md.',
+          'Pídele lo que quieras: «quita los silencios y ponle subtítulos al último proyecto».',
+          'Vuelve al inicio antes, si el proyecto lo tienes abierto: al guardarse solo, pisaría sus cambios.',
+          'Abre el proyecto para revisar. La versión anterior queda al lado, terminada en «.antes».',
+        ],
+        tips: ['Exportar solo debería hacerlo cuando se lo pidas.', 'La IA no oye: sí puede leer lo que se dice, escuchando con el modelo de voz.'],
       },
       {
         title: 'Hacer que una capa siga a otra',

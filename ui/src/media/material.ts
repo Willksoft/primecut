@@ -4,6 +4,7 @@
  * reflejos, luz de borde y refracción.
  */
 import { filled, type Material } from '../model/material'
+import { gradientIndex } from '../model/gradients'
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -17,6 +18,7 @@ uniform vec2 u_pixel, u_size;
 uniform vec4 u_box;
 uniform vec3 u_tint, u_tint2, u_tint3;
 uniform float u_shine, u_angle, u_time, u_grain, u_brush, u_depth, u_strength, u_inside;
+uniform int u_design;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -47,11 +49,12 @@ const SHADERS: Record<Material['kind'], string> = {
   // La silueta muy desenfocada da una curva suave: así el horizonte no se quiebra en cada letra.
   float round_ = texture(u_wide, uv + vec2(0, u_pixel.y * u_depth)).a - texture(u_wide, uv - vec2(0, u_pixel.y * u_depth)).a;
   float t = q.y - n.y * 0.2 + round_ * 0.22 + sin(q.x * 2.4 + u_time) * 0.03;
-  float v = mix(1.0, 0.72, smoothstep(0.0, 0.42, t));
-  v = mix(v, 0.16, smoothstep(0.42, 0.52, t));
-  v = mix(v, 0.62, smoothstep(0.52, 0.66, t));
-  v = mix(v, 0.97, smoothstep(0.7, 0.86, t));
-  v = mix(v, 0.46, smoothstep(0.88, 1.05, t));
+  float k = clamp(u_inside, 0.0, 1.0);
+  float v = mix(1.0, mix(0.9, 0.72, k), smoothstep(0.0, 0.42, t));
+  v = mix(v, mix(0.87, 0.16, k), smoothstep(0.4, 0.54, t));
+  v = mix(v, mix(0.98, 0.62, k), smoothstep(0.52, 0.68, t));
+  v = mix(v, mix(1.06, 0.97, k), smoothstep(0.68, 0.86, t));
+  v = mix(v, mix(0.86, 0.46, k), smoothstep(0.88, 1.05, t));
   float band = exp(-pow((q.x + q.y * 0.6 - fract(u_time * 0.18) * 2.6 + 0.5) * 5.0, 2.0));
   v += band * 0.45 * step(0.001, u_time);
   v += (noise(vec2(q.x * 5.0, q.y * u_box.w * 1.4)) - 0.5) * u_brush * 0.32;
@@ -59,8 +62,10 @@ const SHADERS: Record<Material['kind'], string> = {
   vec3 l = light();
   float diffuse = dot(n, l) - l.z;
   float spec = pow(max(dot(reflect(-l, n), vec3(0, 0, 1)), 0.0), 28.0) * edge();
-  vec3 c = u_tint * (v + diffuse * 0.55);
-  c += vec3(1.0) * (spec * 1.1 + smoothstep(0.82, 1.1, v) * 0.35) * u_shine;
+  // En sombra el color se satura en vez de apagarse a gris.
+  vec3 rich = pow(max(u_tint, vec3(0.001)), vec3(1.0 + clamp(1.0 - v, 0.0, 1.0) * (1.0 - k)));
+  vec3 c = rich * (v + diffuse * mix(0.3, 0.55, k));
+  c += vec3(1.0) * (spec * 1.1 + smoothstep(0.82, 1.1, v) * mix(0.28, 0.35, k)) * u_shine;
   color = vec4(clamp(c, 0.0, 1.0) * a, a);`,
 
   // Cristal teñido: dentro deja ver, en el canto se concentra el color y arriba brilla.
@@ -146,6 +151,109 @@ const SHADERS: Record<Material['kind'], string> = {
   float e = edge();
   c = mix(c, vec3(1.0), smoothstep(0.86, 1.0, e) * 0.5 * u_shine);
   c += (hash(floor(uv * u_size)) - 0.5) * u_grain * 0.2;
+  color = vec4(clamp(c, 0.0, 1.0) * a, a);`,
+
+  // Degradados de las referencias: cada número es un diseño (ver model/gradients.ts).
+  gradient: `
+  float a = texture(u_mask, uv).a;
+  if (a <= 0.002) { color = vec4(0); return; }
+  vec2 q = inBox();
+  float t = u_time;
+  float s = sin(t), o = cos(t * 0.8);
+  vec3 A = u_tint, B = u_tint2, D = u_tint3;
+  #define SPOT(cx, cy, rx, ry) exp(-dot((q - vec2(cx, cy)) / vec2(rx, ry), (q - vec2(cx, cy)) / vec2(rx, ry)))
+  vec3 c = D;
+  if (u_design == 0) {
+    c = mix(A, B, smoothstep(0.45, 1.0, q.y + s * 0.03));
+    c = mix(c, D, clamp(SPOT(0.5 + s * 0.05, 0.0, 0.42, 0.34) * 1.15, 0.0, 1.0));
+  } else if (u_design == 1) {
+    c = mix(A, D, SPOT(0.3, 0.02, 0.5, 0.4));
+    vec2 p = q - vec2(0.68 + s * 0.03, 0.78 + o * 0.03);
+    vec2 r = vec2(p.x * 0.78 + p.y * 0.62, -p.x * 0.62 + p.y * 0.78);
+    float d = length(r / vec2(0.52, 0.24));
+    c = mix(c, vec3(0.2, 0.18, 0.55), 1.0 - smoothstep(0.7, 1.35, d));
+    c = mix(c, B, 1.0 - smoothstep(0.1, 1.0, d));
+  } else if (u_design == 2) {
+    float col = (1.0 - smoothstep(0.1, 0.46 + (q.y - 0.5) * 0.12, abs(q.x - 0.5 - s * 0.03))) * smoothstep(0.2, 0.62, q.y + o * 0.04);
+    c = mix(D, B, smoothstep(0.35, 0.9, abs(q.x - 0.5) * 1.5) * 0.7 + smoothstep(0.7, 1.0, q.y) * 0.3);
+    c = mix(c, A, col);
+  } else if (u_design == 3) {
+    float d1 = length(q - vec2(-0.05 + s * 0.03, -0.05));
+    float d2 = length(q - vec2(1.05, 1.05 + o * 0.03));
+    float d = min(d1, d2);
+    c = mix(B, A, smoothstep(0.35, 0.68, length(q - (d1 < d2 ? vec2(0.36, 0.38) : vec2(0.64, 0.62))) + 0.1));
+    c = mix(c, D, smoothstep(0.6, 0.78, d));
+  } else if (u_design == 4) {
+    float d = length((q - vec2(0.5, 0.58 + s * 0.03)) / vec2(0.9, 1.0));
+    c = mix(D, B, smoothstep(0.06, 0.38, d));
+    c = mix(c, A, smoothstep(0.34, 0.56 + o * 0.02, d));
+  } else if (u_design == 5) {
+    float stripe = sin((q.x + q.y) * 11.0 - t * 1.4);
+    c = mix(D, A, smoothstep(0.1, 0.8, stripe));
+    float d = length(q - 0.5);
+    c = mix(c, mix(B, vec3(1.0, 0.55, 0.05), smoothstep(0.3, 0.0, d)), 1.0 - smoothstep(0.26, 0.4, d));
+    float band = exp(-pow((q.x + q.y - 1.0) * 7.0, 2.0));
+    c = mix(c, vec3(1.0, 0.8, 0.85), band * (1.0 - smoothstep(0.2, 0.55, d)));
+  } else if (u_design == 6) {
+    float bend = sin(q.x * 6.283 + t) * 0.07;
+    float y = abs(q.y - 0.5 + bend * sign(0.5 - q.y));
+    c = mix(D, B, smoothstep(0.14, 0.3, y));
+    c = mix(c, A, smoothstep(0.28, 0.46, y));
+  } else if (u_design == 7) {
+    float mid = exp(-pow((q.y - 0.5 - s * 0.03) * 3.6, 2.0));
+    vec3 line = mix(B, A, smoothstep(0.1, 0.5, abs(q.x - 0.5)));
+    c = mix(D, line, mid);
+  } else if (u_design == 8) {
+    float d = length((q - vec2(0.5 + s * 0.04, 0.12)) / vec2(1.05, 1.0));
+    c = mix(A, B, smoothstep(0.34, 0.68 + o * 0.02, d));
+    c = mix(c, D, smoothstep(0.68, 0.9, d));
+  } else if (u_design == 9) {
+    c = mix(B * 0.55, D, smoothstep(0.35, 0.92, q.y));
+    c = mix(c, B, 1.0 - smoothstep(0.05, 0.5, q.y));
+    c = mix(c, A, clamp(SPOT(0.5 + s * 0.06, -0.02, 0.45, 0.22) * 1.3, 0.0, 1.0));
+  } else if (u_design == 10) {
+    vec2 p = q - vec2(0.5 + s * 0.02, 0.5);
+    float d = length(vec2(max(abs(p.x) - 0.18, 0.0), p.y));
+    c = mix(D, B, 1.0 - smoothstep(0.1, 0.4, d));
+    c = mix(c, A, 1.0 - smoothstep(0.04, 0.19 + o * 0.01, d));
+  } else if (u_design == 11) {
+    vec2 p = abs(q - 0.5);
+    float d = pow(pow(p.x, 0.9) + pow(p.y, 0.9), 1.1) + sin(t) * 0.015;
+    c = mix(D, B, 1.0 - smoothstep(0.34, 0.5, d));
+    c = mix(c, A, exp(-pow((d - 0.3) * 11.0, 2.0)));
+    c = mix(c, vec3(0.12, 0.0, 0.05), 1.0 - smoothstep(0.05, 0.22, d));
+  } else if (u_design == 12) {
+    float hill = 0.86 - 0.34 * exp(-pow((q.x - 0.5 - s * 0.05) * 3.4, 2.0));
+    c = mix(D, B, smoothstep(hill - 0.28, hill + 0.02, q.y));
+    c = mix(c, A, smoothstep(hill + 0.02, hill + 0.24, q.y));
+  } else if (u_design == 13) {
+    float y = q.y + sin(q.x * 3.0 + t) * 0.015;
+    c = mix(D, B * 0.42, smoothstep(0.15, 0.5, y));
+    c = mix(c, B, smoothstep(0.45, 0.74, y));
+    c = mix(c, A, smoothstep(0.74, 1.0, y));
+  } else if (u_design == 14 || u_design == 15) {
+    float streak = noise(vec2(q.x * 5.0 + s * 0.4, t * 0.25)) * 0.65 + noise(vec2(q.x * 11.0 - t * 0.2, 3.0)) * 0.35;
+    float top = (u_design == 14 ? 0.12 : 0.46) - (streak - 0.5) * 0.5;
+    float lit = smoothstep(top - 0.18, top + 0.22, q.y);
+    if (u_design == 15) lit *= 1.0 - smoothstep(0.34, 0.55, abs(q.x - 0.5)) * 0.55;
+    c = mix(D, B, lit);
+    c = mix(c, A, clamp(lit * (SPOT(0.5 + o * 0.08, 0.98, 0.34, 0.4) + smoothstep(0.66, 0.9, streak) * 0.5), 0.0, 1.0));
+  } else {
+    float d = length((q - vec2(0.45 + s * 0.04, 1.35)) / vec2(1.15, 1.0));
+    c = mix(D, B, 1.0 - smoothstep(0.6, 0.88, d));
+    c = mix(c, A, 1.0 - smoothstep(0.28, 0.66 + o * 0.02, d));
+  }
+  // La trama de puntos de las tarjetas.
+  if (u_brush > 0.001) {
+    vec2 cell = fract((uv * u_size - u_box.xy) / max(u_box.z * 0.028, 2.0)) - 0.5;
+    c += vec3(1.0) * (1.0 - smoothstep(0.09, 0.2, length(cell))) * u_brush * 0.22 * (1.0 - smoothstep(0.55, 1.0, q.y));
+  }
+  // El canto encendido, más claro arriba y abajo, como un vidrio.
+  float e = edge();
+  float rim = smoothstep(0.45, 1.0, e) * u_shine;
+  c = mix(c, c * 1.3 + 0.1, rim * 0.6);
+  c += mix(vec3(1.0), A, 0.35) * smoothstep(0.9, 1.0, e) * (0.07 + 0.25 * abs(q.y - 0.5) * 2.0) * u_shine;
+  c += (hash(floor(uv * u_size)) - 0.5) * u_grain * 0.3;
   color = vec4(clamp(c, 0.0, 1.0) * a, a);`,
 
   // Iridiscente: fondo oscuro, colores que fluyen por dentro y un canto encendido.
@@ -275,7 +383,9 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
     canvas.height = mask.height
   }
   const depth = Math.max(1, (m.depth ?? 0.012) * mask.height)
-  const images = [mask, blurred(mask, depth), blurred(mask, depth * 3.2), back ?? mask]
+  // Un degradado a pantalla completa no tiene canto: no hace falta desenfocar la silueta.
+  const flat = m.kind === 'gradient' && !m.shine
+  const images = [mask, flat ? mask : blurred(mask, depth), flat ? mask : blurred(mask, depth * 3.2), back ?? mask]
   const used = program(name, body)
   gl.useProgram(used)
   images.forEach((image, i) => {
@@ -300,6 +410,7 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
   gl.uniform1f(at('u_depth'), depth)
   gl.uniform1f(at('u_strength'), m.refraction ?? 0.03)
   gl.uniform1f(at('u_inside'), m.inside ?? 1)
+  gl.uniform1i(at('u_design'), gradientIndex(m.design))
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   gl.viewport(0, 0, mask.width, mask.height)

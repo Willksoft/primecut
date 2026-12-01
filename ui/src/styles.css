@@ -3036,6 +3036,32 @@ textarea {
   touch-action: none;
 }
 
+/* La máscara libre: se puede pulsar en todo el visor para meter puntos. */
+.mask-handles {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.mask-handles svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mask-handles polygon {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.mask-handles button {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+
 /* Seguimiento: el recuadro sobre el video. */
 .track-box {
   position: absolute;
@@ -4424,4 +4450,133 @@ dialog.help[open]::backdrop {
 
 .link-controls select {
   max-width: 170px;
+}
+
+/* Propiedades con su propia animación. */
+.prop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+.properties .volume label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prop-number {
+  width: 84px;
+  margin-left: auto;
+}
+
+/* El recorrido de una capa sobre el visor. */
+.path-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.path-handles svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.path-handles .route {
+  fill: none;
+  stroke: #ffd60a;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.path-handles .arm {
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.path-handles .dot {
+  fill: #ffd60a;
+}
+
+.path-handles button {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: auto;
+  cursor: move;
+}
+
+/* La pluma sobre el visor. */
+.pen-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pen-handles svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pen-handles .arm {
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.pen-handles button {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  padding: 0;
+  border: 2px solid #fff;
+  background: var(--accent);
+  pointer-events: auto;
+  cursor: move;
+}
+
+.pen-handles .point {
+  border-radius: 2px;
+}
+
+.pen-handles .point[aria-pressed='true'] {
+  background: #ffd60a;
+}
+
+.pen-handles .grip {
+  border-radius: 50%;
+}
+
+.pen-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+/* Animadores de letras. */
+.animator {
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.animator summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
 }

@@ -26,6 +26,13 @@ export function customPath(path: Path2D, shape: Shape, w: number, h: number): vo
   for (let i = 0; i < last; i++) {
     const a = points[i]
     const b = points[(i + 1) % n]
+    // Con tiradores puestos con la pluma, mandan ellos.
+    const out = shape.handles?.[i]
+    const into = shape.handles?.[(i + 1) % n]
+    if (out || into) {
+      path.bezierCurveTo(a[0] + (out?.[2] ?? 0) * w, a[1] + (out?.[3] ?? 0) * h, b[0] + (into?.[0] ?? 0) * w, b[1] + (into?.[1] ?? 0) * h, b[0], b[1])
+      continue
+    }
     if (!shape.smooth) {
       path.lineTo(b[0], b[1])
       continue

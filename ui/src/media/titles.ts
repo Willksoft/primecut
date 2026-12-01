@@ -5,7 +5,8 @@
 import { poseAt as poseAt2, STILL, type Keyframe, type KeyEase } from '../model/keyframes'
 import { applyMaterial } from './material'
 import { filterOf, hasLayerFx, type LayerFx } from '../model/layerfx'
-import { titleAt } from '../model/fxanim'
+import { isKeyed, mixColor, titleAt } from '../model/fxanim'
+import { stateFor, weight } from '../model/animators'
 import { filmGraphic } from './camera'
 import { poseAt, posing } from '../model/poses'
 import { animationTime, combine, loopOf, motionOf, moving, noise, progressOf, REST, scrambled, type Motion, type State, type Unit } from '../model/anim'
@@ -14,6 +15,7 @@ import { graphicClock, isBackground } from '../model/graphics'
 import { drawGraphic, glassShapes } from './graphics'
 import { drawGlassMask } from './kit'
 import { drawShape } from './shapes'
+import { drawMask } from './mask'
 import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
 import { familyOf, type Title } from '../model/title'
@@ -49,7 +51,7 @@ const stillOr = (title: Title, moment: Moment | undefined): Moment | undefined =
 export function titleKey(title: Title, size: Size, moment?: Moment): string {
   const live = stillOr(title, moment)
   // Lo animado cambia el dibujo aunque el título guardado sea el mismo.
-  const changing = title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors ? [now(title, moment)] : []
+  const changing = isKeyed(title) ? [now(title, moment)] : []
   return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : []), ...changing])
 }
 
@@ -302,7 +304,25 @@ function cut(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   return out
 }
 
+/** La máscara animada de la capa, sobre el dibujo ya hecho. */
+function clipped(canvas: OffscreenCanvas, title: Title, at: Moment | undefined): OffscreenCanvas {
+  if (!title.clipMask) return canvas
+  const mask = now(title, at).clipMask!.mask
+  const stencil = new OffscreenCanvas(canvas.width, canvas.height)
+  drawMask(stencil.getContext('2d')!, mask, canvas.width, canvas.height)
+  const out = new OffscreenCanvas(canvas.width, canvas.height)
+  const g = out.getContext('2d')!
+  g.drawImage(canvas, 0, 0)
+  g.globalCompositeOperation = 'destination-in'
+  g.drawImage(stencil, 0, 0)
+  return out
+}
+
 export function drawTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  return clipped(wholeTitle(title, size, at), title, at)
+}
+
+function wholeTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.cutout) return cut(title, size, at)
   const seen = now(title, at)
   const flat = seen.material
@@ -328,6 +348,13 @@ const silhouette = (title: Title): Title => ({
   outline: title.outline ? '#ffffff' : undefined,
   ...(title.shape ? { shape: { ...title.shape, color2: undefined, color3: undefined, paint: undefined, shadow: undefined, photo: undefined } } : {}),
 })
+
+/** Por dónde desenfoca una forma o un texto: su silueta, con la caja si la tiene. */
+function backdropMask(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  const seen = now(title, at)
+  const white = silhouette(seen)
+  return tilted(drawFlat(seen.box && !seen.shape ? { ...white, box: true, boxColor: '#ffffff', boxOpacity: 1 } : white, size, at), seen, size)
+}
 
 /** El recorte de una capa con material, para ver a través de ella. */
 export function materialMask(title: Title, size: Size, at?: Moment): OffscreenCanvas {
@@ -357,6 +384,11 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   }
   const canvas = new OffscreenCanvas(size.width, size.height)
   const g = canvas.getContext('2d')!
+  // Inclinada alrededor de su propio centro.
+  if (title.skew) {
+    const slant = Math.tan((-Math.max(-60, Math.min(60, title.skew)) * Math.PI) / 180)
+    g.transform(1, 0, slant, 1, -slant * title.y * size.height, 0)
+  }
   if (title.shape) {
     const moment = stillOr(title, at)
     drawShape(g, title, size, moment?.time, moment?.length)
@@ -416,14 +448,15 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
     })
   }
 
-  if (!moment) {
+  const animators = title.animators ?? []
+  if (!moment && !animators.length) {
     paint(g, title, pieces(g, layout, 'line', step).flatMap((l) => l.runs), pixels)
     return canvas
   }
-  // El bucle y la entrada pueden ir por piezas distintas: se usa la más pequeña.
-  const loop = loopOf(title.animLoop)
+  // El bucle, la entrada y los animadores pueden ir por piezas distintas: se usa la más pequeña.
+  const loop = moment ? loopOf(title.animLoop) : undefined
   const sizes: Unit[] = ['char', 'word', 'line', 'all']
-  const unit = sizes.find((u) => u === motion?.unit || u === loop?.unit) ?? 'all'
+  const unit = sizes.find((u) => u === motion?.unit || u === loop?.unit || animators.some((a) => a.unit === u)) ?? 'all'
   const list = pieces(g, layout, unit, step)
   const states = list.map((piece, i) => {
     // Lo que se mueve entero lo hace alrededor del centro del bloque.
@@ -432,13 +465,26 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
       const [index, count] = motion.unit === 'all' ? [0, 1] : [i, list.length]
       state = combine(state, motion.at(progressOf(motion, index, count, p), motion.unit === 'line' ? noise(i + 1) : i + 1))
     }
-    if (loop) state = combine(state, loop.at(moment.time, loop.unit === 'all' ? 0 : i))
+    if (loop) state = combine(state, loop.at(moment!.time, loop.unit === 'all' ? 0 : i))
     return state
   })
-  const shown = states.some((s) => s.scramble) ? decoding(g, list, states, unit, moment.time) : list.map((piece) => piece.runs)
+  // Cada animador reparte su cambio por letras, palabras o líneas; el color se mezcla pieza a pieza.
+  const colors: (string | undefined)[] = list.map(() => undefined)
+  for (const animator of animators) {
+    const groups = animator.unit === unit ? list : pieces(g, layout, animator.unit, step)
+    list.forEach((piece, i) => {
+      const found = groups === list ? i : groups.findIndex((p) => Math.abs(p.cy - piece.cy) < 1 && Math.abs(p.cx - piece.cx) <= p.width / 2 + 1)
+      const w = weight(animator, Math.max(0, found), groups.length, (at?.time ?? 0) + (title.fxShift ?? 0))
+      states[i] = combine(states[i], stateFor(animator, w))
+      if (animator.color && w) colors[i] = mixColor(colors[i] ?? title.color, animator.color, Math.min(1, Math.abs(w)))
+    })
+  }
+  const shown = states.some((s) => s.scramble) ? decoding(g, list, states, unit, moment!.time) : list.map((piece) => piece.runs)
   const together = (motion && p < 1 && motion.unit === 'all') || loop?.unit === 'all'
   list.forEach((piece, i) =>
-    placed(g, states[i], together ? { ...whole, runs: piece.runs } : piece, pixels, () => paint(g, title, shown[i], pixels)),
+    placed(g, states[i], together ? { ...whole, runs: piece.runs } : piece, pixels, () =>
+      paint(g, colors[i] ? { ...title, color: colors[i]!, gradient: undefined } : title, shown[i], pixels),
+    ),
   )
   return canvas
 }
@@ -511,7 +557,12 @@ async function png(canvas: OffscreenCanvas): Promise<string> {
 /** El mismo dibujo como PNG, para que el motor lo ponga encima al exportar. */
 /** La silueta del cristal de un gráfico: por ahí se desenfoca lo de debajo. */
 export function drawFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  return clipped(wholeFrost(title, size, at), title, at)
+}
+
+function wholeFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.material) return materialMask(title, size, at)
+  if (!title.graphic) return backdropMask(title, size, at)
   const board = new OffscreenCanvas(size.width, size.height)
   drawGlassMask(board.getContext('2d')!, glassShapes(title, size, graphicClock(title, at?.time ?? 3), poseAt(title.graphic!, at?.time ?? 3, at?.length ?? 0)), size)
   // El desenfoque de debajo sigue a la pieza también en perspectiva.

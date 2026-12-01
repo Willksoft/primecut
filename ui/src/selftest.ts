@@ -14,6 +14,7 @@
  *   speech                        subtítulos automáticos con el modelo de voz (tests/speech.sh)
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
+import { PROPS } from './model/props'
 import { audioStats } from './media/readers'
 import { pictureTrack, soundTracks, type Placed } from './model/connected'
 import { newClip, type Clip } from './model/timeline'
@@ -309,7 +310,7 @@ async function settingsAndSaving(): Promise<object> {
   checks['se guardan con el proyecto'] = (state().fps === 25 && state().resolution === 720) || `${state().fps} ${state().resolution}`
 
   const mine = (await platform.soundLibrary()).sounds.filter((s) => s.group === 'Audio original')
-  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 17 || `${mine.length}`
+  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 18 || `${mine.length}`
   const swiss = READY.find((r) => r.id === 'swiss')!
   await openReady(swiss.name, swiss.plan)
   await sleep(2500)
@@ -831,6 +832,150 @@ async function rightPanel(): Promise<object> {
   await sleep(400)
   checks['curva: nada se sale'] = spilled().join(' | ') || true
   await platform.snap('curva')
+
+  // Cualquier propiedad, desde «Propiedades»: elegirla, animarla y darle su curva.
+  const propBox = () => panel().querySelector<HTMLElement>('.properties')
+  const propPick = () => propBox()?.querySelector('select')
+  checks['sale la sección de propiedades'] = Boolean(propPick()) || tabs().join()
+  const edited = () => state().items.find((i) => i.id === child.id)!
+  const propSelect = propPick()!
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(propSelect, 'shape.width')
+  propSelect.dispatchEvent(new Event('change', { bubbles: true }))
+  await sleep(500)
+  const pressIn = (text: string) => [...propBox()!.querySelectorAll('button')].find((b) => b.textContent!.trim() === text)?.click()
+  player.seek(child.at + 0.05)
+  await sleep(400)
+  pressIn('Animar')
+  await sleep(500)
+  checks['«Animar» pone la primera clave'] = edited().title!.propKeys?.['shape.width']?.keys.length === 1 || JSON.stringify(edited().title!.propKeys)
+  player.seek(child.at + Math.min(1, (child.to - child.from) / 2))
+  await sleep(400)
+  commands.setProp(child.id, PROPS.find((p) => p.id === 'shape.width')!, 0.9)
+  await sleep(600)
+  checks['cambiar el valor después deja otra clave'] = edited().title!.propKeys?.['shape.width']?.keys.length === 2 || 'no'
+  player.seek(child.at + Math.min(0.4, (child.to - child.from) / 4))
+  await sleep(600)
+  ;[...propBox()!.querySelectorAll<HTMLButtonElement>('.key-curve .chip')].find((c) => c.textContent === 'Se pasa y vuelve')?.click()
+  await sleep(600)
+  checks['la propiedad tiene su propia curva'] = edited().title!.propKeys?.['shape.width']?.keys[0][2]?.[1] === 1.56 || JSON.stringify(edited().title!.propKeys)
+  const savedProps = JSON.stringify(serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined))
+  checks['las propiedades animadas se guardan'] = savedProps.includes('"propKeys":{"shape.width"') || 'no'
+  propBox()?.scrollIntoView({ block: 'start' })
+  await sleep(500)
+  checks['propiedades: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('propiedades-propias')
+
+  // El recorrido curvo: sus botones en «Animar» y los tiradores sobre el visor.
+  useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, channels: undefined, keys: [{ at: 0, x: -0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }, { at: Math.max(0.2, i.to - i.from), x: 0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }] } : i)) })
+  player.seek(child.at + Math.min(0.3, (child.to - child.from) / 3))
+  await sleep(900)
+  const routes = () => [...panel().querySelectorAll<HTMLButtonElement>('.key-path .chip')]
+  checks['salen las formas del recorrido'] = routes().length >= 4 || String(routes().length)
+  routes().find((c) => c.textContent === 'Curva a un lado')?.click()
+  await sleep(700)
+  checks['el recorrido queda curvo'] = Boolean(edited().keys?.[0].path) || JSON.stringify(edited().keys)
+  const grips = () => document.querySelectorAll<HTMLButtonElement>('.path-handles button')
+  checks['el recorrido se ve en el visor con dos tiradores'] = (grips().length === 2 && Boolean(document.querySelector('.path-handles .route'))) || String(grips().length)
+  const bent = JSON.stringify(edited().keys![0].path)
+  grips()[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }))
+  await sleep(600)
+  checks['mover un tirador cambia la curva'] = JSON.stringify(edited().keys![0].path) !== bent || bent
+  commands.setOrient(child.id, true)
+  commands.setKeyBlur(child.id, true)
+  await sleep(500)
+  const routed = JSON.stringify(serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined))
+  checks['recorrido, giro y desenfoque se guardan'] = (routed.includes('"path":[') && routed.includes('"orient":true') && routed.includes('"motionBlur":true')) || 'no'
+  panel().querySelector('.key-path')?.scrollIntoView({ block: 'center' })
+  await sleep(500)
+  checks['recorrido: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('recorrido')
+
+  // El cristal en «Estilo» y la pluma: convertir, editar puntos sobre el visor y animar la figura.
+  useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, keys: undefined, orient: undefined, motionBlur: undefined, look: undefined, title: { ...i.title!, x: 0.5, y: 0.5, propKeys: undefined, shape: { kind: 'rect', width: 0.4, height: 0.3 } } } : i)), inspectorTab: 'style', penEdit: null })
+  player.seek(child.at + 0.05)
+  await sleep(900)
+  checks['sale el control de cristal en Estilo'] = [...panel().querySelectorAll('label')].some((l) => l.textContent!.startsWith('Cristal: desenfocar')) || tabs().join()
+  const penButton = (text: string) => [...panel().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text)
+  penButton('Convertir en figura editable punto a punto')?.click()
+  await sleep(600)
+  checks['el rectángulo pasa a figura de pluma'] = edited().title!.shape!.kind === 'free' || edited().title!.shape!.kind
+  penButton('Editar los puntos (pluma)')?.click()
+  await sleep(700)
+  const dots = () => document.querySelectorAll<HTMLButtonElement>('.pen-handles .point')
+  checks['salen los cuatro puntos en el visor'] = dots().length === 4 || String(dots().length)
+  const penTitle = edited().title!
+  const penArea = document.querySelector('.stage canvas')!.getBoundingClientRect()
+  const penWanted = [penTitle.x - (penTitle.shape!.width * 0.5 * penArea.height) / penArea.width, penTitle.y - penTitle.shape!.height * 0.5]
+  const penDot = dots()[0].getBoundingClientRect()
+  const penFound = [(penDot.left + penDot.width / 2 - penArea.left) / penArea.width, (penDot.top + penDot.height / 2 - penArea.top) / penArea.height]
+  checks['los puntos caen sobre las esquinas de la figura'] = (Math.abs(penFound[0] - penWanted[0]) < 0.02 && Math.abs(penFound[1] - penWanted[1]) < 0.02) || JSON.stringify([penFound, penWanted])
+  const firstPoint = JSON.stringify(edited().title!.shape!.points![0])
+  dots()[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }))
+  await sleep(600)
+  checks['mover un punto cambia la figura'] = JSON.stringify(edited().title!.shape!.points![0]) !== firstPoint || firstPoint
+  penButton('Punto curvo')?.click()
+  await sleep(600)
+  checks['un punto curvo trae dos tiradores'] = document.querySelectorAll('.pen-handles .grip').length === 2 || String(document.querySelectorAll('.pen-handles .grip').length)
+  penButton('Animar la figura')?.click()
+  await sleep(600)
+  player.seek(child.at + Math.min(0.5, (child.to - child.from) / 2))
+  await sleep(500)
+  dots()[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }))
+  await sleep(600)
+  checks['animar la figura deja dos claves'] = edited().title!.pathKeys?.length === 2 || JSON.stringify(edited().title!.pathKeys?.length)
+  checks['pluma: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('pluma')
+  useStore.setState({ penEdit: null })
+
+  // Los módulos «Materiales» y «Animaciones».
+  const shelf = () => document.querySelector<HTMLElement>('.library')!
+  const card = (name: string) => [...shelf().querySelectorAll<HTMLButtonElement>('button.fx-tile')].find((b) => b.querySelector('span')?.textContent === name)
+  const openModule = (name: string) => document.querySelector<HTMLButtonElement>(`nav.sections button[title="${name}"]`)?.click()
+  useStore.setState({ selection: [child.id], inspectorTab: 'style' })
+  openModule('Materiales')
+  await sleep(2500)
+  checks['Materiales abre en «Todo» con sus fichas'] = (shelf().querySelectorAll('button.fx-tile').length >= 20 && shelf().querySelector('.chip[aria-pressed="true"]')?.textContent === 'Todo') || String(shelf().querySelectorAll('button.fx-tile').length)
+  await platform.snap('materiales')
+  card('Oro')?.click()
+  await sleep(700)
+  checks['el material se aplica a la forma elegida'] = edited().title!.material?.kind === 'metal' || JSON.stringify(edited().title!.material)
+  const layersBefore = state().items.length
+  useStore.setState({ selection: [] })
+  await sleep(500)
+  card('Iridiscente')?.click()
+  await sleep(1200)
+  checks['sin nada elegido, crea una forma con el material'] = (state().items.length === layersBefore + 1 && state().items.some((i) => i.title?.material?.kind === 'iridescent')) || String(state().items.length - layersBefore)
+  useStore.setState({ selection: [child.id] })
+  openModule('Animaciones')
+  await sleep(2500)
+  checks['Animaciones abre en «Todo»'] = (shelf().querySelector('.chip[aria-pressed="true"]')?.textContent === 'Todo' && [...shelf().querySelectorAll('h3')].length >= 6) || [...shelf().querySelectorAll('h3')].map((h) => h.textContent).join()
+  await platform.snap('animaciones')
+  card('Entra desde la izquierda')?.click()
+  await sleep(700)
+  checks['un recorrido deja sus claves'] = (edited().keys?.[0].x ?? 0) < -0.5 || JSON.stringify(edited().keys)
+  useStore.setState({ selection: [] })
+  await sleep(500)
+  const textsBefore = state().items.length
+  card('Suben')?.click()
+  await sleep(1200)
+  const lettered = state().items.find((i) => i.title?.animators?.length)
+  checks['una animación letra a letra crea su texto'] = (state().items.length === textsBefore + 1 && Boolean(lettered?.title?.propKeys?.['anim.0.offset'])) || String(state().items.length - textsBefore)
+  if (lettered) {
+    player.seek(lettered.at + 0.3)
+    useStore.setState({ selection: [lettered.id], inspectorTab: 'motion' })
+    await sleep(1200)
+    checks['el texto enseña sus animadores'] = Boolean(panel().querySelector('.text-animators details.animator')) || tabs().join()
+    const add = panel().querySelector<HTMLSelectElement>('.text-animators select')!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(add, 'an-wave-color')
+    add.dispatchEvent(new Event('change', { bubbles: true }))
+    await sleep(800)
+    checks['se suma un segundo animador'] = state().items.find((i) => i.id === lettered.id)!.title!.animators!.length === 2 || 'no'
+    panel().querySelector('.text-animators')?.scrollIntoView({ block: 'start' })
+    await sleep(500)
+    checks['animadores: nada se sale'] = spilled().join(' | ') || true
+    await platform.snap('letras')
+  }
+  useStore.setState({ penEdit: null })
   return { checks }
 }
 

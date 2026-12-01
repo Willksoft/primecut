@@ -1,7 +1,11 @@
 import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
+import { hasChannels } from '../model/channels'
 import { CornerHandles } from './CornerHandles'
+import { MaskHandles } from './MaskHandles'
+import { PathHandles } from './PathHandles'
+import { PenHandles } from './Pen'
 import { TrackBox } from './MotionTools'
 import { RATIOS, type Ratio } from '../model/compose'
 import { duration, length, place, type Clip } from '../model/timeline'
@@ -41,6 +45,9 @@ export function Viewer() {
           style={view.scale > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
         />
         <CornerHandles />
+        <MaskHandles />
+        <PathHandles />
+        <PenHandles />
         <TrackBox />
         {empty && (
           <button className="empty" onClick={commands.importVideos}>
@@ -105,7 +112,7 @@ function useFraming() {
       current.finish ??= beginChange()
       const box = e.currentTarget.getBoundingClientRect()
       const clip = current.clip!
-      if (clip.keys?.length) {
+      if (clip.keys?.length || hasChannels(clip)) {
         // El movimiento se mide desde el último punto: la posición cambia con la clave.
         const pose = poseNow(clip)
         commands.setKeyValue(clip.id, { x: pose.x + dx / box.width, y: pose.y + dy / box.height })
@@ -151,7 +158,7 @@ function useFraming() {
       const grow = Math.exp(-e.deltaY / 1000)
       const round = (v: number, least: number, most: number) => Math.round(Math.min(most, Math.max(least, v)) * 1000) / 1000
       const { title } = clip
-      if (clip.keys?.length) commands.setKeyValue(clip.id, { zoom: round(poseNow(clip).zoom * grow, 0.05, 5) })
+      if (clip.keys?.length || clip.channels?.zoom) commands.setKeyValue(clip.id, { zoom: round(poseNow(clip).zoom * grow, 0.05, 5) })
       else if (title?.graphic) commands.setTitle(new Set([clip.id]), { graphic: { ...title.graphic, size: round((title.graphic.size ?? 1) * grow, 0.2, 4) } })
       else if (title?.shape)
         commands.setTitle(new Set([clip.id]), {

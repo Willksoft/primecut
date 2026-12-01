@@ -15,19 +15,19 @@ const WHITE = '#ffffff'
 
 // ---------- Pinceles ----------
 
-const box = (x: number, y: number, w: number, h: number, r: Radii = Math.min(w, h) / 2): Path2D => {
+export const box = (x: number, y: number, w: number, h: number, r: Radii = Math.min(w, h) / 2): Path2D => {
   const path = new Path2D()
   path.roundRect(x, y, w, h, r)
   return path
 }
-const ring = (x: number, y: number, r: number): Path2D => {
+export const ring = (x: number, y: number, r: number): Path2D => {
   const path = new Path2D()
   path.arc(x, y, r, 0, TAU)
   return path
 }
 
 /** Un degradado a lo largo de un ángulo, de lado a lado de la caja. */
-function slope(g: G, x: number, y: number, w: number, h: number, angle: number, stops: [number, string][]): CanvasGradient {
+export function slope(g: G, x: number, y: number, w: number, h: number, angle: number, stops: [number, string][]): CanvasGradient {
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
   const reach = (Math.abs(dx) * w + Math.abs(dy) * h) / 2
   const [cx, cy] = [x + w / 2, y + h / 2]
@@ -36,13 +36,13 @@ function slope(g: G, x: number, y: number, w: number, h: number, angle: number, 
   return paint
 }
 
-function fill(g: G, path: Path2D, style: string | CanvasGradient): void {
+export function fill(g: G, path: Path2D, style: string | CanvasGradient): void {
   g.fillStyle = style
   g.fill(path)
 }
 
 /** Luz alrededor de una forma, sin pintar su interior. */
-function halo(b: Brush, path: Path2D, color: string, blur: number, strength = 1, dy = 0): void {
+export function halo(b: Brush, path: Path2D, color: string, blur: number, strength = 1, dy = 0): void {
   const g = b.g
   g.save()
   const outside = new Path2D()
@@ -58,7 +58,7 @@ function halo(b: Brush, path: Path2D, color: string, blur: number, strength = 1,
 }
 
 /** Luz que entra desde el borde hacia dentro. */
-function inner(b: Brush, path: Path2D, color: string, blur: number, dx = 0, dy = 0, width = 6): void {
+export function inner(b: Brush, path: Path2D, color: string, blur: number, dx = 0, dy = 0, width = 6): void {
   const g = b.g
   g.save()
   g.clip(path)
@@ -76,7 +76,7 @@ function inner(b: Brush, path: Path2D, color: string, blur: number, dx = 0, dy =
 }
 
 /** Un filo por dentro del borde. */
-function rim(g: G, path: Path2D, style: string | CanvasGradient, width: number, dash: number[] = []): void {
+export function rim(g: G, path: Path2D, style: string | CanvasGradient, width: number, dash: number[] = []): void {
   g.save()
   g.clip(path)
   g.strokeStyle = style
@@ -87,7 +87,7 @@ function rim(g: G, path: Path2D, style: string | CanvasGradient, width: number, 
 }
 
 /** Una mancha de color muy suave, dentro de lo que esté recortado. */
-function blob(g: G, x: number, y: number, rx: number, ry: number, color: string, alpha = 1): void {
+export function blob(g: G, x: number, y: number, rx: number, ry: number, color: string, alpha = 1): void {
   g.save()
   g.translate(x, y)
   g.scale(1, ry / rx)
@@ -100,7 +100,7 @@ function blob(g: G, x: number, y: number, rx: number, ry: number, color: string,
   g.restore()
 }
 
-const clipped = (g: G, path: Path2D, draw: () => void) => {
+export const clipped = (g: G, path: Path2D, draw: () => void) => {
   g.save()
   g.clip(path)
   draw()

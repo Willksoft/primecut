@@ -2,6 +2,10 @@
 
 import type { LayerFx } from './layerfx.ts'
 import type { ColorKeys, FxKeys } from './fxanim.ts'
+import type { PropKeys } from './fxanim.ts'
+import type { PathKey } from './pen.ts'
+import type { Animator } from './animators.ts'
+import type { Mask, MaskNumber } from './mask.ts'
 import type { Perspective } from './perspective.ts'
 import type { Graphic } from './graphics.ts'
 import type { ColorTrack, FxTrack } from './fxanim.ts'
@@ -68,6 +72,18 @@ export interface Title {
   fxKeys?: FxKeys
   /** Los colores que cambian con el tiempo. */
   colorKeys?: ColorKeys
+  /** Números del texto o de la forma que cambian con el tiempo (ver props.ts). */
+  propKeys?: PropKeys
+  /** Cambios que recorren las letras (ver animators.ts). */
+  animators?: Animator[]
+  /** La figura de la pluma transformándose (ver pen.ts). */
+  pathKeys?: PathKey[]
+  /** Solo al componer: la máscara de la capa cuando está animada. No se guarda. */
+  clipMask?: { mask: Mask; keys?: Partial<Record<MaskNumber, FxTrack>> }
+  /** Inclinación en grados, como una cursiva de toda la capa. */
+  skew?: number
+  /** Cuánto desenfoca lo que tiene detrás, en fracción del alto del cuadro (ver glass.ts). */
+  backdrop?: number
   /** Solo al componer: segundos que se han recortado del principio de la capa. No se guarda. */
   fxShift?: number
   /** Perspectiva ajustada del plano (ver perspective.ts). */
@@ -201,7 +217,7 @@ export const STYLES: Style[] = [
   make('Rótulos', 'lowerred', 'Noticia', { size: 0.05, box: true, boxColor: '#c4161c', boxOpacity: 1, uppercase: true, align: 'left', x: 0.3, y: 0.84 }),
   make('Rótulos', 'lowergreen', 'Rótulo verde', { size: 0.05, box: true, boxColor: '#12844a', boxOpacity: 0.95, align: 'left', x: 0.28, y: 0.8 }),
   make('Rótulos', 'lowerpurple', 'Rótulo morado', { size: 0.05, box: true, boxColor: '#6a2bd9', boxOpacity: 0.95, align: 'left', x: 0.28, y: 0.8 }),
-  make('Rótulos', 'lowerglass', 'Cristal', { size: 0.05, box: true, boxColor: '#ffffff', boxOpacity: 0.22, align: 'left', x: 0.28, y: 0.8 }),
+  make('Rótulos', 'lowerglass', 'Cristal', { size: 0.05, box: true, backdrop: 0.025, boxColor: '#ffffff', boxOpacity: 0.22, align: 'left', x: 0.28, y: 0.8 }),
   make('Rótulos', 'topbar', 'Barra arriba', { size: 0.045, box: true, boxOpacity: 0.85, uppercase: true, spacing: 0.1, y: 0.09 }),
   make('Rótulos', 'price', 'Precio', { size: 0.1, color: '#111114', box: true, boxColor: '#ffe14d', boxOpacity: 1, x: 0.8, y: 0.18 }),
   make('Rótulos', 'live', 'En vivo', { size: 0.04, box: true, boxColor: '#e5262b', boxOpacity: 1, uppercase: true, spacing: 0.14, x: 0.1, y: 0.08 }),

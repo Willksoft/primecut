@@ -242,6 +242,8 @@ export interface GlassShape {
   r: number
   matrix: DOMMatrix
   alpha: number
+  /** Una figura que no es un rectángulo redondeado: sus vértices. */
+  points?: [number, number][]
 }
 
 /** Mientras se apuntan las formas de cristal de un dibujo (para desenfocar lo de debajo). */
@@ -259,6 +261,11 @@ export function record(draw: () => void): GlassShape[] {
   return found
 }
 
+/** Para un cristal pintado a mano (no con `glass`): por aquí también se desenfoca lo de debajo. */
+export function markGlass(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 0, points?: [number, number][]): void {
+  if (w > 1 && h > 1) recorder?.push({ x, y, w, h, r, matrix: g.getTransform(), alpha: g.globalAlpha, ...(points ? { points } : {}) })
+}
+
 /** La silueta de las piezas de cristal: lo que hay que desenfocar por detrás. */
 export function drawGlassMask(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, shapes: GlassShape[], size: Size): void {
   g.save()
@@ -269,7 +276,8 @@ export function drawGlassMask(g: CanvasRenderingContext2D | OffscreenCanvasRende
     g.setTransform(s.matrix)
     g.globalAlpha = s.alpha
     g.beginPath()
-    g.roundRect(s.x, s.y, s.w, s.h, Math.max(0, Math.min(s.r, s.w / 2, s.h / 2)))
+    if (s.points) s.points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+    else g.roundRect(s.x, s.y, s.w, s.h, Math.max(0, Math.min(s.r, s.w / 2, s.h / 2)))
     g.fill()
   }
   g.restore()

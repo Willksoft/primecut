@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Diamond, X } from 'lucide-react'
 import { useRef, useSyncExternalStore } from 'react'
 import { commands, keyMoment } from '../commands'
 import { KEY_EASES, keyNear, poseAt, STILL, type KeyEase, type Pose } from '../model/keyframes'
+import { PATH_SHAPES } from '../model/paths'
 import type { Clip } from '../model/timeline'
 import { beginChange, player } from '../store'
 import { KeyCurve } from './KeyCurve'
@@ -112,6 +113,34 @@ export function Keyframes({ clip }: { clip: Clip }) {
                 onEnd={end}
                 onPick={(curve) => commands.setKeyCurve(clip.id, stretch, curve)}
               />
+            </>
+          )}
+          {stretch >= 0 && (
+            <>
+              <span className="label">
+                Recorrido entre la clave {stretch + 1} y la {stretch + 2}
+              </span>
+              <div className="prop-chips key-path" role="group" aria-label="Forma del recorrido">
+                {PATH_SHAPES.map(([id, name]) => (
+                  <button key={id} className="chip" aria-pressed={id === 'straight' && !keys[stretch].path} onClick={() => commands.shapeKeyPath(clip.id, stretch, id)}>
+                    {name}
+                  </button>
+                ))}
+                {keys.length > 2 && (
+                  <button className="chip" onClick={() => commands.shapeKeyPath(clip.id, stretch, 'smooth')}>
+                    Suavizar todo
+                  </button>
+                )}
+              </div>
+              <p className="note">Si la capa se mueve, el recorrido se ve en el visor: arrastra sus dos tiradores.</p>
+              <label className="row switch">
+                <span>Girar hacia donde va</span>
+                <input type="checkbox" checked={Boolean(clip.orient)} onChange={(e) => commands.setOrient(clip.id, e.target.checked)} />
+              </label>
+              <label className="row switch">
+                <span>Desenfoque de movimiento</span>
+                <input type="checkbox" checked={Boolean(clip.motionBlur)} onChange={(e) => commands.setKeyBlur(clip.id, e.target.checked)} />
+              </label>
             </>
           )}
           <button className="secondary" onClick={() => commands.clearKeys(clip.id)}>

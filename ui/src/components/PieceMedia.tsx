@@ -234,9 +234,28 @@ function Choices({ label, value, options, draw, onPick }: { label: string; value
 /** Un pincel suelto: los dibujos de iconos esperan uno de una pieza. */
 const brush = (g: CanvasRenderingContext2D) => ({ g, u: 1, t: 0, length: 1, title: { text: '' } }) as unknown as Brush
 
-export function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) => void }) {
-  const options = [...new Set([value, ...KIT_ICONS])].map((n): [string, string] => [n, n])
-  return <Choices label="Icono" value={value} options={options} onPick={onPick} draw={(g, id) => icon(brush(g), id, 28, 28, 34, '#9aa0a6', 2)} />
+export function IconChoices({ value, onPick, removable }: { value: string; onPick: (icon: string) => void; removable?: boolean }) {
+  const names = removable ? ['none', 'punto', 'arrow-right', ...KIT_ICONS] : KIT_ICONS
+  const options = [...new Set([value, ...names])].map((n): [string, string] => [n, n === 'none' ? 'Sin icono' : n === 'punto' ? 'Un punto' : n])
+  return (
+    <Choices
+      label="Icono"
+      value={value}
+      options={options}
+      onPick={onPick}
+      draw={(g, id) => {
+        if (id !== 'none' && id !== 'punto') return icon(brush(g), id, 28, 28, 34, '#9aa0a6', 2)
+        g.beginPath()
+        g.arc(28, 28, id === 'punto' ? 8 : 14, 0, Math.PI * 2)
+        g.fillStyle = g.strokeStyle = '#9aa0a6'
+        g.lineWidth = 2.5
+        if (id === 'punto') return g.fill()
+        g.moveTo(18, 38)
+        g.lineTo(38, 18)
+        g.stroke()
+      }}
+    />
+  )
 }
 
 export function AppChoices({ value, onPick }: { value: string; onPick: (app: string) => void }) {

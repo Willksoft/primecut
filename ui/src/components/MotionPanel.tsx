@@ -32,7 +32,7 @@ const SLOTS: [Slot, string][] = [
 ]
 
 /** La foto de muestra con esa animación, `t` segundos después de empezar a mirarla. */
-function paintMove(g: CanvasRenderingContext2D, slot: Slot, choice: Move, t: number): void {
+export function paintMove(g: CanvasRenderingContext2D, slot: Slot, choice: Move, t: number): void {
   // La entrada y la salida se enseñan una y otra vez con un respiro; el combo, sin parar.
   const clip = slot === 'combo' ? 3 : 2
   const time = slot === 'in' ? Math.min(clip, t % 1.8) : slot === 'out' ? 0.6 + Math.min(1.4, t % 1.8) : t % clip

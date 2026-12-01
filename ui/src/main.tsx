@@ -3,6 +3,7 @@ import { App } from './App'
 import { hosted, platform } from './platform'
 import { selftest } from './selftest'
 import { stills } from './stills'
+import { task } from './task'
 import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
 import '@fontsource-variable/dm-sans'
@@ -19,4 +20,5 @@ startScale(platform.zoom)
 
 if (location.search.includes('selftest')) void selftest()
 else if (location.search.includes('cuadros')) void stills()
+else if (location.search.includes('tarea')) void task()
 else void refreshProjects().then(() => (hosted ? openStartup() : undefined))

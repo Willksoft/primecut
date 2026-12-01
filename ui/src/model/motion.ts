@@ -30,6 +30,11 @@ export const BLUR_SAMPLES = 6
 export const blurTimes = (time: number): number[] =>
   Array.from({ length: BLUR_SAMPLES }, (_, i) => Math.max(0, time + (i / (BLUR_SAMPLES - 1) - 0.5) / 45))
 
+/** Los de los fotogramas clave: más, porque un movimiento rápido recorre mucho en un cuadro. */
+export const SMEAR_SAMPLES = 12
+export const smearTimes = (time: number): number[] =>
+  Array.from({ length: SMEAR_SAMPLES }, (_, i) => Math.max(0, time + (i / (SMEAR_SAMPLES - 1) - 0.5) / 45))
+
 export type Slot = 'in' | 'out' | 'combo'
 
 // ---------- Comportamientos ----------

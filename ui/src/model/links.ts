@@ -3,7 +3,7 @@
  * con ella) y puede usarla como **recorte** (solo se ve donde está la otra, o donde no está).
  * Se enlazan por `link`, que se guarda con el proyecto.
  */
-import { poseAt } from './keyframes.ts'
+import { fullPose, isPlaced } from './channels.ts'
 import type { Item } from './connected.ts'
 import { length, sourceAt, type Clip } from './timeline.ts'
 
@@ -41,7 +41,7 @@ export interface FrameSize {
 /** Lo que dicen la propia capa y sus claves en el segundo `time` del video, sin contar a quién sigue. */
 export function ownPlacement(clip: Clip, start: number, time: number): Placement {
   const local = Math.max(0, Math.min(length(clip), time - start))
-  const pose = clip.keys?.length ? poseAt(clip.keys, sourceAt(clip, local), clip.keyEase) : null
+  const pose = isPlaced(clip) ? fullPose(clip, sourceAt(clip, local)) : null
   const base = clip.title ? { x: clip.title.x, y: clip.title.y } : { x: 0.5, y: 0.5 }
   if (pose) return { x: base.x + pose.x, y: base.y + pose.y, zoom: pose.zoom, rotate: pose.rotate, opacity: pose.opacity }
   const look = clip.look

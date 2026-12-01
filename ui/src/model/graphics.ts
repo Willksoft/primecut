@@ -58,8 +58,10 @@ export interface Graphic {
   cues?: number[]
   /** Desenfoque de movimiento; solo `false` lo quita. */
   blur?: boolean
-  /** Icono de la biblioteca (si el gráfico es un icono). */
+  /** Icono de la biblioteca (si el gráfico es un icono). En un botón, 'none' lo quita. */
   icon?: string
+  /** A qué lado del texto va el icono de un botón (sin él, donde viene). */
+  iconSide?: 'izquierda' | 'derecha'
   /** Estilo y movimiento de un icono o emoji. */
   style?: string
   move?: string

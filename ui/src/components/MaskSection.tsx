@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { commands } from '../commands'
-import { FLAT, MASK, REACH, SHAPES, type Mask, type MaskShape } from '../model/mask'
+import { FLAT, MASK, MAX_MORE, maskAt, MODES, REACH, SHAPES, type Mask, type MaskMode } from '../model/mask'
 import type { Clip } from '../model/timeline'
 import { beginChange, useStore } from '../store'
+import { FontPicker } from './FontPicker'
 import { Slider } from './Slider'
 
 /** Un cambio de arrastre cuenta como un solo paso de deshacer. */
@@ -44,28 +45,77 @@ function Row({ id, label, value, min, max, unit, set }: { id: string; label: str
   )
 }
 
-/** Deja ver solo la parte de la imagen que cae dentro de una forma. */
+/** Deja ver solo la parte de la imagen que cae dentro de una forma (o de varias). */
 export function MaskSection({ clip }: { clip: Clip }) {
-  const mask = clip.mask
-  const set = (change: Partial<Mask>) => commands.setMask(clip.id, change)
+  const [chosen, setChosen] = useState(0)
+  const count = clip.mask ? 1 + (clip.mask.more?.length ?? 0) : 0
+  const index = Math.min(chosen, Math.max(0, count - 1))
+  const mask = maskAt(clip.mask, index)
+  const drawing = useStore((s) => s.maskEdit?.id === clip.id && s.maskEdit.index === index)
+  const set = (change: Partial<Mask> & { mode?: MaskMode }) => commands.setMask(clip.id, change, index)
   const percent = (v: number) => Math.round(v * 100)
   const row = (name: 'x' | 'y' | 'width' | 'height', label: string, min: number, max: number) => (
     <Row id={`mask-${name}`} label={label} min={min} max={max} unit=" %" value={percent(mask![name])} set={(v) => set({ [name]: v / 100 })} />
   )
   return (
     <div className="section-body">
+      {count > 1 && (
+        <div className="mask-shapes" role="group" aria-label="Máscara que se ajusta">
+          {Array.from({ length: count }, (_, i) => (
+            <button key={i} aria-pressed={i === index} onClick={() => setChosen(i)}>
+              Máscara {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {index > 0 && mask && (
+        <label className="row switch">
+          <span>Con las de antes</span>
+          <select value={clip.mask!.more![index - 1].mode} onChange={(e) => set({ mode: e.target.value as MaskMode })}>
+            {MODES.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="mask-shapes" role="group" aria-label="Forma de la máscara">
         <button aria-pressed={!mask} onClick={() => commands.clearMask(clip.id)}>
           Ninguna
         </button>
         {SHAPES.map((s) => (
-          <button key={s.id} aria-pressed={mask?.shape === s.id} onClick={() => commands.pickMask(clip.id, s.id as MaskShape)}>
+          <button key={s.id} aria-pressed={mask?.shape === s.id} onClick={() => commands.pickMask(clip.id, s.id, index)}>
             {s.label}
           </button>
         ))}
       </div>
       {mask && (
         <>
+          {mask.shape === 'text' && (
+            <>
+              <label className="field">
+                <span>Texto de la máscara</span>
+                <textarea rows={2} value={mask.text ?? ''} onChange={(e) => set({ text: e.target.value })} />
+              </label>
+              <div className="row switch">
+                <span>Letra</span>
+                <FontPicker value={mask.font} onPick={(font) => set({ font })} />
+              </div>
+            </>
+          )}
+          {mask.shape === 'free' && (
+            <>
+              <button className="secondary" aria-pressed={drawing} onClick={() => useStore.setState({ maskEdit: drawing ? null : { id: clip.id, index } })}>
+                {drawing ? 'Terminar de dibujar' : 'Dibujar sobre el video'}
+              </button>
+              <p className="note">Arrastra los puntos. Clic en un hueco para añadir otro y doble clic en un punto para quitarlo ({mask.points?.length ?? 0} puntos).</p>
+              <label className="row switch">
+                <span>Contorno suave</span>
+                <input type="checkbox" role="switch" checked={Boolean(mask.smooth)} onChange={(e) => set({ smooth: e.target.checked || undefined })} />
+              </label>
+            </>
+          )}
           {row('x', 'Posición horizontal', -50, 150)}
           {row('y', 'Posición vertical', -50, 150)}
           {mask.shape !== 'half' && mask.shape !== 'band' && row('width', 'Ancho', 2, 200)}
@@ -82,6 +132,30 @@ export function MaskSection({ clip }: { clip: Clip }) {
           <button className="link" onClick={() => set({ ...MASK, shape: mask.shape })}>
             Volver a los valores de siempre
           </button>
+          <div className="fx-actions">
+            <button
+              className="secondary"
+              disabled={count > MAX_MORE}
+              onClick={() => {
+                commands.addMask(clip.id)
+                setChosen(count)
+              }}
+            >
+              Añadir otra máscara
+            </button>
+            {count > 1 && (
+              <button
+                className="secondary"
+                onClick={() => {
+                  commands.removeMask(clip.id, index)
+                  setChosen(Math.max(0, index - 1))
+                }}
+              >
+                Quitar esta
+              </button>
+            )}
+          </div>
+          {count > 1 && clip.maskKeys && <p className="note">Los fotogramas clave mueven solo la máscara 1.</p>}
         </>
       )}
     </div>

@@ -4,7 +4,7 @@
  * lista que se escribe, cierre. Pensadas para encadenarse sobre un fondo.
  */
 import { back, clamp, DRAW, hash, over, rgba, smooth, TAU, type Brush } from './elements'
-import { photo } from './kit'
+import { photo, markGlass } from './kit'
 import { burst, curve, expoIn, expoInOut, expoOut, fitted, glyph, ground, lift, mixed, overshoot, phase, pill, pointer, rows, springy, travel, wide, write } from './stage'
 
 /** Las medidas de la escena: se encoge para caber en cuadros estrechos y se centra. */
@@ -219,6 +219,7 @@ DRAW['sc-generating'] = (b) => {
   b.g.scale(s, s)
   b.g.globalAlpha *= enter
   // Un cristal que se rellena de abajo arriba mientras trabaja.
+  markGlass(b.g, -280, -310, 560, 620, 40)
   pill(b, 0, 0, 560, 620, 'rgba(255,255,255,0.1)', 40)
   b.g.save()
   b.g.beginPath()

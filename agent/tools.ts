@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import * as core from './core.ts'
 import { applyLayers, specOf, vocabulary } from './layers.ts'
 import { compare, projectSheet } from './render.ts'
+import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
 
 type Schema = Record<string, unknown>
@@ -153,7 +154,7 @@ export const TOOLS: Tool[] = [
     description:
       'Busca en el catálogo de Prime Cut Pro: piezas animadas (por palabras y grupo), grupos, estilos de texto, apps de avisos, filtros y efectos, y sonidos de la biblioteca del usuario. Úsalo antes de añadir nada para no inventar nombres.',
     properties: {
-      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad'], description: 'Qué listar (por defecto, piezas)' },
+      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad', 'propiedadesAnimables', 'recorridos', 'animacionesDeLetras'], description: 'Qué listar (por defecto, piezas)' },
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),
@@ -275,8 +276,44 @@ export const TOOLS: Tool[] = [
     run: (a) => edit(a.proyecto, (s) => (core.setDuration(s, a.segundos), {})),
   },
   {
+    name: 'primecut_proyectos',
+    description: 'Los proyectos de «Tus proyectos» de la persona, con su ruta, para abrirlos y editarlos. No cambies uno que tenga abierto en la aplicación: al guardarse sola, lo pisaría; pídele que vuelva al inicio.',
+    properties: { buscar: string('Parte del nombre') },
+    run: (a) => core.userProjects(a.buscar),
+  },
+  {
+    name: 'primecut_acciones',
+    description: `Hace en el proyecto lo que solo sabe hacer la aplicación, en orden, con las mismas funciones que sus botones. Cada acción es {"accion": "nombre", ...datos}. «capa» es un número de primecut_ver o su nombre; «principal», el número de clip de la pista principal. Si una falla, no se guarda nada. Tarda: la aplicación trabaja fuera de la pantalla. Acciones: ${Object.entries(ACCIONES).map(([name, help]) => `${name} — ${help}`).join(' ')}`,
+    properties: { proyecto: project, acciones: objects('Lista de acciones'), minutos: number('Tiempo máximo (60)') },
+    required: ['proyecto', 'acciones'],
+    run: (a) => runActions(a.proyecto, a.acciones, { minutes: a.minutos }),
+  },
+  {
+    name: 'primecut_exportar',
+    description: 'Exporta el video del proyecto a un archivo. Hazlo solo cuando la persona lo pida. Nunca sobrescribe: si el nombre existe, lo numera.',
+    properties: {
+      proyecto: project,
+      carpeta: string('Dónde guardarlo (por defecto, «exportado» junto al proyecto)'),
+      nombre: string('Nombre del archivo, sin extensión'),
+      preajuste: string('youtube, reels, cuadrado, audio, sinRecodificar o instantaneo'),
+      formato: string('mp4, mov, mkv, webm, avi, mxf, gif, mp3, m4a, wav, flac u opus'),
+      calidad: string('alta, media o ligera'),
+      ancho: number('Píxeles'),
+      alto: number('Píxeles'),
+      fps: number('Cuadros por segundo'),
+      desde: number('Segundo inicial, para sacar un tramo'),
+      hasta: number('Segundo final del tramo'),
+      minutos: number('Tiempo máximo (60)'),
+    },
+    required: ['proyecto'],
+    run: ({ proyecto, minutos, desde, hasta, ...rest }) => {
+      const range = desde !== undefined || hasta !== undefined ? { tramo: [desde ?? 0, hasta ?? core.seconds(core.load(proyecto))] } : {}
+      return runActions(proyecto, [{ accion: 'exportar', ...rest, ...range }], { minutes: minutos })
+    },
+  },
+  {
     name: 'primecut_abrir',
-    description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus proyectos»). Ahí se ve y se exporta el video.',
+    description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus proyectos») para que la persona lo vea y lo retoque.',
     properties: { proyecto: project },
     required: ['proyecto'],
     run: (a) => core.openInApp(a.proyecto),

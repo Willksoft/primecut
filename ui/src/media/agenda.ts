@@ -3,7 +3,7 @@
  * Colores: acento (lo tuyo), tarjeta y letra.
  */
 import { clamp, DRAW, hash, over, rgba, TAU, type Brush } from './elements'
-import { face } from './kit'
+import { face, markGlass } from './kit'
 import { expoInOut, expoOut, fitted, glyph, ground, lift, overshoot, phase, pill, rows, springy, wide, write } from './stage'
 
 const fit = (b: Brush, design = 960, tall = 980) => {
@@ -108,6 +108,7 @@ DRAW['ms-chat'] = (b) => {
   const name = rows(b.title.text)[0] ?? 'Ana'
   const open = expoOut(phase(b.t, 0, 0.7))
   b.g.translate(0, (1 - open) * 300)
+  markGlass(b.g, -450, -480, 900, 960, 56)
   card(b, 0, 0, 900, 960, 56, rgba(b.ink, 0.06))
   card(b, 0, -400, 860, 130, 40)
   face(b, 0, -354, -400, 46, name)

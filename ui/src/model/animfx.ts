@@ -4,7 +4,7 @@
  * (Animate.cs) aplican esos mismos números con la misma cuenta, así coinciden.
  */
 import { MORE_EFFECTS } from './animfx-more.ts'
-import { fxAt } from './fxanim.ts'
+import { fxAt, trackValue } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import { ALL_EFFECTS, type Applied, type Entry } from './fx.ts'
 
@@ -228,7 +228,8 @@ function tuned(params: Params, { tune, tint }: Tuning): Params {
 }
 
 /** Los números de un efecto en un instante, en el orden de PARAMS. */
-export function paramsAt(id: string, time: number, amount: number, own: Tuning & Pick<Applied, 'layer'> = {}): number[] {
+export function paramsAt(id: string, time: number, given: number, own: Tuning & Pick<Applied, 'layer' | 'amountKeys' | 'clock'> = {}): number[] {
+  const amount = own.amountKeys?.keys.length ? Math.max(0, Math.min(1, trackValue(own.amountKeys, (own.clock?.shift ?? 0) + time * (own.clock?.rate ?? 1)))) : given
   if (id === LAYER_EFFECT && own.layer) {
     const { fx: still, keys, shift, rate } = own.layer
     return pack(layerParams(fxAt(still, keys, shift + time * rate)))

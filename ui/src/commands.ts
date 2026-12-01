@@ -6,7 +6,7 @@ import { backdrop, CHROMA, type Chroma } from './model/chroma'
 import { keyNear, poseAt, removeKey, SAME, setKey, type Bezier, type Pose } from './model/keyframes'
 import { byLink, freshLink, placementAt, wouldLoop } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
-import { MASK, tidyCorners, tidyMask, type Mask, type MaskShape } from './model/mask'
+import { maskAt, MASK, MAX_MORE, startOf, tidyCorners, tidyMask, withMask, type Mask, type MaskMode, type MaskShape } from './model/mask'
 import { animationTime } from './model/anim'
 import { valueAt, withPoint } from './model/audio'
 import { isNeutral, type Color } from './model/color'
@@ -17,6 +17,15 @@ import { type Look } from './myPresets'
 import { hasMotion, type Move, type Slot } from './model/motion'
 import { restyled, type Title } from './model/title'
 import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, type Item, connect, MAX_LANES } from './model/connected'
+import { fullPose, hasChannels } from './model/channels'
+import type { SpatialPath } from './model/keyframes'
+import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } from './model/pen'
+import { fromPreset, type Animator } from './model/animators'
+import { dressed, MATERIAL_PRESETS, undressed } from './model/material-presets'
+import { PATH_PRESETS } from './model/path-presets'
+import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths'
+import { setFxKey } from './model/fxanim'
+import { changeProp, curveProp, togglePropKey, trackOf, withTrack, type Prop } from './model/props'
 import { avoiding } from './model/locks'
 import { isGap, keepPositions, lift, liftRange } from './model/gaps'
 import * as edit from './model/timeline'
@@ -328,7 +337,9 @@ export function keyMoment(id: number, time = player.time): number | null {
 export function poseNow(clip: edit.Clip): Pose {
   const still = { x: clip.look?.x ?? 0, y: clip.look?.y ?? 0, zoom: clip.look?.zoom ?? 1, rotate: clip.look?.rotate ?? 0, opacity: 1 }
   const at = keyMoment(clip.id)
-  return clip.keys?.length && at !== null ? poseAt(clip.keys, at, clip.keyEase) : still
+  if (at === null || (!clip.keys?.length && !hasChannels(clip))) return still
+  const { x, y, zoom, rotate, opacity } = fullPose(clip, at)
+  return { x, y, zoom, rotate, opacity }
 }
 
 /** Cambia campos de un clip sin añadir pasos al historial (ver beginChange). */
@@ -350,7 +361,52 @@ export const commands = {
     const clip = findClip(id)
     const at = keyMoment(id)
     if (!clip || at === null) return
-    patch(id, { keys: setKey(clip.keys ?? [], at, change, poseNow(clip), clip.keyEase) })
+    // Lo que tiene pista propia se anota en ella; lo demás, en los fotogramas clave.
+    let channels = clip.channels
+    const rest: Partial<Pose> = {}
+    for (const [name, value] of Object.entries(change) as [keyof Pose, number][]) {
+      const track = clip.channels?.[name]
+      if (track?.keys.length) channels = { ...channels, [name]: setFxKey(track, at, value) }
+      else rest[name] = value
+    }
+    if (!Object.keys(rest).length) return patch(id, { channels })
+    if (!clip.keys?.length && hasChannels(clip)) {
+      const { opacity, ...placed } = rest
+      return patch(id, { channels, look: { ...clip.look, ...placed }, ...(opacity === undefined ? {} : { opacity }) })
+    }
+    patch(id, { channels, keys: setKey(clip.keys ?? [], at, rest, poseNow(clip), clip.keyEase) })
+  },
+  /** Una propiedad (ver props.ts): su valor aquí, su clave aquí o la curva de un tramo. */
+  setProp: (id: number, prop: Prop, value: number) => {
+    const clip = findClip(id)
+    const at = keyMoment(id)
+    if (clip && (at !== null || !trackOf(clip, prop))) patch(id, changeProp(clip, prop, value, at ?? clip.from))
+  },
+  togglePropKey: (id: number, prop: Prop) => {
+    const clip = findClip(id)
+    const at = keyMoment(id)
+    if (!clip || at === null) return notify('Pon el cursor dentro del clip.')
+    step(id, togglePropKey(clip, prop, at))
+  },
+  setPropCurve: (id: number, prop: Prop, index: number, curve: Bezier | undefined, live = false) => {
+    const clip = findClip(id)
+    if (clip) (live ? patch : step)(id, curveProp(clip, prop, index, curve))
+  },
+  clearProp: (id: number, prop: Prop) => {
+    const clip = findClip(id)
+    if (clip) step(id, withTrack(clip, prop, undefined))
+  },
+  jumpPropKey: (id: number, prop: Prop, direction: 1 | -1) => {
+    const { clips, items } = state()
+    const item = items.find((i) => i.id === id)
+    const placed = item ? undefined : edit.place(clips).find((p) => p.clip.id === id)
+    const clip = item ?? placed?.clip
+    const track = clip && trackOf(clip, prop)
+    if (!clip || !track) return
+    const start = item ? item.at : placed!.start
+    const times = track.keys.filter(([at]) => at >= clip.from - SAME && at <= clip.to + SAME).map(([at]) => start + edit.offsetOf(clip, at))
+    const next = direction > 0 ? times.find((t) => t > player.time + SAME) : times.findLast((t) => t < player.time - SAME)
+    if (next !== undefined) player.seek(next)
   },
   toggleKey: (id: number) => {
     const clip = findClip(id)
@@ -398,13 +454,35 @@ export const commands = {
     step(id, { chroma: CHROMA })
     await commands.pickChroma(id)
   },
-  pickMask: (id: number, shape: MaskShape) => {
+  /** Cambia la forma de la máscara número `index`. */
+  pickMask: (id: number, shape: MaskShape, index = 0) => {
     const mask = findClip(id)?.mask
+    // Al pasar a texto o a libre, o en las máscaras de más, se pone lo que esa forma necesita.
+    if (mask && (index > 0 || mask.more?.length || shape === 'text' || shape === 'free')) {
+      const extra = maskAt(mask, index)?.shape === shape ? {} : startOf(shape)
+      return step(id, { mask: tidyMask(withMask(mask, index, { ...extra, shape })) })
+    }
+    if (!mask && (shape === 'text' || shape === 'free')) return step(id, { mask: tidyMask({ ...MASK, ...startOf(shape), shape }) })
     // La franja empieza más fina y la mitad en el centro; el resto, como estaba.
     step(id, { mask: mask ? { ...mask, shape } : { ...MASK, shape, ...(shape === 'band' ? { height: 0.4 } : {}) } })
   },
   clearMask: (id: number) => step(id, { mask: undefined }),
-  setMask: (id: number, change: Partial<Mask>) => patch(id, { mask: tidyMask({ ...(findClip(id)?.mask ?? MASK), ...change }) }),
+  setMask: (id: number, change: Partial<Mask> & { mode?: MaskMode }, index = 0) => patch(id, { mask: tidyMask(withMask(findClip(id)?.mask ?? MASK, index, change)) }),
+  addMask: (id: number) => {
+    const mask = findClip(id)?.mask
+    if (!mask || (mask.more?.length ?? 0) >= MAX_MORE) return
+    step(id, { mask: tidyMask({ ...mask, more: [...(mask.more ?? []), { ...MASK, width: 0.4, height: 0.4, feather: 0, mode: 'add' }] }) })
+  },
+  /** Quita una máscara; si es la primera, la siguiente ocupa su sitio. */
+  removeMask: (id: number, index: number) => {
+    const mask = findClip(id)?.mask
+    if (!mask) return
+    if (index > 0) return step(id, { mask: tidyMask({ ...mask, more: mask.more?.filter((_, i) => i !== index - 1) }) })
+    const [next, ...rest] = mask.more ?? []
+    if (!next) return step(id, { mask: undefined })
+    const { mode: _, ...first } = next
+    step(id, { mask: tidyMask({ ...first, more: rest.length ? rest : undefined }) })
+  },
   setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners) }),
   setKeyEase: (id: number, keyEase: KeyEase) => step(id, { keyEase }),
   /** La curva propia del tramo que empieza en esa clave. `live`: un paso de un arrastre ya agrupado. */
@@ -418,6 +496,118 @@ export const commands = {
     })
     ;(live ? patch : step)(id, { keys })
   },
+  /** Un material hecho para textos y formas; sin nombre, quita el que haya. */
+  applyMaterialPreset: (ids: Set<number>, preset: string) => {
+    const found = MATERIAL_PRESETS.find((p) => p.id === preset)
+    const { clips, items } = state()
+    commit(clips, {
+      items: items.map((i) => (ids.has(i.id) && i.title && !i.title.graphic ? { ...i, title: found ? dressed(i.title, found) : undressed(i.title) } : i)),
+      time: player.time,
+    })
+  },
+  /** Un recorrido hecho: sus claves sustituyen a las que hubiera. */
+  applyPath: (ids: Set<number>, preset: string) => {
+    const found = PATH_PRESETS.find((p) => p.id === preset)
+    if (!found) return
+    const keyed = <T extends edit.Clip>(c: T): T =>
+      ids.has(c.id)
+        ? { ...c, channels: undefined, keyEase: undefined, keys: found.keys(edit.length(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) }
+        : c
+    const { clips, items } = state()
+    commit(clips.map(keyed), { items: items.map(keyed), time: player.time })
+  },
+  setShapeMove: (ids: Set<number>, anim: string) => {
+    const { clips, items } = state()
+    commit(clips, {
+      items: items.map((i) => (ids.has(i.id) && i.title?.shape ? { ...i, title: { ...i.title, shape: { ...i.title.shape, anim } } } : i)),
+      time: player.time,
+    })
+  },
+  /** Un animador hecho; si recorre el texto, sus claves empiezan donde empieza la capa. */
+  addAnimator: (id: number, preset: string) => {
+    const clip = findClip(id)
+    const title = clip?.title
+    const made = clip && fromPreset(preset, clip.from, edit.length(clip))
+    if (!title || !made) return
+    const animators = [...(title.animators ?? []), made.animator]
+    const propKeys = made.offset ? { ...title.propKeys, [`anim.${animators.length - 1}.offset`]: made.offset } : title.propKeys
+    step(id, { title: { ...title, animators, ...(propKeys ? { propKeys } : {}) } })
+  },
+  setAnimator: (id: number, index: number, change: Partial<Animator>) => {
+    const title = findClip(id)?.title
+    if (title?.animators?.[index]) patch(id, { title: { ...title, animators: title.animators.map((a, i) => (i === index ? { ...a, ...change } : a)) } })
+  },
+  removeAnimator: (id: number, index: number) => {
+    const title = findClip(id)?.title
+    if (!title?.animators) return
+    const animators = title.animators.filter((_, i) => i !== index)
+    // Las claves de los que venían detrás cambian de número.
+    const propKeys = Object.fromEntries(
+      Object.entries(title.propKeys ?? {}).flatMap(([name, track]) => {
+        if (!name.startsWith('anim.')) return [[name, track]]
+        const [, at, field] = name.split('.')
+        return Number(at) === index ? [] : [[`anim.${Number(at) > index ? Number(at) - 1 : at}.${field}`, track]]
+      }),
+    )
+    step(id, { title: { ...title, animators: animators.length ? animators : undefined, propKeys: Object.keys(propKeys).length ? propKeys : undefined } })
+  },
+  /** Los puntos de una figura: con la figura animada, en la clave del cursor. */
+  setPen: (id: number, pen: Pen) => {
+    const clip = findClip(id)
+    const title = clip?.title
+    if (!clip || !title?.shape) return
+    if (title.pathKeys?.length) {
+      const at = keyMoment(id)
+      if (at !== null) patch(id, { title: { ...title, pathKeys: setPathKey(title.pathKeys, at, pen) } })
+    } else patch(id, { title: { ...title, shape: { ...title.shape, points: pen.points, handles: pen.handles.some(Boolean) ? pen.handles : undefined, smooth: false } } })
+  },
+  /** Añadir o quitar un punto: con la figura animada, en todas sus claves a la vez. */
+  repoint: (id: number, change: (pen: Pen) => Pen) => {
+    const title = findClip(id)?.title
+    if (!title?.shape) return
+    const pen = change(penOf(title.shape))
+    step(id, {
+      title: {
+        ...title,
+        shape: { ...title.shape, points: pen.points, handles: pen.handles.some(Boolean) ? pen.handles : undefined, smooth: false },
+        ...(title.pathKeys ? { pathKeys: onEveryKey(title.pathKeys, change) } : {}),
+      },
+    })
+  },
+  togglePathKey: (id: number) => {
+    const clip = findClip(id)
+    const title = clip?.title
+    const at = keyMoment(id)
+    if (!clip || !title?.shape || at === null) return notify('Pon el cursor dentro de la capa.')
+    const keys = title.pathKeys ?? []
+    const found = pathKeyIndex(keys, at)
+    const pen = keys.length ? pathAt(keys, at) : penOf(title.shape)
+    const next = found >= 0 ? keys.filter((_, i) => i !== found) : setPathKey(keys, at, pen)
+    // Al quitar la última, la figura se queda como estaba.
+    step(id, { title: next.length ? { ...title, pathKeys: next } : { ...title, pathKeys: undefined, shape: { ...title.shape, points: pen.points, handles: pen.handles } } })
+  },
+  freeShape: (id: number) => {
+    const title = findClip(id)?.title
+    const shape = title?.shape && freed(title.shape)
+    if (title && shape) step(id, { title: { ...title, shape } })
+  },
+  /** Los tiradores del recorrido en el tramo que empieza en esa clave. */
+  setKeyPath: (id: number, index: number, path: SpatialPath | undefined, live = false) => {
+    const clip = findClip(id)
+    if (!clip?.keys?.[index]) return
+    const keys = clip.keys.map((k, i) => (i === index ? withPath(k, path) : k))
+    ;(live ? patch : step)(id, { keys })
+  },
+  /** Una forma hecha para el recorrido de ese tramo; `smooth` suaviza el recorrido entero. */
+  shapeKeyPath: (id: number, index: number, shape: PathShape | 'smooth') => {
+    const clip = findClip(id)
+    if (!clip?.keys?.[index + 1]) return
+    if (shape === 'smooth') return step(id, { keys: smoothPaths(clip.keys) })
+    const canvas = projectCanvas()
+    commands.setKeyPath(id, index, shapedPath(clip.keys[index], clip.keys[index + 1], shape, canvas.width / canvas.height))
+  },
+  setOrient: (id: number, on: boolean) => step(id, { orient: on || undefined }),
+  setKeyBlur: (id: number, on: boolean) => step(id, { motionBlur: on || undefined }),
   /** Que una capa siga a otra desde como está ahora, o que deje de hacerlo. */
   setFollow: (id: number, targetId: number | null) => {
     const { items } = state()

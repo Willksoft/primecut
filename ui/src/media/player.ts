@@ -1,9 +1,10 @@
-import { filled, materialOf, seeThrough } from '../model/material'
+import { filled, materialOf, seeThrough, type Material } from '../model/material'
 import { refracted } from './material'
 import { keying } from '../model/chroma'
 import { graphicClock } from '../model/graphics'
-import { drawGlassMask } from './kit'
-import { glassShapes, frostOf, usesGlass } from './graphics'
+import { frostOf, usesGlass } from './graphics'
+import { backdropOf } from '../model/glass'
+import { titleAt } from '../model/fxanim'
 import { overhang } from '../model/mask'
 import { drawMask } from './mask'
 import { valueAt, type Envelope } from '../model/audio'
@@ -13,7 +14,7 @@ import { tableOf } from '../model/luts'
 import { blendOf } from '../model/blend'
 import { isBasicNeutral } from '../model/color'
 import { isOwn, sidesAt } from '../model/ktrans'
-import { blurTimes, motionParams, type Motion } from '../model/motion'
+import { blurTimes, smearTimes, motionParams, type Motion } from '../model/motion'
 import { blend, move, process, transition, keyOut, warpCorners } from './gl'
 import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
 import type { Color } from '../model/color'
@@ -21,7 +22,7 @@ import type { Title } from '../model/title'
 import type { Demuxed } from './demux'
 import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
-import { titleImage, titleKey, materialMask } from './titles'
+import { drawFrost, titleImage, titleKey } from './titles'
 import { poseAt } from '../model/poses'
 
 /** Un video abierto y listo para decodificar, o una foto. */
@@ -58,6 +59,7 @@ interface LayerSpan extends PlacedSpan {
   lead?: number
   until?: number
   keyed?: Layer['keyed']
+  smear?: boolean
   chroma?: Layer['chroma']
   mask?: Layer['mask']
   corners?: Layer['corners']
@@ -308,6 +310,7 @@ export class Player {
             span.blend = layer.blend
             span.opacity = layer.opacity
             span.keyed = layer.keyed
+            span.smear = layer.smear
             span.chroma = layer.chroma
             span.mask = layer.mask
             span.corners = layer.corners
@@ -826,6 +829,7 @@ export class Player {
     const { span } = drawn
     if (span.adjust) return this.adjust(g, span, canvasWidth, canvasHeight)
     if (span.move) return this.moving(g, drawn, canvasWidth, canvasHeight)
+    if (span.smear && span.keyed && this.smeared(g, drawn, canvasWidth, canvasHeight)) return
     const mode = blendOf(span.blend)
     const opacity = span.opacity ?? 1
     if (!mode) {
@@ -835,17 +839,48 @@ export class Player {
       g.restore()
       return
     }
+    // Aparte no hay fondo que desenfocar: el cristal va primero, sobre lo ya pintado.
+    this.veil(g, drawn, canvasWidth, canvasHeight)
     const alone = this.work('blend', canvasWidth, canvasHeight)
-    this.shape(alone, drawn, canvasWidth, canvasHeight)
+    this.shape(alone, drawn, canvasWidth, canvasHeight, false)
     const done = blend(g.canvas, alone.canvas, canvasWidth, canvasHeight, mode.id, mode.first === 'under', opacity)
     g.drawImage(done, 0, 0)
+  }
+
+  /**
+   * Lo que mueven las claves, promediado entre varios instantes del mismo cuadro. Devuelve false
+   * si en este momento está quieto: entonces se pinta como siempre.
+   */
+  private smeared(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): boolean {
+    const { span } = drawn
+    const poses = smearTimes(Math.max(0, this.viewing - span.at)).map((t) => span.keyed!(t))
+    if (poses.every((p) => JSON.stringify(p) === JSON.stringify(poses[0]))) return false
+    this.veil(g, drawn, width, height)
+    const sum = this.work('shutter', width, height)
+    sum.globalCompositeOperation = 'lighter'
+    for (const pose of poses) {
+      const one = this.work('shutterone', width, height)
+      this.shape(one, { ...drawn, span: { ...span, geometry: pose.geometry } }, width, height, false)
+      sum.globalAlpha = pose.opacity / poses.length
+      sum.drawImage(one.canvas, 0, 0)
+    }
+    sum.globalAlpha = 1
+    sum.globalCompositeOperation = 'source-over'
+    this.blendOnto(g, sum.canvas, { ...span, opacity: 1 }, width, height)
+    return true
   }
 
   /** Una capa animada: se pinta en su sitio sobre transparente y se transforma entera. */
   private moving(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): void {
     const { span } = drawn
+    // El cristal desenfoca lo ya pintado, por donde la animación vaya llevando la capa.
+    this.veil(g, drawn, width, height, (hole) => {
+      const kept = this.work('veilmoved', width, height)
+      kept.drawImage(this.transformed(hole, span, width, height), 0, 0)
+      return kept.canvas
+    })
     const alone = this.work('move', width, height)
-    this.shape(alone, drawn, width, height)
+    this.shape(alone, drawn, width, height, false)
     this.blendOnto(g, this.transformed(alone.canvas, span, width, height), span, width, height)
   }
 
@@ -912,7 +947,7 @@ export class Player {
   }
 
   /** Una capa en su sitio del cuadro, con su color, filtro y efectos. */
-  private shape(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, canvasWidth: number, canvasHeight: number): void {
+  private shape(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, canvasWidth: number, canvasHeight: number, glass = true): void {
     const { span, source } = drawn
     const { geometry } = span
     if (!source) return
@@ -936,8 +971,7 @@ export class Player {
     const basic = span.color && !isBasicNeutral(span.color) ? span.color : undefined
     const key = span.chroma ? keying(span.chroma) : null
     // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
-    if (span.title?.graphic && usesGlass(span.title)) this.frost(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
-    else if (seeThrough(span.title?.material)) this.through(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
+    if (glass) this.veil(g, drawn, canvasWidth, canvasHeight)
     const { mask, corners } = span
     if (grade || lut || basic || key || mask || corners || span.effects?.length) {
       // Los efectos trabajan sobre la imagen ya derecha y a su tamaño, como al exportar.
@@ -989,67 +1023,63 @@ export class Player {
     g.restore()
   }
 
-  private frost(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, drawn: OffscreenCanvas, width: number, height: number): void {
-    const title = span.title!
-    const amount = frostOf(title.graphic!)
-    const liquid = /liquido/.test(title.graphic!.style ?? '')
-    if (amount <= 0 && !liquid) return
+  /** Lo que una capa de cristal le hace a lo que tiene detrás: cuánto desenfoca y si además lo tuerce. */
+  private lens(title: Title): { amount: number; tone: string; liquid: Material | null } | null {
+    if (title.graphic) {
+      if (!usesGlass(title)) return null
+      const amount = frostOf(title.graphic) / 1000
+      // El líquido además tuerce lo de debajo en el canto, como una lente.
+      const liquid = /liquido/.test(title.graphic.style ?? '') ? { ...materialOf('liquid'), depth: 0.022, refraction: 0.05 } : null
+      return amount > 0 || liquid ? { amount, tone: 'saturate(1.5) brightness(1.04)', liquid } : null
+    }
+    if (title.material) {
+      if (!seeThrough(title.material)) return null
+      const material = filled(title.material)
+      return { amount: material.frost ?? 0, tone: 'saturate(1.35) brightness(1.03)', liquid: material.kind === 'liquid' ? material : null }
+    }
+    const amount = backdropOf(title)
+    return amount > 0 ? { amount, tone: 'saturate(1.3) brightness(1.02)', liquid: null } : null
+  }
+
+  /**
+   * Pinta en `g` lo que ya hay en él, desenfocado a través del cristal de la capa. `moved` lleva la
+   * silueta por la misma animación de clip que la capa.
+   */
+  private veil(
+    g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    drawn: Drawn,
+    width: number,
+    height: number,
+    moved?: (hole: OffscreenCanvas) => OffscreenCanvas,
+  ): void {
+    const { span, source } = drawn
+    const title = span.title
+    if (!title || !source) return
     const time = (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at)
-    const size = { width: drawn.width, height: drawn.height }
-    const shapes = glassShapes(title, size, graphicClock(title, time), poseAt(title.graphic!, time, span.titleLength ?? 0))
-    if (!shapes.length) return
-    const stencil = this.work('froststencil', size.width, size.height)
-    drawGlassMask(stencil, shapes, size)
+    const lens = this.lens(titleAt(title, time + (title.fxShift ?? 0)))
+    if (!lens) return
+    const picture = source as unknown as OffscreenCanvas
+    const mask = drawFrost(title, { width: picture.width, height: picture.height }, { time, length: span.titleLength ?? 0 })
     // La silueta, colocada igual que la capa.
     const hole = this.work('frosthole', width, height)
     const { geometry } = span
     hole.translate(geometry.x * width, geometry.y * height)
     hole.rotate((geometry.rotate * Math.PI) / 180)
-    hole.drawImage(stencil.canvas, (-geometry.width * width) / 2, (-geometry.height * height) / 2, geometry.width * width, geometry.height * height)
+    hole.drawImage(mask, (-geometry.width * width) / 2, (-geometry.height * height) / 2, geometry.width * width, geometry.height * height)
+    const cut = moved ? moved(hole.canvas) : hole.canvas
     const behind = this.work('frost', width, height)
-    behind.filter = `blur(${(amount / 1000) * height}px) saturate(1.5) brightness(1.04)`
+    behind.filter = `blur(${(lens.amount * height).toFixed(2)}px) ${lens.tone}`
     behind.drawImage(g.canvas, 0, 0, width, height)
     behind.filter = 'none'
     let seen: OffscreenCanvas = behind.canvas
-    // El líquido además tuerce lo de debajo en el canto, como una lente.
-    if (liquid) seen = refracted(hole.canvas, behind.canvas, { ...materialOf('liquid'), depth: 0.022, refraction: 0.05 }, time)
+    if (lens.liquid) seen = refracted(cut, behind.canvas, lens.liquid, time)
     else {
       behind.globalCompositeOperation = 'destination-in'
-      behind.drawImage(hole.canvas, 0, 0)
+      behind.drawImage(cut, 0, 0)
       behind.globalCompositeOperation = 'source-over'
     }
     g.save()
-    // Quien llama ya está centrado y girado en la capa; esto es el cuadro entero.
-    g.resetTransform()
-    g.globalAlpha = span.opacity ?? 1
-    g.drawImage(seen, 0, 0, width, height)
-    g.restore()
-  }
-
-  /** Una capa de cristal: lo de debajo se ve desenfocado y, si es líquido, torcido en el canto. */
-  private through(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, drawn: OffscreenCanvas, width: number, height: number): void {
-    const title = span.title!
-    const material = filled(title.material!)
-    const time = (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at)
-    const stencil = materialMask(title, { width: drawn.width, height: drawn.height }, { time, length: span.titleLength ?? 0 })
-    // El recorte, colocado igual que la capa.
-    const hole = this.work('frosthole', width, height)
-    const { geometry } = span
-    hole.translate(geometry.x * width, geometry.y * height)
-    hole.rotate((geometry.rotate * Math.PI) / 180)
-    hole.drawImage(stencil, (-geometry.width * width) / 2, (-geometry.height * height) / 2, geometry.width * width, geometry.height * height)
-    const behind = this.work('frost', width, height)
-    behind.filter = `blur(${((material.frost ?? 0) * height).toFixed(2)}px) saturate(1.35) brightness(1.03)`
-    behind.drawImage(g.canvas, 0, 0, width, height)
-    behind.filter = 'none'
-    let seen: OffscreenCanvas = behind.canvas
-    if (material.kind === 'liquid') seen = refracted(hole.canvas, behind.canvas, material, time)
-    else {
-      behind.globalCompositeOperation = 'destination-in'
-      behind.drawImage(hole.canvas, 0, 0)
-      behind.globalCompositeOperation = 'source-over'
-    }
-    g.save()
+    // Quien llama puede estar centrado y girado; esto es el cuadro entero.
     g.resetTransform()
     g.globalAlpha = span.opacity ?? 1
     g.drawImage(seen, 0, 0, width, height)

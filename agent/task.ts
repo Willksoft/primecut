@@ -1,0 +1,137 @@
+/**
+ * Lo que solo sabe hacer la aplicación (escuchar la voz, estabilizar, dar la vuelta, exportar…):
+ * se abre fuera de la pantalla, hace las acciones pedidas sobre el proyecto y devuelve el resultado.
+ */
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, extname, join, resolve } from 'node:path'
+import { parseSrt, writeSrt } from '../ui/src/model/srt.ts'
+import { describe, load, UsageError } from './core.ts'
+import { renderer } from './render.ts'
+
+const fail = (message: string): never => {
+  throw new UsageError(message)
+}
+
+/** Nombre → para qué sirve y con qué datos. Los datos van junto a «accion». */
+export const ACCIONES: Record<string, string> = {
+  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio.',
+  transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
+  subtitulos: 'Subtítulos automáticos: idioma; con estilo (sub-one, …) van palabra a palabra, y color.',
+  ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt.',
+  leerSubtitulos: 'Devuelve los subtítulos puestos.',
+  guardarSubtitulos: 'archivo: dónde escribir el .srt.',
+  quitarPalabras: 'Corta por el texto: palabras [números que dio transcribir], muletillas true, pausas segundos; idioma.',
+  quitarSilencios: 'nivel dB (-35), minimo s (0.6), margen s (0.15), principales.',
+  voces: 'Voces de Windows disponibles.',
+  narrar: 'Voz que lee un texto: texto, voz, velocidad (-10 a 10), en.',
+  estabilizar: 'principal o capa; suavizado 0-60 (30), obturador 0-100; con los dos a 0 vuelve al original.',
+  invertir: 'principal o capa: el video al revés.',
+  congelar: 'en: foto de 2 s con el cuadro de ese segundo.',
+  quitarRuido: 'principales o capas con sonido.',
+  igualarVolumen: 'principales o capas.',
+  sonido: 'principales o capas; voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir (0-100).',
+  bajarMusica: 'capas de música que bajan cuando hay voz; activar false lo quita.',
+  seguirObjeto: 'Pega una capa a algo que se mueve: capa, en, recuadro {x,y,ancho,alto} de 0 a 1.',
+  reencuadrarVertical: 'Pasa a 9:16 siguiendo lo importante de cada video.',
+  cortar: 'en; capa para cortar una capa en vez de la principal.',
+  borrarTramo: 'de, a.',
+  borrar: 'capas o principales.',
+  duplicar: 'capas o principales.',
+  separarAudio: 'principal.',
+  recortarInicio: 'principal o capa, en.',
+  recortarFinal: 'principal o capa, en.',
+  compuesto: 'capas o principales: clip compuesto.',
+  deshacerCompuesto: 'principal o capa.',
+  agrupar: 'capas o principales; agrupar false los suelta.',
+  sincronizarAudio: 'principales y capas: alinea tomas por el sonido.',
+  camara: 'numero, en: elige cámara en un montaje multicámara.',
+  pantallaDividida: 'principales y capas; diseno columns, rows o grid; paso segundos.',
+  marcarRitmo: 'cada (golpes o "peaks"): marcadores en la música.',
+  pista: 'numero, que (muted, locked, hidden).',
+}
+
+export interface Order extends Record<string, unknown> {
+  accion: string
+}
+
+/** Lo que se resuelve antes de abrir la aplicación: rutas, archivos .srt y nombres. */
+export function prepare(orders: Order[], project: { file: string; name: string }): { orders: Order[]; write: [number, string][] } {
+  if (!orders.length) fail('Falta la lista de acciones.')
+  const write: [number, string][] = []
+  const here = dirname(project.file)
+  const ready = orders.map((order, i): Order => {
+    if (!ACCIONES[order.accion]) fail(`No existe la acción «${order.accion}». Hay: ${Object.keys(ACCIONES).join(', ')}.`)
+    if (order.accion === 'exportar') {
+      const folder = resolve(here, String(order.carpeta ?? 'exportado'))
+      mkdirSync(folder, { recursive: true })
+      return { ...order, carpeta: folder, nombre: String(order.nombre ?? project.name) }
+    }
+    if (order.accion === 'ponerSubtitulos' && order.srt) {
+      const file = resolve(String(order.srt))
+      if (!existsSync(file)) fail(`No existe el archivo ${file}.`)
+      const lineas = parseSrt(readFileSync(file, 'utf8')).map((c) => ({ de: c.from, a: c.to, texto: c.text }))
+      if (!lineas.length) fail('El archivo .srt no tiene subtítulos.')
+      return { accion: order.accion, lineas }
+    }
+    if (order.accion === 'guardarSubtitulos') {
+      const file = resolve(String(order.archivo ?? fail('Falta «archivo».')))
+      if (extname(file).toLowerCase() !== '.srt') fail('El archivo de subtítulos tiene que terminar en .srt.')
+      write.push([i, file])
+      return { accion: 'leerSubtitulos' }
+    }
+    return order
+  })
+  return { orders: ready, write }
+}
+
+/** Lo que la aplicación no escribe en el proyecto se conserva del archivo anterior. */
+const APP_KEYS = new Set(['version', 'media', 'clips', 'items', 'tracks', 'format', 'markers', 'marks', 'duration', 'fps', 'resolution'])
+
+export function merge(before: Record<string, unknown>, after: Record<string, unknown>, seconds: number): Record<string, unknown> {
+  const kept = Object.fromEntries(Object.entries(before).filter(([key]) => !APP_KEYS.has(key)))
+  return { ...kept, ...after, name: before.name, duration: seconds }
+}
+
+export function runActions(path: string, orders: Order[], how: { minutes?: number } = {}) {
+  const session = load(path)
+  const prepared = prepare(orders, session)
+  const [exe, args] = renderer('taskJob')
+  const minutes = Math.max(1, Math.min(240, how.minutes ?? 60))
+  const folder = mkdtempSync(join(tmpdir(), 'primecut-tarea-'))
+  try {
+    const request = join(folder, 'pedido.json')
+    writeFileSync(request, JSON.stringify({ project: session.file, actions: prepared.orders, out: folder, minutes }))
+    const run = spawnSync(exe, [...args, '--tarea', request], { timeout: (minutes + 1) * 60_000, stdio: 'ignore' })
+    const report = join(folder, 'resultado.json')
+    if (!existsSync(report)) fail(`La aplicación se cerró sin contestar${run.error ? `: ${run.error.message}` : ''}.`)
+    const result = JSON.parse(readFileSync(report, 'utf8'))
+    if (!result.ok) fail(`${result.error || 'No se pudo hacer la tarea.'} No se guardó ningún cambio en el proyecto.`)
+
+    for (const [i, file] of prepared.write) {
+      const lines = (result.acciones[i].datos.lineas as { de: number; a: number; texto: string }[]).map((l) => ({ from: l.de, to: l.a, text: l.texto }))
+      if (!lines.length) fail('No hay subtítulos que guardar.')
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, writeSrt(lines))
+      result.acciones[i] = { accion: 'guardarSubtitulos', ok: true, datos: { archivo: file, lineas: lines.length } }
+    }
+
+    if (result.proyecto) {
+      // Queda la versión anterior al lado, por si lo hecho no era lo que se quería.
+      copyFileSync(session.file, `${session.file}.antes`)
+      const before = JSON.parse(readFileSync(session.file, 'utf8').replace(/^﻿/, ''))
+      const part = `${session.file}.tmp`
+      writeFileSync(part, JSON.stringify(merge(before, result.proyecto, result.segundos)))
+      renameSync(part, session.file)
+    }
+    return {
+      acciones: result.acciones,
+      guardado: Boolean(result.proyecto),
+      ...(result.proyecto ? { anterior: `${session.file}.antes` } : {}),
+      proyecto: describe(load(session.file)),
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}

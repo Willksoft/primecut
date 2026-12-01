@@ -1,5 +1,9 @@
 /** Archivo de proyecto (.primecut): qué videos se usan y qué trozos de cada uno. */
 import { COMPOUND, everyClip } from './compound.ts'
+import { CHANNELS } from './channels.ts'
+const MASK_NUMBERS = ['x', 'y', 'width', 'height', 'turn', 'feather', 'round']
+import { madeGlass } from './glass.ts'
+import { tidyTracks } from './props.ts'
 import { tidyCorners, tidyMask } from './mask.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
 import { tidySound, type SoundFx } from './voice.ts'
@@ -16,6 +20,10 @@ interface SavedClip {
   name?: string
   fx?: Clip['fx']
   fxKeys?: Clip['fxKeys']
+  channels?: Clip['channels']
+  maskKeys?: Clip['maskKeys']
+  orient?: boolean
+  motionBlur?: boolean
   media: number
   from: number
   to: number
@@ -142,6 +150,10 @@ export function serialize(
     ...(c.name ? { name: c.name } : {}),
     ...(c.fx ? { fx: c.fx } : {}),
     ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
+    ...(c.channels ? { channels: c.channels } : {}),
+    ...(c.maskKeys ? { maskKeys: c.maskKeys } : {}),
+    ...(c.orient ? { orient: true } : {}),
+    ...(c.motionBlur ? { motionBlur: true } : {}),
     ...(c.group ? { group: c.group } : {}),
     ...(c.follow ? { follow: c.follow } : {}),
     ...(c.matte ? { matte: c.matte } : {}),
@@ -250,10 +262,14 @@ export function restore(
         ...(tidyMask(c.mask) ? { mask: tidyMask(c.mask) } : {}),
         ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
-        ...(c.title ? { title: named(c.title) } : {}),
+        ...(c.title ? { title: madeGlass(named(c.title), c.name) } : {}),
         ...(typeof c.name === 'string' && c.name ? { name: c.name } : {}),
         ...(c.fx ? { fx: c.fx } : {}),
         ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
+        ...(tidyTracks(c.channels, CHANNELS) ? { channels: tidyTracks(c.channels, CHANNELS) } : {}),
+        ...(tidyTracks(c.maskKeys, MASK_NUMBERS) ? { maskKeys: tidyTracks(c.maskKeys, MASK_NUMBERS) } : {}),
+        ...(c.orient ? { orient: true } : {}),
+        ...(c.motionBlur ? { motionBlur: true } : {}),
         ...(c.group ? { group: c.group } : {}),
         ...(c.points?.length ? { points: c.points } : {}),
         ...(c.color ? { color: c.color } : {}),

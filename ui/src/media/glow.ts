@@ -1,6 +1,6 @@
 /** Tarjetas y carruseles con brillo. Colores: acento, segundo y letra. */
 import { backless, clamp, DRAW, hash, over, rgba, TAU, type Brush } from './elements'
-import { face, photo, photoCount, wrapIndex } from './kit'
+import { face, markGlass, photo, photoCount, wrapIndex } from './kit'
 import { expoInOut, expoOut, fitted, glyph, overshoot, phase, pill, rows, springy, step, write } from './stage'
 
 const fit = (b: Brush, design = 1200) => {
@@ -336,6 +336,7 @@ DRAW['gw-hologram'] = (b) => {
   const tilt = Math.sin(b.t * 1.3) * 0.08
   b.g.scale(k * (1 - Math.abs(tilt) * 0.6), k)
   b.g.rotate(tilt * 0.4)
+  markGlass(b.g, -410, -250, 820, 500, 40)
   glowCard(b, 0, 0, 820, 500, 0.7)
   const g = b.g
   g.save()

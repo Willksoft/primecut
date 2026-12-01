@@ -7,6 +7,8 @@ import { FollowSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
 import { CornersSection, MaskSection } from './MaskSection'
 import { Keyframes } from './Keyframes'
+import { Properties } from './Properties'
+import { TextAnimators } from './TextAnimators'
 import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, VolumeX, Wand2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
@@ -36,7 +38,8 @@ import { graphicKind } from '../model/graphics'
 import { GraphicControls, hasContent } from './GraphicControls'
 import { LayerEffects } from './LayerEffects'
 import { LinkControls } from './LinkControls'
-import { MaterialControls } from './MaterialControls'
+import { BackdropControl, MaterialControls } from './MaterialControls'
+import { PenControls } from './Pen'
 import { MoreMenu } from './MoreMenu'
 import { MotionPanel } from './MotionPanel'
 import { timecode } from './format'
@@ -187,6 +190,7 @@ export function Inspector() {
   const scope = useStore((s) => s.scope)
   const presets = usePresets((s) => s.list)
   const finish = useRef<(() => void) | null>(null)
+  const penEdit = useStore((s) => s.penEdit)
   const wanted = useStore((s) => s.inspectorTab)
   const setWanted = (inspectorTab: Tab) => useStore.setState({ inspectorTab })
 
@@ -321,6 +325,13 @@ export function Inspector() {
                 ? 'Música o efecto'
                 : 'Audio conectado'
 
+  /** La máscara de un texto, una forma o una pieza (las de video y foto van con su croma). */
+  const maskSection = single && !adjustment && (
+    <Section id="mask" title="Máscara">
+      <MaskSection key={first.id} clip={first as Clip} />
+    </Section>
+  )
+
   /** Fusión y opacidad: valen para cualquier capa. */
   const blendSection = (
     <Section id="blend" title="Mezcla y opacidad">
@@ -414,6 +425,7 @@ export function Inspector() {
   /** Medidas y colores de una forma. */
   const shapeControls = () => {
     const figure = shape!
+    const layer = ids.size === 1 ? items.find((i) => ids.has(i.id)) : undefined
     const set = (change: Partial<Shape>) => commands.setTitle(ids, { shape: { ...figure, ...change } })
     const percent = (id: string, label: string, min: number, max: number, value: number, apply: (v: number) => void) =>
       slider(id, label, `${Math.round(value)} %`, min, max, 1, Math.round(value), apply)
@@ -498,10 +510,14 @@ export function Inspector() {
             )}
           {toggle('Sombra', !text!.flat, () => replaceTitle({ flat: text!.flat ? undefined : true }))}
         </Section>
-        {(figure.kind === 'custom' || figure.kind === 'free') && (
+        {figure.kind === 'custom' || figure.kind === 'free' ? (
           <Section id="shape-points" title="Puntos" initially>
-            <PathEditor shape={figure} start={start} end={end} change={set} />
+            {layer && <PenControls clip={layer} />}
+            {/* El dibujo rápido no sabe de tiradores ni de claves: con ellos manda la pluma sobre el visor. */}
+            {!figure.handles && !text!.pathKeys && penEdit !== layer?.id && <PathEditor shape={figure} start={start} end={end} change={set} />}
           </Section>
+        ) : (
+          layer && <PenControls clip={layer} />
         )}
         <Section id="shape-size" title="Posición y tamaño" initially>
           {percent('shape-width', 'Ancho', 2, 200, figure.width * 100, (v) => set({ width: v / 100 }))}
@@ -593,6 +609,8 @@ export function Inspector() {
   const movement = single && !adjustment && (
     <>
       <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
+      <Properties key={`props-${first.id}`} clip={first as Clip} />
+      {(first as Clip).title && !(first as Clip).title!.shape && !(first as Clip).title!.graphic && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} />}
       {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
       {!first.inner && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />}
     </>
@@ -662,6 +680,7 @@ export function Inspector() {
               <>
                 <PerspectiveControls title={text!} ids={ids} slider={slider} />
                 <GraphicControls part="more" title={text!} ids={ids} slider={slider} />
+                {maskSection}
                 {blendSection}
                 {information}
               </>
@@ -675,6 +694,7 @@ export function Inspector() {
             {tab === 'style' && (
               <>
                 <MaterialControls title={text!} ids={ids} slider={slider} />
+                <BackdropControl title={text!} ids={ids} slider={slider} />
                 <LayerEffects title={text!} ids={ids} slider={slider} />
                 {shapeControls()}
               </>
@@ -683,6 +703,7 @@ export function Inspector() {
             {tab === 'more' && (
               <>
                 <PerspectiveControls title={text!} ids={ids} slider={slider} />
+                {maskSection}
                 {blendSection}
                 {information}
               </>
@@ -724,6 +745,7 @@ export function Inspector() {
             {tab === 'style' && (
               <>
                 <MaterialControls title={text} ids={ids} slider={slider} />
+                <BackdropControl title={text} ids={ids} slider={slider} />
                 <LayerEffects title={text} ids={ids} slider={slider} />
                 <Section id="text" title="Letra" initially>
                   <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} />
@@ -819,6 +841,7 @@ export function Inspector() {
             {tab === 'more' && (
               <>
                 <PerspectiveControls title={text!} ids={ids} slider={slider} />
+                {maskSection}
                 {blendSection}
                 {information}
               </>

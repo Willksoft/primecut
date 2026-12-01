@@ -13,6 +13,9 @@ El agente hace el mismo recorrido que haría una persona:
 | Montarlo en capas: formas, textos, fotos, piezas, claves, propiedades y ajustes | `primecut_nuevo`, `primecut_capas` |
 | Ver cómo queda y compararlo con el original | `primecut_ver_cuadros`, `primecut_comparar` |
 | Corregir y entregar | `primecut_capas` (`editar`), `primecut_abrir` |
+| Subtítulos, voz, silencios, estabilizar, invertir, seguir objetos, vertical… | `primecut_acciones` |
+| Sacar el video (cuando lo pidas) | `primecut_exportar` |
+| Seguir con un proyecto tuyo | `primecut_proyectos` |
 
 El método completo y el formato de las capas están en `primecut_guia` (la skill). Para que salga bien:
 
@@ -24,7 +27,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 
 - [Node.js 24](https://nodejs.org) o posterior. No hay que instalar paquetes.
 - Este repositorio clonado.
-- Para ver cuadros, comparar, abrir y exportar: Prime Cut Pro compilado de este código (`run.cmd`). La versión instalada 1.0.0 no sirve para ver cuadros ni abre proyectos desde la consola.
+- Para ver cuadros, comparar, abrir, las acciones de la aplicación y exportar: Prime Cut Pro compilado de este código (`run.cmd`). Las versiones instaladas no traen las acciones.
 - FFmpeg, para analizar videos de referencia y saber cuánto duran tus videos y sonidos.
 
 ## Usarlo dentro de este repositorio

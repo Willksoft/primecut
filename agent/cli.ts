@@ -31,6 +31,9 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   ajustes: ['primecut_ajustes', ['proyecto']],
   mirar: ['primecut_ver_cuadros', ['proyecto']],
   comparar: ['primecut_comparar', ['proyecto', 'video']],
+  acciones: ['primecut_acciones', ['proyecto', 'acciones']],
+  exportar: ['primecut_exportar', ['proyecto']],
+  proyectos: ['primecut_proyectos', ['buscar']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
@@ -52,6 +55,7 @@ function help(): string {
     '',
     'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|». En un texto, «\\n» es un salto de línea.',
     '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
+    '«acciones» recibe un .json con lo que la aplicación tiene que hacer: [{"accion": "quitarSilencios"}].',
   ].join('\n')
 }
 

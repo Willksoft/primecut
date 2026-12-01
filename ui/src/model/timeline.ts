@@ -5,6 +5,9 @@
  */
 
 import type { Follow, Matte } from './links.ts'
+import type { Channels } from './channels.ts'
+import type { MaskNumber } from './mask.ts'
+import type { FxTrack } from './fxanim.ts'
 import type { FxKeys } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import type { Chroma } from './chroma.ts'
@@ -29,6 +32,12 @@ export interface Look {
   y?: number
   /** Grados en el sentido del reloj. */
   rotate?: number
+  /** Estirada a lo ancho y a lo alto (1 = sin estirar). */
+  scaleX?: number
+  scaleY?: number
+  /** Punto desde el que crece y gira, medido desde su centro en fracciones del cuadro. */
+  anchorX?: number
+  anchorY?: number
   /** Fracción que se quita por la izquierda, arriba, derecha y abajo. */
   crop?: [number, number, number, number]
 }
@@ -63,6 +72,14 @@ export interface Clip {
   /** Fotogramas clave (ver keyframes.ts): mandan sobre la posición, el tamaño y el giro. */
   keys?: Keyframe[]
   keyEase?: KeyEase
+  /** Propiedades de colocación con claves y curva propias (ver channels.ts). */
+  channels?: Channels
+  /** La máscara animada: solo en textos, formas y piezas. */
+  maskKeys?: Partial<Record<MaskNumber, FxTrack>>
+  /** La capa gira hacia donde se mueve. */
+  orient?: boolean
+  /** Desenfoque de movimiento en lo que mueven sus claves. */
+  motionBlur?: boolean
   /** Pantalla verde o azul (ver chroma.ts). */
   chroma?: Chroma
   /** Voz y ecualizador aplicados: el clip usa una copia y `dry` es el archivo sin tocar. */
@@ -180,7 +197,10 @@ export function effective<T extends Clip>(clip: T): T {
     delete result.filter
   }
   if (off.has('effects')) delete result.effects
-  if (off.has('transform')) delete result.keys
+  if (off.has('transform')) {
+    delete result.keys
+    delete result.channels
+  }
   if (off.has('motion')) delete result.motion
   return result
 }

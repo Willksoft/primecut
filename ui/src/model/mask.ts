@@ -3,7 +3,13 @@
  * se mueven y crecen con ella.
  */
 
-export type MaskShape = 'rect' | 'ellipse' | 'half' | 'band' | 'star' | 'heart'
+export type MaskShape = 'rect' | 'ellipse' | 'half' | 'band' | 'star' | 'heart' | 'text' | 'free'
+
+/** Qué hace una máscara de más con lo que ya había. */
+export type MaskMode = 'add' | 'subtract' | 'intersect'
+
+/** Los números de una máscara que se pueden animar. */
+export type MaskNumber = 'x' | 'y' | 'width' | 'height' | 'turn' | 'feather' | 'round'
 
 export interface Mask {
   shape: MaskShape
@@ -20,6 +26,14 @@ export interface Mask {
   /** De 0 a 100: esquinas redondeadas (solo el rectángulo). */
   round: number
   invert?: boolean
+  /** Máscara de texto: lo que dice (cada línea aparte) y su letra. */
+  text?: string
+  font?: string
+  /** Máscara libre: puntos de -0.5 a 0.5 dentro de su caja (ancho y alto). */
+  points?: [number, number][]
+  smooth?: boolean
+  /** Más máscaras encima de esta: suman, restan o dejan lo común. */
+  more?: (Mask & { mode: MaskMode })[]
 }
 
 export const MASK: Mask = { shape: 'ellipse', x: 0.5, y: 0.5, width: 0.6, height: 0.8, turn: 0, feather: 10, round: 0 }
@@ -31,13 +45,51 @@ export const SHAPES: { id: MaskShape; label: string }[] = [
   { id: 'band', label: 'Franja' },
   { id: 'star', label: 'Estrella' },
   { id: 'heart', label: 'Corazón' },
+  { id: 'text', label: 'Texto' },
+  { id: 'free', label: 'Libre' },
 ]
+
+export const MODES: { id: MaskMode; label: string }[] = [
+  { id: 'add', label: 'Suma' },
+  { id: 'subtract', label: 'Resta' },
+  { id: 'intersect', label: 'Solo lo común' },
+]
+
+/** Cuántas máscaras de más caben sobre la primera. */
+export const MAX_MORE = 7
+const MAX_POINTS = 64
+
+/** Los puntos con los que empieza una máscara libre. */
+export const FREE_POINTS: [number, number][] = [
+  [-0.5, -0.3],
+  [0, -0.5],
+  [0.5, -0.3],
+  [0.4, 0.5],
+  [-0.4, 0.5],
+]
+
+/** Lo que trae cada forma al elegirla. */
+export function startOf(shape: MaskShape): Partial<Mask> {
+  if (shape === 'band') return { height: 0.4 }
+  if (shape === 'text') return { text: 'TEXTO', width: 0.9, height: 0.5, feather: 0 }
+  if (shape === 'free') return { points: FREE_POINTS.map((p) => [...p] as [number, number]), width: 0.7, height: 0.7, feather: 0 }
+  return {}
+}
 
 const within = (v: unknown, least: number, most: number, usual: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(least, Math.min(most, v)) : usual
 
+const pair = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v))
+
 export function tidyMask(mask: Partial<Mask> | undefined): Mask | undefined {
   if (!mask || !SHAPES.some((s) => s.id === mask.shape)) return undefined
+  const points = Array.isArray(mask.points) ? mask.points.filter(pair).slice(0, MAX_POINTS) : []
+  const more = (Array.isArray(mask.more) ? mask.more : []).slice(0, MAX_MORE).flatMap((m) => {
+    const tidy = tidyMask({ ...m, more: undefined })
+    if (!tidy) return []
+    const mode: MaskMode = MODES.some((x) => x.id === m.mode) ? m.mode : 'add'
+    return [{ ...tidy, mode }]
+  })
   return {
     shape: mask.shape!,
     x: within(mask.x, -0.5, 1.5, 0.5),
@@ -48,7 +100,21 @@ export function tidyMask(mask: Partial<Mask> | undefined): Mask | undefined {
     feather: within(mask.feather, 0, 100, 0),
     round: within(mask.round, 0, 100, 0),
     ...(mask.invert ? { invert: true } : {}),
+    ...(mask.shape === 'text' ? { text: typeof mask.text === 'string' ? mask.text.slice(0, 200) : 'TEXTO', ...(typeof mask.font === 'string' && mask.font ? { font: mask.font } : {}) } : {}),
+    ...(mask.shape === 'free'
+      ? { points: (points.length >= 3 ? points : FREE_POINTS).map(([x, y]): [number, number] => [within(x, -2, 2, 0), within(y, -2, 2, 0)]), ...(mask.smooth ? { smooth: true } : {}) }
+      : {}),
+    ...(more.length ? { more } : {}),
   }
+}
+
+/** La máscara número `index` (0 = la primera). */
+export const maskAt = (mask: Mask | undefined, index: number): Mask | undefined => (index === 0 ? mask : mask?.more?.[index - 1])
+
+/** La misma con el cambio puesto en la número `index`. */
+export function withMask(mask: Mask, index: number, change: Partial<Mask> & { mode?: MaskMode }): Mask {
+  if (index === 0) return { ...mask, ...change }
+  return { ...mask, more: mask.more?.map((m, i) => (i === index - 1 ? { ...m, ...change } : m)) }
 }
 
 /** Cuánto se mueve cada esquina (x, y) en este orden: arriba izquierda, arriba derecha, abajo derecha, abajo izquierda. */

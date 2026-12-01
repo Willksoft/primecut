@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawTitle, fontsReady } from '../media/titles'
 import { titleAt } from '../model/fxanim'
-import { poseAt, STILL } from '../model/keyframes'
+import { fullPose } from '../model/channels'
 import type { MotionPlan } from '../model/motionplans'
 import { READY, type ReadyProject } from '../model/ready'
 import { openReady } from '../store'
@@ -22,7 +22,7 @@ export function paint(canvas: HTMLCanvasElement, plan: MotionPlan, time: number)
     const at = time - item.at
     const title = titleAt(item.title!, at)
     const picture = drawTitle(title, size, { time: at, length: item.to })
-    const pose = item.keys?.length ? poseAt(item.keys, at, item.keyEase) : STILL
+    const pose = fullPose(item, at)
     // La capa se mueve y se amplía sobre su propio centro, como en el visor.
     const x = title.x * size.width
     const y = title.y * size.height
@@ -30,7 +30,7 @@ export function paint(canvas: HTMLCanvasElement, plan: MotionPlan, time: number)
     g.globalAlpha = pose.opacity
     g.translate(x + pose.x * size.width, y + pose.y * size.height)
     g.rotate((pose.rotate * Math.PI) / 180)
-    g.scale(pose.zoom, pose.zoom)
+    g.scale(pose.zoom * pose.scaleX, pose.zoom * pose.scaleY)
     g.drawImage(picture, -x, -y, size.width, size.height)
     g.restore()
   }

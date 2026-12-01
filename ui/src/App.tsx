@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type } from 'lucide-react'
+import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type, Gem, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { commands } from './commands'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -43,6 +43,8 @@ const SECTIONS = [
   ['transitions', 'Transiciones', ArrowLeftRight],
   ['effects', 'Efectos', Fx],
   ['shapes', 'Formas', Shapes],
+  ['materials', 'Materiales', Gem],
+  ['animations', 'Animaciones', Sparkles],
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
   ['templates', 'Proyectos', LayoutTemplate],

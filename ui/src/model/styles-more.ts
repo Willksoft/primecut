@@ -83,7 +83,7 @@ export const STYLE_LOOKS: { id: string; name: string; group: string; make: (c: C
     ['gradglow', 'Degradado con luz', 'Degradados', (c) => ({ color: c.main, gradient: ['#ffffff', c.main], glow: c.second })],
     ['box', 'Caja', 'Cajas', (c) => ({ color: c.dark, box: true, boxColor: c.main, boxOpacity: 1 })],
     ['boxdark', 'Caja oscura', 'Cajas', (c) => ({ color: c.main, box: true, boxColor: c.dark, boxOpacity: 0.9 })],
-    ['glass', 'Caja de cristal', 'Cajas', (c) => ({ color: '#ffffff', box: true, boxColor: c.main, boxOpacity: 0.28 })],
+    ['glass', 'Caja de cristal', 'Cajas', (c) => ({ color: '#ffffff', box: true, backdrop: 0.025, boxColor: c.main, boxOpacity: 0.28 })],
     ['marker', 'Resaltador', 'Marcas', (c) => ({ color: c.dark, mark: c.main, markShape: 'block', flat: true })],
     ['halfmark', 'Medio resaltado', 'Marcas', (c) => ({ color: '#ffffff', mark: c.main, markShape: 'half' })],
     ['under', 'Subrayado', 'Marcas', (c) => ({ color: '#ffffff', mark: c.main, markShape: 'under' })],

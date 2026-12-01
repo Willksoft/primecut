@@ -3,6 +3,7 @@ import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
 import { planMusicPromo } from './musicpromo.ts'
 import { planFocus } from './focus.ts'
+import { planAgentDemo } from './agentdemo.ts'
 
 const WORDS = ['Cada', 'palabra/a su', 'golpe', 'sin/grabar', 'nada', 'solo', 'creas', 'mueves', 'cortas', 'exportas', 'ritmo', 'ideas', 'otra vez...']
 
@@ -47,6 +48,7 @@ export interface ReadyProject {
 
 /** Lo más nuevo, primero. */
 export const READY: ReadyProject[] = [
+  { id: 'premium', name: 'Que se sienta premium (en capas)', note: '16:9, 13 s: cubo que estalla, editor con agentes que escribe código, menú de modos y cierre de marca, en capas con cámaras, con su audio original', poster: 5.4, plan: () => planAgentDemo() },
   { id: 'focus', name: 'Concentración (en capas)', note: '16:9, 12 s: gráfica en perspectiva, medidores que cuentan, candado y botón, en capas con guías y curvas, con su audio original', poster: 4.95, plan: () => planFocus() },
   { id: 'music', name: 'Tu sonido (en capas)', note: '4:5, 12 s: anillo, aviso de canción, emojis, portadas que se turnan y tarjeta que encoge, con su audio original', poster: 5.6, plan: () => planMusicPromo() },
   { id: 'sfx-noche', name: 'Biblioteca de sonidos (en capas)', note: 'Vertical, 10 s: tarjetas que corren, cabezal y títulos que suben, todo en capas sueltas', poster: 4, plan: () => planNightSounds() },

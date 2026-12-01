@@ -283,7 +283,9 @@ export function Timeline() {
         g.fill()
       }
       // Las claves de las propiedades añadidas, como rombos celestes en el borde de abajo.
-      const animated = [clip.title?.fxKeys, clip.title?.colorKeys, clip.fxKeys].flatMap((keys) => Object.values(keys ?? {}) as { keys: [number, unknown][] }[])
+      const animated = [clip.title?.fxKeys, clip.title?.colorKeys, clip.title?.propKeys, clip.channels, clip.fxKeys].flatMap(
+        (keys) => Object.values(keys ?? {}) as { keys: [number, unknown][] }[],
+      )
       for (const track of animated)
         for (const [at] of track.keys) {
           if (at < clip.from - 0.02 || at > clip.to + 0.02) continue

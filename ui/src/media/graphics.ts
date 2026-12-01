@@ -45,6 +45,7 @@ import './swiss'
 import { ownLogo } from './brand'
 import './glowads'
 import './lightui'
+import './buttons'
 import './formia'
 import './desk'
 import './promo2'
@@ -596,6 +597,20 @@ export function frostOf(graphic: NonNullable<Title['graphic']>): number {
 /** Las partes que tiene una pieza, para enseñarlas. */
 export const partsOf = (title: Title): Scan => scanParts(title, drawGraphic)
 
+/** La trama de puntos de encima de un fondo: se va apagando hacia abajo. */
+function dots(g: G, { width, height }: Size): void {
+  const step = Math.min(width, height) / 42
+  for (let y = step / 2; y < height; y += step) {
+    g.fillStyle = `rgba(255,255,255,${(0.2 * Math.max(0, 1 - y / height)).toFixed(3)})`
+    g.beginPath()
+    for (let x = step / 2; x < width; x += step) {
+      g.moveTo(x + step * 0.08, y)
+      g.arc(x, y, step * 0.08, 0, Math.PI * 2)
+    }
+    g.fill()
+  }
+}
+
 function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean): void {
   const graphic = title.graphic!
   g.save()
@@ -606,6 +621,7 @@ function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean
       extra(g, [base, a, b, c], t, size.width, size.height)
     } else if (!sceneBackground(g, graphic.kind, graphic.colors ?? [], graphic.value ?? 0, t, size.width, size.height))
       background(g, graphic.kind, graphic.colors ?? ['#000000'], t, size.width, size.height)
+    if (graphic.style === 'puntos') dots(g, size)
   } else {
     // El fondo propio va detrás y fuera de la cámara: así hay profundidad.
     if (behind) backdrop(g, title, size, t)

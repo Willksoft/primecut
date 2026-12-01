@@ -4,6 +4,7 @@
  */
 
 import { colorMoves, fxMoves, type ColorKeys, type FxKeys } from './fxanim.ts'
+import { pathMoves, type PathKey } from './pen.ts'
 import { ADDITIONS, additionOf, mixed, touched } from './anim-mix.ts'
 import { MORE_EFFECTS, MORE_LOOPS } from './anim-more.ts'
 
@@ -359,6 +360,10 @@ export interface Animated {
   /** Un material con reflejos que se mueven, también. */
   material?: { speed?: number }
   materialKeys?: object
+  propKeys?: object
+  pathKeys?: PathKey[]
+  animators?: { wiggle?: number }[]
+  clipMask?: { keys?: object }
   materialColors?: object
   /** Recortada por otra capa: se dibuja cuadro a cuadro. */
   cutout?: object
@@ -372,9 +377,15 @@ export interface Animated {
 /** La entrada y la salida nunca ocupan más de medio clip cada una. */
 export const animationTime = (title: Animated, length: number) => Math.max(0.05, Math.min(title.animTime ?? ANIMATION_TIME, length / 2))
 
+/** El temblor de una forma, o de las letras de un animador, se mueve solo. */
+const trembles = (title: Animated) =>
+  (Boolean((title.shape as { wiggle?: number } | undefined)?.wiggle) && (title.shape as { wiggleSpeed?: number }).wiggleSpeed !== 0) ||
+  Boolean(title.animators?.some((a) => a.wiggle))
+
 /** En ese instante del clip, ¿el dibujo es distinto del quieto? */
 export function moving(title: Animated, time: number, length: number): boolean {
   if (title.cutout || title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
+  if (trembles(title)) return true
   const span = animationTime(title, length)
   return (Boolean(motionOf(title.animIn)) && time < span - 0.001) || (Boolean(motionOf(title.animOut)) && time > length - span + 0.001)
 }
@@ -384,6 +395,8 @@ export function movesBetween(title: Animated, from: number, to: number, length: 
   const shift = title.fxShift ?? 0
   if (fxMoves(title.fxKeys, from + shift, to + shift) || colorMoves(title.colorKeys, from + shift, to + shift)) return true
   if (fxMoves(title.materialKeys as FxKeys, from + shift, to + shift) || colorMoves(title.materialColors as ColorKeys, from + shift, to + shift)) return true
+  if (fxMoves(title.propKeys as FxKeys, from + shift, to + shift)) return true
+  if (trembles(title) || pathMoves(title.pathKeys, from + shift, to + shift) || fxMoves(title.clipMask?.keys as FxKeys, from + shift, to + shift)) return true
   if (title.cutout) return true
   if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)

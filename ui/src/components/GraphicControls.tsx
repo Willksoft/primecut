@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { commands } from '../commands'
 import { graphicKind, GRAPHICS, isBackground, PALETTES, TAKES_LOGO, USES_IMAGES, type Graphic } from '../model/graphics'
 import { ICON_MOVES, ICON_STYLES } from '../model/icons'
+import { BUTTON_MOVES, buttonMove, buttonSign } from '../model/kit-buttons'
 import { MAP_STYLES, MAP_THEMES } from '../model/kit-maps'
 import { CALENDAR_THEMES, CHAT_THEMES, GLOW_THEMES, TEXT_PAINTS } from '../model/kit-extra'
 import { BOLD_THEMES } from '../model/bulk-presets'
@@ -28,8 +29,21 @@ type Theme = [id: string, name: string, colors: string[]]
 const SIMPLE: Theme[] = THEMES.map((t) => [t.id, t.name, ['#c6f432', t.panel, t.ink]])
 
 /** Las combinaciones de color que le quedan bien a cada tipo de pieza. */
+/** Las combinaciones de las referencias, en los botones que las tienen. */
+const BUTTON_THEMES: Record<string, Theme[]> = {
+  'btn-generate': [
+    ['morado', 'Morado', ['#6a2cff', '#dcb0ff', '#ffffff']], ['verde', 'Verde', ['#119a45', '#b6ff8e', '#ffffff']],
+    ['azul', 'Azul', ['#1561ff', '#a6dcff', '#ffffff']], ['claro', 'Gris claro', ['#cfd0d6', '#ffffff', '#16171c']],
+  ],
+  'btn-aurora': [
+    ['azul', 'Azul y melocotón', ['#3a6bff', '#ffb494', '#ffffff']], ['menta', 'Menta y rosa', ['#58e0b4', '#ff86cc', '#10202a']],
+    ['melocoton', 'Melocotón y azul', ['#ffb494', '#4a74ff', '#ffffff']],
+  ],
+}
+
 function themesFor(kind: string): Theme[] {
   if (isBackground(kind) || kind === 'icon' || kind === 'emoji' || kind.startsWith('map-')) return []
+  if (kind.startsWith('btn-')) return BUTTON_THEMES[kind] ?? []
   if (/^(tf|gw)-/.test(kind)) return GLOW_THEMES
   if (kind.startsWith('ms-')) return CHAT_THEMES
   if (kind.startsWith('cal-')) return CALENDAR_THEMES
@@ -93,6 +107,8 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
   /** Las piezas de «Elementos»: su dibujo se elige aquí. */
   const piece = PIECES.some((p) => p.kind === graphic.kind) && graphic.style ? { kind: graphic.kind, design: graphic.style } : null
   const colors = graphic.colors ?? []
+  const button = kit?.group === 'Botones'
+  const sign = buttonSign(graphic.kind)
   const set = (change: Partial<Graphic>) => {
     const done = beginChange()
     commands.setTitle(ids, { graphic: { ...graphic, ...change } })
@@ -100,7 +116,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
   }
   const live = (change: Partial<Graphic>) => commands.setTitle(ids, { graphic: { ...graphic, ...change } })
   const map = graphic.kind.startsWith('map-')
-  const names = background ? ['Base', 'Color 1', 'Color 2', 'Color 3'] : map ? ['Lo señalado', 'Tierra', 'Mar y fondo'] : ['Acento', 'Panel', 'Tinta']
+  const names = button ? ['Color principal', 'Segundo color', graphic.kind === 'btn-tabs' ? 'Fondo y texto' : 'Texto e icono'] : background ? (graphic.kind.startsWith('bg-g-') ? ['Fondo', 'Color principal', 'Segundo color'] : ['Base', 'Color 1', 'Color 2', 'Color 3']) : map ? ['Lo señalado', 'Tierra', 'Mar y fondo'] : ['Acento', 'Panel', 'Tinta']
   const icons = graphic.kind === 'icon' || graphic.kind === 'emoji'
   const [pointerKind = '', burstKind = '', from = ''] = graphic.kind.startsWith('cl-') ? (graphic.style ?? '').split('|') : []
   const click = (at: number, next: string) => set({ style: [pointerKind, burstKind, from].map((v, i) => (i === at ? next : v)).join('|') })
@@ -151,7 +167,9 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
           </label>
         )}
         {graphic.kind.startsWith('nt-') && <AppChoices value={graphic.app ?? kit?.app ?? ''} onPick={(app) => set({ app })} />}
-        {kit?.icon && <IconChoices value={graphic.icon ?? kit.icon} onPick={(icon) => set({ icon })} />}
+        {kit?.icon && <IconChoices value={graphic.icon ?? kit.icon} removable={Boolean(sign)} onPick={(icon) => set({ icon })} />}
+        {sign && (graphic.icon ?? kit?.icon) !== 'none' &&
+          choose('Lado del icono', graphic.iconSide ?? sign[1], [['izquierda', 'Antes del texto'], ['derecha', 'Después del texto']], (side) => set({ iconSide: side as Graphic['iconSide'] }))}
         {photos && ids.size === 1 && <PiecePhotos key={[...ids][0]} title={title} id={[...ids][0]} set={set} />}
       </div>
     )
@@ -169,6 +187,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
           )}
         {kit && !motion && choose('Aparece con', graphic.appear ?? '', APPEARS, (appear) => set({ appear: appear || undefined }), 'Como viene')}
         {icons && choose('Movimiento', graphic.move ?? 'pop', ICON_MOVES.map((m) => [m.id, m.name] as const), (move) => set({ move }))}
+        {button && graphic.kind !== 'btn-switch' && choose('Movimiento del icono', graphic.move ?? buttonMove(graphic.kind), BUTTON_MOVES, (move) => set({ move }))}
         {slider('graphic-speed', 'Velocidad', `${(graphic.speed ?? 1).toFixed(2)}×`, 0, 400, 5, Math.round((graphic.speed ?? 1) * 100), (v) => live({ speed: v / 100 }))}
         {kit?.every !== undefined &&
           slider('kit-every', 'Cambia cada', `${(graphic.interval ?? kit.every).toFixed(1)} s`, 2, 80, 1, Math.round((graphic.interval ?? kit.every) * 10), (v) => live({ interval: v / 10 }))}
@@ -210,6 +229,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
       ))}
 
       <h3 className="panel-title">Diseño</h3>
+      {background && choose('Textura', graphic.style === 'puntos' ? 'puntos' : '', [['', 'Lisa'], ['puntos', 'Trama de puntos']], (style) => set({ style: style || undefined }))}
       {icons
         ? choose('Estilo', graphic.style ?? 'plano', ICON_STYLES.map((s) => [s.id, s.name] as const), (style) => set({ style }))
         : choose('Tipo', graphic.kind, GRAPHICS.filter((g) => g.group === graphicKind(graphic.kind).group).map((g) => [g.kind, g.name] as const), (kind) => set({ kind }))}

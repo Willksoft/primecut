@@ -1,0 +1,426 @@
+/**
+ * «Tarea»: la aplicación abre un proyecto fuera de la pantalla, hace lo que un agente le pide con
+ * las mismas funciones que usan los botones, devuelve el resultado y se cierra.
+ */
+import { commands } from './commands'
+import { platform } from './platform'
+import { PRESETS, type ExportSettings } from './model/export'
+import type { Item } from './model/connected'
+import { findSilences, removeRanges } from './model/silence'
+import { duration, place, type Clip } from './model/timeline'
+import { cutRanges, fillerIndexes, pauses } from './model/words'
+import {
+  applySound,
+  applySteady,
+  commit,
+  exportVideo,
+  followTracked,
+  listen,
+  loadProject,
+  markRhythm,
+  matchLoudness,
+  narrate,
+  player,
+  projectData,
+  reduceNoise,
+  reframeVertical,
+  setSubtitles,
+  snap,
+  subtitles,
+  toggleTrack,
+  transcribe,
+  useStore,
+} from './store'
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function until(done: () => boolean, most: number): Promise<boolean> {
+  for (const end = performance.now() + most; performance.now() < end; await sleep(50)) if (done()) return true
+  return done()
+}
+
+const state = () => useStore.getState()
+
+/** Todo abierto y con su forma de onda: los silencios, la música que baja y exportar la necesitan. */
+const ready = () =>
+  until(() => {
+    const { clips, items, media } = state()
+    return [...clips, ...items].every((c) => {
+      const file = media[c.mediaId]
+      if (!file || file.info.missing || file.error) return true
+      return Boolean(file.asset) && (!file.info.hasAudio || Boolean(file.peaks))
+    })
+  }, 60_000)
+
+const fail = (message: string): never => {
+  throw new Error(message)
+}
+
+type Order = Record<string, any>
+
+/** Las capas en el orden en que las numera el agente: por segundo y, a igualdad, por pista. */
+const ordered = (): Item[] => [...state().items].sort((a, b) => a.at - b.at || b.lane - a.lane)
+
+function layer(ref: unknown): Item {
+  if (typeof ref === 'number') return ordered()[ref - 1] ?? fail(`No hay capa ${ref}: el proyecto tiene ${state().items.length}.`)
+  return ordered().find((i) => i.name === ref) ?? fail(`No hay ninguna capa llamada «${ref}».`)
+}
+
+const mainClip = (n: number): Clip => state().clips[n - 1] ?? fail(`La pista principal no tiene el clip ${n}.`)
+
+/** Lo que la orden señala: `capa`, `capas`, `principal` o `principales`. */
+function targets(a: Order, most = Infinity): number[] {
+  const list = (v: unknown) => (v === undefined ? [] : Array.isArray(v) ? v : [v])
+  const ids = [...list(a.capa ?? a.capas).map((r) => layer(r).id), ...list(a.principal ?? a.principales).map((n) => mainClip(Number(n)).id)]
+  if (!ids.length) fail('Di sobre qué: «capa», «capas», «principal» o «principales».')
+  if (ids.length > most) fail('Esta orden va sobre una sola cosa.')
+  return ids
+}
+
+const select = (a: Order, most?: number) => useStore.setState({ selection: targets(a, most) })
+
+function seek(a: Order, key = 'en'): number {
+  const time = Number(a[key])
+  if (!Number.isFinite(time) || time < 0) fail(`Falta «${key}» (segundos).`)
+  player.seek(time)
+  return time
+}
+
+const optionalSeek = (a: Order) => (a.en === undefined ? player.time : seek(a))
+
+const round = (n: number) => Math.round(n * 100) / 100
+
+const hear = async (a: Order) => (await listen(String(a.idioma ?? 'es'))).map((w, i) => ({ palabra: i, de: round(w.from), a: round(w.to), texto: w.text }))
+
+const PRESET_NAMES: Record<string, string> = { youtube: 'youtube', reels: 'reels', cuadrado: 'square', audio: 'audio', sinRecodificar: 'smart', instantaneo: 'instant' }
+const QUALITIES: Record<string, ExportSettings['quality']> = { alta: 'high', media: 'medium', ligera: 'light' }
+
+async function render(a: Order): Promise<unknown> {
+  const id = a.preajuste ? (PRESET_NAMES[a.preajuste] ?? fail(`Preajustes: ${Object.keys(PRESET_NAMES).join(', ')}.`)) : ''
+  const base = PRESETS.find((p) => p.id === (id || 'youtube'))!.settings
+  // Sin preajuste sale al tamaño del proyecto.
+  const settings: ExportSettings = { ...base, ...(id ? {} : { width: 0, height: 0 }), name: String(a.nombre), folder: String(a.carpeta) }
+  if (a.formato) {
+    settings.format = String(a.formato)
+    settings.codec = String(a.codec ?? (a.formato === 'webm' ? 'vp9' : a.formato === 'avi' ? 'mpeg4' : a.formato === 'mxf' ? 'dnxhr' : 'h264'))
+  } else if (a.codec) settings.codec = String(a.codec)
+  if (a.ancho) settings.width = Number(a.ancho)
+  if (a.alto) settings.height = Number(a.alto)
+  if (a.fps) settings.fps = Number(a.fps)
+  if (a.calidad) settings.quality = QUALITIES[a.calidad] ?? fail('La calidad es alta, media o ligera.')
+  if (a.llenar !== undefined) settings.fill = Boolean(a.llenar)
+  if (a.sinAudio) settings.audio = false
+  if (a.tramo) {
+    const [from, to] = a.tramo as number[]
+    if (!(to > from)) fail('«tramo» es [desde, hasta] en segundos.')
+    useStore.setState({ markIn: from, markOut: to })
+    settings.range = true
+  }
+  const made = await exportVideo(settings)
+  if (!made) fail('No se exportó.')
+  return { archivo: made!.path, tardo: round(made!.seconds), detalle: made!.detail }
+}
+
+interface Action {
+  /** Qué datos admite, para explicarlo. */
+  data: string
+  /** Si el proyecto tiene que quedar distinto: si no cambia, algo no valía. */
+  changes?: boolean
+  run: (a: Order) => unknown
+}
+
+const ACTIONS: Record<string, Action> = {
+  exportar: { data: 'preajuste, formato, codec, ancho, alto, fps, calidad, nombre, carpeta, tramo, llenar, sinAudio', run: render },
+  transcribir: { data: 'idioma', run: async (a) => ({ palabras: await hear(a) }) },
+  subtitulos: {
+    data: 'idioma, estilo, color',
+    run: async (a) => {
+      await transcribe(String(a.idioma ?? 'es'), a.estilo ? String(a.estilo) : '', a.color ? String(a.color) : undefined)
+      return { subtitulos: subtitles().length }
+    },
+  },
+  ponerSubtitulos: {
+    data: 'lineas [{de, a, texto}]',
+    changes: true,
+    run: (a) => ({ puestos: setSubtitles((a.lineas as Order[]).map((l) => ({ from: Number(l.de), to: Number(l.a), text: String(l.texto) }))) }),
+  },
+  leerSubtitulos: { data: '', run: () => ({ lineas: subtitles().map((c) => ({ de: round(c.from), a: round(c.to), texto: c.text })) }) },
+  quitarPalabras: {
+    data: 'idioma, palabras [números de transcribir], muletillas, pausas (segundos)',
+    changes: true,
+    run: async (a) => {
+      const words = await listen(String(a.idioma ?? 'es'))
+      const marked = new Set<number>((a.palabras as number[] | undefined) ?? [])
+      if (a.muletillas) for (const i of fillerIndexes(words)) marked.add(i)
+      const ranges = cutRanges(words, marked, a.pausas ? pauses(words, Number(a.pausas)) : [])
+      commit(removeRanges(state().clips, ranges, snap), { selection: [], time: 0 })
+      return { trozos: ranges.length }
+    },
+  },
+  quitarSilencios: {
+    data: 'nivel (dB, -35), minimo (s, 0.6), margen (s, 0.15), principales',
+    changes: true,
+    run: (a) => {
+      const { clips, media } = state()
+      const found = findSilences(
+        clips,
+        (id) => (media[id]?.peaks ? { peaks: media[id].peaks!, offset: media[id].info.videoStart } : undefined),
+        { threshold: Number(a.nivel ?? -35), minDuration: Number(a.minimo ?? 0.6), padding: Number(a.margen ?? 0.15) },
+        a.principales ? new Set(targets(a)) : undefined,
+      )
+      if (!found.length) fail('No hay silencios con estos ajustes.')
+      commit(removeRanges(clips, found, snap), { selection: [], time: 0 })
+      return { silencios: found.length }
+    },
+  },
+  voces: { data: '', run: async () => ({ voces: await platform.voices() }) },
+  narrar: {
+    data: 'texto, voz (nombre de voces), velocidad (-10 a 10), en',
+    changes: true,
+    run: async (a) => {
+      optionalSeek(a)
+      const voice = a.voz ?? (await platform.voices()).find((v) => v.language.startsWith('es'))?.name ?? (await platform.voices())[0]?.name
+      if (!voice) fail('Windows no tiene ninguna voz instalada.')
+      await narrate(String(a.texto ?? ''), String(voice), Number(a.velocidad ?? 0))
+    },
+  },
+  estabilizar: {
+    data: 'principal o capa, suavizado (0 a 60; 30 normal), obturador (0 a 100)',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      return applySteady(Number(a.suavizado ?? 30), Number(a.obturador ?? 0))
+    },
+  },
+  invertir: {
+    data: 'principal o capa',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      return commands.reverse()
+    },
+  },
+  congelar: {
+    data: 'en',
+    changes: true,
+    run: (a) => {
+      seek(a)
+      return commands.freeze()
+    },
+  },
+  quitarRuido: {
+    data: 'principal(es) o capa(s)',
+    changes: true,
+    run: (a) => {
+      select(a)
+      return reduceNoise()
+    },
+  },
+  igualarVolumen: {
+    data: 'principales o capas',
+    changes: true,
+    run: (a) => {
+      select(a)
+      return matchLoudness()
+    },
+  },
+  sonido: {
+    data: 'principal(es) o capa(s), voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir (0 a 100)',
+    changes: true,
+    run: (a) => {
+      select(a)
+      return applySound({ voice: a.voz ?? 'normal', bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0) })
+    },
+  },
+  bajarMusica: {
+    data: 'capa(s) de música, activar (true)',
+    changes: true,
+    run: (a) => {
+      const ids = new Set(targets(a))
+      const { clips, items } = state()
+      commit(clips, { items: items.map((i) => (ids.has(i.id) ? { ...i, duck: a.activar !== false } : i)), time: player.time })
+    },
+  },
+  seguirObjeto: {
+    data: 'capa, en, recuadro {x, y, ancho, alto} sobre lo que hay que seguir',
+    changes: true,
+    run: async (a) => {
+      const item = layer(a.capa)
+      seek(a)
+      const box = a.recuadro ?? fail('Falta «recuadro».')
+      useStore.setState({ trackBox: { id: item.id, x: Number(box.x), y: Number(box.y), width: Number(box.ancho), height: Number(box.alto) } })
+      await followTracked()
+    },
+  },
+  reencuadrarVertical: { data: '', changes: true, run: () => reframeVertical() },
+  cortar: {
+    data: 'en, capa (sin capa corta la principal)',
+    changes: true,
+    run: (a) => commands.splitAt(seek(a), a.capa === undefined ? undefined : layer(a.capa).id),
+  },
+  borrarTramo: {
+    data: 'de, a',
+    changes: true,
+    run: (a) => {
+      const [from, to] = [Number(a.de), Number(a.a)]
+      if (!(to > from)) fail('«de» y «a» son segundos, en orden.')
+      useStore.setState({ selection: [], markIn: from, markOut: to })
+      commands.deleteSelection()
+    },
+  },
+  borrar: {
+    data: 'capa(s) o principal(es)',
+    changes: true,
+    run: (a) => {
+      useStore.setState({ selection: targets(a), markIn: null, markOut: null })
+      commands.deleteSelection()
+    },
+  },
+  duplicar: {
+    data: 'capa(s) o principal(es)',
+    changes: true,
+    run: (a) => {
+      select(a)
+      commands.duplicate()
+    },
+  },
+  separarAudio: {
+    data: 'principal',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      commands.detachAudio()
+    },
+  },
+  recortarInicio: {
+    data: 'principal o capa, en (el clip empieza ahí)',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      seek(a)
+      commands.trimStart()
+    },
+  },
+  recortarFinal: {
+    data: 'principal o capa, en (el clip acaba ahí)',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      seek(a)
+      commands.trimEnd()
+    },
+  },
+  compuesto: {
+    data: 'capas o principales (dos o más)',
+    changes: true,
+    run: (a) => {
+      select(a)
+      commands.compound()
+    },
+  },
+  deshacerCompuesto: {
+    data: 'principal o capa',
+    changes: true,
+    run: (a) => {
+      select(a, 1)
+      commands.uncompound()
+    },
+  },
+  agrupar: {
+    data: 'capas o principales; agrupar false los suelta',
+    changes: true,
+    run: (a) => {
+      select(a)
+      if (a.agrupar === false) commands.ungroup()
+      else commands.group()
+    },
+  },
+  sincronizarAudio: {
+    data: 'principales y capas: las tomas o el audio que hay que alinear',
+    changes: true,
+    run: async (a) => {
+      select(a)
+      const before = JSON.stringify(projectData())
+      commands.sync()
+      await until(() => JSON.stringify(projectData()) !== before, 60_000)
+    },
+  },
+  camara: { data: 'numero, en', changes: true, run: (a) => (seek(a), commands.angle(Number(a.numero))) },
+  pantallaDividida: {
+    data: 'principales y capas, diseno (columns, rows, grid), paso (segundos entre una y otra)',
+    changes: true,
+    run: (a) => commands.splitScreen(new Set(targets(a)), a.diseno ?? 'columns', Number(a.paso ?? 0)),
+  },
+  marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada ?? 1) },
+  pista: {
+    data: 'numero, que (muted, locked, hidden)',
+    changes: true,
+    run: (a) => toggleTrack(Number(a.numero), a.que),
+  },
+}
+
+interface Done {
+  accion: string
+  ok: boolean
+  aviso?: string
+  datos?: unknown
+}
+
+export async function task(): Promise<void> {
+  const done: Done[] = []
+  try {
+    const job = await platform.taskJob()
+    await loadProject(job.project, job.id, (job.project as { name?: string }).name ?? null)
+    await ready()
+
+    // Los avisos de la aplicación son la explicación de lo que pasó.
+    let seen: { kind: string; text: string }[] = []
+    let last = 0
+    useStore.subscribe((now) => {
+      for (const toast of now.toasts)
+        if (toast.id > last) {
+          last = toast.id
+          seen.push(toast)
+        }
+      // Nadie puede contestar una pregunta: se responde que no y se cuenta.
+      if (now.confirm) {
+        seen.push({ kind: 'info', text: `La aplicación preguntó «${now.confirm.title}» y se respondió que no.` })
+        now.confirm.resolve(false)
+      }
+    })
+
+    const start = JSON.stringify(projectData())
+    for (const order of job.actions as Order[]) {
+      const accion = String(order.accion ?? '')
+      seen = []
+      try {
+        const action = ACTIONS[accion] ?? fail(`No existe la acción «${accion}». Hay: ${Object.keys(ACTIONS).join(', ')}.`)
+        const before = JSON.stringify(projectData())
+        const datos = await action.run(order)
+        await ready()
+        const problem = seen.find((t) => t.kind === 'error')
+        if (problem) fail(problem.text)
+        if (action.changes && JSON.stringify(projectData()) === before) fail(seen.at(-1)?.text ?? 'No cambió nada: revisa los datos.')
+        done.push({ accion, ok: true, ...(seen.length ? { aviso: seen.at(-1)!.text } : {}), ...(datos ? { datos } : {}) })
+      } catch (e) {
+        const reason = seen.find((t) => t.kind === 'error')?.text ?? seen.at(-1)?.text
+        const message = (e as Error).message
+        done.push({ accion, ok: false, aviso: reason && reason !== message ? `${message} ${reason}` : message })
+        // Si una falla no se guarda nada: el proyecto queda como estaba.
+        await platform.taskDone({ ok: false, error: `La acción «${accion}» falló: ${done.at(-1)!.aviso}`, acciones: done })
+        return
+      }
+    }
+    const end = projectData()
+    await platform.taskDone({
+      ok: true,
+      error: '',
+      acciones: done,
+      segundos: duration(state().clips),
+      principal: place(state().clips).length,
+      ...(JSON.stringify(end) === start ? {} : { proyecto: end }),
+    })
+  } catch (e) {
+    await platform.taskDone({ ok: false, error: (e as Error).message || 'No se pudo hacer la tarea.', acciones: done })
+  }
+}

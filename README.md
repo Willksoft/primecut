@@ -3,8 +3,8 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 846 piezas animadas y 25 proyectos listos para personalizar con tus textos, colores, fotos y logo.
-- Timeline magnético con 32 pistas de video y 32 de audio, y exportación sin recodificar cuando el material lo permite.
+- 846 piezas animadas y 26 proyectos listos para personalizar con tus textos, colores, fotos y logo.
+- Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
 
@@ -187,10 +187,13 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   forma de ponerlos: soltado **sobre un elemento** es solo de ese; soltado en un **hueco libre** de arriba crea una
   **capa de ajuste** que afecta a todo lo de debajo mientras dura. Con un clic va a lo elegido; sin nada elegido, como
   capa.
+- **Botones animados** (*Gráficos*): 15 diseños (halo, aurora, neón, arcoíris, nebulosa, barra que se abre, con clic,
+  descarga, interruptor, redondos…) con texto, colores, icono o sin él, su lado y su movimiento.
+- **Degradados de luz:** 17, como material y como fondo, quietos o en movimiento.
 - **Luz y cristal** (*Gráficos*): etiquetas, botones, buscadores, tarjetas, reproductor y controles liquid glass, con
   sus fondos. Los de cristal se pueden poner además *Desenfocados*, sin borde ni brillos.
 - **Materiales** para textos y formas (pestaña *Estilo*): **metal** (cromo, plata, oro, oro rosa, cobre, grafito, con
-  cepillado y grano), **cristal**, **cristal líquido**, que tuerce lo de debajo, **iridiscente**, **desenfocado**,
+  cepillado y grano), **degradados**, **cristal**, **cristal líquido**, que tuerce lo de debajo, **iridiscente**, **desenfocado**,
   **borde de luz** y **manchas de color**. Con relieve, reflejos, dirección de la luz y movimiento, todos animables. Al exportar sobre un video, el cristal líquido queda solo como desenfoque.
 - **Glow** y **Brillo** (*Luz fija*): quietos y ajustables, en videos, fotos, textos, formas y piezas. El glow de un
   video tiene intensidad, tamaño y color.
@@ -219,10 +222,25 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Fotogramas clave** (pestaña *Animar*): marca posición, escala, giro y opacidad en un instante, muévete y cambia
   lo que quieras. Los rombos amarillos del timeline son las claves. Entre dos claves se puede dibujar la **curva**
   con dos tiradores.
+- **Cualquier propiedad con su curva** (pestaña *Animar* → *Propiedades*): desplazamiento, escala, estirado a lo ancho
+  y a lo alto, rotación, opacidad, punto de anclaje e inclinación; ancho, alto, esquinas, borde y giro de las formas;
+  tamaño, espaciado y entrelineado de los textos. Cada una con sus claves y su curva.
+- **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
+  movimiento**.
+- **Módulo Materiales**: todos en un sitio; un clic viste el texto o la forma elegidos, o crea uno.
+- **Módulo Animaciones**: recorridos para cualquier capa, animaciones de clip y de texto, letra a letra y de formas.
+- **Animadores de letras** (como en After Effects): un cambio que un selector pasea por letras, palabras o líneas.
+- **Pluma** (formas): puntos y tiradores sobre el visor, y figuras que se transforman en otras. Deformadores de
+  temblor, dientes, retorcer, abultar y redondear.
+- **Máscara animada** en textos, formas y piezas, y **fuerza animada** en los efectos que se mueven.
+- **Cristal de verdad** en formas y cajas de texto: desenfocan lo que tienen detrás.
+- **Recortar trazos y repetidor** (formas): el trazo se dibuja solo o da vueltas; copias en fila, abanico o espiral.
 - **Enlazar capas** (pestaña *Más*): **Seguir a** otra capa (se mueve, crece y gira con ella) y **Recortar con** una
   forma o un texto, por dentro o por fuera.
 - **Croma:** quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
-- **Máscara:** círculo, rectángulo, mitad, franja, estrella o corazón, con giro, difuminado e invertir.
+- **Máscara:** círculo, rectángulo, mitad, franja, estrella, corazón, **texto** (la imagen dentro de las letras) o
+  **libre** (puntos dibujados sobre el visor), con giro, difuminado e invertir. Hasta ocho a la vez, que suman, restan
+  o dejan lo común.
 - **Esquinas:** arrastra los cuatro puntos sobre el visor para pegar una imagen en una pantalla o un cartel.
 - **Estabilizar y obturador:** hace una copia del video; se puede volver al original. Tarda según la duración.
 - **Seguimiento** (pestaña *Animar* de un texto, sticker o imagen): pon el recuadro sobre algo del video y lo sigue.
@@ -251,6 +269,9 @@ En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se
 Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
 abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 
+- **Que se sienta premium (en capas)** (16:9, 13 s, [ficha](docs/recetas/premium.md)): el anuncio de un editor de
+  código con agentes: cubo que estalla, ventana que escribe código, menú de modos y cierre de marca. Recrea solo la
+  pantalla del video, con marca genérica.
 - **Concentración (en capas)** (16:9, 12 s, [ficha](docs/recetas/focus.md)): el anuncio de una aplicación para
   concentrarse, con gráfica en perspectiva, medidores que cuentan, candado y botón; usa guías (capas que siguen a
   otra) y curvas por tramo. Recrea solo la pantalla del video, no la habitación.
@@ -625,7 +646,7 @@ otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
 
 ## Límites
 
-- Hasta 32 pistas de B-roll y 32 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
+- Hasta 64 pistas de B-roll y 64 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
   audio no cambian la imagen. Una **capa de efectos** actúa sobre todo lo que tenga **debajo**, no sobre lo de encima.
 - Con huecos en la pista principal hay que exportar recodificando.
 - Textos, color, transiciones, efectos, LUTs, capas, curvas de velocidad y fusión obligan a exportar
@@ -648,7 +669,11 @@ Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar
 servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
 
 Un agente que vea imágenes puede además **recrear un video**: se le pasa el archivo, lo analiza, lo monta en capas
-editables, mira cómo queda comparándolo con el original y te lo abre para retocarlo y exportarlo.
+editables, mira cómo queda comparándolo con el original y te lo abre para retocarlo.
+
+Además puede usar **lo que hacen los botones** sobre cualquier proyecto, también los tuyos: escuchar lo que se dice,
+subtítulos, voz narrada, quitar silencios y muletillas, estabilizar, invertir, congelar, seguir un objeto, pasar a
+vertical y exportar. La aplicación lo hace fuera de la pantalla y deja la versión anterior al lado.
 
 ```powershell
 node agent/cli.ts ayuda

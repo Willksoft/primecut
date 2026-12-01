@@ -16,11 +16,15 @@ export interface Keyframe {
   opacity: number
   /** Curva propia desde esta clave hasta la siguiente: los dos tiradores [x1, y1, x2, y2]. */
   curve?: Bezier
+  /** Por dónde va hasta la siguiente si no es en línea recta (ver paths.ts). */
+  path?: SpatialPath
 }
+
+export type SpatialPath = [outX: number, outY: number, inX: number, inY: number]
 
 export type Bezier = [x1: number, y1: number, x2: number, y2: number]
 
-export type Pose = Omit<Keyframe, 'at' | 'curve'>
+export type Pose = Omit<Keyframe, 'at' | 'curve' | 'path'>
 export type KeyEase = 'smooth' | 'linear' | 'brake' | 'speed' | 'back' | 'elastic' | 'bounce'
 
 export const KEY_EASES: [id: KeyEase, name: string][] = [
@@ -82,10 +86,16 @@ export function poseAt(keys: Keyframe[], at: number, ease: KeyEase = 'smooth'): 
   const clamped = Math.max(0, Math.min(1, raw))
   const p = a.curve ? bezierAt(a.curve, clamped) : (CURVES[ease] ?? CURVES.smooth)(clamped)
   const mix = (from: number, to: number) => from + (to - from) * p
-  return { x: mix(a.x, b.x), y: mix(a.y, b.y), zoom: mix(a.zoom, b.zoom), rotate: mix(a.rotate, b.rotate), opacity: mix(a.opacity, b.opacity) }
+  /** Por la trayectoria curva: una curva de Bézier entre las dos posiciones. */
+  const bend = (from: number, out: number, into: number, to: number) => {
+    const u = 1 - p
+    return u * u * u * from + 3 * u * u * p * (from + out) + 3 * u * p * p * (to + into) + p * p * p * to
+  }
+  const [x, y] = a.path ? [bend(a.x, a.path[0], a.path[2], b.x), bend(a.y, a.path[1], a.path[3], b.y)] : [mix(a.x, b.x), mix(a.y, b.y)]
+  return { x, y, zoom: mix(a.zoom, b.zoom), rotate: mix(a.rotate, b.rotate), opacity: mix(a.opacity, b.opacity) }
 }
 
-export const poseOf = ({ at: _, curve: __, ...pose }: Keyframe): Pose => pose
+export const poseOf = ({ at: _, curve: __, path: ___, ...pose }: Keyframe): Pose => pose
 
 export const keyNear = (keys: Keyframe[] | undefined, at: number): number => (keys ?? []).findIndex((k) => Math.abs(k.at - at) < SAME)
 
@@ -94,7 +104,8 @@ export function setKey(keys: Keyframe[], at: number, change: Partial<Pose>, star
   const found = keyNear(keys, at)
   const base = found >= 0 ? poseOf(keys[found]) : keys.length ? poseAt(keys, at, ease) : start
   const curve = found >= 0 ? keys[found].curve : undefined
-  const key: Keyframe = { at: round(found >= 0 ? keys[found].at : at), ...base, ...change, ...(curve ? { curve } : {}) }
+  const path = found >= 0 ? keys[found].path : undefined
+  const key: Keyframe = { at: round(found >= 0 ? keys[found].at : at), ...base, ...change, ...(curve ? { curve } : {}), ...(path ? { path } : {}) }
   for (const name of ['x', 'y', 'zoom', 'rotate', 'opacity'] as const) key[name] = round(key[name])
   const others = found >= 0 ? keys.filter((_, i) => i !== found) : keys
   return [...others, key].sort((a, b) => a.at - b.at)
@@ -104,6 +115,7 @@ export const removeKey = (keys: Keyframe[], at: number): Keyframe[] => keys.filt
 
 const isBezier = (value: unknown): value is Bezier => Array.isArray(value) && value.length === 4 && value.every((v) => Number.isFinite(v))
 const poseKey = ({ curve: _, ...key }: Keyframe): Keyframe => key
+const noPath = ({ path: _, ...key }: Keyframe): Keyframe => key
 
 /** Lo que llegue de un proyecto guardado, ordenado y sin nada raro. */
 export const tidyKeys = (keys: unknown): Keyframe[] =>
@@ -111,6 +123,7 @@ export const tidyKeys = (keys: unknown): Keyframe[] =>
     .filter((k): k is Keyframe => ['at', 'x', 'y', 'zoom', 'rotate', 'opacity'].every((n) => Number.isFinite((k as Record<string, unknown>)?.[n])))
     // Una curva mal escrita se quita; la clave se queda.
     .map((k) => (k.curve === undefined || isBezier(k.curve) ? k : poseKey(k)))
+    .map((k) => (k.path === undefined || isBezier(k.path) ? k : noPath(k)))
     .sort((a, b) => a.at - b.at)
 
 /**

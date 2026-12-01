@@ -3,16 +3,23 @@
  * El instante de una clave es del original (en textos y formas, desde su principio), así siguen en
  * su sitio al recortar o dividir la capa.
  */
-import { easeBy, SAME, type KeyEase } from './keyframes.ts'
+import { bezierAt, easeBy, SAME, type Bezier, type KeyEase } from './keyframes.ts'
 import type { FxId, LayerFx } from './layerfx.ts'
 import type { Title } from './title.ts'
+import type { MaskNumber } from './mask.ts'
+import { pathAt } from './pen.ts'
 
 export type FxParam = 'glow.size' | 'shadow.size' | 'shadow.x' | 'shadow.y' | 'blur' | 'brightness' | 'contrast' | 'saturation' | 'hue'
 
 export interface FxTrack {
-  keys: [at: number, value: number][]
+  /** El tercer dato es la curva propia desde esa clave hasta la siguiente. */
+  keys: [at: number, value: number, curve?: Bezier][]
   ease?: KeyEase
 }
+
+/** Números del dibujo que se pueden animar: de un texto o de una forma (ver props.ts). */
+export type TitleProp = 'size' | 'spacing' | 'leading' | 'skew' | 'backdrop' | `shape.${string}` | `anim.${number}.${string}`
+export type PropKeys = Partial<Record<TitleProp, FxTrack>>
 
 export type FxKeys = Partial<Record<FxParam, FxTrack>>
 
@@ -53,9 +60,10 @@ export function trackValue({ keys, ease = 'smooth' }: FxTrack, at: number): numb
   const next = keys.findIndex(([time]) => time > at)
   if (next === 0) return keys[0][1]
   if (next < 0) return keys[keys.length - 1][1]
-  const [from, a] = keys[next - 1]
+  const [from, a, curve] = keys[next - 1]
   const [to, b] = keys[next]
-  return a + (b - a) * easeBy(ease, (at - from) / Math.max(1e-6, to - from))
+  const raw = (at - from) / Math.max(1e-6, to - from)
+  return a + (b - a) * (curve ? bezierAt(curve, Math.max(0, Math.min(1, raw))) : easeBy(ease, raw))
 }
 
 /** Las propiedades tal como están en ese instante. */
@@ -82,10 +90,17 @@ export const keyIndex = (track: FxTrack | undefined, at: number): number => (tra
 /** Pone o cambia la clave de ese instante. */
 export function setFxKey(track: FxTrack | undefined, at: number, value: number): FxTrack {
   const found = keyIndex(track, at)
-  const key: [number, number] = [round(found >= 0 ? track!.keys[found][0] : at), round(value)]
+  const curve = found >= 0 ? track!.keys[found][2] : undefined
+  const key: FxTrack['keys'][number] = [round(found >= 0 ? track!.keys[found][0] : at), round(value), ...(curve ? [curve] : [])] as FxTrack['keys'][number]
   const others = (track?.keys ?? []).filter((_, i) => i !== found)
   return { ...track, keys: [...others, key].sort((a, b) => a[0] - b[0]) }
 }
+
+/** La curva del tramo que empieza en la clave `index`; sin curva, la de todas. */
+export const setFxCurve = (track: FxTrack, index: number, curve: Bezier | undefined): FxTrack => ({
+  ...track,
+  keys: track.keys.map((k, i): FxTrack['keys'][number] => (i !== index ? k : curve ? [k[0], k[1], curve] : [k[0], k[1]])),
+})
 
 export function removeFxKey(track: FxTrack, at: number): FxTrack | undefined {
   const keys = track.keys.filter(([time]) => Math.abs(time - at) >= SAME)
@@ -175,10 +190,37 @@ export function colorMoves(keys: ColorKeys | undefined, from: number, to: number
   )
 }
 
+/** ¿Tiene algo que cambia con el tiempo, además de moverse? */
+export const isKeyed = (title: Title) =>
+  Boolean(title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors || title.propKeys || title.pathKeys || title.clipMask?.keys)
+
+/** Los números del dibujo tal como están en ese instante. */
+function withProps(title: Title, at: number): Title {
+  let out = title
+  for (const [param, track] of Object.entries(title.propKeys ?? {}) as [TitleProp, FxTrack][]) {
+    if (!track?.keys.length) continue
+    const value = round(trackValue(track, at))
+    if (param.startsWith('anim.')) {
+      const [, index, field] = param.split('.')
+      if (out.animators?.[Number(index)]) out = { ...out, animators: out.animators.map((a, i) => (i === Number(index) ? { ...a, [field]: value } : a)) }
+    } else if (param.startsWith('shape.')) {
+      if (out.shape) out = { ...out, shape: { ...out.shape, [param.slice(6)]: value } }
+    } else out = { ...out, [param]: value }
+  }
+  return out
+}
+
 /** La capa tal como se ve en ese instante: propiedades y colores en su sitio. */
-export function titleAt(title: Title, at: number): Title {
-  if (!title.fxKeys && !title.colorKeys && !title.materialKeys && !title.materialColors) return title
+export function titleAt(given: Title, at: number): Title {
+  if (!isKeyed(given)) return given
+  const title = withProps(given, at)
   let out: Title = { ...title, fx: fxAt(title.fx, title.fxKeys, at) }
+  if (out.shape && title.pathKeys?.length) out = { ...out, shape: { ...out.shape, ...pathAt(title.pathKeys, at) } }
+  if (title.clipMask?.keys) {
+    const mask = { ...title.clipMask.mask }
+    for (const [name, track] of Object.entries(title.clipMask.keys)) if (track?.keys.length) mask[name as MaskNumber] = round(trackValue(track, at))
+    out = { ...out, clipMask: { mask } }
+  }
   if (out.material && (title.materialKeys || title.materialColors)) {
     const material = { ...out.material } as unknown as Record<string, unknown>
     for (const [param, track] of Object.entries(title.materialKeys ?? {})) if (track?.keys.length) material[param] = trackValue(track, at)
@@ -198,5 +240,5 @@ export function titleAt(title: Title, at: number): Title {
 }
 
 /** Quieta en ese instante, sin claves: para dibujarla una sola vez. */
-export const frozenAt = (title: Title, at: number): Title => ({ ...titleAt(title, at), fxKeys: undefined, colorKeys: undefined, materialKeys: undefined, materialColors: undefined, fxShift: undefined })
+export const frozenAt = (title: Title, at: number): Title => ({ ...titleAt(title, at), fxKeys: undefined, colorKeys: undefined, materialKeys: undefined, materialColors: undefined, propKeys: undefined, pathKeys: undefined, fxShift: undefined })
 

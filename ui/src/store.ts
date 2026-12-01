@@ -13,7 +13,7 @@ import { matchColor, tonesOf } from './model/match'
 import { frameAt } from './media/thumbnails'
 import { keepTemplates, templatePictures, useMyTemplates } from './myTemplates'
 import { graphicTitle, TAKES_LOGO } from './model/graphics'
-import { frozenAt } from './model/fxanim'
+import { frozenAt, isKeyed } from './model/fxanim'
 import { usePrefs } from './preferences'
 import { assembleWords, cards, type Word } from './model/words'
 import { keying } from './model/chroma'
@@ -30,6 +30,7 @@ import { firstAfter, Player, type Asset } from './media/player'
 import { BlockCache, urlSource, type ByteSource } from './media/source'
 import { atResolution, canvasSize, compose, isDefault, type Composition, type Layer, type Ratio, type Segment, type Size, windows } from './model/compose'
 import { AUDIO_LANES, connect, follow, freeLane, MAX_LANES, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Tracks, flush } from './model/connected'
+import { isPlaced } from './model/channels'
 import { anyHidden, shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
 import { chooseAngle } from './model/multicam'
@@ -49,12 +50,13 @@ import { ADJUSTMENT, filterGrade } from './model/fx'
 import { tableOf } from './model/luts'
 import { COUNT, isAnimated, paramsAt } from './model/animfx'
 import { isOwn, sidesAt } from './model/ktrans'
-import { BLUR_SAMPLES, blurTimes, motionParams } from './model/motion'
+import { BLUR_SAMPLES, blurTimes, motionParams, SMEAR_SAMPLES, smearTimes } from './model/motion'
 import { timeAt } from './model/ramp'
 import { blendOf, mixes } from './model/blend'
 import { assembleCues, writeSrt, type Cue } from './model/srt'
 import { styled, TITLE } from './model/title'
 import { filled, seeThrough } from './model/material'
+import { backdropOf } from './model/glass'
 import { freshLink } from './model/links'
 import { frostOf, usesGlass } from './media/graphics'
 import { shaped } from './model/shapes'
@@ -161,13 +163,18 @@ interface State {
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
-  section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'graphics' | 'filters' | 'templates'
+  section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'graphics' | 'filters' | 'templates'
   /** Pestaña elegida en el panel derecho. */
   inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */
   liveFx: boolean
   /** El clip cuyas esquinas se están arrastrando en el visor. */
   cornerEdit: number | null
+  /** La máscara libre que se está dibujando sobre el video. */
+  maskEdit: { id: number; index: number } | null
+  /** La forma cuyos puntos se están editando con la pluma, y el punto elegido. */
+  penEdit: number | null
+  penPoint: number
   /** El recuadro puesto sobre el video para seguir algo, en fracciones del cuadro. */
   trackBox: { id: number; x: number; y: number; width: number; height: number } | null
   /** Se enseña la parada RGB bajo el visor. */
@@ -228,6 +235,9 @@ export const useStore = create<State>()(() => ({
   inspectorTab: 'video',
   liveFx: true,
   cornerEdit: null,
+  maskEdit: null,
+  penEdit: null,
+  penPoint: 0,
   trackBox: null,
   projects: [],
   projectId: null,
@@ -803,7 +813,8 @@ export async function followTracked(): Promise<void> {
       }
     })
     const before = (item.keys ?? []).filter((k) => k.at < keys[0].at - 0.02)
-    if (!changeClips(new Set([item.id]), (c) => ({ ...c, keys: tidyKeys([...before, ...simplify(keys)]), keyEase: 'linear' }))) return
+    // El recorrido medido manda: las pistas propias de la colocación se quitan.
+    if (!changeClips(new Set([item.id]), (c) => ({ ...c, channels: undefined, keys: tidyKeys([...before, ...simplify(keys)]), keyEase: 'linear' }))) return
     set({ trackBox: null })
     const lost = points.filter((p) => p[3] < 0.35).length / points.length
     notify(
@@ -1192,6 +1203,9 @@ const currentProject = (): ProjectFile => {
   const { order, clips, items, media, tracks, format, markers, fps, resolution } = get()
   return serialize(order, clips, items, (id) => media[id]?.info.path || undefined, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
 }
+
+/** El proyecto abierto tal como se guardaría. */
+export const projectData = (): ProjectFile => currentProject()
 
 /** Mientras se carga un proyecto no se escribe: se perdería lo que aún no ha llegado. */
 let restoring = false
@@ -2047,7 +2061,7 @@ export const libraryPhotos = (): string[] =>
 // Las letras del catálogo que usa el proyecto se traen en cuanto aparecen.
 useStore.subscribe((state, previous) => {
   if (state.clips === previous.clips && state.items === previous.items) return
-  void loadFontsIn([state.clips.map((c) => [c.title?.font, c.title?.graphic?.font, c.inner]), state.items.map((i) => [i.title?.font, i.title?.graphic?.font, i.inner])]).catch((e: Error) =>
+  void loadFontsIn([state.clips.map((c) => [c.title?.font, c.title?.graphic?.font, c.mask, c.inner]), state.items.map((i) => [i.title?.font, i.title?.graphic?.font, i.mask, i.inner])]).catch((e: Error) =>
     notify(e.message, { kind: 'error', key: 'font' }),
   )
 })
@@ -2403,7 +2417,7 @@ export function exportProblem(state: State): string | null {
   if (seen.some((c) => c.title)) return 'Hay textos en pantalla: hay que recodificar.'
   if (used.some((m) => m.image)) return 'Hay fotos en el timeline: hay que recodificar.'
   if (seen.some((c) => c.curve || speedOf(c) !== 1)) return 'Hay clips con la velocidad cambiada: hay que recodificar.'
-  if (seen.some((c) => !isDefault(c.look) || c.keys?.length)) return 'Hay clips con encuadre propio: hay que recodificar.'
+  if (seen.some((c) => !isDefault(c.look) || isPlaced(c))) return 'Hay clips con encuadre propio: hay que recodificar.'
   if (seen.some((c) => !isNeutral(c.color))) return 'Hay clips con corrección de color: hay que recodificar.'
   if (seen.some((c) => c.filter || c.effects?.length)) return 'Hay clips con LUTs o efectos: hay que recodificar.'
   if (seen.some((c) => c.fx && !c.title)) return 'Hay clips con propiedades añadidas: hay que recodificar.'
@@ -2487,12 +2501,14 @@ function toExport(
   const boxes = (l: Layer, seconds: number) => {
     if (!l.keyed) return {}
     const frames = Math.ceil(seconds * fps) + 1
-    const values = new Float32Array(frames * 6)
-    for (let n = 0; n < frames; n++) {
-      const { geometry: g, opacity } = l.keyed(n / fps)
-      values.set([g.x, g.y, g.width, g.height, (g.rotate * Math.PI) / 180, opacity], n * 6)
-    }
-    return { boxes: base64(new Uint8Array(values.buffer)) }
+    // Con desenfoque van varios instantes por cuadro, seguidos.
+    const times = Array.from({ length: frames }, (_, n) => (l.smear ? smearTimes(n / fps) : [n / fps])).flat()
+    const values = new Float32Array(times.length * 6)
+    times.forEach((t, i) => {
+      const { geometry: g, opacity } = l.keyed!(t)
+      values.set([g.x, g.y, g.width, g.height, (g.rotate * Math.PI) / 180, opacity], i * 6)
+    })
+    return { boxes: base64(new Uint8Array(values.buffer)), ...(l.smear ? { boxSamples: SMEAR_SAMPLES } : {}) }
   }
   const chromaOf = (l: Layer) => {
     if (!l.chroma) return {}
@@ -2564,7 +2580,7 @@ function toExport(
     // Un texto repetido se dibuja una sola vez. Si en este tramo se mueve, va cuadro a cuadro.
     const shot: TitleShot = movesBetween(title, titleAt, titleAt + segment.duration, titleLength)
       ? { title, motion: { start: titleAt, seconds: segment.duration, length: titleLength } }
-      : { title: title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors ? frozenAt(title, titleAt + (title.fxShift ?? 0)) : title }
+      : { title: isKeyed(title) ? frozenAt(title, titleAt + (title.fxShift ?? 0)) : title }
     const key = JSON.stringify(shot)
     titles.set(key, shot)
     const number = (wanted: string) => String([...titles.keys()].indexOf(wanted))
@@ -2574,7 +2590,7 @@ function toExport(
         ? frostOf(title.graphic)
         : seeThrough(title.material)
           ? Math.round((filled(title.material!).frost ?? 0) * 1000)
-          : 0
+          : Math.round(backdropOf(title) * 1000)
     const stencil: TitleShot = { ...shot, mask: true }
     if (frost > 0) titles.set(JSON.stringify(stencil), stencil)
     return {
@@ -2809,7 +2825,7 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
 
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
-async function runJob(job: ExportJob): Promise<boolean> {
+async function runJob(job: ExportJob): Promise<ExportSummary | null> {
   player.pause()
   set({ progress: 0, progressSince: Date.now(), notice: null })
   let started = performance.now()
@@ -2817,7 +2833,7 @@ async function runJob(job: ExportJob): Promise<boolean> {
   try {
     // Lo primero, dónde guardar: preparar los cuadros puede tardar.
     const first = job.picture.map((c) => c.media || c.layers?.find((l) => l.media)?.media).find(Boolean)
-    if (!(await platform.pickOutput(job.settings, first ?? ''))) return false
+    if (!(await platform.pickOutput(job.settings, first ?? ''))) return null
     // El rato de elegir no cuenta, ni para el aviso ni para lo que falta.
     started = performance.now()
     set({ progressSince: Date.now() })
@@ -2830,7 +2846,7 @@ async function runJob(job: ExportJob): Promise<boolean> {
     progressFrom = 0
     if (job.composed) {
       const sequence = await composeFrames(job.composed, job.fps)
-      if (!sequence) return false
+      if (!sequence) return null
       progressFrom = COMPOSING
       const prepared = elapsed()
       const whole = { media: '', from: 0, to: job.composed.seconds, volume: 0 }
@@ -2844,7 +2860,7 @@ async function runJob(job: ExportJob): Promise<boolean> {
         [],
       )
       if (result) exported(result, prepared)
-      return Boolean(result)
+      return result
     }
     // Una letra que aún no ha llegado saldría con otra en el video.
     if (!silentPicture) await Promise.all([loadFontsIn(job.titles), loadMapsIn(job.titles), loadPromoIn(job.titles), loadSamples()])
@@ -2859,20 +2875,20 @@ async function runJob(job: ExportJob): Promise<boolean> {
     const prepared = elapsed()
     const result = await platform.export(job.picture, job.settings, job.mix, job.canvas, images, job.chapters, job.luts)
     if (result) exported(result, prepared)
-    return Boolean(result)
+    return result
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
-    return false
+    return null
   } finally {
     set({ progress: null })
   }
 }
 
-export async function exportVideo(settings: ExportSettings): Promise<void> {
-  if (get().progress !== null) return
+export async function exportVideo(settings: ExportSettings): Promise<ExportSummary | null> {
+  if (get().progress !== null) return null
   set({ settings, dialog: null })
   const job = await prepareExport(settings)
-  if (job) await runJob(job)
+  return job ? runJob(job) : null
 }
 
 /** Guarda el trabajo tal como está ahora, para exportar varios seguidos. */

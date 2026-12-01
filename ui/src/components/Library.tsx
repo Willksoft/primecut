@@ -9,6 +9,8 @@ import { previewAsset } from '../media/preview'
 import { ListenButton } from './ListenButton'
 import { GraphicsPanel } from './GraphicsPanel'
 import { ShapesPanel } from './ShapesPanel'
+import { MaterialsPanel } from './MaterialsPanel'
+import { AnimationsPanel } from './AnimationsPanel'
 import { SoundGrid } from './SoundGrid'
 import { ProjectsPanel } from './ProjectsPanel'
 import { MEDIA_DRAG } from './Timeline'
@@ -73,7 +75,7 @@ function Poster({ media }: { media: Media }) {
   )
 }
 
-const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
+const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
 
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
@@ -210,6 +212,8 @@ export function Library() {
       {section === 'transitions' && <TransitionsPanel filter={filter} />}
       {section === 'effects' && <EffectsPanel filter={filter} />}
       {section === 'shapes' && <ShapesPanel />}
+      {section === 'materials' && <MaterialsPanel />}
+      {section === 'animations' && <AnimationsPanel />}
       {section === 'graphics' && <GraphicsPanel />}
       {section === 'filters' && <LutsPanel filter={filter} />}
       {section === 'templates' && <ProjectsPanel />}

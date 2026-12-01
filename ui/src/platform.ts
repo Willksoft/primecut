@@ -95,6 +95,8 @@ export interface ExportLayer {
   key?: { u: number; v: number; similarity: number; blend: number; spill: number; blue: boolean }
   /** Fotogramas clave: por cuadro, centro x e y, ancho, alto (fracciones), giro (radianes) y opacidad, en bytes. */
   boxes?: string
+  /** Instantes por cuadro en `boxes` que se promedian (desenfoque de movimiento). */
+  boxSamples?: number
   /** Capa de efectos sobre lo de debajo. */
   adjust?: boolean
   /** Efectos animados: bytes (cuadros × efectos × números) en base64. */
@@ -354,6 +356,9 @@ export const platform = {
   stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number }>('stillsJob'),
   stillsSave: (index: number, data: string) => call<null>('stillsSave', { index, data }),
   stillsDone: (error: string) => call<null>('stillsDone', { error }),
+  /** Modo «tarea»: qué proyecto abrir y qué hacerle; el resultado se entrega al acabar. */
+  taskJob: () => call<{ id: string; project: unknown; actions: unknown[] }>('taskJob'),
+  taskDone: (report: unknown) => call<null>('taskDone', { report }),
   /** Guarda una copia del proyecto donde se elija; devuelve el nombre del archivo. */
   saveCopy: (project: ProjectFile, name: string) => call<string | null>('saveCopy', { project, name }),
   /** Voces instaladas en Windows y texto convertido en un audio. */

@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url'
 import { read } from './cli.ts'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
+import { specOf } from './layers.ts'
 import { setup } from './setup.ts'
+import { ACCIONES, merge, prepare } from './task.ts'
 import { call, TOOLS } from './tools.ts'
 import * as video from './video.ts'
 
@@ -127,7 +129,7 @@ test('las capas se crean y se cambian con todas sus propiedades', () => {
   const before = readFileSync(path, 'utf8')
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }, { tipo: 'forma', en: 0, hasta: 1, forma: 'nada' }] }), /No existe la forma/)
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ tipo: 'texto', en: 0, hasta: 1, texto: 'x', ancho: 1 }] }), /no tiene «ancho»/)
-  assert.throws(() => call('primecut_capas', { proyecto: path, capas: Array.from({ length: 40 }, () => ({ tipo: 'forma', en: 0, hasta: 1 })) }), /No caben/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: Array.from({ length: 70 }, () => ({ tipo: 'forma', en: 0, hasta: 1 })) }), /No caben/)
   assert.equal(readFileSync(path, 'utf8'), before)
 
   call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }] })
@@ -156,14 +158,22 @@ test('materiales y lo que la interfaz hace con un clip también se pueden pedir'
   const clip = s.clips[1]
   assert.deepEqual([clip.transition, clip.color?.exposure, clip.chroma?.color, clip.mask?.shape, clip.blend], [{ id: 'fade', duration: 0.5 }, 0.3, '#00ff00', 'heart', 'screen'])
   const gold = s.items.find((i) => i.name === 'Oro')!.title!
-  assert.deepEqual([gold.material!.kind, gold.material!.tint, gold.material!.speed, gold.subtitle], ['metal', '#f0bd58', 0.5, true])
+  assert.deepEqual([gold.material!.kind, gold.material!.tint, gold.material!.speed, gold.subtitle], ['metal', '#ffcb5c', 0.5, true])
   assert.equal(s.items.find((i) => i.name === 'Gota')!.title!.material!.refraction, 0.06)
 
   // Cambiar un ajuste del material deja los demás; vacío lo quita.
-  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Oro', material: { reflejos: 1.5 } }, { editar: 'Gota', material: null }, { principal: 2, transicion: null, segundos: 1 }] })
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Oro', material: { reflejos: 1.5 } }, { tipo: 'forma', nombre: 'Azul', en: 0, hasta: 2, forma: 'rect', material: { diseno: 'cupula-azul', movimiento: 0 } }, { editar: 'Gota', material: null }, { principal: 2, transicion: null, segundos: 1 }] })
   const after = core.load(path)
   assert.deepEqual([after.items.find((i) => i.name === 'Oro')!.title!.material!.speed, after.items.find((i) => i.name === 'Oro')!.title!.material!.shine], [0.5, 1.5])
   assert.equal(after.items.find((i) => i.name === 'Gota')!.title!.material, undefined)
+
+  // Máscaras de texto, libres y varias.
+  call('primecut_capas', { proyecto: path, capas: [{ principal: 1, mascara: { texto: 'HOLA', fuente: 'impact', mas: [{ puntos: [[-0.5, -0.5], [0.5, -0.5], [0, 0.5]], suave: true, modo: 'subtract' }] } }] })
+  const masked = core.load(path).clips[0].mask!
+  assert.deepEqual([masked.shape, masked.text, masked.font, masked.more![0].shape, masked.more![0].mode, masked.more![0].points!.length], ['text', 'HOLA', 'impact', 'free', 'subtract', 3])
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 1, mascara: { puntos: [[0, 0]] } }] }), /al menos 3 puntos/)
+  const blue = after.items.find((i) => i.name === 'Azul')!.title!.material!
+  assert.deepEqual([blue.kind, blue.design, blue.speed], ['gradient', 'cupula-azul', 0])
   assert.deepEqual([after.clips[1].transition, after.clips[1].to - after.clips[1].from], [undefined, 1])
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 1, transicion: 'fade' }] }), /primer clip/)
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 9, volumen: 1 }] }), /No hay clip 9/)
@@ -183,6 +193,15 @@ test('materiales y lo que la interfaz hace con un clip también se pueden pedir'
   assert.equal(core.load(path).items.find((i) => i.name === 'Botón')!.title!.graphic!.style, 'oro')
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Botón', diseno: 'nada' }] }), /no tiene el diseño/)
   assert.ok((call('primecut_pieza', { tipo: 'ui-button' }) as any).disenos.length > 10)
+
+  // Botones a medida: icono, lado y movimiento.
+  call('primecut_capas', { proyecto: path, capas: [{ tipo: 'pieza', nombre: 'Llamar', en: 0, hasta: 2, pieza: 'btn-blob', texto: 'Llámanos', icono: 'mail', ladoDelIcono: 'derecha', movimientoDelIcono: 'rebota' }] })
+  const call2 = core.load(path).items.find((i) => i.name === 'Llamar')!.title!
+  assert.deepEqual([call2.text, call2.graphic!.icon, call2.graphic!.iconSide, call2.graphic!.move], ['Llámanos', 'mail', 'derecha', 'rebota'])
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', icono: 'none' }] })
+  assert.equal(core.load(path).items.find((i) => i.name === 'Llamar')!.title!.graphic!.icon, 'none')
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', movimientoDelIcono: 'baila' }] }), /movimientoDelIcono/)
+  assert.equal((call('primecut_pieza', { tipo: 'btn-blob' }) as any).ladoDelIcono, 'izquierda')
 
   call('primecut_ajustes', { proyecto: path, marcadores: [{ en: 1.5, nombre: 'Golpe' }] })
   assert.deepEqual(core.load(path).markers.map((m) => [m.at, m.name]), [[1.5, 'Golpe']])
@@ -276,6 +295,126 @@ test('el servidor responde de verdad por la entrada y salida estándar', async (
   } finally {
     child.kill()
   }
+})
+
+test('cualquier propiedad se anima con su curva y se vuelve a leer igual', () => {
+  const file = join(folder, 'propiedades.primecut')
+  core.newProject(file, { format: '16:9', seconds: 3 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'forma', nombre: 'Anillo', en: 0, hasta: 3, forma: 'circle', ancho: 0.4, alto: 0.4, vacia: true, grosor: 0.02, animar: { recorteFin: [[0, 0, [0.16, 1, 0.3, 1]], [1, 1]], escalaX: [[0, 0.5], [2, 1]] }, valores: { copias: 4, anclaY: 0.1 } },
+      { tipo: 'texto', nombre: 'Letras', en: 0, hasta: 3, texto: 'Hola', animar: { letra: [[0, 0.05], [1, 0.2]] } },
+    ],
+  })
+  const saved = core.load(file)
+  const ring = saved.items.find((i) => i.name === 'Anillo')!
+  assert.deepEqual(ring.title!.propKeys!['shape.trimEnd']!.keys, [[0, 0, [0.16, 1, 0.3, 1]], [1, 1]])
+  assert.deepEqual(ring.channels!.scaleX!.keys, [[0, 0.5], [2, 1]])
+  assert.equal(ring.title!.shape!.repeatCount, 4)
+  assert.equal(ring.look!.anchorY, 0.1)
+  const number = core.ordered(saved).findIndex((i) => i.name === 'Anillo') + 1
+  const read = specOf(saved, number) as any
+  assert.deepEqual(read.animar.recorteFin, [[0, 0, [0.16, 1, 0.3, 1]], [1, 1]])
+  assert.equal(read.valores.copias, 4)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Letras', animar: { ancho: [[0, 1]] } }] }), /no admite/)
+})
+
+test('las trayectorias curvas, la orientación y el desenfoque se escriben y se leen', () => {
+  const file = join(folder, 'recorridos.primecut')
+  core.newProject(file, { format: '16:9', seconds: 3 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [{ tipo: 'forma', nombre: 'Avión', en: 0, hasta: 3, forma: 'circle', ancho: 0.1, alto: 0.1, x: 0.5, y: 0.5, orientar: true, desenfoqueDeClaves: true, claves: [{ en: 0, x: 0.2, recorrido: 'curva' }, { en: 1, x: 0.8, recorrido: [0.1, 0.2, -0.1, 0.2] }, { en: 2, x: 0.2 }] }],
+  })
+  const saved = core.load(file)
+  const plane = saved.items.find((i) => i.name === 'Avión')!
+  assert.equal(plane.orient, true)
+  assert.equal(plane.motionBlur, true)
+  assert.ok(plane.keys![0].path![1] < 0, 'sube al ir hacia la derecha')
+  const read = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Avión') + 1) as any
+  assert.deepEqual(read.claves[1].recorrido, [0.1, 0.2, -0.1, 0.2])
+  assert.equal(read.orientar, true)
+})
+
+test('la pluma, los deformadores y la máscara animada llegan desde el agente', () => {
+  const file = join(folder, 'pluma.primecut')
+  core.newProject(file, { format: '16:9', seconds: 3 })
+  const square: [number, number][] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
+  const diamond: [number, number][] = [[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]]
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'forma', nombre: 'Figura', en: 0, hasta: 3, forma: 'free', puntos: square, cerrada: true, ancho: 0.3, alto: 0.3, figuraClaves: [[0, square], [1, diamond]], valores: { temblor: 0.01 }, animar: { retorcer: [[0, 0], [1, 90]] } },
+      { tipo: 'texto', nombre: 'Letras', en: 0, hasta: 3, texto: 'Hola', mascara: { forma: 'rect', ancho: 0.5, alto: 1 }, animar: { mascaraAncho: [[0, 0], [1, 1]] } },
+    ],
+  })
+  const saved = core.load(file)
+  const figure = saved.items.find((i) => i.name === 'Figura')!
+  assert.equal(figure.title!.pathKeys!.length, 2)
+  assert.equal(figure.title!.shape!.wiggle, 0.01)
+  const words = saved.items.find((i) => i.name === 'Letras')!
+  assert.equal(words.maskKeys!.width!.keys.length, 2)
+  const read = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Figura') + 1) as any
+  assert.deepEqual(read.figuraClaves[1][1], diamond)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Figura', tiradores: [null] }] }), /uno por punto/)
+})
+
+test('materiales, recorridos y animadores de letras por su nombre', () => {
+  const file = join(folder, 'modulos.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'forma', nombre: 'Oro', en: 0, hasta: 4, material: 'metal-oro', trayecto: 'r-in-left' },
+      { tipo: 'texto', nombre: 'Ola', en: 0, hasta: 4, texto: 'Hola mundo', animadores: ['an-rise', { por: 'palabra', forma: 'ola', y: -0.5, color: '#ffd60a' }] },
+    ],
+  })
+  const saved = core.load(file)
+  const gold = saved.items.find((i) => i.name === 'Oro')!
+  assert.equal(gold.title!.material!.kind, 'metal')
+  assert.ok(gold.keys![0].x < 0)
+  const words = saved.items.find((i) => i.name === 'Ola')!
+  assert.equal(words.title!.animators!.length, 2)
+  assert.ok(words.title!.propKeys!['anim.0.offset'])
+  const read = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Ola') + 1) as any
+  assert.equal(read.animadores[1].por, 'palabra')
+  assert.ok(read.animar.recorrido1)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Oro', material: 'plomo' }] }), /No existe el material/)
+  assert.ok((call('primecut_catalogo', { que: 'animacionesDeLetras' }) as unknown[]).length > 15)
+})
+
+test('las acciones de la aplicación se preparan y su resultado conserva lo que ella no escribe', () => {
+  const where = { file: join(folder, 'tareas.primecut'), name: 'Mi video' }
+  const srt = join(folder, 'letras.srt')
+  writeFileSync(srt, '1\n00:00:01,000 --> 00:00:02,500\nHola\n')
+  const ready = prepare([{ accion: 'exportar' }, { accion: 'ponerSubtitulos', srt }, { accion: 'guardarSubtitulos', archivo: join(folder, 'salida.srt') }], where)
+  assert.deepEqual(ready.orders[0], { accion: 'exportar', carpeta: join(folder, 'exportado'), nombre: 'Mi video' })
+  assert.ok(existsSync(join(folder, 'exportado')))
+  assert.deepEqual(ready.orders[1].lineas, [{ de: 1, a: 2.5, texto: 'Hola' }])
+  assert.deepEqual(ready.write, [[2, join(folder, 'salida.srt')]])
+  assert.throws(() => prepare([{ accion: 'volar' }], where), /No existe la acción/)
+  assert.throws(() => prepare([{ accion: 'guardarSubtitulos', archivo: join(folder, 'otro.primecut') }], where), /\.srt/)
+  assert.throws(() => prepare([], where), /Falta/)
+
+  // Los nombres que anuncia el agente son exactamente los que entiende la aplicación.
+  const app = readFileSync(join(core.ROOT, 'ui', 'src', 'task.ts'), 'utf8').split('const ACTIONS')[1]
+  const known = [...app.matchAll(/^  ([a-zA-Z]+): \{/gm)].map((m) => m[1])
+  assert.deepEqual([...known, 'guardarSubtitulos'].sort(), Object.keys(ACCIONES).sort())
+
+  const merged = merge({ name: 'Mi video', mio: 1, markers: [1] }, { version: 1, media: [], clips: [], name: 'otro' }, 4)
+  assert.deepEqual(merged, { name: 'Mi video', mio: 1, version: 1, media: [], clips: [], duration: 4 })
+})
+
+test('los proyectos de la persona se listan por su nombre', () => {
+  const mine = mkdtempSync(join(folder, 'mios-'))
+  writeFileSync(join(mine, 'a1.primecut'), JSON.stringify({ name: 'Anuncio de verano', duration: 12 }))
+  writeFileSync(join(mine, 'roto.primecut'), '{')
+  process.env.PRIMECUT_PROJECTS = mine
+  const listed = call('primecut_proyectos', { buscar: 'verano' }) as ReturnType<typeof core.userProjects>
+  delete process.env.PRIMECUT_PROJECTS
+  assert.equal(listed.total, 1)
+  assert.equal(listed.proyectos[0].archivo, join(mine, 'a1.primecut'))
 })
 
 test('la skill y las configuraciones del repositorio están al día', () => {

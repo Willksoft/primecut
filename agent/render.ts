@@ -14,9 +14,12 @@ const fail = (message: string): never => {
   throw new UsageError(message)
 }
 
-/** La aplicación que sabe sacar cuadros: una compilación antigua abriría la ventana normal. */
-function renderer(): [string, string[]] {
-  const marker = Buffer.from('stillsJob', 'utf16le')
+/**
+ * La aplicación que sabe trabajar sin ventana (`wanted`: el mensaje que tiene que entender):
+ * una compilación antigua abriría la ventana normal.
+ */
+export function renderer(wanted = 'stillsJob'): [string, string[]] {
+  const marker = Buffer.from(wanted, 'utf16le')
   const found = appCommands().find(([exe, args]) => {
     // La empaquetada es un solo .exe que lleva el código dentro; la compilada, un .dll aparte.
     const beside = exe.replace(/\.exe$/i, '.dll')

@@ -14,13 +14,23 @@ import type { ColorKeys, ColorParam, FxKeys, FxParam } from '../ui/src/model/fxa
 import { BLENDS } from '../ui/src/model/blend.ts'
 import { CHROMA } from '../ui/src/model/chroma.ts'
 import { ADJUSTMENT, defaultAmount, DEFAULT_TRANSITION, EFFECTS, FILTERS, TRANSITIONS } from '../ui/src/model/fx.ts'
-import { MASK, SHAPES as MASK_SHAPES, type Mask } from '../ui/src/model/mask.ts'
+import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, tidyMask, type Mask } from '../ui/src/model/mask.ts'
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
-import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
+import { graphicTitle, lively, type Graphic } from '../ui/src/model/graphics.ts'
+import { ICON_NAMES } from '../ui/src/model/icons.ts'
+import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import type { Keyframe, KeyEase } from '../ui/src/model/keyframes.ts'
 import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
+import type { FxTrack } from '../ui/src/model/fxanim.ts'
+import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
+import { ANIMATOR_PRESETS, fromPreset, type Animator } from '../ui/src/model/animators.ts'
+import { dressed, MATERIAL_PRESETS } from '../ui/src/model/material-presets.ts'
+import { GRADIENTS } from '../ui/src/model/gradients.ts'
+import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
+import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
+import { PROPS, propsFor, trackOf, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import type { FxId, LayerFx } from '../ui/src/model/layerfx.ts'
 import { materialOf, METALS, type Material, type MaterialKind } from '../ui/src/model/material.ts'
 import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
@@ -58,24 +68,27 @@ const START: Required<LayerFx> = {
   blur: 0, brightness: 0, contrast: 0, saturation: 0, hue: 0,
 }
 
-const MATERIALS: Record<string, MaterialKind> = { metal: 'metal', cristal: 'glass', liquido: 'liquid', iridiscente: 'iridescent', desenfocado: 'frost', borde: 'edge', manchas: 'aura' }
+const MATERIALS: Record<string, MaterialKind> = { metal: 'metal', cristal: 'glass', liquido: 'liquid', iridiscente: 'iridescent', desenfocado: 'frost', borde: 'edge', manchas: 'aura', degradado: 'gradient' }
 /** Nombre aquí → campo del material. */
 const MATERIAL_NUMBERS: Record<string, keyof Material> = {
   relieve: 'depth', reflejos: 'shine', luz: 'angle', movimiento: 'speed', grano: 'grain', cepillado: 'brush', desenfoque: 'frost', refraccion: 'refraction', interior: 'inside',
 }
 
-const COMMON = ['sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
-const DRAWN = [...COMMON, 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion']
+/** «recorrido» con nombre → la forma de los tiradores. */
+const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', curva: 'arc', curva2: 'arc2', ese: 'wave', suave: 'smooth' }
+
+const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
+const DRAWN = [...COMMON, 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
 /** Lo que admite un video o una foto además de sus propiedades. */
 const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'correccion', 'recorte', 'rellenar']
 const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
-const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa']
+const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
 const KEYS: Record<string, string[]> = {
-  forma: [...MADE, 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
-  pieza: [...DRAWN, 'mascaraDeCapa', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app'],
-  foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion'],
-  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion'],
+  forma: [...MADE, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
+  texto: [...MADE, 'animadores', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  pieza: [...DRAWN, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada'],
+  foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
+  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
   ajuste: [...COMMON, 'propiedades', 'propiedadClaves'],
 }
@@ -86,6 +99,42 @@ const named = <T extends { id: string; name?: string; label?: string }>(list: re
   list.find((x) => x.id === wanted || plain(x.name ?? x.label ?? '') === plain(String(wanted))) ?? fail(`No existe ${what} «${wanted}».`)
 
 const within = (value: unknown, name: string, min: number, max: number) => Math.max(min, Math.min(max, number(value, name)))
+
+const MASK_FIELDS = ['forma', 'x', 'y', 'ancho', 'alto', 'giro', 'difuminado', 'redondez', 'invertir', 'texto', 'fuente', 'puntos', 'suave']
+
+/** Una máscara descrita sobre la que ya hubiera; al cambiar de forma entra con lo que esa necesita. */
+function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {}): Mask {
+  const shape = m.forma !== undefined ? named(MASK_SHAPES, m.forma, 'la máscara').id : m.texto !== undefined ? 'text' : m.puntos !== undefined ? 'free' : (current?.shape ?? MASK.shape)
+  const mask: Mask = { ...MASK, ...start, ...(current?.shape === shape ? {} : startOf(shape)), ...current, shape }
+  if (current && current.shape !== shape) Object.assign(mask, startOf(shape))
+  for (const [name, key] of [['x', 'x'], ['y', 'y'], ['ancho', 'width'], ['alto', 'height'], ['giro', 'turn'], ['difuminado', 'feather'], ['redondez', 'round']] as const)
+    if (m[name] !== undefined) mask[key] = number(m[name], `mascara.${name}`)
+  if (m.invertir !== undefined) mask.invert = Boolean(m.invertir)
+  if (m.texto !== undefined) mask.text = word(m.texto, 'mascara.texto')
+  if (m.fuente !== undefined) {
+    const font = word(m.fuente, 'mascara.fuente')
+    if (!/^(sys|web):/.test(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    mask.font = font
+  }
+  if (m.puntos !== undefined) {
+    if (!Array.isArray(m.puntos) || m.puntos.length < 3) fail('«mascara.puntos» necesita al menos 3 puntos [x,y] de -0.5 a 0.5.')
+    mask.points = (m.puntos as unknown[]).map((p): [number, number] => {
+      if (!Array.isArray(p) || p.length !== 2) fail('Cada punto de la máscara es [x,y].')
+      return [number((p as unknown[])[0], 'mascara.puntos'), number((p as unknown[])[1], 'mascara.puntos')]
+    })
+  }
+  if (m.suave !== undefined) mask.smooth = Boolean(m.suave)
+  return mask
+}
+
+/** La máscara contada con las mismas palabras. */
+const maskWords = (m: Mask): Spec => ({
+  forma: m.shape, x: m.x, y: m.y, ancho: m.width, alto: m.height, giro: m.turn, difuminado: m.feather,
+  ...(m.invert ? { invertir: true } : {}),
+  ...(m.shape === 'text' ? { texto: m.text, ...(m.font ? { fuente: m.font } : {}) } : {}),
+  ...(m.shape === 'free' ? { puntos: m.points, ...(m.smooth ? { suave: true } : {}) } : {}),
+  ...(m.more?.length ? { mas: m.more.map(({ mode, ...extra }) => ({ ...maskWords(extra), modo: mode })) } : {}),
+})
 
 const unknownIn = (given: Spec, allowed: string[], where: string) => {
   const extra = Object.keys(given).find((k) => !allowed.includes(k))
@@ -102,13 +151,19 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
     if (!spec.mascara) delete item.mask
     else {
       const m = spec.mascara as Spec
-      unknownIn(m, ['forma', 'x', 'y', 'ancho', 'alto', 'giro', 'difuminado', 'redondez', 'invertir'], 'mascara')
-      const mask: Mask = { ...MASK, ...item.mask }
-      if (m.forma !== undefined) mask.shape = named(MASK_SHAPES, m.forma, 'la máscara').id
-      for (const [name, key] of [['x', 'x'], ['y', 'y'], ['ancho', 'width'], ['alto', 'height'], ['giro', 'turn'], ['difuminado', 'feather'], ['redondez', 'round']] as const)
-        if (m[name] !== undefined) mask[key] = number(m[name], `mascara.${name}`)
-      if (m.invertir !== undefined) mask.invert = Boolean(m.invertir)
-      item.mask = mask
+      unknownIn(m, [...MASK_FIELDS, 'mas'], 'mascara')
+      const mask = maskFrom(m, item.mask)
+      if (m.mas !== undefined) {
+        if (!Array.isArray(m.mas) || m.mas.length > MAX_MORE) fail(`«mascara.mas» es una lista de hasta ${MAX_MORE} máscaras.`)
+        const more = (m.mas as Spec[]).map((extra) => {
+          unknownIn(extra, [...MASK_FIELDS, 'modo'], 'mascara.mas')
+          const mode = extra.modo === undefined ? 'add' : (named(MASK_MODES, extra.modo, 'el modo de máscara').id)
+          return { ...maskFrom(extra, undefined, { width: 0.4, height: 0.4, feather: 0 }), mode }
+        })
+        if (more.length) mask.more = more
+        else delete mask.more
+      }
+      item.mask = tidyMask(mask)
     }
   }
   if (spec.croma !== undefined) {
@@ -214,12 +269,50 @@ export const vocabulary = {
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
   curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota'],
+  recorridos: () => PATH_PRESETS.map((p) => ({ trayecto: p.id, nombre: p.name })),
+  animacionesDeLetras: () => ANIMATOR_PRESETS.map((p) => ({ animador: p.id, nombre: p.name, grupo: p.group })),
   materiales: () => ({
+    hechos: MATERIAL_PRESETS.map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
     tipos: Object.keys(MATERIALS),
     acabadosDeMetal: METALS.map(([id, nombre, color]) => ({ acabado: id, nombre, color })),
+    degradados: GRADIENTS.map((x) => ({ diseno: x.id, nombre: x.name, fondo: `bg-g-${x.id}` })),
     ajustes: { colores: ['color', 'color2', 'color3'], numeros: Object.keys(MATERIAL_NUMBERS) },
     animables: 'En «materialClaves»: { "relieve": [[segundo, valor]], "color": [[segundo, "#rrggbb"]] }',
   }),
+  propiedadesAnimables: () => ({
+    uso: 'En «animar»: { "recorteFin": [[0, 0], [1, 1, [0.16,1,0.3,1]]] } (segundo del video, valor y, si quieres, su curva hasta la siguiente). En «valores»: { "copias": 6 } sin animar. Las de máscara (mascaraX…) necesitan «mascara» en un texto, forma o pieza. En una capa con efectos que se mueven, «fuerza:<id del efecto>» anima su intensidad.',
+    propiedades: PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, grupo: p.group, de: p.min, a: p.max, normal: p.start })),
+  }),
+}
+
+/** La propiedad con ese nombre, si la capa la admite. */
+function propNamed(item: Item | core.Session['clips'][number], name: string): Prop {
+  const available = propsFor(item)
+  return available.find((p) => p.key === name) ?? fail(`Esta capa no admite «${name}». Son: ${available.map((p) => p.key).join(', ')}.`)
+}
+
+/** «valores» (fijos) y «animar» (cada propiedad con sus claves y su curva). */
+function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start: number, ease: KeyEase | undefined): void {
+  for (const [name, value] of Object.entries((spec.valores ?? {}) as Spec)) Object.assign(item, withValue(item, propNamed(item, name), number(value, name)))
+  for (const [name, list] of Object.entries((spec.animar ?? {}) as Spec)) {
+    const prop = propNamed(item, name)
+    if (list === null) {
+      Object.assign(item, withTrack(item, prop, undefined))
+      continue
+    }
+    const wrong = () => fail(`«${name}» es una lista de [segundo, valor] o [segundo, valor, [x1,y1,x2,y2]].`)
+    if (!Array.isArray(list) || !list.length) wrong()
+    const keys = (list as unknown[]).map((given): FxTrack['keys'][number] => {
+      if (!Array.isArray(given) || given.length < 2 || given.length > 3) wrong()
+      const [at, value, curve] = given as [unknown, unknown, unknown]
+      const time = round(number(at, name) - start)
+      const v = Math.max(prop.min, Math.min(prop.max, number(value, name)))
+      if (curve === undefined) return [time, v]
+      if (!Array.isArray(curve) || curve.length !== 4) wrong()
+      return [time, v, (curve as unknown[]).map((n) => number(n, name)) as [number, number, number, number]]
+    })
+    Object.assign(item, withTrack(item, prop, { keys: keys.sort((a, b) => a[0] - b[0]), ...(ease ? { ease } : {}) }))
+  }
 }
 
 type Kind = keyof typeof KEYS
@@ -283,14 +376,17 @@ function merged(before: object | undefined, added: Record<string, unknown>): obj
 }
 
 /** Las claves de posición: lo que no diga una clave sigue como en la anterior. */
-function keysOf(list: unknown, item: Item, base: { x: number; y: number }): Keyframe[] | undefined {
+function keysOf(list: unknown, item: Item, base: { x: number; y: number }, aspect: number): Keyframe[] | undefined {
   if (!Array.isArray(list)) fail('«claves» es una lista.')
   if (!(list as unknown[]).length) return undefined
   const sorted = [...(list as Spec[])].sort((a, b) => number(a.en, 'claves.en') - number(b.en, 'claves.en'))
   let pose = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }
-  return sorted.map((k) => {
-    const extra = Object.keys(k).filter((name) => !['en', 'x', 'y', 'escala', 'giro', 'opacidad', 'bezier'].includes(name))
-    if (extra.length) fail(`En una clave no existe «${extra[0]}». Son: en, x, y, escala, giro, opacidad, bezier.`)
+  const keys = sorted.map((k): Keyframe => {
+    const extra = Object.keys(k).filter((name) => !['en', 'x', 'y', 'escala', 'giro', 'opacidad', 'bezier', 'recorrido'].includes(name))
+    if (extra.length) fail(`En una clave no existe «${extra[0]}». Son: en, x, y, escala, giro, opacidad, bezier, recorrido.`)
+    const own = Array.isArray(k.recorrido)
+    if (own && !(k.recorrido.length === 4 && k.recorrido.every((v: unknown) => Number.isFinite(v)))) fail('«recorrido» son cuatro números [salida x, salida y, llegada x, llegada y] o un nombre.')
+    if (k.recorrido !== undefined && !own && !PATHS[String(k.recorrido)]) fail(`«recorrido»: ${Object.keys(PATHS).join(', ')} o cuatro números.`)
     if (k.bezier !== undefined && !(Array.isArray(k.bezier) && k.bezier.length === 4 && k.bezier.every((v: unknown) => Number.isFinite(v))))
       fail('«bezier» son cuatro números [x1, y1, x2, y2]: la curva desde esta clave hasta la siguiente.')
     pose = {
@@ -300,8 +396,45 @@ function keysOf(list: unknown, item: Item, base: { x: number; y: number }): Keyf
       rotate: k.giro === undefined ? pose.rotate : number(k.giro, 'claves.giro'),
       opacity: k.opacidad === undefined ? pose.opacity : Math.max(0, Math.min(1, number(k.opacidad, 'claves.opacidad'))),
     }
-    return { at: round(Math.max(0, item.from + number(k.en, 'claves.en') - item.at)), ...pose, ...(k.bezier ? { curve: k.bezier as Keyframe['curve'] } : {}) }
+    return {
+      at: round(Math.max(0, item.from + number(k.en, 'claves.en') - item.at)),
+      ...pose,
+      ...(k.bezier ? { curve: k.bezier as Keyframe['curve'] } : {}),
+      ...(own ? { path: k.recorrido as Keyframe['path'] } : {}),
+    }
   })
+  // Las formas con nombre necesitan saber a dónde va el tramo.
+  if (sorted.some((k) => k.recorrido === 'suave')) return smoothPaths(keys)
+  return keys.map((key, i) => {
+    const wanted = sorted[i].recorrido
+    return typeof wanted === 'string' && keys[i + 1] ? withPath(key, shapedPath(key, keys[i + 1], PATHS[wanted] as PathShape, aspect)) : key
+  })
+}
+
+const four = (v: unknown): v is [number, number, number, number] => Array.isArray(v) && v.length === 4 && v.every((n) => Number.isFinite(n))
+
+/** Un tirador por punto: [entrada x, entrada y, salida x, salida y] desde el punto, o null en las esquinas. */
+function handlesOf(value: unknown, points: number): Handle[] {
+  if (!Array.isArray(value) || value.length !== points || !value.every((h) => h === null || four(h)))
+    fail(`«tiradores» es una lista con uno por punto (${points}): [x1,y1,x2,y2] o null.`)
+  return value as Handle[]
+}
+
+/** «figuraClaves»: [segundo del video, puntos, tiradores o null, curva]. */
+function pathKeysOf(value: unknown, start: number): PathKey[] {
+  const wrong = () => fail('«figuraClaves» es una lista de [segundo, puntos] o [segundo, puntos, tiradores, curva].')
+  if (!Array.isArray(value) || !value.length) wrong()
+  return (value as unknown[])
+    .map((given): PathKey => {
+      if (!Array.isArray(given) || given.length < 2 || given.length > 4) wrong()
+      const [at, points, handles, curve] = given as [unknown, unknown, unknown, unknown]
+      if (!Array.isArray(points) || points.length < 2 || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((n: unknown) => Number.isFinite(n)))) wrong()
+      const list = points as PenPoint[]
+      const own = handles === undefined || handles === null ? list.map((): Handle => null) : handlesOf(handles, list.length)
+      if (curve !== undefined && !four(curve)) wrong()
+      return [round(number(at, 'figuraClaves') - start), list, own, ...(curve ? [curve] : [])] as PathKey
+    })
+    .sort((a, b) => a[0] - b[0])
 }
 
 function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session): Shape {
@@ -332,6 +465,7 @@ function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session):
   }
   if (spec.suave !== undefined) shape.smooth = Boolean(spec.suave)
   if (spec.cerrada !== undefined) shape.closed = Boolean(spec.cerrada)
+  if (spec.tiradores !== undefined) set('handles', spec.tiradores === null ? undefined : handlesOf(spec.tiradores, shape.points?.length ?? 0))
   if (spec.giro !== undefined) shape.turn = number(spec.giro, 'giro')
   if (spec.sombraSuave !== undefined) set('shadow', spec.sombraSuave ? number(spec.sombraSuave, 'sombraSuave') : undefined)
   if (spec.movimiento !== undefined) {
@@ -398,15 +532,54 @@ function textOf(spec: Spec, title: Title): Title {
 }
 
 /** El material descrito sobre el que ya tuviera la capa; null o "" lo quita. */
+/** Lo que puede decir un animador: nombre aquí → campo. */
+const ANIMATOR_FIELDS: Record<string, keyof Animator> = {
+  por: 'unit', orden: 'order', forma: 'shape', inicio: 'start', fin: 'end', recorrido: 'offset', x: 'x', y: 'y', escala: 'scale', giro: 'rotate', opacidad: 'alpha',
+  desenfoque: 'blur', inclinacion: 'skew', color: 'color', temblor: 'wiggle',
+}
+const UNITS_ES: Record<string, string> = { letra: 'char', palabra: 'word', linea: 'line' }
+const ORDERS_ES: Record<string, string> = { adelante: 'forward', atras: 'reverse', centro: 'center', azar: 'random' }
+const SHAPES_ES: Record<string, string> = { tramo: 'square', rampa: 'up', rampaAtras: 'down', pico: 'triangle', ola: 'smooth' }
+const spanish = (map: Record<string, string>, value: unknown, what: string) => map[String(value)] ?? fail(`«${what}»: ${Object.keys(map).join(', ')}.`)
+
+/** «animadores»: nombres de ajustes hechos o su descripción; devuelve también las claves de su recorrido. */
+function animatorsOf(value: unknown, item: Item): { animators: Animator[]; propKeys: Record<string, unknown> } {
+  if (!Array.isArray(value)) fail('«animadores» es una lista.')
+  const propKeys: Record<string, unknown> = {}
+  const animators = (value as unknown[]).map((given, i): Animator => {
+    if (typeof given === 'string') {
+      const made = fromPreset(given, item.from, length(item)) ?? fail(`No existe el animador «${given}». Mira el catálogo «animacionesDeLetras».`)
+      if (made!.offset) propKeys[`anim.${i}.offset`] = made!.offset
+      return made!.animator
+    }
+    const out: Record<string, unknown> = { unit: 'char' }
+    for (const [name, v] of Object.entries(given as Spec)) {
+      const field = ANIMATOR_FIELDS[name] ?? fail(`Un animador no tiene «${name}». Son: ${Object.keys(ANIMATOR_FIELDS).join(', ')}.`)
+      if (field === 'unit') out.unit = spanish(UNITS_ES, v, name)
+      else if (field === 'order') out.order = spanish(ORDERS_ES, v, name)
+      else if (field === 'shape') out.shape = spanish(SHAPES_ES, v, name)
+      else if (field === 'color') out.color = color(v, 'color')
+      else out[field!] = number(v, name)
+    }
+    return out as unknown as Animator
+  })
+  return { animators, propKeys }
+}
+
 function materialFrom(value: unknown, current: Material | undefined): Material | undefined {
   if (!value) return undefined
   const given = value as Spec
-  const unknown = Object.keys(given).find((k) => !['tipo', 'acabado', 'color', 'color2', 'color3', ...Object.keys(MATERIAL_NUMBERS)].includes(k))
+  const unknown = Object.keys(given).find((k) => !['tipo', 'acabado', 'diseno', 'color', 'color2', 'color3', ...Object.keys(MATERIAL_NUMBERS)].includes(k))
   if (unknown) fail(`El material no tiene «${unknown}».`)
-  const kind = given.tipo === undefined ? (current?.kind ?? (given.acabado ? 'metal' : undefined)) : MATERIALS[given.tipo]
+  const kind = given.tipo === undefined ? (given.diseno ? 'gradient' : (current?.kind ?? (given.acabado ? 'metal' : undefined))) : MATERIALS[given.tipo]
   if (!kind) fail(`Di el tipo de material: ${Object.keys(MATERIALS).join(', ')}.`)
   const out: Material = current?.kind === kind ? { ...current } : materialOf(kind!)
   if (given.acabado !== undefined) out.tint = (METALS.find(([id]) => id === given.acabado) ?? fail(`No existe el acabado «${given.acabado}».`))[2]
+  if (given.diseno !== undefined) {
+    // Cada diseño trae sus colores; los que se pidan mandan después.
+    const made = GRADIENTS.find((x) => x.id === given.diseno) ?? fail(`No existe el degradado «${given.diseno}». Mira el catálogo «materiales».`)
+    Object.assign(out, { design: made!.id, tint: made!.colors[0], tint2: made!.colors[1], tint3: made!.colors[2] })
+  }
   for (const [name, key] of [['color', 'tint'], ['color2', 'tint2'], ['color3', 'tint3']] as const)
     if (given[name] !== undefined) out[key] = color(given[name], `material.${name}`)
   for (const [name, key] of Object.entries(MATERIAL_NUMBERS)) if (given[name] !== undefined) (out as unknown as Spec)[key] = number(given[name], `material.${name}`)
@@ -448,7 +621,10 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     if (spec.x !== undefined) title.x = number(spec.x, 'x')
     if (spec.y !== undefined) title.y = number(spec.y, 'y')
     if (spec.color !== undefined) title.color = color(spec.color, 'color')
-    if (spec.material !== undefined) {
+    if (typeof spec.material === 'string' && spec.material) {
+      const preset = MATERIAL_PRESETS.find((p) => p.id === spec.material) ?? fail(`No existe el material «${spec.material}». Mira el catálogo «materiales».`)
+      title = dressed(title, preset!)
+    } else if (spec.material !== undefined) {
       const material = materialFrom(spec.material, title.material)
       if (material) title.material = material
       else {
@@ -476,7 +652,8 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
 
   const base = item.title ? { x: item.title.x, y: item.title.y } : { x: 0.5, y: 0.5 }
   if (spec.claves !== undefined) {
-    const keys = keysOf(spec.claves, item, base)
+    const [wide, tall] = core.SIZES[s.format] ?? [1920, 1080]
+    const keys = keysOf(spec.claves, item, base, wide / tall)
     if (keys) {
       item.keys = keys
       item.keyEase = ease ?? item.keyEase
@@ -491,6 +668,8 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     item.keys = [{ at: item.from, x: 0, y: 0, zoom: spec.escala ?? 1, rotate: kind === 'forma' ? 0 : (spec.giro ?? 0), opacity: 1 }]
   }
   if (ease && item.keys) item.keyEase = ease
+  if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
+  if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
 
   const start = item.at - item.from
   const pictureOnly = !drawn
@@ -536,6 +715,19 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     item.fx = fx
     if (spec.propiedadClaves !== undefined) item.fxKeys = tracks
   }
+  if (spec.animadores !== undefined && item.title) {
+    const { animators, propKeys } = animatorsOf(spec.animadores, item)
+    const kept = Object.fromEntries(Object.entries(item.title.propKeys ?? {}).filter(([name]) => !name.startsWith('anim.')))
+    const all = { ...kept, ...propKeys }
+    item.title = { ...item.title, animators: animators.length ? animators : undefined, propKeys: Object.keys(all).length ? all : undefined }
+  }
+  if (spec.trayecto !== undefined) {
+    const found = PATH_PRESETS.find((p) => p.id === spec.trayecto) ?? fail(`No existe el recorrido «${spec.trayecto}». Mira el catálogo «recorridos».`)
+    item.keys = found!.keys(length(item)).map((k) => ({ ...k, at: item.from + k.at }))
+    delete item.keyEase
+  }
+  ownProps(item, spec, start, ease)
+  if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, start) : undefined }
 }
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -638,7 +830,9 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         item.to = round(item.from + span)
       }
       if (kindOf(s, item) === 'pieza') {
-        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, ...other } = rest
+        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, ...other } = rest
+        if (icono !== undefined || ladoDelIcono !== undefined || movimientoDelIcono !== undefined || cada !== undefined)
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, ...iconParts(item.title!.graphic!.kind, { icono, ladoDelIcono, movimientoDelIcono, cada }) } }
         if (diseno !== undefined) {
           const offered = kitKind(item.title!.graphic!.kind)?.styles
           if (offered && !offered.some(([id]) => id === diseno)) fail(`Esa pieza no tiene el diseño «${diseno}». Son: ${offered.map(([id]) => id).join(', ')}.`)
@@ -708,6 +902,30 @@ function linkUp(s: core.Session, item: Item, spec: Spec): void {
       item.matte = { link: other.link!, ...(given.invertir ? { invert: true } : {}) }
     }
   }
+}
+
+/** El icono de una pieza (cuál, a qué lado y cómo se mueve) y cada cuánto cambia. */
+function iconParts(kind: string, given: Spec): Partial<Graphic> {
+  const kit = kitKind(kind)
+  const out: Partial<Graphic> = {}
+  if (given.icono !== undefined) {
+    if (!kit?.icon) fail(`La pieza «${kind}» no deja elegir icono.`)
+    const icon = word(given.icono || 'none', 'icono')
+    if (icon !== 'none' && icon !== 'punto' && !ICON_NAMES.includes(icon)) fail(`No existe el icono «${icon}». Son los de Lucide, en inglés: send, phone, arrow-right, heart… («none» lo quita).`)
+    out.icon = icon
+  }
+  if (given.ladoDelIcono !== undefined) {
+    if (!buttonSign(kind)) fail(`La pieza «${kind}» no tiene icono junto al texto.`)
+    if (given.ladoDelIcono !== 'izquierda' && given.ladoDelIcono !== 'derecha') fail('«ladoDelIcono» es izquierda o derecha.')
+    out.iconSide = given.ladoDelIcono
+  }
+  if (given.movimientoDelIcono !== undefined) {
+    if (kit?.group !== 'Botones') fail('«movimientoDelIcono» es de las piezas «Botones».')
+    if (!BUTTON_MOVES.some(([id]) => id === given.movimientoDelIcono)) fail(`«movimientoDelIcono»: ${BUTTON_MOVES.map(([id]) => id).join(', ')}.`)
+    out.move = given.movimientoDelIcono
+  }
+  if (given.cada !== undefined) out.interval = within(given.cada, 'cada', 0.2, 8)
+  return out
 }
 
 /** Cambia o quita un clip de la pista principal. */
@@ -793,10 +1011,38 @@ export function specOf(s: core.Session, number_: number): Spec {
     value && Object.fromEntries(Object.entries(value).map(([param, t]) => [back(names, param), t.keys.map(([at, v]) => [round(start + at), v])]))
   out.propiedadClaves = tracks((title ? title.fxKeys : item.fxKeys) as any, TRACKS)
   out.colorClaves = tracks(title?.colorKeys as any, COLORS)
+  const own = propsFor(item).flatMap((p) => {
+    const track = trackOf(item, p)
+    return track ? [[p.key, track.keys.map(([at, v, curve]) => [round(start + at), v, ...(curve ? [curve] : [])])]] : []
+  })
+  if (own.length) out.animar = Object.fromEntries(own)
+  // Lo puesto fijo que no tiene otro nombre en esta ficha.
+  const fixed = [
+    ...['scaleX', 'scaleY', 'anchorX', 'anchorY'].map((id) => [id, (item.look as Record<string, number> | undefined)?.[id]]),
+    ...Object.entries(title?.shape ?? {}).filter(([id]) => /^(trim|repeat)/.test(id)).map(([id, v]) => [`shape.${id}`, v]),
+    ['skew', title?.skew],
+  ].flatMap(([id, v]) => (typeof v === 'number' ? [[PROPS.find((p) => p.id === id)!.key, v]] : []))
+  if (fixed.length) out.valores = Object.fromEntries(fixed)
   if (item.keys) {
-    out.claves = item.keys.map((k) => ({ en: round(start + k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}) }))
+    out.claves = item.keys.map((k) => ({ en: round(start + k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}), ...(k.path ? { recorrido: k.path } : {}) }))
     out.curva = back(EASES, item.keyEase ?? 'smooth')
   }
+  if (title?.animators)
+    out.animadores = title.animators.map((a) =>
+      Object.fromEntries(
+        Object.entries(ANIMATOR_FIELDS).flatMap(([name, field]) => {
+          const v = a[field]
+          if (v === undefined) return []
+          const map = field === 'unit' ? UNITS_ES : field === 'order' ? ORDERS_ES : field === 'shape' ? SHAPES_ES : undefined
+          return [[name, map ? back(map, v as string) : v]]
+        }),
+      ),
+    )
+  if (title?.shape?.handles) out.tiradores = title.shape.handles
+  if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [round(start + at), points, handles, ...(curve ? [curve] : [])])
+  if (title && item.mask) out.mascara = maskWords(item.mask)
+  if (item.orient) out.orientar = true
+  if (item.motionBlur) out.desenfoqueDeClaves = true
   if (item.effects?.length) out.efectos = item.effects.map((e) => e.id)
   const named = (link: number | undefined) => {
     const other = link === undefined ? undefined : byLink(s.items).get(link)

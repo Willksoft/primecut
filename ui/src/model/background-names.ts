@@ -1,6 +1,10 @@
+import { GRADIENTS } from './gradients.ts'
+
 /** Los fondos de media/backgrounds2.ts y backgrounds3.ts: [fondo, nombre, colores con los que entra]. */
-export const BACKGROUND2_NAMES: [kind: string, name: string, colors: [string, string, string, string]][] = [
-  // Los de «Luz y cristal», primero.
+export const BACKGROUND2_NAMES: [kind: string, name: string, colors: string[]][] = [
+  // Degradados de luz: quietos con la velocidad a 0, o moviéndose despacio.
+  ...GRADIENTS.map((x): [string, string, string[]] => [`bg-g-${x.id}`, x.name, [x.colors[2], x.colors[0], x.colors[1]]]),
+  // Los de «Luz y cristal».
   ['bg-liquidblue', 'Líquido azul', ['#05044a', '#1a2ae0', '#3a4fe8', '#8a5cf0']],
   ['bg-tealglow', 'Focos verde azulado', ['#020c12', '#00678a', '#00c4ff', '#033a4c']],
   ['bg-beams', 'Haces en diagonal', ['#060606', '#0a0acc', '#000000', '#000000']],
