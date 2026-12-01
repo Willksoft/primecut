@@ -1,6 +1,7 @@
 import { PathEditor } from './PathEditor'
 import { PAINTS } from '../media/shapepaint'
 import { saveElement } from '../store'
+import { saveEffect } from '../myEffects'
 import { ChromaSection } from './ChromaSection'
 import { everyClip } from '../model/compound'
 import { FollowSection, ReframeSection, SteadySection } from './MotionTools'
@@ -478,6 +479,20 @@ export function Inspector() {
     )
   }
 
+  /** Con varios efectos puestos, guardarlos juntos como uno propio. */
+  const saveMine = () =>
+    Boolean(first.effects?.length) && (
+      <button
+        className="secondary"
+        onClick={() => {
+          const name = saveEffect(first.effects!)
+          notify(name ? `Guardado como «${name}» en el panel Efectos.` : 'No hay sitio para guardarlo.', { kind: name ? 'success' : 'error' })
+        }}
+      >
+        Guardar como efecto mío
+      </button>
+    )
+
   /** Medidas y colores de una forma. */
   const shapeControls = () => {
     const figure = shape!
@@ -708,6 +723,7 @@ export function Inspector() {
         {text && tab === 'style' && Boolean(first.effects?.length) && (
           <Section id="fx" title="Efectos puestos" initially used>
             {first.effects?.map((effect) => effectControls(effect))}
+            {saveMine()}
           </Section>
         )}
 
@@ -922,6 +938,7 @@ export function Inspector() {
                 {adjustment && <p className="note">Actúa sobre todo lo que tiene debajo mientras dura.</p>}
                 {!first.effects?.length && <p className="note">Añádelos desde el panel FX.</p>}
                 {first.effects?.map((effect) => effectControls(effect))}
+                {saveMine()}
               </Section>
             )}
             {entry?.transition && (

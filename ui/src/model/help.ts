@@ -239,7 +239,11 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Un efecto soltado sobre un elemento es solo de ese; soltado en un hueco libre de arriba crea una capa de ajuste que afecta a todo lo de debajo.',
           'Con un clic va a lo que tengas elegido; sin nada elegido, como capa de ajuste.',
         ],
-        tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
+        tips: [
+          'En el panel de la derecha se ajustan intensidad, duración y velocidad.',
+          'Con varios efectos puestos y ajustados, «Guardar como efecto mío» los junta en uno que sale en «Mis efectos», arriba del panel Efectos.',
+          'La estrella guarda favoritos.',
+        ],
       },
       {
         title: 'Cámara y desenfoques por zonas',

@@ -193,6 +193,7 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
 - **Materiales que siguen la forma:** degradados y orbes envuelven cada letra y cada figura, como infladas.
 - **Arrastrar materiales:** sobre un texto o una forma en el visor o en el timeline; en un hueco crean la capa.
 - **De proyectos:** los fondos, partes de interfaz, textos, acabados y movimientos de cada proyecto listo, sueltos.
+- **Emisor de partículas** (*Motion*): chispas, fuente, nieve, burbujas u órbitas, con cantidad y colores ajustables.
 - **Enjambre de letras** (*Efectos de texto*): partículas que forman un texto, lo deshacen o dan vueltas.
 - **Luz y cristal** (*Gráficos*): etiquetas, botones, buscadores, tarjetas, reproductor y controles liquid glass, con
   sus fondos. Los de cristal se pueden poner además *Desenfocados*, sin borde ni brillos.
@@ -231,6 +232,10 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   tamaño, espaciado y entrelineado de los textos. Cada una con sus claves y su curva.
 - **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
   movimiento**. Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto.
+- **Mis efectos:** con varios efectos puestos y ajustados, *Guardar como efecto mío* los junta en uno (con sus zonas,
+  pesos, colores y velocidad) que se pone de una vez en cualquier capa; sale en el panel *Efectos*.
+- **Versiones desde una tabla** (agentes y consola, `variantes`): un video por fila de un `.csv`, cambiando los
+  textos y colores de las capas por su nombre.
 - **Cámara** (*Efectos*): ojo de pez, hundido, abombado, remolino, zoom, giro y movido borrosos, aberración de color,
   cámara de acción y zoom de impacto.
 - **Desenfoques por zonas:** lineal, radial o franja, invertibles, con centro, ángulo, suavidad y desvanecimiento

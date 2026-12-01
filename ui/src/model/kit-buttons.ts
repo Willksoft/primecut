@@ -53,6 +53,23 @@ export const SWARM_KIT: KitKind[] = [
   },
 ]
 
+/** Partículas que se ajustan: diseño, cantidad y colores. */
+export const EMITTER_KIT: KitKind[] = [
+  {
+    kind: 'fx-emitter',
+    name: 'Emisor de partículas',
+    group: 'Motion',
+    text: '',
+    zoom: 1,
+    seconds: 4,
+    value: 140,
+    valueName: 'Cantidad de motas',
+    style: 'chispas',
+    styles: [['chispas', 'Chispas que salen'], ['fuente', 'Fuente que sube y cae'], ['nieve', 'Cae como nieve'], ['burbujas', 'Burbujas que suben'], ['orbita', 'Motas en órbita']],
+    colors: ['#ffb347', '#ff4d8d', '#111312'],
+  },
+]
+
 export const BUTTON_KIT: KitKind[] = group([
   ['btn-generate', 'Píldora con halo', 'Generate AI', { colors: ['#6a2cff', '#dcb0ff', '#ffffff'] }],
   [

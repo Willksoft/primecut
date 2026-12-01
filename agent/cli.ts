@@ -35,6 +35,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   exportar: ['primecut_exportar', ['proyecto']],
   proyectos: ['primecut_proyectos', ['buscar']],
   vivo: ['primecut_en_vivo', ['orden']],
+  variantes: ['primecut_variantes', ['proyecto', 'tabla']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!

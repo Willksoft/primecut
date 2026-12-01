@@ -53,13 +53,8 @@ public static class Animate
         var wide = parameters.Span[ZoneBlur] * height;
         if (wide > 0.05f)
         {
-            var passed = new byte[source.Length];
-            third = new byte[source.Length];
-            whole = new byte[source.Length];
-            Gauss(source, passed, width, height, wide / 3, 1, 0);
-            Gauss(passed, third, width, height, wide / 3, 0, 1);
-            Gauss(source, passed, width, height, wide, 1, 0);
-            Gauss(passed, whole, width, height, wide, 0, 1);
+            third = BlurSmall(source, width, height, wide / 3);
+            whole = BlurSmall(source, width, height, wide);
         }
         var sharp = source;
 
@@ -74,6 +69,28 @@ public static class Animate
             var line = Math.Max(2, Floor(h / 180f + 0.5f) * 2);
             var hueCos = MathF.Cos(p[Hue]);
             var hueSin = MathF.Sin(p[Hue]);
+            // Zoom, giro y arrastre: sin zona, todos los puntos recorren lo mismo y las cuentas se hacen una vez.
+            var spread = p[ZoomBlur] > 0 || p[SpinBlur] != 0 || p[DragBlur] > 0;
+            var flat = p[ZoneKind] < 0.5f;
+            var plain = p[ZoneBlur] <= 0 && p[Chroma] == 0 && p[Split] == 0;
+            var dragCos = MathF.Cos(p[DragAngle]);
+            var dragSin = MathF.Sin(p[DragAngle]);
+            float[]? stepNear = null, stepCos = null, stepSin = null, stepDx = null, stepDy = null;
+            if (spread && flat)
+            {
+                (stepNear, stepCos, stepSin, stepDx, stepDy) = (new float[Steps], new float[Steps], new float[Steps], new float[Steps], new float[Steps]);
+                for (var k = 0; k < Steps; k++)
+                {
+                    var f = k / (Steps - 1f);
+                    var turn = p[SpinBlur] * (f - 0.5f);
+                    var drag = p[DragBlur] * h * (f - 0.5f);
+                    stepNear[k] = 1 - p[ZoomBlur] * f;
+                    stepCos[k] = MathF.Cos(turn);
+                    stepSin[k] = MathF.Sin(turn);
+                    stepDx[k] = dragCos * drag;
+                    stepDy[k] = dragSin * drag;
+                }
+            }
 
             for (var x = 0; x < width; x++)
             {
@@ -135,25 +152,39 @@ public static class Animate
 
                 var zw = ZoneWeight(p, x, y, width, height);
                 float r, g, b, opaque;
-                if (p[ZoomBlur] > 0 || p[SpinBlur] != 0 || p[DragBlur] > 0)
+                // Donde la zona no actúa (casi nada de peso) no hay nada que promediar.
+                if (spread && zw > 0.0005f)
                 {
                     // Zoom, giro o arrastre: la media de lo que recorre cada punto.
                     float ox = p[Cx] * w, oy = p[Cy] * h, qx = su - ox, qy = sv - oy;
                     float sr = 0, sg = 0, sb = 0, sa = 0;
-                    for (var i = 0; i < 24; i++)
+                    for (var i = 0; i < Steps; i++)
                     {
-                        var f = i / 23f;
-                        float near = 1 - p[ZoomBlur] * zw * f, turn = p[SpinBlur] * zw * (f - 0.5f), drag = p[DragBlur] * zw * h * (f - 0.5f);
-                        var ax = (qx * MathF.Cos(turn) - qy * MathF.Sin(turn)) * near + ox + MathF.Cos(p[DragAngle]) * drag;
-                        var ay = (qx * MathF.Sin(turn) + qy * MathF.Cos(turn)) * near + oy + MathF.Sin(p[DragAngle]) * drag;
-                        Take(sharp, third, whole, p, ax, ay, zw, width, height, out var tr, out var tg, out var tb, out var ta);
+                        float ax, ay;
+                        if (stepNear is not null)
+                        {
+                            ax = (qx * stepCos![i] - qy * stepSin![i]) * stepNear[i] + ox + stepDx![i];
+                            ay = (qx * stepSin[i] + qy * stepCos[i]) * stepNear[i] + oy + stepDy![i];
+                        }
+                        else
+                        {
+                            var f = i / (Steps - 1f);
+                            float near = 1 - p[ZoomBlur] * zw * f, turn = p[SpinBlur] * zw * (f - 0.5f), drag = p[DragBlur] * zw * h * (f - 0.5f);
+                            float tc = MathF.Cos(turn), ts = MathF.Sin(turn);
+                            ax = (qx * tc - qy * ts) * near + ox + dragCos * drag;
+                            ay = (qx * ts + qy * tc) * near + oy + dragSin * drag;
+                        }
+                        float tr, tg, tb, ta;
+                        if (plain) TakeFast(sharp, ax, ay, width, height, out tr, out tg, out tb, out ta);
+                        else Take(sharp, third, whole, p, ax, ay, zw, width, height, out tr, out tg, out tb, out ta);
                         sr += tr;
                         sg += tg;
                         sb += tb;
                         sa += ta;
                     }
-                    (r, g, b, opaque) = (sr / 24, sg / 24, sb / 24, sa / 24);
+                    (r, g, b, opaque) = (sr / Steps, sg / Steps, sb / Steps, sa / Steps);
                 }
+                else if (plain) TakeFast(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else Take(sharp, third, whole, p, su, sv, zw, width, height, out r, out g, out b, out opaque);
                 var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) + 0.5f);
 
@@ -258,28 +289,43 @@ public static class Animate
         return p[ZoneInvert] > 0.5f ? 1 - t : t;
     }
 
+    /// <summary>Cuántos instantes se promedian en un desenfoque de zoom, giro o arrastre.</summary>
+    private const int Steps = 24;
+
+    /// <summary>Un punto sin desenfoque de zona ni canales separados: se lee tal cual.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void TakeFast(byte[] sharp, float ax, float ay, int width, int height, out float r, out float g, out float b, out float a)
+    {
+        var at = (Math.Clamp(Floor(ay), 0, height - 1) * width + Math.Clamp(Floor(ax), 0, width - 1)) * 4;
+        r = sharp[at] / 255f;
+        g = sharp[at + 1] / 255f;
+        b = sharp[at + 2] / 255f;
+        a = sharp[at + 3] / 255f;
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static float Soft(byte[] sharp, byte[] third, byte[] whole, bool blurry, float k, int width, int height, float px, float py, int channel)
+    {
+        var at = (Math.Clamp(Floor(py), 0, height - 1) * width + Math.Clamp(Floor(px), 0, width - 1)) * 4 + channel;
+        if (!blurry) return sharp[at] / 255f;
+        var (from, to, mix) = k < 0.5f ? (sharp, third, k * 2) : (third, whole, k * 2 - 1);
+        return (from[at] + (to[at] - from[at]) * mix) / 255f;
+    }
+
     /// <summary>Un punto mezclado con sus copias desenfocadas y con los canales separados.</summary>
     private static void Take(byte[] sharp, byte[] third, byte[] whole, ReadOnlySpan<float> p, float ax, float ay, float k, int width, int height,
         out float r, out float g, out float b, out float a)
     {
         var blurry = p[ZoneBlur] > 0;
         float ox = p[Cx] * width, oy = p[Cy] * height, far = p[Chroma] * k, split = p[Split] * width;
-        r = Soft(ax, ay, 0);
-        g = Soft(ax, ay, 1);
-        b = Soft(ax, ay, 2);
-        a = Soft(ax, ay, 3);
+        r = Soft(sharp, third, whole, blurry, k, width, height, ax, ay, 0);
+        g = Soft(sharp, third, whole, blurry, k, width, height, ax, ay, 1);
+        b = Soft(sharp, third, whole, blurry, k, width, height, ax, ay, 2);
+        a = Soft(sharp, third, whole, blurry, k, width, height, ax, ay, 3);
         if (far != 0 || split != 0)
         {
-            r = Soft(ox + (ax - ox) * (1 + far) + split, oy + (ay - oy) * (1 + far), 0);
-            b = Soft(ox + (ax - ox) * (1 - far) - split, oy + (ay - oy) * (1 - far), 2);
-        }
-
-        float Soft(float px, float py, int channel)
-        {
-            var at = (Math.Clamp(Floor(py), 0, height - 1) * width + Math.Clamp(Floor(px), 0, width - 1)) * 4 + channel;
-            if (!blurry) return sharp[at] / 255f;
-            var (from, to, mix) = k < 0.5f ? (sharp, third, k * 2) : (third, whole, k * 2 - 1);
-            return (from[at] + (to[at] - from[at]) * mix) / 255f;
+            r = Soft(sharp, third, whole, blurry, k, width, height, ox + (ax - ox) * (1 + far) + split, oy + (ay - oy) * (1 + far), 0);
+            b = Soft(sharp, third, whole, blurry, k, width, height, ox + (ax - ox) * (1 - far) - split, oy + (ay - oy) * (1 - far), 2);
         }
     }
 
@@ -306,6 +352,73 @@ public static class Animate
                 for (var c = 0; c < 4; c++) target[to + c] = (byte)(sum[c] / total + 0.5f);
             }
         });
+    }
+
+    /// <summary>
+    /// Un desenfoque fuerte es suave: se calcula en una copia reducida (tantas veces menor como deje el
+    /// desenfoque en 3 puntos o más) y se vuelve a ampliar. Cuesta una fracción y casi no se nota.
+    /// </summary>
+    private static byte[] BlurSmall(byte[] source, int width, int height, float sigma)
+    {
+        var shrink = Math.Clamp((int)(sigma / 3), 1, 6);
+        var across = new byte[source.Length];
+        var result = new byte[source.Length];
+        if (shrink == 1)
+        {
+            Gauss(source, across, width, height, sigma, 1, 0);
+            Gauss(across, result, width, height, sigma, 0, 1);
+            return result;
+        }
+
+        int sw = (width + shrink - 1) / shrink, sh = (height + shrink - 1) / shrink;
+        var small = new byte[sw * sh * 4];
+        Parallel.For(0, sh, y =>
+        {
+            for (var x = 0; x < sw; x++)
+            {
+                int r = 0, g = 0, b = 0, a = 0, n = 0;
+                for (var yy = y * shrink; yy < Math.Min(height, (y + 1) * shrink); yy++)
+                    for (var xx = x * shrink; xx < Math.Min(width, (x + 1) * shrink); xx++)
+                    {
+                        var at = (yy * width + xx) * 4;
+                        r += source[at];
+                        g += source[at + 1];
+                        b += source[at + 2];
+                        a += source[at + 3];
+                        n++;
+                    }
+                var to = (y * sw + x) * 4;
+                small[to] = (byte)((r + n / 2) / n);
+                small[to + 1] = (byte)((g + n / 2) / n);
+                small[to + 2] = (byte)((b + n / 2) / n);
+                small[to + 3] = (byte)((a + n / 2) / n);
+            }
+        });
+        var lane = new byte[small.Length];
+        var blurred = new byte[small.Length];
+        Gauss(small, lane, sw, sh, sigma / shrink, 1, 0);
+        Gauss(lane, blurred, sw, sh, sigma / shrink, 0, 1);
+
+        Parallel.For(0, height, y =>
+        {
+            var fy = Math.Clamp((y + 0.5f) / shrink - 0.5f, 0, sh - 1);
+            int y0 = (int)fy, y1 = Math.Min(sh - 1, y0 + 1);
+            var wy = fy - y0;
+            for (var x = 0; x < width; x++)
+            {
+                var fx = Math.Clamp((x + 0.5f) / shrink - 0.5f, 0, sw - 1);
+                int x0 = (int)fx, x1 = Math.Min(sw - 1, x0 + 1);
+                var wx = fx - x0;
+                var to = (y * width + x) * 4;
+                for (var c = 0; c < 4; c++)
+                {
+                    var top = blurred[(y0 * sw + x0) * 4 + c] * (1 - wx) + blurred[(y0 * sw + x1) * 4 + c] * wx;
+                    var bottom = blurred[(y1 * sw + x0) * 4 + c] * (1 - wx) + blurred[(y1 * sw + x1) * 4 + c] * wx;
+                    result[to + c] = (byte)(top * (1 - wy) + bottom * wy + 0.5f);
+                }
+            }
+        });
+        return result;
     }
 
     /// <summary>Nieve, lluvia, destellos o confeti: cada celda de una rejilla tiene como mucho uno.</summary>

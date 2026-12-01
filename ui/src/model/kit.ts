@@ -6,7 +6,7 @@
 import { AGENT_KIT } from './kit-agents.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
 import { LAUNCH_KIT } from './kit-launches.ts'
-import { BUTTON_KIT, SWARM_KIT } from './kit-buttons.ts'
+import { BUTTON_KIT, EMITTER_KIT, SWARM_KIT } from './kit-buttons.ts'
 import { LIGHT_KIT } from './kit-light.ts'
 import { PROMO_KIT, STORY_KIT } from './kit-promo.ts'
 import { REEL_KIT } from './kit-reels.ts'
@@ -78,6 +78,7 @@ export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
   ...BUTTON_KIT,
   ...SWARM_KIT,
+  ...EMITTER_KIT,
   ...LIGHT_KIT,
   ...STORY_KIT,
   ...REEL_KIT,

@@ -36,6 +36,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 | `primecut_exportar` | `exportar <proyecto> [--carpeta .. --nombre .. --preajuste reels]` |
 | `primecut_abrir` | `abrir <proyecto>` |
 | `primecut_en_vivo` | `vivo <orden> [--x … --y … --nombre …]` |
+| `primecut_variantes` | `variantes <proyecto> <tabla.csv>` |
 
 En la consola, las listas se separan con `|` y `\n` es un salto de línea. En la aplicación instalada (sin el código), la consola es `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"` en lugar de `node agent/cli.ts`.
 
@@ -52,6 +53,10 @@ La persona enciende **Ajustes → IA → «Permitir que una IA use esta aplicaci
 - **Si no hay conexión** la persona la prepara en Ajustes → IA con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
 - Es su trabajo en vivo: no borres proyectos, no cambies sus ajustes ni exportes si no te lo pide.
 
+## Muchas versiones de un mismo video
+
+Con las capas bien nombradas, `primecut_variantes` hace una versión por fila de una tabla: `{"Titular":"Oferta de junio","Bajada":"Solo hoy","Titular.color":"#ff4d66","archivo":"junio"}`. La tabla va en `filas` o en un `.csv` (primera fila = nombres de capa; sirve para textos de piezas y de texto). Parte de una plantilla (`primecut_desde_plantilla`) o de tu montaje, y mira una o dos versiones con `primecut_ver_cuadros` antes de dar todas por buenas: un texto más largo puede no caber.
+
 ## Recrear un video de referencia
 
 Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una temporal.
@@ -64,6 +69,10 @@ Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una t
 6. **Compara** esa escena con `primecut_comparar` (`desde`, `hasta`). Corrige posiciones, tamaños, colores y tiempos con `editar`, y vuelve a comparar. Al menos una vuelta de corrección por escena.
 7. **Revisa entero:** `primecut_comparar` con segundos repartidos, `primecut_ver` (nada en `faltan`) y ofrece `primecut_abrir`.
 8. **Cuenta la verdad:** di qué quedó distinto. No digas que has visto algo que no miraste, ni que suena a tiempo: no puedes oírlo.
+
+### Calidad: los estándares
+
+Que un video salga como nuestras plantillas depende de tiempos, entradas y composición concretos. Están con números en `agent/skills/primecut/estandares.md` (por MCP: `primecut_guia` con `tema: "estandares"`): **léelos antes de montar** y, mejor aún, **abre una plantilla** con `primecut_desde_plantilla` y mira sus capas con `primecut_ver` y `capa`: te las cuenta con las mismas palabras que usas tú.
 
 ### Fiel a la referencia
 
@@ -170,6 +179,8 @@ Todo lo de cada proyecto listo se puede reutilizar (catálogo `que: "biblioteca"
 **Al recrear un video:** nombra las capas «Grupo: parte» (`Tarjeta 1: fondo`, `Tarjeta 1: texto`). Así cada grupo entra solo en la biblioteca como elemento. Lo que la aplicación no pueda hacer (un material, una animación, un tipo de partícula) se añade como pieza reutilizable, no pegado a ese video.
 
 ## Partículas
+
+El **emisor** `fx-emitter` (grupo «Motion»): `diseno` `chispas`, `fuente`, `nieve`, `burbujas` u `orbita`; `valor` es la cantidad de motas (10 a 500) y `colores` [primero, segundo]. Transparente: ponlo sobre un fondo. Para que el movimiento no pare, déjalo toda la escena.
 
 La pieza `tx-swarm` (grupo «Efectos de texto») forma el `texto` con motas: `diseno` `formar`, `deshacer` o `nube`; `colores` [primero, segundo]; `velocidad`.
 

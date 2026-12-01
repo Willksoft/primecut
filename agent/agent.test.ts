@@ -475,6 +475,24 @@ test('las acciones de la aplicación se preparan y su resultado conserva lo que 
   assert.deepEqual(merged, { name: 'Mi video', mio: 1, version: 1, media: [], clips: [], duration: 4 })
 })
 
+test('versiones desde una tabla: una por fila, el original intacto y los textos cambiados', () => {
+  const base = join(folder, 'versiones.primecut')
+  core.fromTemplate('tpl-lanzamiento', base, { overwrite: true })
+  const csv = join(folder, 'tabla.csv')
+  writeFileSync(csv, ['archivo;Titular;Bajada;Titular.color', 'Junio;Oferta de junio;Solo hoy;#ff4d66', 'Julio;"Rebajas; de julio";Hasta agotar;'].join('\n'))
+  const done: any = call('primecut_variantes', { proyecto: base, tabla: csv })
+  assert.equal(done.versiones, 2)
+  const text = (file: string, layer: string) => core.load(file).items.find((i) => i.name === layer)!.title!
+  const june = text(done.archivos[0].archivo, 'Titular')
+  assert.equal(june.text, 'Oferta de junio')
+  assert.equal(june.color, '#ff4d66')
+  assert.equal(text(done.archivos[1].archivo, 'Titular').text, 'Rebajas; de julio')
+  assert.equal(text(done.archivos[1].archivo, 'Bajada').text, 'Hasta agotar')
+  assert.equal(text(base, 'Titular').text, 'Algo nuevo')
+  assert.throws(() => call('primecut_variantes', { proyecto: base, filas: [{ Inexistente: 'x' }] }), /Fila 1/)
+  assert.throws(() => call('primecut_variantes', { proyecto: base }), /Falta la tabla/)
+})
+
 test('los proyectos de la persona se listan por su nombre', () => {
   const mine = mkdtempSync(join(folder, 'mios-'))
   writeFileSync(join(mine, 'a1.primecut'), JSON.stringify({ name: 'Anuncio de verano', duration: 12 }))
@@ -510,6 +528,13 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
   assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)
+  const standards = root('agent/skills/primecut/estandares.md')
+  assert.equal(root('.claude/skills/primecut/estandares.md'), standards)
+  assert.equal(root('.agents/skills/primecut/estandares.md'), standards)
+  // Las tres guías llegan por la herramienta, y cada una es la suya.
+  assert.match((call('primecut_guia', {}) as any).guia, /Prime Cut Pro para agentes/)
+  assert.match((call('primecut_guia', { tema: 'estandares' }) as any).estandares, /Estándares de motion graphics/)
+  assert.match((call('primecut_guia', { tema: 'ampliar' }) as any).ampliar, /Crear en la aplicación lo que no existe/)
   const promo = root('agent/skills/promo-primecut/SKILL.md')
   assert.equal(root('.claude/skills/promo-primecut/SKILL.md'), promo)
   assert.equal(root('.agents/skills/promo-primecut/SKILL.md'), promo)

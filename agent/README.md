@@ -17,7 +17,7 @@ El agente hace el mismo recorrido que haría una persona:
 | Sacar el video (cuando lo pidas) | `primecut_exportar` |
 | Seguir con un proyecto tuyo | `primecut_proyectos` |
 
-El método completo y el formato de las capas están en `primecut_guia` (la skill). Para crear efectos, piezas o materiales que no existen (con acceso al código): `agent/skills/primecut/ampliar.md`. Para que salga bien:
+El método completo y el formato de las capas están en `primecut_guia` (la skill). Los números de calidad (tiempos, entradas, composición, revisión) están en `agent/skills/primecut/estandares.md` (`primecut_guia` con `tema: "estandares"`), y lo mejor para igualar nuestras plantillas es abrir una con `primecut_desde_plantilla` y leer sus capas con `primecut_ver`. Para crear efectos, piezas o materiales que no existen (con acceso al código): `agent/skills/primecut/ampliar.md`. Para que salga bien:
 
 - **El modelo tiene que ver imágenes.** Sin eso puede montar videos, pero no recrearlos.
 - **No oye:** el sonido a tiempo lo compruebas tú.

@@ -2,11 +2,12 @@
  * Las órdenes, una sola vez: el servidor MCP las ofrece como herramientas y la consola como
  * comandos. Cada una recibe un objeto con sus datos y devuelve algo que se puede escribir en JSON.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as core from './core.ts'
 import { applyLayers, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
+import { variants } from './variants.ts'
 import { compare, projectSheet } from './render.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
@@ -30,7 +31,14 @@ const objects = (description: string) => ({ type: 'array', items: { type: 'objec
 const source = string('Ruta del video de referencia')
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
 
-const GUIDE = () => readFileSync(join(core.ROOT, 'agent', 'skills', 'primecut', 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md' }
+
+const GUIDE = (topic = 'guia') => {
+  const file = join(core.ROOT, 'agent', 'skills', 'primecut', GUIDE_FILES[topic] ?? GUIDE_FILES.guia)
+  // «ampliar» es para quien tiene el código: la aplicación instalada no lo trae.
+  if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro.`)
+  return readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+}
 
 const project = string('Ruta del archivo .primecut, o «abierto»: el que la persona tiene en la aplicación (hay que encender Ajustes → IA)')
 const layer = number('Número de capa, como lo da primecut_ver (empieza en 1)')
@@ -82,9 +90,10 @@ const edit = <T>(path: string, work: (s: core.Session) => T): T & { proyecto: Re
 export const TOOLS: Tool[] = [
   {
     name: 'primecut_guia',
-    description: 'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa.',
-    properties: {},
-    run: () => ({ guia: GUIDE() }),
+    description:
+      'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números) y, si tienes el código, «ampliar».',
+    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'ampliar'], description: 'Qué leer (por defecto, la guía)' } },
+    run: (a) => ({ [a.tema ?? 'guia']: GUIDE(a.tema ?? 'guia') }),
   },
   {
     name: 'primecut_analizar_video',
@@ -325,6 +334,19 @@ export const TOOLS: Tool[] = [
       const range = desde !== undefined || hasta !== undefined ? { tramo: [desde ?? 0, hasta ?? core.seconds(core.load(proyecto))] } : {}
       return runActions(proyecto, [{ accion: 'exportar', ...rest, ...range }], { minutes: minutos })
     },
+  },
+  {
+    name: 'primecut_variantes',
+    description:
+      'Hace varias versiones de un proyecto desde una tabla: cada fila es un video nuevo con otros textos. Las columnas son nombres de capa («Titular», «Bajada») y «Capa.color» cambia su color; una columna «archivo» da el nombre de cada versión. La tabla va en «filas» o en un .csv (primera fila: los nombres de capa) o .json. Los originales no se tocan: salen en la carpeta «variantes» junto al proyecto.',
+    properties: {
+      proyecto: string('Ruta del archivo .primecut con las capas ya nombradas'),
+      filas: objects('Filas: {"Titular": "Hola", "Bajada": "…"}'),
+      tabla: string('O un archivo .csv o .json con las filas'),
+      carpeta: string('Dónde dejar las versiones (por defecto, «variantes» junto al proyecto)'),
+    },
+    required: ['proyecto'],
+    run: (a) => variants(a.proyecto, a.tabla, a.filas, a.carpeta),
   },
   {
     name: 'primecut_en_vivo',

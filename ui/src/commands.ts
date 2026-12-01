@@ -1,5 +1,6 @@
 import { findMaterial, projectLibrary } from './model/library'
 import { FX_START } from './model/layerfx'
+import { addStack, type MyEffect } from './model/myeffects'
 import type { KeyEase } from './model/keyframes'
 /** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
 import { baseOf, isOwn, rhythmOf } from './model/ktrans'
@@ -119,6 +120,12 @@ export function applyEffect(id: string, ids: Set<number>): void {
     })
     if (!had) useStore.setState({ inspectorTab: 'color' })
   } else commands.toggleEffect(id, media)
+}
+
+/** Pone uno de «Mis efectos» (varios efectos ya ajustados) a esas capas, o crea una capa de ajuste. */
+export function applyMyEffect(mine: MyEffect, ids: Set<number>): void {
+  if (!ids.size) return addAdjustment({ effects: addStack(undefined, mine) })
+  change(ids, (c) => ({ ...c, effects: addStack(c.effects, mine) }))
 }
 
 /** Las partes de un efecto. El glow de «Luz fija» no se mueve aunque los clásicos vayan en movimiento. */

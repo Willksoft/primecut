@@ -1,6 +1,6 @@
 import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets } from '../commands'
+import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
 import { sample, SIDE } from '../media/sample'
 import { Tile } from './Tile'
@@ -11,6 +11,8 @@ import { EASES } from '../model/motion'
 import { drawTitle, fontsReady, type Moment } from '../media/titles'
 import { ANIMATION_TIME, KINDS, LOOPS, loopOf, everyEffect, motionId, motionOf, MOTIONS, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
 import { ANIMATED_ENTRIES, isAnimated, movesAlone } from '../model/animfx'
+import type { MyEffect } from '../model/myeffects'
+import { removeEffect, renameEffect, useMyEffects } from '../myEffects'
 import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, nameOf, TRANSITIONS, type Entry, recipe } from '../model/fx'
 import { tableOf } from '../model/luts'
 import { STYLES, styled, type Title } from '../model/title'
@@ -171,6 +173,33 @@ export function TransitionsPanel({ filter = '' }: { filter?: string }) {
   )
 }
 
+/** Las combinaciones de efectos que la persona ha guardado: ponerlas, renombrarlas o quitarlas. */
+function MyEffects({ pick }: { pick: (mine: MyEffect) => void }) {
+  const list = useMyEffects((s) => s.list)
+  if (!list.length) return null
+  return (
+    <>
+      <h3 className="panel-title">Mis efectos</h3>
+      {list.map((mine) => (
+        <div className="applied" key={mine.name}>
+          <input
+            aria-label={`Nombre de ${mine.name}`}
+            defaultValue={mine.name}
+            onBlur={(e) => (e.target.value.trim() === mine.name ? undefined : renameEffect(mine.name, e.target.value))}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+          <button className="secondary" onClick={() => pick(mine)} title={mine.effects.map((e) => nameOf(ALL_EFFECTS, e.id)).join(' + ')}>
+            Poner
+          </button>
+          <button className="icon" aria-label={`Quitar ${mine.name}`} onClick={() => removeEffect(mine.name)}>
+            <X size={13} />
+          </button>
+        </div>
+      ))}
+    </>
+  )
+}
+
 export function EffectsPanel({ filter = '' }: { filter?: string }) {
   const clips = useStore((s) => s.clips)
   const items = useStore((s) => s.items)
@@ -253,6 +282,7 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
             </button>
           </div>
         ))}
+      <MyEffects pick={(mine) => applyMyEffect(mine, effectTargets())} />
       <label className="row switch">
         <span>Los clásicos, en movimiento</span>
         <input type="checkbox" role="switch" checked={live} onChange={() => useStore.setState({ liveFx: !live })} />

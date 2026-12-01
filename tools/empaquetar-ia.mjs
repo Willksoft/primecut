@@ -41,6 +41,8 @@ await build({
 })
 for (const skill of ['primecut', 'promo-primecut'])
   cpSync(join(root, 'agent', 'skills', skill, 'SKILL.md'), join(out, 'skills', skill, 'SKILL.md'))
+// Los estándares de calidad también viajan: la guía los pide por su nombre.
+cpSync(join(root, 'agent', 'skills', 'primecut', 'estandares.md'), join(out, 'skills', 'primecut', 'estandares.md'))
 if (!process.argv.includes('--sin-node')) {
   const node = process.env.PRIMECUT_NODE || process.execPath
   const hash = createHash('sha256').update(readFileSync(node)).digest('hex')
