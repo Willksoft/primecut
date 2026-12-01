@@ -1,0 +1,38 @@
+# Crear en la aplicación lo que no existe
+
+Para agentes **con acceso al código** (este repositorio). Cuando un video pide un efecto, una transición, una pieza, un material o un movimiento que la aplicación no tiene, se añade **como algo reutilizable** que cualquiera pueda poner y personalizar, nunca pegado a ese video. Si solo tienes las herramientas `primecut_*`, dilo y propón lo más cercano.
+
+Textos de la interfaz y comentarios, en español. El modelo puro está en `ui/src/model` (sin navegador, con pruebas al lado); lo que dibuja, en `ui/src/media`; la exportación, en `src/Corte.Engine`.
+
+## Antes de escribir
+
+Busca si ya existe (`primecut_catalogo` y el código). Un diseño que solo cambia de color, fondo o texto no es nuevo: va como ajuste o variante (`styles`) del que hay.
+
+## Qué tocar según lo que falte
+
+| Falta | Dónde | Ojo |
+|---|---|---|
+| **Efecto animado o de cámara** | `model/animfx.ts` (`fx(grupo, id, nombre, (t, fuerza) => números)`); los de cámara y zonas, `model/animfx-camera.ts` | Con los números que ya hay (`PARAMS`) no hay que tocar nada más |
+| **Un número nuevo por punto de imagen** | `PARAMS` (al final) en `animfx.ts`, el sombreador en `media/gl.ts` **y** `src/Corte.Engine/Animate.cs` | Mismo índice y misma cuenta en los dos, y `Count` en el motor; si no, el video exportado no se parece al visor o la exportación falla |
+| **Transición propia** | `model/ktrans.ts`, `own(grupo, id, nombre, p => ({ a, b }))` | En `p=0` el que sale está quieto; en `p=1` el que entra está en reposo |
+| **Entrada, salida o movimiento de clip** | `model/motion.ts` (`ENTRANCES`, `COMBOS`) | En `k=0` la imagen queda en su sitio |
+| **Pieza animada** | La ficha en un `model/kit-*.ts` (`KitKind`) y su dibujo en `media/`, `DRAW['tipo'] = (b) => …` (ver `media/particles.ts`); impórtalo en `media/graphics.ts` y suma la ficha a `KIT` en `model/kit.ts` | Nada al azar de verdad (usa `hash`): visor y exportación tienen que dar lo mismo. Envuelve en `unit()` lo que se pinta con varias pinceladas, para poder separarlo en partes |
+| **Material o degradado** | `model/material-presets.ts`, `model/gradients.ts`; si es un material nuevo, su sombreador en `media/material.ts` | El cristal desenfoca lo de debajo: compruébalo sobre una foto, no sobre negro |
+| **Proyecto listo (una recreación)** | Un `MotionPlan` como los de `model/templates.ts` o `model/prism.ts`, y su ficha **al principio** de `PROJECTS` en `model/ready.ts` | Capas nombradas «Grupo: parte»: así cada grupo entra solo en la biblioteca (`model/library.ts`) |
+
+## Después de añadirlo
+
+1. Que la IA también lo alcance: `agent/layers.ts` o `agent/tools.ts` si hace falta, y la skill (`SKILL.md` y sus copias en `.claude/skills` y `.agents/skills`, iguales).
+2. Ayuda (`ui/src/model/help.ts`) y `README.md`.
+3. Comprobar, en este orden:
+
+```
+cd ui && npx tsc -b && npm test && npm run build
+node --test agent/agent.test.ts
+dotnet build -c Release
+```
+
+4. Mirarlo: `node agent/cli.ts mirar <proyecto> --segundos "0.2|1|2.5"`, también en mitad del gesto.
+5. Si tocaste el motor, comparar un video exportado corto con el visor (exporta solo con permiso de la persona).
+
+No leas `.env`, no empaquetes instaladores ni hagas commit sin que te lo pidan.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -11,6 +11,7 @@ import * as core from './core.ts'
 import { handle } from './mcp.ts'
 import { specOf } from './layers.ts'
 import { setup } from './setup.ts'
+import { group } from '../ui/src/model/compound.ts'
 import { ACCIONES, merge, prepare } from './task.ts'
 import { call, TOOLS } from './tools.ts'
 import * as video from './video.ts'
@@ -270,6 +271,28 @@ test('la configuración de cada editor apunta al servidor y no escribe sin pedir
   assert.throws(() => setup('otro', false), /desconocido/)
 })
 
+test('conectar un editor escribe su archivo, conserva lo demás y se ve conectado', () => {
+  // En una carpeta propia: nunca en la configuración de quien ejecuta la prueba.
+  const home = mkdtempSync(join(folder, 'casa-'))
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [join(core.ROOT, 'agent', 'cli.ts'), 'config', ...args], { encoding: 'utf8', env: { ...process.env, USERPROFILE: home, HOME: home, APPDATA: join(home, 'datos') } })
+  mkdirSync(join(home, '.codex'))
+  writeFileSync(join(home, '.codex', 'config.toml'), 'model = "x"\n\n[mcp_servers.primecut]\ncommand = "viejo"\n\n[otra]\na = 1\n')
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { otro: { command: 'y' } }, tema: 'oscuro' }))
+  const before: any[] = JSON.parse(run('--estado').stdout)
+  assert.deepEqual(before.filter((e) => e.instalado).map((e) => e.id).sort(), ['claude-code', 'codex'])
+  assert.deepEqual(before.filter((e) => e.conectado).map((e) => e.id), ['codex'])
+  assert.equal(run('claude-code', '--escribir').status, 0)
+  assert.equal(run('codex', '--escribir').status, 0)
+  const claude = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8'))
+  assert.equal(claude.tema, 'oscuro')
+  assert.deepEqual(Object.keys(claude.mcpServers).sort(), ['otro', 'primecut'])
+  const codex = readFileSync(join(home, '.codex', 'config.toml'), 'utf8')
+  assert.equal(codex.split('[mcp_servers.primecut]').length, 2)
+  assert.ok(codex.includes('model = "x"') && codex.includes('[otra]') && !codex.includes('viejo'))
+  assert.equal((JSON.parse(run('--estado').stdout) as any[]).filter((e) => e.conectado).length, 2)
+})
+
 test('el protocolo MCP: presentación, lista de herramientas y errores', () => {
   const hello: any = handle({ id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } })
   assert.equal(hello.result.protocolVersion, '2024-11-05')
@@ -384,6 +407,52 @@ test('materiales, recorridos y animadores de letras por su nombre', () => {
   assert.ok((call('primecut_catalogo', { que: 'animacionesDeLetras' }) as unknown[]).length > 15)
 })
 
+test('lo de dentro de un compuesto se ve y se cambia sin deshacerlo', () => {
+  const file = join(folder, 'dentro.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'texto', nombre: 'Uno', en: 0, hasta: 2, texto: 'uno' },
+      { tipo: 'texto', nombre: 'Dos', en: 0, hasta: 2, texto: 'dos' },
+    ],
+  })
+  const s = core.load(file)
+  const made = group(s.clips, s.items, new Set(s.items.map((i) => i.id)))!
+  core.save({ ...s, clips: made.clips, items: made.items })
+  const outside: any = call('primecut_ver', { proyecto: file })
+  assert.deepEqual([outside.capas.length, outside.capas[0].compuesto], [1, 2])
+  const inside: any = call('primecut_ver', { proyecto: file, dentro: '1' })
+  assert.deepEqual([inside.capas.map((c: any) => c.nombreDeCapa).sort(), inside.principal], [['Dos', 'Uno'], []])
+  call('primecut_capas', { proyecto: file, dentro: '1', capas: [{ editar: 'Dos', texto: 'cambiado' }, { tipo: 'texto', nombre: 'Tres', en: 2, hasta: 3, texto: 'tres' }] })
+  const back = core.load(file)
+  const compound = back.items[0]
+  assert.deepEqual(compound.inner!.items.map((i) => i.title!.text).sort(), ['cambiado', 'tres', 'uno'])
+  // Se alargó con lo nuevo y no se guardó el lienzo de mirar.
+  assert.deepEqual([compound.to, compound.inner!.clips.length, back.items.length], [3, 0, 1])
+  assert.throws(() => call('primecut_capas', { proyecto: file, dentro: 'nada', capas: [{ editar: 'Uno', texto: 'x' }] }), /No hay ninguna capa/)
+})
+
+test('la biblioteca de los proyectos se ve y se usa', () => {
+  const file = join(folder, 'biblioteca.primecut')
+  core.newProject(file, { format: '16:9', seconds: 5 })
+  const library: any = call('primecut_catalogo', { que: 'biblioteca' })
+  assert.ok(library.elementos.length > 40 && library.textos.length > 30)
+  const element = library.elementos.find((e: any) => e.capas > 2)
+  const style = library.textos[0]
+  const move: any = (call('primecut_catalogo', { que: 'recorridos' }) as any[]).find((m) => m.grupo === 'De proyectos')
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [{ elemento: element.elemento, en: 1 }, { estiloDeProyecto: style.estiloDeProyecto, texto: 'Mío', en: 0, hasta: 2, trayecto: move.trayecto }],
+  })
+  const s = core.load(file)
+  assert.equal(s.items.length, element.capas + 1)
+  assert.equal(Math.min(...s.items.filter((i) => i.title?.text !== 'Mío').map((i) => i.at)), 1)
+  const mine = s.items.find((i) => i.title?.text === 'Mío')!
+  assert.ok(mine.keys!.length >= 2)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ elemento: 'nada' }] }), /No existe el elemento/)
+})
+
 test('las acciones de la aplicación se preparan y su resultado conserva lo que ella no escribe', () => {
   const where = { file: join(folder, 'tareas.primecut'), name: 'Mi video' }
   const srt = join(folder, 'letras.srt')
@@ -417,11 +486,30 @@ test('los proyectos de la persona se listan por su nombre', () => {
   assert.equal(listed.proyectos[0].archivo, join(mine, 'a1.primecut'))
 })
 
+test('los efectos de cámara y las zonas se ponen y se leen igual', () => {
+  const zona = { forma: 'lineal', invertir: true, angulo: 0, desde: 0.2, desvanecer: 0.5 }
+  const effects = core.effectsFrom(['Ojo de pez', { efecto: 'Orillas borrosas', fuerza: 0.5, zona }])
+  assert.deepEqual(effects[1].zone, { kind: 'linear', invert: true, angle: 0, size: 0.2, fade: 0.5 })
+  assert.deepEqual(core.effectsFrom(effects.map(core.effectWords)), effects)
+  assert.equal(core.effectWords(effects[0]), 'a-fisheye')
+  assert.throws(() => core.effectsFrom([{ efecto: 'Temblor', zona }]), /no admite zona/)
+  assert.throws(() => core.effectsFrom([{ efecto: 'Orillas borrosas', zona: { forma: 'estrella' } }]), /zona\.forma/)
+  assert.ok(core.looks('camara').efectos.lista.includes('Abombado'))
+  // La fuerza de un efecto se anima también en una capa de ajuste: así se hacen los cambios de escena.
+  const file = join(folder, 'cambio.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6 })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', en: 2.75, hasta: 3.25, efectos: ['a-dolly'], animar: { 'fuerza:a-dolly': [[2.75, 0], [3, 1], [3.25, 0]] } }] })
+  assert.equal(core.load(file).items[0].effects![0].amountKeys!.keys.length, 3)
+})
+
 test('la skill y las configuraciones del repositorio están al día', () => {
   const root = (path: string) => readFileSync(join(core.ROOT, path), 'utf8')
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
+  const grow = root('agent/skills/primecut/ampliar.md')
+  assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
+  assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)
   const promo = root('agent/skills/promo-primecut/SKILL.md')
   assert.equal(root('.claude/skills/promo-primecut/SKILL.md'), promo)
   assert.equal(root('.agents/skills/promo-primecut/SKILL.md'), promo)

@@ -15,6 +15,7 @@
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
 import { PROPS } from './model/props'
+import { applyMaterial } from './media/material'
 import { audioStats } from './media/readers'
 import { pictureTrack, soundTracks, type Placed } from './model/connected'
 import { newClip, type Clip } from './model/timeline'
@@ -30,7 +31,7 @@ import { ANIMATED } from './model/animfx'
 import { ADJUSTMENT } from './model/fx'
 import { COMBOS, EASES, ENTRANCES } from './model/motion'
 import { FX_DRAG } from './components/Timeline'
-import { currentComposition } from './store'
+import { currentComposition, enterCompound, leaveCompound, wholeTimeline } from './store'
 import { duration } from './model/timeline'
 import { styled, TITLE, type Title } from './model/title'
 import { resetKeys, useKeys } from './shortcuts'
@@ -76,6 +77,7 @@ import {
   undo,
   markRhythm,
   libraryPhotos,
+  unqueue,
 } from './store'
 import { partsOf } from './media/graphics'
 import { setPanel } from './layout'
@@ -109,6 +111,86 @@ async function until(condition: () => boolean, what: string, limit = 60_000): Pr
   }
 }
 
+/**
+ * «ia»: enciende el canal de la IA y espera a que quien lo prueba desde fuera
+ * (agent/live.e2e.ts) deje un marcador llamado «fin».
+ */
+async function aiChannel(): Promise<object> {
+  const { createProject } = await import('./store')
+  const { startAi } = await import('./ia')
+  await createProject('Prueba de la IA')
+  startAi()
+  setPref('aiControl', true)
+  const started = performance.now()
+  while (!useStore.getState().markers.some((m) => m.name === 'fin') && performance.now() - started < 360_000) await new Promise((r) => setTimeout(r, 200))
+  const checks = {
+    'quien probaba dejó el marcador «fin»': useStore.getState().markers.some((m) => m.name === 'fin'),
+    'el control sigue encendido: la IA no pudo apagarlo': usePrefs.getState().aiControl,
+  }
+  setPref('aiControl', false)
+  // Se queda un momento abierta, ya apagada: desde fuera se comprueba que no contesta.
+  await new Promise((r) => setTimeout(r, 12_000))
+  return { checks }
+}
+
+/**
+ * «ia-ajustes»: Ajustes → IA como lo usaría la persona. La «descarga» es una copia del archivo
+ * que diga PRIMECUT_TEST_NODE y los editores son los de una carpeta de prueba junto al informe.
+ */
+async function aiSettings(): Promise<object> {
+  const checks: Record<string, boolean | string> = {}
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === text)
+  const page = () => document.querySelector('dialog .settings-page')?.textContent ?? ''
+  const waitFor = async (done: () => boolean) => {
+    for (let i = 0; i < 300 && !done(); i++) await wait(100)
+    return done()
+  }
+  document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
+  await wait(400)
+  button('IA')!.click()
+  checks['sin Node se ofrece descargarlo'] = (await waitFor(() => page().includes('Descargar ('))) || page().slice(0, 300)
+  checks['y todavía no se puede conectar nada'] = !button('Conectar Codex') || 'hay botón'
+  await platform.snap('ajustes-ia-sin-node')
+  ;[...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent!.startsWith('Descargar ('))!.click()
+  const arrived = await waitFor(() => Boolean(button('Conectar Codex')) || useStore.getState().toasts.some((t) => t.kind === 'error'))
+  const error = useStore.getState().toasts.find((t) => t.kind === 'error')?.text
+  if (error) return { checks: { ...checks, rechazado: error } }
+  checks['con Node descargado aparecen los programas'] = (arrived && /Listo \(v24/.test(page())) || page().slice(0, 300)
+  button('Conectar Codex')!.click()
+  checks['conectar Codex lo deja conectado'] = (await waitFor(() => page().includes('Conectada: ya puede montar'))) || useStore.getState().toasts.map((t) => t.text).join(' | ')
+  await wait(500)
+  await platform.snap('ajustes-ia-conectada')
+  return { checks }
+}
+
+/**
+ * «ia-incluido»: con el Node que viaja con la aplicación no hay que descargar nada, y al encender
+ * el permiso se ofrece conectar los programas que se vean (los de una carpeta de prueba).
+ */
+async function aiIncluded(): Promise<object> {
+  const checks: Record<string, boolean | string> = {}
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === text)
+  const page = () => document.querySelector('dialog .settings-page')?.textContent ?? ''
+  const waitFor = async (done: () => boolean) => {
+    for (let i = 0; i < 300 && !done(); i++) await wait(100)
+    return done()
+  }
+  document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
+  await wait(400)
+  button('IA')!.click()
+  checks['Node viene incluido: no se pide descargar nada'] = (await waitFor(() => page().includes('viene incluido'))) && !page().includes('Descargar (') || page().slice(0, 300)
+  document.querySelector<HTMLInputElement>('dialog input[role="switch"]')!.click()
+  checks['al encender, se ofrece conectar lo que se ve'] = (await waitFor(() => Boolean(document.querySelector('dialog.confirm')))) || 'no preguntó'
+  button('Conectar')?.click()
+  checks['y queda conectado'] = (await waitFor(() => page().includes('Conectada: ya puede montar'))) || page().slice(0, 300)
+  await wait(500)
+  await platform.snap('ajustes-ia-incluido')
+  setPref('aiControl', false)
+  return { checks }
+}
+
 export async function selftest(): Promise<void> {
   try {
     const started = performance.now()
@@ -136,9 +218,9 @@ export async function selftest(): Promise<void> {
     setTheme('dark')
     // La segunda parte de la prueba de la cola necesita lo que dejó la primera.
     if (script !== 'queue-run') useStore.setState({ queue: [] })
-    const scripts: Record<string, () => Promise<object>> = { media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
+    const scripts: Record<string, () => Promise<object>> = { ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
     const stuck = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`Colgado después de: ${step}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'canvas' || script === 'promo' ? 400_000 : 150_000),
+      setTimeout(() => reject(new Error(`Colgado después de: ${step}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'canvas' || script === 'promo' || script === 'ia' ? 400_000 : 150_000),
     )
     const report = await Promise.race([scripts[script]?.() ?? preview(script.replace('preview:', '')), stuck])
     await platform.report({ readyMs, cuttableMs, ...report })
@@ -310,7 +392,7 @@ async function settingsAndSaving(): Promise<object> {
   checks['se guardan con el proyecto'] = (state().fps === 25 && state().resolution === 720) || `${state().fps} ${state().resolution}`
 
   const mine = (await platform.soundLibrary()).sounds.filter((s) => s.group === 'Audio original')
-  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 18 || `${mine.length}`
+  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 19 || `${mine.length}`
   const swiss = READY.find((r) => r.id === 'swiss')!
   await openReady(swiss.name, swiss.plan)
   await sleep(2500)
@@ -778,6 +860,13 @@ async function rightPanel(): Promise<object> {
   checks['el cristal líquido también'] = stage() !== metal && stage() !== plain
   const withGlass = serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined)
   checks['el material se guarda'] = JSON.stringify(withGlass).includes('"kind":"liquid"') || 'no está'
+  // Un material sin nada que pintar (un texto que aún no aparece) tiene que poder guardarse al exportar.
+  const nothing = new OffscreenCanvas(64, 64)
+  nothing.getContext('2d')
+  checks['un material vacío se exporta'] = await applyMaterial(nothing, materialOf('metal'))
+    .convertToBlob()
+    .then((blob) => blob.size > 0)
+    .catch((e: Error) => e.message)
 
   // El rombo del material: una clave en el cursor.
   commands.setTitle(new Set([line.id]), { material: materialOf('metal') })
@@ -975,6 +1064,87 @@ async function rightPanel(): Promise<object> {
     checks['animadores: nada se sale'] = spilled().join(' | ') || true
     await platform.snap('letras')
   }
+
+  // Entrar en un compuesto, cambiar algo dentro, guardar y volver.
+  const nestPair = state().items.filter((i) => i.lane > 0 && i.title && !i.title.graphic).slice(-2)
+  useStore.setState({ selection: nestPair.map((i) => i.id) })
+  commands.compound()
+  await sleep(600)
+  const nestBox = state().items.find((i) => i.inner)
+  const nestOutside = state().items.length
+  const nestWritten = () => JSON.stringify(wholeTimeline())
+  const nestBefore = nestWritten()
+  if (nestBox) {
+    await enterCompound(nestBox.id)
+    await sleep(1500)
+    checks['se entra en un compuesto y se ven sus capas'] = (state().nest.length === 1 && state().items.length === nestPair.length && Boolean(document.querySelector('.compound-bar'))) || `${state().nest.length} · ${state().items.length}`
+    checks['dentro, el proyecto sigue entero'] = wholeTimeline().items.length === nestOutside || String(wholeTimeline().items.length)
+    const nestFirst = state().items[0]
+    commands.setTitle(new Set([nestFirst.id]), { color: '#ff00aa' })
+    await sleep(500)
+    checks['lo cambiado dentro ya está en lo que se guarda'] = (nestWritten().includes('#ff00aa') && !nestBefore.includes('#ff00aa')) || 'no está'
+    await platform.snap('compuesto')
+    const nestLayers = () => currentComposition().tracks.flat().length
+    const nestAlone = nestLayers()
+    useStore.setState({ nestContext: true })
+    await sleep(900)
+    checks['dentro se puede ver con lo de fuera'] = nestLayers() > nestAlone || `${nestAlone} → ${nestLayers()}`
+    useStore.setState({ nestContext: false })
+    // Preparar una exportación desde dentro toma el proyecto entero y no saca de donde se está.
+    const nestQueued = state().queue.length
+    await queueExport({ ...state().settings, mode: 'full', format: 'mp4', codec: 'h264', range: false, name: 'desde-dentro' })
+    await sleep(600)
+    const nestJob = state().queue.at(-1)
+    checks['exportar desde dentro lleva el proyecto entero'] =
+      (state().queue.length === nestQueued + 1 && state().nest.length === 1 && state().items.length === nestPair.length && (nestJob?.job.titles.length ?? 0) > nestPair.length) ||
+      `cola ${state().queue.length - nestQueued} · niveles ${state().nest.length} · títulos ${nestJob?.job.titles.length}`
+    if (nestJob && state().queue.length === nestQueued + 1) unqueue(nestJob.id)
+    leaveCompound()
+    await sleep(900)
+    const nestBack = state().items.find((i) => i.id === nestBox.id)
+    checks['al volver, el compuesto lleva el cambio'] = (state().nest.length === 0 && state().items.length === nestOutside && JSON.stringify(nestBack?.inner).includes('#ff00aa')) || 'no'
+    undo()
+    await sleep(500)
+    checks['deshacer quita lo de dentro de una vez'] = !JSON.stringify(state().items.find((i) => i.id === nestBox.id)?.inner).includes('#ff00aa') || 'sigue'
+  } else checks['se crea el compuesto'] = `elegidas ${nestPair.length}`
+
+  // Arrastrar un material: en el visor viste lo que hay debajo; en un hueco crea una capa.
+  useStore.setState({ selection: [] })
+  player.seek(0.6)
+  commands.dropMaterial('metal-oro', null, 0.2, 0)
+  await sleep(900)
+  const dragTarget = state().items.find((i) => i.title?.material?.kind === 'metal' && i.at <= 0.6 && i.id === state().selection[0]) ?? state().items.at(-1)!
+  const dragStage = document.querySelector<HTMLCanvasElement>('.stage canvas')!
+  const dragBox = dragStage.getBoundingClientRect()
+  const dragData = new DataTransfer()
+  dragData.setData('application/x-corte-material', 'orbe-plata')
+  useStore.setState({ selection: [] })
+  dragStage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dragData, clientX: dragBox.left + dragBox.width / 2, clientY: dragBox.top + dragBox.height / 2 }))
+  await sleep(900)
+  const dragged = state().items.find((i) => i.id === dragTarget.id)
+  checks['un material soltado en el visor viste lo que hay debajo'] = dragged?.title?.material?.design === 'orbe-plata' || JSON.stringify(dragged?.title?.material ?? 'sin material')
+  const dragCount = state().items.length
+  commands.dropMaterial('orbe-veteado', null, 0.2, 0)
+  await sleep(700)
+  const orbLayer = state().items.find((i) => i.title?.material?.design === 'orbe-veteado')
+  checks['soltado en un hueco, un orbe crea un círculo'] = (state().items.length === dragCount + 1 && orbLayer?.title?.shape?.kind === 'circle') || `${state().items.length - dragCount} · ${orbLayer?.title?.shape?.kind}`
+  await platform.snap('orbes')
+
+  // La biblioteca de los proyectos: se abre y un elemento entra con sus capas.
+  useStore.setState({ selection: [] })
+  openModule('Gráficos')
+  await sleep(900)
+  const chipFromProjects = [...document.querySelectorAll<HTMLButtonElement>('.chip')].find((b) => b.textContent === 'De proyectos')
+  chipFromProjects?.click()
+  await sleep(3500)
+  const projectTiles = [...document.querySelectorAll<HTMLButtonElement>('.library button.fx-tile')]
+  checks['«De proyectos» enseña sus elementos'] = projectTiles.length > 20 || String(projectTiles.length)
+  const beforeElement = state().items.length
+  projectTiles.find((b) => b.textContent?.startsWith('Ventana'))?.click()
+  await sleep(1800)
+  checks['un elemento de un proyecto entra con todas sus capas'] = state().items.length - beforeElement > 3 || String(state().items.length - beforeElement)
+  await platform.snap('de-proyectos')
+
   useStore.setState({ penEdit: null })
   return { checks }
 }

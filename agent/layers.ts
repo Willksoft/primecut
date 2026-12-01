@@ -5,15 +5,15 @@
  *
  * Los segundos («en») son siempre los del video; «x» e «y» son el centro de la capa, de 0 a 1.
  */
-import { readdirSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
-import { ANIMATED_ENTRIES } from '../ui/src/model/animfx.ts'
+import { existsSync, readdirSync } from 'node:fs'
+import { basename, extname, join, dirname } from 'node:path'
+import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
 import { LOOPS, motionOf } from '../ui/src/model/anim.ts'
 import { VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
 import type { ColorKeys, ColorParam, FxKeys, FxParam } from '../ui/src/model/fxanim.ts'
 import { BLENDS } from '../ui/src/model/blend.ts'
 import { CHROMA } from '../ui/src/model/chroma.ts'
-import { ADJUSTMENT, defaultAmount, DEFAULT_TRANSITION, EFFECTS, FILTERS, TRANSITIONS } from '../ui/src/model/fx.ts'
+import { ADJUSTMENT, DEFAULT_TRANSITION, FILTERS, TRANSITIONS } from '../ui/src/model/fx.ts'
 import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, tidyMask, type Mask } from '../ui/src/model/mask.ts'
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
@@ -26,15 +26,16 @@ import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links
 import type { FxTrack } from '../ui/src/model/fxanim.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
 import { ANIMATOR_PRESETS, fromPreset, type Animator } from '../ui/src/model/animators.ts'
-import { dressed, MATERIAL_PRESETS } from '../ui/src/model/material-presets.ts'
-import { GRADIENTS } from '../ui/src/model/gradients.ts'
+import { dressed } from '../ui/src/model/material-presets.ts'
+import { allMaterials, findMaterial, projectLibrary } from '../ui/src/model/library.ts'
+import { GRADIENTS, ORBS } from '../ui/src/model/gradients.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
 import { PROPS, propsFor, trackOf, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import type { FxId, LayerFx } from '../ui/src/model/layerfx.ts'
 import { materialOf, METALS, type Material, type MaterialKind } from '../ui/src/model/material.ts'
 import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
-import { length, newClip, type Look } from '../ui/src/model/timeline.ts'
+import { length, newClip, type Look, nextId } from '../ui/src/model/timeline.ts'
 import { FONTS, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
 
@@ -68,10 +69,10 @@ const START: Required<LayerFx> = {
   blur: 0, brightness: 0, contrast: 0, saturation: 0, hue: 0,
 }
 
-const MATERIALS: Record<string, MaterialKind> = { metal: 'metal', cristal: 'glass', liquido: 'liquid', iridiscente: 'iridescent', desenfocado: 'frost', borde: 'edge', manchas: 'aura', degradado: 'gradient' }
+const MATERIALS: Record<string, MaterialKind> = { metal: 'metal', cristal: 'glass', liquido: 'liquid', iridiscente: 'iridescent', desenfocado: 'frost', borde: 'edge', manchas: 'aura', degradado: 'gradient', orbe: 'orb' }
 /** Nombre aquí → campo del material. */
 const MATERIAL_NUMBERS: Record<string, keyof Material> = {
-  relieve: 'depth', reflejos: 'shine', luz: 'angle', movimiento: 'speed', grano: 'grain', cepillado: 'brush', desenfoque: 'frost', refraccion: 'refraction', interior: 'inside',
+  relieve: 'depth', reflejos: 'shine', luz: 'angle', movimiento: 'speed', grano: 'grain', cepillado: 'brush', desenfoque: 'frost', refraccion: 'refraction', interior: 'inside', adaptar: 'adapt',
 }
 
 /** «recorrido» con nombre → la forma de los tiradores. */
@@ -90,7 +91,7 @@ const KEYS: Record<string, string[]> = {
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
-  ajuste: [...COMMON, 'propiedades', 'propiedadClaves'],
+  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar'],
 }
 
 const SLOT_NAMES: Record<Slot, string> = { in: 'entrada', out: 'salida', combo: 'durante' }
@@ -248,7 +249,8 @@ function transitionOf(item: core.Session['clips'][number], value: unknown): void
 /** Las fotos de ejemplo que se pueden poner en una forma. */
 export function samplePhotos(): string[] {
   const list = (folder: string, prefix: string) =>
-    readdirSync(join(core.ROOT, 'ui', 'public', 'muestras', folder)).filter((f) => f.endsWith('.webp')).map((f) => `${prefix}:${basename(f, extname(f))}`)
+    // En la aplicación instalada las muestras están con la interfaz compilada.
+    readdirSync([join(core.ROOT, 'ui', 'public', 'muestras', folder), join(core.ROOT, 'ui', 'muestras', folder)].find((path) => existsSync(path))!).filter((f) => f.endsWith('.webp')).map((f) => `${prefix}:${basename(f, extname(f))}`)
   return [...list('fotos', 'muestra'), ...list('caras', 'cara')]
 }
 
@@ -269,13 +271,22 @@ export const vocabulary = {
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
   curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota'],
-  recorridos: () => PATH_PRESETS.map((p) => ({ trayecto: p.id, nombre: p.name })),
+  recorridos: () => [
+    ...PATH_PRESETS.map((p) => ({ trayecto: p.id, nombre: p.name })),
+    ...projectLibrary().moves.map((m) => ({ trayecto: m.id, nombre: m.name, grupo: 'De proyectos' })),
+  ],
+  biblioteca: () => ({
+    uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }.',
+    elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
+    textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text })),
+  }),
   animacionesDeLetras: () => ANIMATOR_PRESETS.map((p) => ({ animador: p.id, nombre: p.name, grupo: p.group })),
   materiales: () => ({
-    hechos: MATERIAL_PRESETS.map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
+    hechos: allMaterials().map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
     tipos: Object.keys(MATERIALS),
     acabadosDeMetal: METALS.map(([id, nombre, color]) => ({ acabado: id, nombre, color })),
     degradados: GRADIENTS.map((x) => ({ diseno: x.id, nombre: x.name, fondo: `bg-g-${x.id}` })),
+    orbes: ORBS.map((x) => ({ diseno: x.id, nombre: x.name })),
     ajustes: { colores: ['color', 'color2', 'color3'], numeros: Object.keys(MATERIAL_NUMBERS) },
     animables: 'En «materialClaves»: { "relieve": [[segundo, valor]], "color": [[segundo, "#rrggbb"]] }',
   }),
@@ -571,13 +582,13 @@ function materialFrom(value: unknown, current: Material | undefined): Material |
   const given = value as Spec
   const unknown = Object.keys(given).find((k) => !['tipo', 'acabado', 'diseno', 'color', 'color2', 'color3', ...Object.keys(MATERIAL_NUMBERS)].includes(k))
   if (unknown) fail(`El material no tiene «${unknown}».`)
-  const kind = given.tipo === undefined ? (given.diseno ? 'gradient' : (current?.kind ?? (given.acabado ? 'metal' : undefined))) : MATERIALS[given.tipo]
+  const kind = given.tipo === undefined ? (given.diseno ? (ORBS.some((x) => x.id === given.diseno) ? 'orb' : 'gradient') : (current?.kind ?? (given.acabado ? 'metal' : undefined))) : MATERIALS[given.tipo]
   if (!kind) fail(`Di el tipo de material: ${Object.keys(MATERIALS).join(', ')}.`)
   const out: Material = current?.kind === kind ? { ...current } : materialOf(kind!)
   if (given.acabado !== undefined) out.tint = (METALS.find(([id]) => id === given.acabado) ?? fail(`No existe el acabado «${given.acabado}».`))[2]
   if (given.diseno !== undefined) {
     // Cada diseño trae sus colores; los que se pidan mandan después.
-    const made = GRADIENTS.find((x) => x.id === given.diseno) ?? fail(`No existe el degradado «${given.diseno}». Mira el catálogo «materiales».`)
+    const made = [...GRADIENTS, ...ORBS].find((x) => x.id === given.diseno) ?? fail(`No existe el degradado ni el orbe «${given.diseno}». Mira el catálogo «materiales».`)
     Object.assign(out, { design: made!.id, tint: made!.colors[0], tint2: made!.colors[1], tint3: made!.colors[2] })
   }
   for (const [name, key] of [['color', 'tint'], ['color2', 'tint2'], ['color3', 'tint3']] as const)
@@ -603,11 +614,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   }
   if (spec.opacidad !== undefined) item.opacity = Math.max(0, Math.min(1, number(spec.opacidad, 'opacidad')))
   if (spec.volumen !== undefined) item.volume = Math.max(0, Math.min(2, number(spec.volumen, 'volumen')))
-  if (spec.efectos !== undefined)
-    item.effects = (spec.efectos as string[]).map((name) => {
-      const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => e.id === name || plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
-      return { id: found.id, amount: defaultAmount(found.id) }
-    })
+  if (spec.efectos !== undefined) item.effects = core.effectsFrom(spec.efectos as unknown[])
   if (spec.filtro !== undefined) {
     if (!spec.filtro) delete item.filter
     else item.filter = { id: (FILTERS.find((f) => plain(f.name) === plain(spec.filtro)) ?? fail(`No existe el filtro «${spec.filtro}».`)).id, amount: 1 }
@@ -622,7 +629,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     if (spec.y !== undefined) title.y = number(spec.y, 'y')
     if (spec.color !== undefined) title.color = color(spec.color, 'color')
     if (typeof spec.material === 'string' && spec.material) {
-      const preset = MATERIAL_PRESETS.find((p) => p.id === spec.material) ?? fail(`No existe el material «${spec.material}». Mira el catálogo «materiales».`)
+      const preset = findMaterial(String(spec.material)) ?? fail(`No existe el material «${spec.material}». Mira el catálogo «materiales».`)
       title = dressed(title, preset!)
     } else if (spec.material !== undefined) {
       const material = materialFrom(spec.material, title.material)
@@ -669,7 +676,9 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   }
   if (ease && item.keys) item.keyEase = ease
   if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
+  // Lo que la IA mueve lleva desenfoque de movimiento, salvo que diga lo contrario.
   if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
+  else if (spec.claves !== undefined || spec.trayecto !== undefined) item.motionBlur = true
 
   const start = item.at - item.from
   const pictureOnly = !drawn
@@ -722,7 +731,8 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     item.title = { ...item.title, animators: animators.length ? animators : undefined, propKeys: Object.keys(all).length ? all : undefined }
   }
   if (spec.trayecto !== undefined) {
-    const found = PATH_PRESETS.find((p) => p.id === spec.trayecto) ?? fail(`No existe el recorrido «${spec.trayecto}». Mira el catálogo «recorridos».`)
+    const made = projectLibrary().moves.find((m) => m.id === spec.trayecto)
+    const found = PATH_PRESETS.find((p) => p.id === spec.trayecto) ?? (made ? { keys: () => made.keys } : fail(`No existe el recorrido «${spec.trayecto}». Mira el catálogo «recorridos».`))
     item.keys = found!.keys(length(item)).map((k) => ({ ...k, at: item.from + k.at }))
     delete item.keyEase
   }
@@ -732,8 +742,31 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
+/** El estilo de texto de un proyecto como una capa de texto. */
+function withProjectText(spec: Spec): Spec {
+  const found = projectLibrary().texts.find((t) => t.id === spec.estiloDeProyecto) ?? fail(`No existe el texto «${spec.estiloDeProyecto}». Mira el catálogo «biblioteca».`)
+  return { tipo: 'texto', texto: found!.title.text, ...spec }
+}
+
+/** Las capas de un elemento de la biblioteca, desde «en», por encima de lo que coincida. */
+function putElement(s: core.Session, spec: Spec): number {
+  unknownIn(spec, ['elemento', 'en'], 'elemento')
+  const element = projectLibrary().elements.find((e) => e.id === spec.elemento) ?? fail(`No existe el elemento «${spec.elemento}». Mira el catálogo «biblioteca».`)
+  const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
+  const links = new Map<number, number>()
+  const link = (old: number) => links.get(old) ?? (links.set(old, Math.max(0, ...s.items.map((x) => x.link ?? 0)) + links.size + 1), links.get(old)!)
+  for (const source of [...element!.items].sort((a, b) => a.lane - b.lane)) {
+    const copy: Item = { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 }
+    if (source.link !== undefined) copy.link = link(source.link)
+    if (source.matte) copy.matte = { ...source.matte, link: link(source.matte.link) }
+    stack(s, copy, undefined)
+    s.items.push(copy)
+  }
+  return element!.items.length
+}
+
 /** Una capa nueva, vacía de ajustes, del tipo pedido. */
-function born(s: core.Session, spec: Spec): Item {
+function born(s: core.Session, spec: Spec, projectText?: unknown): Item {
   const kind = spec.tipo as Kind
   if (!KEYS[kind]) fail(`Di el «tipo» de la capa: ${Object.keys(KEYS).join(', ')}.`)
   const blank = (title: Title): Item => ({ ...newClip(TITLE, 3600), from: 0, to: 3, muted: true, title, at: 0, lane: 1 })
@@ -741,6 +774,8 @@ function born(s: core.Session, spec: Spec): Item {
   if (kind === 'forma') return blank({ ...bare(''), shape: { kind: 'rect', width: 0.3, height: 0.2, corner: 0 } })
   if (kind === 'texto') {
     if (!spec.texto) fail('A una capa de texto le falta «texto».')
+    const theirs = projectLibrary().texts.find((t) => t.id === projectText)
+    if (theirs) return blank({ ...structuredClone(theirs.title), text: spec.texto })
     if (!spec.estilo) return blank(bare(spec.texto))
     if (!STYLES.some((x) => x.id === spec.estilo)) fail(`No existe el estilo «${spec.estilo}».`)
     return blank(styled(spec.estilo, spec.texto))
@@ -786,6 +821,33 @@ function find(s: core.Session, ref: unknown): Item {
 }
 
 /**
+ * Lo de dentro de un compuesto como si fuera un proyecto: se mira o se cambia igual y `close` lo
+ * devuelve a su sitio. `ref`: número o nombre de la capa, o «principal:N».
+ */
+export function insideOf(s: core.Session, ref: unknown): { session: core.Session; close: () => void } {
+  const text = String(ref).trim()
+  const main = /^principal:\s*(\d+)$/.exec(text)
+  const compound = main ? s.clips[Number(main[1]) - 1] : find(s, /^\d+$/.test(text) ? Number(text) : text)
+  if (!compound?.inner) fail(`«${text}» no es un clip compuesto. En primecut_ver salen marcados con «compuesto».`)
+  // Hecho solo de capas necesita un lienzo debajo; no se guarda dentro.
+  const blank = { ...newClip(join(dirname(s.file), 'Base interior.png'), 3600) }
+  const inside = opened(compound!, blank)
+  const session: core.Session = { ...s, clips: inside.clips.map((c) => ({ ...c })), items: inside.items.map((i) => ({ ...i })), markers: [], tracks: {} }
+  return {
+    session,
+    close: () => {
+      const next = closed(compound!, session.clips, session.items)
+      if (next === compound) return
+      const placed = putCompound(s.clips, s.items, next)
+      s.clips = placed.clips
+      s.items = placed.items
+      // Las fotos o sonidos que se pusieran dentro entran en la biblioteca del proyecto.
+      s.media = [...new Set([...s.media, ...session.media.filter((m) => basename(m) !== 'Base interior.png')])]
+    },
+  }
+}
+
+/**
  * Crea, cambia y quita capas de una vez. Las nuevas se apilan en el orden en que se dan: primero lo
  * de debajo. Si algo falla no se cambia nada.
  */
@@ -809,13 +871,20 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         else count.cambiadas++
         return
       }
+      if (spec.elemento !== undefined) {
+        count.creadas += putElement(s, spec)
+        return
+      }
+      if (spec.estiloDeProyecto !== undefined && spec.editar === undefined) spec = withProjectText(spec)
       const existing = targets[i]
       if (existing && spec.quitar) {
         s.items = s.items.filter((x) => x !== existing && !(existing.link !== undefined && x.sfxOf === existing.link))
         count.quitadas++
         return
       }
-      const item = existing ?? born(s, spec)
+      const { estiloDeProyecto, ...asked } = spec
+      spec = asked
+      const item = existing ?? born(s, spec, estiloDeProyecto)
       const { tipo, editar: _, quitar: __, pista, pieza, archivo, estilo, desde, sigue, mascaraDeCapa, ...rest } = spec
       if (sigue !== undefined || mascaraDeCapa !== undefined) {
         const allowed = KEYS[kindOf(s, item)]
@@ -881,6 +950,7 @@ function linkUp(s: core.Session, item: Item, spec: Spec): void {
     other.link ??= freshLink(s.items)
     return other
   }
+  if (spec.sigue && spec.desenfoqueDeClaves === undefined) item.motionBlur = true
   if (spec.sigue !== undefined) {
     if (!spec.sigue) delete item.follow
     else {
@@ -1043,7 +1113,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   if (title && item.mask) out.mascara = maskWords(item.mask)
   if (item.orient) out.orientar = true
   if (item.motionBlur) out.desenfoqueDeClaves = true
-  if (item.effects?.length) out.efectos = item.effects.map((e) => e.id)
+  if (item.effects?.length) out.efectos = item.effects.map(core.effectWords)
   const named = (link: number | undefined) => {
     const other = link === undefined ? undefined : byLink(s.items).get(link)
     return other && (other.name ?? core.ordered(s).indexOf(other) + 1)

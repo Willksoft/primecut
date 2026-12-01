@@ -20,7 +20,8 @@ export function paint(canvas: HTMLCanvasElement, plan: MotionPlan, time: number)
   // Los fondos vienen a media medida: se estiran a la ficha.
   for (const item of showing) {
     const at = time - item.at
-    const title = titleAt(item.title!, at)
+    const shown = titleAt(item.title!, at)
+    const title = item.mask ? { ...shown, clipMask: { mask: item.mask } } : shown
     const picture = drawTitle(title, size, { time: at, length: item.to })
     const pose = fullPose(item, at)
     // La capa se mueve y se amplía sobre su propio centro, como en el visor.

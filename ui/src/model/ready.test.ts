@@ -8,6 +8,7 @@ import { DESK_KIT, FORMIA_KIT, MORNING_KIT, ONDA_KIT, QUESTIONS_KIT, SHOWREEL_KI
 import { SWISS_KIT } from './kit-swiss.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
 import { SPEECH_KIT } from './kit-speech.ts'
+import { ADJUSTMENT } from './fx.ts'
 import { READY } from './ready.ts'
 import { MAX_LANES } from './connected.ts'
 import { compose } from './compose.ts'
@@ -15,7 +16,7 @@ import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
-  const layered = READY.slice(0, 6)
+  const layered = READY.slice(4, 10)
   assert.deepEqual(layered.map((r) => r.id), ['premium', 'focus', 'music', 'sfx-noche', 'sfx-verde', 'sfx'])
   for (const project of layered) {
     const plan = project.plan([])
@@ -36,6 +37,35 @@ test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas
     }
     // Suenan con los efectos en capas aparte o con el audio original entero.
     assert.ok(plan.sounds.length >= 5 || plan.original, project.id)
+  }
+})
+
+test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
+  const found = READY[3]
+  assert.equal(found.id, 'prism')
+  const plan = found.plan([])
+  assert.equal(plan.original, 'Un nombre nuevo')
+  assert.equal(new Set(plan.items.map((i) => i.name)).size, plan.items.length)
+  assert.ok(Math.max(...plan.items.map((i) => i.lane)) <= MAX_LANES, String(Math.max(...plan.items.map((i) => i.lane))))
+  // Solo las motas y los iconos son piezas; lo demás, formas y textos sueltos.
+  for (const item of plan.items) if (item.title!.graphic) assert.ok(['tx-swarm', 'icon'].includes(item.title!.graphic.kind), item.name)
+  assert.ok(!/gemini|bard|google|youtube|gmail|harper/i.test(JSON.stringify(plan.items.map((i) => [i.name, i.title!.text]))))
+})
+
+test('las plantillas van primero, con nombres distintos y sus botones y degradados', () => {
+  const templates = READY.slice(0, 3)
+  assert.deepEqual(templates.map((r) => r.id), ['tpl-lanzamiento', 'tpl-botones', 'tpl-producto'])
+  for (const project of templates) {
+    const plan = project.plan([])
+    assert.equal(new Set(plan.items.map((i) => i.name)).size, plan.items.length, project.id)
+    assert.ok(Math.max(...plan.items.map((i) => i.lane)) <= MAX_LANES, project.id)
+    assert.ok(plan.items.some((i) => i.title?.graphic?.kind.startsWith('btn-')), project.id)
+    assert.ok(plan.items.some((i) => i.title?.graphic?.kind.startsWith('bg-g-')), project.id)
+    // El paso de una escena a otra va desenfocado, y lo que se desplaza lleva desenfoque de movimiento.
+    assert.equal(plan.items.filter((i) => i.mediaId === ADJUSTMENT).length, 2, project.id)
+    assert.ok(plan.items.filter((i) => i.keys?.some((k) => k.x || k.y)).every((i) => i.motionBlur), project.id)
+    // Las claves de entrada caben en lo que dura su capa.
+    for (const item of plan.items) assert.ok((item.keys ?? []).every((k) => k.at >= 0 && k.at <= item.to + 0.001), `${project.id}: ${item.name}`)
   }
 })
 

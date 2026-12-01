@@ -29,6 +29,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (Selftest)
+        {
+            // La autoprueba no descarga: copia el Node que le digan y lo guarda junto a su informe.
+            NodeRuntime.TestFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "node");
+            NodeRuntime.TestSource = Environment.GetEnvironmentVariable("PRIMECUT_TEST_NODE");
+        }
         FitScreen();
         if (Headless) HideForStills();
         if (Selftest)
@@ -55,6 +61,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closing.Cancel();
+            ai?.Dispose();
             library.Dispose();
         };
         Loaded += async (_, _) =>
@@ -198,7 +205,14 @@ public partial class MainWindow : Window
         try
         {
             object? result = null;
-            switch (root.GetProperty("type").GetString())
+            var kind = root.GetProperty("type").GetString()!;
+            if (AiActing && OnlyPeople.Contains(kind))
+            {
+                var why = "La IA no puede usar ventanas de Windows ni cambiar su propia conexión. Para añadir archivos, la orden «importar»; para exportar, las acciones.";
+                Post(new { type = "notice", text = why });
+                throw new InvalidOperationException(why);
+            }
+            switch (kind)
             {
                 case "import":
                     var dialog = new OpenFileDialog { Filter = VideoFilter, Multiselect = true };
@@ -351,6 +365,22 @@ public partial class MainWindow : Window
                     return;
                 case "cancel":
                     export?.Cancel();
+                    return;
+                case "aiControl":
+                    SetAiControl(root.GetProperty("on").GetBoolean());
+                    break;
+                case "aiStatus":
+                    result = await AiStatusAsync();
+                    break;
+                case "aiNodeDownload":
+                    await NodeRuntime.DownloadAsync(closing.Token);
+                    result = await AiStatusAsync();
+                    break;
+                case "aiConnect":
+                    result = await AiConnectAsync(root.GetProperty("editor").GetString()!);
+                    break;
+                case "aiReply":
+                    AiAnswered(root);
                     return;
                 case "resolve":
                     result = await ResolveAsync(root);

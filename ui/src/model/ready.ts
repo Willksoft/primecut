@@ -1,5 +1,8 @@
 /** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
+import { planButtons, planLaunch, planProduct } from './templates.ts'
+import { planPrism } from './prism.ts'
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
+import { fluid } from './motionplans.ts'
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
 import { planMusicPromo } from './musicpromo.ts'
 import { planFocus } from './focus.ts'
@@ -47,7 +50,11 @@ export interface ReadyProject {
 }
 
 /** Lo más nuevo, primero. */
-export const READY: ReadyProject[] = [
+const PROJECTS: ReadyProject[] = [
+  { id: 'tpl-lanzamiento', name: 'Plantilla: lanzamiento', note: 'Vertical, 10 s: titular, tarjetas de degradado, ventajas y botón; cambia textos y colores', poster: 5.4, plan: () => planLaunch() },
+  { id: 'tpl-botones', name: 'Plantilla: tu app con botones', note: '4:5, 9 s: barra que se abre, descarga, clic y botones redondos animados', poster: 8, plan: () => planButtons() },
+  { id: 'tpl-producto', name: 'Plantilla: producto y oferta', note: 'Apaisado, 9 s: foto dentro de las letras, tres fotos, oferta en oro y botón de compra', poster: 7.8, plan: () => planProduct() },
+  { id: 'prism', name: 'Un nombre nuevo (en capas)', note: '16:9, 17 s: motas que forman el nombre, ventana que se endereza, filas de texto, iconos en órbita, petición y respuesta, con su audio original', poster: 5.9, plan: () => planPrism() },
   { id: 'premium', name: 'Que se sienta premium (en capas)', note: '16:9, 13 s: cubo que estalla, editor con agentes que escribe código, menú de modos y cierre de marca, en capas con cámaras, con su audio original', poster: 5.4, plan: () => planAgentDemo() },
   { id: 'focus', name: 'Concentración (en capas)', note: '16:9, 12 s: gráfica en perspectiva, medidores que cuentan, candado y botón, en capas con guías y curvas, con su audio original', poster: 4.95, plan: () => planFocus() },
   { id: 'music', name: 'Tu sonido (en capas)', note: '4:5, 12 s: anillo, aviso de canción, emojis, portadas que se turnan y tarjeta que encoge, con su audio original', poster: 5.6, plan: () => planMusicPromo() },
@@ -75,3 +82,6 @@ export const READY: ReadyProject[] = [
   { id: 'ad', name: 'Anuncio de app', note: 'Pregunta, fotos, zooms y botón', poster: 6.9, plan: (photos) => appAd(AD, photos) },
   { id: 'words', name: 'Palabras al ritmo', note: 'Una palabra por golpe', poster: 0.9, plan: () => kinetic(WORDS, 0.55) },
 ]
+
+/** Todos con desenfoque de movimiento en lo que se desplaza. */
+export const READY: ReadyProject[] = PROJECTS.map((project) => ({ ...project, plan: (photos) => fluid(project.plan(photos)) }))

@@ -157,6 +157,22 @@ type HostMessage =
   | { type: 'progress'; value: number }
   | { type: 'notice'; text: string }
   | { type: 'confirmClose' }
+  | { type: 'ai'; request: number; order: AiOrder }
+
+export interface AiStatus {
+  node: { path: string; version: string; included: boolean } | null
+  /** Si la aplicación trae la parte para IA. */
+  available: boolean
+  nodeVersion: string
+  nodeMegabytes: number
+  ffmpeg: boolean
+  editors: { id: string; nombre: string; instalado: boolean; conectado: boolean }[] | null
+}
+
+/** Una orden de la IA que maneja la aplicación (ver ia.ts). */
+export type AiOrder = { orden: string } & Record<string, unknown>
+
+let aiHandler: (request: number, order: AiOrder) => void = () => {}
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
 
@@ -172,6 +188,7 @@ webview?.addEventListener('message', ({ data }) => {
   else if (data.type === 'progress') events.progress(data.value)
   else if (data.type === 'notice') events.notice(data.text)
   else if (data.type === 'confirmClose') events.confirmClose()
+  else if (data.type === 'ai') aiHandler(data.request, data.order)
   else {
     const request = waiting.get(data.id)
     waiting.delete(data.id)
@@ -230,6 +247,18 @@ function importLocal(files: Iterable<File>): void {
 }
 
 export const platform = {
+  /** Node, FFmpeg y los editores con IA que hay en el equipo. */
+  aiStatus: () => (webview ? call<AiStatus>('aiStatus') : Promise.resolve(null)),
+  /** Baja el Node oficial a la carpeta de la aplicación (solo porque la persona lo pide). */
+  aiNodeDownload: () => call<AiStatus>('aiNodeDownload'),
+  /** Escribe la configuración de ese editor para que vea la aplicación. */
+  aiConnect: (editor: string) => call<string>('aiConnect', { editor }),
+  /** Enciende o apaga el canal por el que una IA maneja la aplicación. */
+  aiControl: (on: boolean) => webview?.postMessage({ id: 0, type: 'aiControl', on }),
+  onAi: (handler: (request: number, order: AiOrder) => void) => {
+    aiHandler = handler
+  },
+  aiReply: (request: number, data?: unknown, error?: string) => webview?.postMessage({ id: 0, type: 'aiReply', request, data: data ?? null, error: error ?? null }),
   listen: (listener: Events) => {
     events = listener
   },

@@ -2,6 +2,7 @@
  * Plantillas de motion graphics: no necesitan videos. Dan las capas y los sonidos con
  * sus instantes; todo queda en el timeline para retocarlo.
  */
+import { isPlaced } from './channels.ts'
 import type { Item } from './connected.ts'
 import { ADJUSTMENT } from './fx.ts'
 import { graphicTitle, TAKES_PHOTOS, typeBox, type Graphic } from './graphics.ts'
@@ -28,6 +29,15 @@ export interface MotionPlan {
   /** Trozos de ese audio: de qué segundo a cuál y en qué segundo del montaje van. */
   cuts?: [from: number, to: number, at: number][]
 }
+
+/**
+ * Todo lo que se desplaza (claves, pistas sueltas o seguir a una guía) lleva desenfoque de
+ * movimiento: así los gestos rápidos y los cambios de pantalla se ven fluidos.
+ */
+export const fluid = (plan: MotionPlan): MotionPlan => ({
+  ...plan,
+  items: plan.items.map((item) => (item.mediaId !== ADJUSTMENT && (isPlaced(item) || item.follow) ? { ...item, motionBlur: true } : item)),
+})
 
 /**
  * Qué sonido de la biblioteca propia va en cada señal y, si no está, cuál de los que

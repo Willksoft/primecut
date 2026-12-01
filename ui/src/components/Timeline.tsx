@@ -20,26 +20,7 @@ import { isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
 import { avoiding } from '../model/locks'
 import * as edit from '../model/timeline'
 import { roll, slip } from '../model/trim'
-import {
-  withGroups,
-  appendMedia,
-  commit,
-  makeRoom,
-  connectMedia,
-  dropSound,
-  dropText,
-  type SoundDrag,
-  type TextDrag,
-  currentSound,
-  notify,
-  player,
-  snap,
-  snapTime,
-  toggleTrack,
-  useStore,
-  type Media,
-  projectCanvas,
-} from '../store'
+import { appendMedia, commit, connectMedia, currentSound, dropSound, dropText, enterCompound, makeRoom, notify, player, projectCanvas, snap, snapTime, toggleTrack, type Media, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
 import { canvasColors, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
 import { TimelineScroll } from './TimelineScroll'
@@ -48,6 +29,7 @@ import { clock } from './format'
 export const MEDIA_DRAG = 'application/x-corte-media'
 export const TEXT_DRAG = 'application/x-corte-text'
 export const SOUND_DRAG = 'application/x-corte-sound'
+export const MATERIAL_DRAG = 'application/x-corte-material'
 /** Un tipo por clase: mientras se arrastra solo se ve el tipo, no el contenido. */
 export const FX_DRAG: Record<FxKind, string> = {
   transition: 'application/x-corte-transition',
@@ -837,6 +819,12 @@ export function Timeline() {
       if (marker) useStore.setState({ dialog: 'marker', marker: marker.id })
     }
 
+    // Doble clic sobre un compuesto: se entra a editar lo de dentro.
+    const openCompound = (e: MouseEvent) => {
+      const found = hit(e.offsetX, e.offsetY)
+      if (found?.clip.inner && !found.locked) void enterCompound(found.clip.id)
+    }
+
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || e.offsetX < GUTTER) return
       const marker = markerAt(e)
@@ -1095,7 +1083,8 @@ export function Timeline() {
     // Arrastrar desde la biblioteca: encima = B-roll, en medio = principal, debajo = audio.
     const dragOver = (e: DragEvent) => {
       const types = e.dataTransfer?.types ?? []
-      const text = types.includes(TEXT_DRAG)
+      // Un material se enseña como un texto: sobre la capa que vestirá o donde creará una.
+      const text = types.includes(TEXT_DRAG) || types.includes(MATERIAL_DRAG)
       const fx = fxKind(types)
       if (!text && !fx && !types.includes(MEDIA_DRAG) && !types.includes(SOUND_DRAG)) return
       e.preventDefault()
@@ -1112,6 +1101,15 @@ export function Timeline() {
         e.preventDefault()
         e.stopPropagation()
         dropFx(kind, e.dataTransfer!.getData(FX_DRAG[kind]), view.time(e.offsetX), grid().laneAt(e.offsetY))
+        dragLeave()
+        return
+      }
+      const material = e.dataTransfer?.getData(MATERIAL_DRAG)
+      if (material) {
+        e.preventDefault()
+        e.stopPropagation()
+        const found = hit(e.offsetX, e.offsetY)
+        commands.dropMaterial(material, found && !found.locked ? found.clip.id : null, magnet(view.time(e.offsetX), 0), grid().laneAt(e.offsetY))
         dragLeave()
         return
       }
@@ -1164,6 +1162,7 @@ export function Timeline() {
     canvas.addEventListener('contextmenu', contextMenu)
     canvas.addEventListener('dblclick', openMarker)
     canvas.addEventListener('dblclick', removePoint)
+    canvas.addEventListener('dblclick', openCompound)
     canvas.addEventListener('pointermove', moveTo)
     canvas.addEventListener('pointerup', up)
     canvas.addEventListener('pointercancel', up)
@@ -1184,6 +1183,7 @@ export function Timeline() {
       canvas.removeEventListener('contextmenu', contextMenu)
       canvas.removeEventListener('dblclick', openMarker)
       canvas.removeEventListener('dblclick', removePoint)
+      canvas.removeEventListener('dblclick', openCompound)
       canvas.removeEventListener('pointermove', moveTo)
       canvas.removeEventListener('pointerup', up)
       canvas.removeEventListener('pointercancel', up)

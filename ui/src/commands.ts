@@ -1,3 +1,4 @@
+import { findMaterial, projectLibrary } from './model/library'
 import { FX_START } from './model/layerfx'
 import type { KeyEase } from './model/keyframes'
 /** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
@@ -21,7 +22,7 @@ import { fullPose, hasChannels } from './model/channels'
 import type { SpatialPath } from './model/keyframes'
 import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } from './model/pen'
 import { fromPreset, type Animator } from './model/animators'
-import { dressed, MATERIAL_PRESETS, undressed } from './model/material-presets'
+import { dressed, undressed, materialLayer } from './model/material-presets'
 import { PATH_PRESETS } from './model/path-presets'
 import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths'
 import { setFxKey } from './model/fxanim'
@@ -33,41 +34,7 @@ import { postcards, type Postcards } from './model/template'
 import { platform } from './platform'
 import { timelineView } from './timelineView'
 import { thumbnails } from './media/shared'
-import {
-  addMarker,
-  matchLoudness,
-  reduceNoise,
-  startVoiceover,
-  stopVoiceover,
-  addTitle,
-  makeRoom,
-  group,
-  replaceSelected,
-  selectAngle,
-  syncByAudio,
-  adopt,
-  appendMedia,
-  ask,
-  commit,
-  connectMedia,
-  deleteProject,
-  dismiss,
-  goHome,
-  importAndConnect,
-  mediaSize,
-  notify,
-  projectCanvas,
-  openProject,
-  player,
-  redo,
-  removeMedia,
-  saveProject,
-  setPreference,
-  snap,
-  snapTime,
-  undo,
-  useStore,
-} from './store'
+import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, adopt, appendMedia, ask, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
 
 const state = () => useStore.getState()
 
@@ -498,12 +465,36 @@ export const commands = {
   },
   /** Un material hecho para textos y formas; sin nombre, quita el que haya. */
   applyMaterialPreset: (ids: Set<number>, preset: string) => {
-    const found = MATERIAL_PRESETS.find((p) => p.id === preset)
+    const found = findMaterial(preset)
     const { clips, items } = state()
     commit(clips, {
       items: items.map((i) => (ids.has(i.id) && i.title && !i.title.graphic ? { ...i, title: found ? dressed(i.title, found) : undressed(i.title) } : i)),
       time: player.time,
     })
+  },
+  /**
+   * Un material soltado: sobre un texto o una forma (`target`) lo viste; en un hueco crea una capa
+   * con él en ese instante y esa pista.
+   */
+  dropMaterial: (preset: string, target: number | null, time: number, lane: number) => {
+    const found = findMaterial(preset)
+    if (!found) return
+    if (target === null) return dropText({ shape: materialLayer(found) }, time, Math.max(0, lane))
+    const { clips, items } = state()
+    const layer = items.find((i) => i.id === target)
+    if (!layer?.title || layer.title.graphic)
+      return notify([...clips, ...items].some((c) => c.id === target) ? 'Los materiales van en textos y formas.' : 'Suéltalo sobre un texto o una forma.')
+    useStore.setState({ selection: [target], inspectorTab: 'style' })
+    commands.applyMaterialPreset(new Set([target]), preset)
+  },
+  /** Un movimiento sacado de un proyecto: sus claves, desde que empieza cada capa. */
+  applyProjectMove: (ids: Set<number>, move: string) => {
+    const found = projectLibrary().moves.find((m) => m.id === move)
+    if (!found) return
+    const keyed = <T extends edit.Clip>(c: T): T =>
+      ids.has(c.id) ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: found.keys.map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) } : c
+    const { clips, items } = state()
+    commit(clips.map(keyed), { items: items.map(keyed), time: player.time })
   },
   /** Un recorrido hecho: sus claves sustituyen a las que hubiera. */
   applyPath: (ids: Set<number>, preset: string) => {
@@ -511,7 +502,7 @@ export const commands = {
     if (!found) return
     const keyed = <T extends edit.Clip>(c: T): T =>
       ids.has(c.id)
-        ? { ...c, channels: undefined, keyEase: undefined, keys: found.keys(edit.length(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) }
+        ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: found.keys(edit.length(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) }
         : c
     const { clips, items } = state()
     commit(clips.map(keyed), { items: items.map(keyed), time: player.time })

@@ -16,8 +16,8 @@ import { ANIMATION_TIME, loopOf, motionOf } from '../model/anim'
 import { DUCK_LEVEL } from '../model/audio'
 import { BLENDS } from '../model/blend'
 import { isNeutral, type Color } from '../model/color'
-import { isAnimated, tintOf, tunableOf } from '../model/animfx'
-import { ADJUSTMENT, ALL_EFFECTS, FILTERS, hasAmount, nameOf, TRANSITIONS, type Applied } from '../model/fx'
+import { centreOf, isAnimated, movesAlone, tintOf, tunableOf, zoneOf } from '../model/animfx'
+import { ADJUSTMENT, ALL_EFFECTS, FILTERS, hasAmount, nameOf, TRANSITIONS, type Applied, type Zone, type ZoneKind } from '../model/fx'
 import { MOVES, paramsOf, shapeName, SHAPE_ENTRIES, withParam, type Shape } from '../model/shapes'
 import { length, place, speedOf, type Clip, type Look, type Part } from '../model/timeline'
 import { STYLES, type Title } from '../model/title'
@@ -358,12 +358,66 @@ export function Inspector() {
     </Section>
   )
 
+  /** Dónde actúa un efecto de zona, o de dónde sale una lente: forma, sitio, suavidad e invertir. */
+  const zoneControls = (effect: Applied) => {
+    const own = zoneOf(effect.id)
+    const centre = centreOf(effect.id)
+    if (!own && !centre) return null
+    const zone = { ...own, ...centre, ...effect.zone }
+    const set = (change: Zone) => commands.tuneEffect(ids, effect.id, { zone: { ...effect.zone, ...change } })
+    /** Los de un clic quedan como un paso del historial. */
+    const once = (change: Zone) => {
+      start()
+      set(change)
+      end()
+    }
+    const percent = (key: 'x' | 'y' | 'size' | 'soft' | 'fade', label: string, min: number, max: number) => {
+      const value = Math.round((zone[key] ?? 0) * 100)
+      return slider(`effect-${effect.id}-zone-${key}`, label, `${value} %`, min, max, 1, value, (v) => set({ [key]: v / 100 }))
+    }
+    const place = (
+      <>
+        {percent('x', 'Centro: de lado', 0, 100)}
+        {percent('y', 'Centro: arriba y abajo', 0, 100)}
+      </>
+    )
+    if (!own) return place
+    const kind = zone.kind ?? 'all'
+    return (
+      <>
+        <label className="row switch">
+          <span>Forma de la zona</span>
+          <select value={kind} onChange={(e) => once({ kind: e.target.value as ZoneKind })}>
+            <option value="all">Todo el cuadro</option>
+            <option value="linear">Lineal</option>
+            <option value="radial">Radial</option>
+            <option value="band">Franja</option>
+          </select>
+        </label>
+        {kind !== 'all' && (
+          <>
+            <label className="row switch">
+              <span>Invertir</span>
+              <input type="checkbox" role="switch" checked={zone.invert ?? false} onChange={(e) => once({ invert: e.target.checked })} />
+            </label>
+            {place}
+            {kind !== 'radial' &&
+              slider(`effect-${effect.id}-zone-angle`, 'Ángulo', `${zone.angle ?? 90}°`, -180, 180, 5, zone.angle ?? 90, (v) => set({ angle: v }))}
+            {percent('size', 'Desde', -50, 100)}
+            {percent('soft', 'Suavidad', 1, 150)}
+          </>
+        )}
+        {percent('fade', 'Desvanecer', 0, 100)}
+      </>
+    )
+  }
+
   /** Todo lo que se puede cambiar de un efecto puesto. */
   const effectControls = (effect: Applied) => {
     const name = nameOf(ALL_EFFECTS, effect.id)
     const animated = isAnimated(effect.id)
     const tint = animated ? tintOf(effect.id) : null
-    const changed = Boolean(effect.speed || effect.tune || effect.tint)
+    const changed = Boolean(effect.speed || effect.tune || effect.tint || effect.zone)
     return (
       <div className="effect" key={effect.id}>
         <div className="effect-head">
@@ -395,7 +449,9 @@ export function Inspector() {
             </label>
           </>
         )}
+        {zoneControls(effect)}
         {animated &&
+          movesAlone(effect.id) &&
           slider(`effect-${effect.id}-speed`, 'Velocidad', `${(effect.speed ?? 1).toFixed(2)}×`, 10, 400, 5, Math.round((effect.speed ?? 1) * 100), (v) =>
             commands.tuneEffect(ids, effect.id, { speed: v / 100 }),
           )}

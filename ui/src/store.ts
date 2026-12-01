@@ -18,7 +18,7 @@ import { usePrefs } from './preferences'
 import { assembleWords, cards, type Word } from './model/words'
 import { keying } from './model/chroma'
 import { kitKind } from './model/kit'
-import { everyClip, flatten } from './model/compound'
+import { closed, everyClip, flatten, hasMain, opened, putCompound } from './model/compound'
 import { reframeKeys, toCanvas, toSource } from './model/follow'
 import { poseAt, simplify, tidyKeys } from './model/keyframes'
 import { geometry } from './model/compose'
@@ -112,6 +112,22 @@ interface Snapshot {
   selection: number[]
 }
 
+/** Lo de fuera mientras se edita dentro de un compuesto. */
+export interface Level {
+  compound: number
+  canvas: Size
+  clips: Clip[]
+  items: Item[]
+  markers: Marker[]
+  tracks: Tracks
+  selection: number[]
+  past: Snapshot[]
+  future: Snapshot[]
+  markIn: number | null
+  markOut: number | null
+  time: number
+}
+
 interface State {
   media: Record<string, Media>
   order: string[]
@@ -190,9 +206,15 @@ interface State {
   resolution: number
   /** Hay cambios sin guardar (solo cuando se pregunta antes de guardar). */
   unsaved: boolean
+  /** Compuestos en los que se ha entrado, de fuera adentro: cada uno guarda cómo estaba lo de fuera. */
+  nest: Level[]
+  /** Dentro de un compuesto, el visor enseña cómo queda en el video (con lo de fuera). */
+  nestContext: boolean
 }
 
 const emptyTimeline = {
+  nest: [],
+  nestContext: false,
   clips: [],
   items: [],
   tracks: {},
@@ -286,6 +308,7 @@ function firstPicture(state: State): MediaDto | undefined {
 }
 
 export function projectCanvas(state: State = get()): Size {
+  if (state.nest.length) return state.nest[0].canvas
   const first = firstPicture(state)
   return atResolution(canvasSize(state.format, first, first?.image), state.resolution)
 }
@@ -299,11 +322,12 @@ export const mediaSize = (id: string): Size => sizeOf(get().media, projectCanvas
 export function currentComposition(): Composition {
   const state = get()
   const { media, format, tracks } = state
-  const key = [state.clips, state.items, media, format, tracks]
+  const key = [state.clips, state.items, media, format, tracks, state.nestContext]
   if (composed && composed.key.every((k, i) => k === key[i])) return composed.value
   const canvas = projectCanvas(state)
-  const seen = shown(state.clips, state.items, tracks)
-  const { clips, items } = flatten(seen.clips, seen.items, tracks, canvas)
+  const view = viewed()
+  const seen = shown(view.clips, view.items, view.tracks)
+  const { clips, items } = flatten(seen.clips, seen.items, view.tracks, canvas)
   const value = compose(clips, items, canvas, sizeOf(media, canvas))
   composed = { key, value }
   return value
@@ -321,13 +345,34 @@ function sizeOf(media: Record<string, Media>, canvas: Size): (id: string) => Siz
   }
 }
 
+/**
+ * Lo que pinta y suena el visor: el timeline abierto o, dentro de un compuesto con «ver con lo de
+ * fuera», el tramo del video entero donde está ese compuesto.
+ */
+function viewed(): { clips: Clip[]; items: Item[]; tracks: Tracks } {
+  const state = get()
+  if (!state.nest.length || !state.nestContext) return state
+  let offset = 0
+  for (const level of state.nest) {
+    const index = level.clips.findIndex((c) => c.id === level.compound)
+    const compound = index >= 0 ? level.clips[index] : level.items.find((i) => i.id === level.compound)
+    if (!compound) return state
+    const at = index >= 0 ? level.clips.slice(0, index).reduce((sum, c) => sum + length(c), 0) : (compound as Item).at
+    offset += at - compound.from
+  }
+  const whole = wholeTimeline()
+  const from = Math.max(0, offset)
+  return { ...cropRange(whole.clips, whole.items, from, from + duration(state.clips)), tracks: whole.tracks }
+}
+
 function updatePlayer(): void {
-  const { clips, items } = get()
+  const { clips } = get()
   player.frameRate = get().fps
-  const { main, extra } = currentSound()
+  const view = viewed()
+  const { main, extra } = currentSound(view.clips, view.items)
   const { tracks, windows, partners } = currentComposition()
-  const visible = shown(clips, items, get().tracks)
-  const seen = flatten(visible.clips, visible.items, get().tracks, projectCanvas())
+  const visible = shown(view.clips, view.items, view.tracks)
+  const seen = flatten(visible.clips, visible.items, view.tracks, projectCanvas())
   player.setTimeline({
     picture: pictureTrack(seen.clips, seen.items),
     tracks,
@@ -347,7 +392,7 @@ useStore.subscribe((state, previous) => {
     state.format !== previous.format ||
     state.resolution !== previous.resolution ||
     state.fps !== previous.fps
-  if (edited) updatePlayer()
+  if (edited || state.nestContext !== previous.nestContext) updatePlayer()
   const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media
   if (edited || kept) scheduleAutosave()
 })
@@ -1186,6 +1231,7 @@ platform.listen({
 
 /** Lo quita de la biblioteca junto con sus clips (los clips se pueden recuperar con deshacer). */
 export function removeMedia(id: string): void {
+  if (get().nest.length) return notify('Sal del clip compuesto para quitar archivos de la biblioteca.')
   const { clips, items } = get()
   if (everyClip([...clips, ...items].flatMap((c) => (c.inner ? [c] : []))).some((c) => c.mediaId === id))
     return notify('Está dentro de un clip compuesto. Deshazlo primero para quitar este archivo.')
@@ -1199,8 +1245,97 @@ export function removeMedia(id: string): void {
 
 // ---------- Proyecto ----------
 
+/** El timeline entero, con lo que se esté cambiando dentro de un compuesto ya puesto en su sitio. */
+export function wholeTimeline(): { clips: Clip[]; items: Item[]; markers: Marker[]; tracks: Tracks } {
+  const state = get()
+  let { clips, items, markers, tracks } = state
+  for (let i = state.nest.length - 1; i >= 0; i--) {
+    const level = state.nest[i]
+    const compound = [...level.clips, ...level.items].find((c) => c.id === level.compound)
+    const back = compound ? putCompound(level.clips, level.items, closed(compound, clips, items)) : level
+    markers = back.clips === level.clips ? level.markers : follow(level.clips, back.clips, level.markers)
+    ;({ clips, items } = back)
+    tracks = level.tracks
+  }
+  return { clips, items, markers, tracks }
+}
+
+/** Entra en un clip compuesto para editar lo de dentro como un timeline normal. */
+export async function enterCompound(id: number): Promise<void> {
+  const start = get()
+  const compound = [...start.clips, ...start.items].find((c) => c.id === id)
+  if (!compound?.inner || start.progress !== null) return
+  player.pause()
+  let blank: Clip | undefined
+  if (!hasMain(compound.inner)) {
+    const size = projectCanvas()
+    const ratio = size.width > size.height ? '16:9' : size.width / size.height > 0.7 ? '4:5' : '9:16'
+    const media = await blackMedia(ratio).catch(() => null)
+    if (!media) return notify('No se pudo preparar el lienzo para editar dentro.', { kind: 'error' })
+    blank = newClip(media, 3600)
+  }
+  const now = get()
+  // Mientras se preparaba el lienzo pudo cambiar algo.
+  const target = [...now.clips, ...now.items].find((c) => c.id === id)
+  if (!target?.inner) return
+  const level: Level = {
+    compound: id,
+    canvas: projectCanvas(),
+    clips: now.clips,
+    items: now.items,
+    markers: now.markers,
+    tracks: now.tracks,
+    selection: now.selection,
+    past: now.past,
+    future: now.future,
+    markIn: now.markIn,
+    markOut: now.markOut,
+    time: player.time,
+  }
+  const inside = opened(target, blank)
+  set({ nest: [...now.nest, level], clips: inside.clips, items: inside.items, markers: [], tracks: {}, selection: [], past: [], future: [], markIn: null, markOut: null, cornerEdit: null, maskEdit: null, penEdit: null, trackBox: null })
+  player.seek(0)
+}
+
+/** Vuelve un nivel afuera con los cambios puestos; allí es un solo paso de deshacer. */
+export function leaveCompound(): void {
+  const state = get()
+  const level = state.nest.at(-1)
+  if (!level) return
+  player.pause()
+  const compound = [...level.clips, ...level.items].find((c) => c.id === level.compound)
+  const next = compound ? closed(compound, state.clips, state.items) : undefined
+  const changed = Boolean(compound && next !== compound)
+  const back = changed ? putCompound(level.clips, level.items, next!) : level
+  if (compound && next === compound && !state.items.length && !state.clips.some((c) => c.canvas === undefined && !isGap(c)))
+    notify('El compuesto se quedaría vacío: se dejó como estaba. Para quitarlo, bórralo aquí fuera.')
+  set({
+    nest: state.nest.slice(0, -1),
+    clips: back.clips,
+    items: back.items,
+    markers: changed ? follow(level.clips, back.clips, level.markers) : level.markers,
+    tracks: level.tracks,
+    selection: level.selection,
+    past: changed ? [...level.past, { clips: level.clips, items: level.items, markers: level.markers, selection: level.selection }] : level.past,
+    future: changed ? [] : level.future,
+    markIn: changed ? null : level.markIn,
+    markOut: changed ? null : level.markOut,
+    cornerEdit: null,
+    maskEdit: null,
+    penEdit: null,
+    trackBox: null,
+  })
+  player.seek(Math.min(level.time, duration(back.clips)))
+}
+
+/** Sale de todos los compuestos (antes de exportar: se exporta el proyecto entero). */
+export function leaveAllCompounds(): void {
+  while (get().nest.length) leaveCompound()
+}
+
 const currentProject = (): ProjectFile => {
-  const { order, clips, items, media, tracks, format, markers, fps, resolution } = get()
+  const { order, media, format, fps, resolution } = get()
+  const { clips, items, markers, tracks } = wholeTimeline()
   return serialize(order, clips, items, (id) => media[id]?.info.path || undefined, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
 }
 
@@ -1297,7 +1432,8 @@ export async function saveNow(): Promise<boolean> {
   if (!id || restoring) return true
   try {
     const now = projectText()
-    await platform.autosave(currentProject(), duration(get().clips), poster())
+    // Dentro de un compuesto el visor no enseña el proyecto: la portada se deja como estaba.
+    await platform.autosave(currentProject(), duration(wholeTimeline().clips), get().nest.length ? null : poster())
     saved = now
     fresh = dropped = null
     localStorage.removeItem(recoveryKey(id))
@@ -1317,6 +1453,35 @@ function reset(projectId: string | null, project: string | null): void {
   proxyRequested.clear()
   set({ ...emptyTimeline, media: {}, order: [], activeMedia: null, projectId, project, notice: null, toasts: [], unsaved: false })
   fresh = null
+}
+
+/**
+ * Cambia lo montado por lo que trae `data` (lo que devuelve un agente) como un solo paso de
+ * deshacer: los archivos que ya estaban se reutilizan y los nuevos se abren.
+ */
+export async function replaceProject(data: unknown): Promise<void> {
+  const file = parse(data)
+  leaveAllCompounds()
+  const byPath = new Map(get().order.flatMap((id) => (get().media[id]?.info.path ? [[get().media[id].info.path.toLowerCase(), id] as const] : [])))
+  const unknown = file.media.filter((path) => !byPath.has(path.toLowerCase()))
+  const found = unknown.length ? await platform.resolve(unknown) : []
+  const opened = new Map(unknown.map((path, i) => [path.toLowerCase(), found[i]]))
+  const ids = file.media.map((path, i) => byPath.get(path.toLowerCase()) ?? opened.get(path.toLowerCase())?.id ?? `missing:ia:${Date.now()}:${i}`)
+  file.media.forEach((path, i) => {
+    if (get().order.includes(ids[i])) return
+    const info = opened.get(path.toLowerCase())
+    if (info) {
+      appended.add(info.id) // los clips vienen puestos, no se añaden solos
+      register(info)
+    } else set((s) => ({ media: { ...s.media, [ids[i]]: { info: missingMedia(ids[i], path) } }, order: [...s.order, ids[i]] }))
+  })
+  await loading
+  const next = restore(file, ids)
+  const before = snapshot()
+  const time = player.time
+  player.pause()
+  set((s) => ({ ...next, selection: [], past: [...s.past, before], future: [], markIn: null, markOut: null }))
+  player.seek(Math.min(time, duration(next.clips)))
 }
 
 export async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
@@ -1410,6 +1575,7 @@ export async function relocate(id: string): Promise<void> {
         items: swap(s.items),
         past: s.past.map(history),
         future: s.future.map(history),
+        nest: s.nest.map((n) => ({ ...n, clips: swap(n.clips), items: swap(n.items), past: n.past.map(history), future: n.future.map(history) })),
       }
     })
     player.refresh()
@@ -2884,17 +3050,33 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
   }
 }
 
+/** Prepara la exportación del proyecto entero sin salir del compuesto que se esté editando. */
+async function prepareWhole(settings: ExportSettings): Promise<ExportJob | null> {
+  const here = get()
+  if (!here.nest.length) return prepareExport(settings)
+  const time = player.time
+  const { nest, clips, items, markers, tracks, selection, past, future, markIn, markOut } = here
+  leaveAllCompounds()
+  try {
+    return await prepareExport(settings)
+  } finally {
+    // Lo preparado es una copia: se vuelve a donde se estaba, como si no se hubiera salido.
+    set({ nest, clips, items, markers, tracks, selection, past, future, markIn, markOut })
+    player.seek(time)
+  }
+}
+
 export async function exportVideo(settings: ExportSettings): Promise<ExportSummary | null> {
   if (get().progress !== null) return null
   set({ settings, dialog: null })
-  const job = await prepareExport(settings)
+  const job = await prepareWhole(settings)
   return job ? runJob(job) : null
 }
 
 /** Guarda el trabajo tal como está ahora, para exportar varios seguidos. */
 export async function queueExport(settings: ExportSettings): Promise<void> {
   set({ settings, dialog: null })
-  const job = await prepareExport(settings)
+  const job = await prepareWhole(settings)
   if (!job) return
   const name = `${settings.name}.${settings.mode === 'full' ? settings.format : 'mp4'}`
   const { media } = get()

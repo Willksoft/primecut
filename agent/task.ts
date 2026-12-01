@@ -4,10 +4,11 @@
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, extname, join, resolve } from 'node:path'
 import { parseSrt, writeSrt } from '../ui/src/model/srt.ts'
 import { describe, load, UsageError } from './core.ts'
+import { ask, isLive } from './live.ts'
 import { renderer } from './render.ts'
 
 const fail = (message: string): never => {
@@ -94,8 +95,28 @@ export function merge(before: Record<string, unknown>, after: Record<string, unk
   return { ...kept, ...after, name: before.name, duration: seconds }
 }
 
+/** Los subtítulos que se pidieron guardar, a su archivo. */
+function writeSubtitles(write: [number, string][], done: any[]): void {
+  for (const [i, file] of write) {
+    const lines = (done[i].datos.lineas as { de: number; a: number; texto: string }[]).map((l) => ({ from: l.de, to: l.a, text: l.texto }))
+    if (!lines.length) fail('No hay subtítulos que guardar.')
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, writeSrt(lines))
+    done[i] = { accion: 'guardarSubtitulos', ok: true, datos: { archivo: file, lineas: lines.length } }
+  }
+}
+
 export function runActions(path: string, orders: Order[], how: { minutes?: number } = {}) {
   const session = load(path)
+  if (isLive(path)) {
+    // En la ventana abierta: lo que se exporte va, si no se dice otra cosa, junto a sus proyectos.
+    const home = join(homedir(), 'Documents', 'Prime Cut Pro')
+    const placed = orders.map((o) => (o.accion === 'exportar' ? { ...o, carpeta: resolve(home, String(o.carpeta ?? 'exportado')) } : o))
+    const here = prepare(placed, session)
+    const result = ask({ orden: 'acciones', acciones: here.orders }, how.minutes ?? 60)
+    writeSubtitles(here.write, result.acciones)
+    return { acciones: result.acciones, enLaAplicacion: true }
+  }
   const prepared = prepare(orders, session)
   const [exe, args] = renderer('taskJob')
   const minutes = Math.max(1, Math.min(240, how.minutes ?? 60))
@@ -109,13 +130,7 @@ export function runActions(path: string, orders: Order[], how: { minutes?: numbe
     const result = JSON.parse(readFileSync(report, 'utf8'))
     if (!result.ok) fail(`${result.error || 'No se pudo hacer la tarea.'} No se guardó ningún cambio en el proyecto.`)
 
-    for (const [i, file] of prepared.write) {
-      const lines = (result.acciones[i].datos.lineas as { de: number; a: number; texto: string }[]).map((l) => ({ from: l.de, to: l.a, text: l.texto }))
-      if (!lines.length) fail('No hay subtítulos que guardar.')
-      mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, writeSrt(lines))
-      result.acciones[i] = { accion: 'guardarSubtitulos', ok: true, datos: { archivo: file, lineas: lines.length } }
-    }
+    writeSubtitles(prepared.write, result.acciones)
 
     if (result.proyecto) {
       // Queda la versión anterior al lado, por si lo hecho no era lo que se quería.

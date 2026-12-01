@@ -24,7 +24,7 @@ function solid(width: number, height: number): OffscreenCanvas {
 const gradient =
   (design: string): Background =>
   (g, [base, main, second], t, W, H) => {
-    g.drawImage(applyMaterial(solid(Math.round(W), Math.round(H)), { kind: 'gradient', design, tint: main, tint2: second, tint3: base, shine: 0, speed: 0.7, grain: 0.03 }, t), 0, 0, W, H)
+    g.drawImage(applyMaterial(solid(Math.round(W), Math.round(H)), { kind: 'gradient', design, tint: main, tint2: second, tint3: base, shine: 0, speed: 0.7, grain: 0.03, adapt: 0 }, t), 0, 0, W, H)
   }
 
 const rgba = (hex: string, alpha: number) => {

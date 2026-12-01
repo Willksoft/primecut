@@ -4,7 +4,7 @@ import { ADJUSTMENT } from '../model/fx'
 import { isGap } from '../model/gaps'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
-import { player, replaceWith, useStore } from '../store'
+import { player, replaceWith, useStore, enterCompound } from '../store'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
 export interface MenuAt {
@@ -72,6 +72,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         selection.length > 1 ? { label: 'Agrupar', run: from(commands.group) } : null,
         clip.group ? { label: 'Desagrupar', run: from(commands.ungroup) } : null,
         selection.length > 1 ? { label: 'Crear clip compuesto', run: from(commands.compound) } : null,
+        clip.inner ? { label: 'Editar dentro', hint: 'Doble clic', run: from(() => void enterCompound(clip.id)) } : null,
         clip.inner ? { label: 'Deshacer clip compuesto', run: from(commands.uncompound) } : null,
         { label: 'Poner marcador aquí', run: there(commands.addMarker) },
       ]

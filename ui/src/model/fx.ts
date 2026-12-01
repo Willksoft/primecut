@@ -17,7 +17,26 @@ export interface Transition {
   duration: number
 }
 
+export type ZoneKind = 'all' | 'linear' | 'radial' | 'band'
+
+/** Dónde actúa un efecto de zona: forma, centro, ángulo, desde dónde, suavidad, invertida y desvanecer. */
+export interface Zone {
+  kind?: ZoneKind
+  /** Centro, en fracciones del cuadro. */
+  x?: number
+  y?: number
+  /** Hacia dónde crece (lineal y franja), en grados; 90 = hacia abajo. */
+  angle?: number
+  /** Desde dónde empieza, en altos del cuadro. */
+  size?: number
+  soft?: number
+  invert?: boolean
+  /** De 0 a 1: además de desenfocar, desvanece. */
+  fade?: number
+}
+
 export interface Applied {
+  zone?: Zone
   /** Solo en `LAYER_EFFECT` (lo pone la composición): las propiedades de la capa y su reloj. */
   layer?: { fx?: LayerFx; keys?: FxKeys; shift: number; rate: number }
   id: string

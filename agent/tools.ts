@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as core from './core.ts'
-import { applyLayers, specOf, vocabulary } from './layers.ts'
+import { applyLayers, specOf, vocabulary, insideOf } from './layers.ts'
+import * as live from './live.ts'
 import { compare, projectSheet } from './render.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
@@ -31,8 +32,9 @@ const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p
 
 const GUIDE = () => readFileSync(join(core.ROOT, 'agent', 'skills', 'primecut', 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
 
-const project = string('Ruta del archivo .primecut')
+const project = string('Ruta del archivo .primecut, o «abierto»: el que la persona tiene en la aplicación (hay que encender Ajustes → IA)')
 const layer = number('Número de capa, como lo da primecut_ver (empieza en 1)')
+const INSIDE: Schema = { type: 'string', description: 'Para ver o cambiar lo de DENTRO de un clip compuesto: número o nombre de su capa, o «principal:N»' }
 
 const CHANGE: Record<string, Schema> = {
   en: number('Segundo en que entra'),
@@ -52,7 +54,11 @@ const CHANGE: Record<string, Schema> = {
   app: string('App de un aviso (ver primecut_catalogo con apps)'),
   opacidad: number('0 a 1'),
   filtro: string('Nombre de un filtro o LUT; vacío lo quita'),
-  efectos: list('Nombres de efectos'),
+  efectos: {
+    type: 'array',
+    items: { anyOf: [{ type: 'string' }, { type: 'object' }] },
+    description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja, x, y, angulo, desde, suavidad, invertir, desvanecer } }',
+  },
   volumen: number('0 a 2'),
 }
 
@@ -119,11 +125,13 @@ export const TOOLS: Tool[] = [
     name: 'primecut_capas',
     description:
       'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con materiales (metal, cristal), fotogramas clave, propiedades, colores que cambian, máscaras, croma, fusión, color, velocidad y transiciones. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
-    properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas') },
+    properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas'), dentro: INSIDE },
     required: ['proyecto', 'capas'],
     run: (a) => {
       const s = core.load(a.proyecto)
-      const done = applyLayers(s, a.capas, { replace: a.reemplazar })
+      const inner = a.dentro === undefined ? undefined : insideOf(s, a.dentro)
+      const done = applyLayers(inner?.session ?? s, a.capas, { replace: a.reemplazar })
+      inner?.close()
       core.save(s)
       return { ...done, segundos: core.seconds(s), capas: s.items.length, pistaMasAlta: Math.max(0, ...s.items.map((i) => i.lane)) }
     },
@@ -154,7 +162,7 @@ export const TOOLS: Tool[] = [
     description:
       'Busca en el catálogo de Prime Cut Pro: piezas animadas (por palabras y grupo), grupos, estilos de texto, apps de avisos, filtros y efectos, y sonidos de la biblioteca del usuario. Úsalo antes de añadir nada para no inventar nombres.',
     properties: {
-      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad', 'propiedadesAnimables', 'recorridos', 'animacionesDeLetras'], description: 'Qué listar (por defecto, piezas)' },
+      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad', 'propiedadesAnimables', 'recorridos', 'animacionesDeLetras', 'biblioteca'], description: 'Qué listar (por defecto, piezas)' },
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),
@@ -213,9 +221,16 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_ver',
     description: 'Resume un proyecto: pista principal, capas numeradas con sus textos y archivos que faltan. Con «capa», todos los detalles de esa capa.',
-    properties: { proyecto: project, capa: layer },
+    properties: { proyecto: project, capa: layer, dentro: INSIDE },
     required: ['proyecto'],
-    run: (a) => (a.capa === undefined ? core.describe(core.load(a.proyecto)) : specOf(core.load(a.proyecto), a.capa)),
+    run: (a) => {
+      const s = core.load(a.proyecto)
+      const at = a.dentro === undefined ? s : insideOf(s, a.dentro).session
+      if (a.capa !== undefined) return specOf(at, a.capa)
+      const seen = core.describe(at)
+      // Dentro de un compuesto la principal puede ser solo el lienzo que se pone para mirar.
+      return a.dentro === undefined ? seen : { ...seen, dentroDe: String(a.dentro), principal: seen.principal.filter((c) => c.archivo !== 'Base interior.png') }
+    },
   },
   {
     name: 'primecut_agregar_pieza',
@@ -312,6 +327,30 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'primecut_en_vivo',
+    description:
+      'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → IA encendido). Órdenes: estado; captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
+    properties: {
+      orden: { type: 'string', enum: ['estado', 'captura', 'controles', 'pulsar', 'clic', 'doble', 'derecho', 'arrastrar', 'rueda', 'escribir', 'tecla', 'ir', 'reproducir', 'pausar', 'seleccionar', 'deshacer', 'rehacer', 'guardar', 'proyectos', 'abrir', 'nuevo', 'abrirArchivo', 'importar'] },
+      x: number('Punto de la captura'),
+      y: number('Punto de la captura'),
+      aX: number('Hasta dónde arrastrar'),
+      aY: number('Hasta dónde arrastrar'),
+      cuanto: number('Cuánto desplaza la rueda, en puntos'),
+      nombre: string('Nombre del control (pulsar) o del proyecto nuevo'),
+      n: number('Cuál, si hay varios iguales (desde 1)'),
+      texto: string('Lo que se escribe, o la tecla'),
+      en: number('Segundo'),
+      capas: { type: 'array', items: { anyOf: [{ type: 'number' }, { type: 'string' }] }, description: 'Números o nombres de capa' },
+      principal: number('Clip de la pista principal'),
+      id: string('Proyecto (ver orden «proyectos»)'),
+      ruta: string('Archivo .primecut (abrirArchivo)'),
+      rutas: list('Videos, fotos o sonidos para importar'),
+    },
+    required: ['orden'],
+    run: (a) => live.command(a),
+  },
+  {
     name: 'primecut_abrir',
     description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus proyectos») para que la persona lo vea y lo retoque.',
     properties: { proyecto: project },
@@ -321,6 +360,13 @@ export const TOOLS: Tool[] = [
 ]
 
 /** Comprueba lo básico de lo que llega antes de ejecutar. */
+/** Lo que no tiene sentido sobre el proyecto abierto. */
+const NOT_OPEN: Record<string, string> = {
+  primecut_nuevo: 'Para crear uno en la aplicación: primecut_en_vivo con orden «nuevo».',
+  primecut_desde_plantilla: 'Crea la plantilla en un archivo y ábrela con primecut_en_vivo, orden «abrirArchivo».',
+  primecut_abrir: 'Ya está abierto.',
+}
+
 export function call(name: string, args: Record<string, unknown> = {}): unknown {
   const tool = TOOLS.find((t) => t.name === name)
   if (!tool) throw new core.UsageError(`No existe la orden «${name}».`)
@@ -330,10 +376,15 @@ export function call(name: string, args: Record<string, unknown> = {}): unknown 
     if (args[key] === undefined || args[key] === '') throw new core.UsageError(`Falta «${key}».`)
   for (const [key, value] of Object.entries(args)) {
     const type = tool.properties[key].type
-    const item = (tool.properties[key].items as { type?: string } | undefined)?.type ?? 'string'
-    const fits = (v: unknown) => (item === 'number' ? Number.isFinite(v) : item === 'object' ? typeof v === 'object' && v !== null && !Array.isArray(v) : typeof v === 'string')
+    const items = tool.properties[key].items as { type?: string; anyOf?: { type: string }[] } | undefined
+    // Una lista puede admitir varias formas: nombres u objetos, números o nombres.
+    const one = (type: string, v: unknown) => (type === 'number' ? Number.isFinite(v) : type === 'object' ? typeof v === 'object' && v !== null && !Array.isArray(v) : typeof v === 'string')
+    const fits = (v: unknown) => (items?.anyOf?.map((a) => a.type) ?? [items?.type ?? 'string']).some((t) => one(t, v))
     const ok = value === undefined || (type === 'array' ? Array.isArray(value) && value.every(fits) : type === 'number' ? Number.isFinite(value) : typeof value === type)
     if (!ok) throw new core.UsageError(`«${key}» tiene que ser de tipo ${type}.`)
   }
-  return tool.run(args)
+  if (typeof args.proyecto !== 'string' || args.proyecto.trim().toLowerCase() !== live.OPEN) return tool.run(args)
+  if (NOT_OPEN[name]) throw new core.UsageError(NOT_OPEN[name])
+  if (name === 'primecut_ajustes' && args.nombre !== undefined) throw new core.UsageError('El nombre del proyecto abierto se lo cambia la persona.')
+  return live.onOpen((file) => tool.run({ ...args, proyecto: file }))
 }

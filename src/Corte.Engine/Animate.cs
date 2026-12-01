@@ -10,13 +10,15 @@ namespace Corte.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 38;
+    public const int Count = 55;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
         Grain = 17, Scan = 18, Vignette = 19, Bars = 20, Pixel = 21,
         Leak = 22, LeakX = 23, LeakY = 24, LeakR = 25, LeakG = 26, LeakB = 27, Particles = 28, Density = 29, Time = 30,
-        Alpha = 31, Cx = 32, Cy = 33, Edge = 34, Blur = 35, Sx = 36, Sy = 37;
+        Alpha = 31, Cx = 32, Cy = 33, Edge = 34, Blur = 35, Sx = 36, Sy = 37,
+        Fish = 38, Bulge = 39, Swirl = 40, ZoomBlur = 41, SpinBlur = 42, DragBlur = 43, DragAngle = 44, Chroma = 45,
+        ZoneKind = 46, ZoneBlur = 47, ZoneFade = 48, ZoneX = 49, ZoneY = 50, ZoneAngle = 51, ZoneSize = 52, ZoneSoft = 53, ZoneInvert = 54;
 
     /// <summary>Número entre 0 y 1 a partir de dos enteros; idéntico en el sombreador.</summary>
     private static float Hash(int a, int b)
@@ -46,6 +48,21 @@ public static class Animate
             source = down;
         }
 
+        // El desenfoque de la zona: una copia a un tercio y otra entera.
+        byte[] third = source, whole = source;
+        var wide = parameters.Span[ZoneBlur] * height;
+        if (wide > 0.05f)
+        {
+            var passed = new byte[source.Length];
+            third = new byte[source.Length];
+            whole = new byte[source.Length];
+            Gauss(source, passed, width, height, wide / 3, 1, 0);
+            Gauss(passed, third, width, height, wide / 3, 0, 1);
+            Gauss(source, passed, width, height, wide, 1, 0);
+            Gauss(passed, whole, width, height, wide, 0, 1);
+        }
+        var sharp = source;
+
         Parallel.For(0, height, y =>
         {
             var p = parameters.Span;
@@ -74,6 +91,31 @@ public static class Animate
                     u = (Floor((float)x / side) + 0.5f) * side;
                     v = (Floor((float)y / side) + 0.5f) * side;
                 }
+                if (p[Fish] != 0 || p[Bulge] != 0 || p[Swirl] != 0)
+                {
+                    // Las lentes: las esquinas se quedan quietas.
+                    float ox = p[Cx] * w, oy = p[Cy] * h, lx = u - ox, ly = v - oy;
+                    float rm = MathF.Sqrt(w * w + h * h) / 2, r0 = MathF.Sqrt(lx * lx + ly * ly);
+                    var scale = 1f;
+                    if (p[Fish] != 0) scale *= (1 - p[Fish] + p[Fish] * (r0 * r0) / (rm * rm)) / Math.Max(1, 1 - p[Fish]);
+                    if (p[Bulge] != 0 && r0 < h * 0.45f)
+                    {
+                        var t = 1 - r0 / (h * 0.45f);
+                        scale *= 1 - p[Bulge] * t * t;
+                    }
+                    lx *= scale;
+                    ly *= scale;
+                    if (p[Swirl] != 0)
+                    {
+                        var t = Math.Max(0, 1 - r0 / (h * 0.5f));
+                        var turn = p[Swirl] * t * t;
+                        var nx = lx * MathF.Cos(turn) - ly * MathF.Sin(turn);
+                        ly = lx * MathF.Sin(turn) + ly * MathF.Cos(turn);
+                        lx = nx;
+                    }
+                    u = ox + lx;
+                    v = oy + ly;
+                }
                 var du = u - p[Cx] * w - p[Dx] * w;
                 var dv = v - p[Cy] * h - p[Dy] * h;
                 var su = (du * cos + dv * sin) / (zoom * Math.Max(0.001f, p[Sx])) + p[Cx] * w;
@@ -91,13 +133,29 @@ public static class Animate
                     if (Hash(band, seed) > 0.6f) su += (Hash(band, seed + 1) * 2 - 1) * p[Slice] * w;
                 }
 
-                var iy = Math.Clamp(Floor(sv), 0, height - 1);
-                int Sample(float column) => (iy * width + Math.Clamp(Floor(column), 0, width - 1)) * 4;
-                var middle = Sample(su);
-                float r = source[Sample(su + p[Split] * w)] / 255f;
-                float g = source[middle + 1] / 255f;
-                float b = source[Sample(su - p[Split] * w) + 2] / 255f;
-                var alpha = (byte)(source[middle + 3] * Math.Clamp(p[Alpha], 0, 1) + 0.5f);
+                var zw = ZoneWeight(p, x, y, width, height);
+                float r, g, b, opaque;
+                if (p[ZoomBlur] > 0 || p[SpinBlur] != 0 || p[DragBlur] > 0)
+                {
+                    // Zoom, giro o arrastre: la media de lo que recorre cada punto.
+                    float ox = p[Cx] * w, oy = p[Cy] * h, qx = su - ox, qy = sv - oy;
+                    float sr = 0, sg = 0, sb = 0, sa = 0;
+                    for (var i = 0; i < 24; i++)
+                    {
+                        var f = i / 23f;
+                        float near = 1 - p[ZoomBlur] * zw * f, turn = p[SpinBlur] * zw * (f - 0.5f), drag = p[DragBlur] * zw * h * (f - 0.5f);
+                        var ax = (qx * MathF.Cos(turn) - qy * MathF.Sin(turn)) * near + ox + MathF.Cos(p[DragAngle]) * drag;
+                        var ay = (qx * MathF.Sin(turn) + qy * MathF.Cos(turn)) * near + oy + MathF.Sin(p[DragAngle]) * drag;
+                        Take(sharp, third, whole, p, ax, ay, zw, width, height, out var tr, out var tg, out var tb, out var ta);
+                        sr += tr;
+                        sg += tg;
+                        sb += tb;
+                        sa += ta;
+                    }
+                    (r, g, b, opaque) = (sr / 24, sg / 24, sb / 24, sa / 24);
+                }
+                else Take(sharp, third, whole, p, su, sv, zw, width, height, out r, out g, out b, out opaque);
+                var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) + 0.5f);
 
                 if (p[Saturation] != 1)
                 {
@@ -185,6 +243,44 @@ public static class Animate
         });
 
         static byte Byte(float v) => (byte)(Math.Clamp(v, 0, 1) * 255f + 0.5f);
+    }
+
+    /// <summary>Cuánto actúa la zona en ese píxel; 1 en todo si no hay zona (igual que en el sombreador).</summary>
+    private static float ZoneWeight(ReadOnlySpan<float> p, int x, int y, int width, int height)
+    {
+        var kind = Floor(p[ZoneKind] + 0.5f);
+        if (kind == 0) return 1;
+        float zx = (x + 0.5f - p[ZoneX] * width) / height, zy = (y + 0.5f - p[ZoneY] * height) / height;
+        var s = kind == 2 ? MathF.Sqrt(zx * zx + zy * zy) : zx * MathF.Cos(p[ZoneAngle]) + zy * MathF.Sin(p[ZoneAngle]);
+        if (kind == 3) s = MathF.Abs(s);
+        var t = Math.Clamp((s - p[ZoneSize]) / Math.Max(0.001f, p[ZoneSoft]) + 0.5f, 0, 1);
+        t = t * t * (3 - 2 * t);
+        return p[ZoneInvert] > 0.5f ? 1 - t : t;
+    }
+
+    /// <summary>Un punto mezclado con sus copias desenfocadas y con los canales separados.</summary>
+    private static void Take(byte[] sharp, byte[] third, byte[] whole, ReadOnlySpan<float> p, float ax, float ay, float k, int width, int height,
+        out float r, out float g, out float b, out float a)
+    {
+        var blurry = p[ZoneBlur] > 0;
+        float ox = p[Cx] * width, oy = p[Cy] * height, far = p[Chroma] * k, split = p[Split] * width;
+        r = Soft(ax, ay, 0);
+        g = Soft(ax, ay, 1);
+        b = Soft(ax, ay, 2);
+        a = Soft(ax, ay, 3);
+        if (far != 0 || split != 0)
+        {
+            r = Soft(ox + (ax - ox) * (1 + far) + split, oy + (ay - oy) * (1 + far), 0);
+            b = Soft(ox + (ax - ox) * (1 - far) - split, oy + (ay - oy) * (1 - far), 2);
+        }
+
+        float Soft(float px, float py, int channel)
+        {
+            var at = (Math.Clamp(Floor(py), 0, height - 1) * width + Math.Clamp(Floor(px), 0, width - 1)) * 4 + channel;
+            if (!blurry) return sharp[at] / 255f;
+            var (from, to, mix) = k < 0.5f ? (sharp, third, k * 2) : (third, whole, k * 2 - 1);
+            return (from[at] + (to[at] - from[at]) * mix) / 255f;
+        }
     }
 
     /// <summary>Una pasada de desenfoque gaussiano en una dirección (la misma cuenta que el sombreador).</summary>

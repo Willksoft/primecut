@@ -14,6 +14,7 @@ const INSTRUCTIONS =
   'Crea y edita proyectos .primecut de Prime Cut Pro, y recrea videos de referencia en capas editables. Si te piden recrear un video, lee antes primecut_guia. ' +
   'Busca con primecut_catalogo antes de usar un tipo de pieza, estilo, forma o filtro. ' +
   'Subtítulos, voz, silencios, estabilizar, invertir y lo demás que hace la aplicación van con primecut_acciones; exporta (primecut_exportar) solo si te lo piden. ' +
+  'Para trabajar sobre lo que la persona tiene en pantalla usa «abierto» como proyecto, y primecut_en_vivo para ver la ventana, hacer clic o arrastrar. ' +
   'Las capas se numeran como en primecut_ver y la numeración cambia al añadir o quitar. Mira tu trabajo con primecut_ver_cuadros o primecut_comparar; exportar lo hace la persona en la aplicación (primecut_abrir).'
 
 type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any }

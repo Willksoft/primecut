@@ -37,6 +37,22 @@ type Row = [kind: string, name: string, text: string, extra?: Partial<KitKind>]
 const group = (rows: Row[]): KitKind[] =>
   rows.map(([kind, name, text, extra]) => ({ zoom: 1.65, seconds: 5, font: INTER, ...(SIGNS[kind] ? { icon: SIGNS[kind][0] } : {}), ...extra, kind, name, group: 'Botones', text }))
 
+/** El enjambre de letras: va con los efectos de texto. */
+export const SWARM_KIT: KitKind[] = [
+  {
+    kind: 'tx-swarm',
+    name: 'Enjambre que forma el texto',
+    group: 'Efectos de texto',
+    text: 'Prisma',
+    zoom: 1,
+    seconds: 4,
+    font: INTER,
+    style: 'formar',
+    styles: [['formar', 'Las motas forman el texto'], ['deshacer', 'El texto se deshace'], ['nube', 'Solo el enjambre']],
+    colors: ['#c2417a', '#3f6fe0', '#111312'],
+  },
+]
+
 export const BUTTON_KIT: KitKind[] = group([
   ['btn-generate', 'Píldora con halo', 'Generate AI', { colors: ['#6a2cff', '#dcb0ff', '#ffffff'] }],
   [

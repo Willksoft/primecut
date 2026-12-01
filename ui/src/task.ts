@@ -58,6 +58,8 @@ const fail = (message: string): never => {
 
 type Order = Record<string, any>
 
+export { ordered }
+
 /** Las capas en el orden en que las numera el agente: por segundo y, a igualdad, por pista. */
 const ordered = (): Item[] => [...state().items].sort((a, b) => a.at - b.at || b.lane - a.lane)
 
@@ -69,7 +71,7 @@ function layer(ref: unknown): Item {
 const mainClip = (n: number): Clip => state().clips[n - 1] ?? fail(`La pista principal no tiene el clip ${n}.`)
 
 /** Lo que la orden señala: `capa`, `capas`, `principal` o `principales`. */
-function targets(a: Order, most = Infinity): number[] {
+export function targets(a: Order, most = Infinity): number[] {
   const list = (v: unknown) => (v === undefined ? [] : Array.isArray(v) ? v : [v])
   const ids = [...list(a.capa ?? a.capas).map((r) => layer(r).id), ...list(a.principal ?? a.principales).map((n) => mainClip(Number(n)).id)]
   if (!ids.length) fail('Di sobre qué: «capa», «capas», «principal» o «principales».')
@@ -366,31 +368,27 @@ interface Done {
   datos?: unknown
 }
 
-export async function task(): Promise<void> {
+/** Hace las acciones en orden con las funciones de los botones; para en la primera que falle. */
+export async function perform(orders: Order[]): Promise<{ ok: boolean; error: string; acciones: Done[] }> {
   const done: Done[] = []
-  try {
-    const job = await platform.taskJob()
-    await loadProject(job.project, job.id, (job.project as { name?: string }).name ?? null)
-    await ready()
-
-    // Los avisos de la aplicación son la explicación de lo que pasó.
-    let seen: { kind: string; text: string }[] = []
-    let last = 0
-    useStore.subscribe((now) => {
-      for (const toast of now.toasts)
-        if (toast.id > last) {
-          last = toast.id
-          seen.push(toast)
-        }
-      // Nadie puede contestar una pregunta: se responde que no y se cuenta.
-      if (now.confirm) {
-        seen.push({ kind: 'info', text: `La aplicación preguntó «${now.confirm.title}» y se respondió que no.` })
-        now.confirm.resolve(false)
+  await ready()
+  // Los avisos de la aplicación son la explicación de lo que pasó.
+  let seen: { kind: string; text: string }[] = []
+  let last = Math.max(0, ...state().toasts.map((t) => t.id))
+  const stop = useStore.subscribe((now) => {
+    for (const toast of now.toasts)
+      if (toast.id > last) {
+        last = toast.id
+        seen.push(toast)
       }
-    })
-
-    const start = JSON.stringify(projectData())
-    for (const order of job.actions as Order[]) {
+    // Una pregunta a medias dejaría la orden colgada: se responde que no y se cuenta.
+    if (now.confirm) {
+      seen.push({ kind: 'info', text: `La aplicación preguntó «${now.confirm.title}» y se respondió que no.` })
+      now.confirm.resolve(false)
+    }
+  })
+  try {
+    for (const order of orders) {
       const accion = String(order.accion ?? '')
       seen = []
       try {
@@ -406,21 +404,32 @@ export async function task(): Promise<void> {
         const reason = seen.find((t) => t.kind === 'error')?.text ?? seen.at(-1)?.text
         const message = (e as Error).message
         done.push({ accion, ok: false, aviso: reason && reason !== message ? `${message} ${reason}` : message })
-        // Si una falla no se guarda nada: el proyecto queda como estaba.
-        await platform.taskDone({ ok: false, error: `La acción «${accion}» falló: ${done.at(-1)!.aviso}`, acciones: done })
-        return
+        return { ok: false, error: `La acción «${accion}» falló: ${done.at(-1)!.aviso}`, acciones: done }
       }
     }
+    return { ok: true, error: '', acciones: done }
+  } finally {
+    stop()
+  }
+}
+
+export async function task(): Promise<void> {
+  try {
+    const job = await platform.taskJob()
+    await loadProject(job.project, job.id, (job.project as { name?: string }).name ?? null)
+    await ready()
+    const start = JSON.stringify(projectData())
+    const result = await perform(job.actions as Order[])
+    // Si una falla no se guarda nada: el proyecto queda como estaba.
+    if (!result.ok) return void (await platform.taskDone(result))
     const end = projectData()
     await platform.taskDone({
-      ok: true,
-      error: '',
-      acciones: done,
+      ...result,
       segundos: duration(state().clips),
       principal: place(state().clips).length,
       ...(JSON.stringify(end) === start ? {} : { proyecto: end }),
     })
   } catch (e) {
-    await platform.taskDone({ ok: false, error: (e as Error).message || 'No se pudo hacer la tarea.', acciones: done })
+    await platform.taskDone({ ok: false, error: (e as Error).message || 'No se pudo hacer la tarea.', acciones: [] })
   }
 }

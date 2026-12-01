@@ -9,13 +9,13 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
-import { ANIMATED_ENTRIES } from '../ui/src/model/animfx.ts'
+import { ANIMATED_ENTRIES, centreOf, zoneOf } from '../ui/src/model/animfx.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
 import { RATIOS, type Ratio } from '../ui/src/model/compose.ts'
 import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
 import { soundFor } from '../ui/src/model/elementsounds.ts'
-import { defaultAmount, EFFECTS, FILTERS } from '../ui/src/model/fx.ts'
+import { defaultAmount, EFFECTS, FILTERS, type Applied, type Zone, type ZoneKind } from '../ui/src/model/fx.ts'
 import { GRAPHICS, graphicTitle, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
 import { freshLink } from '../ui/src/model/links.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
@@ -104,6 +104,60 @@ export const readyProjects = () =>
 
 export const textStyles = () => STYLES.map((s) => ({ id: s.id, nombre: s.label, grupo: s.group }))
 export const notificationApps = () => APPS.map((a) => ({ id: a.id, nombre: a.name }))
+
+const ZONE_SHAPES: Record<string, ZoneKind> = { todo: 'all', lineal: 'linear', radial: 'radial', franja: 'band' }
+const ZONE_NUMBERS = { x: 'x', y: 'y', angulo: 'angle', desde: 'size', suavidad: 'soft', desvanecer: 'fade' } as const
+
+/** La zona de un efecto descrita en español. */
+function zoneFrom(given: Record<string, unknown>): Zone {
+  const zone: Zone = {}
+  for (const [name, value] of Object.entries(given)) {
+    if (name === 'forma') zone.kind = ZONE_SHAPES[plain(String(value))] ?? fail(`«zona.forma» es ${Object.keys(ZONE_SHAPES).join(', ')}.`)
+    else if (name === 'invertir') zone.invert = Boolean(value)
+    else if (name in ZONE_NUMBERS)
+      zone[ZONE_NUMBERS[name as keyof typeof ZONE_NUMBERS]] = typeof value === 'number' && Number.isFinite(value) ? value : fail(`«zona.${name}» tiene que ser un número.`)
+    else fail(`La zona no tiene «${name}». Lleva: forma, invertir, ${Object.keys(ZONE_NUMBERS).join(', ')}.`)
+  }
+  return zone
+}
+
+/** Los efectos de una capa: cada uno es un nombre o un objeto con sus ajustes. */
+export function effectsFrom(list: unknown[]): Applied[] {
+  return list.map((entry) => {
+    const spec = (typeof entry === 'string' ? { efecto: entry } : entry) as Record<string, unknown>
+    const name = String(spec?.efecto ?? '')
+    const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => e.id === name || plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
+    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona'].includes(k))
+    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona.`)
+    const out: Applied = { id: found.id, amount: defaultAmount(found.id) }
+    if (spec.fuerza !== undefined) out.amount = Math.max(0, Math.min(1, Number(spec.fuerza)))
+    if (spec.velocidad !== undefined) out.speed = Math.max(0.1, Math.min(4, Number(spec.velocidad)))
+    if (spec.color !== undefined) out.tint = color(String(spec.color))
+    if (spec.zona !== undefined) {
+      if (!zoneOf(found.id) && !centreOf(found.id)) fail(`«${found.name}» no admite zona: usa uno de los grupos «Cámara» o «Desenfoque por zonas».`)
+      out.zone = zoneFrom(spec.zona as Record<string, unknown>)
+    }
+    return out
+  })
+}
+
+/** Lo contrario: el nombre solo si va como viene. */
+export function effectWords(effect: Applied): unknown {
+  const zone = effect.zone
+  const words = zone && {
+    ...(zone.kind ? { forma: Object.keys(ZONE_SHAPES).find((k) => ZONE_SHAPES[k] === zone.kind) } : {}),
+    ...(zone.invert !== undefined ? { invertir: zone.invert } : {}),
+    ...Object.fromEntries(Object.entries(ZONE_NUMBERS).flatMap(([name, key]) => (zone[key] === undefined ? [] : [[name, zone[key]]]))),
+  }
+  if (!words && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
+  return {
+    efecto: effect.id,
+    fuerza: effect.amount,
+    ...(effect.speed ? { velocidad: effect.speed } : {}),
+    ...(effect.tint ? { color: effect.tint } : {}),
+    ...(words ? { zona: words } : {}),
+  }
+}
 
 export function looks(search = '', limit = 60) {
   const words = plain(search)
@@ -355,7 +409,8 @@ export interface Change {
   app?: string
   opacity?: number
   filter?: string | null
-  effects?: string[]
+  /** Nombres, o { efecto, fuerza, velocidad, color, zona }. */
+  effects?: unknown[]
   volume?: number
 }
 
@@ -390,11 +445,7 @@ function apply(s: Session, item: Item, change: Change): void {
       item.filter = { id: found.id, amount: 1 }
     }
   }
-  if (change.effects !== undefined)
-    item.effects = change.effects.map((name) => {
-      const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
-      return { id: found.id, amount: defaultAmount(found.id) }
-    })
+  if (change.effects !== undefined) item.effects = effectsFrom(change.effects)
 
   const title = item.title
   const wantsPiece = ['second', 'colors', 'speed', 'value', 'images', 'logo', 'logoColor', 'app'].some((k) => change[k as keyof Change] !== undefined)
@@ -548,7 +599,7 @@ export function setLogo(s: Session, path: string, logoColor?: string): number {
 // ---------- Videos, fotos y sonidos del usuario ----------
 
 function probe(): string {
-  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
+  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(ROOT, 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
   return near.find((p) => p && existsSync(p)) ?? 'ffprobe'
 }
 
@@ -656,6 +707,7 @@ export function describe(s: Session) {
       return {
         capa: i + 1,
         ...(item.name ? { nombreDeCapa: item.name } : {}),
+        ...(item.inner ? { compuesto: item.inner.clips.length + item.inner.items.length } : {}),
         en: item.at,
         segundos: round(length(item)),
         pista: item.lane,
@@ -686,6 +738,9 @@ export function appCommands(): [string, string[]][] {
   if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : [own, []])
   const built = join(ROOT, 'src', 'Corte.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
   if (existsSync(built)) found.push(through(built))
+  // Cuando esto viaja con la aplicación, la tiene al lado.
+  const beside = join(ROOT, 'Prime Cut Pro.exe')
+  if (existsSync(beside)) found.push([beside, []])
   const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'Prime Cut Pro.exe')
   if (existsSync(installed)) found.push([installed, []])
   return found

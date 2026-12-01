@@ -8,6 +8,7 @@ import { KINDS, LOOPS, motionId } from '../model/anim'
 import { ANIMATOR_PRESETS, fromPreset } from '../model/animators'
 import { poseAt } from '../model/keyframes'
 import { COMBOS, DEFAULT_MOVE, ENTRANCES, type Move } from '../model/motion'
+import { projectLibrary } from '../model/library'
 import { PATH_PRESETS } from '../model/path-presets'
 import { MOVES, shaped } from '../model/shapes'
 import { styled, type Title } from '../model/title'
@@ -16,7 +17,7 @@ import { Catalog } from './Catalog'
 import { paintMove } from './MotionPanel'
 import { Tile } from './Tile'
 
-type Kind = 'layer' | 'combo' | 'text' | 'loop' | 'letters' | 'shape' | 'path'
+type Kind = 'layer' | 'combo' | 'text' | 'loop' | 'letters' | 'shape' | 'path' | 'project'
 
 interface Entry {
   id: string
@@ -38,6 +39,9 @@ const ENTRIES: Entry[] = [
   ...LOOPS.map((l) => entry('loop', 'Texto sin parar', l.id, l.name)),
 ]
 
+/** Los de siempre y los movimientos sacados de los proyectos. */
+const everything = (): Entry[] => [...ENTRIES, ...projectLibrary().moves.map((m) => entry('project', 'De proyectos', m.id, m.name))]
+
 const SIZE = { width: SIDE, height: SIDE }
 const sample = (text = 'Hola'): Title => ({ ...styled('title', text), size: 0.24, bold: true, x: 0.5, y: 0.5 })
 const figure = (anim?: string): Title => ({ ...shaped('rect'), x: 0.5, y: 0.5, color: '#c6f432', shape: { kind: 'p-star-5-40-0', width: 0.55, height: 0.55, ...(anim ? { anim } : {}) } })
@@ -55,8 +59,8 @@ function paint(g: CanvasRenderingContext2D, item: Entry, leaving: boolean, t: nu
     drawShape(g, figure(item.ref), SIZE, t % 3, 3)
     return
   }
-  if (item.kind === 'path') {
-    const keys = PATH_PRESETS.find((p) => p.id === item.ref)!.keys(length)
+  if (item.kind === 'path' || item.kind === 'project') {
+    const keys = item.kind === 'path' ? PATH_PRESETS.find((p) => p.id === item.ref)!.keys(length) : projectLibrary().moves.find((m) => m.id === item.ref)!.keys
     const pose = poseAt(keys, time, 'smooth')
     g.save()
     g.globalAlpha = pose.opacity
@@ -90,6 +94,7 @@ function paint(g: CanvasRenderingContext2D, item: Entry, leaving: boolean, t: nu
 
 export function AnimationsPanel() {
   const [leaving, setLeaving] = useState(false)
+  const [entries] = useState(everything)
   const selection = useStore((s) => s.selection)
   const items = useStore((s) => s.items)
   const clips = useStore((s) => s.clips)
@@ -100,9 +105,10 @@ export function AnimationsPanel() {
   const create = (title: Title) => dropText({ shape: title }, player.time, 0)
   const apply = (item: Entry) => {
     const ids = (list: typeof chosen) => new Set(list.map((c) => c.id))
-    if (item.kind === 'layer' || item.kind === 'combo' || item.kind === 'path') {
+    if (item.kind === 'layer' || item.kind === 'combo' || item.kind === 'path' || item.kind === 'project') {
       if (!chosen.length) return notify('Elige primero una capa en el timeline.')
       if (item.kind === 'path') return commands.applyPath(ids(chosen), item.ref)
+      if (item.kind === 'project') return commands.applyProjectMove(ids(chosen), item.ref)
       const slot = item.kind === 'combo' ? 'combo' : leaving ? 'out' : 'in'
       const move: Move = { ...DEFAULT_MOVE[slot], id: item.ref }
       return commands.setMotion(ids(chosen), slot, move)
@@ -142,7 +148,7 @@ export function AnimationsPanel() {
       </div>
       <Catalog
         kind="animation"
-        entries={ENTRIES}
+        entries={entries}
         render={(item) => (
           <Tile key={item.id} name={item.name} fav={['animation', item.id]} loop onClick={() => apply(item)} paint={(g, seconds) => paint(g, item, leaving, seconds)} />
         )}

@@ -301,7 +301,7 @@ class Painter {
     this.gl = this.canvas.getContext('webgl2', { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true })!
     const gl = this.gl
     // Cuatro lienzos de trabajo: dos entradas y dos para ir y volver entre pasos.
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 7; i++) {
       const texture = gl.createTexture()!
       gl.bindTexture(gl.TEXTURE_2D, texture)
       for (const [key, value] of [
@@ -436,11 +436,17 @@ color = vec4(mix(mix(x00, x10, d.g), mix(x01, x11, d.g), d.b), c.a);`
     this.draw(program, from, from, out, {})
   }
 
-  animate(from: number, out: number, values: number[]): void {
+  /** El paso de efectos con sus números. `mid` y `full`: las copias desenfocadas de la zona. */
+  animate(from: number, out: number | null, values: number[], mid = from, full = from): void {
+    const gl = this.gl
     const program = this.program('motion', MOTION_BODY, MOTION_HEAD)
-    this.gl.useProgram(program)
-    this.gl.uniform1fv(this.gl.getUniformLocation(program, 'p'), values)
-    this.draw(program, from, from, out, {})
+    gl.useProgram(program)
+    gl.uniform1fv(gl.getUniformLocation(program, 'p'), values)
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, this.targets[full].texture)
+    gl.uniform1i(gl.getUniformLocation(program, 'u_c'), 3)
+    gl.activeTexture(gl.TEXTURE0)
+    this.draw(program, from, mid, out, {})
   }
 
   /** Del lienzo `from` a `out` (null = pantalla) con los números y su desenfoque. */
@@ -451,11 +457,22 @@ color = vec4(mix(mix(x00, x10, d.g), mix(x01, x11, d.g), d.b), c.a);`
       this.pass('gauss', 2, 3, { u_sigma: sigma, u_dir: [0, 1] })
       from = 3
     }
-    if (out !== null) return this.animate(from, out, values)
-    const program = this.program('motion', MOTION_BODY, MOTION_HEAD)
-    this.gl.useProgram(program)
-    this.gl.uniform1fv(this.gl.getUniformLocation(program, 'p'), values)
-    this.draw(program, from, from, null, {})
+    const [mid, full] = this.soften(from, values, height)
+    this.animate(from, out, values, mid, full)
+  }
+
+  /**
+   * Las copias desenfocadas de la zona, una a un tercio y otra entera. Usan sus propios lienzos
+   * (4 a 6), así no pisan lo que se esté montando. Sin zona, la misma imagen.
+   */
+  soften(from: number, values: number[], height: number): [number, number] {
+    const wide = values[47] * height
+    if (wide <= 0.05) return [from, from]
+    for (const [sigma, to] of [[wide / 3, 4], [wide, 5]]) {
+      this.pass('gauss', from, 6, { u_sigma: sigma, u_dir: [1, 0] })
+      this.pass('gauss', 6, to, { u_sigma: sigma, u_dir: [0, 1] })
+    }
+    return [4, 5]
   }
 
   fuse(id: string, underFirst: boolean, opacity: number): void {
@@ -596,8 +613,9 @@ export function process(
         run('gauss', { u_sigma: sigma, u_dir: [1, 0] })
         run('gauss', { u_sigma: sigma, u_dir: [0, 1] })
       }
+      const [mid, full] = p.soften(current, values, height)
       const out = next()
-      p.animate(current, out, values)
+      p.animate(current, out, values, mid, full)
       current = out
     } else if (effect.id === 'glow') {
       const sigma = Math.max(0.5, height * 0.02 * (effect.tune?.size ?? 1))
@@ -703,6 +721,35 @@ export function blend(under: Source, layer: Source, width: number, height: numbe
  */
 const MOTION_HEAD = `
 uniform float p[${COUNT}];
+uniform sampler2D u_c;
+/* Cuánto actúa la zona en este píxel: 1 en todo si no hay zona. */
+float zoneWeight(float x, float y) {
+  int kind = int(floor(p[46] + 0.5));
+  if (kind == 0) return 1.0;
+  float zx = (x + 0.5 - p[49] * u_size.x) / u_size.y, zy = (y + 0.5 - p[50] * u_size.y) / u_size.y;
+  float s = kind == 2 ? sqrt(zx * zx + zy * zy) : zx * cos(p[51]) + zy * sin(p[51]);
+  if (kind == 3) s = abs(s);
+  float t = clamp((s - p[52]) / max(0.001, p[53]) + 0.5, 0.0, 1.0);
+  t = t * t * (3.0 - 2.0 * t);
+  return p[54] > 0.5 ? 1.0 - t : t;
+}
+/* La imagen, mezclada con sus copias desenfocadas según la zona (u_b a un tercio, u_c entera). */
+vec4 soft(float x, float y, float k) {
+  if (p[47] <= 0.0) return at(u_a, x, y);
+  if (k < 0.5) return mix(at(u_a, x, y), at(u_b, x, y), k * 2.0);
+  return mix(at(u_b, x, y), at(u_c, x, y), k * 2.0 - 1.0);
+}
+/* Un punto con sus canales separados. */
+vec4 take(float ax, float ay, float k, float zw) {
+  float ox = p[32] * u_size.x, oy = p[33] * u_size.y, far = p[45] * zw, split = p[4] * u_size.x;
+  vec4 middle = soft(ax, ay, k);
+  float r = middle.r, b = middle.b;
+  if (far != 0.0 || split != 0.0) {
+    r = soft(ox + (ax - ox) * (1.0 + far) + split, oy + (ay - oy) * (1.0 + far), k).r;
+    b = soft(ox + (ax - ox) * (1.0 - far) - split, oy + (ay - oy) * (1.0 - far), k).b;
+  }
+  return vec4(r, middle.g, b, middle.a);
+}
 float hash(int a, int b) {
   uint h = uint(a) * 374761393u + uint(b) * 668265263u;
   h = (h ^ (h >> 13u)) * 1274126177u;
@@ -750,6 +797,22 @@ if (p[21] > 0.0) {
   u = (floor(x / side) + 0.5) * side;
   v = (floor(y / side) + 0.5) * side;
 }
+if (p[38] != 0.0 || p[39] != 0.0 || p[40] != 0.0) {
+  // Las lentes: las esquinas se quedan quietas.
+  float ox = p[32] * w, oy = p[33] * h, lx = u - ox, ly = v - oy;
+  float rm = sqrt(w * w + h * h) / 2.0, r = sqrt(lx * lx + ly * ly);
+  float scale = 1.0;
+  if (p[38] != 0.0) scale *= (1.0 - p[38] + p[38] * (r * r) / (rm * rm)) / max(1.0, 1.0 - p[38]);
+  if (p[39] != 0.0 && r < h * 0.45) { float t = 1.0 - r / (h * 0.45); scale *= 1.0 - p[39] * t * t; }
+  lx *= scale; ly *= scale;
+  if (p[40] != 0.0) {
+    float t = max(0.0, 1.0 - r / (h * 0.5)), turn = p[40] * t * t;
+    float nx = lx * cos(turn) - ly * sin(turn);
+    ly = lx * sin(turn) + ly * cos(turn);
+    lx = nx;
+  }
+  u = ox + lx; v = oy + ly;
+}
 float zoom = max(0.01, p[0]);
 float du = u - p[32] * w - p[1] * w, dv = v - p[33] * h - p[2] * h;
 float co = cos(p[3]), si = sin(p[3]);
@@ -762,8 +825,22 @@ if (p[5] > 0.0) {
   int seed = int(floor(p[7] + 0.5));
   if (hash(band, seed) > 0.6) su += (hash(band, seed + 1) * 2.0 - 1.0) * p[5] * w;
 }
-vec4 middle = at(u_a, su, sv);
-vec3 c = vec3(at(u_a, su + p[4] * w, sv).r, middle.g, at(u_a, su - p[4] * w, sv).b);
+float zw = zoneWeight(x, y);
+vec4 middle;
+if (p[41] > 0.0 || p[42] != 0.0 || p[43] > 0.0) {
+  // Zoom, giro o arrastre: la media de lo que recorre cada punto.
+  float ox = p[32] * w, oy = p[33] * h, qx = su - ox, qy = sv - oy;
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 24; i++) {
+    float f = float(i) / 23.0;
+    float near = 1.0 - p[41] * zw * f, turn = p[42] * zw * (f - 0.5), drag = p[43] * zw * h * (f - 0.5);
+    float ax = (qx * cos(turn) - qy * sin(turn)) * near + ox + cos(p[44]) * drag;
+    float ay = (qx * sin(turn) + qy * cos(turn)) * near + oy + sin(p[44]) * drag;
+    sum += take(ax, ay, zw, zw);
+  }
+  middle = sum / 24.0;
+} else middle = take(su, sv, zw, zw);
+vec3 c = middle.rgb;
 if (p[13] != 1.0) c = vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))) + (c - vec3(dot(c, vec3(0.2126, 0.7152, 0.0722)))) * p[13];
 if (p[14] != 1.0) c = (c - 0.5) * p[14] + 0.5;
 if (p[15] != 0.0) {
@@ -793,7 +870,7 @@ if (p[17] > 0.0) c += (hash(int(x + y * w), int(floor(p[30] * 30.0))) - 0.5) * p
 if (p[28] > 0.0) particle(x, y, c);
 if (p[11] != 0.0) c += (1.0 - c) * p[11];
 if (p[12] != 0.0) c *= 1.0 - p[12];
-color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0));`
+color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw));`
 
 export const knownBlends = () => Object.keys(FORMULAS)
 export const knownTransitions = () => Object.keys(MIXES)

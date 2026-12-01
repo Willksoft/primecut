@@ -10,7 +10,7 @@ import { accentsOf } from '../model/ktrans-mil'
 import { EASES } from '../model/motion'
 import { drawTitle, fontsReady, type Moment } from '../media/titles'
 import { ANIMATION_TIME, KINDS, LOOPS, loopOf, everyEffect, motionId, motionOf, MOTIONS, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
-import { ANIMATED_ENTRIES, isAnimated } from '../model/animfx'
+import { ANIMATED_ENTRIES, isAnimated, movesAlone } from '../model/animfx'
 import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, nameOf, TRANSITIONS, type Entry, recipe } from '../model/fx'
 import { tableOf } from '../model/luts'
 import { STYLES, styled, type Title } from '../model/title'
@@ -192,7 +192,7 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
 
   const tile = (e: Entry) => {
     // El grano y la vibración se mueven aunque estén en la lista de fijos.
-    const moves = isAnimated(e.id) || e.id === 'grain' || e.id === 'shake' || live
+    const moves = (isAnimated(e.id) && movesAlone(e.id)) || e.id === 'grain' || e.id === 'shake' || live
     return (
       <Tile
         key={e.id}

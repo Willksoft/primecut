@@ -31,5 +31,19 @@ export const GRADIENTS: Gradient[] = [
   g('cupula-azul', 'Cúpula azul', '#c8fcff', '#2440ff', '#101014'),
 ]
 
+/**
+ * Los orbes de los proyectos: la esfera plateada de «Motor de voz», la veteada y la mate de «Agentes
+ * de voz», la de luz del «Arquitecto» y la de abanico del «Asistente». El orden es su número en el dibujo.
+ */
+export const ORBS: Gradient[] = [
+  g('orbe-plata', 'Orbe plateado', '#e9e9e9', '#7d7d7d', '#2c2c2c'),
+  g('orbe-veteado', 'Orbe veteado', '#1a86ea', '#c9cf3c', '#06304f'),
+  g('orbe-mate', 'Orbe mate', '#37a6c8', '#ffffff', '#0c1a20'),
+  g('orbe-luz', 'Orbe de luz', '#ff6a2a', '#f1d9e2', '#ffffff'),
+  g('orbe-abanico', 'Orbe en abanico', '#39e8de', '#0b5c8c', '#041b45'),
+]
+
+export const orbIndex = (id: string | undefined) => Math.max(0, ORBS.findIndex((x) => x.id === id))
+
 export const gradientIndex = (id: string | undefined) => Math.max(0, GRADIENTS.findIndex((x) => x.id === id))
 export const gradientOf = (id: string | undefined) => GRADIENTS[gradientIndex(id)]

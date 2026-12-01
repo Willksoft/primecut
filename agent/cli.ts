@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { UsageError } from './core.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
-import { EDITORS, setup } from './setup.ts'
+import { EDITORS, editorStates, setup } from './setup.ts'
 
 /** Comando de consola → [herramienta, datos que van sin nombre y en este orden]. */
 const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
@@ -34,6 +34,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   acciones: ['primecut_acciones', ['proyecto', 'acciones']],
   exportar: ['primecut_exportar', ['proyecto']],
   proyectos: ['primecut_proyectos', ['buscar']],
+  vivo: ['primecut_en_vivo', ['orden']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
@@ -110,6 +111,8 @@ async function main(argv: string[]): Promise<void> {
   if (!command || command === 'ayuda' || command === '--help') return void console.log(help())
   if (command === 'mcp') return serve()
   if (command === 'config') {
+    // Lo que usa la aplicación para pintar Ajustes → IA.
+    if (rest.includes('--estado')) return void console.log(JSON.stringify(editorStates()))
     const editor = rest.find((w) => !w.startsWith('--')) ?? ''
     return void console.log(setup(editor, rest.includes('--escribir')))
   }
@@ -119,9 +122,11 @@ async function main(argv: string[]): Promise<void> {
   console.log(JSON.stringify(call(name, read(rest, toolOf(name), positional)), null, 2))
 }
 
-if (import.meta.main) {
-  main(process.argv.slice(2)).catch((e: Error) => {
+export function run(argv: string[]): void {
+  main(argv).catch((e: Error) => {
     console.error(e instanceof UsageError ? e.message : (e.stack ?? e.message))
     process.exitCode = 1
   })
 }
+
+if (import.meta.main) run(process.argv.slice(2))

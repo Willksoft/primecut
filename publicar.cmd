@@ -9,5 +9,8 @@ if exist app\ui rmdir /s /q app\ui
 "%ProgramFiles%\dotnet\dotnet.exe" publish src\Corte.App -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none ^
   -o app --nologo -v quiet || exit /b 1
+rem La consola y el servidor MCP para agentes de IA (necesitan Node en el equipo que los use).
+if exist app\agent rmdir /s /q app\agent
+call node tools\empaquetar-ia.mjs app || exit /b 1
 echo.
 echo Listo: %~dp0app\Prime Cut Pro.exe

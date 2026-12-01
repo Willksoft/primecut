@@ -827,6 +827,68 @@ footer {
   border-top: 1px solid var(--line);
 }
 
+/* El círculo de «Animaciones» rueda hacia delante al señalarlo o al estar abierto. */
+@keyframes motion-ball {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(2px);
+  }
+  70% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes motion-trail {
+  45% {
+    opacity: 0.25;
+    transform: translateX(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:hover .motion-icon .ball,
+  button[aria-pressed='true'] .motion-icon .ball,
+  button[aria-selected='true'] .motion-icon .ball {
+    animation: motion-ball 1.1s ease-in-out infinite;
+  }
+
+  button:hover .motion-icon .trail,
+  button[aria-pressed='true'] .motion-icon .trail,
+  button[aria-selected='true'] .motion-icon .trail {
+    animation: motion-trail 1.1s ease-in-out infinite;
+  }
+}
+
+/* Dentro de un compuesto: una franja que dice dónde se está. */
+.compound-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: light-dark(rgb(0 113 227 / 0.12), rgb(10 132 255 / 0.18));
+  border-bottom: 1px solid var(--accent);
+}
+
+.compound-bar .context {
+  margin-left: auto;
+}
+
+.compound-bar button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.compound-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+}
+
 .timeline {
   position: relative;
   max-height: 46vh;
@@ -4579,4 +4641,34 @@ dialog.help[open]::backdrop {
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
+}
+
+/* Avisa de que una IA puede usar la aplicación; al pulsarlo se apaga. */
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.ai-step {
+  margin: 18px 0 2px;
+  font-size: 13px;
+}
+.ai-ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ai-missing {
+  opacity: 0.7;
+}
+.ai-more {
+  margin-top: 8px;
 }

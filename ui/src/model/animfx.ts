@@ -6,7 +6,8 @@
 import { MORE_EFFECTS } from './animfx-more.ts'
 import { fxAt, trackValue } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
-import { ALL_EFFECTS, type Applied, type Entry } from './fx.ts'
+import { CAMERA_EFFECTS } from './animfx-camera.ts'
+import { ALL_EFFECTS, type Applied, type Entry, type Zone, type ZoneKind } from './fx.ts'
 
 /** El orden de los números. No cambiarlo sin cambiar también el motor y el sombreador. */
 export const PARAMS = [
@@ -23,6 +24,10 @@ export const PARAMS = [
   'edge', // 1: fuera de la imagen es transparente (si no, se repite el borde)
   'blur', // desenfoque, fracción del alto
   'sx', 'sy', // estirar a lo ancho y a lo alto
+  'fish', 'bulge', 'swirl', // lentes: ojo de pez (+) o hundido (-), abombado en el centro y remolino
+  'zblur', 'spin', 'dblur', 'dangle', 'chroma', // desenfoques en movimiento y aberración de color
+  // La zona: 0 todo, 1 lineal, 2 radial, 3 franja; dónde, hacia dónde, desde cuánto, cómo de suave e invertida.
+  'mkind', 'mblur', 'mfade', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]
@@ -31,7 +36,7 @@ export type Params = Partial<Record<ParamName, number>>
 const ONES: ParamName[] = ['zoom', 'saturation', 'contrast', 'alpha', 'sx', 'sy']
 
 export const REST: Record<ParamName, number> = Object.fromEntries(
-  PARAMS.map((p) => [p, ONES.includes(p) ? 1 : p === 'cx' || p === 'cy' ? 0.5 : 0]),
+  PARAMS.map((p) => [p, ONES.includes(p) ? 1 : p === 'cx' || p === 'cy' || p === 'mx' || p === 'my' ? 0.5 : 0]),
 ) as Record<ParamName, number>
 
 /** Los números en su orden, redondeados. */
@@ -57,6 +62,8 @@ interface Animated extends Entry {
 const fx = (group: string, id: string, name: string, at: Animated['at']): Animated => ({ group, id: `a-${id}`, name, at })
 
 export const ANIMATED: Animated[] = [
+  // Los de cámara y los desenfoques por zonas, primero.
+  ...CAMERA_EFFECTS.map(([group, id, name, at]) => fx(group, id, name, at)),
   fx('Movimiento', 'shake', 'Temblor', (t, a) => ({ zoom: 1 + 0.08 * a, dx: (hash(Math.floor(t * 24)) - 0.5) * 0.06 * a, dy: (hash(Math.floor(t * 24) + 7) - 0.5) * 0.06 * a })),
   fx('Movimiento', 'quake', 'Terremoto', (t, a) => ({ zoom: 1 + 0.2 * a, dx: Math.sin(t * 47) * 0.05 * a, dy: Math.cos(t * 61) * 0.05 * a, angle: Math.sin(t * 33) * 0.07 * a })),
   fx('Movimiento', 'pulse', 'Zoom al ritmo', (t, a) => ({ zoom: 1 + 0.35 * a * beat(t, 0.6, 5) })),
@@ -169,9 +176,66 @@ export const TUNABLE: [ParamName, string][] = [
   ['flash', 'Destello'], ['dark', 'Oscurecer'], ['saturation', 'Saturación'], ['contrast', 'Contraste'], ['hue', 'Cambio de tono'],
   ['invert', 'Negativo'], ['grain', 'Grano'], ['scan', 'Líneas'], ['vignette', 'Viñeta'], ['bars', 'Franjas'], ['pixel', 'Pixelado'],
   ['leak', 'Luz'], ['density', 'Cantidad'], ['blur', 'Desenfoque'],
+  ['fish', 'Ojo de pez'], ['bulge', 'Abombado'], ['swirl', 'Remolino'], ['zblur', 'Desenfoque de zoom'], ['spin', 'Desenfoque de giro'],
+  ['dblur', 'Desenfoque movido'], ['chroma', 'Aberración de color'], ['mblur', 'Desenfoque de la zona'], ['mfade', 'Desvanecimiento'],
 ]
 
-export type Tuning = Pick<Applied, 'speed' | 'tune' | 'tint'>
+export type Tuning = Pick<Applied, 'speed' | 'tune' | 'tint' | 'zone'>
+
+const KINDS: Record<ZoneKind, number> = { all: 0, linear: 1, radial: 2, band: 3 }
+
+/** La zona que usa un efecto tal como viene, para enseñarla y cambiarla. */
+export function zoneOf(id: string): Required<Zone> | null {
+  const p = byId.get(id)?.at(0, 1)
+  if (!p || p.mkind === undefined) return null
+  const kind = (Object.keys(KINDS) as ZoneKind[]).find((k) => KINDS[k] === p.mkind) ?? 'all'
+  return {
+    kind,
+    x: p.mx ?? 0.5,
+    y: p.my ?? 0.5,
+    angle: Math.round(((p.mangle ?? 0) * 180) / Math.PI),
+    size: p.msize ?? 0,
+    soft: p.msoft ?? 0.3,
+    invert: Boolean(p.minvert),
+    fade: p.mfade ?? 0,
+  }
+}
+
+/** Los números que tienen un centro: se puede llevar a otro punto del cuadro. */
+const LENSES: ParamName[] = ['fish', 'bulge', 'swirl', 'zblur', 'spin', 'chroma']
+
+/** El centro de una lente (o de un desenfoque de zoom o giro) sin zona propia; null si no tiene. */
+export function centreOf(id: string): { x: number; y: number } | null {
+  const p = byId.get(id)?.at(0, 1)
+  if (!p || p.mkind !== undefined || !LENSES.some((name) => p[name] !== undefined)) return null
+  return { x: p.cx ?? 0.5, y: p.cy ?? 0.5 }
+}
+
+/** Si el efecto cambia con el tiempo: solo a esos les sirve la velocidad. */
+export function movesAlone(id: string): boolean {
+  const at = byId.get(id)?.at
+  return !at || [0.37, 1.71].some((t) => JSON.stringify(at(t, 1)) !== JSON.stringify(at(0, 1)))
+}
+
+/** Lo elegido en el panel, encima de lo que trae el efecto. */
+function zoned(params: Params, zone: Zone, amount: number): Params {
+  const out = { ...params }
+  if (zone.kind) out.mkind = KINDS[zone.kind]
+  if (zone.x !== undefined) out.mx = zone.x
+  if (zone.y !== undefined) out.my = zone.y
+  // El zoom, el giro y las lentes salen del mismo punto.
+  if (LENSES.some((name) => out[name] !== undefined)) {
+    if (zone.x !== undefined) out.cx = zone.x
+    if (zone.y !== undefined) out.cy = zone.y
+  }
+  if (zone.angle !== undefined) out.mangle = (zone.angle * Math.PI) / 180
+  if (zone.size !== undefined) out.msize = zone.size
+  if (zone.soft !== undefined) out.msoft = zone.soft
+  if (zone.invert !== undefined) out.minvert = zone.invert ? 1 : 0
+  // El desvanecimiento sigue a la intensidad del efecto.
+  if (zone.fade !== undefined) out.mfade = Math.max(0, Math.min(1, zone.fade)) * amount
+  return out
+}
 
 const used = new Map<string, [ParamName, string][]>()
 
@@ -235,12 +299,13 @@ export function paramsAt(id: string, time: number, given: number, own: Tuning & 
     return pack(layerParams(fxAt(still, keys, shift + time * rate)))
   }
   const params = byId.get(id)?.at(time * (own.speed ?? 1), Math.max(0, Math.min(1, amount))) ?? {}
+  const made = own.tune || own.tint ? tuned(params, own) : params
   // Con pocos decimales ocupan menos y las dos partes parten de lo mismo.
-  return pack(own.tune || own.tint ? tuned(params, own) : params)
+  return pack(own.zone ? zoned(made, own.zone, Math.max(0, Math.min(1, amount))) : made)
 }
 
 /** Solos no cambian nada: solo acompañan a otro número. */
-const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB']
+const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert']
 
 /** Con estos números la imagen no cambia: ese cuadro se puede saltar. */
 export const isStill = (params: number[]) =>

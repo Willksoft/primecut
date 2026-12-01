@@ -5,7 +5,7 @@ description: Crea y edita proyectos de video de Prime Cut Pro (.primecut) y recr
 
 # Prime Cut Pro para agentes
 
-Prime Cut Pro es un editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo queda, lo corriges y, si te lo piden, lo exportas; la persona puede retocarlo en la aplicación.
+Prime Cut Pro es un editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo queda, lo corriges y, si te lo piden, lo exportas; la persona puede retocarlo en la aplicación. Puedes trabajar de dos maneras: sobre un **archivo** o sobre la **aplicación que tiene abierta**.
 
 ## Cómo se usa
 
@@ -14,7 +14,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 | MCP | Consola |
 |---|---|
 | `primecut_guia` | `guia` |
-| `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras]` |
+| `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|biblioteca]` |
 | `primecut_pieza` | `pieza <tipo>` |
 | `primecut_plantillas` / `primecut_desde_plantilla` | `plantillas` / `plantilla <id> <proyecto>` |
 | `primecut_nuevo` | `nuevo <proyecto> --formato 9:16 --segundos 15` |
@@ -35,8 +35,22 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 | `primecut_acciones` | `acciones <proyecto> <acciones.json>` |
 | `primecut_exportar` | `exportar <proyecto> [--carpeta .. --nombre .. --preajuste reels]` |
 | `primecut_abrir` | `abrir <proyecto>` |
+| `primecut_en_vivo` | `vivo <orden> [--x … --y … --nombre …]` |
 
-En la consola, las listas se separan con `|` y `\n` es un salto de línea.
+En la consola, las listas se separan con `|` y `\n` es un salto de línea. En la aplicación instalada (sin el código), la consola es `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"` en lugar de `node agent/cli.ts`.
+
+## Trabajar sobre la aplicación abierta
+
+La persona enciende **Ajustes → IA → «Permitir que una IA use esta aplicación»** (viene apagado; lo apaga cuando quiera). Si no está, las órdenes lo dicen: pídeselo, o trabaja sobre un archivo.
+
+- **Cambiar el montaje:** usa las herramientas de siempre con `"proyecto":"abierto"` (en la consola, `ver abierto`, `capas abierto capas.json`). Ella lo ve al momento y cada llamada es un paso de «Deshacer». Es lo más exacto: prefiérelo a hacer clic. Si ella cambió algo mientras tanto, te dará error: vuelve a leer y repite.
+- **Mirar y manejar la ventana** (`primecut_en_vivo`): `captura` (la ves), `controles` (botones y campos visibles con su nombre y sitio), `pulsar` {nombre, n}, `clic`/`doble`/`derecho` {x, y}, `arrastrar` {x, y, aX, aY}, `rueda` {x, y, cuanto} para lo que no cabe, `escribir` {texto}, `tecla` {texto: «Ctrl+Z», «Space»}. Las coordenadas son puntos de la captura.
+- **Moverte:** `estado`, `ir` {en}, `reproducir`, `pausar`, `seleccionar` {capas, principal}, `deshacer`, `rehacer`, `guardar`, `proyectos`, `abrir` {id}, `nuevo` {nombre}, `abrirArchivo` {ruta}.
+- **Cómo hacerlo:** captura, una acción, captura. No des por hecho que un clic funcionó.
+- Las fichas de la biblioteca se sueltan en el **timeline** (efectos, transiciones, filtros); los materiales, también sobre la figura en el visor.
+- No puedes usar las ventanas de Windows para elegir archivos (la aplicación las bloquea si las abres): para añadir archivos, la orden `importar` {rutas} o `primecut_agregar_medio` con `"proyecto":"abierto"`; para exportar, `primecut_exportar` con `"proyecto":"abierto"`. Tampoco el apartado de la IA ni la ventana minimizada: eso es de la persona.
+- **Si no hay conexión** la persona la prepara en Ajustes → IA con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
+- Es su trabajo en vivo: no borres proyectos, no cambies sus ajustes ni exportes si no te lo pide.
 
 ## Recrear un video de referencia
 
@@ -51,7 +65,22 @@ Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una t
 7. **Revisa entero:** `primecut_comparar` con segundos repartidos, `primecut_ver` (nada en `faltan`) y ofrece `primecut_abrir`.
 8. **Cuenta la verdad:** di qué quedó distinto. No digas que has visto algo que no miraste, ni que suena a tiempo: no puedes oírlo.
 
-Reglas: cambia marcas, logos y nombres reales por genéricos; las personas y portadas, por fotos de ejemplo o del usuario; escribe los textos en el idioma que pida la persona. El audio del video es de quien lo hizo: sirve para uso propio.
+### Fiel a la referencia
+
+- **Textos y letra: los del video**, mismo idioma y mismas palabras, salvo que la persona pida otra cosa. Usa la letra más parecida (`fuente`; para San Francisco, Inter o Poppins; de Google Fonts, `web:…`).
+- **Marcas, logos y nombres de personas ajenos:** los del video solo si es para uso propio de la persona, lo pide y te da los archivos de los logos; si no, genéricos. En lo que vaya dentro de la aplicación (plantillas, biblioteca, ejemplos que reciben otros), siempre genéricos. Di qué cambiaste.
+- Personas y portadas: fotos suyas o de ejemplo. El audio del video es de quien lo hizo: uso propio.
+
+### El método, paso a paso, para que salga bien
+
+1. **Todo lo pedido.** Recrea el video entero y cada cantidad que pidan. Lo que no se pueda, dilo al principio, no al final.
+2. **Mide antes de montar:** hojas a 4 cuadros por segundo; apunta para cada elemento cuándo entra, cuándo se queda quieto, cuándo sale, dónde, de qué tamaño, qué color y con qué curva. Tiempos del video, no «más o menos».
+3. **Cada gesto con su curva.** Casi nada es lineal: entra frenando (`[0.16,1,0.3,1]`), sale acelerando, y lo que rebota se pasa (`[0.34,1.56,0.64,1]`). Escalona las entradas 0,05 a 0,15 s.
+4. **Los textos no se montan.** `x` se queda entre 0 y 1: para sacar algo del cuadro, usa el desplazamiento en `claves`. Revisa cada cambio de línea y que lo que sale ya no esté cuando entra lo siguiente.
+5. **Fluidez:** desenfoque de movimiento en lo que se mueve y transición en los cambios de pantalla (más abajo). Si la referencia corta en seco, corta en seco.
+6. **Mira de verdad:** `primecut_comparar` en los mismos instantes, y además cuadros **en mitad** de cada gesto y de cada cambio de escena. Busca textos montados o cortados, cosas tapadas, saltos y huecos. Corrige y vuelve a mirar después del último cambio.
+7. **Deja piezas reutilizables:** capas nombradas «Grupo: parte». Lo que la aplicación no tenga, con acceso al código se añade como efecto, pieza o material (`agent/skills/primecut/ampliar.md`); sin acceso, dilo.
+8. **Al entregar:** si exportaste (solo si lo pidieron), saca cuadros **de ese archivo** (con FFmpeg) y míralos antes de mandarlo. Cuenta qué quedó distinto y qué no comprobaste.
 
 ## Unidades
 
@@ -85,6 +114,7 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 - **Cristal:** una forma o la caja de un texto desenfocan lo de detrás con `"valores":{"desenfoqueDetras":0.025}` (el relleno `cristal` ya lo hace). Pon siempre algo debajo.
 - **Pluma:** una forma libre (`puntos`) admite `"tiradores"` (uno por punto: `[x1,y1,x2,y2]` desde el punto, o `null` en las esquinas). `"figuraClaves":[[0,puntos],[1,otrosPuntos,tiradores,curva]]` la transforma de una figura a otra (mismos puntos en todas).
 - **Deformar formas** (en `valores` o `animar`): `abultar`, `retorcer`, `dientes`/`dientesCuantos`, `temblor`/`temblorDetalle`/`temblorVelocidad`, `redondear`.
+- **Cámara y desenfoques por zonas:** efectos «Ojo de pez», «Hundido», «Abombado», «Remolino», «Zoom borroso», «Giro borroso», «Movido de lado», «Aberración de color», «Cámara de acción»; y «Orillas borrosas», «Centro borroso», «Borroso hacia abajo» (arriba, izquierda, derecha), «Franja nítida (maqueta)», «Orillas que se desvanecen», «Se desvanece hacia abajo», «Zoom borroso en las orillas». En vez del nombre puede ir `{"efecto":"Orillas borrosas","fuerza":0.8,"zona":{"forma":"radial","x":0.5,"y":0.4,"desde":0.3,"suavidad":0.4,"invertir":false,"desvanecer":0.5}}` (`forma` todo, lineal, radial o franja; `x`, `y` de 0 a 1; `angulo` en grados, 90 = hacia abajo; `desde` y `suavidad` en altos del cuadro). Van sobre la propia capa o en una capa `ajuste` para todo lo de debajo.
 - **Máscara y efectos animados:** en textos, formas y piezas, `"mascara"` y `"animar":{"mascaraAncho":[[0,0],[1,1]]}` (en videos y fotos la máscara no se anima). `"animar":{"fuerza:a-…":[[0,0],[1,1]]}` anima la intensidad de un efecto que se mueve.
 - **Materiales hechos:** `"material":"metal-oro"` (o `degradado-brasa`, `liquido`, `velo-negro`, `borde-cian`…; catálogo `materiales`).
 - **Fondos de degradado:** una pieza `bg-g-<diseño>` (`bg-g-brasa`, `bg-g-cupula-azul`…) llena el cuadro; `colores` [fondo, principal, segundo], `velocidad` 0 lo deja fijo y `diseno` "puntos" le pone trama.
@@ -101,6 +131,7 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
   - `borde`: oscuro por un lado, teñido hacia la luz y con un filo fino (`color`, `color2` del filo, `color3` del fondo).
   - `manchas`: manchas de color que se mueven (`color` base, `color2`, `color3`).
   - `degradado`: los degradados de luz (`diseno`: brasa, lima-iris, esmeralda, orquidea, capsula, horizonte, aurora-verde, cupula-azul…; catálogo `materiales`). `color` principal, `color2` segundo, `color3` fondo; `reflejos` es el brillo del canto (0 lo quita) y `cepillado` la trama de puntos. `"movimiento":0` lo deja fijo.
+  - Degradados y orbes **siguen la forma**: envuelven cada letra y cada figura irregular (`adaptar` 0 a 1; en rectángulos y círculos viene en 0 porque la caja ya es la forma). También vale en `iridiscente` y `manchas`.
   - Todos: `reflejos`, `luz` (grados), `movimiento` (0 = quieto). Cambiar un ajuste deja los demás; `"material":null` lo quita.
   - **Animar el material:** `"materialClaves":{"relieve":[[0,0.005],[1,0.03]],"color":[[0,"#ff0000"],[1,"#00ff00"]]}`.
 - **En videos y fotos** (y en la principal): `correccion` {exposicion, contraste, saturacion, temperatura, tinte, tono: -1 a 1}, `mascara` {forma, x, y, ancho, alto, giro, difuminado, invertir; ver «Máscaras»}, `croma` {color, tolerancia, suavidad, reflejo}, `recorte` [izq, arriba, der, abajo], `rellenar`, `velocidad`, `curvaDeVelocidad`, `fundidoEntrada`, `fundidoSalida`.
@@ -110,6 +141,10 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
   - Varias: `"mas":[{"forma":"ellipse","x":0.5,"y":0.5,"ancho":0.2,"alto":0.3,"modo":"subtract"}]` — `add` suma, `subtract` resta, `intersect` deja lo común. La animación (`mascaraAncho`…) mueve solo la primera.
 - **En cualquier capa visible:** `fusion` (screen, multiply, …) y `animacion` {entrada, salida, durante, desenfoqueDeMovimiento}.
 - **Pista principal:** `{"principal":2, "transicion":{"tipo":"fade","segundos":0.6}}`; también admite todo lo de video y foto, `desde`, `segundos` y `quitar`.
+- **Fluidez:** lo que mueves con `claves`, `trayecto` o `sigue` ya lleva desenfoque de movimiento (`"desenfoqueDeClaves":false` lo quita). No dejes los cambios de pantalla en corte seco:
+  - Entre clips de la principal, transiciones del grupo «Cámara»: `k-camleft`, `k-camright`, `k-camup`, `k-camdown`, `k-camzoom`, `k-camspin`, `k-camfish`, `k-camswirl`, `k-cambulge`, `k-camfocus`, `k-camiris`, `k-camsoft`, `k-camsoftdown`.
+  - Entre escenas hechas con capas, una capa `ajuste` de medio segundo centrada en el cambio, en la pista más alta, con `"efectos":[{"efecto":"a-dolly","fuerza":1}]` y `"animar":{"fuerza:a-dolly":[[corte-0.25,0],[corte,1],[corte+0.25,0]]}` (o `a-moved` para un barrido de lado).
+  - Entradas y salidas de un clip (`animacion`): `cam-zoom`, `cam-pan`, `cam-tilt`, `cam-spin`, `cam-fish`, `cam-focus`.
 - **Cambiar o quitar:** `{"editar":"Título","y":0.3}` o `{"editar":4,"quitar":true}`. Solo cambia lo que digas. `primecut_ver` con `capa` cuenta una capa con estas mismas palabras.
 
 Ejemplo:
@@ -123,6 +158,20 @@ Ejemplo:
    "propiedades":{"sombra":{"color":"#00000066","suavidad":0.02,"y":0.03}}}
 ]
 ```
+
+## La biblioteca de los proyectos
+
+Todo lo de cada proyecto listo se puede reutilizar (catálogo `que: "biblioteca"`):
+
+- **Elementos y fondos:** `{"elemento":"prism-ventana","en":2}` pone todas sus capas; luego se cambian con `editar` por su nombre.
+- **Estilos de texto:** `{"estiloDeProyecto":"…","texto":"Hola","en":0,"hasta":3}`.
+- **Acabados y movimientos:** salen en `materiales` y `recorridos` (grupo «De proyectos») y se usan con `material` y `trayecto`.
+
+**Al recrear un video:** nombra las capas «Grupo: parte» (`Tarjeta 1: fondo`, `Tarjeta 1: texto`). Así cada grupo entra solo en la biblioteca como elemento. Lo que la aplicación no pueda hacer (un material, una animación, un tipo de partícula) se añade como pieza reutilizable, no pegado a ese video.
+
+## Partículas
+
+La pieza `tx-swarm` (grupo «Efectos de texto») forma el `texto` con motas: `diseno` `formar`, `deshacer` o `nube`; `colores` [primero, segundo]; `velocidad`.
 
 ## Botones animados
 
@@ -141,7 +190,7 @@ Para hacer la promo de un producto lee además la skill `promo-primecut` (`agent
 ## Montar un video desde cero
 
 1. Aclara solo lo que cambie el resultado: formato, duración, textos, logo y fotos. Lo demás decídelo tú.
-2. Mira primero `primecut_plantillas`. Si una sirve, parte de ella y cambia textos y logo.
+2. Mira primero `primecut_plantillas`. Si una sirve, parte de ella y cambia textos y logo. `tpl-lanzamiento` (vertical), `tpl-botones` (4:5) y `tpl-producto` (apaisado) vienen en capas con degradados y botones.
 3. Si no, busca piezas en el catálogo o monta capas propias. No inventes tipos, estilos, formas ni filtros.
 4. Antes de rellenar una pieza, pide `primecut_pieza`: dice qué es cada línea de `segundoTexto` y en qué orden van los colores.
 5. Deja 2 a 4 segundos por escena para que se lea.
@@ -178,6 +227,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 
 ## Cosas que conviene saber
 
+- **Dentro de un compuesto:** `primecut_ver` y `primecut_capas` admiten `dentro` (número o nombre de su capa, o `principal:N`): se ven y se cambian sus capas como en un proyecto, con sus propios números. En `primecut_ver` salen marcados con `compuesto`. En la consola: `--dentro 3`.
 - **Capas:** se numeran por segundo de entrada. La numeración cambia al añadir, mover o quitar: usa nombres o vuelve a mirar.
 - **Pistas:** un número mayor queda por encima; sin `pista`, cada capa nueva queda sobre las que coinciden con ella. Las negativas son de sonido.
 - **Sonido de las piezas:** `primecut_agregar_pieza` pone su sonido si la persona lo tiene en `Documentos\Prime Cut Pro\Sonidos`. `primecut_capas` no añade sonidos solos.
@@ -190,5 +240,5 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 - Oír el audio (sí puedes leer lo que se dice con `transcribir`).
 - Recortar personas del fondo, 3D de verdad (los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
 - Grabar con el micrófono, crear sonidos nuevos con ElevenLabs, descargar el modelo de voz y cambiar las preferencias: lo hace la persona.
-- Manejar la ventana que la persona tiene abierta: trabajas sobre archivos.
+- Manejar la ventana si la persona no lo ha encendido en Ajustes → IA.
 - No sobrescribas un proyecto existente sin que lo pidan.

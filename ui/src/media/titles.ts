@@ -2,6 +2,7 @@
  * Dibuja los textos como imágenes transparentes del tamaño del cuadro. La vista
  * previa y la exportación usan este mismo dibujo, así salen idénticos.
  */
+import { adaptFor } from '../model/material'
 import { poseAt as poseAt2, STILL, type Keyframe, type KeyEase } from '../model/keyframes'
 import { applyMaterial } from './material'
 import { filterOf, hasLayerFx, type LayerFx } from '../model/layerfx'
@@ -326,7 +327,7 @@ function wholeTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.cutout) return cut(title, size, at)
   const seen = now(title, at)
   const flat = seen.material
-    ? applyMaterial(drawFlat(silhouette(seen), size, at), seen.material, (at?.time ?? 3) + (seen.fxShift ?? 0))
+    ? applyMaterial(drawFlat(silhouette(seen), size, at), { ...seen.material, adapt: adaptFor(seen.material, seen.shape?.kind) }, (at?.time ?? 3) + (seen.fxShift ?? 0))
     : drawFlat(seen, size, at)
   return filtered(tilted(flat, seen, size), seen.fx)
 }

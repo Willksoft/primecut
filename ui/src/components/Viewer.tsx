@@ -9,7 +9,9 @@ import { PenHandles } from './Pen'
 import { TrackBox } from './MotionTools'
 import { RATIOS, type Ratio } from '../model/compose'
 import { duration, length, place, type Clip } from '../model/timeline'
-import { beginChange, currentComposition, player, useStore } from '../store'
+import { beginChange, currentComposition, player, projectCanvas, useStore } from '../store'
+import { drawnAt } from '../media/hittest'
+import { MATERIAL_DRAG } from './Timeline'
 import { usePrefs } from '../preferences'
 import { canvasColors, useTheme } from '../theme'
 import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
@@ -35,7 +37,23 @@ export function Viewer() {
       <ProjectName />
       <FormatPicker />
       <Meter />
-      <div className="stage">
+      <div
+        className="stage"
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes(MATERIAL_DRAG)) e.preventDefault()
+        }}
+        onDrop={(e) => {
+          const preset = e.dataTransfer.getData(MATERIAL_DRAG)
+          const box = canvas.current?.getBoundingClientRect()
+          if (!preset || !box) return
+          e.preventDefault()
+          e.stopPropagation()
+          const target = drawnAt((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, projectCanvas())
+          // Fuera de toda capa vale la elegida; sin ella, se crea una.
+          const chosen = useStore.getState().selection.find((id) => useStore.getState().items.some((i) => i.id === id && i.title && !i.title.graphic))
+          commands.dropMaterial(preset, target ?? chosen ?? null, player.time, 0)
+        }}
+      >
         <canvas
           ref={canvas}
           {...framing}

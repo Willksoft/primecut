@@ -18,6 +18,7 @@ import { addGraphic, setPreference, useStore, type TextDrag } from '../store'
 import { ALL, emptyNote, MARKED, RECENT, sections } from './Catalog'
 import { Stickers } from './Stickers'
 import { MyElementsPanel } from './MyElementsPanel'
+import { ProjectLibraryPanel } from './ProjectLibraryPanel'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
 
@@ -28,6 +29,7 @@ const NEW_BACKGROUNDS = ['bg-warmcool', 'bg-flames', 'bg-watercolor', 'bg-gridli
 const ANIMATED = 'Animados'
 /** Lo que arma cada uno. */
 const OWN_ONES = 'Mis elementos'
+const FROM_PROJECTS = 'De proyectos'
 /** Las animadas y todas las listas juntas. */
 const EVERYTHING = 'Todas'
 
@@ -104,7 +106,8 @@ export function GraphicsPanel() {
   const recent = useFavorites((s) => s.recent.graphic)
   const elementSounds = useStore((s) => s.elementSounds)
   const mine = chosen === OWN_ONES
-  const mixed = mine || chosen === ALL || chosen === MARKED || chosen === RECENT
+  const theirs = chosen === FROM_PROJECTS
+  const mixed = mine || theirs || chosen === ALL || chosen === MARKED || chosen === RECENT
   const group = (mixed ? 'Motion' : chosen) as Group
   const elements = !mixed && group === 'Elementos'
   const kit = !mixed && isKit(group)
@@ -279,7 +282,7 @@ export function GraphicsPanel() {
         <input type="checkbox" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
       </label>
       <div className="chips tight cats" role="group" aria-label="Tipo de gráfico">
-        {[ALL, MARKED, RECENT, GROUPS[0], OWN_ONES, ...GROUPS.slice(1)].map((name) => (
+        {[ALL, MARKED, RECENT, GROUPS[0], OWN_ONES, FROM_PROJECTS, ...GROUPS.slice(1)].map((name) => (
           <button key={name || 'todo'} className="chip" aria-pressed={chosen === name} onClick={() => pick(name)}>
             {name === ALL ? 'Todo' : name === MARKED ? '★ Favoritos' : name === RECENT ? 'Recientes' : name}
           </button>
@@ -349,7 +352,8 @@ export function GraphicsPanel() {
       {mixed ? (
         <>
           {mine && <MyElementsPanel />}
-          {chosen !== ALL && !mine && (list.length ? <div className="fx-grid">{saved(list)}</div> : <p className="note">{emptyNote(chosen)}</p>)}
+          {theirs && <ProjectLibraryPanel />}
+          {chosen !== ALL && !mine && !theirs && (list.length ? <div className="fx-grid">{saved(list)}</div> : <p className="note">{emptyNote(chosen)}</p>)}
           {all.map(([name, entries]) => (
             <section key={name}>
               <h3>{name}</h3>

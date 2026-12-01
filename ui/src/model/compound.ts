@@ -5,7 +5,7 @@
  */
 import type { Size } from './compose.ts'
 import { baked } from './channels.ts'
-import type { Item, Tracks } from './connected.ts'
+import { follow, type Item, type Tracks } from './connected.ts'
 import { gap, isGap } from './gaps.ts'
 import { poseAt, simplify, type Keyframe, type Pose } from './keyframes.ts'
 import { cropRange } from './range.ts'
@@ -96,6 +96,62 @@ export function ungroup(clips: Clip[], items: Item[], id: number): { clips: Clip
 
 const overlaps = (a: Item, b: Item) => a.at < b.at + length(b) - 0.001 && b.at < a.at + length(a) - 0.001
 const highest = (items: Item[]) => Math.max(0, ...items.map((i) => i.lane))
+
+// ---------- editar dentro ----------
+
+/** Si lo de dentro tiene algo en su principal (si no, es un compuesto hecho solo de capas). */
+export const hasMain = (inner: Inner) => inner.clips.some((c) => !isGap(c))
+
+/** Las pistas de imagen seguidas desde la 1, sin cambiar quién va encima. */
+function compact(items: Item[]): Item[] {
+  const lanes = [...new Set(items.filter((i) => i.lane > 0).map((i) => i.lane))].sort((a, b) => a - b)
+  if (lanes.every((lane, i) => lane === i + 1)) return items
+  return items.map((i) => (i.lane > 0 ? { ...i, lane: lanes.indexOf(i.lane) + 1 } : i))
+}
+
+/**
+ * Lo de dentro tal como se edita. Un compuesto hecho solo de capas necesita algo debajo: se le pone
+ * un lienzo negro (`blank`) que crece y encoge con ellas y que no se guarda al volver.
+ */
+export function opened(compound: Clip, blank?: Clip): Inner {
+  const inner = compound.inner!
+  const items = compact(inner.items)
+  if (hasMain(inner) || !blank) return { clips: inner.clips, items }
+  return { clips: [{ ...blank, from: 0, to: Math.max(0.1, innerDuration(inner)), muted: true, canvas: 0 }], items }
+}
+
+/** El compuesto con lo que se ha cambiado dentro. El mismo si no cambió nada o se quedó vacío. */
+export function closed(compound: Clip, clips: Clip[], items: Item[]): Clip {
+  const old = compound.inner!
+  // El lienzo que se puso solo para poder editar no vuelve dentro.
+  const kept = new Set(old.clips.map((c) => c.id))
+  const main = clips.filter((c) => c.canvas === undefined || kept.has(c.id))
+  const inner: Inner = { clips: hasMain({ clips: main, items }) ? main : [], items }
+  if (!inner.clips.length && !inner.items.length) return compound
+  const same = JSON.stringify([hasMain(old) ? old.clips : [], compact(old.items)]) === JSON.stringify([inner.clips, compact(inner.items)])
+  if (same) return compound
+  const before = innerDuration(old)
+  const after = innerDuration(inner)
+  // Si enseñaba todo, sigue enseñándolo todo; si estaba recortado, se respeta el recorte.
+  const whole = compound.from < 0.001 && Math.abs(compound.to - before) < 0.02
+  const to = whole ? after : Math.min(compound.to, after)
+  return { ...compound, inner, from: Math.min(compound.from, Math.max(0, to - 0.1)), to }
+}
+
+/** El compuesto cambiado en su sitio; lo conectado a la principal le sigue si cambia de largo. */
+export function putCompound(clips: Clip[], items: Item[], next: Clip): { clips: Clip[]; items: Item[] } {
+  if (clips.some((c) => c.id === next.id)) {
+    const main = clips.map((c) => (c.id === next.id ? next : c))
+    return { clips: main, items: follow(clips, main, items) }
+  }
+  const item = items.find((i) => i.id === next.id)
+  if (!item || item === next) return { clips, items }
+  const moved = { ...next, at: item.at, lane: item.lane } as Item
+  // Si al alargarse pisa a otra de su pista, sube a una libre.
+  const crowded = items.some((i) => i.id !== next.id && i.lane === moved.lane && overlaps(i, moved))
+  const lane = crowded ? highest(items) + 1 : moved.lane
+  return { clips, items: items.map((i) => (i.id === next.id ? { ...moved, lane } : i)) }
+}
 
 // ---------- abrir para ver y exportar ----------
 

@@ -1,6 +1,7 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type, Gem, Sparkles } from 'lucide-react'
+import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type, Gem, Bot } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { commands } from './commands'
+import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ExportDialog } from './components/ExportDialog'
 import { MotionBuilder } from './components/MotionBuilder'
@@ -25,7 +26,7 @@ import { Viewer } from './components/Viewer'
 import { platform } from './platform'
 import { useLayout } from './layout'
 import { handleKey, useHint } from './shortcuts'
-import { usePrefs } from './preferences'
+import { setPref, usePrefs } from './preferences'
 import { useStore } from './store'
 
 /** El icono de efectos: las dos letras de siempre. */
@@ -33,6 +34,17 @@ const Fx = () => (
   <span className="fx-icon" aria-hidden>
     FX
   </span>
+)
+
+/** El icono de animaciones: un círculo que avanza dejando su rastro; se mueve al señalarlo. */
+const Motion = () => (
+  <svg className="motion-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <g className="trail">
+      <path d="M6.2 7.2a6 6 0 0 0 0 9.6" opacity="0.7" />
+      <path d="M2.4 8.4a4.5 4.5 0 0 0 0 7.2" opacity="0.35" />
+    </g>
+    <circle className="ball" cx="15.5" cy="12" r="6" />
+  </svg>
 )
 
 /** Lo que se puede añadir, junto a los botones de archivo. */
@@ -44,7 +56,7 @@ const SECTIONS = [
   ['effects', 'Efectos', Fx],
   ['shapes', 'Formas', Shapes],
   ['materials', 'Materiales', Gem],
-  ['animations', 'Animaciones', Sparkles],
+  ['animations', 'Animaciones', Motion],
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
   ['templates', 'Proyectos', LayoutTemplate],
@@ -92,6 +104,7 @@ export function App() {
       </main>
       <Splitter panel="timeline" label="Alto del timeline" />
       <footer>
+        <CompoundBar />
         <Toolbar />
         <Timeline />
       </footer>
@@ -122,6 +135,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
   const hint = useHint()
   const section = useStore((s) => s.section)
   const asking = usePrefs((s) => s.saveMode === 'ask')
+  const ai = usePrefs((s) => s.aiControl)
   const unsaved = useStore((s) => s.unsaved) && asking
   const saveName = asking ? 'Guardar' : 'Guardar una copia'
 
@@ -150,6 +164,11 @@ function Header({ onHelp }: { onHelp: () => void }) {
         </nav>
       </div>
       <div className="actions">
+        {ai && (
+          <button className="ai-badge" data-sin-ia onClick={() => setPref('aiControl', false)} title="Una IA puede usar la aplicación. Pulsa para apagarlo." aria-label="Apagar el control por IA">
+            <Bot size={14} aria-hidden /> IA
+          </button>
+        )}
         <button className="icon" onClick={onHelp} title="Ajustes y ayuda" aria-label="Ajustes">
           <Settings size={17} />
         </button>

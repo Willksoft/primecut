@@ -8,6 +8,7 @@ Lee `agent/skills/primecut/SKILL.md` y usa el servidor MCP `primecut` o la conso
 
 ## Trabajar en el código
 
+- Para añadir efectos, transiciones, piezas, materiales o proyectos listos, lee `agent/skills/primecut/ampliar.md`.
 - Interfaz: `ui/` (modelo puro en `ui/src/model`). Aplicación: `src/Corte.App`. Motor: `src/Corte.Engine`. Consola y MCP: `agent/`.
 - Comprobar: `npm run build` y `npm test` en `ui/`; `node --test agent/agent.test.ts`; `dotnet build -c Release`.
 - No leas ni muestres `.env`. No empaquetes instaladores sin que te lo pidan.

@@ -190,6 +190,11 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
 - **Botones animados** (*Gráficos*): 15 diseños (halo, aurora, neón, arcoíris, nebulosa, barra que se abre, con clic,
   descarga, interruptor, redondos…) con texto, colores, icono o sin él, su lado y su movimiento.
 - **Degradados de luz:** 17, como material y como fondo, quietos o en movimiento.
+- **Orbes:** cinco esferas (plateada, veteada, mate, de luz y en abanico) como material.
+- **Materiales que siguen la forma:** degradados y orbes envuelven cada letra y cada figura, como infladas.
+- **Arrastrar materiales:** sobre un texto o una forma en el visor o en el timeline; en un hueco crean la capa.
+- **De proyectos:** los fondos, partes de interfaz, textos, acabados y movimientos de cada proyecto listo, sueltos.
+- **Enjambre de letras** (*Efectos de texto*): partículas que forman un texto, lo deshacen o dan vueltas.
 - **Luz y cristal** (*Gráficos*): etiquetas, botones, buscadores, tarjetas, reproductor y controles liquid glass, con
   sus fondos. Los de cristal se pueden poner además *Desenfocados*, sin borde ni brillos.
 - **Materiales** para textos y formas (pestaña *Estilo*): **metal** (cromo, plata, oro, oro rosa, cobre, grafito, con
@@ -226,7 +231,14 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   y a lo alto, rotación, opacidad, punto de anclaje e inclinación; ancho, alto, esquinas, borde y giro de las formas;
   tamaño, espaciado y entrelineado de los textos. Cada una con sus claves y su curva.
 - **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
-  movimiento**.
+  movimiento**. Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto.
+- **Cámara** (*Efectos*): ojo de pez, hundido, abombado, remolino, zoom, giro y movido borrosos, aberración de color,
+  cámara de acción y zoom de impacto.
+- **Desenfoques por zonas:** lineal, radial o franja, invertibles, con centro, ángulo, suavidad y desvanecimiento
+  (orillas o centro borrosos, maqueta, viñetas que se desvanecen…). Se combinan con cualquier otro efecto.
+- **Que una IA use la aplicación** (*Ajustes → IA*, apagado de fábrica): Claude Code, Codex, Gemini y otras trabajan
+  sobre el proyecto abierto, ven la ventana, hacen clic y arrastran. Los botones de ese apartado preparan Node
+  (descarga verificada) y conectan cada programa. Ver [`agent/README.md`](agent/README.md).
 - **Módulo Materiales**: todos en un sitio; un clic viste el texto o la forma elegidos, o crea uno.
 - **Módulo Animaciones**: recorridos para cualquier capa, animaciones de clip y de texto, letra a letra y de formas.
 - **Animadores de letras** (como en After Effects): un cambio que un selector pasea por letras, palabras o líneas.
@@ -248,8 +260,12 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Reencuadre automático:** pasa a 9:16 moviendo el encuadre hacia donde hay movimiento, piel y detalle. No reconoce
   caras: conviene revisar el resultado y retocar las claves.
 - **Clip compuesto:** elige varios clips y, con clic derecho, **Crear clip compuesto**. Se mueve, escala, gira,
-  recorta y anima como uno solo; para cambiar lo de dentro, **Deshacer clip compuesto**. No admite cambio de
-  velocidad, croma, máscara ni animaciones de la lista.
+  recorta y anima como uno solo. Con **doble clic** (o *Editar dentro*) se abre lo de dentro como un timeline normal y
+  con **Volver** regresas con los cambios puestos. **Ver con lo de fuera** enseña cómo queda en el video, y exportar
+  desde dentro saca el proyecto entero. No admite cambio de velocidad, croma, máscara ni animaciones de la
+  lista.
+- **Plantillas:** en *Proyectos*, las tres primeras (lanzamiento vertical, tu app con botones y producto con oferta)
+  vienen en capas, listas para poner textos, fotos y colores propios.
 
 ## Animar sin keyframes
 
@@ -536,6 +552,10 @@ En **Transiciones**, las categorías **Más** tienen 102 movimientos (empujar, e
 giro, empujar con zoom, empujar girando, estirón). Con una puesta, **Acabado** elige entre 11 (limpio, golpe seco,
 muy borroso, colores separados, destello, por negro, glitch, ondas, bloques, luz cálida, de película) y **Ritmo** cómo
 reparte el tiempo. Las transiciones propias se desenfocan según lo rápido que van.
+
+La categoría **Cámara** pasa de un clip a otro como si se moviera la cámara: giro a los cuatro lados, zoom y giro
+borrosos, ojo de pez, remolino, abombado, enfoque desde las orillas y barridos suaves. En *Animar* hay seis entradas
+y salidas del mismo estilo. Las tres plantillas cambian de escena así.
 
 Las pantallas pueden llevar cámara (se acerca, se retira, paneo, órbita, hacia un punto, en mano, golpes) en «Mientras
 está», con desenfoque de movimiento, y **Fondo desenfocado** a la derecha: tu foto, luces o un color.

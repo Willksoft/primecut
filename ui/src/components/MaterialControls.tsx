@@ -7,7 +7,7 @@ import { Diamond } from 'lucide-react'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { colorAt, colorKeyIndex, keyIndex, removeColorKey, removeFxKey, setColorKey, setFxKey, trackValue } from '../model/fxanim'
-import { filled, MATERIAL_KINDS, materialOf, METALS, type Material, type MaterialColor, type MaterialKind, type MaterialNumber } from '../model/material'
+import { filled, MATERIAL_KINDS, materialOf, METALS, type Material, type MaterialColor, type MaterialKind, type MaterialNumber, adaptFor } from '../model/material'
 import { length, speedOf } from '../model/timeline'
 import type { Title } from '../model/title'
 import { beginChange, player, useStore } from '../store'
@@ -24,15 +24,18 @@ const GRAIN: Row = ['grain', 'Grano', 100, 0, 100, ' %']
 const FROST: Row = ['frost', 'Desenfoque de lo de debajo', 1000, 0, 60, '']
 const INSIDE = (label: string): Row => ['inside', label, 100, 0, 100, ' %']
 
+/** Cuánto envuelve cada letra o figura; a 0 se pinta sobre la caja entera. */
+const ADAPT: Row = ['adapt', 'Seguir la forma', 100, 0, 100, ' %']
 const ROWS: Record<MaterialKind, Row[]> = {
   metal: [DEPTH, SHINE, INSIDE('Contraste del reflejo'), ANGLE, SPEED, GRAIN, ['brush', 'Cepillado', 100, 0, 100, ' %']],
-  gradient: [DEPTH, ['shine', 'Brillo del canto', 100, 0, 200, ' %'], SPEED, GRAIN, ['brush', 'Trama de puntos', 100, 0, 100, ' %']],
+  gradient: [ADAPT, DEPTH, ['shine', 'Brillo del canto', 100, 0, 200, ' %'], SPEED, GRAIN, ['brush', 'Trama de puntos', 100, 0, 100, ' %']],
+  orb: [ADAPT, DEPTH, ['shine', 'Brillo del canto', 100, 0, 200, ' %'], SPEED, GRAIN],
   glass: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, FROST],
   liquid: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, FROST, ['refraction', 'Cuánto tuerce', 1000, 0, 100, '']],
-  iridescent: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, INSIDE('Color por dentro')],
+  iridescent: [ADAPT, DEPTH, SHINE, ANGLE, SPEED, GRAIN, INSIDE('Color por dentro')],
   frost: [INSIDE('Cuánto tiñe'), FROST, GRAIN],
   edge: [DEPTH, SHINE, ANGLE, SPEED, GRAIN, INSIDE('Color del lado')],
-  aura: [DEPTH, SHINE, SPEED, GRAIN, INSIDE('Fuerza de las manchas')],
+  aura: [ADAPT, DEPTH, SHINE, SPEED, GRAIN, INSIDE('Fuerza de las manchas')],
 }
 
 const COLORS: Record<MaterialKind, [MaterialColor, string][]> = {
@@ -44,6 +47,7 @@ const COLORS: Record<MaterialKind, [MaterialColor, string][]> = {
   edge: [['tint', 'Color de la luz'], ['tint2', 'Color del filo'], ['tint3', 'Color del fondo']],
   aura: [['tint', 'Color base'], ['tint2', 'Mancha izquierda'], ['tint3', 'Mancha derecha']],
   gradient: [['tint', 'Color principal'], ['tint2', 'Segundo color'], ['tint3', 'Color de fondo']],
+  orb: [['tint', 'Color principal'], ['tint2', 'Segundo color'], ['tint3', 'Tercer color']],
 }
 
 export function MaterialControls({ title, ids, slider }: { title: Title; ids: Set<number>; slider: SliderRow }) {
@@ -87,7 +91,8 @@ export function MaterialControls({ title, ids, slider }: { title: Title; ids: Se
 
   const number = ([key, label, factor, min, max, unit]: Row) => {
     const track = title.materialKeys?.[key]
-    const current = track ? trackValue(track, here) : Number(material![key] ?? 0)
+    const usual = key === 'adapt' ? adaptFor(material!, title.shape?.kind) : Number(material![key] ?? 0)
+    const current = track ? trackValue(track, here) : usual
     const value = Math.round(current * factor)
     const marked = keyIndex(track, here) >= 0
     const keys = (next: ReturnType<typeof setFxKey> | undefined) => {

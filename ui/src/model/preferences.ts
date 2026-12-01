@@ -13,6 +13,8 @@ export interface Preferences {
   exportPreset: string
   /** Carpeta que propone «Exportar»; vacía, la del primer video. */
   exportFolder: string
+  /** Permitir que una IA de este usuario de Windows maneje la aplicación abierta. */
+  aiControl: boolean
 }
 
 export const DEFAULTS: Preferences = {
@@ -23,6 +25,7 @@ export const DEFAULTS: Preferences = {
   entrances: true,
   exportPreset: 'smart',
   exportFolder: '',
+  aiControl: false,
 }
 
 export const PHOTO_CHOICES = [3, 5, 8, 10]
@@ -46,5 +49,6 @@ export function parsePreferences(raw: string | null): Preferences {
     entrances: typeof data.entrances === 'boolean' ? data.entrances : DEFAULTS.entrances,
     exportPreset: typeof data.exportPreset === 'string' ? data.exportPreset : DEFAULTS.exportPreset,
     exportFolder: typeof data.exportFolder === 'string' ? data.exportFolder : DEFAULTS.exportFolder,
+    aiControl: data.aiControl === true,
   }
 }

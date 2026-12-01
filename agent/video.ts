@@ -15,7 +15,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000
 
 /** FFmpeg: el indicado, el que va con la aplicación o el del equipo. */
 export function tool(name: 'ffmpeg' | 'ffprobe'): string {
-  const near = [process.env[name.toUpperCase()], join(ROOT, 'app', `${name}.exe`), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', `${name}.exe`)]
+  const near = [process.env[name.toUpperCase()], join(ROOT, 'app', `${name}.exe`), join(ROOT, `${name}.exe`), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', `${name}.exe`)]
   return near.find((p) => p && existsSync(p)) ?? name
 }
 

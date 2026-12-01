@@ -4,7 +4,8 @@
  * reflejos, luz de borde y refracción.
  */
 import { filled, type Material } from '../model/material'
-import { gradientIndex } from '../model/gradients'
+import { gradientIndex, orbIndex } from '../model/gradients'
+import { fieldOf } from './shapefield'
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -13,7 +14,8 @@ void main() { uv = vec2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5); gl_Position = vec
 const HEAD = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 color;
-uniform sampler2D u_mask, u_soft, u_wide, u_back;
+uniform sampler2D u_mask, u_soft, u_wide, u_back, u_shape;
+uniform float u_adapt;
 uniform vec2 u_pixel, u_size;
 uniform vec4 u_box;
 uniform vec3 u_tint, u_tint2, u_tint3;
@@ -34,7 +36,18 @@ vec3 normalAt(vec2 at, float steep) {
 }
 /* El lugar dentro de la caja de la capa, de 0 a 1. */
 vec2 inBox() { return (uv * u_size - u_box.xy) / max(u_box.zw, vec2(1.0)); }
+/* El mismo lugar, pero siguiendo la forma: el centro de cada letra es el medio y su contorno, el borde. */
+vec2 inShape() {
+  vec2 box = inBox();
+  if (u_adapt <= 0.0) return box;
+  return mix(box, texture(u_shape, uv).rg * (255.0 / 254.0) - (1.0 / 254.0), u_adapt);
+}
 vec3 light() { return normalize(vec3(cos(u_angle), sin(u_angle), 0.55)); }
+/* Cuánto se oscurece lo bajo de la forma inflada (esquinas y bordes), para que no se confunda con el fondo. */
+float hollow() {
+  if (u_adapt <= 0.0) return 1.0;
+  return mix(1.0, mix(0.58, 1.0, smoothstep(0.04, 0.6, texture(u_shape, uv).b)), u_adapt);
+}
 /* 1 en el borde, 0 bien dentro. */
 float edge() { return clamp((1.0 - texture(u_soft, uv).a) * 2.0, 0.0, 1.0); }
 `
@@ -139,7 +152,7 @@ const SHADERS: Record<Material['kind'], string> = {
   aura: `
   float a = texture(u_mask, uv).a;
   if (a <= 0.002) { color = vec4(0); return; }
-  vec2 q = inBox();
+  vec2 q = inShape();
   float ratio = u_box.z / max(u_box.w, 1.0);
   vec2 at = vec2(q.x * ratio, q.y);
   float t = u_time;
@@ -153,11 +166,64 @@ const SHADERS: Record<Material['kind'], string> = {
   c += (hash(floor(uv * u_size)) - 0.5) * u_grain * 0.2;
   color = vec4(clamp(c, 0.0, 1.0) * a, a);`,
 
+  // Orbes: cada número es una de las esferas de los proyectos (ver ORBS).
+  orb: `
+  float a = texture(u_mask, uv).a;
+  if (a <= 0.002) { color = vec4(0); return; }
+  vec2 q = inShape();
+  vec2 p = (q - 0.5) * 2.0;
+  float t = u_time;
+  float r = length(p);
+  vec3 A = u_tint, B = u_tint2, D = u_tint3;
+  vec3 c;
+  #define GLOW(cx, cy, rad, col, k) c = mix(c, col, (k) * (1.0 - smoothstep(0.0, 1.0, length(p - vec2(cx, cy)) / (rad))))
+  if (u_design == 0) {
+    c = mix(mix(mix(A, vec3(1.0), 0.4), B, smoothstep(0.1, 0.72, q.y)), D, smoothstep(0.66, 1.05, q.y));
+    for (int i = 0; i < 6; i++) {
+      float fi = float(i);
+      float turn = hash(vec2(fi, 1.0)) * 6.283 + t * (0.35 + hash(vec2(fi, 4.0)) * 0.4) * (mod(fi, 2.0) < 0.5 ? -1.0 : 1.0);
+      bool dark = mod(fi, 2.0) < 0.5;
+      GLOW(cos(turn) * 0.6, sin(turn) * 0.45, 0.5 + hash(vec2(fi, 9.0)) * 0.35, dark ? mix(D, B, 0.25) : vec3(1.0), dark ? 0.6 : 0.85);
+    }
+    c *= 1.0 - smoothstep(0.55, 1.0, r) * 0.34;
+  } else if (u_design == 1) {
+    c = A;
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i);
+      float turn = hash(vec2(fi, 2.0)) * 6.283 + t * (0.18 + hash(vec2(fi, 3.0)) * 0.25) * (mod(fi, 2.0) < 0.5 ? -1.0 : 1.0);
+      float far = 0.25 + 0.6 * hash(vec2(fi, 7.0));
+      vec3 paint = mod(fi, 3.0) < 0.5 ? B : (mod(fi, 3.0) < 1.5 ? mix(A, vec3(0.75, 0.95, 1.0), 0.8) : D);
+      GLOW(cos(turn) * far, sin(turn) * far * 0.8, 0.35 + 0.4 * hash(vec2(fi, 11.0)), paint, 0.92);
+    }
+    c = mix(c, vec3(1.0), (1.0 - smoothstep(0.0, 0.9, length(p - vec2(-0.3, -0.35)))) * 0.14);
+    c *= 1.0 - smoothstep(0.72, 1.0, r) * 0.4;
+  } else if (u_design == 2) {
+    float d = length(p - vec2(-0.4 + sin(t * 0.8) * 0.1, -0.2)) / 1.35;
+    float lit = d < 0.55 ? mix(1.0, 0.62, d / 0.55) : mix(0.62, 0.06, clamp((d - 0.55) / 0.45, 0.0, 1.0));
+    c = mix(D, A, lit);
+  } else if (u_design == 3) {
+    c = B;
+    GLOW(cos(t * 0.9) * 0.4, 0.35 + sin(t * 0.7) * 0.2, 1.2, A, 0.95);
+    GLOW(-0.3, -0.4 + sin(t) * 0.1, 0.8, D, 0.75);
+  } else {
+    float turn = fract((atan(p.y, p.x) - t * 0.9) / 6.283);
+    vec3 stops[11] = vec3[11](A, mix(A, B, 0.6), B, D, mix(B, vec3(1.0), 0.12), A, B * 0.75, D, mix(B, A, 0.2), mix(A, vec3(0.4, 1.0, 0.95), 0.4), A);
+    float s = turn * 10.0;
+    int i = int(floor(s));
+    c = mix(stops[i], stops[min(i + 1, 10)], fract(s));
+  }
+  // El canto de luz.
+  float e = edge();
+  c *= hollow();
+  c += vec3(1.0) * smoothstep(0.9, 1.0, e) * (u_design == 4 ? 0.5 * clamp(1.0 - abs(q.x + q.y - 1.0), 0.0, 1.0) : 0.16) * u_shine;
+  c += (hash(floor(uv * u_size)) - 0.5) * u_grain * 0.3;
+  color = vec4(clamp(c, 0.0, 1.0) * a, a);`,
+
   // Degradados de las referencias: cada número es un diseño (ver model/gradients.ts).
   gradient: `
   float a = texture(u_mask, uv).a;
   if (a <= 0.002) { color = vec4(0); return; }
-  vec2 q = inBox();
+  vec2 q = inShape();
   float t = u_time;
   float s = sin(t), o = cos(t * 0.8);
   vec3 A = u_tint, B = u_tint2, D = u_tint3;
@@ -261,7 +327,7 @@ const SHADERS: Record<Material['kind'], string> = {
   float a = texture(u_mask, uv).a;
   if (a <= 0.002) { color = vec4(0); return; }
   vec3 n = normalAt(uv, 3.0);
-  vec2 q = inBox();
+  vec2 q = inShape();
   float e = edge();
   float wide = clamp((1.0 - texture(u_wide, uv).a) * 1.8, 0.0, 1.0);
   vec2 flow = vec2(noise(q * 2.2 + u_time * 0.5), noise(q * 2.2 - u_time * 0.4 + 9.0)) - 0.5;
@@ -301,7 +367,7 @@ function start() {
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const textures = [0, 1, 2, 3].map(() => {
+  const textures = [0, 1, 2, 3, 4].map(() => {
     const texture = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, texture)
     for (const [key, value] of [
@@ -374,6 +440,8 @@ function boxOf(mask: OffscreenCanvas): [number, number, number, number] | null {
 function run(name: string, body: string, mask: OffscreenCanvas, material: Material, time: number, back?: OffscreenCanvas | HTMLCanvasElement): OffscreenCanvas {
   const m = filled(material)
   const out = new OffscreenCanvas(mask.width, mask.height)
+  // El contexto se pide aunque no haya nada que pintar: sin él, el lienzo vacío no se puede guardar al exportar.
+  const target = out.getContext('2d')!
   const box = boxOf(mask)
   if (!box) return out
   const e = start()
@@ -395,7 +463,16 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
   })
   const at = (uniform: string) => gl.getUniformLocation(used, uniform)
-  ;['u_mask', 'u_soft', 'u_wide', 'u_back'].forEach((uniform, i) => gl.uniform1i(at(uniform), i))
+  // La forma inflada, solo para los materiales que la siguen.
+  const adapt = m.kind === 'gradient' || m.kind === 'orb' || m.kind === 'iridescent' || m.kind === 'aura' ? (m.adapt ?? 0) : 0
+  if (adapt > 0) {
+    gl.activeTexture(gl.TEXTURE4)
+    gl.bindTexture(gl.TEXTURE_2D, textures[4])
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fieldOf(mask))
+  }
+  ;['u_mask', 'u_soft', 'u_wide', 'u_back', 'u_shape'].forEach((uniform, i) => gl.uniform1i(at(uniform), i))
+  gl.uniform1f(at('u_adapt'), adapt)
   gl.uniform2f(at('u_pixel'), 1 / mask.width, 1 / mask.height)
   gl.uniform2f(at('u_size'), mask.width, mask.height)
   gl.uniform4f(at('u_box'), ...box)
@@ -410,14 +487,14 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
   gl.uniform1f(at('u_depth'), depth)
   gl.uniform1f(at('u_strength'), m.refraction ?? 0.03)
   gl.uniform1f(at('u_inside'), m.inside ?? 1)
-  gl.uniform1i(at('u_design'), gradientIndex(m.design))
+  gl.uniform1i(at('u_design'), m.kind === 'orb' ? orbIndex(m.design) : gradientIndex(m.design))
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   gl.viewport(0, 0, mask.width, mask.height)
   gl.clearColor(0, 0, 0, 0)
   gl.clear(gl.COLOR_BUFFER_BIT)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
-  out.getContext('2d')!.drawImage(canvas, 0, 0)
+  target.drawImage(canvas, 0, 0)
   return out
 }
 

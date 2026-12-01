@@ -14,7 +14,7 @@ import { tableOf } from '../model/luts'
 import { blendOf } from '../model/blend'
 import { isBasicNeutral } from '../model/color'
 import { isOwn, sidesAt } from '../model/ktrans'
-import { blurTimes, smearTimes, motionParams, type Motion } from '../model/motion'
+import { blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
 import { blend, move, process, transition, keyOut, warpCorners } from './gl'
 import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
 import type { Color } from '../model/color'
@@ -853,8 +853,16 @@ export class Player {
    */
   private smeared(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): boolean {
     const { span } = drawn
-    const poses = smearTimes(Math.max(0, this.viewing - span.at)).map((t) => span.keyed!(t))
-    if (poses.every((p) => JSON.stringify(p) === JSON.stringify(poses[0]))) return false
+    const now = Math.max(0, this.viewing - span.at)
+    const ends = smearTimes(now, 2).map((t) => span.keyed!(t).geometry)
+    const [from, to] = ends
+    // Lo que se desplaza, crece y gira en lo que dura el obturador, en puntos.
+    const travel =
+      Math.max(Math.abs(to.x - from.x) * width + (Math.abs(to.width - from.width) * width) / 2, Math.abs(to.y - from.y) * height + (Math.abs(to.height - from.height) * height) / 2) +
+      ((Math.abs(to.rotate - from.rotate) * Math.PI) / 180) * (Math.hypot(to.width * width, to.height * height) / 2)
+    const count = smearCount(travel)
+    if (count === 1) return false
+    const poses = smearTimes(now, count).map((t) => span.keyed!(t))
     this.veil(g, drawn, width, height)
     const sum = this.work('shutter', width, height)
     sum.globalCompositeOperation = 'lighter'
@@ -934,11 +942,11 @@ export class Player {
       const copy = this.work('still', width, height)
       copy.drawImage(done, 0, 0)
       result = this.transformed(copy.canvas, span, width, height)
-      // Lo que se aparta deja negro, como al exportar.
-      if ((span.opacity ?? 1) >= 1) {
-        g.fillStyle = '#000'
-        g.fillRect(0, 0, width, height)
-      }
+    }
+    // Lo que se aparta o se desvanece deja negro, como al exportar.
+    if ((span.opacity ?? 1) >= 1) {
+      g.fillStyle = '#000'
+      g.fillRect(0, 0, width, height)
     }
     g.save()
     g.globalAlpha = span.opacity ?? 1

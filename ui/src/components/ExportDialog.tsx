@@ -1,5 +1,5 @@
 import { AudioLines, FolderOpen, Video } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { CHAPTER_FORMATS, chapterList, chaptersFor } from '../model/chapters'
 import { exportName } from '../model/export-name'
 import {
@@ -17,7 +17,7 @@ import {
 import { duration, length } from '../model/timeline'
 import { platform } from '../platform'
 import { usePrefs } from '../preferences'
-import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, unqueue, useStore } from '../store'
+import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, unqueue, useStore, wholeTimeline } from '../store'
 import { clock } from './format'
 import { Sheet } from './Sheet'
 import { Slider } from './Slider'
@@ -32,7 +32,10 @@ const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '')
 
 export function ExportDialog() {
   const problem = useStore(exportProblem)
-  const clips = useStore((s) => s.clips)
+  // Dentro de un compuesto se exporta el proyecto entero: se miden sus clips, no los de dentro.
+  const inside = useStore((s) => s.nest.length)
+  const open = useStore((s) => s.clips)
+  const clips = useMemo(() => (inside ? wholeTimeline().clips : open), [inside, open])
   const media = useStore((s) => s.media)
   const project = useStore((s) => s.project)
   const connected = useStore((s) => s.items.length > 0)

@@ -162,8 +162,41 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Clip compuesto',
-        steps: ['Elige varios clips y, con clic derecho, «Crear clip compuesto».', 'Se mueve, escala, recorta y anima como uno solo.', '«Deshacer clip compuesto» permite cambiar lo de dentro.'],
+        steps: [
+          'Elige varios clips y, con clic derecho, «Crear clip compuesto».',
+          'Se mueve, escala, recorta y anima como uno solo.',
+          'Doble clic (o «Editar dentro») abre lo de dentro como un timeline normal.',
+          '«Volver» regresa con los cambios puestos; allí un solo «Deshacer» los quita.',
+          '«Ver con lo de fuera» enseña lo que hay detrás y la posición y los efectos del compuesto.',
+          'Si exportas estando dentro, sale el video entero y sigues donde estabas.',
+          '«Deshacer clip compuesto» vuelve a dejar las capas sueltas.',
+        ],
         tips: ['No admite cambio de velocidad, croma, máscara ni animaciones de la lista.'],
+      },
+      {
+        title: 'Reutilizar lo de los proyectos',
+        about: 'Fondos, partes de interfaz, textos, acabados y movimientos de cada proyecto listo, sueltos.',
+        steps: [
+          '«Gráficos» → «De proyectos»: fondos, partes de interfaz y estilos de texto; un clic los pone en el cursor.',
+          '«Materiales» → «De proyectos»: sus degradados y resplandores.',
+          '«Animaciones» → «De proyectos»: sus movimientos de entrada, para la capa elegida.',
+        ],
+      },
+      {
+        title: 'Un texto hecho de partículas',
+        steps: [
+          'En «Gráficos» → «Efectos de texto», pon «Enjambre que forma el texto».',
+          'Escribe tu palabra en «Contenido».',
+          'En «Estilo» elige si las motas forman el texto, lo deshacen o solo dan vueltas, y sus colores.',
+        ],
+      },
+      {
+        title: 'Empezar con una plantilla',
+        steps: [
+          'Abre «Proyectos» y elige una de las tres primeras: lanzamiento, tu app con botones o producto y oferta.',
+          'Cada texto, foto y botón es una capa con su nombre: elígela y cambia lo tuyo a la derecha.',
+          'Cambia los colores de los fondos en «Estilo», y los botones en «Contenido».',
+        ],
       },
       {
         title: 'Clic derecho en el timeline',
@@ -209,6 +242,32 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
       },
       {
+        title: 'Cámara y desenfoques por zonas',
+        about: 'Ojo de pez, abombado, remolino, zoom o giro borroso, y desenfoques que van por las orillas, el centro o un lado.',
+        steps: [
+          'Abre «Efectos»: arriba están los grupos «Cámara» y «Desenfoque por zonas».',
+          'Ponlo sobre un elemento o como capa de ajuste para todo lo de debajo.',
+          'En el panel de la derecha elige la forma de la zona (lineal, radial o franja), el centro, el ángulo, desde dónde y la suavidad.',
+          '«Invertir» cambia las orillas por el centro; «Desvanecer» además la hace desaparecer.',
+        ],
+        tips: [
+          'Se combinan: pon dos o más a la vez.',
+          'Al desvanecer un elemento asoma lo de debajo; en una capa de ajuste queda negro.',
+          'En «Transiciones» → «Cámara» están los mismos gestos para pasar de un clip a otro.',
+        ],
+      },
+      {
+        title: 'Que una IA use la aplicación',
+        about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
+        steps: [
+          'Abre «Ajustes» → «IA» y enciende «Permitir que una IA use esta aplicación». La aplicación te ofrece conectar tus programas (Claude Code, Codex, Gemini…): pulsa «Conectar» y vuelve a abrirlos.',
+          'Todo lo necesario viene incluido. Si alguna vez falta Node, el botón «Descargar» baja el oficial y lo comprueba.',
+          'Pídele, por ejemplo: «recrea este video en el proyecto abierto».',
+          'Arriba aparece «IA»: púlsalo para apagarlo. Lo que haga se deshace con Ctrl+Z.',
+        ],
+        tips: ['Viene apagado y solo funciona dentro de tu usuario de Windows; no abre nada a la red.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
+      },
+      {
         title: 'Botones animados',
         about: 'Quince diseños: con halo, aurora, neón, que se abren, con clic, de descarga, interruptor…',
         steps: [
@@ -225,6 +284,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Como fondo: «Gráficos» → «Fondos».',
           'Como material: «Materiales» → «Degradados», con un texto o una forma elegidos.',
+          'En letras y figuras, degradados y orbes envuelven cada trazo; ajústalo con «Seguir la forma» en «Estilo».',
           'En «Estilo» cambia sus colores y pon, si quieres, la trama de puntos.',
           '«Velocidad» (fondo) o «Movimiento» (material) en 0 los deja fijos.',
         ],
@@ -401,14 +461,18 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'En el visor, arrastra los dos tiradores para ajustar la curva.',
           'Marca «Girar hacia donde va» o «Desenfoque de movimiento» si lo quieres.',
         ],
-        tips: ['El desenfoque solo se nota en lo que se mueve rápido.', 'Exportar con desenfoque tarda más.'],
+        tips: [
+          'El desenfoque solo se nota en lo que se mueve rápido.',
+          'Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto; se quita en la misma casilla.',
+          'Exportar con desenfoque tarda más.',
+        ],
       },
       {
         title: 'Poner un material',
         about: 'Metal, cristal, liquid glass, luz y manchas, en textos y formas.',
         steps: [
           'Abre «Materiales» en la barra de arriba.',
-          'Con un texto o una forma elegidos, el clic lo viste. Sin nada elegido, crea uno nuevo.',
+          'Arrastra un material sobre un texto o una forma (visor o timeline), o elígelos y haz clic. Sin nada elegido, el clic crea uno nuevo.',
           'Ajusta colores, relieve y reflejos en la pestaña «Estilo».',
         ],
         tips: ['El cristal y el liquid glass necesitan algo detrás.', '«Quitar el material» lo deja como era.'],

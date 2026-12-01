@@ -8,7 +8,7 @@ import { restore, serialize } from './project.ts'
 import { newClip, type Clip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
-const drawings = ['carousels', 'products', 'liquid', 'calls', 'motion-extra', 'social', 'data', 'lowers', 'more', 'carousels2', 'liquid2', 'screens', 'texts', 'clicks', 'morph', 'curtains', 'carousels3', 'screens2', 'curtains2', 'maps', 'notifications', 'textfx', 'glow', 'lists', 'agenda', 'agents', 'curtains3', 'data2', 'speech', 'architect', 'inbox', 'builder', 'workflow', 'coder', 'promo', 'promokit', 'swiss', 'glowads', 'formia', 'desk', 'promo2', 'showreel', 'onda', 'lightui', 'buttons'].map((name) => readFileSync(new URL(`../media/${name}.ts`, import.meta.url), 'utf8')).join('\n')
+const drawings = ['carousels', 'products', 'liquid', 'calls', 'motion-extra', 'social', 'data', 'lowers', 'more', 'carousels2', 'liquid2', 'screens', 'texts', 'clicks', 'morph', 'curtains', 'carousels3', 'screens2', 'curtains2', 'maps', 'notifications', 'textfx', 'glow', 'lists', 'agenda', 'agents', 'curtains3', 'data2', 'speech', 'architect', 'inbox', 'builder', 'workflow', 'coder', 'promo', 'promokit', 'swiss', 'glowads', 'formia', 'desk', 'promo2', 'showreel', 'onda', 'lightui', 'buttons', 'particles'].map((name) => readFileSync(new URL(`../media/${name}.ts`, import.meta.url), 'utf8')).join('\n')
 
 test('cada pieza del catálogo tiene su dibujo, sin repetidas', () => {
   assert.equal(new Set(KIT.map((k) => k.kind)).size, KIT.length)

@@ -87,6 +87,37 @@ OWN.push(
   own('Del anuncio', 'pullback', 'Se aleja la cámara', (p) => ({ a: { zoom: 1 - 0.7 * expo(p), alpha: 1 - cross(p), edge: 1 }, b: { zoom: 2.4 - 1.4 * expo(p), blur: 0.05 * hump(p), alpha: cross(p) } })),
 )
 
+/** De lado a lado con el cuadro corrido en la dirección en que va, como al girar la cámara. */
+const pan = (x: number, y: number) => (p: number) => {
+  const k = expo(p)
+  const drag = { dblur: 0.45 * hump(p), dangle: y ? Math.PI / 2 : 0, edge: 1 }
+  return { a: { dx: x * k, dy: y * k, ...drag }, b: { dx: x * (k - 1), dy: y * (k - 1), ...drag } }
+}
+/** Un barrido suave: lo nuevo aparece donde la zona aún no lo desvanece. */
+const reveal = (mkind: number, from: number, to: number, mangle = 0) => (p: number) => ({
+  a: {},
+  b: { mkind, mfade: p < 1 ? 1 : 0, mblur: 0.04 * (1 - p), mx: 0.5, my: 0.5, mangle, msize: from + (to - from) * ease(p), msoft: 0.4 },
+})
+
+OWN.push(
+  own('Cámara', 'camleft', 'Giro de cámara ←', pan(-1, 0)),
+  own('Cámara', 'camright', 'Giro de cámara →', pan(1, 0)),
+  own('Cámara', 'camup', 'Giro de cámara ↑', pan(0, -1)),
+  own('Cámara', 'camdown', 'Giro de cámara ↓', pan(0, 1)),
+  own('Cámara', 'camzoom', 'Zoom borroso', (p) => ({ a: { zoom: 1 + 0.5 * expo(p), zblur: 0.45 * hump(p) }, b: { zoom: 1.5 - 0.5 * expo(p), zblur: 0.45 * hump(p), alpha: cross(p) } })),
+  own('Cámara', 'camspin', 'Giro borroso', (p) => ({ a: { angle: 0.9 * expo(p), zoom: 1 + 0.35 * hump(p), spin: 0.8 * hump(p) }, b: { angle: -0.9 * (1 - expo(p)), zoom: 1 + 0.35 * hump(p), spin: 0.8 * hump(p), alpha: cross(p) } })),
+  own('Cámara', 'camfish', 'Ojo de pez', (p) => ({ a: { fish: 0.85 * ease(p), chroma: 0.03 * p, zoom: 1 + 0.3 * ease(p) }, b: { fish: 0.85 * (1 - ease(p)), chroma: 0.03 * (1 - p), zoom: 1.3 - 0.3 * ease(p), alpha: cross(p) } })),
+  own('Cámara', 'camswirl', 'Remolino de lente', (p) => ({ a: { swirl: 5 * ease(p) }, b: { swirl: -5 * (1 - ease(p)), alpha: cross(p) } })),
+  own('Cámara', 'cambulge', 'Abombado', (p) => ({ a: { bulge: 0.9 * hump(p), zblur: 0.15 * hump(p) }, b: { bulge: 0.9 * hump(p), zblur: 0.15 * hump(p), alpha: cross(p) } })),
+  own('Cámara', 'camfocus', 'Desenfoque de las orillas al centro', (p) => {
+    const focus = { mkind: 2, mblur: 0.08 * hump(p), mx: 0.5, my: 0.5, msize: 1.1 * (1 - hump(p)), msoft: 0.4 }
+    return { a: focus, b: { ...focus, alpha: cross(p) } }
+  }),
+  own('Cámara', 'camiris', 'Se abre suave desde el centro', reveal(2, -0.25, 1.35)),
+  own('Cámara', 'camsoft', 'Barrido suave →', reveal(1, -1.15, 1.15)),
+  own('Cámara', 'camsoftdown', 'Barrido suave ↓', reveal(1, -0.75, 0.75, Math.PI / 2)),
+)
+
 OWN.push(...THOUSAND)
 
 const byId = new Map(OWN.map((t) => [t.id, t]))

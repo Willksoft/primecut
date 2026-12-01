@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { commands } from '../commands'
 import { SIDE } from '../media/sample'
 import { applyMaterial, refracted } from '../media/material'
-import { dressed, MATERIAL_PRESETS, type MaterialPreset } from '../model/material-presets'
-import { shaped } from '../model/shapes'
+import { allMaterials } from '../model/library'
+import { dressed, materialLayer, type MaterialPreset } from '../model/material-presets'
 import { styled, type Title } from '../model/title'
 import { dropText, player, useStore } from '../store'
 import { Catalog } from './Catalog'
 import { Tile } from './Tile'
+import { MATERIAL_DRAG } from './Timeline'
 
 const DARK = '#1b1b1d'
 
@@ -47,11 +48,41 @@ function behind(): OffscreenCanvas {
   return canvas
 }
 
+/** La muestra de un acabado de color: la misma forma con su degradado y su resplandor. */
+function paintFinish(g: CanvasRenderingContext2D, preset: MaterialPreset): void {
+  const { colors, glow } = preset.finish!
+  g.fillStyle = DARK
+  g.fillRect(0, 0, SIDE, SIDE)
+  const paint = g.createLinearGradient(0, SIDE * 0.15, 0, SIDE * 0.85)
+  colors.forEach((color, i) => paint.addColorStop(colors.length === 1 ? 0 : i / (colors.length - 1), color))
+  const tile = new OffscreenCanvas(SIDE, SIDE)
+  const t = tile.getContext('2d')!
+  t.fillStyle = '#fff'
+  squircle(t, SIDE * 0.66)
+  t.fill()
+  g.save()
+  g.shadowColor = glow?.color ?? 'rgba(0,0,0,0.6)'
+  g.shadowBlur = SIDE * (glow ? 0.16 : 0.07)
+  g.fillStyle = paint
+  g.beginPath()
+  g.roundRect(SIDE * 0.17, SIDE * 0.17, SIDE * 0.66, SIDE * 0.66, SIDE * 0.24)
+  g.fill()
+  g.restore()
+}
+
 /** La muestra: un cuadrado redondeado con ese material y su sombra, sobre fondo oscuro. */
 function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number): void {
+  if (preset.finish) return paintFinish(g, preset)
   const material = preset.material
   const through = !material || material.kind === 'glass' || material.kind === 'frost' || material.kind === 'liquid'
   const side = SIDE * 0.76
+  const round = material?.kind === 'orb'
+  /** La forma de la muestra: redonda para los orbes. */
+  const outline = (c: OffscreenCanvasRenderingContext2D, drop = 0) => {
+    if (!round) return squircle(c, side, drop)
+    c.beginPath()
+    c.arc(SIDE / 2, SIDE / 2 + drop, side / 2, 0, Math.PI * 2)
+  }
   g.fillStyle = DARK
   g.fillRect(0, 0, SIDE, SIDE)
   const back = through ? behind() : undefined
@@ -60,7 +91,7 @@ function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number
   const silhouette = new OffscreenCanvas(SIDE, SIDE)
   const s = silhouette.getContext('2d')!
   s.fillStyle = '#fff'
-  squircle(s, side)
+  outline(s)
   s.fill()
 
   // La sombra, sin pintar la forma: así no ensucia lo que se ve a través.
@@ -68,11 +99,11 @@ function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number
   const c = cast.getContext('2d')!
   c.filter = `blur(${SIDE * 0.05}px)`
   c.fillStyle = 'rgba(0,0,0,0.6)'
-  squircle(c, side, SIDE * 0.05)
+  outline(c, SIDE * 0.05)
   c.fill()
   c.filter = 'none'
   c.globalCompositeOperation = 'destination-out'
-  squircle(c, side)
+  outline(c)
   c.fill()
   g.drawImage(cast, 0, 0)
 
@@ -94,17 +125,16 @@ function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number
 
 export function MaterialsPanel() {
   const [create, setCreate] = useState<'shape' | 'text'>('shape')
+  // Los de siempre y los sacados de los proyectos.
+  const [materials] = useState(allMaterials)
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)
   const selected = items.filter((i) => selection.includes(i.id) && i.title && !i.title.graphic)
 
   const apply = (preset: MaterialPreset) => {
     if (selected.length) return commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), preset.id)
-    const base: Title =
-      create === 'text'
-        ? { ...styled('title', 'Material'), size: 0.2, bold: true }
-        : { ...shaped('rect'), color: '#ffffff', shape: { kind: 'rect', width: 0.5, height: 0.3, corner: 0.5 } }
-    dropText({ shape: dressed(base, preset) }, player.time, 0)
+    const text: Title = { ...styled('title', 'Material'), size: 0.2, bold: true }
+    dropText({ shape: create === 'text' ? dressed(text, preset) : materialLayer(preset) }, player.time, 0)
   }
 
   return (
@@ -112,7 +142,7 @@ export function MaterialsPanel() {
       <p className="note">
         {selected.length
           ? `Clic: se aplica a ${selected.length === 1 ? 'la capa elegida' : `las ${selected.length} capas elegidas`}.`
-          : 'Elige un texto o una forma para vestirlo. Sin nada elegido, el clic crea uno nuevo.'}
+          : 'Arrastra un material sobre un texto o una forma (en el visor o en el timeline), o elígelos y haz clic. Sin nada elegido, el clic crea uno nuevo.'}
       </p>
       {selected.length ? (
         <button className="secondary" onClick={() => commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), '')}>
@@ -130,9 +160,9 @@ export function MaterialsPanel() {
       )}
       <Catalog
         kind="material"
-        entries={MATERIAL_PRESETS}
+        entries={materials}
         render={(preset) => (
-          <Tile key={preset.id} name={preset.name} fav={['material', preset.id]} animate rest={0.6} onClick={() => apply(preset)} paint={(g, t) => paint(g, preset, t * 2)} />
+          <Tile key={preset.id} name={preset.name} fav={['material', preset.id]} animate rest={0.6} drag={[MATERIAL_DRAG, preset.id]} onClick={() => apply(preset)} paint={(g, t) => paint(g, preset, t * 2)} />
         )}
       />
       <p className="note">Colores, relieve, reflejos y animación: en la pestaña «Estilo» de la capa. Las piezas de cristal y «Luz y cristal» están en Gráficos.</p>

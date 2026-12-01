@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compose } from './compose.ts'
-import { COMPOUND, combine, flatten, group, ungroup } from './compound.ts'
+import { closed, COMPOUND, combine, flatten, group, opened, putCompound, ungroup } from './compound.ts'
 import type { Item } from './connected.ts'
 import { poseAt } from './keyframes.ts'
 import { restore, serialize } from './project.ts'
@@ -72,4 +72,50 @@ test('desagrupar devuelve lo que había y el proyecto guarda lo de dentro', () =
   assert.equal(read.clips[0].mediaId, COMPOUND)
   assert.deepEqual(read.clips[0].inner!.clips.map((c) => c.mediaId), ['a', 'b'])
   assert.deepEqual(read.clips[0].inner!.items.map((i) => [i.mediaId, i.at, i.lane]), [['t', 4, 1]])
+})
+
+test('entrar y salir sin tocar nada deja el compuesto igual, también el hecho solo de capas', () => {
+  const items = [item('x', 1, 1, 4), item('y', 2, 2, 2)]
+  const made = group([newClip('a', 10)], items, new Set(items.map((i) => i.id)))!
+  const compound = made.items.find((i) => i.mediaId === COMPOUND)!
+  const inside = opened(compound, newClip('negro', 3600))
+  // Solo capas: dentro hay un lienzo debajo que dura lo que ellas.
+  assert.deepEqual(inside.clips.map((c) => [c.mediaId, c.to, c.canvas]), [['negro', 4, 0]])
+  assert.equal(closed(compound, inside.clips, inside.items), compound)
+  // Unas capas que venían de pistas altas se editan desde la 1, y eso solo no cuenta como cambio.
+  const high = { ...compound, inner: { clips: [], items: compound.inner!.items.map((i) => ({ ...i, lane: i.lane + 15 })) } }
+  const shown = opened(high, newClip('negro', 3600))
+  assert.deepEqual(shown.items.map((i) => i.lane), [1, 2])
+  assert.equal(closed(high, shown.clips, shown.items), high)
+})
+
+test('lo cambiado dentro vuelve al compuesto, sin el lienzo de editar, y cambia lo que dura', () => {
+  const items = [item('x', 1, 1, 4), item('y', 2, 2, 2)]
+  const made = group([newClip('a', 10)], items, new Set(items.map((i) => i.id)))!
+  const compound = made.items.find((i) => i.mediaId === COMPOUND)!
+  const inside = opened(compound, newClip('negro', 3600))
+  const longer = inside.items.map((i) => (i.mediaId === 'y' ? { ...i, at: 5 } : i))
+  const next = closed(compound, inside.clips, longer)
+  assert.deepEqual(next.inner!.clips, [])
+  assert.deepEqual([next.from, next.to], [0, 7])
+  // Sin nada dentro no se guarda un compuesto vacío.
+  assert.equal(closed(compound, inside.clips, []), compound)
+  const placed = putCompound(made.clips, [...made.items, item('z', 6, 1, 1)], next)
+  const back = placed.items.find((i) => i.id === compound.id)!
+  // Al alargarse pisa a otra capa de su pista: sube a una libre.
+  assert.deepEqual([back.at, back.to, back.lane], [1, 7, 2])
+})
+
+test('un compuesto de la principal respeta su recorte al volver', () => {
+  const clips = [newClip('a', 3), newClip('b', 4), newClip('c', 2)]
+  const made = group(clips, [item('t', 8, 1, 1)], new Set([clips[0].id, clips[1].id]))!
+  const compound = { ...made.clips[0], from: 1, to: 6 }
+  const inside = opened(compound)
+  const shorter = [inside.clips[0], { ...inside.clips[1], to: 1 }]
+  const next = closed(compound, shorter, inside.items)
+  assert.deepEqual([next.from, next.to], [1, 4])
+  const placed = putCompound([compound, made.clips[1]], made.items, next)
+  assert.equal(duration(placed.clips), 5)
+  // Lo conectado a lo que viene detrás se adelanta con él.
+  assert.ok(placed.items[0].at < made.items[0].at)
 })

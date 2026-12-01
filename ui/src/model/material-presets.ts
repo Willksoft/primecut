@@ -3,8 +3,9 @@
  * cambian después en «Estilo». Los usan el módulo «Materiales» y los agentes.
  */
 import { GLASS_BLUR } from './glass.ts'
-import { GRADIENTS } from './gradients.ts'
+import { GRADIENTS, ORBS } from './gradients.ts'
 import { materialOf, METALS, type Material, type MaterialKind } from './material.ts'
+import { shaped } from './shapes.ts'
 import type { Title } from './title.ts'
 
 export interface MaterialPreset {
@@ -14,6 +15,8 @@ export interface MaterialPreset {
   /** Sin material, lo que se pone es el cristal que solo desenfoca. */
   material?: Material
   backdrop?: number
+  /** Un acabado sacado de un proyecto: colores en degradado, relleno de la forma y resplandor. */
+  finish?: { colors: string[]; paint?: string; glow?: { color: string; size: number; strength: number } }
 }
 
 const made = (group: string, id: string, name: string, kind: MaterialKind, change: Partial<Material> = {}): MaterialPreset => ({
@@ -24,6 +27,7 @@ const made = (group: string, id: string, name: string, kind: MaterialKind, chang
 })
 
 export const MATERIAL_PRESETS: MaterialPreset[] = [
+  ...ORBS.map((x) => made('Orbes', x.id, x.name, 'orb', { design: x.id, tint: x.colors[0], tint2: x.colors[1], tint3: x.colors[2] })),
   ...GRADIENTS.map((x) => made('Degradados', `degradado-${x.id}`, x.name, 'gradient', { design: x.id, tint: x.colors[0], tint2: x.colors[1], tint3: x.colors[2] })),
 
   // El cromo y el grafito lucen con más contraste; el resto, suaves.
@@ -58,9 +62,22 @@ export const MATERIAL_PRESETS: MaterialPreset[] = [
   made('Manchas', 'manchas-noche', 'Manchas de noche', 'aura', { tint: '#14162a', tint2: '#5b3df5', tint3: '#10c4ee' }),
 ]
 
+/** La capa nueva que se crea con un material: un círculo para los orbes y una tarjeta para lo demás. */
+export function materialLayer(preset: MaterialPreset): Title {
+  const round = preset.material?.kind === 'orb'
+  const shape = round ? { kind: 'circle', width: 0.4, height: 0.4 } : { kind: 'rect', width: 0.5, height: 0.3, corner: 0.5 }
+  return dressed({ ...shaped(shape.kind), color: '#ffffff', shape }, preset)
+}
+
 /** La capa con ese material (o ese cristal) y sin lo que sobraba del anterior. */
 export function dressed(title: Title, preset: MaterialPreset): Title {
   const { material: _, materialKeys: __, materialColors: ___, backdrop: ____, ...rest } = title
+  if (preset.finish) {
+    const { colors, paint, glow } = preset.finish
+    const out: Title = { ...rest, color: colors[0], ...(glow ? { fx: { ...rest.fx, glow } } : {}) }
+    if (out.shape) return { ...out, shape: { ...out.shape, color2: colors[1], color3: colors[2], paint } as Title['shape'] }
+    return { ...out, gradient: colors.length > 1 ? colors : undefined }
+  }
   return preset.material ? { ...rest, material: { ...preset.material } } : { ...rest, backdrop: preset.backdrop }
 }
 

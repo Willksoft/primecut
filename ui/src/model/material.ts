@@ -3,10 +3,10 @@
  * partir de la silueta de la capa (relieve, reflejos y luz de borde), así valen para cualquier letra o
  * figura y siguen su animación.
  */
-export type MaterialKind = 'metal' | 'glass' | 'liquid' | 'iridescent' | 'frost' | 'edge' | 'aura' | 'gradient'
+export type MaterialKind = 'metal' | 'glass' | 'liquid' | 'iridescent' | 'frost' | 'edge' | 'aura' | 'gradient' | 'orb'
 
 /** Lo que se puede animar de un material. */
-export type MaterialNumber = 'depth' | 'shine' | 'angle' | 'speed' | 'grain' | 'brush' | 'inside' | 'frost' | 'refraction'
+export type MaterialNumber = 'depth' | 'shine' | 'angle' | 'speed' | 'grain' | 'brush' | 'inside' | 'frost' | 'refraction' | 'adapt'
 export type MaterialColor = 'tint' | 'tint2' | 'tint3'
 
 export interface Material {
@@ -30,6 +30,8 @@ export interface Material {
   inside?: number
   /** Degradado: cuál de los diseños (ver gradients.ts). */
   design?: string
+  /** De 0 a 1: cuánto envuelve cada letra y cada figura. Sin él, lo decide la forma (ver adaptFor). */
+  adapt?: number
   /** Cristales: cuánto se desenfoca lo de debajo (fracción del alto) y cuánto lo tuerce el canto. */
   frost?: number
   refraction?: number
@@ -44,6 +46,7 @@ export const MATERIAL_KINDS: [id: MaterialKind, name: string][] = [
   ['edge', 'Borde de luz'],
   ['aura', 'Manchas de color'],
   ['gradient', 'Degradado de luz'],
+  ['orb', 'Orbe'],
 ]
 
 /** Los metales, como colores para elegir. */
@@ -67,6 +70,8 @@ const BASE: Record<MaterialKind, Material> = {
   edge: { kind: 'edge', tint: '#35d3e8', tint2: '#aef6ff', tint3: '#0b0c10', depth: 0.01, shine: 1, angle: 0, speed: 0, grain: 0, inside: 0.6 },
   // Los degradados de las referencias; `shine` es el brillo del canto y `brush` la trama de puntos.
   gradient: { kind: 'gradient', design: 'brasa', tint: '#f5240c', tint2: '#ff8a3c', tint3: '#140410', depth: 0.026, shine: 1, speed: 0.5, grain: 0.05, brush: 0 },
+  // Las esferas de los proyectos; van mejor sobre un círculo.
+  orb: { kind: 'orb', design: 'orbe-plata', tint: '#e9e9e9', tint2: '#7d7d7d', tint3: '#2c2c2c', depth: 0.02, shine: 1, speed: 1, grain: 0 },
   // Manchas de luz que se mueven sobre un color base.
   aura: { kind: 'aura', tint: '#8ec9ff', tint2: '#1f7bff', tint3: '#f2e3d5', depth: 0.008, shine: 1, speed: 0.5, grain: 0, inside: 1 },
 }
@@ -77,4 +82,14 @@ export const materialOf = (kind: MaterialKind): Material => ({ ...BASE[kind] })
 export const filled = (material: Material): Material => ({ ...BASE[material.kind], ...material })
 
 /** Los que dejan ver (y desenfocan o tuercen) lo que hay debajo. */
+/**
+ * Cuánto sigue la forma un material si no se ha dicho. En rectángulos y círculos la caja ya es la
+ * forma: ahí se pintan como en las muestras. En letras y figuras con recovecos, la envuelven.
+ */
+export function adaptFor(material: Material, shape: string | undefined): number {
+  if (material.adapt !== undefined) return material.adapt
+  if (shape === 'rect' || shape === 'circle') return 0
+  return material.kind === 'orb' ? 1 : material.kind === 'gradient' ? 0.75 : 0
+}
+
 export const seeThrough = (material: Material | undefined): boolean => material?.kind === 'glass' || material?.kind === 'liquid' || material?.kind === 'frost'

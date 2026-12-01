@@ -32,8 +32,14 @@ export const blurTimes = (time: number): number[] =>
 
 /** Los de los fotogramas clave: más, porque un movimiento rápido recorre mucho en un cuadro. */
 export const SMEAR_SAMPLES = 12
-export const smearTimes = (time: number): number[] =>
-  Array.from({ length: SMEAR_SAMPLES }, (_, i) => Math.max(0, time + (i / (SMEAR_SAMPLES - 1) - 0.5) / 45))
+export const smearTimes = (time: number, count = SMEAR_SAMPLES): number[] =>
+  Array.from({ length: count }, (_, i) => Math.max(0, time + (i / (count - 1) - 0.5) / 45))
+
+/**
+ * Cuántas veces pintar una capa que recorre `pixels` en un cuadro: lo lento no necesita tantas, y
+ * lo que apenas se mueve (menos de punto y medio) se pinta una sola vez.
+ */
+export const smearCount = (pixels: number): number => (pixels < 1.5 ? 1 : Math.max(3, Math.min(SMEAR_SAMPLES, Math.ceil(pixels / 4))))
 
 export type Slot = 'in' | 'out' | 'combo'
 
@@ -116,6 +122,13 @@ const show = (k: number) => Math.max(0, Math.min(1, (1 - k) * 2.5))
 
 /** Entradas; las salidas son las mismas vistas al revés. */
 export const ENTRANCES: MoveKind[] = [
+  // Como si se moviera la cámara: el desenfoque va en la dirección del gesto.
+  kind('Cámara', 'cam-zoom', 'Zoom de cámara', (k, a) => ({ zoom: 1 + 0.6 * a * k, zblur: 0.4 * a * k, alpha: show(k) })),
+  kind('Cámara', 'cam-pan', 'Barrido de cámara', (k, a) => ({ dx: -0.9 * a * k, dblur: 0.4 * a * k, edge: 1, alpha: show(k) })),
+  kind('Cámara', 'cam-tilt', 'Cabeceo de cámara', (k, a) => ({ dy: 0.9 * a * k, dblur: 0.4 * a * k, dangle: Math.PI / 2, edge: 1, alpha: show(k) })),
+  kind('Cámara', 'cam-spin', 'Giro de lente', (k, a) => ({ angle: -0.7 * a * k, spin: 0.5 * a * k, zoom: 1 + 0.25 * a * k, alpha: show(k) })),
+  kind('Cámara', 'cam-fish', 'Sale del ojo de pez', (k, a) => ({ fish: 0.85 * a * k, chroma: 0.03 * a * k, alpha: show(k) })),
+  kind('Cámara', 'cam-focus', 'Enfoca de las orillas', (k, a) => ({ mkind: 2, mblur: 0.08 * a * k, mx: 0.5, my: 0.5, msize: 0.9 * (1 - k), msoft: 0.4, alpha: show(k) })),
   kind('Aparecer', 'fade', 'Fundido', (k) => ({ alpha: fade(k) })),
   kind('Aparecer', 'blurfade', 'Desenfoque', (k, a) => ({ alpha: show(k), blur: 0.06 * a * k })),
   kind('Aparecer', 'black', 'Desde negro', (k) => ({ dark: Math.min(1, Math.max(0, k)) })),
