@@ -45,7 +45,10 @@ public partial class MainWindow : Window
         if (!Selftest && !Stills) projects.MigrateAutosave();
         // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
         if (!Stills && (!Selftest || arguments[2] == "ajustes"))
+        {
             SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
+            SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
+        }
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
         SourceInitialized += (_, _) => TitleBar(dark: true);
         Closing += ConfirmClose;

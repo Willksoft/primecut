@@ -209,6 +209,33 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['En el panel de la derecha se ajustan intensidad, duración y velocidad.', 'La estrella guarda favoritos.'],
       },
       {
+        title: 'Botones y tarjetas con brillo («Luz y cristal»)',
+        steps: [
+          'Abre «Gráficos» y la categoría «Luz y cristal».',
+          'Ponlo en el cursor y cambia sus textos en «Contenido».',
+          'En «Estilo» elige el «Diseño» y los colores.',
+          'Pon debajo uno de sus fondos (categoría «Fondos», los primeros).',
+        ],
+        tips: ['Las letras Inter y Poppins se bajan la primera vez: hace falta internet.'],
+      },
+      {
+        title: 'Metal, cristal y cristal líquido',
+        about: 'Materiales para textos y formas, con relieve y reflejos.',
+        steps: [
+          'Elige un texto o una forma y abre «Estilo».',
+          'En «Material» elige Metal, Cristal, Cristal líquido o Iridiscente.',
+          'En metal, pulsa un color: cromo, plata, oro, oro rosa, cobre o grafito.',
+          'Ajusta relieve, reflejos, dirección de la luz, textura y movimiento.',
+          'Para animarlo, pulsa el rombo junto a un número o un color, mueve el cursor y cámbialo.',
+          'También hay «Desenfocado» (sin borde), «Borde de luz» y «Manchas de color».',
+          'Quita el material eligiendo «Ninguno».',
+        ],
+        tips: [
+          'El cristal líquido tuerce lo que tiene debajo. Al exportar sobre un video, ese efecto queda solo como desenfoque.',
+          'Un material en movimiento se dibuja cuadro a cuadro al exportar y tarda más.',
+        ],
+      },
+      {
         title: 'Glow y brillo sin movimiento',
         about: 'Luz fija: no late ni parpadea, y se ajusta.',
         steps: [
@@ -322,6 +349,36 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Para la luz o la sombra, añade la propiedad y pulsa el rombo junto a su color.',
         ],
         tips: ['Un texto con degradado pasa a un color liso mientras se anima.', 'En videos y fotos, anima Tono, Saturación o Brillo.'],
+      },
+      {
+        title: 'Hacer que una capa siga a otra',
+        about: 'Como el padre de After Effects: se mueve, crece y gira con ella.',
+        steps: [
+          'Elige la capa que va a seguir y abre «Más» → «Información».',
+          'En «Seguir a» elige la otra capa.',
+          'Anima la otra: las que la siguen van con ella.',
+          '«Seguir a → Nada» la suelta.',
+        ],
+        tips: ['Una capa casi invisible sirve de guía para mover muchas a la vez.', 'Duplicar una capa enlazada puede mantener el enlace: revísalo.'],
+      },
+      {
+        title: 'Recortar una capa con la forma de otra',
+        about: 'Un degradado dentro de unas letras, una foto dentro de una figura.',
+        steps: [
+          'Elige la capa que quieres recortar (texto, forma o pieza) y abre «Más».',
+          'En «Recortar con» elige la forma o el texto que hace de ventana.',
+          '«Ver fuera de ella» la invierte.',
+        ],
+        tips: ['La capa que recorta deja de verse sola.', 'Con videos y fotos usa «Máscara».'],
+      },
+      {
+        title: 'Cambiar la curva de una animación',
+        steps: [
+          'En «Animar», con dos o más claves, pon el cursor entre dos.',
+          'Arrastra los dos tiradores de la curva o pulsa una de las listas.',
+          '«Como las demás» quita la curva propia de ese tramo.',
+        ],
+        tips: ['Una línea empinada es rápido; plana, despacio.'],
       },
       {
         title: 'Ver cómo está hecho un proyecto en capas',

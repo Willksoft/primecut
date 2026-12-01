@@ -1,5 +1,12 @@
 /** Los fondos de media/backgrounds2.ts y backgrounds3.ts: [fondo, nombre, colores con los que entra]. */
 export const BACKGROUND2_NAMES: [kind: string, name: string, colors: [string, string, string, string]][] = [
+  // Los de «Luz y cristal», primero.
+  ['bg-liquidblue', 'Líquido azul', ['#05044a', '#1a2ae0', '#3a4fe8', '#8a5cf0']],
+  ['bg-tealglow', 'Focos verde azulado', ['#020c12', '#00678a', '#00c4ff', '#033a4c']],
+  ['bg-beams', 'Haces en diagonal', ['#060606', '#0a0acc', '#000000', '#000000']],
+  ['bg-horizon', 'Amanecer de luz', ['#010104', '#0a2a78', '#9ab8f0', '#000000']],
+  ['bg-dotgrid', 'Claro con puntos', ['#f3f3f4', '#5a8cff', '#ff9a8a', '#ff7a6a']],
+  ['bg-navyglow', 'Franja azul noche', ['#000002', '#07023a', '#12086a', '#000000']],
   ['bg-warmcool', 'Cálido y frío', ['#f6f1ec', '#ff6a2a', '#3f9a95', '#ffffff']],
   ['bg-flames', 'Llamas', ['#0a0606', '#b81404', '#ff6a00', '#ffe2a8']],
   ['bg-watercolor', 'Acuarela', ['#9aa0f4', '#6a68f0', '#d8dcff', '#8ec8ff']],

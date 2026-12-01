@@ -3,7 +3,7 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 828 piezas animadas y 24 proyectos listos para personalizar con tus textos, colores, fotos y logo.
+- 846 piezas animadas y 25 proyectos listos para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 32 pistas de video y 32 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
@@ -187,6 +187,11 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   forma de ponerlos: soltado **sobre un elemento** es solo de ese; soltado en un **hueco libre** de arriba crea una
   **capa de ajuste** que afecta a todo lo de debajo mientras dura. Con un clic va a lo elegido; sin nada elegido, como
   capa.
+- **Luz y cristal** (*Gráficos*): etiquetas, botones, buscadores, tarjetas, reproductor y controles liquid glass, con
+  sus fondos. Los de cristal se pueden poner además *Desenfocados*, sin borde ni brillos.
+- **Materiales** para textos y formas (pestaña *Estilo*): **metal** (cromo, plata, oro, oro rosa, cobre, grafito, con
+  cepillado y grano), **cristal**, **cristal líquido**, que tuerce lo de debajo, **iridiscente**, **desenfocado**,
+  **borde de luz** y **manchas de color**. Con relieve, reflejos, dirección de la luz y movimiento, todos animables. Al exportar sobre un video, el cristal líquido queda solo como desenfoque.
 - **Glow** y **Brillo** (*Luz fija*): quietos y ajustables, en videos, fotos, textos, formas y piezas. El glow de un
   video tiene intensidad, tamaño y color.
 - **Ajustes de un efecto** (panel derecho, *Efectos puestos*): intensidad y, en los animados, **velocidad**, cuánto
@@ -212,7 +217,10 @@ Lo que se ve es lo que se exporta, pero con transiciones, efectos o texto hay qu
 Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se exporta.
 
 - **Fotogramas clave** (pestaña *Animar*): marca posición, escala, giro y opacidad en un instante, muévete y cambia
-  lo que quieras. Los rombos amarillos del timeline son las claves.
+  lo que quieras. Los rombos amarillos del timeline son las claves. Entre dos claves se puede dibujar la **curva**
+  con dos tiradores.
+- **Enlazar capas** (pestaña *Más*): **Seguir a** otra capa (se mueve, crece y gira con ella) y **Recortar con** una
+  forma o un texto, por dentro o por fuera.
 - **Croma:** quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
 - **Máscara:** círculo, rectángulo, mitad, franja, estrella o corazón, con giro, difuminado e invertir.
 - **Esquinas:** arrastra los cuatro puntos sobre el visor para pegar una imagen en una pantalla o un cartel.
@@ -243,6 +251,9 @@ En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se
 Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
 abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 
+- **Concentración (en capas)** (16:9, 12 s, [ficha](docs/recetas/focus.md)): el anuncio de una aplicación para
+  concentrarse, con gráfica en perspectiva, medidores que cuentan, candado y botón; usa guías (capas que siguen a
+  otra) y curvas por tramo. Recrea solo la pantalla del video, no la habitación.
 - **Tu sonido (en capas)** (4:5, 12 s, [ficha](docs/recetas/music.md)): el anuncio de una aplicación de música, 62
   capas de formas, textos y fotos de ejemplo, con su audio original. El retrato no sale de su marco como en la
   referencia: la aplicación no recorta personas del fondo.

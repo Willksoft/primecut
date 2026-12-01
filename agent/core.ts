@@ -16,6 +16,7 @@ import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui
 import { soundFor } from '../ui/src/model/elementsounds.ts'
 import { defaultAmount, EFFECTS, FILTERS } from '../ui/src/model/fx.ts'
 import { GRAPHICS, graphicTitle, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { freshLink } from '../ui/src/model/links.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { LIBRARY, MUSIC, REAL, type MotionPlan } from '../ui/src/model/motionplans.ts'
 import { parse, restore, serialize, type Marker } from '../ui/src/model/project.ts'
@@ -86,6 +87,7 @@ export function pieceInfo(kind: string) {
     colores: title.graphic?.colors ?? [],
     app: title.graphic?.app ?? null,
     valor: kit?.valueName ? { nombre: kit.valueName, usual: kit.value ?? null } : null,
+    disenos: kit?.styles?.map(([id, nombre]) => ({ diseno: id, nombre })) ?? null,
   }
 }
 
@@ -240,7 +242,12 @@ const remember = (s: Session, path: string) => {
 export const fitTo = (s: Session, end: number) => fit(s, end)
 
 /** Nombre, formato, duración, resolución y fotogramas por segundo de un proyecto ya hecho. */
-export function settings(s: Session, how: { name?: string; format?: string; seconds?: number; fps?: number; resolution?: number }): void {
+export function settings(s: Session, how: { name?: string; format?: string; seconds?: number; fps?: number; resolution?: number; markers?: { en?: unknown; nombre?: unknown }[] }): void {
+  if (how.markers !== undefined)
+    s.markers = how.markers.map((m) => {
+      if (typeof m.en !== 'number' || !Number.isFinite(m.en)) fail('Cada marcador es { en: segundo, nombre }.')
+      return { id: nextId(), at: Math.max(0, round(m.en as number)), name: String(m.nombre ?? '') }
+    })
   if (how.name !== undefined) s.name = how.name || s.name
   if (how.format !== undefined && how.format !== s.format) {
     s.format = ratioOf(how.format)
@@ -448,10 +455,10 @@ export function addPiece(s: Session, kind: string, change: Change & { sound?: bo
 
   let sounded: string | null = null
   const choice = change.sound === false ? null : soundFor(kind, found.group)
-  const path = choice ? sound(choice.group, choice.name) : undefined
+  const path = choice ? (sound(choice.group, choice.name) ?? (choice.also ? sound(...choice.also) : undefined)) : undefined
   if (path) {
     remember(s, path)
-    const link = nextId()
+    const link = freshLink(s.items)
     item.link = link
     const audio: Item = { ...newClip(path, 3600), from: 0, to: round(Math.min(audioSeconds(path) ?? 1, span)), at, lane: -1, volume: 0.8, duck: false, sfxOf: link }
     place(s, audio)

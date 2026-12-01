@@ -6,6 +6,7 @@
 import { AGENT_KIT } from './kit-agents.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
 import { LAUNCH_KIT } from './kit-launches.ts'
+import { LIGHT_KIT } from './kit-light.ts'
 import { PROMO_KIT, STORY_KIT } from './kit-promo.ts'
 import { REEL_KIT } from './kit-reels.ts'
 import { SPEECH_KIT } from './kit-speech.ts'
@@ -17,11 +18,11 @@ import { NOTICE_KIT } from './kit-notices.ts'
 import { MOTION_KIT } from './kit-motion.ts'
 
 export type KitGroup =
-  | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
+  | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
   | 'Carruseles' | 'Productos' | 'Cristal' | 'Notificaciones' | 'Mensajes' | 'Calendario' | 'Efectos de texto' | 'Tarjetas con brillo' | 'Mapas' | 'Redes' | 'Rótulos' | 'Datos' | 'Llamadas' | 'Motion'
 
 /** «Nuevos» va primero: son las piezas del último video de referencia. */
-export const KIT_GROUPS: KitGroup[] = ['Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
+export const KIT_GROUPS: KitGroup[] = ['Luz y cristal', 'Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
 
 export interface KitKind {
   kind: string
@@ -52,6 +53,10 @@ export interface KitKind {
   app?: string
   /** Pintura o acabado con el que entra. */
   style?: string
+  /** Sus diseños propios, para elegir. */
+  styles?: [id: string, name: string][]
+  /** La letra con la que entra (como en un texto). */
+  font?: string
   /** Tamaño con el que entra (1 = el de dibujo). */
   size?: number
   /** Dónde se pone; sin ellos, en el centro. */
@@ -70,6 +75,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...LIGHT_KIT,
   ...STORY_KIT,
   ...REEL_KIT,
   ...SWISS_KIT,
@@ -357,6 +363,8 @@ export const FINISHES: [id: string, name: string][] = [
   ['gota', 'Gota'], ['hielo', 'Hielo'], ['filo', 'Solo filo'], ['bisel', 'Biselado'],
   // Las versiones oscuras empiezan por «osc».
   ['liquido', 'Liquid glass'], ['oscliquido', 'Oscuro liquid glass'],
+  // Solo el fondo desenfocado, sin borde ni brillos.
+  ['velo', 'Desenfocado claro'], ['oscvelo', 'Desenfocado oscuro'],
   ['osc', 'Oscuro'], ['oscgrafito', 'Oscuro grafito'], ['oscnegro', 'Oscuro negro'], ['oscazul', 'Oscuro azul'],
   ['oscvino', 'Oscuro vino'], ['oscverde', 'Oscuro verde'], ['oscfilo', 'Oscuro con filo de color'],
 ]

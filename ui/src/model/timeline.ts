@@ -4,6 +4,7 @@
  * Todas las funciones devuelven una lista nueva y no tocan la original.
  */
 
+import type { Follow, Matte } from './links.ts'
 import type { FxKeys } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import type { Chroma } from './chroma.ts'
@@ -77,6 +78,9 @@ export interface Clip {
   title?: Title
   /** Los clips de un mismo grupo se eligen y mueven juntos. */
   group?: number
+  /** Capa a la que sigue y capa que le sirve de recorte (ver follow.ts). */
+  follow?: Follow
+  matte?: Matte
   /** Corrección de color. */
   color?: Color
   /** Cómo se entra a este clip desde el anterior (solo en la pista principal). */

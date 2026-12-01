@@ -85,6 +85,7 @@ import { commands } from './commands'
 import { drawTitle } from './media/titles'
 import { fxAt, titleAt } from './model/fxanim'
 import { dropFx } from './commands'
+import { materialOf } from './model/material'
 import { paint as paintPlan } from './components/ProjectGallery'
 import { serialize } from './model/project'
 import { PRESETS } from './model/export'
@@ -308,12 +309,15 @@ async function settingsAndSaving(): Promise<object> {
   checks['se guardan con el proyecto'] = (state().fps === 25 && state().resolution === 720) || `${state().fps} ${state().resolution}`
 
   const mine = (await platform.soundLibrary()).sounds.filter((s) => s.group === 'Audio original')
-  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 16 || `${mine.length}`
+  checks['el audio de las plantillas llega a la biblioteca'] = mine.length === 17 || `${mine.length}`
   const swiss = READY.find((r) => r.id === 'swiss')!
   await openReady(swiss.name, swiss.plan)
   await sleep(2500)
   const heard = state().items.filter((i) => i.lane < 0).map((i) => state().media[i.mediaId]?.info.name)
   checks['la plantilla suena'] = heard.includes('Postales de Suiza.m4a') || heard.join(', ')
+  const sounds = (await platform.soundLibrary()).sounds
+  checks['los efectos propios llegan con nombre limpio'] =
+    sounds.some((s) => s.group === 'Botones e interfaz' && s.name === 'Button 2') || `${sounds.filter((s) => s.group === 'Botones e interfaz').length}`
   const music = READY.find((r) => r.id === 'music')!
   await openReady(music.name, music.plan)
   await sleep(2500)
@@ -753,6 +757,80 @@ async function rightPanel(): Promise<object> {
     sheet.replaceChildren()
   }
   sheet.remove()
+
+  // Materiales: se eligen en «Estilo», cambian la imagen y se guardan.
+  const line = layered().find((i) => i.name === 'Frase: línea 1')!
+  player.seek(1.4)
+  useStore.setState({ selection: [line.id], inspectorTab: 'style' })
+  await sleep(1200)
+  checks['el material se elige en «Estilo»'] = Boolean(panel().querySelector('[aria-label="Material"] select')) || tabs().join()
+  const plain = stage()
+  commands.setTitle(new Set([line.id]), { material: materialOf('metal') })
+  await sleep(1200)
+  checks['el metal cambia la imagen'] = stage() !== plain
+  checks['sale la fila de metales'] = panel().querySelectorAll('[aria-label="Metales"] button').length === 6 || 'no'
+  checks['material: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('material-panel')
+  const metal = stage()
+  commands.setTitle(new Set([line.id]), { material: materialOf('liquid') })
+  await sleep(1200)
+  checks['el cristal líquido también'] = stage() !== metal && stage() !== plain
+  const withGlass = serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined)
+  checks['el material se guarda'] = JSON.stringify(withGlass).includes('"kind":"liquid"') || 'no está'
+
+  // El rombo del material: una clave en el cursor.
+  commands.setTitle(new Set([line.id]), { material: materialOf('metal') })
+  await sleep(600)
+  panel().querySelector<HTMLButtonElement>('[aria-label="Poner clave: Relieve"]')?.click()
+  await sleep(500)
+  const keyed = state().items.find((i) => i.id === line.id)!.title!
+  checks['el material se anima con su rombo'] = Boolean(keyed.materialKeys?.depth?.keys.length) || JSON.stringify(keyed.materialKeys)
+
+  // Una pieza nueva con diseño: se elige en «Estilo» y entra con su sonido y su letra.
+  await addGraphic(graphicTitle('ui-button'), 0)
+  await sleep(1500)
+  useStore.setState({ inspectorTab: 'style' })
+  await sleep(700)
+  const lit = state().items.find((i) => i.title?.graphic?.kind === 'ui-button')!
+  checks['la pieza nueva trae su letra'] = lit.title!.graphic!.font?.includes('inter') || lit.title!.graphic!.font || 'sin letra'
+  checks['y deja elegir el diseño'] = [...panel().querySelectorAll('option')].some((o) => o.textContent === 'Oro') || 'no'
+  checks['pieza nueva: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('pieza-luz')
+  useStore.setState({ section: 'graphics', selection: [] })
+  await sleep(3500)
+  await platform.snap('galeria-todo')
+  ;[...document.querySelectorAll<HTMLButtonElement>('.library .chip')].find((c) => c.textContent === 'Luz y cristal')?.click()
+  await sleep(5000)
+  await platform.snap('galeria-luz')
+
+  // Enlazar capas y la curva entre claves, desde el panel.
+  const two = state().items.filter((i) => i.title?.shape && i.lane > 0).slice(0, 2)
+  const [guide, child] = two
+  player.seek(child.at + 0.1)
+  useStore.setState({ section: 'media', selection: [child.id], inspectorTab: 'more' })
+  await sleep(1000)
+  const rowOf = (label: string) => [...panel().querySelectorAll<HTMLElement>('.link-controls label')].find((l) => l.textContent!.startsWith(label))
+  checks['salen «Seguir a» y «Recortar con»'] = Boolean(rowOf('Seguir a') && rowOf('Recortar con')) || tabs().join()
+  commands.setFollow(child.id, guide.id)
+  commands.setMatte(child.id, guide.id, true)
+  await sleep(700)
+  const linked = state().items.find((i) => i.id === child.id)!
+  checks['queda enlazada y recortada'] = Boolean(linked.follow && linked.matte?.invert) || JSON.stringify([linked.follow, linked.matte])
+  checks['enlaces: nada se sale'] = spilled().join(' | ') || true
+  const savedLinks = JSON.stringify(serialize(state().order, state().clips, state().items, (id) => state().media[id]?.info.path || undefined))
+  checks['los enlaces se guardan'] = savedLinks.includes('"follow":{') && savedLinks.includes('"matte":{')
+  commands.setFollow(child.id, null)
+  commands.setMatte(child.id, null)
+  useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, keys: [{ at: 0, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }, { at: Math.max(0.1, i.to - i.from), x: 0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }] } : i)), inspectorTab: 'motion' })
+  await sleep(1000)
+  checks['sale la curva entre claves'] = Boolean(panel().querySelector('.key-curve svg')) || tabs().join()
+  ;[...panel().querySelectorAll<HTMLButtonElement>('.key-curve .chip')].find((c) => c.textContent === 'Golpe seco')?.click()
+  await sleep(600)
+  checks['la curva elegida queda en la clave'] = state().items.find((i) => i.id === child.id)!.keys![0].curve?.[0] === 0.87 || 'no'
+  panel().querySelector('.key-curve')?.scrollIntoView({ block: 'center' })
+  await sleep(400)
+  checks['curva: nada se sale'] = spilled().join(' | ') || true
+  await platform.snap('curva')
   return { checks }
 }
 

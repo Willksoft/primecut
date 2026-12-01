@@ -227,6 +227,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
           {choose('Llega desde', from, [['br', 'Abajo derecha'], ['bl', 'Abajo izquierda'], ['tr', 'Arriba derecha'], ['tl', 'Arriba izquierda'], ['r', 'La derecha'], ['b', 'Abajo']], (v) => click(2, v), 'Como viene')}
         </>
       )}
+      {kit?.styles && choose('Diseño', graphic.style ?? kit.style ?? '', kit.styles, (style) => set({ style }))}
       {graphic.kind.startsWith('nt-') && choose('Estilo', graphic.style || 'claro', SKINS, (style) => set({ style }))}
       {kit?.glass && !graphic.kind.startsWith('nt-') && choose('Acabado', graphic.style ?? 'cristal', FINISHES, (style) => set({ style }))}
       {graphic.kind.startsWith('car-') && !kit?.glass && choose('Marco de las fotos', graphic.style ?? '', FRAMES, (style) => set({ style: style || undefined }))}

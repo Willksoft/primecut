@@ -2,6 +2,8 @@
  * Dibuja los textos como imágenes transparentes del tamaño del cuadro. La vista
  * previa y la exportación usan este mismo dibujo, así salen idénticos.
  */
+import { poseAt as poseAt2, STILL, type Keyframe, type KeyEase } from '../model/keyframes'
+import { applyMaterial } from './material'
 import { filterOf, hasLayerFx, type LayerFx } from '../model/layerfx'
 import { titleAt } from '../model/fxanim'
 import { filmGraphic } from './camera'
@@ -47,7 +49,7 @@ const stillOr = (title: Title, moment: Moment | undefined): Moment | undefined =
 export function titleKey(title: Title, size: Size, moment?: Moment): string {
   const live = stillOr(title, moment)
   // Lo animado cambia el dibujo aunque el título guardado sea el mismo.
-  const changing = title.fxKeys || title.colorKeys ? [now(title, moment)] : []
+  const changing = title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors ? [now(title, moment)] : []
   return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : []), ...changing])
 }
 
@@ -267,9 +269,70 @@ function tilted(canvas: OffscreenCanvas, title: Title, size: Size): OffscreenCan
   return hasPerspective(title.perspective) ? inPerspective(canvas, title, placeOf(title, size)) : canvas
 }
 
+/** Una capa dibujada, puesta como digan sus claves en ese momento, sobre su propio centro. */
+function posed(g: OffscreenCanvasRenderingContext2D, title: Title, size: Size, time: number, keys: Keyframe[] | undefined, ease: KeyEase | undefined, drawn: OffscreenCanvas): void {
+  const pose = keys?.length ? poseAt2(keys, time, ease) : STILL
+  const x = title.x * size.width
+  const y = title.y * size.height
+  g.save()
+  g.globalAlpha = pose.opacity
+  g.translate(x + pose.x * size.width, y + pose.y * size.height)
+  g.rotate((pose.rotate * Math.PI) / 180)
+  g.scale(pose.zoom, pose.zoom)
+  g.drawImage(drawn, -x, -y, size.width, size.height)
+  g.restore()
+}
+
+/** La capa recortada por otra: cada una con su movimiento, y solo queda lo que coincide (o lo que no). */
+function cut(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  const { cutout, ...plain } = title
+  const time = at?.time ?? 0
+  const other = cutout!.offset + time
+  const mine = drawTitle(plain, size, at)
+  const theirs = drawTitle(cutout!.title, size, { time: Math.max(0, other), length: cutout!.length })
+  const stencil = new OffscreenCanvas(size.width, size.height)
+  // Fuera de su duración la otra capa no está: no recorta nada que enseñar.
+  if (other >= -0.001 && other <= cutout!.length + 0.001)
+    posed(stencil.getContext('2d')!, cutout!.title, size, other, cutout!.keys, cutout!.ease, theirs)
+  const out = new OffscreenCanvas(size.width, size.height)
+  const g = out.getContext('2d')!
+  posed(g, plain, size, time + (title.fxShift ?? 0), cutout!.own?.keys, cutout!.own?.ease, mine)
+  g.globalCompositeOperation = cutout!.invert ? 'destination-out' : 'destination-in'
+  g.drawImage(stencil, 0, 0)
+  return out
+}
+
 export function drawTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  if (title.cutout) return cut(title, size, at)
   const seen = now(title, at)
-  return filtered(tilted(drawFlat(seen, size, at), seen, size), seen.fx)
+  const flat = seen.material
+    ? applyMaterial(drawFlat(silhouette(seen), size, at), seen.material, (at?.time ?? 3) + (seen.fxShift ?? 0))
+    : drawFlat(seen, size, at)
+  return filtered(tilted(flat, seen, size), seen.fx)
+}
+
+/** La capa en blanco y sin adornos: de su recorte sale el material. */
+const silhouette = (title: Title): Title => ({
+  ...title,
+  material: undefined,
+  color: '#ffffff',
+  flat: true,
+  box: false,
+  glow: undefined,
+  drop: undefined,
+  gradient: undefined,
+  extrude: undefined,
+  echo: undefined,
+  outline2: undefined,
+  mark: undefined,
+  outline: title.outline ? '#ffffff' : undefined,
+  ...(title.shape ? { shape: { ...title.shape, color2: undefined, color3: undefined, paint: undefined, shadow: undefined, photo: undefined } } : {}),
+})
+
+/** El recorte de una capa con material, para ver a través de ella. */
+export function materialMask(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  const seen = now(title, at)
+  return tilted(drawFlat(silhouette(seen), size, at), seen, size)
 }
 
 /** La capa en ese instante; sin instante (una miniatura), como al tercer segundo. */
@@ -448,6 +511,7 @@ async function png(canvas: OffscreenCanvas): Promise<string> {
 /** El mismo dibujo como PNG, para que el motor lo ponga encima al exportar. */
 /** La silueta del cristal de un gráfico: por ahí se desenfoca lo de debajo. */
 export function drawFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
+  if (title.material) return materialMask(title, size, at)
   const board = new OffscreenCanvas(size.width, size.height)
   drawGlassMask(board.getContext('2d')!, glassShapes(title, size, graphicClock(title, at?.time ?? 3), poseAt(title.graphic!, at?.time ?? 3, at?.length ?? 0)), size)
   // El desenfoque de debajo sigue a la pieza también en perspectiva.

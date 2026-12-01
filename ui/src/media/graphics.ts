@@ -1,6 +1,6 @@
 /** El dibujo de los gráficos animados; `t` son sus segundos (ya con la velocidad). */
 import type { Size } from '../model/compose'
-import { isBackground, typeBox } from '../model/graphics'
+import { isBackground, typeBox, hasGlass } from '../model/graphics'
 import type { Title } from '../model/title'
 import { drawElement } from './elements'
 // Añaden sus familias al catálogo de dibujos.
@@ -44,6 +44,7 @@ import './promo'
 import './swiss'
 import { ownLogo } from './brand'
 import './glowads'
+import './lightui'
 import './formia'
 import './desk'
 import './promo2'
@@ -53,6 +54,7 @@ import { nested } from './promoassets'
 import { sampleOf, picture } from './samples'
 import { BACKGROUNDS2 } from './backgrounds2'
 import { BACKGROUNDS3 } from './backgrounds3'
+import { BACKGROUNDS4 } from './backgrounds4'
 import { BACKGROUNDS } from './backgrounds'
 import { record, type GlassShape } from './kit'
 import { through } from './parts'
@@ -569,6 +571,28 @@ export function drawGraphic(g: G, title: Title, size: Size, t: number): void {
 
 nested.draw = drawGraphic
 
+const glassy = new Map<string, boolean>()
+
+/** ¿La pieza pinta cristal? Las de su familia siempre; las demás, según el acabado: se mira una vez. */
+export function usesGlass(title: Title): boolean {
+  const graphic = title.graphic!
+  if (hasGlass(graphic.kind)) return true
+  const key = `${graphic.kind}|${graphic.style ?? ''}|${graphic.bare ? 1 : 0}`
+  let known = glassy.get(key)
+  if (known === undefined) {
+    known = [0.8, 2.5, 4].some((time) => glassShapes(title, { width: 320, height: 180 }, time).length > 0)
+    if (glassy.size > 300) glassy.clear()
+    glassy.set(key, known)
+  }
+  return known
+}
+
+/** Cuánto se desenfoca lo de debajo (en milésimas del alto) según el acabado. */
+export function frostOf(graphic: NonNullable<Title['graphic']>): number {
+  const finish = graphic.style ?? ''
+  return graphic.frost ?? (/velo/.test(finish) ? 38 : /liquido/.test(finish) ? 7 : 18)
+}
+
 /** Las partes que tiene una pieza, para enseñarlas. */
 export const partsOf = (title: Title): Scan => scanParts(title, drawGraphic)
 
@@ -576,7 +600,7 @@ function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean
   const graphic = title.graphic!
   g.save()
   if (isBackground(graphic.kind)) {
-    const extra = BACKGROUNDS[graphic.kind] ?? BACKGROUNDS2[graphic.kind] ?? BACKGROUNDS3[graphic.kind]
+    const extra = BACKGROUNDS[graphic.kind] ?? BACKGROUNDS2[graphic.kind] ?? BACKGROUNDS3[graphic.kind] ?? BACKGROUNDS4[graphic.kind]
     if (extra) {
       const [base = '#000000', a = base, b = base, c = base] = graphic.colors ?? []
       extra(g, [base, a, b, c], t, size.width, size.height)

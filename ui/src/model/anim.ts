@@ -356,6 +356,12 @@ export interface Animated {
   graphic?: unknown
   /** Las formas animadas, igual. */
   shape?: { anim?: string; paint?: string }
+  /** Un material con reflejos que se mueven, también. */
+  material?: { speed?: number }
+  materialKeys?: object
+  materialColors?: object
+  /** Recortada por otra capa: se dibuja cuadro a cuadro. */
+  cutout?: object
   animIn?: string
   animOut?: string
   animLoop?: string
@@ -368,7 +374,7 @@ export const animationTime = (title: Animated, length: number) => Math.max(0.05,
 
 /** En ese instante del clip, ¿el dibujo es distinto del quieto? */
 export function moving(title: Animated, time: number, length: number): boolean {
-  if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || loopOf(title.animLoop)) return true
+  if (title.cutout || title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)
   return (Boolean(motionOf(title.animIn)) && time < span - 0.001) || (Boolean(motionOf(title.animOut)) && time > length - span + 0.001)
 }
@@ -377,7 +383,9 @@ export function moving(title: Animated, time: number, length: number): boolean {
 export function movesBetween(title: Animated, from: number, to: number, length: number): boolean {
   const shift = title.fxShift ?? 0
   if (fxMoves(title.fxKeys, from + shift, to + shift) || colorMoves(title.colorKeys, from + shift, to + shift)) return true
-  if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || loopOf(title.animLoop)) return true
+  if (fxMoves(title.materialKeys as FxKeys, from + shift, to + shift) || colorMoves(title.materialColors as ColorKeys, from + shift, to + shift)) return true
+  if (title.cutout) return true
+  if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)
   return (Boolean(motionOf(title.animIn)) && from < span - 0.001) || (Boolean(motionOf(title.animOut)) && to > length - span + 0.001)
 }

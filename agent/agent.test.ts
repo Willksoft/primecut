@@ -137,6 +137,84 @@ test('las capas se crean y se cambian con todas sus propiedades', () => {
   assert.deepEqual(core.describe(core.load(path)).faltan, [])
 })
 
+test('materiales y lo que la interfaz hace con un clip también se pueden pedir', () => {
+  const path = join(folder, 'clips.primecut')
+  core.newProject(path, { format: '16:9', seconds: 2 })
+  const photo = join(folder, 'foto.png')
+  writeFileSync(photo, core.blackPng(64, 36))
+  call('primecut_agregar_medio', { proyecto: path, archivo: photo, donde: 'principal', segundos: 2 })
+  call('primecut_agregar_medio', { proyecto: path, archivo: photo, donde: 'principal', segundos: 2 })
+  call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      { principal: 2, transicion: { tipo: 'fade', segundos: 0.5 }, correccion: { exposicion: 0.3 }, croma: { color: '#00ff00' }, mascara: { forma: 'heart', difuminado: 20 }, fusion: 'screen' },
+      { tipo: 'texto', nombre: 'Oro', en: 0, hasta: 2, texto: 'ORO', material: { acabado: 'oro', movimiento: 0.5 }, subtitulo: true },
+      { tipo: 'forma', nombre: 'Gota', en: 0, hasta: 2, forma: 'circle', ancho: 0.3, alto: 0.3, material: { tipo: 'liquido', refraccion: 0.06 } },
+    ],
+  })
+  const s = core.load(path)
+  const clip = s.clips[1]
+  assert.deepEqual([clip.transition, clip.color?.exposure, clip.chroma?.color, clip.mask?.shape, clip.blend], [{ id: 'fade', duration: 0.5 }, 0.3, '#00ff00', 'heart', 'screen'])
+  const gold = s.items.find((i) => i.name === 'Oro')!.title!
+  assert.deepEqual([gold.material!.kind, gold.material!.tint, gold.material!.speed, gold.subtitle], ['metal', '#f0bd58', 0.5, true])
+  assert.equal(s.items.find((i) => i.name === 'Gota')!.title!.material!.refraction, 0.06)
+
+  // Cambiar un ajuste del material deja los demás; vacío lo quita.
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Oro', material: { reflejos: 1.5 } }, { editar: 'Gota', material: null }, { principal: 2, transicion: null, segundos: 1 }] })
+  const after = core.load(path)
+  assert.deepEqual([after.items.find((i) => i.name === 'Oro')!.title!.material!.speed, after.items.find((i) => i.name === 'Oro')!.title!.material!.shine], [0.5, 1.5])
+  assert.equal(after.items.find((i) => i.name === 'Gota')!.title!.material, undefined)
+  assert.deepEqual([after.clips[1].transition, after.clips[1].to - after.clips[1].from], [undefined, 1])
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 1, transicion: 'fade' }] }), /primer clip/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 9, volumen: 1 }] }), /No hay clip 9/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Oro', material: { tipo: 'madera' } }] }), /tipo de material/)
+
+  // El material se anima y las piezas nuevas se eligen por diseño.
+  call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      { editar: 'Oro', materialClaves: { relieve: [[0, 0.005], [1, 0.03]], color: [[0, '#ff0000'], [1, '#00ff00']] } },
+      { tipo: 'pieza', nombre: 'Botón', en: 0, hasta: 2, pieza: 'ui-button', diseno: 'oro' },
+    ],
+  })
+  const animated = core.load(path).items.find((i) => i.name === 'Oro')!.title!
+  assert.deepEqual(animated.materialKeys!.depth!.keys, [[0, 0.005], [1, 0.03]])
+  assert.deepEqual(animated.materialColors!.tint!.keys, [[0, '#ff0000'], [1, '#00ff00']])
+  assert.equal(core.load(path).items.find((i) => i.name === 'Botón')!.title!.graphic!.style, 'oro')
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Botón', diseno: 'nada' }] }), /no tiene el diseño/)
+  assert.ok((call('primecut_pieza', { tipo: 'ui-button' }) as any).disenos.length > 10)
+
+  call('primecut_ajustes', { proyecto: path, marcadores: [{ en: 1.5, nombre: 'Golpe' }] })
+  assert.deepEqual(core.load(path).markers.map((m) => [m.at, m.name]), [[1.5, 'Golpe']])
+  for (const que of ['materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad']) assert.ok(call('primecut_catalogo', { que }), que)
+})
+
+test('las capas se enlazan: seguir, recortar y curvas propias', () => {
+  const path = join(folder, 'enlaces.primecut')
+  core.newProject(path, { format: '16:9', seconds: 4 })
+  call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      // Se puede nombrar una capa que viene después en la lista.
+      { tipo: 'texto', nombre: 'Rótulo', en: 0, hasta: 4, texto: 'Hola', x: 0.5, y: 0.7, sigue: 'Guía' },
+      { tipo: 'forma', nombre: 'Guía', en: 0, hasta: 4, forma: 'circle', ancho: 0.2, alto: 0.2, x: 0.3, y: 0.5, claves: [{ en: 0, x: 0.3, bezier: [0.1, 0.9, 0.2, 1] }, { en: 2, x: 0.7, escala: 2 }] },
+      { tipo: 'forma', nombre: 'Relleno', en: 0, hasta: 4, ancho: 1.7, alto: 1, mascaraDeCapa: { capa: 'Guía', invertir: true } },
+    ],
+  })
+  const s = core.load(path)
+  const [label, guide, filled] = ['Rótulo', 'Guía', 'Relleno'].map((n) => s.items.find((i) => i.name === n)!)
+  assert.deepEqual([label.follow!.link, label.follow!.x, label.follow!.zoom], [guide.link, 0.3, 1])
+  assert.deepEqual([filled.matte!.link, filled.matte!.invert], [guide.link, true])
+  assert.deepEqual(guide.keys![0].curve, [0.1, 0.9, 0.2, 1])
+  const number = core.ordered(s).findIndex((i) => i.name === 'Rótulo') + 1
+  assert.equal((call('primecut_ver', { proyecto: path, capa: number }) as any).sigue, 'Guía')
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Guía', sigue: 'Rótulo' }] }), /círculo/)
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Rótulo', sigue: null }, { editar: 'Relleno', mascaraDeCapa: null }] })
+  const after = core.load(path)
+  assert.equal(after.items.find((i) => i.name === 'Rótulo')!.follow, undefined)
+  assert.equal(after.items.find((i) => i.name === 'Relleno')!.matte, undefined)
+})
+
 test('un video de referencia se analiza, y de él salen colores y audio', (t) => {
   if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
   const clip = join(folder, 'referencia.mp4')
@@ -205,6 +283,9 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
+  const promo = root('agent/skills/promo-primecut/SKILL.md')
+  assert.equal(root('.claude/skills/promo-primecut/SKILL.md'), promo)
+  assert.equal(root('.agents/skills/promo-primecut/SKILL.md'), promo)
   // Cada herramienta aparece en la guía.
   for (const tool of TOOLS) assert.ok(skill.includes(tool.name), tool.name)
   for (const path of ['.mcp.json', '.gemini/settings.json', '.cursor/mcp.json', '.vscode/mcp.json', 'opencode.json'])

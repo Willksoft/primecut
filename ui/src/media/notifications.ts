@@ -38,7 +38,7 @@ export function skin(b: Brush, app: App = ownApp(b)): Skin {
   const ink = light ? '#111312' : style === 'color' ? over(app.colors[Math.floor(app.colors.length / 2)]) : '#ffffff'
   const soft = light ? 'rgba(17,19,18,0.58)' : ink === '#ffffff' ? 'rgba(255,255,255,0.66)' : 'rgba(17,19,18,0.66)'
   const card = (x: number, y: number, w: number, h: number, r = 44) => {
-    const crystal = { cristal: 'esmerilado', 'cristal-oscuro': 'osc', liquido: 'liquido', 'liquido-oscuro': 'oscliquido' }[style]
+    const crystal = { cristal: 'esmerilado', 'cristal-oscuro': 'osc', liquido: 'liquido', 'liquido-oscuro': 'oscliquido', velo: 'velo', 'velo-oscuro': 'oscvelo' }[style]
     if (crystal) {
       // El líquido redondea mucho más las esquinas.
       glass(b, x - w / 2, y - h / 2, w, h, style.startsWith('liquido') ? Math.min(h / 2, r * 1.8) : r, '#ffffff', 1, crystal)

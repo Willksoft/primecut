@@ -55,7 +55,9 @@ Un editor local que junta dos cosas:
 | Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
 | Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; congelar e invertir |
 | Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables *(sin publicar)* |
-| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático |
+| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo *(sin publicar)* |
+| Materiales *(sin publicar)* | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
+| Luz y cristal *(sin publicar)* | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
 | Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
 | Audio | Biblioteca propia, fundidos, música que baja con la voz, voz en off, narrador, ruido, ecualizador |
 
@@ -63,10 +65,10 @@ Un editor local que junta dos cosas:
 
 | Área | Incluye |
 |---|---|
-| Catálogo | 828 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
+| Catálogo | 846 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
 | Formas | Formas, línea y figura libres, iconos y emojis. Se pueden rellenar con una foto *(sin publicar)* |
 | Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas. Fotos (también las de ejemplo) e iconos se cambian desde el panel *(sin publicar)* |
-| Proyectos listos | 24, con sus capas en el timeline y su audio |
+| Proyectos listos | 25, con sus capas en el timeline y su audio |
 | Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos y uno de una app de música: formas, textos y fotos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
 | Propiedades por capa *(sin publicar)* | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |

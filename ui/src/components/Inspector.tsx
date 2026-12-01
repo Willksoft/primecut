@@ -35,6 +35,8 @@ import { MontageSection } from './MontageSection'
 import { graphicKind } from '../model/graphics'
 import { GraphicControls, hasContent } from './GraphicControls'
 import { LayerEffects } from './LayerEffects'
+import { LinkControls } from './LinkControls'
+import { MaterialControls } from './MaterialControls'
 import { MoreMenu } from './MoreMenu'
 import { MotionPanel } from './MotionPanel'
 import { timecode } from './format'
@@ -544,6 +546,7 @@ export function Inspector() {
           <input type="text" maxLength={60} value={first.name ?? ''} placeholder="El de siempre" onFocus={start} onChange={(e) => commands.setName(first.id, e.target.value)} onBlur={end} />
         </label>
       )}
+      {single && <LinkControls id={first.id} />}
       <dl>
         <dt>Duración</dt>
         <dd>{timecode(chosen.reduce((sum, c) => sum + length(c), 0))}</dd>
@@ -671,6 +674,7 @@ export function Inspector() {
             {tab === 'text' && shape.photo && <ShapePhoto key={first.id} id={first.id} title={text!} slider={slider} />}
             {tab === 'style' && (
               <>
+                <MaterialControls title={text!} ids={ids} slider={slider} />
                 <LayerEffects title={text!} ids={ids} slider={slider} />
                 {shapeControls()}
               </>
@@ -719,6 +723,7 @@ export function Inspector() {
             )}
             {tab === 'style' && (
               <>
+                <MaterialControls title={text} ids={ids} slider={slider} />
                 <LayerEffects title={text} ids={ids} slider={slider} />
                 <Section id="text" title="Letra" initially>
                   <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} />

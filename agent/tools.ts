@@ -117,7 +117,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_capas',
     description:
-      'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con fotogramas clave, propiedades y colores que cambian. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
+      'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con materiales (metal, cristal), fotogramas clave, propiedades, colores que cambian, máscaras, croma, fusión, color, velocidad y transiciones. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
     properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas') },
     required: ['proyecto', 'capas'],
     run: (a) => {
@@ -130,9 +130,9 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_ajustes',
     description: 'Cambia el nombre, el formato, la duración, la resolución o los fotogramas por segundo de un proyecto.',
-    properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene') },
+    properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene'), marcadores: objects('Lista de { en, nombre }; sustituye a los que haya') },
     required: ['proyecto'],
-    run: (a) => edit(a.proyecto, (s) => (core.settings(s, { name: a.nombre, format: a.formato, seconds: a.segundos, fps: a.fps, resolution: a.resolucion }), {})),
+    run: (a) => edit(a.proyecto, (s) => (core.settings(s, { name: a.nombre, format: a.formato, seconds: a.segundos, fps: a.fps, resolution: a.resolucion, markers: a.marcadores }), {})),
   },
   {
     name: 'primecut_ver_cuadros',
@@ -153,7 +153,7 @@ export const TOOLS: Tool[] = [
     description:
       'Busca en el catálogo de Prime Cut Pro: piezas animadas (por palabras y grupo), grupos, estilos de texto, apps de avisos, filtros y efectos, y sonidos de la biblioteca del usuario. Úsalo antes de añadir nada para no inventar nombres.',
     properties: {
-      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas'], description: 'Qué listar (por defecto, piezas)' },
+      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad'], description: 'Qué listar (por defecto, piezas)' },
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),

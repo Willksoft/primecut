@@ -10,6 +10,7 @@ import type { Corners, Mask } from './mask.ts'
 import { blendOf, mixes } from './blend.ts'
 import { isNeutral, type Color } from './color.ts'
 import { ADJUSTMENT, type Applied } from './fx.ts'
+import { byLink, placementAt } from './links.ts'
 import { poseAt } from './keyframes.ts'
 import { hasMotion, type Motion } from './motion.ts'
 import { rampOf, type Ramp } from './ramp.ts'
@@ -240,8 +241,11 @@ const EPS = 0.0005
 export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size): Composition {
   const total = duration(clips)
   const main = place(clips)
+  const links = byLink(items)
+  // Las capas que sirven de recorte a otra visible no se ven por sí solas.
+  const cutting = new Set(items.filter((i) => !i.hidden && i.title && i.matte && links.get(i.matte.link)?.title).map((i) => i.matte!.link))
   const overlays = items
-    .filter((i) => i.lane > 0 && i.at < total - EPS && !i.hidden)
+    .filter((i) => i.lane > 0 && i.at < total - EPS && !i.hidden && !(i.link !== undefined && cutting.has(i.link)))
     .sort((a, b) => a.lane - b.lane || a.at - b.at)
   const lanes = [...new Set(overlays.map((i) => i.lane))]
 
@@ -249,7 +253,22 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   /** Las propiedades de un video o una foto, como un efecto animado más. Los textos las dibujan ellos. */
   const ownEffect = (clip: Clip): LayerEffectApplied | null =>
     clip.fx && !clip.title ? { id: LAYER_EFFECT, amount: 1, layer: { fx: clip.fx, keys: clip.fxKeys, shift: clip.from, rate: speedOf(clip) } } : null
-  const layerOf = (source: Clip, start: number, a: number, b: number): Layer => build(effective(source), start, a, b)
+  /** Con otra capa de recorte, las dos y sus movimientos viajan juntas para dibujarse de una vez. */
+  const matted = (clip: Clip, start: number): Clip => {
+    const other = clip.title && clip.matte ? links.get(clip.matte.link) : undefined
+    if (!clip.title || !other?.title || other.id === clip.id) return clip
+    const cutout = {
+      title: other.title,
+      keys: other.keys,
+      ease: other.keyEase,
+      offset: start - other.at + other.from - clip.from,
+      length: length(other),
+      invert: clip.matte!.invert,
+      ...(clip.keys?.length ? { own: { keys: clip.keys, ease: clip.keyEase } } : {}),
+    }
+    return { ...clip, title: { ...clip.title, cutout }, keys: undefined }
+  }
+  const layerOf = (source: Clip, start: number, a: number, b: number): Layer => build(matted(effective(source), start), start, a, b)
   const build = (clip: Clip, start: number, a: number, b: number): Layer => ({
     clipId: clip.id,
     mediaId: clip.mediaId,
@@ -279,21 +298,35 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     ...(clip.mask ? { mask: clip.mask, plain: false, seeThrough: true } : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
-    ...(clip.keys?.length && clip.mediaId !== ADJUSTMENT ? { keyed: placing(clip, a - start), plain: false, seeThrough: true } : {}),
+    ...((clip.keys?.length || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT
+      ? { keyed: placing(clip, a - start, start), plain: false, seeThrough: true }
+      : {}),
+    // Recortada: lo que tape depende de la otra capa.
+    ...(clip.title?.cutout ? { plain: false, seeThrough: true } : {}),
   })
   /** Dónde va una capa con claves en cada instante; `before`: segundos del clip ya pasados. */
-  const placing = (clip: Clip, before: number) => (offset: number) => {
-    const pose = poseAt(clip.keys!, sourceAt(clip, before + offset), clip.keyEase)
+  const placing = (clip: Clip, before: number, start: number) => (offset: number) => {
+    const pose = clip.follow ? followed(clip, start, start + before + offset) : poseAt(clip.keys!, sourceAt(clip, before + offset), clip.keyEase)
     const look: Look = { ...clip.look, x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate }
-    // Un texto crece desde donde está escrito, no desde el centro del cuadro.
-    if (clip.title && !clip.title.graphic && !clip.title.shape) {
-      look.x = pose.x + (0.5 - clip.title.x) * (pose.zoom - 1)
-      look.y = pose.y + (0.5 - clip.title.y) * (pose.zoom - 1)
+    // Un texto o una forma crecen y giran sobre su propio centro, no sobre el del cuadro: se compensa
+    // lo que su sitio se desplazaría al ampliar y girar la lámina entera.
+    if (clip.title && !clip.title.graphic) {
+      const dx = (clip.title.x - 0.5) * canvas.width
+      const dy = (clip.title.y - 0.5) * canvas.height
+      const angle = (pose.rotate * Math.PI) / 180
+      look.x = pose.x + (clip.title.x - 0.5) - (pose.zoom * (dx * Math.cos(angle) - dy * Math.sin(angle))) / canvas.width
+      look.y = pose.y + (clip.title.y - 0.5) - (pose.zoom * (dx * Math.sin(angle) + dy * Math.cos(angle))) / canvas.height
     }
     return {
       geometry: geometry(sizeOf(clip.mediaId), canvas, look),
       opacity: pose.opacity * (mixes(clip) ? (clip.opacity ?? 1) : 1),
     }
+  }
+  /** La postura de una capa que sigue a otra, como desplazamiento desde su sitio. */
+  const followed = (clip: Clip, start: number, time: number) => {
+    const at = placementAt(clip, start, time, links, canvas)
+    const base = clip.title ? { x: clip.title.x, y: clip.title.y } : { x: 0.5, y: 0.5 }
+    return { x: at.x - base.x, y: at.y - base.y, zoom: at.zoom, rotate: at.rotate, opacity: at.opacity }
   }
   /** Un lado de la transición durante toda ella, sin pasarse de lo que tiene el archivo. */
   const side = (placed: Placed | null, w: Window): Layer | null => {

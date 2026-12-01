@@ -23,6 +23,8 @@
   -->
   <ItemGroup>
     <None Include="..\..\audios-plantillas\*.*" Exclude="..\..\audios-plantillas\*.md" Link="audios-plantillas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <!-- Efectos propios (carpeta audios/, fuera de Git): solo al compilar desde el código, nunca en el instalador. -->
+    <None Include="..\..\audios\**\*.*" Link="audios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!-- La interfaz compilada con "npm run build" viaja junto a la aplicación. -->

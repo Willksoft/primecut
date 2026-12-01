@@ -97,4 +97,6 @@ Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para e
 node --test agent/agent.test.ts
 ```
 
+Hay además una skill para **hacer promos** al estilo de la de Prime Cut: `agent/skills/promo-primecut`.
+
 La skill se edita en `agent/skills/primecut/SKILL.md`; sus copias en `.claude/skills` y `.agents/skills` tienen que ser iguales (lo comprueba la prueba).

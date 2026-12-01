@@ -3,7 +3,8 @@ import type { KeyEase } from './model/keyframes'
 /** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
 import { baseOf, isOwn, rhythmOf } from './model/ktrans'
 import { backdrop, CHROMA, type Chroma } from './model/chroma'
-import { keyNear, poseAt, removeKey, SAME, setKey, type Pose } from './model/keyframes'
+import { keyNear, poseAt, removeKey, SAME, setKey, type Bezier, type Pose } from './model/keyframes'
+import { byLink, freshLink, placementAt, wouldLoop } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
 import { MASK, tidyCorners, tidyMask, type Mask, type MaskShape } from './model/mask'
 import { animationTime } from './model/anim'
@@ -406,6 +407,46 @@ export const commands = {
   setMask: (id: number, change: Partial<Mask>) => patch(id, { mask: tidyMask({ ...(findClip(id)?.mask ?? MASK), ...change }) }),
   setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners) }),
   setKeyEase: (id: number, keyEase: KeyEase) => step(id, { keyEase }),
+  /** La curva propia del tramo que empieza en esa clave. `live`: un paso de un arrastre ya agrupado. */
+  setKeyCurve: (id: number, index: number, curve: Bezier | undefined, live = false) => {
+    const clip = findClip(id)
+    if (!clip?.keys?.[index]) return
+    const keys = clip.keys.map((k, i) => {
+      if (i !== index) return k
+      const { curve: _, ...rest } = k
+      return curve ? { ...rest, curve } : rest
+    })
+    ;(live ? patch : step)(id, { keys })
+  },
+  /** Que una capa siga a otra desde como está ahora, o que deje de hacerlo. */
+  setFollow: (id: number, targetId: number | null) => {
+    const { items } = state()
+    const item = items.find((i) => i.id === id)
+    if (!item) return
+    if (targetId === null) return step(id, { follow: undefined })
+    const target = items.find((i) => i.id === targetId)
+    if (!target || wouldLoop(item, target, byLink(items))) return
+    const link = target.link ?? freshLink(items)
+    const linked = items.map((i) => (i.id === target.id ? { ...i, link } : i))
+    // Se mide cómo está ahora la otra capa: así esta no pega un salto al enlazarla.
+    const time = Math.max(target.at, Math.min(target.at + edit.length(target), player.time))
+    const at = placementAt(target, target.at, time, byLink(linked), projectCanvas())
+    const follow = { link, x: at.x, y: at.y, zoom: at.zoom, rotate: at.rotate }
+    const { clips } = state()
+    commit(clips, { items: linked.map((i) => (i.id === id ? { ...i, follow } : i)), time: player.time })
+  },
+  /** Usar otra capa como recorte de esta, o quitarlo. */
+  setMatte: (id: number, sourceId: number | null, invert?: boolean) => {
+    const { items, clips } = state()
+    if (sourceId === null) return step(id, { matte: undefined })
+    const source = items.find((i) => i.id === sourceId)
+    if (!source?.title || sourceId === id) return
+    const link = source.link ?? freshLink(items)
+    commit(clips, {
+      items: items.map((i) => (i.id === source.id ? { ...i, link } : i.id === id ? { ...i, matte: { link, ...(invert ? { invert: true } : {}) } } : i)),
+      time: player.time,
+    })
+  },
   clearKeys: (id: number) => step(id, { keys: undefined, keyEase: undefined }),
   importVideos: () => void platform.import(),
   showExport: () => {

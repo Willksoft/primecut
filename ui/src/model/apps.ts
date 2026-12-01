@@ -59,5 +59,6 @@ export const appOf = (id: string | undefined): App | undefined => {
 /** Cómo se pinta la tarjeta. */
 export const SKINS: [id: string, name: string][] = [
   ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['liquido', 'Liquid glass'], ['liquido-oscuro', 'Liquid glass oscuro'],
+  ['velo', 'Desenfocado claro'], ['velo-oscuro', 'Desenfocado oscuro'],
   ['cristal', 'Cristal'], ['cristal-oscuro', 'Cristal oscuro'], ['color', 'Del color de la app'],
 ]

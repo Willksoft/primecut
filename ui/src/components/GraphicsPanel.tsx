@@ -89,7 +89,7 @@ const isKit = (group: Group) => (KIT_GROUPS as string[]).includes(group)
 /** Fondos de degradado, elementos, escenas, iconos y emojis animados. */
 export function GraphicsPanel() {
   /** Un grupo, o «Todo», favoritos o recientes. */
-  const [chosen, setChosen] = useState<string>('Nuevos')
+  const [chosen, setChosen] = useState<string>(ALL)
   const [category, setCategory] = useState('Todos')
   const accent = ACCENTS[0][0]
   const theme = THEMES[0].id

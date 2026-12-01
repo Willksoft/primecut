@@ -54,8 +54,11 @@ import { timeAt } from './model/ramp'
 import { blendOf, mixes } from './model/blend'
 import { assembleCues, writeSrt, type Cue } from './model/srt'
 import { styled, TITLE } from './model/title'
+import { filled, seeThrough } from './model/material'
+import { freshLink } from './model/links'
+import { frostOf, usesGlass } from './media/graphics'
 import { shaped } from './model/shapes'
-import { graphicKind, hasGlass, isBackground, lively, TAKES_PHOTOS } from './model/graphics'
+import { graphicKind, isBackground, lively, TAKES_PHOTOS } from './model/graphics'
 import { pictures } from './media/graphics'
 import { forgetTitles } from './media/titles'
 import { forgetThumbnails } from './media/titleThumbnails'
@@ -1749,7 +1752,9 @@ async function putGraphic(title: NonNullable<Clip['title']>, time: number, lane?
 /** El sonido de la biblioteca ya abierto; si no está, el que fabrica la aplicación. Null si no se puede. */
 async function importSound(choice: SoundChoice): Promise<string | null> {
   try {
-    const found = (await platform.soundLibrary()).sounds.find((s) => s.group === choice.group && s.name === choice.name)
+    const { sounds } = await platform.soundLibrary()
+    const named = (group: string, name: string) => sounds.find((s) => s.group === group && s.name === name)
+    const found = named(choice.group, choice.name) ?? (choice.also ? named(...choice.also) : undefined)
     let made: MediaDto | null = found ? await platform.soundImport(found.path) : null
     if (!made && hosted) {
       const own = SOUNDS.find((s) => s.id === choice.fallback) ?? SOUNDS.find((s) => s.id === 'click')!
@@ -1774,7 +1779,7 @@ function withSound(items: Item[], owner: number, mediaId: string): Item[] {
   const piece = items.find((i) => i.id === owner)
   const media = get().media[mediaId]
   if (!piece || !media?.asset) return items
-  const link = piece.link ?? nextId()
+  const link = piece.link ?? freshLink(items)
   const rest = items.filter((i) => !(piece.link !== undefined && i.sfxOf === piece.link)).map((i) => (i.id === owner ? { ...i, link } : i))
   const placed = connect(rest, mediaId, media.asset.media.duration, piece.at, true)
   return placed.items.map((i) => (i.id === placed.added.id ? { ...i, sfxOf: link, duck: false, volume: 0.8 } : i))
@@ -2559,12 +2564,17 @@ function toExport(
     // Un texto repetido se dibuja una sola vez. Si en este tramo se mueve, va cuadro a cuadro.
     const shot: TitleShot = movesBetween(title, titleAt, titleAt + segment.duration, titleLength)
       ? { title, motion: { start: titleAt, seconds: segment.duration, length: titleLength } }
-      : { title: title.fxKeys || title.colorKeys ? frozenAt(title, titleAt + (title.fxShift ?? 0)) : title }
+      : { title: title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors ? frozenAt(title, titleAt + (title.fxShift ?? 0)) : title }
     const key = JSON.stringify(shot)
     titles.set(key, shot)
     const number = (wanted: string) => String([...titles.keys()].indexOf(wanted))
     // El cristal lleva además su silueta, para desenfocar lo de debajo.
-    const frost = title.graphic && hasGlass(title.graphic.kind) ? (title.graphic.frost ?? 18) : 0
+    const frost =
+      title.graphic && usesGlass(title)
+        ? frostOf(title.graphic)
+        : seeThrough(title.material)
+          ? Math.round((filled(title.material!).frost ?? 0) * 1000)
+          : 0
     const stencil: TitleShot = { ...shot, mask: true }
     if (frost > 0) titles.set(JSON.stringify(stencil), stencil)
     return {

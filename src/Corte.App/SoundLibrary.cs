@@ -19,6 +19,51 @@ internal static class SoundLibrary
             })
         : [];
 
+    /// <summary>
+    /// Pone en la biblioteca los efectos de la carpeta «audios», una categoría por subcarpeta y con el
+    /// nombre limpio («button-1--origen-000840» queda como «Button 1»). Lo que ya está no se toca.
+    /// </summary>
+    public static void SeedEffects(string folder, string bundled)
+    {
+        if (!Directory.Exists(bundled)) return;
+        try
+        {
+            foreach (var category in Directory.EnumerateDirectories(bundled))
+            {
+                var key = Path.GetFileName(category);
+                var place = Path.Combine(folder, Categories.TryGetValue(key, out var shown) ? shown : Pretty(key));
+                foreach (var file in Directory.EnumerateFiles(category))
+                {
+                    if (!Formats.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
+                    var name = Path.GetFileNameWithoutExtension(file);
+                    var cut = name.IndexOf("--", StringComparison.Ordinal);
+                    var target = Path.Combine(place, Pretty(cut > 0 ? name[..cut] : name) + Path.GetExtension(file));
+                    if (File.Exists(target)) continue;
+                    Directory.CreateDirectory(place);
+                    File.Copy(file, target);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Sin permiso o sin sitio: las piezas suenan con los efectos de repuesto.
+        }
+    }
+
+    private static readonly Dictionary<string, string> Categories = new()
+    {
+        ["botones-e-interfaz"] = "Botones e interfaz",
+        ["digital-y-glitch"] = "Digital y glitch",
+        ["por-revisar"] = "Por revisar",
+    };
+
+    private static string Pretty(string name)
+    {
+        var words = name.Trim('-').Replace('-', ' ');
+        if (words.StartsWith("ui ", StringComparison.Ordinal)) return "UI " + words[3..];
+        return words.Length == 0 ? "Sonido" : char.ToUpperInvariant(words[0]) + words[1..];
+    }
+
     /// <summary>Pone en la biblioteca el audio de las plantillas que falte; lo que ya está no se toca.</summary>
     public static void Seed(string folder, string bundled)
     {

@@ -4383,3 +4383,45 @@ dialog.help[open]::backdrop {
   width: 100%;
   height: 100%;
 }
+
+/* ---------- Curva entre claves y enlaces ---------- */
+.key-curve svg {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px auto 8px;
+  touch-action: none;
+}
+
+.key-curve .frame {
+  fill: none;
+  stroke: var(--line);
+}
+
+.key-curve .path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.key-curve .arm {
+  stroke: var(--muted, #8a8f98);
+  stroke-width: 1;
+}
+
+.key-curve .grip {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.link-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-controls select {
+  max-width: 170px;
+}

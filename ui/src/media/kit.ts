@@ -312,6 +312,24 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
   
     // Cuerpo, según el acabado. En los acabados con color propio, lo que esté activado se sigue tiñendo.
     const finish = as ?? b.title.graphic?.style ?? 'cristal'
+    if (finish === 'velo' || finish === 'oscvelo') {
+      // Sin borde, brillos ni grosor: solo un velo sobre lo desenfocado.
+      const veil = g.createLinearGradient(x, y, x, y + h)
+      const [color, top, bottom] = finish === 'velo' ? ['#ffffff', 0.2, 0.12] : ['#05070d', 0.42, 0.34]
+      veil.addColorStop(0, rgba(color as string, top as number))
+      veil.addColorStop(1, rgba(color as string, bottom as number))
+      path()
+      g.fillStyle = veil
+      g.fill()
+      if (tone !== '#ffffff') {
+        path()
+        g.fillStyle = rgba(tone, 0.18)
+        g.fill()
+      }
+      g.restore()
+      if (!inParts() || paintCount() > before) recorder?.push(shape)
+      return
+    }
     /** En los oscuros la luz de encima va mucho más suave: si no, se aclaran. */
     const dim = finish.startsWith('osc') ? 0.35 : 1
     const mix = (stops: [string, number][]) => {
@@ -340,7 +358,7 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
       oscverde: [['#0c3024', 0.84], ['#061711', 0.76], ['#0a2a2a', 0.82]],
       oscfilo: [['#0b0c10', 0.86], ['#07080b', 0.8], ['#0b0c10', 0.84]],
       // Líquido: casi transparente por el centro; el volumen lo dan los bordes.
-      liquido: [['#ffffff', 0.17], ['#ffffff', 0.02], ['#ffffff', 0.1]],
+      liquido: [['#ffffff', 0.09], ['#ffffff', 0.01], ['#ffffff', 0.05]],
       oscliquido: [['#0a0c12', 0.5], ['#0a0c12', 0.28], ['#0a0c12', 0.46]],
     }
     if (own[finish]) {
@@ -393,7 +411,7 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
     } else if (finish === 'liquido' || finish === 'oscliquido') {
       // Un menisco grueso: el borde recoge la luz arriba y abajo y la dobla hacia dentro.
       const lip = Math.min(34, h * 0.24)
-      for (const [width, alpha, blur] of [[lip * 1.6, 0.2, 12], [lip * 0.7, 0.34, 4]]) {
+      for (const [width, alpha, blur] of [[lip * 1.2, 0.08, 12], [lip * 0.45, 0.14, 4]]) {
         const edge = g.createLinearGradient(x, y, x + w * 0.25, y + h)
         edge.addColorStop(0, `rgba(255,255,255,${alpha * 1.6 * (dim < 1 ? 0.6 : 1)})`)
         edge.addColorStop(0.45, 'rgba(255,255,255,0.02)')
@@ -409,7 +427,7 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
       for (const [px, py, size] of [[0.18, 0.12, 0.7], [0.82, 0.92, 0.55]]) {
         const cx = x + w * (px + 0.03 * Math.sin(b.t * 1.3 + px * 7))
         const glow = g.createRadialGradient(cx, y + h * py, 0, cx, y + h * py, h * size)
-        glow.addColorStop(0, `rgba(255,255,255,${dim < 1 ? 0.2 : 0.42})`)
+        glow.addColorStop(0, `rgba(255,255,255,${dim < 1 ? 0.1 : 0.16})`)
         glow.addColorStop(1, 'rgba(255,255,255,0)')
         g.fillStyle = glow
         g.fillRect(x, y, w, h)
@@ -429,6 +447,7 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
     // El canto: un cristal grueso dobla la luz en los bordes. Dentro quedan dos filos de color
     // separados (como un prisma), un reflejo curvo arriba y luz recogida abajo.
     if (finish !== 'filo' && w > 40 && h > 30) {
+      const soft = finish === 'liquido' || finish === 'oscliquido' ? 0.4 : 1
       const lip = Math.min(18, h * 0.14, w * 0.1)
       const ring = (inset: number, width: number, color: string | CanvasGradient, dx = 0, dy = 0) => {
         g.beginPath()
@@ -441,7 +460,7 @@ export function glass(b: Brush, x: number, y: number, w: number, h: number, r: n
       path()
       g.clip()
       g.globalCompositeOperation = 'lighter'
-      g.globalAlpha *= dim
+      g.globalAlpha *= dim * soft
       ring(lip * 0.45, lip * 0.5, 'rgba(255,70,110,0.10)', -lip * 0.18, -lip * 0.1)
       ring(lip * 0.45, lip * 0.5, 'rgba(60,160,255,0.12)', lip * 0.18, lip * 0.1)
       // El reflejo de arriba, que se mueve despacio con el tiempo.

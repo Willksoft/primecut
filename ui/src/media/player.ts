@@ -1,7 +1,9 @@
+import { filled, materialOf, seeThrough } from '../model/material'
+import { refracted } from './material'
 import { keying } from '../model/chroma'
-import { graphicClock, hasGlass } from '../model/graphics'
+import { graphicClock } from '../model/graphics'
 import { drawGlassMask } from './kit'
-import { glassShapes } from './graphics'
+import { glassShapes, frostOf, usesGlass } from './graphics'
 import { overhang } from '../model/mask'
 import { drawMask } from './mask'
 import { valueAt, type Envelope } from '../model/audio'
@@ -19,7 +21,7 @@ import type { Title } from '../model/title'
 import type { Demuxed } from './demux'
 import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
-import { titleImage, titleKey } from './titles'
+import { titleImage, titleKey, materialMask } from './titles'
 import { poseAt } from '../model/poses'
 
 /** Un video abierto y listo para decodificar, o una foto. */
@@ -934,7 +936,8 @@ export class Player {
     const basic = span.color && !isBasicNeutral(span.color) ? span.color : undefined
     const key = span.chroma ? keying(span.chroma) : null
     // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
-    if (span.title?.graphic && hasGlass(span.title.graphic.kind)) this.frost(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
+    if (span.title?.graphic && usesGlass(span.title)) this.frost(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
+    else if (seeThrough(span.title?.material)) this.through(g, span, source as unknown as OffscreenCanvas, canvasWidth, canvasHeight)
     const { mask, corners } = span
     if (grade || lut || basic || key || mask || corners || span.effects?.length) {
       // Los efectos trabajan sobre la imagen ya derecha y a su tamaño, como al exportar.
@@ -988,8 +991,9 @@ export class Player {
 
   private frost(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, drawn: OffscreenCanvas, width: number, height: number): void {
     const title = span.title!
-    const amount = title.graphic!.frost ?? 18
-    if (amount <= 0) return
+    const amount = frostOf(title.graphic!)
+    const liquid = /liquido/.test(title.graphic!.style ?? '')
+    if (amount <= 0 && !liquid) return
     const time = (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at)
     const size = { width: drawn.width, height: drawn.height }
     const shapes = glassShapes(title, size, graphicClock(title, time), poseAt(title.graphic!, time, span.titleLength ?? 0))
@@ -1006,14 +1010,49 @@ export class Player {
     behind.filter = `blur(${(amount / 1000) * height}px) saturate(1.5) brightness(1.04)`
     behind.drawImage(g.canvas, 0, 0, width, height)
     behind.filter = 'none'
-    behind.globalCompositeOperation = 'destination-in'
-    behind.drawImage(hole.canvas, 0, 0)
-    behind.globalCompositeOperation = 'source-over'
+    let seen: OffscreenCanvas = behind.canvas
+    // El líquido además tuerce lo de debajo en el canto, como una lente.
+    if (liquid) seen = refracted(hole.canvas, behind.canvas, { ...materialOf('liquid'), depth: 0.022, refraction: 0.05 }, time)
+    else {
+      behind.globalCompositeOperation = 'destination-in'
+      behind.drawImage(hole.canvas, 0, 0)
+      behind.globalCompositeOperation = 'source-over'
+    }
     g.save()
     // Quien llama ya está centrado y girado en la capa; esto es el cuadro entero.
     g.resetTransform()
     g.globalAlpha = span.opacity ?? 1
-    g.drawImage(behind.canvas, 0, 0, width, height)
+    g.drawImage(seen, 0, 0, width, height)
+    g.restore()
+  }
+
+  /** Una capa de cristal: lo de debajo se ve desenfocado y, si es líquido, torcido en el canto. */
+  private through(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, span: LayerSpan, drawn: OffscreenCanvas, width: number, height: number): void {
+    const title = span.title!
+    const material = filled(title.material!)
+    const time = (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at)
+    const stencil = materialMask(title, { width: drawn.width, height: drawn.height }, { time, length: span.titleLength ?? 0 })
+    // El recorte, colocado igual que la capa.
+    const hole = this.work('frosthole', width, height)
+    const { geometry } = span
+    hole.translate(geometry.x * width, geometry.y * height)
+    hole.rotate((geometry.rotate * Math.PI) / 180)
+    hole.drawImage(stencil, (-geometry.width * width) / 2, (-geometry.height * height) / 2, geometry.width * width, geometry.height * height)
+    const behind = this.work('frost', width, height)
+    behind.filter = `blur(${((material.frost ?? 0) * height).toFixed(2)}px) saturate(1.35) brightness(1.03)`
+    behind.drawImage(g.canvas, 0, 0, width, height)
+    behind.filter = 'none'
+    let seen: OffscreenCanvas = behind.canvas
+    if (material.kind === 'liquid') seen = refracted(hole.canvas, behind.canvas, material, time)
+    else {
+      behind.globalCompositeOperation = 'destination-in'
+      behind.drawImage(hole.canvas, 0, 0)
+      behind.globalCompositeOperation = 'source-over'
+    }
+    g.save()
+    g.resetTransform()
+    g.globalAlpha = span.opacity ?? 1
+    g.drawImage(seen, 0, 0, width, height)
     g.restore()
   }
 

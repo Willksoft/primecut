@@ -8,10 +8,12 @@ import { newClip } from './timeline.ts'
 const item = (id: number, at: number, lane: number, extra: Partial<Item> = {}): Item => ({ ...newClip('a', 10), id, from: 0, to: 1, at, lane, ...extra })
 
 test('cada tipo de pieza trae su sonido y las demás ninguno', () => {
-  assert.equal(soundFor('cl-click', 'Clics')?.name, 'Botón 1')
-  assert.equal(soundFor('ct-wipe', 'Cortinas')?.name, 'Whoosh profundo')
+  assert.equal(soundFor('cl-click', 'Clics')?.name, 'Button 1')
+  assert.equal(soundFor('ct-wipe', 'Cortinas')?.name, 'Deep whoosh')
+  assert.deepEqual(soundFor('ct-wipe', 'Cortinas')?.also, ['Premium naranja', 'Whoosh profundo'])
+  assert.equal(soundFor('ui-button', 'Luz y cristal')?.group, 'Botones e interfaz')
   assert.equal(soundFor('nt-banner', 'Notificaciones')?.fallback, 'notify')
-  assert.equal(soundFor('mo-glitch', 'Motion')?.group, 'Premium verde')
+  assert.equal(soundFor('mo-glitch', 'Motion')?.group, 'Digital y glitch')
   assert.equal(soundFor('car-slide', 'Carruseles'), null)
   assert.equal(soundFor('bg-waves', 'Fondos'), null)
 })

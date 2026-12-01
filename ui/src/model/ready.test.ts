@@ -10,10 +10,13 @@ import { ARCHITECT_KIT } from './kit-architect.ts'
 import { SPEECH_KIT } from './kit-speech.ts'
 import { READY } from './ready.ts'
 import { MAX_LANES } from './connected.ts'
+import { compose } from './compose.ts'
+import { newClip } from './timeline.ts'
+import { TITLE } from './title.ts'
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
-  const layered = READY.slice(0, 4)
-  assert.deepEqual(layered.map((r) => r.id), ['music', 'sfx-noche', 'sfx-verde', 'sfx'])
+  const layered = READY.slice(0, 5)
+  assert.deepEqual(layered.map((r) => r.id), ['focus', 'music', 'sfx-noche', 'sfx-verde', 'sfx'])
   for (const project of layered) {
     const plan = project.plan([])
     for (const item of plan.items) assert.ok(item.name && item.title && !item.title.graphic, `${project.id}: ${item.name}`)
@@ -34,6 +37,29 @@ test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas
     // Suenan con los efectos en capas aparte o con el audio original entero.
     assert.ok(plan.sounds.length >= 5 || plan.original, project.id)
   }
+})
+
+test('una forma girada y ampliada se queda en su sitio, y lo que la sigue va con ella', () => {
+  const canvas = { width: 1920, height: 1080 }
+  const title = { text: '', x: 0.2, y: 0.3, size: 0.05, color: '#ffffff', box: false, bold: false, align: 'center' as const, shape: { kind: 'rect', width: 0.2, height: 0.2 } }
+  const turned = { ...newClip(TITLE, 3600), to: 2, title, at: 0, lane: 1, link: 1, keys: [{ at: 0, x: 0, y: 0, zoom: 2, rotate: 90, opacity: 1 }] }
+  const follower = { ...newClip(TITLE, 3600), to: 2, title: { ...title, x: 0.4 }, at: 0, lane: 2, follow: { link: 1, x: 0.2, y: 0.3, zoom: 1, rotate: 0 } }
+  const base = { ...newClip('v', 10), from: 0, to: 2 }
+  const { tracks } = compose([base], [turned, follower], canvas, () => canvas)
+  /** Dónde cae en el cuadro el centro de la capa, según su geometría. */
+  const centre = (layer: (typeof tracks)[number][number], x: number, y: number) => {
+    const g = layer.keyed!(0).geometry
+    const angle = (g.rotate * Math.PI) / 180
+    const dx = (x - 0.5) * g.width * canvas.width
+    const dy = (y - 0.5) * g.height * canvas.height
+    return [g.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) / canvas.width, g.y + (dx * Math.sin(angle) + dy * Math.cos(angle)) / canvas.height]
+  }
+  const [first, second] = tracks.slice(1).map((t) => t[0])
+  const own = centre(first, 0.2, 0.3)
+  assert.ok(Math.abs(own[0] - 0.2) < 1e-6 && Math.abs(own[1] - 0.3) < 1e-6, String(own))
+  // La que sigue estaba 384 px a la derecha: con la guía al doble y girada 90°, queda 768 px debajo.
+  const carried = centre(second, 0.4, 0.3)
+  assert.ok(Math.abs(carried[0] - 0.2) < 1e-6 && Math.abs(carried[1] - (0.3 + 768 / 1080)) < 1e-6, String(carried))
 })
 
 test('cada proyecto listo trae sus capas dentro de su duración y sin pisarse', () => {

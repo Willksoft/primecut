@@ -1,14 +1,69 @@
 /** Las piezas «bd-» de model/kit-launches.ts: de la idea a la app. */
+import { materialOf, type Material } from '../model/material'
 import { box, circle, fit, glow, line, measure, pair, write, type Space } from './agents'
 import { card, photo, wide } from './architect'
 import { clamp, DRAW, hash, rgba, TAU } from './elements'
 import { arrow, burstRing, gradient, lockup, mark, pop, typed } from './launchkit'
 import { unit } from './parts'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
+import { applyMaterial } from './material'
 import { board } from './realui'
 
 const CURSOR = ['#2a2a3c', '#9a5cff', '#ff5fa2']
 const NIGHT = '#101014'
+
+/** Lo que dibuje `draw` sale con ese material: se pinta aparte para tener su silueta. */
+function dressed(p: Space, material: Material, draw: () => void): void {
+  const keep = p.g
+  const apart = new OffscreenCanvas(keep.canvas.width, keep.canvas.height)
+  const own = apart.getContext('2d')!
+  own.setTransform(keep.getTransform())
+  // La letra se pone en el pincel: tiene que apuntar al mismo lienzo.
+  const brush = p.b.g
+  p.g = own
+  p.b.g = own
+  try {
+    draw()
+  } finally {
+    p.g = keep
+    p.b.g = brush
+  }
+  const made = applyMaterial(apart, material, p.t)
+  keep.save()
+  keep.setTransform(1, 0, 0, 1, 0, 0)
+  keep.drawImage(made, 0, 0)
+  keep.restore()
+}
+
+/** El puntero de cristal oscuro con el canto de colores. */
+function glassArrow(p: Space, x: number, y: number, scale: number, press = 0): void {
+  return unit(() => {
+    const k = scale * (1 - 0.14 * clamp(press))
+    const shape = new Path2D('M0 0 L58 34 L33 40 L22 64 Z')
+    const place = () => {
+      p.g.translate(x, y)
+      p.g.scale(k, k)
+      p.g.lineJoin = 'round'
+      p.g.lineWidth = 7
+    }
+    p.g.save()
+    place()
+    p.g.shadowColor = 'rgba(0,0,0,0.3)'
+    p.g.shadowBlur = 16 * p.s
+    p.g.shadowOffsetY = 6 * p.s
+    p.g.fillStyle = '#14141f'
+    p.g.fill(shape)
+    p.g.restore()
+    dressed(p, { ...materialOf('iridescent'), tint: '#5a7cff', tint2: CURSOR[1], tint3: CURSOR[2], inside: 0.12, depth: 0.009, speed: 0.6 }, () => {
+      p.g.save()
+      place()
+      p.g.fillStyle = p.g.strokeStyle = '#ffffff'
+      p.g.fill(shape)
+      p.g.stroke(shape)
+      p.g.restore()
+    })
+  })
+}
 
 /** El contorno de una flor de `petals` pétalos redondos. */
 function bloomPath(x: number, y: number, r: number, petals: number, turn = 0): Path2D {
@@ -114,15 +169,13 @@ DRAW['bd-question'] = wide((p) => {
     g.globalAlpha = (1 - erase) * phase(t, 0, 0.3)
     g.translate(0, Math.sin(t * 2) * 6)
     g.scale(k, k)
-    g.font = '800 340px "Segoe UI", system-ui'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    const paint = gradient(p, -90, -150, 90, 150, [rgba(b.accent, 0.85), rgba(b.panel, 0.9)])
-    g.fillStyle = paint
-    g.fillText('?', 0, 8)
-    g.lineWidth = 5
-    g.strokeStyle = 'rgba(255,255,255,0.85)'
-    g.strokeText('?', 0, 8)
+    dressed(p, { ...materialOf('glass'), tint: b.accent, tint2: b.panel, depth: 0.024 }, () => {
+      p.g.font = '700 540px "DM Sans Variable", "Segoe UI", system-ui'
+      p.g.textAlign = 'center'
+      p.g.textBaseline = 'middle'
+      p.g.fillStyle = '#ffffff'
+      p.g.fillText('?', 0, 12)
+    })
     g.restore()
   })
   const size = fit(p, full, 46, 900, 700)
@@ -174,28 +227,37 @@ DRAW['bd-brand'] = wide((p) => {
   glow(g, 320, 480, 440, b.accent, 0.6)
   const shrink = expoInOut(phase(t, 0.45, 0.35))
   const name = b.title.text
-  const size = 110
+  const size = fit(p, name, 156, 820, 800)
   const nw = measure(p, name, size, 800)
-  const side = mixed(230, 120, shrink)
+  const side = mixed(270, 168, shrink)
   const total = side + 36 + nw
   const mx = mixed(0, -total / 2 + side / 2, shrink)
   if (t < 0.3) glow(g, 0, 0, 420 * (1 - t), b.accent, 0.9)
-  mark(p, mx, 0, side * overshoot(phase(t, 0.05, 0.45)), [b.accent, b.panel, b.ink])
+  const shine: Material = { ...materialOf('iridescent'), tint: b.accent, tint2: b.panel, tint3: b.ink, depth: 0.011, speed: 0.7 }
+  const grown = side * overshoot(phase(t, 0.05, 0.45))
+  if (b.title.graphic?.logo) mark(p, mx, 0, grown, [b.accent, b.panel, b.ink])
+  else if (grown > 1)
+    unit(() =>
+      dressed(p, shine, () => {
+        // La marca genérica, calada: del hueco sale también su canto de luz.
+        const path = new Path2D()
+        path.roundRect(mx - grown / 2, -grown / 2, grown, grown, grown * 0.28)
+        const hole = grown * 0.2
+        path.moveTo(mx, -hole)
+        path.lineTo(mx - hole, 0)
+        path.lineTo(mx, hole)
+        path.lineTo(mx + hole, 0)
+        path.closePath()
+        p.g.fillStyle = '#ffffff'
+        p.g.fill(path, 'evenodd')
+      }),
+    )
   const count = Math.floor(clamp((t - 0.55) / 0.4) * name.length)
   if (count > 0) {
     const x = -total / 2 + side + 36
-    const paint = gradient(p, x, 0, x + nw, 0, [b.accent, b.panel, b.ink])
-    // Un instante solo con el contorno.
-    const outline = phase(t, 0.95, 0.2) * (1 - phase(t, 1.35, 0.25))
-    g.globalAlpha = 1 - outline * 0.9
-    write(p, name.slice(0, count), x, 4, size, paint as unknown as string, 800, 'left')
-    if (outline > 0) {
-      g.globalAlpha = outline
-      g.lineWidth = 2.5
-      g.strokeStyle = paint
-      g.strokeText(name, x, 4)
-    }
-    g.globalAlpha = 1
+    // Un instante casi vacías, solo con el canto, como en el original.
+    const hollow = phase(t, 0.95, 0.2) * (1 - phase(t, 1.35, 0.25))
+    dressed(p, { ...shine, inside: 1 - hollow * 0.85 }, () => write(p, name.slice(0, count), x, 4, size, '#ffffff', 800, 'left'))
   }
   const wipe = expoIn(phase(t, 1.42, 0.38))
   if (wipe > 0) {
@@ -242,7 +304,7 @@ DRAW['bd-prompt'] = wide((p) => {
   for (let i = 0; i < 4; i++) line(g, [[118 + i * 6, 30 - [5, 9, 7, 4][i]], [118 + i * 6, 30 + [5, 9, 7, 4][i]]], b.ink, 2.4)
   const click = phase(t, 2.05, 0.1) * (1 - phase(t, 2.2, 0.15))
   sendButton(p, 164, 30, 17 - click * 2, NIGHT)
-  if (t > 1.8) arrow(p, mixed(230, 170, expoOut(phase(t, 1.8, 0.25))), mixed(110, 36, expoOut(phase(t, 1.8, 0.25))), 0.7, CURSOR, click)
+  if (t > 1.8) glassArrow(p, mixed(230, 170, expoOut(phase(t, 1.8, 0.25))), mixed(110, 36, expoOut(phase(t, 1.8, 0.25))), 0.7, click)
   g.restore()
   const fill = expoIn(phase(t, 2.6, 0.4))
   if (fill > 0) {
@@ -352,7 +414,7 @@ DRAW['bd-ask'] = wide((p) => {
   sendButton(p, w / 2 - 38, h / 2 - 40, 17 - click * 3, '#ffffff')
   line(g, [[w / 2 - 38, h / 2 - 33], [w / 2 - 38, h / 2 - 47]], '#111111', 2.4)
   line(g, [[w / 2 - 44, h / 2 - 41], [w / 2 - 38, h / 2 - 47], [w / 2 - 32, h / 2 - 41]], '#111111', 2.4)
-  arrow(p, mixed(w / 2 + 40, w / 2 - 36, expoOut(phase(t, 0.2, 0.6))), mixed(h / 2 + 70, h / 2 - 34, expoOut(phase(t, 0.2, 0.6))), 0.75, CURSOR, click)
+  glassArrow(p, mixed(w / 2 + 40, w / 2 - 36, expoOut(phase(t, 0.2, 0.6))), mixed(h / 2 + 70, h / 2 - 34, expoOut(phase(t, 0.2, 0.6))), 0.75, click)
 })
 
 DRAW['bd-signin'] = wide((p) => {
@@ -389,7 +451,7 @@ DRAW['bd-signin'] = wide((p) => {
   g.globalAlpha = 1
   const go = expoOut(phase(t, 0.2, 0.8))
   const click = phase(t, 1.55, 0.08) * (1 - phase(t, 1.72, 0.15))
-  arrow(p, mixed(240, 86, go), mixed(260, 112, go), 0.8, CURSOR, click)
+  glassArrow(p, mixed(240, 86, go), mixed(260, 112, go), 0.8, click)
 })
 
 /** Los iconos de la barra: seleccionar, texto, lápiz y comentario. */
@@ -540,7 +602,7 @@ DRAW['bd-editsite'] = wide((p) => {
       g.fillText(i === 0 ? 'Sin remates' : face, -82, y)
     })
     g.restore()
-    arrow(p, -350, 40 + Math.min(4, Math.floor(Math.max(0, t - 2.45) / 0.16)) * 40 - 80, 0.7, CURSOR)
+    glassArrow(p, -350, 40 + Math.min(4, Math.floor(Math.max(0, t - 2.45) / 0.16)) * 40 - 80, 0.7)
   }
   // El selector de color.
   const picker = pop(p, 4.4, 0.4)
@@ -564,12 +626,12 @@ DRAW['bd-editsite'] = wide((p) => {
     SWATCHES.forEach((c, i) => circle(g, -100 + (i % 7) * 33, 134 + Math.floor(i / 7) * 33, 11, c, i === 5 ? '#ffffff' : undefined, 1.5))
     g.restore()
     const go = expoInOut(phase(t, 5, 0.35))
-    arrow(p, mixed(-150, -420, go), mixed(180, -6, go), 0.8, CURSOR, phase(t, 5.35, 0.1) * (1 - phase(t, 5.6, 0.1)))
+    glassArrow(p, mixed(-150, -420, go), mixed(180, -6, go), 0.8, phase(t, 5.35, 0.1) * (1 - phase(t, 5.6, 0.1)))
   }
   // El cursor mientras se trabaja sobre el titular.
   if (t > 0.45 && t < 2.2) {
     const go = expoOut(phase(t, 0.45, 0.5))
-    arrow(p, mixed(240, -90, go), mixed(260, -100, go), 0.8, CURSOR, phase(t, 0.95, 0.08) * (1 - phase(t, 1.1, 0.1)))
+    glassArrow(p, mixed(240, -90, go), mixed(260, -100, go), 0.8, phase(t, 0.95, 0.08) * (1 - phase(t, 1.1, 0.1)))
   }
 })
 
@@ -602,7 +664,7 @@ DRAW['bd-publish'] = wide((p) => {
     g.fill()
   })
   const go = expoOut(phase(t, 0.15, 0.55))
-  arrow(p, mixed(-80, w * 0.18, go), mixed(190, 20, go), 1.5, CURSOR, click)
+  glassArrow(p, mixed(-80, w * 0.18, go), mixed(190, 20, go), 1.5, click)
   g.restore()
   g.globalAlpha = 1
   burstRing(p, w * 0.12, 14, 0.9, b.panel, 120)

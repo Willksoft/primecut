@@ -210,7 +210,8 @@ export const COMBOS: MoveKind[] = [
   kind('Giro', 'rubber', 'Goma', (k, a) => ({ sx: 1 + 0.2 * a * Math.sin(k * TURN), sy: 1 - 0.2 * a * Math.sin(k * TURN), edge: 1 })),
 ]
 
-const find = (slot: Slot, id: string) => (slot === 'combo' ? COMBOS : ENTRANCES).find((m) => m.id === id)
+export const movesOf = (slot: Slot) => (slot === 'combo' ? COMBOS : ENTRANCES)
+const find = (slot: Slot, id: string) => movesOf(slot).find((m) => m.id === id)
 export const moveName = (slot: Slot, id: string) => find(slot, id)?.name ?? id
 
 export const DEFAULT_MOVE: Record<Slot, Omit<Move, 'id'>> = {

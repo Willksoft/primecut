@@ -11,27 +11,43 @@ export interface SoundChoice {
   name: string
   /** Si no está en la biblioteca: sonido que fabrica la aplicación (model/sfx.ts). */
   fallback: string
+  /** Antes de eso, otro de la biblioteca que sirve igual. */
+  also?: [group: string, name: string]
 }
 
-const premium = (name: string, fallback: string): SoundChoice => ({ group: 'Premium naranja', name, fallback })
-const green = (name: string, fallback: string): SoundChoice => ({ group: 'Premium verde', name, fallback })
+/** Uno de los efectos propios; si no están en el equipo, el que había antes. */
+const mine = (group: string, name: string, fallback: string, also?: [string, string]): SoundChoice => ({ group, name, fallback, also })
+const ui = (name: string, fallback: string, also?: [string, string]) => mine('Botones e interfaz', name, fallback, also)
+const old = (name: string): [string, string] => ['Premium naranja', name]
+const green = (name: string): [string, string] => ['Premium verde', name]
 
 /** Por tipo de pieza (la primera regla que encaja) o por su familia. */
 const BY_KIND: [RegExp, SoundChoice][] = [
-  [/glitch|scramble/, green('Glitch distorsionado', 'glitch')],
-  [/^(type|typewriter|tx-type|cd-typing|nt-typing|sc-chat|sc-generate|mo-typeterminal|lg-input)$/, premium('Tecleo', 'typing')],
-  [/^(success|confetti|sparkles|mo-confettititle|mo-starburst|cal-countdown|sc-payment)$/, premium('Destello', 'success')],
-  [/^(button|cta|buy|subscribe|follow|like|download|toggle|lg-button|lg-cta|lg-follow|lg-toggle|sc-cta)$/, premium('Botón 2', 'click')],
-  [/^cl-/, premium('Botón 1', 'click')],
-  [/^ct-/, premium('Whoosh profundo', 'whoosh')],
-  [/^mf-/, green('Textura de ondas', 'swish')],
+  [/glitch|scramble/, mine('Digital y glitch', 'Distortion glitch', 'glitch', green('Glitch distorsionado'))],
+  [/^(type|typewriter|tx-type|cd-typing|nt-typing|sc-chat|sc-generate|mo-typeterminal|lg-input)$/, ui('Laptop typing', 'typing', old('Tecleo'))],
+  [/^(ui-search|ui-ask)$/, ui('Typing', 'typing', old('Tecleo'))],
+  [/^sc-payment$/, ui('Cash register', 'success', old('Destello'))],
+  [/^(success|confetti|sparkles|mo-confettititle|mo-starburst|cal-countdown|ui-create|ui-pearl)$/, mine('Brillos', 'Sparkle', 'success', old('Destello'))],
+  [/^(button|cta|buy|subscribe|follow|like|download|toggle|lg-button|lg-cta|lg-follow|lg-toggle|sc-cta|ui-button|ui-pill)$/, ui('Button 2', 'click', old('Botón 2'))],
+  [/^ui-status$/, ui('UI animations', 'pop')],
+  [/^ui-metric$/, ui('UI counter', 'click')],
+  [/^ui-login$/, ui('UI opening', 'swish')],
+  [/^ui-music$/, ui('Select', 'click')],
+  [/^(ui-nav|ui-controls)$/, ui('Bubble pop up', 'pop')],
+  [/^cl-/, ui('Button 1', 'click', old('Botón 1'))],
+  [/^ct-/, mine('Transiciones', 'Deep whoosh', 'whoosh', old('Whoosh profundo'))],
+  [/^mf-/, mine('Texturas', 'Ripple textures', 'swish', green('Textura de ondas'))],
 ]
 const BY_FAMILY: Record<string, SoundChoice> = {
-  Notificaciones: premium('Botón 3', 'notify'),
-  Mensajes: premium('Botón 1', 'pop'),
-  Productos: premium('Botón 3', 'pop'),
-  Textos: premium('Whoosh profundo', 'swish'),
-  'Efectos de texto': premium('Whoosh profundo', 'swish'),
+  Notificaciones: ui('Notification', 'notify', old('Botón 3')),
+  Mensajes: ui('Bubble pop up', 'pop', old('Botón 1')),
+  Llamadas: ui('Notification', 'notify'),
+  Productos: ui('Select', 'pop', old('Botón 3')),
+  Cristal: ui('Digital click', 'click'),
+  Datos: ui('UI counter', 'click'),
+  'Rótulos': mine('Transiciones', 'Quick whoosh', 'swish'),
+  Textos: mine('Transiciones', 'Short whoosh', 'swish', old('Whoosh profundo')),
+  'Efectos de texto': mine('Transiciones', 'Short whoosh', 'swish', old('Whoosh profundo')),
 }
 
 export function soundFor(kind: string, family: string): SoundChoice | null {

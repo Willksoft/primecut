@@ -51,7 +51,7 @@ interface SavedClip {
   inner?: { clips: SavedClip[]; items: SavedItem[] }
 }
 
-type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number }
+type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number; follow?: Item['follow']; matte?: Item['matte'] }
 
 /** Una foto de ejemplo de la aplicación: va por su nombre, no es un archivo del proyecto. */
 const isSample = (id: string) => /^(muestra|cara):/.test(id)
@@ -143,6 +143,8 @@ export function serialize(
     ...(c.fx ? { fx: c.fx } : {}),
     ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
     ...(c.group ? { group: c.group } : {}),
+    ...(c.follow ? { follow: c.follow } : {}),
+    ...(c.matte ? { matte: c.matte } : {}),
     ...(c.points?.length ? { points: c.points } : {}),
     ...(c.color ? { color: c.color } : {}),
     ...(c.transition ? { transition: c.transition } : {}),
@@ -274,6 +276,8 @@ export function restore(
       ...(c.angle ? { angle: c.angle } : {}),
       ...(c.hidden ? { hidden: true } : {}),
       ...(typeof c.link === 'number' ? { link: c.link } : {}),
+      ...(c.follow && [c.follow.link, c.follow.x, c.follow.y, c.follow.zoom, c.follow.rotate].every((v) => Number.isFinite(v)) ? { follow: c.follow } : {}),
+      ...(c.matte && Number.isFinite(c.matte.link) ? { matte: c.matte } : {}),
       ...(typeof c.sfxOf === 'number' ? { sfxOf: c.sfxOf } : {}),
     }))
   return {

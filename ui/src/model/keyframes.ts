@@ -14,9 +14,13 @@ export interface Keyframe {
   /** Grados, en el sentido del reloj. */
   rotate: number
   opacity: number
+  /** Curva propia desde esta clave hasta la siguiente: los dos tiradores [x1, y1, x2, y2]. */
+  curve?: Bezier
 }
 
-export type Pose = Omit<Keyframe, 'at'>
+export type Bezier = [x1: number, y1: number, x2: number, y2: number]
+
+export type Pose = Omit<Keyframe, 'at' | 'curve'>
 export type KeyEase = 'smooth' | 'linear' | 'brake' | 'speed' | 'back' | 'elastic' | 'bounce'
 
 export const KEY_EASES: [id: KeyEase, name: string][] = [
@@ -42,6 +46,20 @@ const CURVES: Record<KeyEase, (p: number) => number> = {
   bounce,
 }
 
+/** Curva de dos tiradores (como en CSS): se busca el punto cuya x es `p` y se devuelve su altura. */
+export function bezierAt([x1, y1, x2, y2]: Bezier, p: number): number {
+  if (p <= 0) return 0
+  if (p >= 1) return 1
+  const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+  let [low, high] = [0, 1]
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2
+    if (at(x1, x2, middle) < p) low = middle
+    else high = middle
+  }
+  return at(y1, y2, (low + high) / 2)
+}
+
 /** Cuánto se ha avanzado (0 a 1) según la curva elegida. */
 export const easeBy = (ease: KeyEase, p: number): number => (CURVES[ease] ?? CURVES.smooth)(Math.max(0, Math.min(1, p)))
 
@@ -61,12 +79,13 @@ export function poseAt(keys: Keyframe[], at: number, ease: KeyEase = 'smooth'): 
   const a = keys[next - 1]
   const b = keys[next]
   const raw = (at - a.at) / Math.max(1e-6, b.at - a.at)
-  const p = (CURVES[ease] ?? CURVES.smooth)(Math.max(0, Math.min(1, raw)))
+  const clamped = Math.max(0, Math.min(1, raw))
+  const p = a.curve ? bezierAt(a.curve, clamped) : (CURVES[ease] ?? CURVES.smooth)(clamped)
   const mix = (from: number, to: number) => from + (to - from) * p
   return { x: mix(a.x, b.x), y: mix(a.y, b.y), zoom: mix(a.zoom, b.zoom), rotate: mix(a.rotate, b.rotate), opacity: mix(a.opacity, b.opacity) }
 }
 
-export const poseOf = ({ at: _, ...pose }: Keyframe): Pose => pose
+export const poseOf = ({ at: _, curve: __, ...pose }: Keyframe): Pose => pose
 
 export const keyNear = (keys: Keyframe[] | undefined, at: number): number => (keys ?? []).findIndex((k) => Math.abs(k.at - at) < SAME)
 
@@ -74,7 +93,8 @@ export const keyNear = (keys: Keyframe[] | undefined, at: number): number => (ke
 export function setKey(keys: Keyframe[], at: number, change: Partial<Pose>, start: Pose = STILL, ease: KeyEase = 'smooth'): Keyframe[] {
   const found = keyNear(keys, at)
   const base = found >= 0 ? poseOf(keys[found]) : keys.length ? poseAt(keys, at, ease) : start
-  const key: Keyframe = { at: round(found >= 0 ? keys[found].at : at), ...base, ...change }
+  const curve = found >= 0 ? keys[found].curve : undefined
+  const key: Keyframe = { at: round(found >= 0 ? keys[found].at : at), ...base, ...change, ...(curve ? { curve } : {}) }
   for (const name of ['x', 'y', 'zoom', 'rotate', 'opacity'] as const) key[name] = round(key[name])
   const others = found >= 0 ? keys.filter((_, i) => i !== found) : keys
   return [...others, key].sort((a, b) => a.at - b.at)
@@ -82,10 +102,15 @@ export function setKey(keys: Keyframe[], at: number, change: Partial<Pose>, star
 
 export const removeKey = (keys: Keyframe[], at: number): Keyframe[] => keys.filter((k) => Math.abs(k.at - at) >= SAME)
 
+const isBezier = (value: unknown): value is Bezier => Array.isArray(value) && value.length === 4 && value.every((v) => Number.isFinite(v))
+const poseKey = ({ curve: _, ...key }: Keyframe): Keyframe => key
+
 /** Lo que llegue de un proyecto guardado, ordenado y sin nada raro. */
 export const tidyKeys = (keys: unknown): Keyframe[] =>
   (Array.isArray(keys) ? keys : [])
     .filter((k): k is Keyframe => ['at', 'x', 'y', 'zoom', 'rotate', 'opacity'].every((n) => Number.isFinite((k as Record<string, unknown>)?.[n])))
+    // Una curva mal escrita se quita; la clave se queda.
+    .map((k) => (k.curve === undefined || isBezier(k.curve) ? k : poseKey(k)))
     .sort((a, b) => a.at - b.at)
 
 /**

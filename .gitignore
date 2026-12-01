@@ -15,3 +15,6 @@ videos-instagram/
 *.tsbuildinfo
 .impeccable/
 .claude/settings.local.json
+
+# Efectos propios sacados de videos de otras personas: se quedan en este equipo.
+audios/

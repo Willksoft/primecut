@@ -4,6 +4,7 @@ import { commands, keyMoment } from '../commands'
 import { KEY_EASES, keyNear, poseAt, STILL, type KeyEase, type Pose } from '../model/keyframes'
 import type { Clip } from '../model/timeline'
 import { beginChange, player } from '../store'
+import { KeyCurve } from './KeyCurve'
 import { Slider } from './Slider'
 
 const ROWS: [name: keyof Pose, label: string, min: number, max: number, factor: number, unit: string][] = [
@@ -29,6 +30,8 @@ export function Keyframes({ clip }: { clip: Clip }) {
   const at = keyMoment(clip.id, time)
   const here = at === null ? -1 : keyNear(keys, at)
   const pose = at === null ? STILL : keys.length ? poseAt(keys, at, clip.keyEase) : STILL
+  // El tramo en el que está el cursor: desde su clave hasta la siguiente.
+  const stretch = at === null || keys.length < 2 ? -1 : Math.min(keys.length - 2, Math.max(0, keys.findLastIndex((k) => k.at <= at + 0.02)))
 
   return (
     <div className="section-body keyframes">
@@ -96,6 +99,21 @@ export function Keyframes({ clip }: { clip: Clip }) {
               ))}
             </select>
           </label>
+          {stretch >= 0 && (
+            <>
+              <span className="label">
+                Curva entre la clave {stretch + 1} y la {stretch + 2}
+              </span>
+              <KeyCurve
+                curve={keys[stretch].curve}
+                ease={clip.keyEase ?? 'smooth'}
+                onStart={() => (finish.current ??= beginChange())}
+                onChange={(curve) => commands.setKeyCurve(clip.id, stretch, curve, true)}
+                onEnd={end}
+                onPick={(curve) => commands.setKeyCurve(clip.id, stretch, curve)}
+              />
+            </>
+          )}
           <button className="secondary" onClick={() => commands.clearKeys(clip.id)}>
             <X size={13} /> Quitar todas las claves
           </button>

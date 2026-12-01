@@ -177,8 +177,14 @@ export function colorMoves(keys: ColorKeys | undefined, from: number, to: number
 
 /** La capa tal como se ve en ese instante: propiedades y colores en su sitio. */
 export function titleAt(title: Title, at: number): Title {
-  if (!title.fxKeys && !title.colorKeys) return title
+  if (!title.fxKeys && !title.colorKeys && !title.materialKeys && !title.materialColors) return title
   let out: Title = { ...title, fx: fxAt(title.fx, title.fxKeys, at) }
+  if (out.material && (title.materialKeys || title.materialColors)) {
+    const material = { ...out.material } as unknown as Record<string, unknown>
+    for (const [param, track] of Object.entries(title.materialKeys ?? {})) if (track?.keys.length) material[param] = trackValue(track, at)
+    for (const [param, track] of Object.entries(title.materialColors ?? {})) if (track?.keys.length) material[param] = colorAt(track, at)
+    out = { ...out, material: material as unknown as Title['material'] }
+  }
   for (const [param, track] of Object.entries(title.colorKeys ?? {}) as [ColorParam, ColorTrack][]) {
     if (!track.keys.length) continue
     const color = colorAt(track, at)
@@ -192,5 +198,5 @@ export function titleAt(title: Title, at: number): Title {
 }
 
 /** Quieta en ese instante, sin claves: para dibujarla una sola vez. */
-export const frozenAt = (title: Title, at: number): Title => ({ ...titleAt(title, at), fxKeys: undefined, colorKeys: undefined, fxShift: undefined })
+export const frozenAt = (title: Title, at: number): Title => ({ ...titleAt(title, at), fxKeys: undefined, colorKeys: undefined, materialKeys: undefined, materialColors: undefined, fxShift: undefined })
 

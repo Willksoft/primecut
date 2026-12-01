@@ -4,6 +4,9 @@ import type { LayerFx } from './layerfx.ts'
 import type { ColorKeys, FxKeys } from './fxanim.ts'
 import type { Perspective } from './perspective.ts'
 import type { Graphic } from './graphics.ts'
+import type { ColorTrack, FxTrack } from './fxanim.ts'
+import type { Keyframe, KeyEase } from './keyframes.ts'
+import type { Material, MaterialColor, MaterialNumber } from './material.ts'
 import type { Shape } from './shapes.ts'
 
 export interface Title {
@@ -71,8 +74,27 @@ export interface Title {
   perspective?: Perspective
   /** Con forma no hay texto: se dibuja la figura (ver shapes.ts). */
   shape?: Shape
+  /** Metal, cristal… en vez del color liso (ver material.ts). */
+  material?: Material
+  /** Solo al componer: la capa que la recorta y cómo se mueven las dos. No se guarda. */
+  cutout?: Cutout
+  /** Sus números y colores que cambian con el tiempo. */
+  materialKeys?: Partial<Record<MaterialNumber, FxTrack>>
+  materialColors?: Partial<Record<MaterialColor, ColorTrack>>
   /** Los subtítulos se importan y exportan como SRT. */
   subtitle?: boolean
+}
+
+export interface Cutout {
+  title: Title
+  keys?: Keyframe[]
+  ease?: KeyEase
+  /** Segundos del recorte cuando la capa recortada va por el segundo 0. */
+  offset: number
+  length: number
+  invert?: boolean
+  /** Las claves de la propia capa: se aplican al dibujar, para que el recorte no se mueva con ella. */
+  own?: { keys: Keyframe[]; ease?: KeyEase }
 }
 
 /** DM Sans viene con la aplicación; las demás son las de Windows. */

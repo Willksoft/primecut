@@ -16,7 +16,8 @@ interface Entry {
   load: () => Promise<AudioBuffer>
 }
 
-const ORDER = ['Premium naranja', 'Premium verde', 'SFX nocturno', 'SND Industrial', 'SND Piano', 'SND Sine', 'Mis sonidos', 'Música', 'Transiciones', 'Golpes', 'Interfaz', 'Brillos', 'Reales', 'Ambientes', 'Cine y tecnología', 'Divertidos']
+// Los propios primero.
+const ORDER = ['Botones e interfaz', 'Transiciones', 'Impactos', 'Brillos', 'Texturas', 'Digital y glitch', 'Por revisar', 'Premium naranja', 'Premium verde', 'SFX nocturno', 'SND Industrial', 'SND Piano', 'SND Sine', 'Mis sonidos', 'Música', 'Golpes', 'Interfaz', 'Reales', 'Ambientes', 'Cine y tecnología', 'Divertidos']
 const PROJECT = 'En este proyecto'
 const OWN = 'Básicos'
 

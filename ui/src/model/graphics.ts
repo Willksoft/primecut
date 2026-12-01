@@ -304,7 +304,7 @@ export function graphicTitle(kind: string, palette = 'menta'): Title {
     align: 'center',
     x: found.x ?? 0.5,
     y: found.y ?? 0.5,
-    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...found.start },
+    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...(kitKind(kind)?.font ? { font: kitKind(kind)!.font } : {}), ...found.start },
   }
 }
 
