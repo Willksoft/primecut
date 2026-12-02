@@ -110,7 +110,7 @@ Que un video salga como nuestras plantillas depende de tiempos, entradas y compo
 ### El método, paso a paso, para que salga bien
 
 1. **Todo lo pedido.** Recrea el video entero y cada cantidad que pidan. Lo que no se pueda, dilo al principio, no al final.
-2. **Mide antes de montar:** hojas a 4 cuadros por segundo; apunta para cada elemento cuándo entra, cuándo se queda quieto, cuándo sale, dónde, de qué tamaño, qué color y con qué curva. Tiempos del video, no «más o menos».
+2. **Mide antes de montar:** hojas de 10 cuadros por segundo como mínimo (4 se quedan cortos y se pierden detalles) y, en cada entrada de texto, cambio de plano, transición o gesto de cámara, cada cuadro seguido (24 o 30 por segundo, `cada` igual a un cuadro); apunta para cada elemento cuándo entra, cuándo se queda quieto, cuándo sale, dónde, de qué tamaño, qué color y con qué curva. Tiempos del video, no «más o menos».
 3. **Cada gesto con su curva.** Casi nada es lineal: entra frenando (`[0.16,1,0.3,1]`), sale acelerando, y lo que rebota se pasa (`[0.34,1.56,0.64,1]`). Escalona las entradas 0,05 a 0,15 s.
 4. **Los textos no se montan.** `x` se queda entre 0 y 1: para sacar algo del cuadro, usa el desplazamiento en `claves`. Revisa cada cambio de línea y que lo que sale ya no esté cuando entra lo siguiente.
 5. **Fluidez:** desenfoque de movimiento en lo que se mueve y transición en los cambios de pantalla (más abajo). Si la referencia corta en seco, corta en seco.
