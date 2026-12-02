@@ -9,11 +9,14 @@ import { SWISS_KIT } from './kit-swiss.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
 import { SPEECH_KIT } from './kit-speech.ts'
 import { ADJUSTMENT } from './fx.ts'
-import { READY } from './ready.ts'
+import { READY as ALL_READY } from './ready.ts'
 import { MAX_LANES } from './connected.ts'
 import { compose } from './compose.ts'
 import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
+
+// Los videos de Instagram recreados van primero en «Proyectos»: estas pruebas miran los de siempre.
+const READY = ALL_READY.filter((r) => !r.id.startsWith('ig-'))
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
   const layered = READY.slice(4, 10)

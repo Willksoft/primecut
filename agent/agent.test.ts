@@ -845,3 +845,10 @@ test('un proyecto antiguo con «Base 16x9.png» (esté el archivo o no) se abre,
   s = core.load(empty)
   assert.deepEqual(core.describe(s).principal.map((c: any) => c.fondo), [true])
 })
+
+test('un texto admite fuentes de Google Fonts («web:») y rechaza las que no existen', () => {
+  const file = join(folder, 'fuentes.primecut')
+  core.newProject(file, { format: '9:16', seconds: 3 })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Web', en: 0, hasta: 3, texto: 'Hola', fuente: 'web:inter:latin:500-600:Inter' }] })
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', en: 0, hasta: 3, texto: 'Hola', fuente: 'no-existe' }] }), /No existe la fuente/)
+})
