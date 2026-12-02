@@ -7,8 +7,10 @@ import { join } from 'node:path'
 import * as core from './core.ts'
 import { applyLayers, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
+import { resolveTool, tidy } from './lenient.ts'
 import { variants } from './variants.ts'
 import { brand } from './brand.ts'
+import { diagnose } from './doctor.ts'
 import { estimate } from './estimate.ts'
 import { bring } from './fetch.ts'
 import { fidelity } from './fidelity.ts'
@@ -37,9 +39,35 @@ const objects = (description: string) => ({ type: 'array', items: { type: 'objec
 const source = string('Ruta del video de referencia')
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
 
-const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md' }
+const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md', problemas: 'problemas.md' }
+
+/** La referencia de todas las órdenes, escrita a partir de las propias órdenes: no puede quedarse atrás. */
+export function reference(): string {
+  const type = (schema: Schema): string => {
+    const items = schema.items as Schema | undefined
+    const base = schema.type === 'array' ? `lista de ${(items?.anyOf as Schema[] | undefined)?.map((a) => a.type).join(' o ') ?? items?.type ?? 'texto'}` : String(schema.type)
+    return schema.enum ? `${base}: ${(schema.enum as string[]).join(' | ')}` : base
+  }
+  return [
+    '# Todas las órdenes de Prime Cut Pro',
+    '',
+    `Hay ${TOOLS.length}. Los datos no distinguen mayúsculas ni acentos, y los números escritos como texto se entienden. Lo marcado con * es obligatorio. «proyecto» admite la ruta de un .primecut o «abierto» (el que la persona tiene en la aplicación).`,
+    '',
+    ...TOOLS.flatMap((t) => [
+      `## ${t.name}`,
+      '',
+      t.description,
+      '',
+      ...(Object.keys(t.properties).length
+        ? Object.entries(t.properties).map(([key, schema]) => `- \`${key}\`${t.required?.includes(key) ? '*' : ''} (${type(schema)})${schema.description ? `: ${schema.description}` : ''}`)
+        : ['- Sin datos.']),
+      '',
+    ]),
+  ].join('\n')
+}
 
 const GUIDE = (topic = 'guia') => {
+  if (topic === 'herramientas') return reference()
   const file = join(core.ROOT, 'agent', 'skills', 'primecut', GUIDE_FILES[topic] ?? GUIDE_FILES.guia)
   // «ampliar» es para quien tiene el código: la aplicación instalada no lo trae.
   if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro.`)
@@ -98,7 +126,7 @@ export const TOOLS: Tool[] = [
     name: 'primecut_guia',
     description:
       'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números) y, si tienes el código, «ampliar».',
-    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'ampliar'], description: 'Qué leer (por defecto, la guía)' } },
+    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'ampliar', 'problemas', 'herramientas'], description: 'Qué leer: guia (por defecto), estandares, ampliar, problemas (qué hacer cuando algo falla) o herramientas (todas las órdenes y sus datos)' } },
     run: (a) => ({ [a.tema ?? 'guia']: GUIDE(a.tema ?? 'guia') }),
   },
   {
@@ -140,13 +168,14 @@ export const TOOLS: Tool[] = [
     name: 'primecut_capas',
     description:
       'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con materiales (metal, cristal), fotogramas clave, propiedades, colores que cambian, máscaras, croma, fusión, color, velocidad y transiciones. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
-    properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas'), dentro: INSIDE },
+    properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas'), dentro: INSIDE, probar: boolean('Solo comprobar: aplica la lista y dice si valdría o qué falla, pero NO guarda nada. Úsalo con listas grandes antes de aplicarlas') },
     required: ['proyecto', 'capas'],
     run: (a) => {
       const s = core.load(a.proyecto)
       const inner = a.dentro === undefined ? undefined : insideOf(s, a.dentro)
       const done = applyLayers(inner?.session ?? s, a.capas, { replace: a.reemplazar })
       inner?.close()
+      if (a.probar) return { ...done, probado: true, nota: 'Vale. No se guardó nada: repite sin «probar» para aplicarlo.' }
       core.save(s)
       return { ...done, segundos: core.seconds(s), capas: s.items.length, pistaMasAlta: Math.max(0, ...s.items.map((i) => i.lane)) }
     },
@@ -355,6 +384,13 @@ export const TOOLS: Tool[] = [
     run: (a) => variants(a.proyecto, a.tabla, a.filas, a.carpeta),
   },
   {
+    name: 'primecut_diagnostico',
+    description:
+      'LLÁMALA si algo no responde o antes de empezar en un equipo nuevo: comprueba Node, FFmpeg, curl, la aplicación, la conexión con la ventana abierta, las carpetas y los editores conectados, y dice para qué sirve cada cosa y cómo arreglar lo que falla. Si te sale un error que no entiendes, mira también primecut_guia con tema «problemas».',
+    properties: {},
+    run: () => diagnose(),
+  },
+  {
     name: 'primecut_revisar',
     description:
       'REVISA el proyecto sin dibujarlo y te da una lista de problemas con su arreglo: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación. Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
@@ -487,24 +523,20 @@ const NOT_OPEN: Record<string, string> = {
   primecut_lote: 'Pásame las rutas de los archivos, no «abierto».',
 }
 
-export function call(name: string, args: Record<string, unknown> = {}): unknown {
-  const tool = TOOLS.find((t) => t.name === name)
-  if (!tool) throw new core.UsageError(`No existe la orden «${name}».`)
-  for (const key of Object.keys(args))
-    if (!(key in tool.properties)) throw new core.UsageError(`«${name}» no tiene el dato «${key}».`)
-  for (const key of tool.required ?? [])
-    if (args[key] === undefined || args[key] === '') throw new core.UsageError(`Falta «${key}».`)
-  for (const [key, value] of Object.entries(args)) {
-    const type = tool.properties[key].type
-    const items = tool.properties[key].items as { type?: string; anyOf?: { type: string }[] } | undefined
-    // Una lista puede admitir varias formas: nombres u objetos, números o nombres.
-    const one = (type: string, v: unknown) => (type === 'number' ? Number.isFinite(v) : type === 'object' ? typeof v === 'object' && v !== null && !Array.isArray(v) : typeof v === 'string')
-    const fits = (v: unknown) => (items?.anyOf?.map((a) => a.type) ?? [items?.type ?? 'string']).some((t) => one(t, v))
-    const ok = value === undefined || (type === 'array' ? Array.isArray(value) && value.every(fits) : type === 'number' ? Number.isFinite(value) : typeof value === type)
-    if (!ok) throw new core.UsageError(`«${key}» tiene que ser de tipo ${type}.`)
+export function call(name: string, args: unknown = {}): unknown {
+  const tool = TOOLS.find((t) => t.name === resolveTool(name, TOOLS.map((x) => x.name)))!
+  const given = tidy(tool, args)
+  // Un fallo ajeno al uso (un error del código) también llega con la orden que lo causó.
+  const guarded = <T>(run: () => T): T => {
+    try {
+      return run()
+    } catch (e) {
+      if (e instanceof core.UsageError) throw e
+      throw new core.UsageError(`«${tool.name}» falló por dentro: ${(e as Error).message}. Revisa los datos que mandaste; si son correctos, es un fallo de Prime Cut Pro: cuéntaselo a la persona.`)
+    }
   }
-  if (typeof args.proyecto !== 'string' || args.proyecto.trim().toLowerCase() !== live.OPEN) return tool.run(args)
-  if (NOT_OPEN[name]) throw new core.UsageError(NOT_OPEN[name])
-  if (name === 'primecut_ajustes' && args.nombre !== undefined) throw new core.UsageError('El nombre del proyecto abierto se lo cambia la persona.')
-  return live.onOpen((file) => tool.run({ ...args, proyecto: file }))
+  if (typeof given.proyecto !== 'string' || given.proyecto.trim().toLowerCase() !== live.OPEN) return guarded(() => tool.run(given))
+  if (NOT_OPEN[tool.name]) throw new core.UsageError(NOT_OPEN[tool.name])
+  if (tool.name === 'primecut_ajustes' && given.nombre !== undefined) throw new core.UsageError('El nombre del proyecto abierto se lo cambia la persona.')
+  return guarded(() => live.onOpen((file) => tool.run({ ...given, proyecto: file })))
 }

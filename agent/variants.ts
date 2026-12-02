@@ -2,7 +2,7 @@
  * Versiones de un proyecto desde una tabla: cada fila es un video nuevo con otros textos (o colores).
  * Las columnas son nombres de capa («Titular») o «Capa.color»; una columna «archivo» da el nombre de cada versión.
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import * as core from './core.ts'
 import { applyLayers } from './layers.ts'
@@ -47,6 +47,7 @@ export function rowsOf(table: string | undefined, rows: unknown): Record<string,
   if (table) {
     const file = resolve(table)
     if (!existsSync(file)) fail(`No existe la tabla ${file}.`)
+    if (!statSync(file).isFile()) fail(`La tabla ${file} es una carpeta: indica el archivo .csv o .json.`)
     const text = readFileSync(file, 'utf8')
     if (extname(file).toLowerCase() === '.json') list = JSON.parse(text.replace(/^﻿/, ''))
     else {

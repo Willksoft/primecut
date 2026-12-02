@@ -65,6 +65,18 @@ La primera vez, el editor suele preguntar si permites el servidor `primecut`.
 
 **ChatGPT en la web o en la aplicación de escritorio:** no hemos confirmado que deje añadir un servidor local como este; lo documentado es para servidores publicados en internet y plugins de socios. Con modelos de OpenAI usa Codex.
 
+## Con cualquier otra IA
+
+Una IA puede usar Prime Cut Pro de tres maneras, de más a menos cómoda:
+
+1. **Servidor MCP** (la mayoría de editores y agentes): el comando es `node agent/cli.ts mcp` (con la aplicación instalada, `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs" mcp`). En JSON es `{"mcpServers": {"primecut": {"command": "node", "args": ["ruta/a/agent/mcp.ts"]}}}`; `config <editor>` lo escribe por ti.
+2. **Consola:** cualquier agente que ejecute comandos puede usar `node agent/cli.ts <orden>`; `ayuda` las lista y cada una devuelve JSON.
+3. **Solo archivos:** un agente que solo lee y escribe archivos puede crear un `.primecut` (JSON) siguiendo `primecut_guia`, pero sin ver cuadros ni exportar.
+
+Lo primero que debe hacer es `diagnostico` (qué funciona y qué falta), luego `guia` (el método) y, si algo falla, `guia --tema problemas`. La referencia de todas las órdenes sale de `guia --tema herramientas` y no puede quedarse atrás: se escribe a partir de las propias órdenes.
+
+Para que un modelo se equivoque lo menos posible, las órdenes aceptan lo que se puede entender sin duda (mayúsculas, acentos, números como texto, un valor donde va una lista) y rechazan el resto con un mensaje que dice qué esperaba y qué hacer. Una prueba (`agent/robustez.test.ts`) manda datos basura a cada orden y falla si alguna se rompe por dentro.
+
 ## Usarlo desde cualquier carpeta
 
 Muestra lo que hay que añadir a la configuración general de un editor:
@@ -102,6 +114,8 @@ node agent/cli.ts abrir C:\Videos\mi-promo.primecut
 | `PRIMECUT_APP` | Ruta de la aplicación si no está compilada aquí ni instalada |
 | `PRIMECUT_SOUNDS` | Otra carpeta de sonidos |
 | `FFMPEG`, `FFPROBE` | Rutas de `ffmpeg.exe` y `ffprobe.exe` |
+| `PRIMECUT_PROJECTS`, `PRIMECUT_BRANDS`, `PRIMECUT_RESOURCES` | Otra carpeta de proyectos, de marcas o de recursos descargados |
+| `PRIMECUT_PIPE` | Otro nombre para el canal de la ventana abierta (pruebas) |
 
 ## Sonido de las plantillas
 
@@ -112,7 +126,7 @@ Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para e
 `core.ts` usa el mismo modelo que la aplicación (`ui/src/model`), así que escribe proyectos normales. `layers.ts` traduce la descripción de las capas, `video.ts` analiza referencias con FFmpeg y `render.ts` pide a la aplicación los cuadros (modo `--cuadros`: abre el proyecto fuera de la pantalla, guarda imágenes y se cierra, sin exportar). `tools.ts` define cada orden una vez; `mcp.ts` las ofrece por MCP (stdio) y `cli.ts` como comandos. Las pruebas:
 
 ```powershell
-node --test agent/agent.test.ts
+node --test agent/agent.test.ts agent/robustez.test.ts
 ```
 
 Hay además una skill para **hacer promos** al estilo de la de Prime Cut: `agent/skills/promo-primecut`.

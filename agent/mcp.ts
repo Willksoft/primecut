@@ -11,7 +11,7 @@ import { call, TOOLS } from './tools.ts'
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const INSTRUCTIONS =
-  'Crea y edita proyectos .primecut de Prime Cut Pro, y recrea videos de referencia en capas editables. Si te piden recrear un video o montar uno, lee antes primecut_guia y primecut_guia con tema «estandares»: ahí están los tiempos, las entradas y la composición que dan la calidad de las plantillas; mira también una plantilla (primecut_desde_plantilla y primecut_ver con capa) antes de empezar. ' +
+  'Crea y edita proyectos .primecut de Prime Cut Pro, y recrea videos de referencia en capas editables. Si algo falla o no sabes por dónde empezar, llama a primecut_diagnostico y lee primecut_guia con tema «problemas». Si te piden recrear un video o montar uno, lee antes primecut_guia y primecut_guia con tema «estandares»: ahí están los tiempos, las entradas y la composición que dan la calidad de las plantillas; mira también una plantilla (primecut_desde_plantilla y primecut_ver con capa) antes de empezar. ' +
   'Busca con primecut_catalogo antes de usar un tipo de pieza, estilo, forma o filtro. ' +
   'Subtítulos, voz, silencios, estabilizar, invertir y lo demás que hace la aplicación van con primecut_acciones; exporta (primecut_exportar) solo si te lo piden. ' +
   'Para trabajar sobre lo que la persona tiene en pantalla usa «abierto» como proyecto, y primecut_en_vivo para ver la ventana, hacer clic o arrastrar. ' +

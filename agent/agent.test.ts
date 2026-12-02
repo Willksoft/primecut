@@ -67,7 +67,7 @@ test('lo que no existe se dice claro y no cambia el archivo', () => {
   assert.throws(() => call('primecut_cambiar', { proyecto: project, capa: 1, colores: ['rojo'] }), /Color no válido/)
   assert.throws(() => call('primecut_ver', {}), /Falta «proyecto»/)
   assert.throws(() => call('primecut_ver', { proyecto: project, otra: 1 }), /no tiene el dato/)
-  assert.throws(() => call('primecut_duracion', { proyecto: project, segundos: 'diez' }), /tipo number/)
+  assert.throws(() => call('primecut_duracion', { proyecto: project, segundos: 'diez' }), /tiene que ser un número/)
   assert.equal(readFileSync(project, 'utf8'), before)
 })
 
@@ -545,6 +545,7 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
+  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
   assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)

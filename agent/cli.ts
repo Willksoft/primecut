@@ -36,6 +36,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   proyectos: ['primecut_proyectos', ['buscar']],
   vivo: ['primecut_en_vivo', ['orden']],
   variantes: ['primecut_variantes', ['proyecto', 'tabla']],
+  diagnostico: ['primecut_diagnostico', []],
   revisar: ['primecut_revisar', ['proyecto']],
   fidelidad: ['primecut_fidelidad', ['proyecto', 'video']],
   versiones: ['primecut_versiones', ['proyecto', 'accion']],

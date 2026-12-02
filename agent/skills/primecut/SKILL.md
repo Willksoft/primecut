@@ -13,7 +13,8 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 
 | MCP | Consola |
 |---|---|
-| `primecut_guia` | `guia` |
+| `primecut_guia` | `guia [--tema estandares\|ampliar\|problemas\|herramientas]` |
+| `primecut_diagnostico` | `diagnostico` |
 | `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|biblioteca]` |
 | `primecut_pieza` | `pieza <tipo>` |
 | `primecut_plantillas` / `primecut_desde_plantilla` | `plantillas` / `plantilla <id> <proyecto>` |
@@ -59,6 +60,14 @@ Viene encendido de fábrica en **Ajustes → Agentes → «Permitir que una IA u
 - No puedes usar las ventanas de Windows para elegir archivos (la aplicación las bloquea si las abres): para añadir archivos, la orden `importar` {rutas} o `primecut_agregar_medio` con `"proyecto":"abierto"`; para exportar, `primecut_exportar` con `"proyecto":"abierto"`. Tampoco el apartado de la IA ni la ventana minimizada: eso es de la persona.
 - **Si no hay conexión** la persona la prepara en Ajustes → Agentes con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
 - Es su trabajo en vivo: no borres proyectos, no cambies sus ajustes ni exportes si no te lo pide.
+
+## Si algo falla
+
+- **Llama a `primecut_diagnostico`:** comprueba Node, FFmpeg, curl, la aplicación, la conexión con la ventana y las carpetas, y dice cómo arreglar lo que falla.
+- **`primecut_guia` con `tema: "problemas"`** explica cada mensaje de error y qué hacer; con **`tema: "herramientas"`** da todas las órdenes con sus datos, siempre al día.
+- **Las órdenes perdonan lo que no deja duda:** el nombre sin «primecut_», mayúsculas o acentos distintos (`Tamaño` vale por `tamano`), números escritos como texto («2,5»), un valor suelto donde va una lista, un JSON dentro de un texto, datos vacíos o `null`. Lo que no se puede entender se rechaza diciendo qué llegó, qué se esperaba y «¿Quisiste decir…?».
+- **Un fallo de datos no cambia nada:** corrige y repite. Los proyectos se guardan de una vez al final de cada orden y antes se copia lo que había (`primecut_versiones`).
+- **«falló por dentro»** es un fallo del código, no de tus datos: reintenta una vez y, si se repite, cuéntaselo a la persona con el mensaje completo.
 
 ## Revisar, medir y volver atrás
 
@@ -115,6 +124,9 @@ Que un video salga como nuestras plantillas depende de tiempos, entradas y compo
 - Para pasar de píxeles de un cuadro de `W×H`: `x = px/W`, `y = py/H`, `ancho = anchoPx/H`, `alto = altoPx/H`, `letra ≈ altura de las mayúsculas × 1.35 / H`.
 
 ## Formato de las capas (`primecut_capas`)
+
+Con una lista grande, mándala primero con `"probar": true`: se aplica en memoria y te dice si vale o qué capa falla, sin guardar nada. Una lista con un error no cambia el proyecto (se aplica entera o no se aplica).
+
 
 Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nombre`, `pista`, `opacidad`, `claves`, `curva`, `efectos`, `filtro`.
 
