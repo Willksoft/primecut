@@ -133,6 +133,16 @@ test('las capas se crean y se cambian con todas sus propiedades', () => {
   assert.equal(title().keys!.length, 3)
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Título', escala: 2 }] }), /está animada/)
 
+  // La letra de Google Fonts (`web:…`) vale en los textos, como en las máscaras.
+  call('primecut_capas', { proyecto: path, capas: [{ tipo: 'texto', nombre: 'Letra web', en: 1, hasta: 2, texto: 'Hola', fuente: 'web:inter:latin:400-600:Inter' }] })
+  assert.equal(read_().find((i) => i.name === 'Letra web')!.title!.font, 'web:inter:latin:400-600:Inter')
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Letra web', quitar: true }] })
+
+  // La pieza «icon» deja elegir su icono (Lucide) con «icono».
+  call('primecut_capas', { proyecto: path, capas: [{ tipo: 'pieza', nombre: 'Sobre', en: 1, hasta: 2, pieza: 'icon', icono: 'mail' }] })
+  assert.equal(read_().find((i) => i.name === 'Sobre')!.title!.graphic!.icon, 'mail')
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Sobre', quitar: true }] })
+
   // Un fallo en la lista no cambia nada.
   const before = readFileSync(path, 'utf8')
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }, { tipo: 'forma', en: 0, hasta: 1, forma: 'nada' }] }), /No existe la forma/)

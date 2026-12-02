@@ -583,7 +583,7 @@ function textOf(spec: Spec, title: Title): Title {
   if (spec.mayusculas !== undefined) set('uppercase', spec.mayusculas ? true : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
-    if (!font.startsWith('sys:') && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!/^(sys|web):/.test(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
   if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro o derecha.')
@@ -1050,7 +1050,7 @@ function iconParts(kind: string, given: Spec): Partial<Graphic> {
   const kit = kitKind(kind)
   const out: Partial<Graphic> = {}
   if (given.icono !== undefined) {
-    if (!kit?.icon) fail(`La pieza «${kind}» no deja elegir icono.`)
+    if (!kit?.icon && kind !== 'icon') fail(`La pieza «${kind}» no deja elegir icono.`)
     const icon = word(given.icono || 'none', 'icono')
     if (icon !== 'none' && icon !== 'punto' && !ICON_NAMES.includes(icon)) fail(`No existe el icono «${icon}». Son los de Lucide, en inglés: send, phone, arrow-right, heart… («none» lo quita).`)
     out.icon = icon
