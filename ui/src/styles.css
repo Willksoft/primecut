@@ -4854,15 +4854,13 @@ dialog.help[open]::backdrop {
 .ai-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 13px;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
   border: 1px solid var(--accent);
   background: transparent;
   color: var(--accent);
   font-weight: 600;
-  font-size: 12px;
 }
 
 .ai-step {
@@ -5202,4 +5200,10 @@ dialog.help[open]::backdrop {
 
 .settings-page .project-summary {
   margin: 12px 0 10px;
+}
+
+/* Agentes y Exportar, del mismo tamaño. */
+.bar .ai-badge,
+.bar .actions > .primary {
+  min-width: 108px;
 }

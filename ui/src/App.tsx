@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, Bot, Video } from 'lucide-react'
+import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, User, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
@@ -171,7 +171,7 @@ function Header({ onSettings }: { onSettings: () => void }) {
       <div className="actions">
         {ai && (
           <button className="ai-badge" data-sin-ia onClick={() => setPref('aiControl', false)} title="Una IA puede usar la aplicación. Pulsa para apagarlo." aria-label="Apagar el control por IA">
-            <Bot size={14} aria-hidden /> Agentes
+            <User size={15} aria-hidden /> Agentes
           </button>
         )}
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
