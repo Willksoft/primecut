@@ -43,6 +43,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   traer: ['primecut_traer', ['url']],
   marca: ['primecut_marca', ['accion', 'nombre']],
   estimar: ['primecut_estimar', ['proyecto']],
+  fondo: ['primecut_quitar_fondo', ['proyecto', 'accion']],
   lote: ['primecut_lote', []],
 }
 

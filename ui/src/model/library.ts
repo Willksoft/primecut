@@ -75,7 +75,8 @@ function loose(group: Item[]): Item[] {
   // Solo se conservan los recortes entre capas del propio grupo.
   const links = new Set(group.map((i) => i.link).filter((l) => l !== undefined))
   const used = new Set(group.map((i) => i.matte?.link).filter((l) => l !== undefined && links.has(l)))
-  return group.map(({ follow: _, matte, link, ...item }) => ({
+  // Sin el recorte de una persona ni lo de ir detrás de ella: eso es del video de cada proyecto.
+  return group.map(({ follow: _, behind: __, cutout: ___, matte, link, ...item }) => ({
     ...item,
     at: Math.round((item.at - start) * 1000) / 1000,
     lane: lanes.indexOf(item.lane) + 1,

@@ -3,6 +3,7 @@ import { PAINTS } from '../media/shapepaint'
 import { saveElement } from '../store'
 import { saveEffect } from '../myEffects'
 import { ChromaSection } from './ChromaSection'
+import { CutoutSection } from './CutoutSection'
 import { everyClip } from '../model/compound'
 import { FollowSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
@@ -1110,6 +1111,12 @@ export function Inspector() {
           <div role="tabpanel" hidden={tab !== 'more'}>
             {!adjustment && visual && (
               <>
+                {chosen.length === 1 && !first.inner && (
+                  <Section id="cutout" title="Quitar fondo (personas)" initially>
+                    <CutoutSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
+                  </Section>
+                )}
+
                 {chosen.length === 1 && !first.inner && (
                   <Section id="chroma" title="Croma (pantalla verde)">
                     <ChromaSection key={first.id} clip={first as Clip} />

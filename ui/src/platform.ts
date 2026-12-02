@@ -91,6 +91,8 @@ export interface ExportLayer {
   /** Cristal: número del dibujo con su silueta y cuánto desenfoca (en fracción del alto). */
   glass?: string
   frost?: number
+  /** Quitar el fondo: el recorte (un video o foto en gris) y el ajuste de su borde (ver cutout.ts). */
+  matte?: { media: string; sigma?: number; low?: number; high?: number; halo?: number }
   /** Croma (ver chroma.ts). */
   key?: { u: number; v: number; similarity: number; blend: number; spill: number; blue: boolean }
   /** Fotogramas clave: por cuadro, centro x e y, ancho, alto (fracciones), giro (radianes) y opacidad, en bytes. */
@@ -139,6 +141,8 @@ export interface Events {
   /** Cambios en un video ya importado (proxy, ondas, análisis). */
   updated(media: MediaDto): void
   progress(value: number): void
+  /** Avance de un trabajo largo (quitar el fondo), por el identificador del video. */
+  work(key: string, value: number): void
   notice(text: string): void
   /** Se intentó cerrar la ventana durante una exportación. */
   confirmClose(): void
@@ -155,6 +159,7 @@ type HostMessage =
   | { type: 'imported'; media: MediaDto }
   | { type: 'media'; media: MediaDto }
   | { type: 'progress'; value: number }
+  | { type: 'work'; key: string; value: number }
   | { type: 'notice'; text: string }
   | { type: 'confirmClose' }
   | { type: 'ai'; request: number; order: AiOrder }
@@ -178,7 +183,7 @@ const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome
 
 export const hosted = Boolean(webview)
 
-let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, notice: () => {}, confirmClose: () => {} }
+let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, work: () => {}, notice: () => {}, confirmClose: () => {} }
 const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
 let counter = 0
 
@@ -186,6 +191,7 @@ webview?.addEventListener('message', ({ data }) => {
   if (data.type === 'imported') events.imported(data.media)
   else if (data.type === 'media') events.updated(data.media)
   else if (data.type === 'progress') events.progress(data.value)
+  else if (data.type === 'work') events.work(data.key, data.value)
   else if (data.type === 'notice') events.notice(data.text)
   else if (data.type === 'confirmClose') events.confirmClose()
   else if (data.type === 'ai') aiHandler(data.request, data.order)
@@ -325,6 +331,11 @@ export const platform = {
   /** Copia del archivo con el ruido de fondo reducido. */
   denoise: (media: string) => call<MediaDto>('denoise', { media }),
   soundFx: (media: string, fx: SoundFx) => call<MediaDto>('soundFx', { media, ...fx }),
+  /** Quitar el fondo: analiza el video (o foto) una vez y devuelve el recorte, un video en gris con los mismos cuadros. */
+  cutout: (media: string, detail = 352) => call<{ matte: MediaDto; cached: boolean; seconds: number; version: number }>('cutout', { media, detail }),
+  cancelCutout: () => webview?.postMessage({ id: 0, type: 'cancelCutout' }),
+  /** Si el modelo de recorte viene con la aplicación. */
+  cutoutModel: () => (webview ? call<{ ready: boolean }>('cutoutModel') : Promise.resolve({ ready: false })),
   steady: (media: string, smoothing: number, shutter: number) => call<MediaDto>('steady', { media, smoothing, shutter }),
   /** Los dos devuelven [segundos, x, y, parecido] por instante, en fracciones del cuadro original. */
   track: (media: string, from: number, to: number, box: { x: number; y: number; width: number; height: number }) =>

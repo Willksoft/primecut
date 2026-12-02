@@ -17,6 +17,7 @@ import { fidelity } from './fidelity.ts'
 import { versions } from './history.ts'
 import { review } from './review.ts'
 import { compare, projectSheet } from './render.ts'
+import { removeBackground } from './cutout.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
 
@@ -346,6 +347,25 @@ export const TOOLS: Tool[] = [
     properties: { proyecto: project, acciones: objects('Lista de acciones'), minutos: number('Tiempo máximo (60)') },
     required: ['proyecto', 'acciones'],
     run: (a) => runActions(a.proyecto, a.acciones, { minutes: a.minutos }),
+  },
+  {
+    name: 'primecut_quitar_fondo',
+    description:
+      'Separa a una persona del fondo en un video o una foto, con el pelo y las manos suaves, sin internet (modelo MODNet en la CPU). «estado»: qué clips están analizados. «quitar»: analiza (la aplicación, unos minutos: un video de 40 s a 30 cuadros tarda de 5 a 15 en un portátil normal) y deja la persona recortada. «analizar»: analiza pero la imagen se ve entera (para poner capas detrás de ella). «ponerFondo»: vuelve a ver el fondo sin repetir el análisis. «ajustar»: borde (contraer -100 a 100, suavizar, plumado, halo 0 a 100). «descartar»: quita el análisis. Para que un texto, una forma, una pieza o una foto pase POR DETRÁS de la persona, usa en esa capa «detras»: true (o el nombre de la capa recortada) con primecut_capas. Ver el resultado: primecut_ver_cuadros; con la cuadrícula como fondo del visor se ven los bordes.',
+    properties: {
+      proyecto: project,
+      accion: { type: 'string', enum: ['estado', 'quitar', 'analizar', 'ponerFondo', 'ajustar', 'descartar'], description: 'Qué hacer (estado)' },
+      capa: { anyOf: [{ type: 'number' }, { type: 'string' }], description: 'Número (de primecut_ver) o nombre de la capa con el video o la foto' },
+      principal: number('O el número de clip de la pista principal'),
+      detalle: number('Cuánto ve el modelo: 192 a 640 (352 normal; más es más fino y más lento)'),
+      contraer: number('-100 contrae el borde, 100 lo expande'),
+      suavizar: number('0 a 100: redondea el borde'),
+      plumado: number('0 a 100: borde difuminado'),
+      halo: number('0 a 100: limpia el color del fondo que se cuela en los bordes'),
+      minutos: number('Tiempo máximo del análisis (90)'),
+    },
+    required: ['proyecto'],
+    run: (a) => removeBackground(a),
   },
   {
     name: 'primecut_exportar',

@@ -937,3 +937,54 @@ test('un texto admite fuentes de Google Fonts («web:») y rechaza las que no ex
   call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Web', en: 0, hasta: 3, texto: 'Hola', fuente: 'web:inter:latin:500-600:Inter' }] })
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', en: 0, hasta: 3, texto: 'Hola', fuente: 'no-existe' }] }), /No existe la fuente/)
 })
+
+test('quitar el fondo: estado, ajustes, volver a poner el fondo y capas «detrás» de la persona, sin abrir la aplicación', () => {
+  const path = join(folder, 'recorte.primecut')
+  core.newProject(path, { format: '9:16', seconds: 4 })
+  const photo = join(folder, 'persona.png')
+  writeFileSync(photo, core.blackPng(64, 36))
+  call('primecut_agregar_medio', { proyecto: path, archivo: photo, donde: 'principal', segundos: 4 })
+  // Sin análisis, ajustar el borde no tiene sentido y lo dice.
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ principal: 1, sinFondo: { contraer: 10 } }] }), /primecut_quitar_fondo/)
+  const status = call('primecut_quitar_fondo', { proyecto: path }) as any
+  assert.equal(status.clips[0].analizado, false)
+  assert.equal(status.clips[0].principal, 1)
+
+  // El análisis lo deja la aplicación: aquí se simula con un archivo de recorte.
+  const matte = join(folder, 'persona - fondo 0123456789.png')
+  writeFileSync(matte, core.blackPng(64, 36))
+  const s = core.load(path)
+  s.clips[0].cutout = { matte, of: photo, on: true, grow: 0, soft: 0, feather: 0, halo: 0 }
+  s.media.push(matte)
+  core.save(s)
+  assert.equal((call('primecut_quitar_fondo', { proyecto: path }) as any).clips[0].analizado, true)
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).media.includes(matte), true)
+
+  const adjusted = call('primecut_quitar_fondo', { proyecto: path, accion: 'ajustar', principal: 1, contraer: 30, suavizar: 40, halo: 50 }) as any
+  assert.deepEqual([adjusted.estado.clips[0].sinFondo.activo, adjusted.estado.clips[0].sinFondo.contraer, adjusted.estado.clips[0].sinFondo.halo], [true, 30, 50])
+  assert.equal((call('primecut_quitar_fondo', { proyecto: path, accion: 'ponerFondo', principal: 1 }) as any).estado.clips[0].sinFondo.activo, false)
+  // Lo ajustado se conserva al ponerlo y quitarlo.
+  const back = (call('primecut_quitar_fondo', { proyecto: path, accion: 'ajustar', principal: 1, plumado: 10 }) as any).estado.clips[0].sinFondo
+  assert.deepEqual([back.activo, back.contraer, back.plumado], [false, 30, 10])
+
+  // Un texto detrás de la persona.
+  call('primecut_capas', { proyecto: path, capas: [{ tipo: 'texto', nombre: 'Titular', en: 0, hasta: 4, texto: 'DETRÁS', detras: true }] })
+  assert.deepEqual((core.describe(core.load(path)).capas[0] as any).detras, true)
+  assert.equal((core.load(path).items[0].behind as object | undefined) !== undefined, true)
+  const found = (call('primecut_revisar', { proyecto: path }) as any).hallazgos.map((h: any) => h.que)
+  assert.equal(found.some((t: string) => /detrás/.test(t)), false)
+  // Sin análisis vigente debajo, «detrás» no tiene a quién y se avisa.
+  call('primecut_quitar_fondo', { proyecto: path, accion: 'descartar', principal: 1 })
+  assert.equal(core.load(path).clips[0].cutout, undefined)
+  const warned = (call('primecut_revisar', { proyecto: path }) as any).hallazgos.map((h: any) => h.que)
+  assert.equal(warned.some((t: string) => /detrás/.test(t)), true)
+  // Quitar lo de «detrás» y comprobar lo que no vale.
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Titular', detras: null }] })
+  assert.equal(core.load(path).items[0].behind, undefined)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ tipo: 'sonido', archivo: photo, en: 0, hasta: 2, detras: true }] }), /sonido|detrás|detras/i)
+  assert.throws(() => call('primecut_quitar_fondo', { proyecto: path, accion: 'quitar' }), /sobre qué clip/)
+  assert.throws(() => call('primecut_quitar_fondo', { proyecto: path, accion: 'volar', principal: 1 }), /tiene que ser una de/)
+  assert.ok(TOOLS.some((t) => t.name === 'primecut_quitar_fondo'))
+  const { read: readArgs } = { read }
+  assert.deepEqual(readArgs(['--principal', '1', '--contraer', '20'], TOOLS.find((t) => t.name === 'primecut_quitar_fondo')!, ['proyecto', 'accion']), { principal: 1, contraer: 20 })
+})

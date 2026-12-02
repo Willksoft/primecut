@@ -7,6 +7,7 @@ import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { BRANDS } from './brand.ts'
 import { appCommands, ROOT, projectFolder, soundFolder } from './core.ts'
+import { modelFile } from './cutout.ts'
 import { DOWNLOADS } from './fetch.ts'
 import { pipePath } from './live.ts'
 import { renderer } from './render.ts'
@@ -68,6 +69,16 @@ export function diagnose(): { todoBien: boolean; resumen: string; comprobaciones
   }
   if (commands.length)
     add({ que: 'La aplicación sabe trabajar sin ventana', ok: !rendering, detalle: rendering || 'Sí', sirveParaLo: 'primecut_ver_cuadros, primecut_comparar, primecut_fidelidad', opcional: true, arreglo: 'Es una versión antigua: ciérrala y ábrela con run.cmd para compilarla de nuevo, o instala la última.' })
+
+  const model = modelFile()
+  add({
+    que: 'Modelo de «Quitar fondo» (recortar personas)',
+    ok: Boolean(model),
+    detalle: model ?? 'No encuentro models/modnet.onnx junto a la aplicación',
+    sirveParaLo: 'primecut_quitar_fondo (analizar a una persona); ver, ajustar y poner capas «detras» de ella no lo necesita una vez analizado',
+    opcional: true,
+    arreglo: 'Instala la última versión de Prime Cut Pro (trae el modelo) o compílala con run.cmd: el modelo está en assets/modelos/modnet.onnx.',
+  })
 
   const live = existsSync(pipePath())
   add({ que: 'Control de la ventana abierta', ok: live, detalle: live ? 'La aplicación está abierta y deja que la manejes' : 'No hay conexión', sirveParaLo: '«proyecto: abierto» y primecut_en_vivo', opcional: true, arreglo: 'Pide a la persona que abra Prime Cut Pro; viene encendido en Ajustes → Agentes («Permitir que una IA use esta aplicación»). Mientras tanto, trabaja sobre archivos .primecut.' })

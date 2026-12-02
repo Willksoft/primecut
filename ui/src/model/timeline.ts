@@ -11,6 +11,7 @@ import type { FxTrack } from './fxanim.ts'
 import type { FxKeys } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import type { Chroma } from './chroma.ts'
+import type { Behind, Cutout } from './cutout.ts'
 import type { Inner } from './compound.ts'
 import type { SoundFx } from './voice.ts'
 import type { Corners, Mask } from './mask.ts'
@@ -98,6 +99,10 @@ export interface Clip {
   cam?: boolean
   /** Pantalla verde o azul (ver chroma.ts). */
   chroma?: Chroma
+  /** Quitar el fondo de una persona con el recorte analizado (ver cutout.ts). */
+  cutout?: Cutout
+  /** La capa pasa por detrás de la persona recortada de lo que tiene debajo (ver cutout.ts). */
+  behind?: Behind
   /** Voz y ecualizador aplicados: el clip usa una copia y `dry` es el archivo sin tocar. */
   sound?: SoundFx & { dry: string }
   /** Estabilizado y obturador corregido: igual, con el video sin tocar en `dry`. */

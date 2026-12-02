@@ -28,6 +28,7 @@ export const ACCIONES: Record<string, string> = {
   voces: 'Voces de Windows disponibles.',
   narrar: 'Voz que lee un texto: texto, voz, velocidad (-10 a 10), en.',
   estabilizar: 'principal o capa; suavizado 0-60 (30), obturador 0-100; con los dos a 0 vuelve al original.',
+  quitarFondo: 'Separa a la persona del fondo (sin internet; unos minutos en un video de 40 s): principal(es) o capa(s); detalle 192-640 (352); activo false analiza sin recortar la imagen (para «detras» de la persona); contraer -100 a 100, suavizar, plumado, halo 0-100.',
   invertir: 'principal o capa: el video al revés.',
   congelar: 'en: foto de 2 s con el cuadro de ese segundo.',
   quitarRuido: 'principales o capas con sonido.',

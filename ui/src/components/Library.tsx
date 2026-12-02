@@ -78,6 +78,9 @@ function Poster({ media }: { media: Media }) {
 
 const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
 
+/** El video en gris que deja «Quitar fondo»: «nombre - fondo 0123456789.mp4». */
+const isMatte = (name: string) => / - fondo [0-9a-f]{10}\.(mp4|png)$/i.test(name)
+
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
   const section = useStore((s) => s.section)
@@ -95,7 +98,8 @@ export function Library() {
   const searchable = files || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
   const wanted = filter.trim().toLowerCase()
   const visible = order.filter(
-    (id) => media[id].info.name.toLowerCase().includes(wanted) && (section === 'media' || media[id].info.audioOnly),
+    // Los recortes de «Quitar fondo» son del clip que los usa: no salen en la biblioteca.
+    (id) => !isMatte(media[id].info.name) && media[id].info.name.toLowerCase().includes(wanted) && (section === 'media' || media[id].info.audioOnly),
   )
 
   const list = (

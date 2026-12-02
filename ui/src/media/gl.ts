@@ -6,6 +6,7 @@
 import { isOwn, sidesAt } from '../model/ktrans'
 import { COUNT, isAnimated, paramsAt } from '../model/animfx'
 import type { Keying } from '../model/chroma'
+import { HALO_RADIUS, type EdgeSteps } from '../model/cutout'
 import { homography, invert3, type Corners } from '../model/mask'
 import { LUT_SIZE, saturationMatrix, stages, type Color } from '../model/color'
 import type { Applied, Grade } from '../model/fx.ts'
@@ -79,6 +80,16 @@ const PASSES: Record<string, string> = {
     if (u_blue > 0.5) v.b -= max(v.b - (v.r + v.g) * 0.5, 0.0) * u_spill;
     else v.g -= max(v.g - (v.r + v.b) * 0.5, 0.0) * u_spill;
     color = vec4(v, c.a * alpha);`,
+  // Quitar el fondo (ver cutout.ts): la rampa que lleva [low, high] del recorte a [0, 1]; con el color de dentro
+  // ya difuminado (u_c, premultiplicado), el del borde se sustituye por el de dentro, como al exportar.
+  level: `
+    float m = at(u_a, x, y).r;
+    float v = clamp((m - u_low) / max(u_high - u_low, 0.001), 0.0, 1.0);
+    color = vec4(v, v, v, 1.0);`,
+  premul: `
+    vec4 c = at(u_a, x, y);
+    float a = at(u_b, x, y).r;
+    color = vec4(c.rgb * a, a);`,
   tone: `
     vec4 c = at(u_a, x, y);
     vec3 v = clamp(u_gain * c.rgb, 0.0, 1.0);
@@ -265,6 +276,7 @@ vec4 slices(float v, float stripes) {
 const UNIFORMS: Record<string, string> = {
   warp: 'uniform mat3 u_inv;\nuniform vec2 u_input;\nuniform vec2 u_margin;',
   chroma: 'uniform vec2 u_key;\nuniform float u_similarity;\nuniform float u_blend;\nuniform float u_spill;\nuniform float u_blue;',
+  level: 'uniform float u_low; uniform float u_high;',
   tone: 'uniform vec3 u_gain; uniform float u_contrast; uniform mat3 u_matrix;',
   grade: 'uniform mat3 u_matrix; uniform float u_contrast; uniform vec3 u_lift;',
   gauss: 'uniform float u_sigma; uniform vec2 u_dir;',
@@ -436,6 +448,31 @@ color = vec4(mix(mix(x00, x10, d.g), mix(x01, x11, d.g), d.b), c.a);`
     this.draw(program, from, from, out, {})
   }
 
+  /**
+   * Quita el fondo: el color de `a`, con el recorte de `matte` (canal rojo) como transparencia. Con `halo`, el color
+   * de los bordes se acerca al de dentro (`inner`: el color premultiplicado ya difuminado).
+   */
+  cut(a: number, matte: number, inner: number, halo: number, out: number): void {
+    const gl = this.gl
+    const body = `vec2 p_ = pixel(); float x = p_.x, y = p_.y;
+      vec4 c = at(u_a, x, y);
+      float a = at(u_b, x, y).r;
+      vec3 rgb = c.rgb;
+      if (u_halo > 0.0) {
+        vec4 n = at(u_c, x, y);
+        vec3 inside = n.a > 0.004 ? clamp(n.rgb / n.a, 0.0, 1.0) : c.rgb;
+        rgb = mix(c.rgb, inside, clamp(u_halo * (1.0 - a) * 1.6, 0.0, 1.0));
+      }
+      color = vec4(rgb, c.a * a);`
+    const program = this.program('cutout', body, 'uniform sampler2D u_c; uniform float u_halo;')
+    gl.useProgram(program)
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, this.targets[inner].texture)
+    gl.uniform1i(gl.getUniformLocation(program, 'u_c'), 3)
+    gl.activeTexture(gl.TEXTURE0)
+    this.draw(program, a, matte, out, { u_halo: halo })
+  }
+
   /** El paso de efectos con sus números. `mid` y `full`: las copias desenfocadas de la zona. */
   animate(from: number, out: number | null, values: number[], mid = from, full = from): void {
     const gl = this.gl
@@ -550,6 +587,39 @@ export function warpCorners(source: OffscreenCanvas, corners: Corners, margin: [
   p.pass('warp', 0, 2, { u_inv: invert3(homography(corners)), u_input: [source.width, source.height], u_margin: margin })
   p.pass('copy', 2, null)
   p.forget()
+  return p.canvas
+}
+
+/**
+ * Quita el fondo con un recorte analizado: la imagen sale con su transparencia (ver cutout.ts). `matte` es el cuadro del
+ * recorte puesto a la medida de la imagen. `edge`: ajuste del borde (null = tal cual) y `halo` (0 a 1): limpieza del color.
+ */
+export function cutOut(source: Source, matte: Source, width: number, height: number, edge: EdgeSteps | null, halo: number): OffscreenCanvas {
+  const p = gl(width)
+  p.resize(width, height)
+  p.upload(0, source)
+  p.upload(1, matte)
+  let m = 1
+  if (edge) {
+    let from = 1
+    const sigma = edge.sigma * height
+    if (sigma > 0.05) {
+      p.pass('gauss', 1, 2, { u_sigma: sigma, u_dir: [1, 0] })
+      p.pass('gauss', 2, 3, { u_sigma: sigma, u_dir: [0, 1] })
+      from = 3
+    }
+    p.pass('level', from, 2, { u_low: edge.low, u_high: edge.high })
+    m = 2
+  }
+  if (halo > 0) {
+    // El color de dentro, difuminado y repartido solo entre lo que sí es persona.
+    p.pass('premul', 0, 4, {}, m)
+    const radius = Math.max(0.6, HALO_RADIUS * height)
+    p.pass('gauss', 4, 5, { u_sigma: radius, u_dir: [1, 0] })
+    p.pass('gauss', 5, 4, { u_sigma: radius, u_dir: [0, 1] })
+  }
+  p.cut(0, m, halo > 0 ? 4 : 0, halo, 6)
+  p.pass('copy', 6, null)
   return p.canvas
 }
 

@@ -6,6 +6,7 @@
 import { LAYER_EFFECT } from './animfx.ts'
 import type { Applied as LayerEffectApplied } from './fx.ts'
 import type { Chroma } from './chroma.ts'
+import { validFor, type Cutout } from './cutout.ts'
 import type { Corners, Mask } from './mask.ts'
 import { blendOf, mixes } from './blend.ts'
 import { isNeutral, type Color } from './color.ts'
@@ -174,6 +175,8 @@ export interface Layer {
   moveAt?: number
   moveLength?: number
   chroma?: Chroma
+  /** Quitar el fondo: el recorte analizado y cómo se ajusta su borde (ver cutout.ts). */
+  cutout?: Cutout
   mask?: Mask
   corners?: Corners
   /** Lo que mueven las claves sale desenfocado según su velocidad. */
@@ -322,6 +325,8 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     ...(clip.filter ? { filter: clip.filter } : {}),
     ...(clip.effects?.length || ownEffect(clip) ? { effects: [...clocked(clip), ...(ownEffect(clip) ? [ownEffect(clip)!] : [])] } : {}),
     ...(clip.chroma ? { chroma: clip.chroma, plain: false, seeThrough: true } : {}),
+    // El recorte vale mientras el clip use el mismo archivo que se analizó.
+    ...(clip.cutout?.on && validFor(clip.cutout, clip.mediaId) ? { cutout: clip.cutout, plain: false, seeThrough: true } : {}),
     ...(clip.mask ? (animatedMask(clip) ? { plain: false, seeThrough: true } : { mask: clip.mask, plain: false, seeThrough: true }) : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
@@ -425,7 +430,17 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   }
   const points = [...cuts].sort((a, b) => a - b)
 
-  const tracks: Layer[][] = [[], ...lanes.map(() => [])]
+  // Una capa «detrás de la persona» lleva justo encima una copia recortada de lo que tiene debajo: ocupa su
+  // propia pista, que va después de la de la capa para que se pinte encima.
+  const withBehind = new Set(overlays.filter((i) => i.behind).map((i) => i.lane))
+  const trackOf = new Map<number, number>()
+  const subjectOf = new Map<number, number>()
+  let trackCount = 1
+  for (const lane of lanes) {
+    trackOf.set(lane, trackCount++)
+    if (withBehind.has(lane)) subjectOf.set(lane, trackCount++)
+  }
+  const tracks: Layer[][] = Array.from({ length: trackCount }, () => [])
   const segments: Segment[] = []
   for (let n = 0; n + 1 < points.length; n++) {
     const a = points[n]
@@ -433,12 +448,22 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     if (b - a < EPS) continue
     const middle = (a + b) / 2
 
-    const stack: { track: number; clip: Clip; start: number }[] = []
+    const stack: { track: number; clip: Clip; start: number; subject?: boolean }[] = []
     const under = main.find((p) => middle < p.end) ?? main.at(-1)
     if (under && !isGap(under.clip)) stack.push({ track: 0, clip: under.clip, start: under.start })
     for (const item of overlays)
-      if (item.at < middle && item.at + length(item) > middle)
-        stack.push({ track: 1 + lanes.indexOf(item.lane), clip: item, start: item.at })
+      if (item.at < middle && item.at + length(item) > middle) {
+        const below = stack.filter((s) => !s.subject)
+        stack.push({ track: trackOf.get(item.lane)!, clip: item, start: item.at })
+        if (!item.behind) continue
+        // La persona de lo que hay debajo, recortada, otra vez encima de esta capa y con sus mismas claves.
+        for (const s of below) {
+          const c = s.clip
+          if (c.title || c.mediaId === ADJUSTMENT || !validFor(c.cutout, c.mediaId)) continue
+          if (item.behind.link !== undefined && (c as Item).link !== item.behind.link) continue
+          stack.push({ track: subjectOf.get(item.lane)!, clip: { ...c, cutout: { ...c.cutout!, on: true }, behind: undefined, transition: undefined }, start: s.start, subject: true })
+        }
+      }
 
     let layers = stack.map(({ track, clip, start }) => ({ track, layer: layerOf(clip, start, a, b) }))
     const bottom = layers.findLastIndex(({ layer }) => !layer.seeThrough && covers(layer.geometry))

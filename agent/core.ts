@@ -686,13 +686,26 @@ export function fromTemplate(id: string, target: string, how: { name?: string; o
 
 // ---------- Resumen y abrir ----------
 
+/** El recorte de una persona contado con palabras: si está analizado, si se ve y cómo va su borde. */
+export function cutoutWords(s: Session, c: Session['clips'][number]) {
+  const k = c.cutout!
+  return {
+    activo: k.on,
+    contraer: k.grow,
+    suavizar: k.soft,
+    plumado: k.feather,
+    halo: k.halo,
+    analisis: !existsSync(k.matte) ? 'falta el archivo del recorte: vuelve a analizar' : k.of && k.of !== c.mediaId ? 'desactualizado: el video cambió, vuelve a analizar' : 'listo',
+  }
+}
+
 export function describe(s: Session) {
   let at = 0
   const main = s.clips.map((c) => {
     // El fondo por defecto sale como «fondo»: es negro, no es un archivo y crece con las capas.
     const entry = isBase(c)
       ? { en: round(at), segundos: round(length(c)), fondo: true, archivo: '(fondo negro)' }
-      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)' }
+      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)', ...(c.cutout ? { sinFondo: cutoutWords(s, c) } : {}) }
     at += length(c)
     return entry
   })
@@ -711,6 +724,8 @@ export function describe(s: Session) {
         en: item.at,
         segundos: round(length(item)),
         pista: item.lane,
+        ...(item.cutout ? { sinFondo: cutoutWords(s, item) } : {}),
+        ...(item.behind ? { detras: item.behind.link === undefined ? true : ordered(s).findIndex((x) => x.link === item.behind!.link) + 1 } : {}),
         ...(graphic
           ? {
               pieza: graphic.kind,

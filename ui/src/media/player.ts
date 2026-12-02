@@ -15,7 +15,8 @@ import { blendOf } from '../model/blend'
 import { isBasicNeutral } from '../model/color'
 import { isOwn, sidesAt } from '../model/ktrans'
 import { blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
-import { blend, move, process, transition, keyOut, warpCorners } from './gl'
+import { blend, move, process, transition, keyOut, warpCorners, cutOut } from './gl'
+import { edgeSteps } from '../model/cutout'
 import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
 import type { Color } from '../model/color'
 import type { Title } from '../model/title'
@@ -62,6 +63,7 @@ interface LayerSpan extends PlacedSpan {
   keyed?: Layer['keyed']
   smear?: boolean
   chroma?: Layer['chroma']
+  cutout?: Layer['cutout']
   mask?: Layer['mask']
   corners?: Layer['corners']
 }
@@ -71,6 +73,8 @@ interface Drawn {
   span: LayerSpan
   /** Null en las capas de efectos: actúan sobre lo ya pintado. */
   source: Picture | null
+  /** Quitar el fondo: el cuadro del recorte que toca a este (ver cutout.ts). */
+  matte?: Picture | null
   track: number
 }
 
@@ -89,6 +93,9 @@ export interface Scene {
   canvas: Size
   duration: number
 }
+
+/** Qué capas llevan recorte y de qué video: si cambia, los videos que se decodifican cambian. */
+const mattes = (scene: Scene): string => [...scene.tracks, scene.partners ?? []].map((list) => list.map((l) => l.cutout?.matte ?? '').join('|')).join('/')
 
 const endOf = (s: Span & { until?: number }) => s.until ?? s.at + lengthOf(s)
 /** El trozo que decodifica una capa: si empieza congelada, su video entra un poco después. */
@@ -311,7 +318,9 @@ export class Player {
       same(scene.sound, old.sound) &&
       scene.tracks.length === old.tracks.length &&
       scene.tracks.every((list, t) => same(list as unknown as Placed[], old.tracks[t] as unknown as Placed[])) &&
-      same((scene.partners ?? []) as unknown as Placed[], (old.partners ?? []) as unknown as Placed[])
+      same((scene.partners ?? []) as unknown as Placed[], (old.partners ?? []) as unknown as Placed[]) &&
+      // Al quitar o poner el fondo hay que abrir (o cerrar) el video del recorte.
+      mattes(scene) === mattes(old)
     this.scene = scene
 
     if (sameCut) {
@@ -350,6 +359,7 @@ export class Player {
             span.keyed = layer.keyed
             span.smear = layer.smear
             span.chroma = layer.chroma
+            span.cutout = layer.cutout
             span.mask = layer.mask
             span.corners = layer.corners
             i++
@@ -409,7 +419,7 @@ export class Player {
       if (this.pending) this.reposition()
       // Se espera al primer cuadro de cada capa para no arrancar con un tirón.
       this.ensure()
-      const first = this.visible().flatMap(({ key }) => this.videos.get(key) ?? [])
+      const first = this.visible().flatMap(({ key }) => [this.videos.get(key), this.videos.get(`${key}:m`)].filter((r): r is VideoReader => Boolean(r)))
       while (first.some((r) => r.frames.length === 0 && !r.done && !r.error)) {
         for (const reader of first) void reader.pump()
         await new Promise((resolve) => setTimeout(resolve, 5))
@@ -555,11 +565,27 @@ export class Player {
       }
     })
     for (const [key, reader] of this.videos)
-      if (!wanted.has(key)) {
+      if (!wanted.has(key.replace(/:m$/, ''))) {
         reader.close()
         this.videos.delete(key)
       }
-    for (const [key, span] of wanted) if (!this.videos.has(key)) this.videos.set(key, this.reader(span))
+    for (const [key, span] of wanted)
+      if (!this.videos.has(key)) {
+        this.videos.set(key, this.reader(span))
+        this.startMatte(key, span)
+      }
+  }
+
+  /** El video en gris con el recorte de una capa a la que se le quita el fondo, si ya está abierto. */
+  private matteAsset(span: LayerSpan): Asset | undefined {
+    const asset = span.cutout ? this.asset(span.cutout.matte) : undefined
+    return asset?.media.videoConfig ? asset : undefined
+  }
+
+  /** Decodifica el recorte junto a la imagen, con los mismos tiempos: así cada cuadro tiene el suyo. */
+  private startMatte(key: string, span: LayerSpan): void {
+    const asset = this.matteAsset(span)
+    if (asset && !this.videos.has(`${key}:m`)) this.videos.set(`${key}:m`, this.reader({ ...span, asset }))
   }
 
   private closeVideo(): void {
@@ -681,14 +707,15 @@ export class Player {
       if (!span.asset.image && !span.title && !span.adjust) {
         const video = playable(span)
         const skip = Math.min(Math.max(0, time - video.at), lengthOf(video) - 0.001)
-        this.videos.set(
-          `${track}:${index}`,
-          this.reader({ ...video, from: sourceAfter(video, skip), at: video.at + skip }),
-        )
+        const started = { ...video, from: sourceAfter(video, skip), at: video.at + skip }
+        this.videos.set(`${track}:${index}`, this.reader(started))
+        this.startMatte(`${track}:${index}`, started)
       }
       const next = list[index + 1]
-      if (next && !next.asset.image && !next.title && !next.adjust && !backwards && (track === 0 || next.at - time < PREPARE_AHEAD))
+      if (next && !next.asset.image && !next.title && !next.adjust && !backwards && (track === 0 || next.at - time < PREPARE_AHEAD)) {
         this.videos.set(`${track}:${index + 1}`, this.reader(playable(next)))
+        this.startMatte(`${track}:${index + 1}`, playable(next))
+      }
     })
   }
 
@@ -746,8 +773,28 @@ export class Player {
         if (!queue.length && !reader.done) starved = true
         continue
       }
-      layers.push({ span, track, source: head.frame })
-      signature += `${key}@${head.at};`
+      // Quitar el fondo: el cuadro del recorte que toca a este (mismos tiempos, otro decodificador).
+      let matte: Picture | null = null
+      let matteAt = -1
+      if (span.cutout && this.matteAsset(span)) {
+        const reader2 = this.videos.get(`${key}:m`)
+        if (!reader2) {
+          waiting = true
+          continue
+        }
+        const queue2 = reader2.frames
+        while (forward && queue2.length > 1 && queue2[1].at <= this.time + 0.004) queue2.shift()!.frame.close()
+        const head2 = queue2[0]
+        if (!head2 || (!partner && this.rate >= 0 && head2.at > this.time + 0.004)) {
+          if (!reader2.done) waiting = true
+          if (!queue2.length && !reader2.done) starved = true
+          continue
+        }
+        matte = head2.frame
+        matteAt = head2.at
+      }
+      layers.push({ span, track, source: head.frame, matte })
+      signature += `${key}@${head.at}${matte ? `m${matteAt}` : ''};`
       this.shown.set(key, head.at)
       if (!partner) top = { at: head.at, duration: (head.frame.duration ?? 33_333) / 1e6 / (span.speed ?? 1) }
     }
@@ -767,6 +814,7 @@ export class Player {
       if (span.filter || span.effects) signature += JSON.stringify([span.filter, span.effects, this.viewing.toFixed(3)])
       if (span.color) signature += JSON.stringify(span.color)
       if (span.chroma) signature += JSON.stringify(span.chroma)
+      if (span.cutout) signature += JSON.stringify(span.cutout)
       if (span.mask) signature += JSON.stringify(span.mask)
       if (span.corners) signature += span.corners.join()
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
@@ -855,7 +903,7 @@ export class Player {
     } else {
       const first = over[0]
       // El fondo negro solo hace falta si lo de abajo no llena el cuadro.
-      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.mask || first.span.corners)
+      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.cutout || first.span.mask || first.span.corners)
         this.backdropFill(g, width, height)
       // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
       else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
@@ -1026,7 +1074,9 @@ export class Player {
     // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
     if (glass) this.veil(g, drawn, canvasWidth, canvasHeight)
     const { mask, corners } = span
-    if (grade || lut || basic || key || mask || corners || span.effects?.length) {
+    // Con el recorte todavía sin cuadro (o sin abrir) la capa se ve entera, no desaparece.
+    const matte = span.cutout && drawn.matte ? drawn.matte : null
+    if (grade || lut || basic || key || matte || mask || corners || span.effects?.length) {
       // Los efectos trabajan sobre la imagen ya derecha y a su tamaño, como al exportar.
       const scale = Math.min(1, 2048 / Math.max(width, height))
       const boardWidth = Math.max(2, Math.round((width * scale) / 2) * 2)
@@ -1048,6 +1098,17 @@ export class Player {
       }
       const done = grade || lut || basic || span.effects?.length ? process(ready, boardWidth, boardHeight, grade, span.effects ?? [], time, lut, basic) : ready
       let result: OffscreenCanvas = done
+      if (matte && span.cutout) {
+        // El recorte se coloca igual que la imagen (ya viene derecho: el motor lo escribió con el video enderezado).
+        const mw = 'displayWidth' in matte ? matte.displayWidth : matte.width
+        const mh = 'displayHeight' in matte ? matte.displayHeight : matte.height
+        const [ml, mt, mr, mb] = geometry.crop
+        const sheet = this.work('matte', boardWidth, boardHeight)
+        sheet.drawImage(matte, ml * mw, mt * mh, mw * (1 - ml - mr), mh * (1 - mt - mb), 0, 0, boardWidth, boardHeight)
+        const cut = this.work('cutout', boardWidth, boardHeight)
+        cut.drawImage(cutOut(result, sheet.canvas, boardWidth, boardHeight, edgeSteps(span.cutout), span.cutout.halo / 100), 0, 0)
+        result = cut.canvas
+      }
       if (mask) {
         const stencil = this.work('stencil', boardWidth, boardHeight)
         drawMask(stencil, mask, boardWidth, boardHeight)

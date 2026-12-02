@@ -6,10 +6,12 @@ import { commands } from './commands'
 import { platform } from './platform'
 import { PRESETS, type ExportSettings } from './model/export'
 import type { Item } from './model/connected'
+import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
 import { duration, place, type Clip } from './model/timeline'
 import { cutRanges, fillerIndexes, pauses } from './model/words'
 import {
+  applyCutout,
   applySound,
   applySteady,
   commit,
@@ -192,6 +194,30 @@ const ACTIONS: Record<string, Action> = {
     run: (a) => {
       select(a, 1)
       return applySteady(Number(a.suavizado ?? 30), Number(a.obturador ?? 0))
+    },
+  },
+  quitarFondo: {
+    data: 'principal(es) o capa(s); detalle (192 a 640, 352 normal); activo (false: se analiza pero la imagen se ve entera, para «detrás de la persona»); contraer (-100 a 100), suavizar, plumado, halo (0 a 100)',
+    changes: true,
+    run: async (a) => {
+      const ids = targets(a)
+      const detail = Math.max(192, Math.min(640, Number(a.detalle ?? 352)))
+      const done: unknown[] = []
+      for (const id of ids) {
+        const find = () => [...state().clips, ...state().items].find((c) => c.id === id)!
+        const before = find()
+        // Ya analizado y vigente: no se repite (solo cambia lo que se pida).
+        if (!validFor(before.cutout, before.mediaId)) {
+          if (!(await applyCutout(id, detail))) fail('No se pudo quitar el fondo. Mira el aviso de la aplicación o llama a primecut_diagnostico.')
+        }
+        const edge: Partial<Cutout> = {}
+        for (const [from, to] of [['contraer', 'grow'], ['suavizar', 'soft'], ['plumado', 'feather'], ['halo', 'halo']] as const)
+          if (a[from] !== undefined) edge[to] = Number(a[from])
+        const cutout = tidyCutout({ ...find().cutout, ...edge, on: a.activo === undefined ? find().cutout?.on !== false : Boolean(a.activo) })!
+        commit(state().clips.map((c) => (c.id === id ? { ...c, cutout } : c)), { items: state().items.map((i) => (i.id === id ? { ...i, cutout } : i)), time: player.time })
+        done.push({ capa: id, activo: cutout.on })
+      }
+      return { recortes: done.length }
     },
   },
   invertir: {

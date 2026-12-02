@@ -5,6 +5,7 @@ import { byLink, wouldLoop } from '../model/links'
 import type { Item } from '../model/connected'
 import { shapeName } from '../model/shapes'
 import { graphicKind } from '../model/graphics'
+import { validFor } from '../model/cutout'
 import { useStore } from '../store'
 
 /** Cómo se llama una capa en una lista. */
@@ -17,6 +18,7 @@ function nameOf(item: Item, media: ReturnType<typeof useStore.getState>['media']
 export function LinkControls({ id }: { id: number }) {
   const items = useStore((s) => s.items)
   const media = useStore((s) => s.media)
+  const clips = useStore((s) => s.clips)
   const item = items.find((i) => i.id === id)
   if (!item || item.lane <= 0 || item.mediaId === ADJUSTMENT) return null
   const links = byLink(items)
@@ -24,6 +26,10 @@ export function LinkControls({ id }: { id: number }) {
   const following = item.follow && links.get(item.follow.link)
   const cutter = item.matte && links.get(item.matte.link)
   const drawn = others.filter((i) => i.title)
+  // Detrás de la persona: solo hay a quién si algún video de abajo tiene su fondo analizado.
+  const cutters = items.filter((i) => i.id !== id && i.lane > 0 && !i.title && validFor(i.cutout, i.mediaId))
+  const anyCutout = clips.some((c) => validFor(c.cutout, c.mediaId)) || cutters.length > 0 || Boolean(item.behind)
+  const behind = item.behind ? (item.behind.link === undefined ? 'all' : String(links.get(item.behind.link)?.id ?? 'all')) : ''
 
   return (
     <div className="link-controls">
@@ -59,6 +65,29 @@ export function LinkControls({ id }: { id: number }) {
               <input type="checkbox" checked={Boolean(item.matte?.invert)} onChange={(e) => commands.setMatte(id, cutter.id, e.target.checked)} />
             </label>
           )}
+        </>
+      )}
+      {!item.cam && (
+        <>
+          <label className="row switch">
+            <span>Detrás de</span>
+            <select
+              value={behind}
+              disabled={!anyCutout}
+              title={anyCutout ? undefined : 'Primero quita el fondo a la persona: en su video, pestaña «Más», «Quitar fondo».'}
+              onChange={(e) => commands.setBehind(id, e.target.value === '' ? null : e.target.value === 'all' ? 'all' : Number(e.target.value))}
+            >
+              <option value="">Nada</option>
+              <option value="all">La persona de abajo</option>
+              {cutters.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {nameOf(i, media)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!anyCutout && <p className="note">Para pasar por detrás de una persona, primero quítale el fondo a su video (pestaña «Más»).</p>}
+          {item.behind && <p className="note">Esta capa se ve por detrás de la persona recortada: el texto pasa detrás de ella.</p>}
         </>
       )}
       {(following || cutter) && (

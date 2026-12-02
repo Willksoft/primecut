@@ -5,6 +5,7 @@ import type { KeyEase } from './model/keyframes'
 /** Todo lo que se puede hacer al editar: lo usan el teclado y los botones. */
 import { baseOf, isOwn, rhythmOf } from './model/ktrans'
 import { backdrop, CHROMA, type Chroma } from './model/chroma'
+import type { Cutout } from './model/cutout'
 import { keyNear, poseAt, removeKey, SAME, setKey, type Bezier, type Pose } from './model/keyframes'
 import { byLink, freshLink, placementAt, wouldLoop } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
@@ -479,6 +480,18 @@ export const commands = {
     const next = direction > 0 ? times.find((t) => t > player.time + SAME) : times.findLast((t) => t < player.time - SAME)
     if (next !== undefined) player.seek(next)
   },
+  /** Ajusta el borde del recorte (contraer, suavizar, plumado, halo) sin pasar por el análisis: se ve al instante. */
+  setCutout: (id: number, change: Partial<Omit<Cutout, 'matte' | 'of'>>) => {
+    const cutout = findClip(id)?.cutout
+    if (cutout) patch(id, { cutout: { ...cutout, ...change } })
+  },
+  /** Quita o vuelve a poner el fondo sin repetir el análisis. */
+  toggleCutout: (id: number) => {
+    const cutout = findClip(id)?.cutout
+    if (cutout) step(id, { cutout: { ...cutout, on: !cutout.on } })
+  },
+  /** Descarta el análisis: el clip vuelve a ser un video normal. */
+  dropCutout: (id: number) => step(id, { cutout: undefined }),
   setChroma: (id: number, change: Partial<Chroma>) => patch(id, { chroma: { ...(findClip(id)?.chroma ?? CHROMA), ...change } }),
   /** Detecta el verde o azul del borde de lo que se ve de ese clip. */
   pickChroma: async (id: number) => {
@@ -728,6 +741,22 @@ export const commands = {
     const follow = { link, x: at.x, y: at.y, zoom: at.zoom, rotate: at.rotate }
     const { clips } = state()
     commit(clips, { items: linked.map((i) => (i.id === id ? { ...i, follow } : i)), time: player.time })
+  },
+  /**
+   * Hacer que esta capa pase por detrás de la persona recortada de lo que tiene debajo: `'all'` (toda la que haya) o
+   * una capa concreta; `null` lo quita.
+   */
+  setBehind: (id: number, target: number | 'all' | null) => {
+    const { items, clips } = state()
+    if (target === null) return step(id, { behind: undefined })
+    if (target === 'all') return step(id, { behind: {} })
+    const other = items.find((i) => i.id === target)
+    if (!other || target === id) return
+    const link = other.link ?? freshLink(items)
+    commit(clips, {
+      items: items.map((i) => (i.id === other.id ? { ...i, link } : i.id === id ? { ...i, behind: { link } } : i)),
+      time: player.time,
+    })
   },
   /** Usar otra capa como recorte de esta, o quitarlo. */
   setMatte: (id: number, sourceId: number | null, invert?: boolean) => {

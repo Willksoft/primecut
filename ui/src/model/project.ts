@@ -8,6 +8,7 @@ import { tidyCorners, tidyMask } from './mask.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
 import { tidySound, type SoundFx } from './voice.ts'
 import { type Color } from './color.ts'
+import { tidyBehind, tidyCutout, type Behind, type Cutout } from './cutout.ts'
 import { ADJUSTMENT, type Applied, type Transition } from './fx.ts'
 import { tidyCurve, type Curve } from './ramp.ts'
 import { type Ratio } from './compose.ts'
@@ -39,6 +40,9 @@ interface SavedClip {
   look?: Look
   keys?: Clip['keys']
   chroma?: Clip['chroma']
+  /** Quitar el fondo: `matte` y `of` van por su posición en `media`. */
+  cutout?: Omit<Cutout, 'matte' | 'of'> & { matte: number; of: number }
+  behind?: Behind
   steady?: { smoothing: number; shutter: number; dry: number }
   /** `dry` va por su posición en `media`. */
   sound?: SoundFx & { dry: number }
@@ -110,7 +114,7 @@ export function serialize(
     ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : []),
     ...(c.title?.shape?.photo && !isSample(c.title.shape.photo) ? [c.title.shape.photo] : []),
   ])
-  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry].filter(Boolean) as string[])
+  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry, c.cutout?.matte].filter(Boolean) as string[])
   const ids = [...new Set([...library, ...all.filter((c) => !c.inner).map((c) => c.mediaId), ...pictures, ...dry])].filter((id) =>
     pathOf(id),
   )
@@ -179,6 +183,8 @@ export function serialize(
     ...(c.curve ? { curve: c.curve } : speedOf(c) !== 1 ? { speed: c.speed } : {}),
     ...(c.look ? { look: c.look } : {}),
     ...(c.chroma ? { chroma: c.chroma } : {}),
+    ...(c.cutout && ids.includes(c.cutout.matte) ? { cutout: { ...c.cutout, matte: ids.indexOf(c.cutout.matte), of: ids.indexOf(c.cutout.of) } } : {}),
+    ...(c.behind ? { behind: c.behind } : {}),
     ...(c.steady && ids.includes(c.steady.dry) ? { steady: { ...c.steady, dry: ids.indexOf(c.steady.dry) } } : {}),
     ...(c.sound && ids.includes(c.sound.dry) ? { sound: { ...c.sound, dry: ids.indexOf(c.sound.dry) } } : {}),
     ...(c.mask ? { mask: c.mask } : {}),
@@ -265,6 +271,8 @@ export function restore(
         ...(Array.isArray(c.curve) && c.curve.length > 1 ? { curve: tidyCurve(c.curve) } : {}),
         ...(c.look ? { look: c.look } : {}),
         ...(c.chroma?.color ? { chroma: c.chroma } : {}),
+        ...(c.cutout && ids[c.cutout.matte] ? { cutout: tidyCutout({ ...c.cutout, matte: ids[c.cutout.matte]!, of: ids[c.cutout.of] ?? '' }) } : {}),
+        ...(c.behind ? { behind: tidyBehind(c.behind) } : {}),
         ...(c.steady && ids[c.steady.dry] ? { steady: { ...c.steady, dry: ids[c.steady.dry]! } } : {}),
         ...(c.sound && ids[c.sound.dry] ? { sound: { ...tidySound(c.sound), dry: ids[c.sound.dry]! } } : {}),
         ...(tidyMask(c.mask) ? { mask: tidyMask(c.mask) } : {}),

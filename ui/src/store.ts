@@ -18,6 +18,7 @@ import { frozenAt, isKeyed } from './model/fxanim'
 import { usePrefs } from './preferences'
 import { assembleWords, cards, type Word } from './model/words'
 import { keying } from './model/chroma'
+import { edgeSteps, newCutout, type Behind } from './model/cutout'
 import { kitKind } from './model/kit'
 import { closed, everyClip, flatten, hasMain, opened, putCompound } from './model/compound'
 import { reframeKeys, toCanvas, toSource } from './model/follow'
@@ -166,6 +167,8 @@ interface State {
   settings: ExportSettings
   progress: number | null
   progressSince: number
+  /** «Quitar fondo» en marcha: cuánto lleva (0 a 1) el análisis de cada video, por su identificador. */
+  cutting: Record<string, number>
   /** Último aviso (también aparece como toast). */
   notice: string | null
   toasts: Toast[]
@@ -248,6 +251,7 @@ export const useStore = create<State>()(() => ({
   queue: parseQueue(localStorage.getItem('queue')).map((q) => ({ ...q, id: nextId() })),
   settings: presetSettings(usePrefs.getState().exportPreset),
   progress: null,
+  cutting: {},
   progressSince: 0,
   notice: null,
   toasts: [],
@@ -832,6 +836,72 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
   }
 }
 
+/**
+ * Quita el fondo de la persona del video elegido: se analiza una vez (en segundo plano, se puede seguir editando) y
+ * el clip pasa a verse recortado. El análisis se queda en el clip: quitar o volver a poner el fondo es instantáneo.
+ */
+export async function applyCutout(clipId?: number, detail = 352): Promise<boolean> {
+  const { clips, items, selection, media, cutting } = get()
+  const all = [...clips, ...items]
+  const clip = all.find((c) => c.id === (clipId ?? selection[0]))
+  const info = clip && media[clip.mediaId]?.info
+  if (!clip || !info || info.audioOnly || clip.title || clip.mediaId === ADJUSTMENT || clip.inner) {
+    notify('Elige un video o una foto para quitarle el fondo.')
+    return false
+  }
+  const source = clip.mediaId
+  if (source in cutting) {
+    notify('Ya se está quitando el fondo de ese video.')
+    return false
+  }
+  if (info.missing || !media[source]?.asset) {
+    notify('Espera a que el video termine de abrirse.')
+    return false
+  }
+  // Otro clip con ese mismo video y su recorte ya hecho: se reutiliza sin analizar otra vez.
+  const known = all.find((c) => c.cutout?.of === source && media[c.cutout.matte])
+  let matte = known?.cutout?.matte
+  if (!matte) {
+    set((s) => ({ cutting: { ...s.cutting, [source]: 0 } }))
+    notify('Quitando el fondo de la persona. Tarda unos minutos; puedes seguir editando.', { key: 'cutout' })
+    try {
+      const made = await platform.cutout(source, detail)
+      await adopt(made.matte)
+      matte = made.matte.id
+    } catch (e) {
+      const text = (e as Error).message
+      dismiss('cutout')
+      notify(/cancel/i.test(text) ? 'Se canceló: no se quitó el fondo.' : text, { kind: /cancel/i.test(text) ? 'info' : 'error' })
+      return false
+    } finally {
+      set((s) => {
+        const { [source]: _, ...rest } = s.cutting
+        return { cutting: rest }
+      })
+    }
+    dismiss('cutout')
+  }
+  // Los clips elegidos que usan ese mismo video se recortan juntos.
+  const ids = new Set([clip.id, ...all.filter((c) => selection.includes(c.id) && c.mediaId === source).map((c) => c.id)])
+  const done = changeClips(ids, (c) => ({ ...c, cutout: c.cutout?.of === source ? { ...c.cutout, matte: matte!, on: true } : newCutout(matte!, source) }))
+  if (!done) {
+    notify('Los clips ya no están en el timeline.')
+    return false
+  }
+  notify('Fondo quitado. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
+  return true
+}
+
+/** Para el análisis en marcha. */
+export function cancelCutout(): void {
+  platform.cancelCutout()
+}
+
+/** Poner a una capa «detrás de la persona»: pasa por detrás de lo recortado que tiene debajo. `null` lo quita. */
+export function setBehind(ids: number[], behind: Behind | null): void {
+  changeClips(new Set(ids), (c) => ({ ...c, behind: behind ?? undefined }))
+}
+
 /** Pone el recuadro para elegir qué seguir; empieza donde está ahora el texto o la imagen. */
 export function startFollow(id: number): void {
   const item = get().items.find((i) => i.id === id)
@@ -1249,6 +1319,7 @@ platform.listen({
     if (info.peaksUrl && info.peaksUrl !== entry.info.peaksUrl) void loadPeaks(info.id, info.peaksUrl)
   },
   progress: (progress) => set((s) => (s.progress === null ? s : { progress: progressFrom + progress * (1 - progressFrom) })),
+  work: (key, value) => set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s)),
   notice: (text) => notify(text),
   confirmClose() {
     void (async () => {
@@ -2599,6 +2670,7 @@ export function exportProblem(state: State): string | null {
   if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Hay capas de efectos: hay que recodificar.'
   if (seen.some((c) => c.mask || c.corners)) return 'Hay máscaras o esquinas movidas: hay que recodificar.'
   if (seen.some((c) => c.chroma)) return 'Hay clips con croma: hay que recodificar.'
+  if (seen.some((c) => c.cutout?.on)) return 'Hay clips con el fondo quitado: hay que recodificar.'
   if (seen.some(mixes)) return 'Hay clips con modo de fusión u opacidad: hay que recodificar.'
   if (windows(state.clips).length) return 'Hay transiciones: hay que recodificar.'
   if (new Set(used.map((m) => m.signature).filter(Boolean)).size > 1)
@@ -2692,6 +2764,12 @@ function toExport(
     const { u, v, similarity, blend, spill, blue } = keying(l.chroma)
     return { key: { u, v, similarity, blend, spill, blue } }
   }
+  /** Quitar el fondo: el video del recorte y cómo se ajusta su borde (ver cutout.ts). */
+  const mattedBy = (l: Layer) => {
+    if (!l.cutout) return {}
+    const edge = edgeSteps(l.cutout)
+    return { matte: { media: l.cutout.matte, ...(edge ? { sigma: edge.sigma, low: edge.low, high: edge.high } : {}), ...(l.cutout.halo > 0 ? { halo: l.cutout.halo / 100 } : {}) } }
+  }
   const shapedBy = (l: Layer) => {
     const frame = projectCanvas()
     const aspect = (l.geometry.width * frame.width) / Math.max(1e-6, l.geometry.height * frame.height)
@@ -2740,6 +2818,7 @@ function toExport(
         ...moves(source, seconds),
         ...boxes(source, seconds),
         ...chromaOf(source),
+        ...mattedBy(source),
         ...shapedBy(source),
         ...(curve ? { ramp: curve } : {}),
         media: mediaId,

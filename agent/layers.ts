@@ -84,9 +84,9 @@ const MATERIAL_NUMBERS: Record<string, keyof Material> = {
 const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', curva: 'arc', curva2: 'arc2', ese: 'wave', suave: 'smooth' }
 
 const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
-const DRAWN = [...COMMON, 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
+const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
 /** Lo que admite un video o una foto además de sus propiedades. */
-const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'correccion', 'recorte', 'rellenar']
+const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar']
 const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
 const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
@@ -185,6 +185,22 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
       if (k.suavidad !== undefined) chroma.smooth = within(k.suavidad, 'croma.suavidad', 0, 100)
       if (k.reflejo !== undefined) chroma.spill = within(k.reflejo, 'croma.reflejo', 0, 100)
       item.chroma = chroma
+    }
+  }
+  if (spec.sinFondo !== undefined) {
+    // El análisis lo hace la aplicación (primecut_quitar_fondo); aquí solo se ajusta o se descarta.
+    if (!spec.sinFondo) delete item.cutout
+    else {
+      if (!item.cutout) fail('Ese clip no tiene el fondo analizado: primero usa primecut_quitar_fondo con la acción «quitar» (o «analizar»).')
+      const k: Spec = typeof spec.sinFondo === 'object' ? (spec.sinFondo as Spec) : {}
+      unknownIn(k, ['activo', 'contraer', 'suavizar', 'plumado', 'halo'], 'sinFondo')
+      // `true` lo pone; un objeto sin «activo» deja como estaba si se ve recortado.
+      const cutout = { ...item.cutout, on: k.activo === undefined ? (typeof spec.sinFondo === 'object' ? item.cutout.on : true) : Boolean(k.activo) }
+      if (k.contraer !== undefined) cutout.grow = within(k.contraer, 'sinFondo.contraer', -100, 100)
+      if (k.suavizar !== undefined) cutout.soft = within(k.suavizar, 'sinFondo.suavizar', 0, 100)
+      if (k.plumado !== undefined) cutout.feather = within(k.plumado, 'sinFondo.plumado', 0, 100)
+      if (k.halo !== undefined) cutout.halo = within(k.halo, 'sinFondo.halo', 0, 100)
+      item.cutout = cutout
     }
   }
   if (spec.correccion !== undefined) {
@@ -1082,9 +1098,10 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
       const { estiloDeProyecto, ...asked } = spec
       spec = asked
       const item = existing ?? born(s, spec, estiloDeProyecto)
-      const { tipo, editar: _, quitar: __, pista, pieza, archivo, estilo, desde, sigue, mascaraDeCapa, ...rest } = spec
-      if (sigue !== undefined || mascaraDeCapa !== undefined) {
+      const { tipo, editar: _, quitar: __, pista, pieza, archivo, estilo, desde, sigue, mascaraDeCapa, detras, ...rest } = spec
+      if (sigue !== undefined || mascaraDeCapa !== undefined || detras !== undefined) {
         const allowed = KEYS[kindOf(s, item)]
+        if (detras !== undefined && !allowed.includes('detras')) fail('Esa capa no puede ir detrás de una persona.')
         if (sigue !== undefined && !allowed.includes('sigue')) fail('Esa capa no puede seguir a otra.')
         if (mascaraDeCapa !== undefined && !allowed.includes('mascaraDeCapa')) fail('Solo formas, textos y piezas se recortan con otra capa.')
         joins.push([item, spec, i])
@@ -1157,6 +1174,16 @@ function linkUp(s: core.Session, item: Item, spec: Spec): void {
       const time = Math.max(other.at, Math.min(other.at + length(other), item.at))
       const at = placementAt(other, other.at, time, byLink(s.items), FRAMES[s.format] ?? FRAMES['16:9'])
       item.follow = { link: other.link!, x: round(at.x), y: round(at.y), zoom: round(at.zoom), rotate: round(at.rotate) }
+    }
+  }
+  if (spec.detras !== undefined) {
+    // Detrás de la persona recortada: de toda la que haya debajo (true) o de una capa concreta.
+    if (!spec.detras) delete item.behind
+    else if (spec.detras === true) item.behind = {}
+    else {
+      const other = linkOf(spec.detras)
+      if (!other.cutout) fail('Esa capa no tiene el fondo quitado: primero primecut_quitar_fondo sobre ella.')
+      item.behind = { link: other.link! }
     }
   }
   if (spec.mascaraDeCapa !== undefined) {
@@ -1332,6 +1359,8 @@ export function specOf(s: core.Session, number_: number): Spec {
     return other && (other.name ?? core.ordered(s).indexOf(other) + 1)
   }
   if (item.follow) out.sigue = named(item.follow.link)
+  if (item.behind) out.detras = item.behind.link === undefined ? true : named(item.behind.link)
+  if (item.cutout) out.sinFondo = core.cutoutWords(s, item)
   if (item.matte) out.mascaraDeCapa = { capa: named(item.matte.link), ...(item.matte.invert ? { invertir: true } : {}) }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }

@@ -7,7 +7,8 @@ import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { clashes, hasSolidLayers, isOn } from '../ui/src/model/cameras.ts'
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
-import { length } from '../ui/src/model/timeline.ts'
+import { validFor } from '../ui/src/model/cutout.ts'
+import { length, place } from '../ui/src/model/timeline.ts'
 import * as core from './core.ts'
 
 export type Level = 'error' | 'aviso' | 'nota'
@@ -98,6 +99,29 @@ export function review(file: string): { proyecto: string; segundos: number; apro
   const camera = s.items.find(isOn)
   if (camera && !hasSolidLayers([...s.clips, ...s.items]))
     add('nota', 'Hay una cámara encendida, pero ninguna capa tiene profundidad ni giro en 3D: no mueve nada.', 'Ponle a alguna capa «profundidad», «inclinacion3D» o «giro3D» con «valores» o «animar»; si no la necesitas, quítala.', layers.indexOf(camera) + 1)
+
+  // Quitar el fondo: el recorte tiene que ser del video que usa el clip y «detrás» necesita a alguien recortado debajo.
+  const cutOnes = (clip: (typeof s.clips)[number]) => Boolean(clip.cutout) && validFor(clip.cutout, clip.mediaId) && existsSync(clip.cutout!.matte)
+  s.clips.forEach((clip, i) => {
+    if (clip.cutout && clip.cutout.of && clip.cutout.of !== clip.mediaId)
+      add('aviso', `El clip ${i + 1} de la principal tiene el fondo quitado de otro video (el clip cambió después, p. ej. estabilizado): el recorte ya no vale y se ve entero.`, 'Vuelve a analizarlo: primecut_quitar_fondo con la acción «quitar».')
+  })
+  const mainSpans = place(s.clips)
+  layers.forEach((item, index) => {
+    const number = index + 1
+    if (item.cutout && item.cutout.of && item.cutout.of !== item.mediaId)
+      add('aviso', 'Tiene el fondo quitado de otro video: el recorte ya no vale y se ve entero.', 'Vuelve a analizarlo: primecut_quitar_fondo con la acción «quitar».', number)
+    if (!item.behind) return
+    const end = item.at + length(item)
+    const below = [
+      ...mainSpans.filter((p) => p.start < end - EPS && p.end > item.at + EPS && cutOnes(p.clip)).map((p) => ({ link: undefined as number | undefined })),
+      ...layers.filter((x) => x !== item && x.lane > 0 && x.lane < item.lane && !x.title && x.at < end - EPS && x.at + length(x) > item.at + EPS && cutOnes(x)).map((x) => ({ link: x.link })),
+    ]
+    const aimed = item.behind.link === undefined ? below : below.filter((b) => b.link === item.behind!.link)
+    if (!aimed.length)
+      add('aviso', item.behind.link === undefined ? 'Está «detrás» de la persona, pero debajo no hay ningún video con el fondo analizado en ese momento: se ve como una capa normal.' : 'Está «detrás» de una capa que no tiene el fondo analizado (o no coincide en el tiempo): se ve como una capa normal.', 'Analiza a la persona con primecut_quitar_fondo («quitar» o «analizar») o quita «detras».', number)
+    else if (item.lane <= 0) add('nota', 'Una capa de sonido no puede ir detrás de nadie.', 'Quita «detras».', number)
+  })
 
   const order: Record<Level, number> = { error: 0, aviso: 1, nota: 2 }
   found.sort((a, b) => order[a.nivel] - order[b.nivel] || (a.capa ?? 0) - (b.capa ?? 0))
