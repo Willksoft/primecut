@@ -1,5 +1,5 @@
 import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X, Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
 import { sample, SIDE } from '../media/sample'
@@ -17,6 +17,10 @@ import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, n
 import { tableOf } from '../model/luts'
 import { STYLES, type Title } from '../model/title'
 import { removeStyle, useMyStyles } from '../myStyles'
+import type { ProjectText } from '../model/library'
+import { PACKS, type TextPack } from '../model/textpacks'
+import { projectTextStyles } from '../model/textstyles'
+import { PackTile, ProjectTextTile } from './TextPackTiles'
 import { useEditor } from '../textStudio'
 import { beginChange, markRhythm, player, useStore, type TextDrag } from '../store'
 import { Slider } from './Slider'
@@ -535,12 +539,43 @@ function Animations() {
   )
 }
 
+type StyleEntry = { id: string; name: string; group: string; pack?: TextPack; text?: ProjectText }
+
+/** Una ficha del catálogo: un estilo de siempre, uno de dos textos o un texto de un proyecto. */
+function renderStyle(entry: StyleEntry, animated: boolean): React.ReactNode {
+  if (entry.pack) return <PackTile key={entry.id} pack={entry.pack} animated={animated} />
+  if (entry.text) return <ProjectTextTile key={entry.id} text={entry.text} animated={animated} />
+  const style = STYLES.find((s) => s.id === entry.id)!.style
+  return (
+    <Tile key={entry.id} fav={['style', entry.id]} name={entry.name} drag={textDrag({ style })} onClick={() => commands.applyStyle(style)} paint={(g) => paintTitle(g, preview(style))} />
+  )
+}
+
 export function TextPanel() {
   const empty = useStore((s) => s.clips.length === 0)
   const mine = useMyStyles((s) => s.list)
   const tab = useStore((s) => s.textTab)
   const setTab = (textTab: 'styles' | 'animations') => useStore.setState({ textTab })
-  const groups: Entry[] = STYLES.map((s) => ({ id: s.id, name: s.label, group: s.group }))
+  const [animatedView, setAnimatedView] = useState<'texts' | 'moves'>('texts')
+  // Calcularlo recorre todos los proyectos: se hace una vez, al abrir.
+  const found = useMemo(() => projectTextStyles(), [])
+  const groups: StyleEntry[] = useMemo(
+    () => [
+      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: '2 textos', pack })),
+      ...found.still.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
+      ...STYLES.map((s): StyleEntry => ({ id: s.id, name: s.label, group: s.group })),
+      ...found.still.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
+    ],
+    [found],
+  )
+  const movingGroups: StyleEntry[] = useMemo(
+    () => [
+      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: '2 textos animados', pack })),
+      ...found.animated.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
+      ...found.animated.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
+    ],
+    [found],
+  )
 
   return (
     <>
@@ -559,11 +594,28 @@ export function TextPanel() {
           Estilos
         </button>
         <button role="tab" aria-selected={tab === 'animations'} aria-pressed={tab === 'animations'} onClick={() => setTab('animations')}>
-          Animaciones
+          Animados
         </button>
       </div>
       {tab === 'animations' ? (
-        <Animations />
+        <>
+          <div className="segmented" role="group" aria-label="Qué animar">
+            <button aria-pressed={animatedView === 'texts'} onClick={() => setAnimatedView('texts')}>
+              Textos animados
+            </button>
+            <button aria-pressed={animatedView === 'moves'} onClick={() => setAnimatedView('moves')}>
+              Movimientos
+            </button>
+          </div>
+          {animatedView === 'texts' ? (
+            <>
+              <p className="note">Textos que ya entran moviéndose. Los de dos textos salen como dos capas: cambia cada uno por separado.</p>
+              <Catalog kind="animated-text" entries={movingGroups} render={(entry) => renderStyle(entry, true)} />
+            </>
+          ) : (
+            <Animations />
+          )}
+        </>
       ) : (
         <>
           <p className="note">Arrástralo al timeline, o haz clic para ponerlo en el cursor. Con un texto elegido, cambia su aspecto.</p>
@@ -587,23 +639,7 @@ export function TextPanel() {
               </div>
             </section>
           )}
-          <Catalog
-            kind="style"
-            entries={groups}
-            render={(entry) => {
-              const style = STYLES.find((s) => s.id === entry.id)!.style
-              return (
-                <Tile
-                  key={entry.id}
-                  fav={['style', entry.id]}
-                  name={entry.name}
-                  drag={textDrag({ style })}
-                  onClick={() => commands.applyStyle(style)}
-                  paint={(g) => paintTitle(g, preview(style))}
-                />
-              )
-            }}
-          />
+          <Catalog kind="style" entries={groups} render={(entry) => renderStyle(entry, false)} />
         </>
       )}
     </>

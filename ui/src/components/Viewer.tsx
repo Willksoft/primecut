@@ -7,6 +7,8 @@ import { setView, turnView, useViewCamera } from '../viewCamera'
 import { ViewWireframe } from './ViewWireframe'
 import { isBlank } from '../model/background'
 import { CornerHandles } from './CornerHandles'
+import { SelectionBox } from './SelectionBox'
+import { useViewerUi } from '../viewerUi'
 import { MaskHandles } from './MaskHandles'
 import { PathHandles } from './PathHandles'
 import { PenHandles } from './Pen'
@@ -70,7 +72,21 @@ export function Viewer() {
         <canvas
           ref={canvas}
           {...framing}
-          onDoubleClick={commands.fullScreen}
+          onDoubleClick={(e) => {
+            // Sobre un texto, escribirlo allí mismo; en cualquier otro sitio, pantalla completa.
+            const hit = hitAt(e)
+            const target = hit !== null ? useStore.getState().items.find((i) => i.id === hit) : undefined
+            if (target?.title && !target.title.shape && !target.title.graphic) useViewerUi.getState().edit(target.id)
+            else commands.fullScreen()
+          }}
+          onContextMenu={(e) => {
+            // El clic derecho sobre un elemento elegido da sus opciones.
+            const hit = hitAt(e)
+            if (hit === null) return
+            e.preventDefault()
+            if (!useStore.getState().selection.includes(hit)) useStore.setState({ selection: [hit] })
+            useViewerUi.getState().openMenu({ x: e.clientX, y: e.clientY, time: player.time, clipId: hit, viewer: true })
+          }}
           data-zoomed={view.scale > 1 || undefined}
           data-backdrop={backdrop}
           style={
@@ -81,6 +97,7 @@ export function Viewer() {
             } as CSSProperties
           }
         />
+        <SelectionBox />
         <CornerHandles />
         <MaskHandles />
         <PathHandles />
@@ -105,6 +122,12 @@ export function Viewer() {
 }
 
 /** El clip elegido que se está viendo ahora mismo. */
+/** El texto, la forma o la pieza que hay bajo el puntero (su identificador), si hay alguno. */
+function hitAt(e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }): number | null {
+  const box = e.currentTarget.getBoundingClientRect()
+  return drawnAt((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, projectCanvas())
+}
+
 function selectedVisible(): Clip | undefined {
   const { clips, items, selection } = useStore.getState()
   const time = player.time
@@ -121,7 +144,7 @@ function selectedVisible(): Clip | undefined {
  * sí cambia el video. Un clic sin arrastrar sigue siendo reproducir o pausar.
  */
 function useFraming() {
-  const drag = useRef<{ x: number; y: number; clip?: Clip; pan: boolean; moved: boolean; finish?: () => void } | null>(null)
+  const drag = useRef<{ x: number; y: number; clip?: Clip; pan: boolean; moved: boolean; hit: number | null; finish?: () => void } | null>(null)
   const wheel = useRef<{ finish: () => void; timer: number } | null>(null)
 
   return {
@@ -131,7 +154,10 @@ function useFraming() {
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
       const pan = e.button === 1 || (useViewZoom.getState().scale > 1 && !e.altKey)
-      drag.current = { x: e.clientX, y: e.clientY, clip: pan ? undefined : selectedVisible(), pan, moved: false }
+      // Pulsar sobre un texto, forma o pieza lo elige (y ya se puede arrastrar).
+      const hit = pan || e.button !== 0 ? null : hitAt(e)
+      if (hit !== null && !useStore.getState().selection.includes(hit)) useStore.setState({ selection: [hit] })
+      drag.current = { x: e.clientX, y: e.clientY, clip: pan ? undefined : selectedVisible(), pan, moved: false, hit }
     },
     onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
       const current = drag.current
@@ -173,7 +199,13 @@ function useFraming() {
       drag.current = null
       if (!current) return
       if (current.moved) current.finish?.()
-      else if (e.button === 0) commands.togglePlay()
+      else if (e.button === 0 && current.hit === null) {
+        // Un clic en un sitio vacío suelta lo elegido; si no había un texto elegido, reproduce o pausa como siempre.
+        const { items, selection } = useStore.getState()
+        const chosen = items.some((i) => selection.includes(i.id) && i.title)
+        if (chosen) useStore.setState({ selection: [] })
+        else commands.togglePlay()
+      }
     },
     onWheel(e: WheelEvent<HTMLCanvasElement>) {
       if (!e.altKey) {

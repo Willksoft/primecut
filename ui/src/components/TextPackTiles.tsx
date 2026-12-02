@@ -1,0 +1,73 @@
+/**
+ * Las fichas de los estilos de varios textos y de los textos sacados de los proyectos: se ven con su letra, quietas o
+ * en marcha, y un clic las pone en el cursor (los de dos textos, como dos capas).
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { SIDE } from '../media/sample'
+import { drawTitle, fontsReady } from '../media/titles'
+import { loadFontsIn } from '../media/webfonts'
+import type { ProjectText } from '../model/library'
+import { packItems, type TextPack } from '../model/textpacks'
+import type { Title } from '../model/title'
+import { dropText, insertElement, player } from '../store'
+import { TEXT_DRAG } from './Timeline'
+import { Tile } from './Tile'
+
+const LENGTH = 3.2
+const BACK = '#17171b'
+
+/** Las letras de internet tienen que estar antes de dibujar: al llegar, la ficha se repinta. */
+function useFonts(titles: Title[]): number {
+  const [ready, setReady] = useState(0)
+  const key = JSON.stringify(titles.map((t) => t.font))
+  useEffect(() => {
+    let alive = true
+    void Promise.all([fontsReady, loadFontsIn(titles.map((t) => t.font))]).then(() => alive && setReady((n) => n + 1)).catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [key])
+  return ready
+}
+
+/** Lo que se ve de varios textos puestos uno sobre otro, en un momento de su entrada. */
+function paintAll(g: CanvasRenderingContext2D, titles: Title[], time: number): void {
+  g.fillStyle = BACK
+  g.fillRect(0, 0, SIDE, SIDE)
+  for (const title of titles) g.drawImage(drawTitle(title, { width: SIDE, height: SIDE }, { time, length: LENGTH }), 0, 0)
+}
+
+/** En una ficha cuadrada la letra se agranda un poco para que se lea. */
+const bigger = (title: Title): Title => ({ ...title, size: Math.min(0.3, title.size * 1.25) })
+
+export function PackTile({ pack, animated }: { pack: TextPack; animated: boolean }) {
+  const made = useMemo(() => packItems(pack, animated), [pack, animated])
+  const titles = useMemo(() => made.items.map((i) => bigger(i.title!)), [made])
+  useFonts(titles)
+  return (
+    <Tile
+      name={pack.name}
+      loop={animated}
+      rest={LENGTH / 2}
+      hint={animated ? 'Dos textos que entran uno tras otro: salen como dos capas' : 'Dos textos con su propia letra: salen como dos capas'}
+      onClick={() => void insertElement(made)}
+      paint={(g, seconds) => paintAll(g, titles, animated ? seconds % (LENGTH + 0.4) : LENGTH / 2)}
+    />
+  )
+}
+
+/** Un texto de un proyecto: con su movimiento o, si no, quieto. */
+export function ProjectTextTile({ text, animated }: { text: ProjectText; animated: boolean }) {
+  const title = useMemo<Title>(() => ({ ...text.title, size: Math.min(0.2, 1.5 / Math.max(6, text.title.text.length)) }), [text])
+  useFonts([title])
+  return (
+    <Tile
+      name={text.name}
+      loop={animated}
+      rest={1.4}
+      drag={[TEXT_DRAG, JSON.stringify({ shape: text.title })]}
+      onClick={() => dropText({ shape: text.title }, player.time, 0)}
+      paint={(g, seconds) => paintAll(g, [title], animated ? seconds % 2.5 : 1.4)}
+    />
+  )
+}

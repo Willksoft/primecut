@@ -4910,3 +4910,133 @@ dialog.help[open]::backdrop {
   z-index: 4;
   pointer-events: none;
 }
+
+/* El selector del visor: caja con tiradores sobre lo elegido, barrita de opciones y texto escrito encima. */
+.sel-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sel-box {
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+.sel-h {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: #fff;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.sel-nw,
+.sel-se {
+  cursor: nwse-resize;
+}
+
+.sel-ne,
+.sel-sw {
+  cursor: nesw-resize;
+}
+
+.sel-e,
+.sel-w {
+  cursor: ew-resize;
+  width: 8px;
+  height: 18px;
+  margin: -9px 0 0 -4px;
+  border-radius: 4px;
+}
+
+/* Arriba y abajo inclinan: se ven distintos, como un rombo ancho. */
+.sel-n,
+.sel-s {
+  cursor: col-resize;
+  width: 22px;
+  height: 8px;
+  margin: -4px 0 0 -11px;
+  border-radius: 4px;
+}
+
+.sel-turn {
+  top: -30px !important;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  color: var(--accent);
+  border-radius: 50%;
+  cursor: grab;
+}
+
+.sel-stem {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 0;
+  height: 22px;
+  border-left: 1.5px solid var(--accent);
+}
+
+.sel-bar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.sel-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.sel-bar button:hover,
+.sel-bar button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--accent);
+}
+
+.sel-write {
+  position: absolute;
+  z-index: 4;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--text);
+  font: inherit;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+  pointer-events: auto;
+  resize: both;
+}
+
+/* El menú de opciones cuelga de la capa del selector (que no recibe clics): él sí. */
+.sel-layer .context-menu {
+  pointer-events: auto;
+}

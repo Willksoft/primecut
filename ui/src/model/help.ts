@@ -446,6 +446,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['En «Texto → Animaciones» elige entrada, salida o en bucle.', 'Pueden ir por letra, palabra, línea o todo a la vez.', 'Arrastra la animación sobre un texto para ponérsela a ese.'],
       },
       {
+        title: 'Mover y deformar un texto en el visor',
+        steps: [
+          'Haz clic sobre el texto en el visor: se rodea con una caja. Arrástralo para moverlo.',
+          'Las esquinas cambian el tamaño, los lados de la izquierda y la derecha lo estiran, los de arriba y abajo lo inclinan y el círculo de arriba lo gira (con Mayús, de 15 en 15 grados).',
+          'Doble clic para escribir el texto allí mismo. Clic derecho, o la barrita de debajo, para duplicar, distorsionar las esquinas, restablecer o eliminar.',
+        ],
+        tips: ['Un clic en un sitio vacío suelta lo elegido; otro clic reproduce o pausa.'],
+      },
+      {
         title: 'Cambiar de letra',
         steps: ['Elige el texto y, a la derecha, «Editor → Tipografía → Familia tipográfica» (o la pestaña «Estilo» en el modo Avanzado).', 'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.'],
         tips: ['Las letras del catálogo necesitan internet la primera vez.'],

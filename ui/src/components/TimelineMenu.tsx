@@ -5,6 +5,7 @@ import { isGap } from '../model/gaps'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
 import { player, replaceWith, useStore, enterCompound } from '../store'
+import { useViewerUi } from '../viewerUi'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
 export interface MenuAt {
@@ -13,6 +14,8 @@ export interface MenuAt {
   time: number
   /** Sin clip: se pulsó en un sitio vacío. */
   clipId: number | null
+  /** Se abrió sobre el visor: lleva además lo que se hace con lo elegido allí. */
+  viewer?: boolean
 }
 
 type Entry = { label: string; run: () => void; disabled?: boolean; hint?: string; danger?: boolean } | null
@@ -52,8 +55,29 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
     useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
   const camera = Boolean(item?.cam)
 
+  // Sobre el visor, lo primero es lo que se hace con el propio elemento: escribirlo, distorsionarlo y dejarlo como estaba.
+  const onText = Boolean(item?.title && !item.title.shape && !item.title.graphic)
+  const viewerEntries: Entry[] =
+    at.viewer && item?.title
+      ? [
+          onText ? { label: 'Editar el texto', hint: 'Doble clic', run: from(() => useViewerUi.getState().edit(item.id)) } : null,
+          { label: 'Distorsionar (mover las esquinas)', run: from(() => useStore.setState({ cornerEdit: item.id })) },
+          {
+            label: 'Restablecer tamaño, giro e inclinación',
+            run: from(() => {
+              const ids = new Set([item.id])
+              commands.setLook(ids, { zoom: 1, rotate: 0, scaleX: 1, scaleY: 1 })
+              if (item.title!.skew) commands.setTitle(ids, { skew: undefined })
+            }),
+          },
+          { label: 'Centrar en el cuadro', run: from(() => commands.setTitle(new Set([item.id]), { x: 0.5, y: 0.5 })) },
+          null,
+        ]
+      : []
+
   const entries: Entry[] = clip
     ? [
+        ...viewerEntries,
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
