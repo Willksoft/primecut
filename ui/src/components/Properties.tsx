@@ -19,7 +19,7 @@ const SOFT: Partial<Record<Prop['id'], [number, number]>> = {
   'mask.width': [0, 1.5], 'mask.height': [0, 1.5], 'mask.turn': [-180, 180],
 }
 
-const GROUPS: Prop['group'][] = ['Colocación', 'Forma', 'Trazo', 'Deformar', 'Repetidor', 'Texto', 'Animadores', 'Máscara', 'Efectos']
+const GROUPS: Prop['group'][] = ['Colocación', '3D', 'Forma', 'Trazo', 'Deformar', 'Repetidor', 'Texto', 'Animadores', 'Máscara', 'Efectos']
 
 /** Cualquier propiedad de la capa, cada una con sus claves y su curva. */
 export function Properties({ clip }: { clip: Clip }) {

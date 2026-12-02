@@ -813,6 +813,62 @@ if (p[38] != 0.0 || p[39] != 0.0 || p[40] != 0.0) {
   }
   u = ox + lx; v = oy + ly;
 }
+if (p[55] != 0.0 || p[56] != 0.0 || p[62] > 0.5) {
+  // En 3D: el cuadro es un plano que se inclina y gira; se mira desde la distancia D (en altos del cuadro).
+  float ox = p[32] * w, oy = p[33] * h;
+  float D = p[57] > 0.0 ? p[57] : 3.0;
+  float X = (u - ox) / h, Y = (v - oy) / h;
+  // La matriz R del plano: la de los números m0 a m8, o la de inclinar y dar la vuelta.
+  float cx_ = cos(p[55]), sx_ = sin(p[55]), cy_ = cos(p[56]), sy_ = sin(p[56]);
+  mat3 R = p[62] > 0.5
+    ? mat3(p[63], p[66], p[69], p[64], p[67], p[70], p[65], p[68], p[71])
+    : mat3(cy_, sx_ * sy_, -cx_ * sy_, 0.0, cx_, sx_, sy_, -sx_ * cy_, cx_ * cy_);
+  vec3 n = R[2];
+  float denom = n.x * X + n.y * Y + n.z * D;
+  float t = abs(denom) < 0.0001 ? -1.0 : D * n.z / denom;
+  // De frente o por detrás (el reverso se ve al revés); de canto, nada.
+  if (t <= 0.0) { u = -1.0e6; } else {
+    vec3 H = vec3(t * X, t * Y, D * (t - 1.0));
+    vec3 local = H * R;
+    u = ox + local.x * h;
+    v = oy + local.y * h;
+  }
+}
+if (p[58] > 0.0) {
+  // En un cilindro vertical: toda la anchura da la vuelta, y se ve la mitad de delante.
+  float xs = (u - p[32] * w) / h;
+  if (abs(xs) > p[58]) { u = -1.0e6; } else {
+    // Largo del arco: con un radio grande se ve casi plano; con uno pequeño, curvado.
+    u = p[32] * w + p[58] * (asin(xs / p[58]) + p[59]) * h;
+    u = u - w * floor(u / w);
+  }
+}
+if (p[60] > 0.0) {
+  // Sobre una esfera: el cuadro entero envuelve la bola.
+  float xs = (u - p[32] * w) / h, ys = (v - p[33] * h) / h;
+  float r2 = xs * xs + ys * ys;
+  if (r2 > p[60] * p[60]) { u = -1.0e6; } else {
+    float depth = sqrt(p[60] * p[60] - r2);
+    u = p[32] * w + p[60] * (atan(xs, depth) + p[61]) * h;
+    u = u - w * floor(u / w);
+    v = p[33] * h + p[60] * asin(ys / p[60]) * h;
+  }
+}
+if (p[72] != 0.0) {
+  // Ondulación radial: las ondas salen del centro.
+  float xs = (u - p[32] * w) / h, ys = (v - p[33] * h) / h;
+  float r = sqrt(xs * xs + ys * ys);
+  if (r > 0.0001) {
+    float moved = (r + p[72] * sin(r * p[73] - p[74])) / r;
+    u = p[32] * w + xs * moved * h;
+    v = p[33] * h + ys * moved * h;
+  }
+}
+if (p[75] != 0.0) {
+  // Doblar: los lados suben o bajan según lo lejos que están del centro.
+  float xs = (u - p[32] * w) / h;
+  v = v - p[75] * xs * xs * h;
+}
 float zoom = max(0.01, p[0]);
 float du = u - p[32] * w - p[1] * w, dv = v - p[33] * h - p[2] * h;
 float co = cos(p[3]), si = sin(p[3]);

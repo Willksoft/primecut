@@ -475,6 +475,26 @@ test('las acciones de la aplicación se preparan y su resultado conserva lo que 
   assert.deepEqual(merged, { name: 'Mi video', mio: 1, version: 1, media: [], clips: [], duration: 4 })
 })
 
+test('capas 3D y cámara: se crean, se leen igual y la cámara no es una capa de efectos', () => {
+  const file = join(folder, 'tres-d.primecut')
+  core.newProject(file, { format: '16:9', seconds: 5, overwrite: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'forma', nombre: 'Tarjeta', en: 0, hasta: 5, forma: 'rect', ancho: 0.3, alto: 0.4, valores: { profundidad: 1.2, giro3D: -20 } },
+      { tipo: 'ajuste', nombre: 'Cámara', camara: true, en: 0, hasta: 5, valores: { enfoque: 3, apertura: 4 }, animar: { profundidad: [[0, 0], [5, 1.5]] } },
+    ],
+  })
+  const s = core.load(file)
+  assert.deepEqual([s.items[0].look?.z, s.items[0].look?.rotY], [1.2, -20])
+  const cam = s.items.find((i) => i.cam)!
+  assert.deepEqual([cam.look?.focus, cam.look?.aperture], [3, 4])
+  assert.equal(cam.channels?.z?.keys.length, 2)
+  const number = core.ordered(s).findIndex((i) => i.cam) + 1
+  const seen: any = call('primecut_ver', { proyecto: file, capa: number })
+  assert.equal(seen.camara, true)
+})
+
 test('versiones desde una tabla: una por fila, el original intacto y los textos cambiados', () => {
   const base = join(folder, 'versiones.primecut')
   core.fromTemplate('tpl-lanzamiento', base, { overwrite: true })

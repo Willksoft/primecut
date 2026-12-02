@@ -163,13 +163,13 @@ export function dropTarget(kind: FxKind, time: number, lane: number): { clip: ed
 export const LAYER_SECONDS = 3
 
 /** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
-export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx'>, time = player.time, lane?: number): void {
+export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name'>, time = player.time, lane?: number, span?: number): void {
   const { clips, items, tracks } = state()
   if (!clips.length) return notify('Primero añade un video a la pista principal.')
   player.pause()
   const total = edit.duration(clips)
   const at = snapTime(Math.min(time, Math.max(0, total - 0.1)))
-  const seconds = Math.max(0.5, Math.min(LAYER_SECONDS, total - at))
+  const seconds = Math.max(0.5, span ?? Math.min(LAYER_SECONDS, total - at))
   // Encima de todo lo que haya en ese rato, para que le afecte; soltada en una pista libre, ahí.
   const busy = items.filter((i) => i.lane > 0 && i.at < at + seconds - 0.001 && i.at + edit.length(i) > at + 0.001).map((i) => i.lane)
   const wanted = lane && lane > 0 && !busy.includes(lane) ? lane : Math.max(0, ...busy) + 1
@@ -181,6 +181,12 @@ export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx'
     return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
   })
   commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })
+}
+
+/** Una cámara 3D que dura todo el proyecto: las capas con profundidad o giro en 3D se ven a través de ella. */
+export function addCamera(): void {
+  const total = edit.duration(state().clips)
+  addAdjustment({ cam: true, name: 'Cámara 3D' }, 0, undefined, total)
 }
 
 /** Suelta en el timeline una transición, un efecto o un filtro arrastrado del panel. */

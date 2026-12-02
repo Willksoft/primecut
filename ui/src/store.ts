@@ -2651,6 +2651,8 @@ function toExport(
     return { effects: 1, data: base64(new Uint8Array(values.buffer)) }
   }
   const moves = (l: Layer, seconds: number) => {
+    // En 3D (sin animación de clip): una lista de números por cuadro, como cualquier otra.
+    if (!l.move && l.solid) return { move: track(Math.ceil(seconds * fps) + 1, (n) => l.solid!(n / fps)) }
     if (!l.move) return {}
     // Se amplía y se gira sobre el centro de la capa, que con claves cambia en cada cuadro.
     const at = (t: number) => {

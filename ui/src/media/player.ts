@@ -56,6 +56,7 @@ interface LayerSpan extends PlacedSpan {
   move?: Motion
   moveAt?: number
   moveLength?: number
+  solid?: Layer['solid']
   lead?: number
   until?: number
   keyed?: Layer['keyed']
@@ -305,6 +306,7 @@ export class Player {
             span.effects = layer.effects
             span.fxAt = layer.fxAt
             span.move = layer.move
+            span.solid = layer.solid
             span.moveAt = layer.moveAt
             span.moveLength = layer.moveLength
             span.blend = layer.blend
@@ -732,6 +734,7 @@ export class Player {
       if (span.mask) signature += JSON.stringify(span.mask)
       if (span.corners) signature += span.corners.join()
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
+      if (span.solid) signature += `3d:${this.viewing.toFixed(3)};`
       if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
     }
 
@@ -828,7 +831,7 @@ export class Player {
   private draw(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, canvasWidth: number, canvasHeight: number): void {
     const { span } = drawn
     if (span.adjust) return this.adjust(g, span, canvasWidth, canvasHeight)
-    if (span.move) return this.moving(g, drawn, canvasWidth, canvasHeight)
+    if (span.move || span.solid) return this.moving(g, drawn, canvasWidth, canvasHeight)
     if (span.smear && span.keyed && this.smeared(g, drawn, canvasWidth, canvasHeight)) return
     const mode = blendOf(span.blend)
     const opacity = span.opacity ?? 1
@@ -894,6 +897,15 @@ export class Player {
 
   /** La imagen con la animación de su clip; con desenfoque, la media de varios instantes. */
   private transformed(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
+    const animated = span.move ? this.animated(source, span, width, height) : source
+    if (!span.solid) return animated
+    // En 3D: se inclina con perspectiva sobre su propio centro, con el desenfoque de campo si lo hay.
+    const tilted = this.work('solid', width, height)
+    tilted.drawImage(move(animated, width, height, span.solid(Math.max(0, this.viewing - span.at))), 0, 0)
+    return tilted.canvas
+  }
+
+  private animated(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
     const time = (span.moveAt ?? 0) + Math.max(0, this.viewing - span.at)
     const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y])
     const moved = this.work('moved', width, height)

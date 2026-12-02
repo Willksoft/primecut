@@ -19,7 +19,7 @@ export interface Prop {
   /** Cómo la llaman los agentes. */
   key: string
   name: string
-  group: 'Colocación' | 'Forma' | 'Trazo' | 'Deformar' | 'Repetidor' | 'Texto' | 'Animadores' | 'Máscara' | 'Efectos'
+  group: 'Colocación' | '3D' | 'Forma' | 'Trazo' | 'Deformar' | 'Repetidor' | 'Texto' | 'Animadores' | 'Máscara' | 'Efectos'
   min: number
   max: number
   /** Lo que se enseña es el valor por `factor`. */
@@ -43,6 +43,15 @@ const PLACING: Prop[] = [
   prop('Colocación', 'opacity', 'opacidad', 'Opacidad', 0, 1, 1, 100, ' %'),
   prop('Colocación', 'anchorX', 'anclaX', 'Anclaje X', -1, 1, 0, 100, ' %'),
   prop('Colocación', 'anchorY', 'anclaY', 'Anclaje Y', -1, 1, 0, 100, ' %'),
+  prop('3D', 'z', 'profundidad', 'Profundidad (más es más lejos)', -2.5, 20, 0, 100, ' %'),
+  prop('3D', 'rotX', 'inclinacion3D', 'Inclinación 3D', -180, 180, 0, 1, '°'),
+  prop('3D', 'rotY', 'giro3D', 'Giro 3D', -360, 360, 0, 1, '°'),
+]
+
+/** Solo en una cámara: dónde enfoca y cuánto desenfoca lo demás. */
+const LENS: Prop[] = [
+  prop('3D', 'focus', 'enfoque', 'Distancia de enfoque', 0.3, 30, 3, 100, ' %'),
+  prop('3D', 'aperture', 'apertura', 'Desenfoque de campo', 0, 10, 0, 100, ' %'),
 ]
 
 const SKEW = prop('Colocación', 'skew', 'inclinacion', 'Inclinación', -60, 60, 0, 1, '°')
@@ -129,13 +138,14 @@ const strengths = (clip: Clip): Prop[] =>
 
 /** Las que tiene sentido ofrecer en esa capa. */
 export function propsFor(clip: Clip): Prop[] {
+  if (clip.cam) return [...PLACING.filter((p) => ['x', 'y', 'z', 'rotX', 'rotY'].includes(p.id)), ...LENS]
   const title: Title | undefined = clip.mediaId === TITLE ? clip.title : undefined
   const extra = [...(title && clip.mask ? MASKING : []), ...strengths(clip)]
   if (!title || title.graphic) return [...PLACING, ...extra]
   return [...PLACING, SKEW, ...(title.shape ? FIGURE : [...WRITING, ...selectors(title)]), ...extra]
 }
 
-const placing = (id: Prop['id']): id is Channel => PLACING.some((p) => p.id === id)
+const placing = (id: Prop['id']): id is Channel => PLACING.some((p) => p.id === id) || LENS.some((p) => p.id === id)
 
 const maskPart = (id: Prop['id']) => (id.startsWith('mask.') ? (id.slice(5) as MaskNumber) : null)
 const effectPart = (id: Prop['id']) => (id.startsWith('effect.') ? id.slice(7) : null)

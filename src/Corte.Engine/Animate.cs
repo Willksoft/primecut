@@ -10,7 +10,7 @@ namespace Corte.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 55;
+    public const int Count = 76;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
@@ -18,7 +18,8 @@ public static class Animate
         Leak = 22, LeakX = 23, LeakY = 24, LeakR = 25, LeakG = 26, LeakB = 27, Particles = 28, Density = 29, Time = 30,
         Alpha = 31, Cx = 32, Cy = 33, Edge = 34, Blur = 35, Sx = 36, Sy = 37,
         Fish = 38, Bulge = 39, Swirl = 40, ZoomBlur = 41, SpinBlur = 42, DragBlur = 43, DragAngle = 44, Chroma = 45,
-        ZoneKind = 46, ZoneBlur = 47, ZoneFade = 48, ZoneX = 49, ZoneY = 50, ZoneAngle = 51, ZoneSize = 52, ZoneSoft = 53, ZoneInvert = 54;
+        ZoneKind = 46, ZoneBlur = 47, ZoneFade = 48, ZoneX = 49, ZoneY = 50, ZoneAngle = 51, ZoneSize = 52, ZoneSoft = 53, ZoneInvert = 54,
+        Rx = 55, Ry = 56, Persp = 57, Cyl = 58, CylTurn = 59, Sph = 60, SphTurn = 61, Mon = 62, M0 = 63, Rip = 72, RipF = 73, RipPh = 74, BendY = 75;
 
     /// <summary>Número entre 0 y 1 a partir de dos enteros; idéntico en el sombreador.</summary>
     private static float Hash(int a, int b)
@@ -33,6 +34,12 @@ public static class Animate
     }
 
     private static int Floor(float v) => (int)MathF.Floor(v);
+
+    /// <summary>
+    /// El códec sin pérdida de las copias intermedias: UtVideo va mucho más rápido que FFV1 (cada capa de
+    /// efectos pasa por tres), pero ocupa unas dos veces y media más. Si la copia pasaría de ~3 GB, FFV1.
+    /// </summary>
+    internal static string Lossless(int width, int height, int frames) => (long)(width * (long)height * frames * 1.3) > 3_000_000_000L ? "ffv1" : "utvideo";
 
     /// <summary>Aplica una lista de números a un cuadro RGBA.</summary>
     public static void Apply(byte[] source, byte[] target, int width, int height, ReadOnlyMemory<float> parameters)
@@ -132,6 +139,76 @@ public static class Animate
                     }
                     u = ox + lx;
                     v = oy + ly;
+                }
+                if (p[Rx] != 0 || p[Ry] != 0 || p[Mon] > 0.5f)
+                {
+                    // En 3D: el cuadro es un plano que se inclina y gira; se mira desde la distancia D (en altos del cuadro).
+                    float ox = p[Cx] * w, oy = p[Cy] * h;
+                    var d = p[Persp] > 0 ? p[Persp] : 3f;
+                    float px = (u - ox) / h, py = (v - oy) / h;
+                    // La matriz R del plano, por filas: la de los números m0 a m8, o la de inclinar y dar la vuelta.
+                    float r00, r01, r02, r10, r11, r12, r20, r21, r22;
+                    if (p[Mon] > 0.5f)
+                        (r00, r01, r02, r10, r11, r12, r20, r21, r22) = (p[M0], p[M0 + 1], p[M0 + 2], p[M0 + 3], p[M0 + 4], p[M0 + 5], p[M0 + 6], p[M0 + 7], p[M0 + 8]);
+                    else
+                    {
+                        float cxr = MathF.Cos(p[Rx]), sxr = MathF.Sin(p[Rx]), cyr = MathF.Cos(p[Ry]), syr = MathF.Sin(p[Ry]);
+                        (r00, r01, r02, r10, r11, r12, r20, r21, r22) = (cyr, 0, syr, sxr * syr, cxr, -sxr * cyr, -cxr * syr, sxr, cxr * cyr);
+                    }
+                    var denom = r02 * px + r12 * py + r22 * d;
+                    // De frente o por detrás (el reverso se ve al revés); de canto, nada.
+                    var t = MathF.Abs(denom) < 0.0001f ? -1f : d * r22 / denom;
+                    if (t <= 0) u = -1e6f;
+                    else
+                    {
+                        float hx = t * px, hy = t * py, hz = d * (t - 1);
+                        u = ox + (r00 * hx + r10 * hy + r20 * hz) * h;
+                        v = oy + (r01 * hx + r11 * hy + r21 * hz) * h;
+                    }
+                }
+                if (p[Cyl] > 0)
+                {
+                    // En un cilindro vertical: toda la anchura da la vuelta, y se ve la mitad de delante.
+                    var xs = (u - p[Cx] * w) / h;
+                    if (MathF.Abs(xs) > p[Cyl]) u = -1e6f;
+                    else
+                    {
+                        // Largo del arco: con un radio grande se ve casi plano; con uno pequeño, curvado.
+                        u = p[Cx] * w + p[Cyl] * (MathF.Asin(xs / p[Cyl]) + p[CylTurn]) * h;
+                        u -= w * MathF.Floor(u / w);
+                    }
+                }
+                if (p[Sph] > 0)
+                {
+                    // Sobre una esfera: el cuadro entero envuelve la bola.
+                    float xs = (u - p[Cx] * w) / h, ys = (v - p[Cy] * h) / h;
+                    var r2 = xs * xs + ys * ys;
+                    if (r2 > p[Sph] * p[Sph]) u = -1e6f;
+                    else
+                    {
+                        var depth = MathF.Sqrt(p[Sph] * p[Sph] - r2);
+                        u = p[Cx] * w + p[Sph] * (MathF.Atan2(xs, depth) + p[SphTurn]) * h;
+                        u -= w * MathF.Floor(u / w);
+                        v = p[Cy] * h + p[Sph] * MathF.Asin(ys / p[Sph]) * h;
+                    }
+                }
+                if (p[Rip] != 0)
+                {
+                    // Ondulación radial: las ondas salen del centro.
+                    float xs = (u - p[Cx] * w) / h, ys = (v - p[Cy] * h) / h;
+                    var ring = MathF.Sqrt(xs * xs + ys * ys);
+                    if (ring > 0.0001f)
+                    {
+                        var moved = (ring + p[Rip] * MathF.Sin(ring * p[RipF] - p[RipPh])) / ring;
+                        u = p[Cx] * w + xs * moved * h;
+                        v = p[Cy] * h + ys * moved * h;
+                    }
+                }
+                if (p[BendY] != 0)
+                {
+                    // Doblar: los lados suben o bajan según lo lejos que están del centro.
+                    var xs = (u - p[Cx] * w) / h;
+                    v -= p[BendY] * xs * xs * h;
                 }
                 var du = u - p[Cx] * w - p[Dx] * w;
                 var dv = v - p[Cy] * h - p[Dy] * h;
@@ -337,19 +414,48 @@ public static class Animate
         var taps = new List<(int Offset, float Weight)>();
         for (var i = -reach; i <= reach; i += jump) taps.Add((i, MathF.Exp(-0.5f * i * i / (sigma * sigma))));
         var total = taps.Sum(t => t.Weight);
+        // La misma cuenta, tap a tap y en el mismo orden, con los datos a mano en vez de en tuplas.
+        var offsets = taps.Select(t => t.Offset).ToArray();
+        var weights = taps.Select(t => t.Weight).ToArray();
+        var first = offsets[0];
+        var last = offsets[^1];
+        var stride = (dx + dy * width) * 4;
         Parallel.For(0, height, y =>
         {
-            Span<float> sum = stackalloc float[4];
             for (var x = 0; x < width; x++)
             {
-                sum.Clear();
-                foreach (var (offset, weight) in taps)
+                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+                var here = (y * width + x) * 4;
+                // Lejos de los bordes no hace falta ajustar cada punto a la imagen.
+                var inside = dx == 1 ? x + first >= 0 && x + last < width : y + first >= 0 && y + last < height;
+                if (inside)
                 {
-                    var at = (Math.Clamp(y + offset * dy, 0, height - 1) * width + Math.Clamp(x + offset * dx, 0, width - 1)) * 4;
-                    for (var c = 0; c < 4; c++) sum[c] += source[at + c] * weight;
+                    for (var t = 0; t < offsets.Length; t++)
+                    {
+                        var at = here + offsets[t] * stride;
+                        var weight = weights[t];
+                        s0 += source[at] * weight;
+                        s1 += source[at + 1] * weight;
+                        s2 += source[at + 2] * weight;
+                        s3 += source[at + 3] * weight;
+                    }
                 }
-                var to = (y * width + x) * 4;
-                for (var c = 0; c < 4; c++) target[to + c] = (byte)(sum[c] / total + 0.5f);
+                else
+                {
+                    for (var t = 0; t < offsets.Length; t++)
+                    {
+                        var at = (Math.Clamp(y + offsets[t] * dy, 0, height - 1) * width + Math.Clamp(x + offsets[t] * dx, 0, width - 1)) * 4;
+                        var weight = weights[t];
+                        s0 += source[at] * weight;
+                        s1 += source[at + 1] * weight;
+                        s2 += source[at + 2] * weight;
+                        s3 += source[at + 3] * weight;
+                    }
+                }
+                target[here] = (byte)(s0 / total + 0.5f);
+                target[here + 1] = (byte)(s1 / total + 0.5f);
+                target[here + 2] = (byte)(s2 / total + 0.5f);
+                target[here + 3] = (byte)(s3 / total + 0.5f);
             }
         });
     }
@@ -493,7 +599,7 @@ public static class Animate
         using var reader = Open(
             [.. input, "-frames:v", Count(frames), "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"], write: false);
         using var writer = Open(
-            ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", $"{Count(width)}x{Count(height)}", "-r", rate, "-i", "pipe:0", "-c:v", "ffv1", "-pix_fmt", "gbrap", output], write: true);
+            ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", $"{Count(width)}x{Count(height)}", "-r", rate, "-i", "pipe:0", "-c:v", Lossless(width, height, frames), "-pix_fmt", "gbrap", output], write: true);
         var readErrors = reader.StandardError.ReadToEndAsync(ct);
         var writeErrors = writer.StandardError.ReadToEndAsync(ct);
         using var stop = ct.Register(() =>
@@ -656,7 +762,7 @@ public static class Animate
         using var reader = Start(
             [.. input, "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"], write: false);
         using var writer = Start(
-            ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", size, "-r", rate, "-i", "pipe:0", "-c:v", "ffv1", "-pix_fmt", "gbrap", output], write: true);
+            ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", size, "-r", rate, "-i", "pipe:0", "-c:v", Lossless(width, height, frames), "-pix_fmt", "gbrap", output], write: true);
         var readErrors = reader.StandardError.ReadToEndAsync(ct);
         var writeErrors = writer.StandardError.ReadToEndAsync(ct);
         using var stop = ct.Register(() =>

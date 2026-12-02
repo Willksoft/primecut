@@ -24,6 +24,7 @@ interface SavedClip {
   maskKeys?: Clip['maskKeys']
   orient?: boolean
   motionBlur?: boolean
+  cam?: boolean
   media: number
   from: number
   to: number
@@ -154,6 +155,7 @@ export function serialize(
     ...(c.maskKeys ? { maskKeys: c.maskKeys } : {}),
     ...(c.orient ? { orient: true } : {}),
     ...(c.motionBlur ? { motionBlur: true } : {}),
+    ...(c.cam ? { cam: true } : {}),
     ...(c.group ? { group: c.group } : {}),
     ...(c.follow ? { follow: c.follow } : {}),
     ...(c.matte ? { matte: c.matte } : {}),
@@ -270,6 +272,7 @@ export function restore(
         ...(tidyTracks(c.maskKeys, MASK_NUMBERS) ? { maskKeys: tidyTracks(c.maskKeys, MASK_NUMBERS) } : {}),
         ...(c.orient ? { orient: true } : {}),
         ...(c.motionBlur ? { motionBlur: true } : {}),
+        ...(c.cam && c.media === -3 ? { cam: true } : {}),
         ...(c.group ? { group: c.group } : {}),
         ...(c.points?.length ? { points: c.points } : {}),
         ...(c.color ? { color: c.color } : {}),

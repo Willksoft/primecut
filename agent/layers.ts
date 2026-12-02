@@ -91,7 +91,7 @@ const KEYS: Record<string, string[]> = {
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
-  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar'],
+  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'camara'],
 }
 
 const SLOT_NAMES: Record<Slot, string> = { in: 'entrada', out: 'salida', combo: 'durante' }
@@ -676,6 +676,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   }
   if (ease && item.keys) item.keyEase = ease
   if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
+  if (spec.camara !== undefined) item.cam = spec.camara ? true : undefined
   // Lo que la IA mueve lleva desenfoque de movimiento, salvo que diga lo contrario.
   if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
   else if (spec.claves !== undefined || spec.trayecto !== undefined) item.motionBlur = true
@@ -1112,6 +1113,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [round(start + at), points, handles, ...(curve ? [curve] : [])])
   if (title && item.mask) out.mascara = maskWords(item.mask)
   if (item.orient) out.orientar = true
+  if (item.cam) out.camara = true
   if (item.motionBlur) out.desenfoqueDeClaves = true
   if (item.effects?.length) out.efectos = item.effects.map(core.effectWords)
   const named = (link: number | undefined) => {

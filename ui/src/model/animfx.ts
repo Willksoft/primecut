@@ -7,6 +7,7 @@ import { MORE_EFFECTS } from './animfx-more.ts'
 import { fxAt, trackValue } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import { CAMERA_EFFECTS } from './animfx-camera.ts'
+import { SOLID_EFFECTS } from './animfx-3d.ts'
 import { ALL_EFFECTS, type Applied, type Entry, type Zone, type ZoneKind } from './fx.ts'
 
 /** El orden de los números. No cambiarlo sin cambiar también el motor y el sombreador. */
@@ -28,6 +29,13 @@ export const PARAMS = [
   'zblur', 'spin', 'dblur', 'dangle', 'chroma', // desenfoques en movimiento y aberración de color
   // La zona: 0 todo, 1 lineal, 2 radial, 3 franja; dónde, hacia dónde, desde cuánto, cómo de suave e invertida.
   'mkind', 'mblur', 'mfade', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert',
+  // En 3D: el cuadro como un plano que se inclina (rx) y gira (ry) visto con perspectiva (persp: distancia
+  // de la cámara en altos del cuadro, 0 = la de siempre), enrollado en un cilindro o sobre una esfera.
+  'rx', 'ry', 'persp', 'cyl', 'cylturn', 'sph', 'sphturn',
+  // Una capa 3D: con `mon` el giro viene en la matriz m0 a m8 (por filas), no en rx y ry (ver solid3d.ts).
+  'mon', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8',
+  // Ondulación radial (alto, frecuencia, fase) y doblar el cuadro (cuánto sube o baja en los lados).
+  'rip', 'ripf', 'ripph', 'bendy',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]
@@ -63,6 +71,7 @@ const fx = (group: string, id: string, name: string, at: Animated['at']): Animat
 
 export const ANIMATED: Animated[] = [
   // Los de cámara y los desenfoques por zonas, primero.
+  ...SOLID_EFFECTS.map(([group, id, name, at]) => fx(group, id, name, at)),
   ...CAMERA_EFFECTS.map(([group, id, name, at]) => fx(group, id, name, at)),
   fx('Movimiento', 'shake', 'Temblor', (t, a) => ({ zoom: 1 + 0.08 * a, dx: (hash(Math.floor(t * 24)) - 0.5) * 0.06 * a, dy: (hash(Math.floor(t * 24) + 7) - 0.5) * 0.06 * a })),
   fx('Movimiento', 'quake', 'Terremoto', (t, a) => ({ zoom: 1 + 0.2 * a, dx: Math.sin(t * 47) * 0.05 * a, dy: Math.cos(t * 61) * 0.05 * a, angle: Math.sin(t * 33) * 0.07 * a })),
@@ -178,6 +187,7 @@ export const TUNABLE: [ParamName, string][] = [
   ['leak', 'Luz'], ['density', 'Cantidad'], ['blur', 'Desenfoque'],
   ['fish', 'Ojo de pez'], ['bulge', 'Abombado'], ['swirl', 'Remolino'], ['zblur', 'Desenfoque de zoom'], ['spin', 'Desenfoque de giro'],
   ['dblur', 'Desenfoque movido'], ['chroma', 'Aberración de color'], ['mblur', 'Desenfoque de la zona'], ['mfade', 'Desvanecimiento'],
+  ['rip', 'Ondulación'], ['bendy', 'Doblar'], ['rx', 'Inclinación 3D'], ['ry', 'Giro 3D'], ['cyl', 'Radio del cilindro'], ['cylturn', 'Giro del cilindro'], ['sph', 'Radio de la esfera'], ['sphturn', 'Giro de la esfera'],
 ]
 
 export type Tuning = Pick<Applied, 'speed' | 'tune' | 'tint' | 'zone'>
@@ -305,7 +315,7 @@ export function paramsAt(id: string, time: number, given: number, own: Tuning & 
 }
 
 /** Solos no cambian nada: solo acompañan a otro número. */
-const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert']
+const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph']
 
 /** Con estos números la imagen no cambia: ese cuadro se puede saltar. */
 export const isStill = (params: number[]) =>

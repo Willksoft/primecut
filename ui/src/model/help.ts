@@ -246,6 +246,17 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Capas en 3D y cámara',
+        about: 'Profundidad, giros en 3D y una cámara que se mueve y desenfoca por distancia.',
+        steps: [
+          'Elige una capa y, en «Animar» → «Propiedades» → «3D», cambia «Profundidad», «Inclinación 3D» o «Giro 3D» (se pueden animar con claves).',
+          'Abre «Efectos», sección «Cámara 3D», y pulsa «Añadir cámara»: queda como una capa de arriba que dura todo el proyecto.',
+          'Elígela y anima su «Profundidad» (acercarse), «Giro 3D» (dar la vuelta) o «Desplazamiento».',
+          'Con «Desenfoque de campo» arriba de 0, lo que está lejos de «Distancia de enfoque» sale borroso.',
+        ],
+        tips: ['La cámara solo afecta a las capas que tienen algo en 3D.', 'Una profundidad mayor aleja la capa; negativa, la acerca.'],
+      },
+      {
         title: 'Cámara y desenfoques por zonas',
         about: 'Ojo de pez, abombado, remolino, zoom o giro borroso, y desenfoques que van por las orillas, el centro o un lado.',
         steps: [

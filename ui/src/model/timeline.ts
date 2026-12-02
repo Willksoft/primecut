@@ -38,6 +38,13 @@ export interface Look {
   /** Punto desde el que crece y gira, medido desde su centro en fracciones del cuadro. */
   anchorX?: number
   anchorY?: number
+  /** En 3D: profundidad (alturas del cuadro, más es más lejos) e inclinación y vuelta, en grados. */
+  z?: number
+  rotX?: number
+  rotY?: number
+  /** Solo en una cámara: a qué distancia está lo nítido y cuánto desenfoca lo demás. */
+  focus?: number
+  aperture?: number
   /** Fracción que se quita por la izquierda, arriba, derecha y abajo. */
   crop?: [number, number, number, number]
 }
@@ -80,6 +87,8 @@ export interface Clip {
   orient?: boolean
   /** Desenfoque de movimiento en lo que mueven sus claves. */
   motionBlur?: boolean
+  /** Capa de ajuste que hace de cámara 3D para las capas 3D mientras dura (ver solid3d.ts). */
+  cam?: boolean
   /** Pantalla verde o azul (ver chroma.ts). */
   chroma?: Chroma
   /** Voz y ecualizador aplicados: el clip usa una copia y `dry` es el archivo sin tocar. */

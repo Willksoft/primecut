@@ -102,7 +102,7 @@ try {
   await check('pulsar un botón por su nombre', async () => {
     live_('pulsar', { nombre: 'Efectos' })
     await pause(1200)
-    assert.ok(controls().some((c) => c.nombre.startsWith('Cámara')), 'no salió el panel de efectos')
+    assert.ok(controls().some((c) => c.nombre.startsWith('Cámara')), 'no salió el panel de efectos: ' + controls().map((c) => c.nombre).join(' | '))
   })
   await check('desplazar el panel hasta lo que no cabe', async () => {
     const search = controls().find((c) => c.nombre.startsWith('Buscar en'))!

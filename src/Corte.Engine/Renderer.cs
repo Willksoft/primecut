@@ -374,7 +374,7 @@ public static class Renderer
     {
         var made = 0;
         string Next() => $"{output}.{made++}.mkv";
-        static MediaSummary Rendered(int w, int h, double rate) => new("matroska", 0, "ffv1", "gbrap", w, h, rate, null, 0, 0);
+        static MediaSummary Rendered(int w, int h, double rate) => new("matroska", 0, "utvideo", "gbrap", w, h, rate, null, 0, 0);
 
         // Una capa con efectos animados se dibuja sola, a su tamaño, y se anima.
         async Task<RenderLayer> Moved(RenderLayer layer, int count)
@@ -491,7 +491,7 @@ public static class Renderer
             // Todo lo de debajo, ya montado, pasa a ser la imagen sobre la que actúa la capa.
             var below = Next();
             await FFmpeg.RunBackgroundAsync(
-                [.. Compose(done, mix, width, height, fps, ""), "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-c:v", "ffv1", "-pix_fmt", "gbrp", below],
+                [.. Compose(done, mix, width, height, fps, ""), "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-c:v", Animate.Lossless(width, height, frames), "-pix_fmt", "gbrp", below],
                 frames / fps.Value, null, ct);
             mix = null;
             var full = new RenderLayer(below, Rendered(width, height, fps.Value), 0, 1, new LayerBox(0, 0, 0, 0, 1, 1, 0.5, 0.5, 0), layer.Color)

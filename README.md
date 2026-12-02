@@ -36,7 +36,7 @@ Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
 .\publicar.cmd
 ```
 
-**Instalado:** en la sección *Releases* del repositorio (privado) están los instaladores. La versión 1.2.0 trae todo: los ajustes
+**Instalado:** en la sección *Releases* del repositorio (privado) están los instaladores. La versión 1.2.1 trae todo: los ajustes
 nuevos, la ayuda, los agentes y el control por IA con Node incluido, y todos tus sonidos y los de las plantillas.
 
 ### Instalador
@@ -232,6 +232,11 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   tamaño, espaciado y entrelineado de los textos. Cada una con sus claves y su curva.
 - **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
   movimiento**. Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto.
+- **3D de verdad:** cada capa tiene **profundidad (eje Z)**, inclinación y giro en 3D (*Animar → Propiedades → 3D*,
+  con claves y curvas), y una **cámara 3D** (*Efectos → Cámara 3D*) que se mueve, se acerca (dolly), gira alrededor y
+  **desenfoca por distancia** (profundidad de campo). Funciona igual en el visor y al exportar.
+- **3D y volumen** (*Efectos*): girar, inclinar, balancear y voltear el cuadro con perspectiva, **cilindro**,
+  **esfera**, ondulación radial, doblar y bandera ondeando; en una capa de ajuste, mueven toda la escena.
 - **Mis efectos:** con varios efectos puestos y ajustados, *Guardar como efecto mío* los junta en uno (con sus zonas,
   pesos, colores y velocidad) que se pone de una vez en cualquier capa; sale en el panel *Efectos*.
 - **Versiones desde una tabla** (agentes y consola, `variantes`): un video por fila de un `.csv`, cambiando los
