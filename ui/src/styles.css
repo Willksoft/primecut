@@ -5238,7 +5238,8 @@ dialog.help[open]::backdrop {
   overflow-y: auto;
 }
 
-.editor[data-layout='railRight'] .sections.rail {
+.editor[data-layout='railRight'] .sections.rail,
+.editor[data-layout='reelsRight'] .sections.rail {
   border-right: 0;
   border-left: 1px solid var(--line);
 }
@@ -5286,7 +5287,8 @@ main[data-flex='inspector'] .inspector {
 }
 
 /* Con el visor a todo lo alto, el timeline se queda con su sitio debajo del resto. */
-.editor[data-layout='reels'] .timeline {
+.editor[data-layout='reels'] .timeline,
+.editor[data-layout='reelsRight'] .timeline {
   min-height: clamp(190px, 28vh, 300px);
 }
 

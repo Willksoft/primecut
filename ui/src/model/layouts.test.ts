@@ -30,6 +30,13 @@ test('Reels: el visor ocupa todo el alto de la izquierda; inspector en el centro
   assert.equal(arrange('classic', all).aside, null)
 })
 
+test('Reels a la derecha: el visor a todo lo alto a la derecha, con su borde a la izquierda', () => {
+  const { flex, aside, asideAfter, items } = arrange('reelsRight', all)
+  assert.deepEqual([aside, asideAfter, flex], ['viewer', true, 'inspector'])
+  assert.deepEqual(items, [{ panel: 'library' }, { splitter: 'library', after: false }, { panel: 'inspector' }])
+  assert.equal(arrange('reels', all).asideAfter, false)
+})
+
 test('Espejo y los paneles que faltan', () => {
   const names = arrange('mirror', all).items.map((i) => ('panel' in i ? i.panel : `|${i.splitter}`))
   assert.deepEqual(names, ['inspector', '|inspector', 'viewer', '|library', 'library'])
@@ -37,7 +44,7 @@ test('Espejo y los paneles que faltan', () => {
 })
 
 test('la barra de módulos y lo guardado', () => {
-  assert.deepEqual(LAYOUTS.map((l) => railOf(l.id)), [null, 'left', 'right', 'left', null, 'left'])
+  assert.deepEqual(LAYOUTS.map((l) => railOf(l.id)), [null, 'left', 'right', 'left', 'right', null, 'left'])
   assert.equal(DEFAULTS.layout, 'classic')
   assert.equal(parsePreferences(JSON.stringify({ layout: 'reels' })).layout, 'reels')
   assert.equal(parsePreferences(JSON.stringify({ layout: 'rara' })).layout, 'classic')
