@@ -42,7 +42,8 @@ for (let i = 0; i < phrases.length; i++) {
 }
 const list = join(folder, 'lista.txt')
 writeFileSync(list, parts.map((p) => `file '${p.replace(/\\/g, '/')}'\nfile '${join(folder, 'gap.wav').replace(/\\/g, '/')}'`).join('\n'))
-ff(['-f', 'lavfi', '-i', 'anullsrc=r=22050:cl=mono', '-t', '0.8', '-c:a', 'pcm_s16le', join(folder, 'gap.wav')])
+// El silencio puede ser digital (ceros) o con un ruido de sala muy bajo, como en una grabación de verdad: GAP=sala.
+ff(['-f', 'lavfi', '-i', process.env.GAP === 'sala' ? 'anoisesrc=r=22050:a=0.004:c=pink' : 'anullsrc=r=22050:cl=mono', '-t', '0.8', '-c:a', 'pcm_s16le', join(folder, 'gap.wav')])
 const all = join(folder, 'todo.wav')
 ff(['-f', 'concat', '-safe', '0', '-i', list, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', all])
 
@@ -76,7 +77,7 @@ const run = (wav: string, out: string, words: boolean) => {
 }
 const started = Date.now()
 const heard = chunks.map(([a, b], i) => {
-  const start = Math.max(0, a - 0.2)
+  const start = Math.max(0, a - Number(process.env.PAD ?? 0.2))
   const wav = join(folder, `trozo${i}.wav`)
   ff(['-ss', String(start), '-t', String(b - start + 0.2), '-i', all, '-c:a', 'pcm_s16le', wav])
   const srt = run(wav, `trozo${i}.srt`, false)
