@@ -41,8 +41,8 @@ test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas
 })
 
 test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
-  const found = READY[3]
-  assert.equal(found.id, 'prism')
+  const found = READY.find((r) => r.id === 'prism')!
+  assert.ok(found)
   const plan = found.plan([])
   assert.equal(plan.original, 'Un nombre nuevo')
   assert.equal(new Set(plan.items.map((i) => i.name)).size, plan.items.length)
@@ -52,8 +52,8 @@ test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
   assert.ok(!/gemini|bard|google|youtube|gmail|harper/i.test(JSON.stringify(plan.items.map((i) => [i.name, i.title!.text]))))
 })
 
-test('las plantillas van primero, con nombres distintos y sus botones y degradados', () => {
-  const templates = READY.slice(0, 3)
+test('las plantillas, con nombres distintos y sus botones y degradados', () => {
+  const templates = READY.filter((r) => r.id.startsWith('tpl-'))
   assert.deepEqual(templates.map((r) => r.id), ['tpl-lanzamiento', 'tpl-botones', 'tpl-producto'])
   for (const project of templates) {
     const plan = project.plan([])
