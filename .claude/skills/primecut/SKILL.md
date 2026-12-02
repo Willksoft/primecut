@@ -44,6 +44,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 | `primecut_traer` | `traer <url> [--nombre .. --carpeta ..]` |
 | `primecut_marca` | `marca [listar\|ver\|guardar\|aplicar\|borrar] <nombre> [--colores a\|b --fuente .. --logo .. --proyecto ..]` |
 | `primecut_estimar` | `estimar <proyecto>` |
+| `primecut_quitar_fondo` | `fondo <proyecto> [estado\|quitar\|analizar\|ponerFondo\|ajustar\|descartar] [--capa 2 \| --principal 1] [--contraer .. --suavizar .. --plumado .. --halo ..]` |
 | `primecut_lote` | `lote [--proyectos a\|b --carpeta ..]` |
 
 En la consola, las listas se separan con `|` y `\n` es un salto de línea. En la aplicación instalada (sin el código), la consola es `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"` en lugar de `node agent/cli.ts`.
@@ -137,7 +138,7 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 | `forma` | `material`, `forma` (rect, circle, heart, free, …), `ancho`, `alto`, `x`, `y`, `color`, `color2`, `color3`, `relleno` (degradado, radial, cristal, …), `angulo`, `esquinas` (0 a 1), `borde` (color), `grosor`, `vacia`, `puntos` ([x,y] de -0.5 a 0.5), `suave`, `giro`, `foto`, `acercar`, `fotoX`, `fotoY`, `movimiento`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
 | `texto` | `material`, `subtitulo`, `texto`, `letra`, `x`, `y`, `color`, `negrita`, `cursiva`, `mayusculas`, `fuente`, `alineacion`, `espaciado`, `entrelineado`, `contorno`, `grosorContorno`, `degradado`, `caja`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `estilo` |
 | `pieza` | `pieza` (tipo del catálogo), `diseno` (variante: ver `primecut_pieza`), `texto`, `segundoTexto`, `colores`, `tamano`, `velocidad`, `valor`, `fotos`, `logo`, `colorLogo`, `app`, `x`, `y`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
-| `foto` / `video` | `archivo`, `x`, `y`, `escala`, `giro`; video: `desde`, `volumen` |
+| `foto` / `video` | `archivo`, `x`, `y`, `escala`, `giro`; video: `desde`, `volumen`; `sinFondo` (ajusta el recorte de una persona ya analizada) |
 | `sonido` | `archivo`, `desde`, `volumen` |
 | `ajuste` | afecta a todo lo que tiene debajo: `efectos`, `filtro`, `propiedades` |
 
@@ -184,6 +185,7 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
   - Todos: `reflejos`, `luz` (grados), `movimiento` (0 = quieto). Cambiar un ajuste deja los demás; `"material":null` lo quita.
   - **Animar el material:** `"materialClaves":{"relieve":[[0,0.005],[1,0.03]],"color":[[0,"#ff0000"],[1,"#00ff00"]]}`.
 - **En videos y fotos** (y en la principal): `correccion` {exposicion, contraste, saturacion, temperatura, tinte, tono: -1 a 1}, `mascara` {forma, x, y, ancho, alto, giro, difuminado, invertir; ver «Máscaras»}, `croma` {color, tolerancia, suavidad, reflejo}, `recorte` [izq, arriba, der, abajo], `rellenar`, `velocidad`, `curvaDeVelocidad`, `fundidoEntrada`, `fundidoSalida`.
+- **Quitar el fondo de una persona y poner capas detrás de ella** (ver «Personas: quitar el fondo»): `"sinFondo":{"activo":true,"contraer":0,"suavizar":0,"plumado":0,"halo":0}` en un video o foto ya analizado, y `"detras": true` (o el nombre de la capa recortada) en un texto, forma, pieza, foto o video que debe pasar por detrás de la persona.
 - **Máscaras** (videos, fotos, formas, textos y piezas): formas ellipse, rect, half, band, star, heart, **text** y **free**.
   - De texto, la imagen se ve solo dentro de las letras: `"mascara":{"texto":"VERANO","fuente":"impact","ancho":0.9,"alto":0.4}` (`\n` hace líneas).
   - Libre (pluma): `"mascara":{"puntos":[[-0.5,-0.5],[0.5,-0.2],[0,0.5]],"suave":true}`, puntos dentro de su caja.
@@ -207,6 +209,16 @@ Ejemplo:
    "propiedades":{"sombra":{"color":"#00000066","suavidad":0.02,"y":0.03}}}
 ]
 ```
+
+## Personas: quitar el fondo
+
+La aplicación separa a una persona del fondo (pelo, manos y telas finas con transparencia suave, estable de un cuadro al siguiente), **sin internet y sin GPU**. Sirve para quitar fondos, para poner a la persona sobre otro y, lo más valioso, para que **un texto, una forma, una pieza o un fondo pase por detrás de ella**.
+
+1. **Analiza una vez:** `primecut_quitar_fondo` con `accion: "quitar"` y `capa` o `principal` (en la consola: `fondo <proyecto> quitar --principal 1`). Lo hace la aplicación en segundo plano: **un video de 40 s a 30 cuadros tarda de 5 a 15 minutos** en un portátil normal (una foto, segundos). Con `accion: "analizar"` se analiza pero la imagen se ve entera (para solo usar «detrás»). El análisis queda junto al proyecto (carpeta «generados») y no se repite. `accion: "estado"` dice qué clips están analizados (y si el modelo está: `primecut_diagnostico`).
+2. **Ajusta el borde** (sin volver a analizar): `ajustar` con `contraer` (−100 a 100: negativo come borde, positivo lo ensancha), `suavizar` (redondea), `plumado` (difumina) y `halo` (limpia el color del fondo que se cuela en el pelo). `ponerFondo` vuelve a ver el fondo original y `descartar` borra el análisis. También con `primecut_capas`: `{"principal":1,"sinFondo":{"contraer":15,"halo":60}}`.
+3. **Detrás de la persona:** en la capa que debe pasar por detrás, `"detras": true` (toda la persona recortada que haya debajo en ese momento) o `"detras": "Nombre"` (solo esa capa). Ejemplo: video con la persona en la principal, analizado, y `{"tipo":"texto","texto":"HOLA","letra":0.2,"en":1,"hasta":5,"detras":true}`: el texto sale por detrás de ella y se ve entero donde ella no está. Funciona con varias capas, y con el movimiento, el zoom y las claves del clip. Un fondo o un video puesto encima del de la persona también puede ir `detras`.
+4. **Mira el resultado** con `primecut_ver_cuadros` en varios segundos, sobre todo en las manos que se mueven y el pelo; si hay un borde de color claro, sube `halo`; si come pelo, baja `contraer`. `primecut_revisar` avisa si una capa pone «detras» y no hay nadie analizado debajo, o si el clip cambió (p. ej. se estabilizó) y el recorte ya no vale.
+5. **Qué queda mal, dilo:** una persona muy pequeña en el cuadro (de cuerpo entero y lejos) sale con el borde más basto; la sombra que cae al suelo a veces se incluye; pelo muy fino sobre un fondo del mismo color pierde hebras; manos muy rápidas dejan un borde un poco borroso; un video de fotogramas variables (de móvil) puede ir un cuadro desfasado. Es para personas, no para cualquier objeto.
 
 ## La biblioteca de los proyectos
 
@@ -266,7 +278,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 | Subtítulos | `subtitulos`, `ponerSubtitulos` (`lineas` o `srt`), `leerSubtitulos`, `guardarSubtitulos` |
 | Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
 | Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido`, `bajarMusica`, `separarAudio`, `marcarRitmo` |
-| Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida` |
+| Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |
 | Organizar | `compuesto`, `deshacerCompuesto`, `agrupar`, `sincronizarAudio`, `camara`, `pista` |
 | Sacar el video | `exportar` (o `primecut_exportar`) |
 
@@ -289,7 +301,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 ## Lo que no se puede desde aquí
 
 - Oír el audio (sí puedes leer lo que se dice con `transcribir`).
-- Recortar personas del fondo, objetos 3D con volumen (hay capas en 3D con profundidad y cámara, pero los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
+- Recortar objetos que no son personas del fondo (las personas sí: ver «Personas: quitar el fondo»), objetos 3D con volumen (hay capas en 3D con profundidad y cámara, pero los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
 - Grabar con el micrófono, crear sonidos nuevos con ElevenLabs, descargar el modelo de voz y cambiar las preferencias: lo hace la persona.
 - Manejar la ventana si la persona no lo ha encendido en Ajustes → Agentes.
 - No sobrescribas un proyecto existente sin que lo pidan.

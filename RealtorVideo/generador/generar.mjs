@@ -4,6 +4,7 @@
  *
  *   node RealtorVideo/generador/generar.mjs            escribe salida/capas.json y lo aplica al proyecto
  *   node RealtorVideo/generador/generar.mjs --solo     solo escribe salida/capas.json
+ *   node RealtorVideo/generador/generar.mjs --fondo    además quita el fondo de la toma (con la aplicación; unos minutos)
  *
  * Los tiempos son los del ejemplo (30 fps, medidos con cuadros a 0,1 s y a cuadro en las entradas).
  * Todos los textos que en el ejemplo pasan por detrás de la persona se llaman «Detrás: …»: cuando la
@@ -46,10 +47,10 @@ const ESTILOS = {
   negritaCursiva: { fuente: POP_R, negrita: true, cursiva: true, color: BLANCO, entrada: 'blur', salida: 'fade', tiempoAnim: 0.14, propiedades: SOMBRA },
   // Sans negrita con degradado lila y rosa («high», «price», «thats what», «the care»).
   lila: { fuente: POP_R, negrita: true, degradado: ['#f7e4f2', '#c9a9e3'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.16, propiedades: SOMBRA },
-  // Didona cursiva rosa y blanca: las palabras que mandan («Luxury», «Effort»…).
-  serifRosa: { fuente: PLAY, negrita: true, cursiva: true, degradado: ['#fff3f8', '#f3a5c4'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
+  // Didona cursiva: las palabras que mandan («Luxury», «Effort»…). Medido en el ejemplo: rosa empolvado arriba (#ddb5bb) y casi blanco abajo (#f3e0e6), opaco (el color no cambia con el fondo que tiene detrás).
+  serifRosa: { fuente: PLAY, negrita: true, cursiva: true, degradado: ['#dcb3b9', '#f5e4ea'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
   // Didona derecha («Clients»).
-  serifRecta: { fuente: PLAY, negrita: true, degradado: ['#ffffff', '#f2b9d2'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
+  serifRecta: { fuente: PLAY, negrita: true, degradado: ['#dcb5bb', '#f0d9de'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
 }
 
 /** Un texto del video. `mov`: [[segundo, x, y], …] para lo que se desliza. */
@@ -125,7 +126,7 @@ plano('Plano 11: sentada, cierre', 38.47, FIN, 0.8, { s: 2.2, s2: 2.4, cara: [0.
 ligera('Most', 0.1, 0.95, 0.3, 0.19, 0.062, { entrada: 'blur-left' })
 txt('Palabra: people', 'people', 0.3, 1.1, 0.53, 0.25, 0.115, 'negrita')
 atras('think', 0.5, 0.95, 0.72, 0.325, 0.07, 'serifRosa', { color: undefined, degradado: ['#f9c9dc', '#ef9bbd'] })
-atras('Luxury', 1.05, 2.95, 0.52, 0.258, 0.111, 'serifRosa')
+atras('Luxury', 1.05, 2.95, 0.52, 0.258, 0.124, 'serifRosa')
 atras('Means', 1.55, 2.95, 0.52, 0.315, 0.072, 'ligera', { fuente: POP_R, cursiva: false })
 ligera('it', 3.05, 3.72, 0.26, 0.19, 0.06, { mov: [[3.05, 0.3, 0.17], [3.7, 0.24, 0.2]] })
 txt('Palabra: doesn\'t', 'doesn\'t', 3.15, 3.72, 0.44, 0.255, 0.1, 'negrita', { mov: [[3.15, 0.46, 0.235], [3.7, 0.43, 0.27]] })
@@ -193,7 +194,7 @@ ligera('a life', 9.32, 9.68, 0.52, 0.47, 0.05, { mov: [[9.32, 0.53, 0.48], [9.6,
 ligera('that', 9.65, 9.87, 0.5, 0.44)
 ligera('looked', 9.85, 10.48, 0.5, 0.425)
 ligera('completely', 10.3, 11.08, 0.67, 0.29, 0.05, { mov: [[10.3, 0.68, 0.27], [10.8, 0.67, 0.305]] })
-atras('different', 10.85, 11.58, 0.5, 0.36, 0.1, 'serifRosa', { degradado: ['#ff9fe6', '#ffe4f6'], propiedades: { resplandor: { color: '#ff7de0', alcance: 0.02, intensidad: 1.4 } }, mov: [[10.85, 0.5, 0.385], [11.4, 0.48, 0.335]] })
+atras('different', 10.85, 11.58, 0.5, 0.36, 0.1, 'serifRosa', { degradado: ['#fc82fb', '#f8b4f8'], propiedades: { resplandor: { color: '#ff7de0', alcance: 0.02, intensidad: 1.4 } }, mov: [[10.85, 0.5, 0.385], [11.4, 0.48, 0.335]] })
 ligera('than it did', 11.25, 11.68, 0.55, 0.3, 0.045)
 ligera('a year', 11.75, 12.08, 0.5, 0.43)
 ligera('ago', 12.05, 12.47, 0.5, 0.44)
@@ -209,7 +210,7 @@ txt('Palabra: weight', 'weight', 14.5, 15.1, 0.48, 0.32, 0.116, 'negrita', { pro
 ligera('every ', 15.35, 15.93, 0.5, 0.49, 0.05, { mov: [[15.35, 0.54, 0.47], [15.9, 0.49, 0.5]] })
 atras('client gets', 15.6, 16.4, 0.48, 0.51, 0.05, 'negritaCursiva', { degradado: ['#ffffff', '#e8a8c4'], mov: [[15.6, 0.4, 0.52], [16.1, 0.48, 0.5], [16.3, 0.5, 0.465]] })
 ligera('my full', 16.1, 17.02, 0.69, 0.2, 0.045, { mov: [[16.1, 0.63, 0.16], [16.3, 0.69, 0.195], [16.9, 0.69, 0.21]] })
-txt('Palabra: Effort', 'Effort', 16.2, 17.02, 0.48, 0.255, 0.13, 'serifRosa')
+txt('Palabra: Effort', 'Effort', 16.2, 17.02, 0.48, 0.255, 0.142, 'serifRosa')
 
 // ================================================================ ESCENA 5 (17,0 a 21,55)
 atras('The', 17.1, 21.5, 0.43, 0.47, 0.035, 'ligera', { cursiva: false, fuente: POP_R })
@@ -456,6 +457,9 @@ const VOZ = join(homedir(), 'Documents', 'Prime Cut Pro', 'Sonidos', 'Audio orig
 if (existsSync(VOZ)) L.push({ tipo: 'sonido', nombre: 'Sonido: voz original', archivo: VOZ.replaceAll('\\', '/'), en: 0, hasta: FIN, volumen: 1 })
 else console.warn(`Falta la voz original (${VOZ}): el proyecto queda sin sonido.`)
 
+// Lo que en el ejemplo pasa por detrás de la persona: sale detrás de ella una vez recortada (Quitar fondo).
+for (const c of L) if (c.nombre?.startsWith('Detrás: ')) c.detras = true
+
 mkdirSync(join(aqui, 'salida'), { recursive: true })
 const archivo = join(aqui, 'salida', 'capas.json')
 writeFileSync(archivo, JSON.stringify(agrupar(L).map(normalizar), null, 1))
@@ -465,6 +469,15 @@ if (!process.argv.includes('--solo')) {
   const salida = execFileSync('node', [join(raiz, 'agent', 'cli.ts'), 'capas', proyecto, archivo, '--reemplazar'], { cwd: raiz, encoding: 'utf8' })
   console.log(salida)
   relativizar(proyecto)
+  // Quitar el fondo de la toma (una sola vez; los demás planos reutilizan el recorte) para que lo «Detrás: …» pase por detrás.
+  // Hace falta la aplicación compilada (PRIMECUT_APP) y tarda unos minutos.
+  if (process.argv.includes('--fondo')) {
+    const estado = JSON.parse(execFileSync('node', [join(raiz, 'agent', 'cli.ts'), 'fondo', proyecto, 'estado'], { cwd: raiz, encoding: 'utf8' }))
+    for (const clip of estado.clips.filter((c) => c.capa !== undefined)) {
+      console.log(`Quitando el fondo del plano ${clip.capa}…`)
+      execFileSync('node', [join(raiz, 'agent', 'cli.ts'), 'fondo', proyecto, 'analizar', '--capa', String(clip.capa), '--minutos', '30'], { cwd: raiz, encoding: 'utf8' })
+    }
+  }
 }
 
 /** La toma se nombra desde la carpeta del proyecto (la aplicación y los agentes lo entienden), no con la ruta de este equipo. */

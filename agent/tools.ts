@@ -355,7 +355,7 @@ export const TOOLS: Tool[] = [
     properties: {
       proyecto: project,
       accion: { type: 'string', enum: ['estado', 'quitar', 'analizar', 'ponerFondo', 'ajustar', 'descartar'], description: 'Qué hacer (estado)' },
-      capa: { anyOf: [{ type: 'number' }, { type: 'string' }], description: 'Número (de primecut_ver) o nombre de la capa con el video o la foto' },
+      capa: { type: 'string', description: 'Número (de primecut_ver) o nombre de la capa con el video o la foto' },
       principal: number('O el número de clip de la pista principal'),
       detalle: number('Cuánto ve el modelo: 192 a 640 (352 normal; más es más fino y más lento)'),
       contraer: number('-100 contrae el borde, 100 lo expande'),
