@@ -15,7 +15,7 @@ type Kind = 'animIn' | 'animOut' | 'animLoop'
 const KINDS_OF_TIME: [Kind, string][] = [
   ['animIn', 'Entrada'],
   ['animOut', 'Salida'],
-  ['animLoop', 'Bucle'],
+  ['animLoop', 'Mientras dura'],
 ]
 
 const groups = [...new Set(KINDS.map((k) => k.group))]
@@ -38,7 +38,7 @@ function Pick({ clip, kind, label, block }: { clip: Clip; kind: Kind; label: str
       <label className="row switch">
         <span>{label}</span>
         {kind === 'animLoop' ? (
-          <select value={loop?.id ?? ''} aria-label={`Elegir el ${label.toLowerCase()}`} onChange={(e) => commands.setAnimation(kind, e.target.value || undefined, clip.id)}>
+          <select value={loop?.id ?? ''} aria-label={`Elegir: ${label}`} onChange={(e) => commands.setAnimation(kind, e.target.value || undefined, clip.id)}>
             <option value="">Sin animación</option>
             {loopGroups(block).map((l) => (
               <option key={l.id} value={l.id}>
@@ -49,7 +49,7 @@ function Pick({ clip, kind, label, block }: { clip: Clip; kind: Kind; label: str
         ) : (
           <select
             value={motion ? effect : ''}
-            aria-label={`Elegir la ${label.toLowerCase()}`}
+            aria-label={`Elegir: ${label}`}
             onChange={(e) => commands.setAnimation(kind, e.target.value ? motionId(e.target.value, shownUnit, order) : undefined, clip.id)}
           >
             <option value="">Sin animación</option>
@@ -66,7 +66,7 @@ function Pick({ clip, kind, label, block }: { clip: Clip; kind: Kind; label: str
           </select>
         )}
         {id && (
-          <button className="icon" onClick={() => commands.setAnimation(kind, undefined, clip.id)} aria-label={`Quitar la animación de ${label.toLowerCase()}`} title="Quitar">
+          <button className="icon" onClick={() => commands.setAnimation(kind, undefined, clip.id)} aria-label={`Quitar: ${label}`} title="Quitar">
             <X size={12} />
           </button>
         )}

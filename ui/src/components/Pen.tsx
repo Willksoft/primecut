@@ -83,7 +83,7 @@ export function PenControls({ clip }: { clip: Clip }) {
           </div>
         </>
       )}
-      <button className="secondary" aria-pressed={marked} disabled={at === null} onClick={() => commands.togglePathKey(clip.id)}>
+      <button className="secondary" aria-pressed={marked} disabled={at === null} title={at === null ? 'Pon el cursor dentro del clip' : undefined} onClick={() => commands.togglePathKey(clip.id)}>
         <Diamond size={13} fill={marked ? 'currentColor' : 'none'} /> {marked ? 'Quitar la clave de la figura' : keys.length ? 'Clave de la figura aquí' : 'Animar la figura'}
       </button>
       {keys.length > 0 && <p className="note">{keys.length} claves. Muévete en el tiempo y cambia los puntos: la figura se transforma de una a otra.</p>}

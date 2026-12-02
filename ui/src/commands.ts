@@ -22,7 +22,7 @@ import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setIt
 import { fullPose, hasChannels } from './model/channels'
 import type { SpatialPath } from './model/keyframes'
 import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } from './model/pen'
-import { blankAnimator, fromPreset, remapAnimatorKeys, type Animator } from './model/animators'
+import { blankAnimator, fromPreset, remapAnimatorKeys, withAnimator, type Animator } from './model/animators'
 import { expressLoop, expressMotion } from './model/animexpress'
 import { dressed, undressed, materialLayer } from './model/material-presets'
 import { PATH_PRESETS } from './model/path-presets'
@@ -605,9 +605,7 @@ export const commands = {
     const title = clip?.title
     const made = clip && fromPreset(preset, clip.from, edit.length(clip), mode)
     if (!title || !made) return
-    const animators = [...(title.animators ?? []), made.animator]
-    const propKeys = made.offset ? { ...title.propKeys, [`anim.${animators.length - 1}.offset`]: made.offset } : title.propKeys
-    step(id, { title: { ...title, animators, ...(propKeys ? { propKeys } : {}) } })
+    step(id, { title: withAnimator(title, made) })
   },
   /** Un animador vacío de la unidad elegida, para ir poniéndole lo que cambia. */
   addBlankAnimator: (id: number, unit: Animator['unit'] = 'char') => {

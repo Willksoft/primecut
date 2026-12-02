@@ -340,6 +340,13 @@ export const ANIMATOR_SHORTCUTS: [id: string, label: string][] = [
   ['an-wave-jump', 'Ola de saltos'],
 ]
 
+/** El texto con ese animador hecho añadido al final, con las claves de su recorrido si las tiene. */
+export function withAnimator<T extends { animators?: Animator[]; propKeys?: PropKeys }>(title: T, made: { animator: Animator; offset?: FxTrack }): T {
+  const animators = [...(title.animators ?? []), made.animator]
+  const propKeys = made.offset ? { ...title.propKeys, [`anim.${animators.length - 1}.offset`]: made.offset } : title.propKeys
+  return { ...title, animators, ...(propKeys ? { propKeys } : {}) }
+}
+
 /**
  * Las claves de los animadores cuando cambia la lista: `copy` repite las del animador `index` para su
  * copia (que queda justo detrás), `swap` cambia de sitio dos animadores y `remove` quita las del animador

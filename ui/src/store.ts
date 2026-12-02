@@ -58,6 +58,7 @@ import { timeAt } from './model/ramp'
 import { blendOf, mixes } from './model/blend'
 import { assembleCues, writeSrt, type Cue } from './model/srt'
 import { styled, TITLE } from './model/title'
+import { fromPreset, withAnimator } from './model/animators'
 import { filled, seeThrough } from './model/material'
 import { backdropOf } from './model/glass'
 import { freshLink } from './model/links'
@@ -2274,23 +2275,26 @@ export interface TextDrag {
   shape?: NonNullable<Clip['title']>
   style?: Omit<NonNullable<Clip['title']>, 'text'>
   animation?: { kind: 'animIn' | 'animOut' | 'animLoop'; id: string }
+  /** Un ajuste de animador de letras (ver animators.ts), para entrar o para salir. */
+  animator?: { preset: string; mode: 'in' | 'out' }
 }
 
 /**
  * Suelta un texto del panel en el timeline. Una animación soltada sobre un texto se
  * le pone a ese; en cualquier otro caso se crea uno de 3 s donde se suelta.
  */
-export function dropText({ style, animation, shape }: TextDrag, time: number, lane: number): void {
+export function dropText({ style, animation, animator, shape }: TextDrag, time: number, lane: number): void {
   if (shape?.graphic) return void addGraphic(shape, time, lane)
   // Lo recién puesto enseña sus ajustes, no la pestaña que hubiera.
-  if (!animation) useStore.setState({ inspectorTab: 'text' })
+  if (!animation && !animator) useStore.setState({ inspectorTab: 'text' })
   const { clips, items, tracks } = get()
-  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, shape }, 0, lane))
+  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, animator, shape }, 0, lane))
   player.pause()
   const motion = animation ? { [animation.kind]: animation.id } : {}
   const under = items.find((i) => i.title && !i.title.shape && i.lane === lane && time >= i.at && time < i.at + length(i))
-  if (animation && under) {
-    const next = items.map((i) => (i.id === under.id ? { ...i, title: { ...i.title!, ...motion } } : i))
+  if ((animation || animator) && under) {
+    const made = animator && fromPreset(animator.preset, under.from, length(under), animator.mode)
+    const next = items.map((i) => (i.id === under.id ? { ...i, title: made ? withAnimator({ ...i.title!, ...motion }, made) : { ...i.title!, ...motion } } : i))
     commit(clips, { items: next, selection: [under.id], time: player.time })
     return
   }
@@ -2300,7 +2304,8 @@ export function dropText({ style, animation, shape }: TextDrag, time: number, la
     // Encima del video: soltado en la principal o en las de audio, va a la primera libre de arriba.
     const seconds = usePrefs.getState().textSeconds
     const result = connect(list, TITLE, seconds, (lane > 0 ? flush(list, lane, at, seconds) : null) ?? at, false, lane > 0 ? lane : undefined)
-    const added: Item = { ...result.added, muted: true, title: { ...base, ...motion } }
+    const made = animator && fromPreset(animator.preset, result.added.from, seconds, animator.mode)
+    const added: Item = { ...result.added, muted: true, title: made ? withAnimator({ ...base, ...motion }, made) : { ...base, ...motion } }
     return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
   })
   if (commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })) void makeRoom(items)

@@ -5,17 +5,19 @@ import { SIDE } from '../media/sample'
 import { drawShape } from '../media/shapes'
 import { drawTitle } from '../media/titles'
 import { KINDS, LOOPS, motionId } from '../model/anim'
-import { ANIMATOR_PRESETS, fromPreset } from '../model/animators'
+import { ANIMATOR_PRESETS, fromPreset, withAnimator } from '../model/animators'
+import { trackValue } from '../model/fxanim'
 import { poseAt } from '../model/keyframes'
 import { COMBOS, DEFAULT_MOVE, ENTRANCES, type Move } from '../model/motion'
 import { projectLibrary } from '../model/library'
 import { PATH_PRESETS } from '../model/path-presets'
 import { MOVES, shaped } from '../model/shapes'
 import { styled, type Title } from '../model/title'
-import { dropText, notify, player, useStore } from '../store'
+import { dropText, notify, player, useStore, type TextDrag } from '../store'
 import { Catalog } from './Catalog'
 import { paintMove } from './MotionPanel'
 import { Tile } from './Tile'
+import { TEXT_DRAG } from './Timeline'
 
 type Kind = 'layer' | 'combo' | 'text' | 'loop' | 'letters' | 'shape' | 'path' | 'project'
 
@@ -41,6 +43,15 @@ const ENTRIES: Entry[] = [
 
 /** Los de siempre y los movimientos sacados de los proyectos. */
 const everything = (): Entry[] => [...ENTRIES, ...projectLibrary().moves.map((m) => entry('project', 'De proyectos', m.id, m.name))]
+
+/** Lo que se arrastra al timeline: las de texto, sobre un texto o para crear uno. */
+function dragOf(item: Entry, leaving: boolean): [string, string] | undefined {
+  let data: TextDrag | undefined
+  if (item.kind === 'text') data = { animation: { kind: leaving ? 'animOut' : 'animIn', id: motionId(item.ref, 'char', 'forward') } }
+  else if (item.kind === 'loop') data = { animation: { kind: 'animLoop', id: item.ref } }
+  else if (item.kind === 'letters') data = { animator: { preset: item.ref, mode: leaving ? 'out' : 'in' } }
+  return data && [TEXT_DRAG, JSON.stringify(data)]
+}
 
 const SIZE = { width: SIDE, height: SIDE }
 const sample = (text = 'Hola'): Title => ({ ...styled('title', text), size: 0.24, bold: true, x: 0.5, y: 0.5 })
@@ -82,10 +93,9 @@ function paint(g: CanvasRenderingContext2D, item: Entry, leaving: boolean, t: nu
     title = { ...title, animLoop: item.ref }
     moment = { time: t, length: 600 }
   } else {
-    const made = fromPreset(item.ref, 0, length)!
+    const made = fromPreset(item.ref, 0, length, leaving ? 'out' : 'in')!
     // El recorrido del selector, puesto en su instante.
-    const [first, last] = made.offset?.keys ?? []
-    const offset = first ? first[1] + (last[1] - first[1]) * Math.min(1, time / last[0]) : 0
+    const offset = made.offset ? trackValue(made.offset, time) : 0
     title = { ...title, animators: [{ ...made.animator, offset }] }
     moment = { time: t, length: 600 }
   }
@@ -101,6 +111,8 @@ export function AnimationsPanel() {
   const chosen = [...clips, ...items].filter((c) => c.mediaId && selection.includes(c.id))
   const texts = chosen.filter((c) => c.title && !c.title.shape && !c.title.graphic)
   const shapes = chosen.filter((c) => c.title?.shape)
+  // Una forma o una pieza no tiene letras: entra, sale y se repite entera, como un bloque.
+  const blocks = chosen.filter((c) => c.title && (c.title.shape || c.title.graphic))
 
   const create = (title: Title) => dropText({ shape: title }, player.time, 0)
   const apply = (item: Entry) => {
@@ -119,15 +131,19 @@ export function AnimationsPanel() {
     }
     const text = sample('Tu texto')
     const base = { ...text, size: 0.12 }
+    const mode = leaving ? 'out' : 'in'
+    const withTitle = [...texts, ...blocks]
     if (item.kind === 'letters') {
-      if (texts.length) return texts.forEach((c) => commands.addAnimator(c.id, item.ref))
-      const made = fromPreset(item.ref, 0, 5)!
-      return create({ ...base, animators: [made.animator], ...(made.offset ? { propKeys: { 'anim.0.offset': made.offset } } : {}) })
+      if (withTitle.length) return withTitle.forEach((c) => commands.addAnimator(c.id, item.ref, mode))
+      // Un texto nuevo de 3 s: el recorrido del selector cabe en él.
+      const made = fromPreset(item.ref, 0, 3, mode)!
+      return create(withAnimator(base, made))
     }
-    const change: Partial<Title> =
-      item.kind === 'loop' ? { animLoop: item.ref } : leaving ? { animOut: motionId(item.ref, 'char', 'forward') } : { animIn: motionId(item.ref, 'char', 'forward') }
-    if (texts.length) return commands.setTitle(ids(texts), change)
-    create({ ...base, ...change })
+    const kind = item.kind === 'loop' ? 'animLoop' : leaving ? 'animOut' : 'animIn'
+    // Cada una por su unidad: las letras por letras; las formas y piezas, enteras.
+    const effect = (c: { title?: Title }) => (item.kind === 'loop' ? item.ref : motionId(item.ref, c.title?.shape || c.title?.graphic ? 'all' : 'char', 'forward'))
+    if (withTitle.length) return withTitle.forEach((c) => commands.setAnimation(kind, effect(c), c.id))
+    create({ ...base, [kind]: effect({}) })
   }
 
   const what = chosen.length === 1 ? 'la capa elegida' : `las ${chosen.length} capas elegidas`
@@ -150,7 +166,7 @@ export function AnimationsPanel() {
         kind="animation"
         entries={entries}
         render={(item) => (
-          <Tile key={item.id} name={item.name} fav={['animation', item.id]} loop onClick={() => apply(item)} paint={(g, seconds) => paint(g, item, leaving, seconds)} />
+          <Tile key={item.id} name={item.name} fav={['animation', item.id]} loop drag={dragOf(item, leaving)} onClick={() => apply(item)} paint={(g, seconds) => paint(g, item, leaving, seconds)} />
         )}
       />
       <p className="note">Ajustes, velocidad y orden: en la pestaña «Animar» de la capa.</p>

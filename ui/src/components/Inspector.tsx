@@ -12,6 +12,7 @@ import { Properties } from './Properties'
 import { CameraControls } from './CameraControls'
 import { TextAnimators } from './TextAnimators'
 import { TextTiming } from './TextTiming'
+import { slotsOf } from '../model/animslots'
 import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, VolumeX, Wand2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
@@ -213,6 +214,7 @@ export function Inspector() {
   const timed = chosen.some((c) => !c.title && !c.inner && c.mediaId !== ADJUSTMENT && !media[c.mediaId]?.info.image)
   const text: Title | undefined = first.title
   const adjustment = first.mediaId === ADJUSTMENT
+  const slots = slotsOf(first as Clip)
   const look: Look = first.look ?? {}
   const crop = look.crop ?? [0, 0, 0, 0]
   const shortest = Math.min(...chosen.map(length))
@@ -683,15 +685,21 @@ export function Inspector() {
   )
 
   /** Lo que se mueve, igual para todo. */
-  const movement = single && !adjustment && (
-    <>
-      <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
-      <Properties key={`props-${first.id}`} clip={first as Clip} />
-      {(first as Clip).title && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} block={Boolean((first as Clip).title!.shape || (first as Clip).title!.graphic)} />}
-      {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
-      {!first.inner && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />}
-    </>
-  )
+  const motionPanel = slots.clipMotion && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />
+  // Una capa de efectos no se coloca ni se rota, pero sí abre, cierra o mueve toda la imagen de debajo.
+  const movement =
+    single &&
+    (adjustment ? (
+      motionPanel
+    ) : (
+      <>
+        <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
+        <Properties key={`props-${first.id}`} clip={first as Clip} />
+        {slots.animators && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} block={slots.asBlock} />}
+        {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
+        {motionPanel}
+      </>
+    ))
 
   return (
     <aside className="inspector" aria-label="Inspector">
@@ -751,7 +759,7 @@ export function Inspector() {
               <>
                 <GraphicControls part="motion" title={text!} ids={ids} slider={slider} />
                 {single && <ElementSound id={first.id} />}
-                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block />}
+                {single && slots.textMotion && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block={slots.asBlock} />}
                 {movement}
               </>
             )}
@@ -780,7 +788,7 @@ export function Inspector() {
             )}
             {tab === 'motion' && (
               <>
-                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block />}
+                {single && slots.textMotion && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block={slots.asBlock} />}
                 {movement}
               </>
             )}
@@ -892,7 +900,7 @@ export function Inspector() {
             )}
             {tab === 'motion' && (
               <>
-                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} />}
+                {single && slots.textMotion && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block={slots.asBlock} />}
                 <h3 className="panel-title">El texto entero</h3>
                 {movement}
               </>

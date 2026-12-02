@@ -40,7 +40,7 @@ export function Keyframes({ clip }: { clip: Clip }) {
       {!keys.length ? (
         <>
           <p className="note">Pon el cursor donde empieza el movimiento y marca la primera clave. Luego muévete y cambia lo que quieras.</p>
-          <button className="primary" disabled={at === null} onClick={() => commands.toggleKey(clip.id)}>
+          <button className="primary" disabled={at === null} title={at === null ? 'Pon el cursor dentro del clip' : undefined} onClick={() => commands.toggleKey(clip.id)}>
             <Diamond size={13} /> Añadir fotograma clave
           </button>
         </>

@@ -139,13 +139,13 @@ export function TransitionsPanel({ filter = '' }: { filter?: string }) {
         />
       )}
       <div className="fx-actions">
-        <button className="secondary" disabled={!chosen} onClick={() => commands.transitionEverywhere(chosen!.id)}>
+        <button className="secondary" disabled={!chosen} title={chosen ? undefined : NEED_CUT} onClick={() => commands.transitionEverywhere(chosen!.id)}>
           En todos los cortes
         </button>
-        <button className="secondary" disabled={!chosen} onClick={() => commands.removeTransition(new Set([current!.id]))}>
+        <button className="secondary" disabled={!chosen} title={chosen ? undefined : NEED_CUT} onClick={() => commands.removeTransition(new Set([current!.id]))}>
           Quitar
         </button>
-        <button className="secondary" disabled={!clips.some((c) => c.transition)} onClick={() => commands.removeTransition()}>
+        <button className="secondary" disabled={!clips.some((c) => c.transition)} title={clips.some((c) => c.transition) ? undefined : 'No hay ninguna transición puesta'} onClick={() => commands.removeTransition()}>
           Quitar todas
         </button>
       </div>
@@ -365,6 +365,10 @@ export function LutsPanel({ filter = '' }: { filter?: string }) {
   )
 }
 
+/** Por qué un botón está apagado: así nadie se queda sin saber qué falta. */
+const NEED_VIDEO = 'Primero pon un video o una foto en el timeline'
+const NEED_CUT = 'Primero elige un corte entre dos clips'
+
 const textDrag = (data: TextDrag): [string, string] => [TEXT_DRAG, JSON.stringify(data)]
 
 /** Un texto de muestra sobre negro. */
@@ -387,7 +391,7 @@ type Kind = 'animIn' | 'animOut' | 'animLoop'
 const KINDS_OF_TIME: [Kind, string][] = [
   ['animIn', 'Entrada'],
   ['animOut', 'Salida'],
-  ['animLoop', 'Bucle'],
+  ['animLoop', 'Mientras dura'],
 ]
 /** Las de muestra: dos líneas, para que se note la diferencia entre letra, palabra y línea. */
 const DEMO: Title = { text: 'Texto en\nmarcha', size: 0.17, color: '#ffffff', box: false, bold: true, align: 'center', x: 0.5, y: 0.5, animTime: 1 }
@@ -442,7 +446,7 @@ function Animations() {
       </div>
       {current?.[kind] && <p className="note chosen">Puesta: {kind === 'animLoop' ? loopOf(current.animLoop)?.name : motionOf(current[kind])?.name}</p>}
       <div className="fx-actions">
-        <button className="secondary" disabled={!current?.[kind]} onClick={() => commands.setAnimation(kind, undefined)}>
+        <button className="secondary" disabled={!current?.[kind]} title={current?.[kind] ? undefined : 'El texto elegido no tiene esta animación'} onClick={() => commands.setAnimation(kind, undefined)}>
           Sin animación
         </button>
         {kind !== 'animLoop' && (
@@ -570,7 +574,7 @@ export function TextPanel() {
         <>
           <p className="note">Arrástralo al timeline, o haz clic para ponerlo en el cursor. Con un texto elegido, cambia su aspecto.</p>
           <div className="fx-actions">
-            <button className="secondary" disabled={empty} onClick={commands.showSubtitles}>
+            <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.showSubtitles}>
               <Captions size={14} /> Subtítulos…
             </button>
           </div>
@@ -618,16 +622,16 @@ export function AudioActions() {
   const recording = useStore((s) => s.recording)
   return (
     <div className="fx-actions">
-      <button className="secondary" disabled={empty} onClick={commands.addMusic}>
+      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.addMusic}>
         <Music size={14} /> Añadir música o sonido…
       </button>
-      <button className="secondary" disabled={empty} onClick={commands.voiceover} aria-pressed={recording}>
+      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.voiceover} aria-pressed={recording}>
         <Mic size={14} /> {recording ? 'Parar la grabación' : 'Voz en off'}
       </button>
-      <button className="secondary" disabled={empty} onClick={commands.showSilence}>
+      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.showSilence}>
         <VolumeX size={14} /> Quitar silencios…
       </button>
-      <button className="secondary" disabled={empty} onClick={() => useStore.setState({ dialog: 'wordcut' })}>
+      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={() => useStore.setState({ dialog: 'wordcut' })}>
         <Captions size={14} /> Cortar por el texto…
       </button>
       <button className="secondary" onClick={() => useStore.setState({ dialog: 'speak' })}>

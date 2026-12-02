@@ -47,7 +47,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
       player.seek(at.time)
       work()
     })
-  const open = (inspectorTab: 'motion' | 'color' | 'speed' | 'video') => from(() => useStore.setState({ inspectorTab }))
+  const open = (inspectorTab: 'motion' | 'color' | 'speed' | 'video' | 'style') => from(() => useStore.setState({ inspectorTab }))
   const hide = () =>
     useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
   const camera = Boolean(item?.cam)
@@ -72,7 +72,8 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         visual && !camera ? { label: 'Animar…', run: open('motion') } : null,
         visual && !title && !camera ? { label: 'Color…', run: open('color') } : null,
         video ? { label: 'Velocidad…', run: open('speed') } : null,
-        visual && !layer ? { label: 'Posición y tamaño…', run: open('video') } : null,
+        // En un texto, una forma o una pieza la posición y el tamaño están en «Estilo»; en un video, en «Básico».
+        visual && !layer ? { label: 'Posición y tamaño…', run: open(title ? 'style' : 'video') } : null,
         selection.length > 1 ? { label: 'Agrupar', run: from(commands.group) } : null,
         clip.group ? { label: 'Desagrupar', run: from(commands.ungroup) } : null,
         selection.length > 1 ? { label: 'Crear clip compuesto', run: from(commands.compound) } : null,

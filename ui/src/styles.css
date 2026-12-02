@@ -4675,9 +4675,59 @@ dialog.help[open]::backdrop {
 
 .animator summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 2px 6px;
   cursor: pointer;
+}
+
+.animator summary small {
+  display: block;
+  opacity: 0.65;
+  font-weight: 400;
+}
+
+.animator-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.animator-slider {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.animator-slider input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.animator-slider .icon.key[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.animator .panel-title {
+  margin-top: 10px;
+}
+
+.color-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timing {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+
+.timing .pickers {
+  display: grid;
+  gap: 4px;
 }
 
 /* Avisa de que una IA puede usar la aplicación; al pulsarlo se apaga. */

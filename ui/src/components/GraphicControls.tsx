@@ -180,7 +180,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
         {!background && <Entrances graphic={graphic} set={set} live={live} slider={slider} />}
         {!background &&
           choose(
-            'Mientras está',
+            'Mientras dura',
             graphic.loop ?? (motion ? 'quieto' : 'vivo'),
             motion ? [['quieto', 'Solo su animación'] as const, ...LOOPS.filter(([id]) => CAMERA.includes(id))] : LOOPS,
             (loop) => set({ loop }),

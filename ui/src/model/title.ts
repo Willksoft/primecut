@@ -248,12 +248,15 @@ export const styled = (id: string, text: string): Title => ({ ...(STYLES.find((s
 
 /** Lo que define el aspecto: todo menos el texto, dónde está si es subtítulo y cómo se mueve. */
 export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
-  const { animIn, animOut, animLoop, animTime } = title
+  const { animIn, animOut, animLoop, animTime, animators } = title
+  // Los animadores se quedan con las claves de sus números: cambiar el aspecto no cambia cómo se mueve.
+  const animatorKeys = Object.fromEntries(Object.entries(title.propKeys ?? {}).filter(([name]) => name.startsWith('anim.')))
   return {
     ...(animIn ? { animIn } : {}),
     ...(animOut ? { animOut } : {}),
     ...(animLoop ? { animLoop } : {}),
     ...(animTime ? { animTime } : {}),
+    ...(animators?.length ? { animators, ...(Object.keys(animatorKeys).length ? { propKeys: animatorKeys } : {}) } : {}),
     ...style,
     text: title.text,
     ...(title.subtitle ? { subtitle: true, x: title.x, y: title.y } : {}),
