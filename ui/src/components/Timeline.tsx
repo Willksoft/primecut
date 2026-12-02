@@ -1,7 +1,7 @@
 import { Eye, EyeOff, Lock, LockOpen, Volume2, VolumeX } from 'lucide-react'
 import { LAYER_FX } from '../model/layerfx'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { animationTime, motionOf } from '../model/anim'
+import { animationTime, loopOf, motionOf } from '../model/anim'
 import { TimelineMenu, type MenuAt } from './TimelineMenu'
 import { thumbnailOf } from '../media/titleThumbnails'
 import type { Title } from '../model/title'
@@ -190,7 +190,8 @@ export function Timeline() {
       const total = edit.length(clip)
       const spans = (['in', 'out'] as const).map((slot) => {
         const move = clip.motion?.[slot]
-        const text = clip.title && motionOf(slot === 'in' ? clip.title.animIn : clip.title.animOut) ? animationTime(clip.title, total) : 0
+        // Una entrada o salida de texto, o un animador atado a ella, también marca su tramo.
+        const text = clip.title && (motionOf(slot === 'in' ? clip.title.animIn : clip.title.animOut) || clip.title.animators?.some((a) => a.when === slot)) ? animationTime(clip.title, total) : 0
         if (!move) return text
         if (!move.beats?.length) return Math.max(text, Math.min(move.duration, total))
         return Math.max(text, slot === 'in' ? Math.min(total, Math.max(...move.beats) + 0.2) : total - Math.min(...move.beats))
@@ -423,6 +424,10 @@ export function Timeline() {
           ...(clip.effects ?? []).map((e) => nameOf(ALL_EFFECTS, e.id)),
           ...(clip.filter ? [nameOf(FILTERS, clip.filter.id)] : []),
           ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [moveName(slot, clip.motion[slot]!.id)] : [])),
+          // Las de texto también se anotan: entrada, salida, bucle y cuántos animadores lleva.
+          ...(clip.title
+            ? [motionOf(clip.title.animIn)?.name, motionOf(clip.title.animOut)?.name, loopOf(clip.title.animLoop)?.name, clip.title.animators?.length ? `${clip.title.animators.length} animador${clip.title.animators.length > 1 ? 'es' : ''}` : undefined].flatMap((n) => (n ? [n] : []))
+            : []),
         ]
         const cameraState = clip.cam ? ((clip as { hidden?: boolean }).hidden ? 'apagada' : runs.has(clip.id) ? 'activa' : 'tapada por otra') : ''
         const name = isBase(clip)
