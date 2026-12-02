@@ -9,7 +9,8 @@ import { existsSync, readdirSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import { tail } from '../ui/src/model/background.ts'
 import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
-import { LOOPS, motionOf } from '../ui/src/model/anim.ts'
+import { KINDS, LOOPS, motionOf, motionId, type Order, type Unit } from '../ui/src/model/anim.ts'
+import { expressLoop, expressMotion } from '../ui/src/model/animexpress.ts'
 import { VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
 import type { ColorKeys, ColorParam, FxKeys, FxParam } from '../ui/src/model/fxanim.ts'
 import { BLENDS } from '../ui/src/model/blend.ts'
@@ -88,10 +89,12 @@ const DRAWN = [...COMMON, 'propiedades', 'propiedadClaves', 'colorClaves', 'colo
 const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'correccion', 'recorte', 'rellenar']
 const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
 const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
+/** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
+const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'tiempoAnim', 'animadores']
 const KEYS: Record<string, string[]> = {
-  forma: [...MADE, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, 'animadores', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
-  pieza: [...DRAWN, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada'],
+  forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
+  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
@@ -265,6 +268,9 @@ export const vocabulary = {
     entradaYSalida: ['fade', 'fade-char', 'fade-word', 'fade-line', 'up', 'up-char', 'up-word', 'down', 'left', 'right', 'wipe', 'zoom-in', 'zoom-out', 'pop-char', 'pop-word', 'stamp', 'type', 'type-word', 'bounce', 'elastic', 'glitch', 'scatter'],
     bucle: LOOPS.map((l) => l.id),
     movimientoDeForma: MOVES.map(([id]) => id),
+    uso: 'La entrada y la salida son "efecto|unidad|orden" (unidad: char, word, line, all; orden: forward, reverse, center, edges, random) o { "efecto": "fade", "por": "palabra", "orden": "azar" }. En una forma o una pieza actúan enteras. «editableConNumeros» dice cuáles se pueden pasar a animadores con { "deEntrada": true } / { "deSalida": true } / { "deBucle": true } para cambiar cada número.',
+    efectos: KINDS.map((k) => ({ efecto: k.id, nombre: k.name, grupo: k.group, editableConNumeros: Boolean(expressMotion(`${k.id}|char|forward`, 'in')) })),
+    bucles: LOOPS.map((l) => ({ bucle: l.id, nombre: l.name, por: l.unit, editableConNumeros: Boolean(expressLoop(l.id)) })),
   }),
   transiciones: () => TRANSITIONS.map((t) => ({ transicion: t.id, nombre: t.name, grupo: t.group })),
   fusiones: () => BLENDS.map((b) => ({ fusion: b.id, nombre: b.name })),
@@ -284,7 +290,25 @@ export const vocabulary = {
     elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
     textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text })),
   }),
-  animacionesDeLetras: () => ANIMATOR_PRESETS.map((p) => ({ animador: p.id, nombre: p.name, grupo: p.group })),
+  animacionesDeLetras: () =>
+    ANIMATOR_PRESETS.map((p) => ({
+      animador: p.id,
+      nombre: p.name,
+      grupo: p.group,
+      modos: p.sweep ? ['entrada', 'salida'] : ['siempre'],
+      por: Object.entries(UNITS_ES).find(([, unit]) => unit === p.animator.unit)?.[0],
+    })),
+  animadores: () => ({
+    uso: 'En «animadores»: "an-fade", { "ajuste": "an-rise", "modo": "salida" } o a mano { "por": "palabra", "cuando": "entrada", "y": 0.5, "opacidad": 0 }. «cuando»: selector (por dónde pasa el selector), entrada, salida o sinParar (con «repetir»). Lo que cambia: x, y, escala, escalaX, escalaY, giro, opacidad, desenfoque, inclinacion, espaciado, barrido, asomar, color, contorno. Cada número admite fotogramas clave en «animar» (moverX1, estirarAncho1, espaciadoLetras1…). Para pasar la entrada, la salida o el bucle de la capa a números: { "deEntrada": true }, { "deSalida": true }, { "deBucle": true }.',
+    numeros: Object.keys(ANIMATOR_NUMBERS),
+    palabras: Object.keys(ANIMATOR_WORDS),
+    unidades: Object.keys(UNITS_ES),
+    ordenes: Object.keys(ORDERS_ES),
+    selectores: Object.keys(SHAPES_ES),
+    curvasDelReparto: Object.keys(EASES_ES),
+    curvasDeLlegada: Object.keys(CURVES_ES),
+    ondas: Object.keys(CYCLE_SHAPES_ES),
+  }),
   materiales: () => ({
     hechos: allMaterials().map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
     tipos: Object.keys(MATERIALS),
@@ -307,6 +331,10 @@ export const vocabulary = {
   propiedadesAnimables: () => ({
     uso: 'En «animar»: { "recorteFin": [[0, 0], [1, 1, [0.16,1,0.3,1]]] } (segundo del video, valor y, si quieres, su curva hasta la siguiente). En «valores»: { "copias": 6 } sin animar. Las de máscara (mascaraX…) necesitan «mascara» en un texto, forma o pieza. En una capa con efectos que se mueven, «fuerza:<id del efecto>» anima su intensidad.',
     propiedades: PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, grupo: p.group, de: p.min, a: p.max, normal: p.start })),
+    // Los de un animador llevan el número del animador al final (moverX1, estirarAncho2…); ver el catálogo «animadores».
+    animadores: propsFor({ ...newClip(TITLE, 1), title: { ...styled('title', 'x'), animators: [{ unit: 'char' }] } })
+      .filter((p) => p.group === 'Animadores')
+      .map((p) => ({ propiedad: p.key.replace(/1$/, '<número>'), nombre: p.name.replace('Animador 1: ', ''), de: p.min, a: p.max, normal: p.start })),
   }),
 }
 
@@ -599,14 +627,33 @@ function textOf(spec: Spec, title: Title): Title {
       out.boxOpacity = 1
     }
   }
+  return withMotion(spec, out)
+}
+
+/**
+ * La entrada, la salida, el bucle y lo que duran de un texto, una forma o una pieza. La entrada y la salida
+ * son el nombre de una animación del catálogo o `{ "efecto": "fade", "por": "palabra", "orden": "azar" }`.
+ * En una forma o una pieza no hay letras: actúan enteras, sea cual sea «por».
+ */
+function withMotion(spec: Spec, title: Title): Title {
+  const out: Title = { ...title }
+  const block = Boolean(title.shape || title.graphic)
   for (const [name, key] of [['entrada', 'animIn'], ['salida', 'animOut']] as const) {
     if (spec[name] === undefined) continue
-    if (spec[name] && !motionOf(spec[name])) fail(`No existe la animación «${spec[name]}». Búscalas en el catálogo con «animaciones».`)
-    set(key, spec[name] || undefined)
+    let id = spec[name] || undefined
+    if (id && typeof id === 'object') {
+      const unit = block ? 'all' : (UNITS_ES[(id as Spec).por ?? 'letra'] ?? fail(`«${name}.por»: ${Object.keys(UNITS_ES).join(', ')}.`))
+      const order = ORDERS_ES[(id as Spec).orden ?? 'adelante'] ?? fail(`«${name}.orden»: ${Object.keys(ORDERS_ES).join(', ')}.`)
+      id = motionId(word((id as Spec).efecto, `${name}.efecto`), unit as Unit, order as Order)
+    }
+    if (id && !motionOf(id)) fail(`No existe la animación «${spec[name] && typeof spec[name] === 'object' ? JSON.stringify(spec[name]) : id}». Búscalas en el catálogo con «animaciones».`)
+    if (id) out[key] = id
+    else delete out[key]
   }
   if (spec.bucle !== undefined) {
     if (spec.bucle && !LOOPS.some((l) => l.id === spec.bucle)) fail(`No existe el bucle «${spec.bucle}».`)
-    set('animLoop', spec.bucle || undefined)
+    if (spec.bucle) out.animLoop = spec.bucle
+    else delete out.animLoop
   }
   if (spec.tiempoAnim !== undefined) out.animTime = number(spec.tiempoAnim, 'tiempoAnim')
   return out
@@ -614,37 +661,112 @@ function textOf(spec: Spec, title: Title): Title {
 
 /** El material descrito sobre el que ya tuviera la capa; null o "" lo quita. */
 /** Lo que puede decir un animador: nombre aquí → campo. */
-const ANIMATOR_FIELDS: Record<string, keyof Animator> = {
-  por: 'unit', orden: 'order', forma: 'shape', inicio: 'start', fin: 'end', recorrido: 'offset', x: 'x', y: 'y', escala: 'scale', giro: 'rotate', opacidad: 'alpha',
-  desenfoque: 'blur', inclinacion: 'skew', color: 'color', temblor: 'wiggle',
+const ANIMATOR_NUMBERS: Record<string, keyof Animator> = {
+  inicio: 'start', fin: 'end', recorrido: 'offset', suavizado: 'smooth', semilla: 'seed', x: 'x', y: 'y', escala: 'scale', escalaX: 'scaleX', escalaY: 'scaleY', giro: 'rotate',
+  opacidad: 'alpha', desenfoque: 'blur', inclinacion: 'skew', espaciado: 'spacing', barrido: 'wipe', asomar: 'rise', temblor: 'wiggle', reparto: 'share', opacidadAntes: 'alphaRate',
 }
-const UNITS_ES: Record<string, string> = { letra: 'char', palabra: 'word', linea: 'line' }
-const ORDERS_ES: Record<string, string> = { adelante: 'forward', atras: 'reverse', centro: 'center', azar: 'random' }
+/** El resto de lo que dice un animador: palabras, colores y sí o no. */
+const ANIMATOR_WORDS: Record<string, keyof Animator> = {
+  por: 'unit', orden: 'order', forma: 'shape', curvaDelReparto: 'ease', curva: 'curve', cuando: 'when', color: 'color', contorno: 'outline', deGolpe: 'step', descifrar: 'scramble', nombre: 'name',
+}
+const ANIMATOR_FIELDS: Record<string, keyof Animator> = { ...ANIMATOR_NUMBERS, ...ANIMATOR_WORDS }
+const UNITS_ES: Record<string, string> = { letra: 'char', palabra: 'word', linea: 'line', todo: 'all' }
+const ORDERS_ES: Record<string, string> = { adelante: 'forward', atras: 'reverse', centro: 'center', bordes: 'edges', azar: 'random' }
 const SHAPES_ES: Record<string, string> = { tramo: 'square', rampa: 'up', rampaAtras: 'down', pico: 'triangle', ola: 'smooth' }
+const EASES_ES: Record<string, string> = { recta: 'linear', suave: 'smooth', arranca: 'in', frena: 'out' }
+const CURVES_ES: Record<string, string> = { frena: 'ease', recta: 'linear', sePasa: 'back', muelle: 'elastic', bota: 'bounce' }
+const WHEN_ES: Record<string, string> = { selector: '', entrada: 'in', salida: 'out', sinParar: 'cycle' }
+const CYCLE_SHAPES_ES: Record<string, string> = { ida: 'sine', respira: 'swell', picos: 'half', enciende: 'square' }
 const spanish = (map: Record<string, string>, value: unknown, what: string) => map[String(value)] ?? fail(`«${what}»: ${Object.keys(map).join(', ')}.`)
 
-/** «animadores»: nombres de ajustes hechos o su descripción; devuelve también las claves de su recorrido. */
-function animatorsOf(value: unknown, item: Item): { animators: Animator[]; propKeys: Record<string, unknown> } {
+/** Cómo se dice una onda que se repite: nombre aquí → campo. */
+const CYCLE_FIELDS: Record<string, keyof NonNullable<Animator['cycle']>> = { velocidad: 'speed', retraso: 'spread', forma: 'shape', potencia: 'power', encendido: 'duty', invertida: 'invert' }
+
+function cycleOf(value: unknown): NonNullable<Animator['cycle']> {
+  const given = (typeof value === 'object' && value ? value : fail('«repetir» es { "velocidad": 1, "retraso": 0.5, "forma": "ida" }.')) as Spec
+  const out: Record<string, unknown> = { speed: 1 }
+  for (const [name, v] of Object.entries(given)) {
+    const field = CYCLE_FIELDS[name] ?? fail(`«repetir» no tiene «${name}». Son: ${Object.keys(CYCLE_FIELDS).join(', ')}.`)
+    out[field!] = field === 'shape' ? spanish(CYCLE_SHAPES_ES, v, name) : field === 'invert' ? Boolean(v) : number(v, name)
+  }
+  return out as unknown as NonNullable<Animator['cycle']>
+}
+
+/** Qué animación de la lista se dice con números, y cuál de las tres es. */
+const EXPRESSED: Record<string, 'animIn' | 'animOut' | 'animLoop'> = { deEntrada: 'animIn', deSalida: 'animOut', deBucle: 'animLoop' }
+
+/** Un animador descrito con sus números y palabras. */
+function described(given: Spec, base: Animator = { unit: 'char' }): Animator {
+  const out: Record<string, unknown> = { ...base }
+  for (const [name, v] of Object.entries(given)) {
+    if (name === 'repetir') {
+      out.cycle = cycleOf(v)
+      continue
+    }
+    if (name === 'curvas') {
+      out.curves = Object.fromEntries(
+        Object.entries((v ?? {}) as Spec).map(([k, c]) => [ANIMATOR_NUMBERS[k] ?? fail(`«curvas»: «${k}» no es un número de animador.`), spanish(CURVES_ES, c, 'curvas')]),
+      )
+      continue
+    }
+    const field = ANIMATOR_FIELDS[name] ?? fail(`Un animador no tiene «${name}». Son: ${[...Object.keys(ANIMATOR_FIELDS), 'repetir', 'curvas'].join(', ')}.`)
+    if (field === 'unit') out.unit = spanish(UNITS_ES, v, name)
+    else if (field === 'order') out.order = spanish(ORDERS_ES, v, name)
+    else if (field === 'shape') out.shape = spanish(SHAPES_ES, v, name)
+    else if (field === 'ease') out.ease = spanish(EASES_ES, v, name)
+    else if (field === 'curve') out.curve = spanish(CURVES_ES, v, name)
+    else if (field === 'when') {
+      const when = spanish(WHEN_ES, v, name)
+      if (when === 'in' || when === 'out') out.when = when
+      else if (when === 'cycle' && !out.cycle) out.cycle = { speed: 1, spread: 0.5 }
+    } else if (field === 'color' || field === 'outline') out[field] = color(v, name)
+    else if (field === 'step' || field === 'scramble') out[field] = Boolean(v)
+    else if (field === 'name') out.name = word(v, name)
+    else out[field!] = number(v, name)
+  }
+  return out as unknown as Animator
+}
+
+/**
+ * «animadores»: nombres de ajustes hechos, `{ "ajuste": id, "modo": "salida" }` o su descripción, y
+ * `{ "deEntrada": true }` (o deSalida, deBucle) para pasar a números lo que la capa ya tiene puesto. Devuelve
+ * también las claves de su recorrido y qué animaciones de la lista se pasaron a números.
+ */
+function animatorsOf(value: unknown, item: Item): { animators: Animator[]; propKeys: Record<string, unknown>; expressed: ('animIn' | 'animOut' | 'animLoop')[] } {
   if (!Array.isArray(value)) fail('«animadores» es una lista.')
   const propKeys: Record<string, unknown> = {}
-  const animators = (value as unknown[]).map((given, i): Animator => {
-    if (typeof given === 'string') {
-      const made = fromPreset(given, item.from, length(item)) ?? fail(`No existe el animador «${given}». Mira el catálogo «animacionesDeLetras».`)
-      if (made!.offset) propKeys[`anim.${i}.offset`] = made!.offset
-      return made!.animator
+  const expressed: ('animIn' | 'animOut' | 'animLoop')[] = []
+  // Se arma en orden: las claves del recorrido llevan el número que tendrá cada animador en la lista.
+  const animators: Animator[] = []
+  for (const given of value as unknown[]) {
+    if (typeof given === 'string' || (typeof given === 'object' && given && 'ajuste' in given)) {
+      const preset = typeof given === 'string' ? given : word((given as Spec).ajuste, 'ajuste')
+      const when = typeof given === 'string' ? undefined : (given as Spec).modo
+      if (when !== undefined && when !== 'entrada' && when !== 'salida') fail('«modo» es entrada o salida.')
+      const made = fromPreset(preset, item.from, length(item), when === 'salida' ? 'out' : 'in') ?? fail(`No existe el animador «${preset}». Mira el catálogo «animacionesDeLetras».`)
+      if (made!.offset) propKeys[`anim.${animators.length}.offset`] = made!.offset
+      const extra = typeof given === 'string' ? {} : Object.fromEntries(Object.entries(given as Spec).filter(([name]) => name !== 'ajuste' && name !== 'modo'))
+      animators.push(Object.keys(extra).length ? described(extra, made!.animator) : made!.animator)
+      continue
     }
-    const out: Record<string, unknown> = { unit: 'char' }
-    for (const [name, v] of Object.entries(given as Spec)) {
-      const field = ANIMATOR_FIELDS[name] ?? fail(`Un animador no tiene «${name}». Son: ${Object.keys(ANIMATOR_FIELDS).join(', ')}.`)
-      if (field === 'unit') out.unit = spanish(UNITS_ES, v, name)
-      else if (field === 'order') out.order = spanish(ORDERS_ES, v, name)
-      else if (field === 'shape') out.shape = spanish(SHAPES_ES, v, name)
-      else if (field === 'color') out.color = color(v, 'color')
-      else out[field!] = number(v, name)
+    const named = Object.keys((given ?? {}) as Spec).find((name) => EXPRESSED[name])
+    if (named) {
+      const kind = EXPRESSED[named]
+      const wanted = item.title?.[kind]
+      const made = kind === 'animLoop' ? expressLoop(wanted) : expressMotion(wanted, kind === 'animIn' ? 'in' : 'out')
+      if (!made)
+        fail(
+          wanted
+            ? `«${named}»: «${wanted}» usa una fórmula propia y no se puede decir con números. Cambia su unidad, orden y duración, o elige otra del catálogo.`
+            : `«${named}»: la capa no tiene ${kind === 'animIn' ? 'entrada' : kind === 'animOut' ? 'salida' : 'bucle'} que pasar a números.`,
+        )
+      animators.push(...made!.animators.map((a) => ({ ...a, cycle: a.cycle && { ...a.cycle } })))
+      expressed.push(kind)
+      continue
     }
-    return out as unknown as Animator
-  })
-  return { animators, propKeys }
+    animators.push(described(given as Spec))
+  }
+  return { animators, propKeys, expressed }
 }
 
 function materialFrom(value: unknown, current: Material | undefined): Material | undefined {
@@ -717,6 +839,8 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
         else delete title.outline
       }
     } else if (kind === 'texto') title = textOf(spec, title)
+    // Las formas y las piezas también entran, salen y se repiten, enteras.
+    if (kind === 'forma' || kind === 'pieza') title = withMotion(spec, title)
     item.title = title
   } else if (spec.x !== undefined || spec.y !== undefined || spec.escala !== undefined || spec.giro !== undefined) {
     const look: Look = { ...item.look }
@@ -795,10 +919,12 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     if (spec.propiedadClaves !== undefined) item.fxKeys = tracks
   }
   if (spec.animadores !== undefined && item.title) {
-    const { animators, propKeys } = animatorsOf(spec.animadores, item)
+    const { animators, propKeys, expressed } = animatorsOf(spec.animadores, item)
     const kept = Object.fromEntries(Object.entries(item.title.propKeys ?? {}).filter(([name]) => !name.startsWith('anim.')))
     const all = { ...kept, ...propKeys }
     item.title = { ...item.title, animators: animators.length ? animators : undefined, propKeys: Object.keys(all).length ? all : undefined }
+    // Lo que se pasó a números ya no está en la lista de animaciones.
+    for (const kind of expressed) delete item.title[kind]
   }
   if (spec.trayecto !== undefined) {
     const made = projectLibrary().moves.find((m) => m.id === spec.trayecto)
@@ -1173,17 +1299,22 @@ export function specOf(s: core.Session, number_: number): Spec {
     out.claves = item.keys.map((k) => ({ en: round(start + k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}), ...(k.path ? { recorrido: k.path } : {}) }))
     out.curva = back(EASES, item.keyEase ?? 'smooth')
   }
+  if (title && (title.shape || title.graphic)) Object.assign(out, { entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime })
   if (title?.animators)
-    out.animadores = title.animators.map((a) =>
-      Object.fromEntries(
+    out.animadores = title.animators.map((a) => {
+      const words: Record<string, Record<string, string>> = { unit: UNITS_ES, order: ORDERS_ES, shape: SHAPES_ES, ease: EASES_ES, curve: CURVES_ES }
+      const said: Record<string, unknown> = Object.fromEntries(
         Object.entries(ANIMATOR_FIELDS).flatMap(([name, field]) => {
           const v = a[field]
-          if (v === undefined) return []
-          const map = field === 'unit' ? UNITS_ES : field === 'order' ? ORDERS_ES : field === 'shape' ? SHAPES_ES : undefined
-          return [[name, map ? back(map, v as string) : v]]
+          if (v === undefined || field === 'when') return []
+          return [[name, words[field] ? back(words[field], v as string) : v]]
         }),
-      ),
-    )
+      )
+      said.cuando = a.when === 'in' ? 'entrada' : a.when === 'out' ? 'salida' : a.cycle ? 'sinParar' : 'selector'
+      if (a.cycle) said.repetir = Object.fromEntries(Object.entries(CYCLE_FIELDS).flatMap(([name, field]) => (a.cycle![field] === undefined ? [] : [[name, field === 'shape' ? back(CYCLE_SHAPES_ES, a.cycle![field]) : a.cycle![field]]])))
+      if (a.curves) said.curvas = Object.fromEntries(Object.entries(a.curves).map(([field, c]) => [back(ANIMATOR_NUMBERS, field) ?? field, back(CURVES_ES, c)]))
+      return said
+    })
   if (title?.shape?.handles) out.tiradores = title.shape.handles
   if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [round(start + at), points, handles, ...(curve ? [curve] : [])])
   if (title && item.mask) out.mascara = maskWords(item.mask)
