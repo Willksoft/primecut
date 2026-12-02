@@ -15,7 +15,7 @@ import { compose } from './compose.ts'
 import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
-// Las recreaciones de Instagram (ig-…) van delante de todo; las pruebas miran los demás por su sitio.
+/** Los proyectos de siempre, sin las recreaciones de Instagram (que se añaden delante). */
 const BASE = READY.filter((r) => !r.id.startsWith('ig-'))
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
@@ -56,7 +56,6 @@ test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
 })
 
 test('las plantillas van primero, con nombres distintos y sus botones y degradados', () => {
-  // Las recreaciones de Instagram se enseñan delante de todo; las plantillas siguen siendo las tres primeras de las demás.
   const templates = BASE.slice(0, 3)
   assert.deepEqual(templates.map((r) => r.id), ['tpl-lanzamiento', 'tpl-botones', 'tpl-producto'])
   for (const project of templates) {
