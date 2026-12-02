@@ -388,8 +388,13 @@ const entering = (title: Animated, when: 'in' | 'out') => Boolean(title.animator
 
 /** En ese instante del clip, ¿el dibujo es distinto del quieto? */
 export function moving(title: Animated, time: number, length: number): boolean {
-  if (title.cutout || title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
-  if (trembles(title)) return true
+  if (title.cutout || title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed) return true
+  return ownMoves(title, time, length)
+}
+
+/** Lo mismo, pero solo por sus animaciones de texto (entrada, salida, bucle y animadores). */
+export function ownMoves(title: Animated, time: number, length: number): boolean {
+  if (loopOf(title.animLoop) || trembles(title)) return true
   const span = animationTime(title, length)
   return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && time < span - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && time > length - span + 0.001)
 }

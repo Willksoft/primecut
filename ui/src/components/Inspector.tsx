@@ -11,10 +11,10 @@ import { Keyframes } from './Keyframes'
 import { Properties } from './Properties'
 import { CameraControls } from './CameraControls'
 import { TextAnimators } from './TextAnimators'
+import { TextTiming } from './TextTiming'
 import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, VolumeX, Wand2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
-import { ANIMATION_TIME, loopOf, motionOf } from '../model/anim'
 import { DUCK_LEVEL } from '../model/audio'
 import { BLENDS } from '../model/blend'
 import { isNeutral, type Color } from '../model/color'
@@ -687,7 +687,7 @@ export function Inspector() {
     <>
       <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
       <Properties key={`props-${first.id}`} clip={first as Clip} />
-      {(first as Clip).title && !(first as Clip).title!.shape && !(first as Clip).title!.graphic && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} />}
+      {(first as Clip).title && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} block={Boolean((first as Clip).title!.shape || (first as Clip).title!.graphic)} />}
       {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
       {!first.inner && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />}
     </>
@@ -751,6 +751,7 @@ export function Inspector() {
               <>
                 <GraphicControls part="motion" title={text!} ids={ids} slider={slider} />
                 {single && <ElementSound id={first.id} />}
+                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block />}
                 {movement}
               </>
             )}
@@ -777,7 +778,12 @@ export function Inspector() {
                 {shapeControls()}
               </>
             )}
-            {tab === 'motion' && movement}
+            {tab === 'motion' && (
+              <>
+                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} block />}
+                {movement}
+              </>
+            )}
             {tab === 'more' && (
               <>
                 <PerspectiveControls title={text!} ids={ids} slider={slider} />
@@ -886,32 +892,7 @@ export function Inspector() {
             )}
             {tab === 'motion' && (
               <>
-                <Section id="text-motion" title="Letra por letra" initially>
-                {(
-                  [
-                    ['animIn', 'Entrada'],
-                    ['animOut', 'Salida'],
-                    ['animLoop', 'Bucle'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label className="row switch" key={key}>
-                    <span>{label}</span>
-                    <span className="anim-name">{(key === 'animLoop' ? loopOf(text.animLoop)?.name : motionOf(text[key])?.name) ?? 'Sin animación'}</span>
-                    {text[key] && (
-                      <button className="icon" onClick={() => commands.setAnimation(key, undefined)} aria-label={`Quitar la animación de ${label.toLowerCase()}`}>
-                        <X size={12} />
-                      </button>
-                    )}
-                  </label>
-                ))}
-                {(text.animIn || text.animOut) &&
-                  slider('title-anim-time', 'Duración', `${(text.animTime ?? ANIMATION_TIME).toFixed(1)} s`, 0.2, 3, 0.1, text.animTime ?? ANIMATION_TIME, (v) =>
-                    commands.setAnimationTime(ids, v),
-                  )}
-                <button className="toggle" onClick={() => useStore.setState({ section: 'text' })}>
-                  Elegir animaciones de letras
-                </button>
-                </Section>
+                {single && <TextTiming key={`timing-${first.id}`} clip={first as Clip} />}
                 <h3 className="panel-title">El texto entero</h3>
                 {movement}
               </>

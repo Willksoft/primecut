@@ -5,7 +5,7 @@
  */
 import { fullPose, type Channel } from './channels.ts'
 import { backdropOf } from './glass.ts'
-import type { AnimatorNumber } from './animators.ts'
+import { ANIMATOR_FIELDS, type AnimatorNumber } from './animators.ts'
 import type { MaskNumber } from './mask.ts'
 import { ANIMATED_ENTRIES, isAnimated } from './animfx.ts'
 import { removeFxKey, setFxKey, setFxCurve, trackValue, keyIndex, type FxTrack, type TitleProp } from './fxanim.ts'
@@ -124,21 +124,16 @@ const MASKING: Prop[] = [
 
 export const PROPS: Prop[] = [...PLACING, SKEW, ...FIGURE, ...WRITING.filter((p) => p.id !== 'backdrop'), ...MASKING]
 
-/** Lo que se puede animar de cada animador de texto: sobre todo, por dónde va su selector. */
-const SELECTOR: [AnimatorNumber, string, string, number, number, number, number][] = [
-  ['offset', 'recorrido', 'Recorrido', -2, 2, 0, 100],
-  ['start', 'inicio', 'Principio del tramo', -1, 2, 0, 100],
-  ['end', 'fin', 'Final del tramo', -1, 2, 1, 100],
-  ['x', 'moverX', 'Desplazar X', -20, 20, 0, 100],
-  ['y', 'moverY', 'Desplazar Y', -20, 20, 0, 100],
-  ['scale', 'agrandar', 'Tamaño', 0, 10, 1, 100],
-  ['rotate', 'girar', 'Giro', -1440, 1440, 0, 1],
-  ['alpha', 'opacidadLetras', 'Opacidad', 0, 1, 1, 100],
-]
+/** Los nombres con que los agentes ya conocían algunos números de un animador; los demás, los de animators.ts. */
+const SELECTOR_KEYS: Partial<Record<AnimatorNumber, string>> = { x: 'moverX', y: 'moverY', scale: 'agrandar', rotate: 'girar', alpha: 'opacidadLetras' }
+const SELECTOR_EXTRA: Partial<Record<AnimatorNumber, string>> = {
+  scaleX: 'estirarAncho', scaleY: 'estirarAlto', blur: 'desenfoqueLetras', skew: 'inclinarLetras', spacing: 'espaciadoLetras', wipe: 'barridoLetras', rise: 'asomarLetras', share: 'repartoEntrada', wiggle: 'temblorLetras',
+}
+/** Cada número de cada animador de texto: por dónde va su selector y todo lo que cambia. */
 const selectors = (title: Title): Prop[] =>
-  (title.animators ?? []).flatMap((_, i) =>
-    SELECTOR.map(([field, key, name, min, max, start, factor]) =>
-      prop('Animadores', `anim.${i}.${field}`, `${key}${i + 1}`, `Animador ${i + 1}: ${name.toLowerCase()}`, min, max, start, factor, factor === 100 ? ' %' : '°'),
+  (title.animators ?? []).flatMap((animator, i) =>
+    ANIMATOR_FIELDS.filter((f) => (animator.when ? f.group !== 'Selector' : f.field !== 'share')).map((f) =>
+      prop('Animadores', `anim.${i}.${f.field}`, `${SELECTOR_KEYS[f.field] ?? SELECTOR_EXTRA[f.field] ?? f.key}${i + 1}`, `Animador ${i + 1}: ${f.name.toLowerCase()}`, f.min, f.max, f.rest, f.factor, f.unit),
     ),
   )
 
@@ -159,8 +154,9 @@ export function propsFor(clip: Clip): Prop[] {
   if (clip.cam) return CAMERA.filter((p) => !(clip.look?.nodes === 2 ? TURNING : AIMING).includes(p.id))
   const title: Title | undefined = clip.mediaId === TITLE ? clip.title : undefined
   const extra = [...(title && clip.mask ? MASKING : []), ...strengths(clip)]
-  if (!title || title.graphic) return [...PLACING, ...extra]
-  return [...PLACING, SKEW, ...(title.shape ? FIGURE : [...WRITING, ...selectors(title)]), ...extra]
+  // Los animadores también valen en una forma o una pieza (actúan sobre el bloque entero).
+  if (!title || title.graphic) return [...PLACING, ...(title ? selectors(title) : []), ...extra]
+  return [...PLACING, SKEW, ...(title.shape ? FIGURE : WRITING), ...selectors(title), ...extra]
 }
 
 const placing = (id: Prop['id']): id is Channel => PLACING.some((p) => p.id === id) || CAMERA.some((p) => p.id === id)

@@ -9,7 +9,7 @@
  * Y con `cycle` el cambio se repite sin parar, como los bucles.
  */
 import { back, bounce, ease, elastic, staggerProgress, SHARE, type Order, type State, type Unit } from './anim.ts'
-import type { FxTrack } from './fxanim.ts'
+import type { FxTrack, PropKeys } from './fxanim.ts'
 
 /** Sobre qué trozos del texto actúa. */
 export type AnimatorUnit = Unit
@@ -339,6 +339,33 @@ export const ANIMATOR_SHORTCUTS: [id: string, label: string][] = [
   ['an-grow', 'Crecer'],
   ['an-wave-jump', 'Ola de saltos'],
 ]
+
+/**
+ * Las claves de los animadores cuando cambia la lista: `copy` repite las del animador `index` para su
+ * copia (que queda justo detrás), `swap` cambia de sitio dos animadores y `remove` quita las del animador
+ * y recorre las de los que venían detrás.
+ */
+export function remapAnimatorKeys(keys: PropKeys | undefined, index: number, op: 'copy' | 'swap' | 'remove', other = index): PropKeys | undefined {
+  if (!keys) return undefined
+  const out: Record<string, FxTrack> = {}
+  const put = (name: string, track: FxTrack) => {
+    out[name] = { ...track, keys: track.keys.map((k) => [...k] as typeof k) }
+  }
+  for (const [name, track] of Object.entries(keys) as [string, FxTrack][]) {
+    if (!name.startsWith('anim.')) {
+      out[name] = track
+      continue
+    }
+    const [, at, field] = name.split('.')
+    const n = Number(at)
+    if (op === 'copy') {
+      put(`anim.${n > index ? n + 1 : n}.${field}`, track)
+      if (n === index) put(`anim.${index + 1}.${field}`, track)
+    } else if (op === 'swap') put(`anim.${n === index ? other : n === other ? index : n}.${field}`, track)
+    else if (n !== index) put(`anim.${n > index ? n - 1 : n}.${field}`, track)
+  }
+  return Object.keys(out).length ? (out as PropKeys) : undefined
+}
 
 /** Un animador vacío de lo que cambia, para ir añadiéndole cosas: sube un poco por pieza. */
 export const blankAnimator = (unit: AnimatorUnit = 'char'): Animator => ({ unit, order: 'forward', shape: 'square', start: 0, end: 1, y: 0.3 })

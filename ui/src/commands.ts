@@ -22,7 +22,8 @@ import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setIt
 import { fullPose, hasChannels } from './model/channels'
 import type { SpatialPath } from './model/keyframes'
 import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } from './model/pen'
-import { fromPreset, type Animator } from './model/animators'
+import { blankAnimator, fromPreset, remapAnimatorKeys, type Animator } from './model/animators'
+import { expressLoop, expressMotion } from './model/animexpress'
 import { dressed, undressed, materialLayer } from './model/material-presets'
 import { PATH_PRESETS } from './model/path-presets'
 import { cameraPreset, MOVE_SECONDS, newCamera, still, type CameraPreset } from './model/camera-presets'
@@ -599,14 +600,51 @@ export const commands = {
     })
   },
   /** Un animador hecho; si recorre el texto, sus claves empiezan donde empieza la capa. */
-  addAnimator: (id: number, preset: string) => {
+  addAnimator: (id: number, preset: string, mode: 'in' | 'out' = 'in') => {
     const clip = findClip(id)
     const title = clip?.title
-    const made = clip && fromPreset(preset, clip.from, edit.length(clip))
+    const made = clip && fromPreset(preset, clip.from, edit.length(clip), mode)
     if (!title || !made) return
     const animators = [...(title.animators ?? []), made.animator]
     const propKeys = made.offset ? { ...title.propKeys, [`anim.${animators.length - 1}.offset`]: made.offset } : title.propKeys
     step(id, { title: { ...title, animators, ...(propKeys ? { propKeys } : {}) } })
+  },
+  /** Un animador vacío de la unidad elegida, para ir poniéndole lo que cambia. */
+  addBlankAnimator: (id: number, unit: Animator['unit'] = 'char') => {
+    const title = findClip(id)?.title
+    if (!title) return
+    step(id, { title: { ...title, animators: [...(title.animators ?? []), blankAnimator(unit)] } })
+  },
+  /** Una copia del animador, justo detrás, con las mismas claves. */
+  duplicateAnimator: (id: number, index: number) => {
+    const title = findClip(id)?.title
+    const found = title?.animators?.[index]
+    if (!title?.animators || !found) return
+    const animators = [...title.animators.slice(0, index + 1), { ...found, cycle: found.cycle && { ...found.cycle }, curves: found.curves && { ...found.curves } }, ...title.animators.slice(index + 1)]
+    const propKeys = remapAnimatorKeys(title.propKeys, index, 'copy')
+    step(id, { title: { ...title, animators, ...(propKeys ? { propKeys } : {}) } })
+  },
+  /** Sube o baja un animador en la lista (es el orden en que se aplican). */
+  moveAnimator: (id: number, index: number, by: -1 | 1) => {
+    const title = findClip(id)?.title
+    const to = index + by
+    if (!title?.animators || to < 0 || to >= title.animators.length) return
+    const animators = [...title.animators]
+    ;[animators[index], animators[to]] = [animators[to], animators[index]]
+    step(id, { title: { ...title, animators, ...(title.propKeys ? { propKeys: remapAnimatorKeys(title.propKeys, index, 'swap', to) } : {}) } })
+  },
+  /**
+   * La entrada, la salida o el bucle de la lista dicho con los números de un animador: así se puede cambiar
+   * cada uno. Si esa animación es de las que no se pueden decir, no cambia nada y devuelve false.
+   */
+  expandAnimation: (id: number, kind: 'animIn' | 'animOut' | 'animLoop'): boolean => {
+    const title = findClip(id)?.title
+    if (!title?.[kind]) return false
+    const made = kind === 'animLoop' ? expressLoop(title.animLoop) : expressMotion(title[kind], kind === 'animIn' ? 'in' : 'out')
+    if (!made) return false
+    const { [kind]: _gone, ...rest } = title
+    step(id, { title: { ...rest, animators: [...(title.animators ?? []), ...made.animators.map((a) => ({ ...a, cycle: a.cycle && { ...a.cycle } }))] } as Title })
+    return true
   },
   setAnimator: (id: number, index: number, change: Partial<Animator>) => {
     const title = findClip(id)?.title
@@ -617,14 +655,7 @@ export const commands = {
     if (!title?.animators) return
     const animators = title.animators.filter((_, i) => i !== index)
     // Las claves de los que venían detrás cambian de número.
-    const propKeys = Object.fromEntries(
-      Object.entries(title.propKeys ?? {}).flatMap(([name, track]) => {
-        if (!name.startsWith('anim.')) return [[name, track]]
-        const [, at, field] = name.split('.')
-        return Number(at) === index ? [] : [[`anim.${Number(at) > index ? Number(at) - 1 : at}.${field}`, track]]
-      }),
-    )
-    step(id, { title: { ...title, animators: animators.length ? animators : undefined, propKeys: Object.keys(propKeys).length ? propKeys : undefined } })
+    step(id, { title: { ...title, animators: animators.length ? animators : undefined, propKeys: remapAnimatorKeys(title.propKeys, index, 'remove') } })
   },
   /** Los puntos de una figura: con la figura animada, en la clave del cursor. */
   setPen: (id: number, pen: Pen) => {
@@ -1265,8 +1296,9 @@ export const commands = {
    * Pone (o quita, sin identificador) una animación en los textos elegidos o en el que
    * se ve; si no hay ninguno, crea uno. Después se reproduce para verla.
    */
-  setAnimation: (kind: 'animIn' | 'animOut' | 'animLoop', id: string | undefined) => {
-    let targets = textTargets()
+  setAnimation: (kind: 'animIn' | 'animOut' | 'animLoop', id: string | undefined, clip?: number) => {
+    // Con un clip dicho (desde su inspector) vale cualquier capa con título: texto, forma o pieza.
+    let targets = clip === undefined ? textTargets() : new Set(state().items.filter((i) => i.id === clip && i.title).map((i) => i.id))
     if (!targets.size) {
       if (!id) return
       const before = new Set(state().items.map((i) => i.id))

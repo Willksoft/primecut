@@ -542,7 +542,8 @@ function fontOnText(font: string): void {
 export function TextPanel() {
   const empty = useStore((s) => s.clips.length === 0)
   const mine = useMyStyles((s) => s.list)
-  const [tab, setTab] = useState<'styles' | 'animations' | 'fonts'>('styles')
+  const tab = useStore((s) => s.textTab)
+  const setTab = (textTab: 'styles' | 'animations' | 'fonts') => useStore.setState({ textTab })
   const groups: Entry[] = STYLES.map((s) => ({ id: s.id, name: s.label, group: s.group }))
 
   return (

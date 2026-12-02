@@ -183,6 +183,8 @@ interface State {
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
   section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
+  /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
+  textTab: 'styles' | 'animations' | 'fonts'
   /** Pestaña elegida en el panel derecho. */
   inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */
@@ -257,6 +259,7 @@ export const useStore = create<State>()(() => ({
   photoItem: null,
   screen: location.search.includes('selftest') || !hosted ? 'editor' : 'home',
   section: 'media',
+  textTab: 'styles',
   scope: false,
   inspectorTab: 'video',
   liveFx: true,

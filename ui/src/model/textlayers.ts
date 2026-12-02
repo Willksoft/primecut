@@ -110,11 +110,13 @@ const alignShare = (align: Title['align']) => (align === 'left' ? 0 : align === 
  * El estado de cada pieza. `at` es el instante de la capa si se está moviendo (con él se sabe qué entrada
  * o salida toca); `clock` es el reloj de los animadores (el instante más lo recortado del principio).
  */
-export function looksOf(title: Title, at: At | undefined, structure: Structure, clock = (at?.time ?? 0) + (title.fxShift ?? 0)): Looks {
+export function looksOf(title: Title, at: At | undefined, structure: Structure, clock = (at?.time ?? 0) + (title.fxShift ?? 0), block = false): Looks {
   const animators = title.animators ?? []
   const { motion, p, pIn, pOut } = windowOf(title, at)
   const loop = at ? loopOf(title.animLoop) : undefined
   const { count, of } = structure
+  // Una forma o una pieza no tiene letras: todo lo que se pida actúa sobre el bloque entero.
+  const unitOf = (u: Unit): Unit => (block ? 'all' : u)
 
   // Lo que le toca a cada trozo, una vez por trozo.
   const known = new Map<string, State>()
@@ -124,10 +126,10 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
     if (found) return found
     const n = count[unit]
     let state = REST
-    if (motion && motion.unit === unit && p < 1) state = combine(state, motion.at(progressOf(motion, group, n, p), unit === 'line' ? noise(group + 1) : group + 1))
-    if (loop && loop.unit === unit) state = combine(state, loop.at(at!.time, unit === 'all' ? 0 : group))
+    if (motion && unitOf(motion.unit) === unit && p < 1) state = combine(state, motion.at(progressOf(motion, group, n, p), unit === 'line' ? noise(group + 1) : group + 1))
+    if (loop && unitOf(loop.unit) === unit) state = combine(state, loop.at(at!.time, unit === 'all' ? 0 : group))
     for (const a of animators) {
-      if (a.unit !== unit) continue
+      if (unitOf(a.unit) !== unit) continue
       if (a.when) {
         const progress = a.when === 'in' ? pIn : pOut
         if (progress < 1) state = combine(state, stateAtProgress(a, progressFor(a, group, n, progress)))
@@ -150,7 +152,7 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
 
   // Los colores se mezclan pieza a pieza, por donde pasa cada animador.
   for (const a of animators) {
-    if (!a.color && !a.outline) continue
+    if (block || (!a.color && !a.outline)) continue
     of.forEach((_, i) => {
       const group = groupOf(i, a.unit)
       const w = colorWeight(a, group, count[a.unit], clock, pIn, pOut)
@@ -165,7 +167,7 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
 
   // El espacio que abre cada animador tras sus piezas: se suma por línea y se reparte según la alineación.
   for (const a of animators) {
-    if (!a.spacing || (a.unit !== 'char' && a.unit !== 'word')) continue
+    if (block || !a.spacing || (a.unit !== 'char' && a.unit !== 'word')) continue
     const weights = of.map((_, i) => colorWeight(a, groupOf(i, a.unit), count[a.unit], clock, pIn, pOut))
     const lines = new Map<number, number[]>()
     of.forEach((piece, i) => lines.set(piece.line, [...(lines.get(piece.line) ?? []), i]))

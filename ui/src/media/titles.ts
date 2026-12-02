@@ -10,7 +10,7 @@ import { isKeyed, titleAt } from '../model/fxanim'
 import { finestUnit, looksOf, UNIT_ORDER, windowOf, type Structure } from '../model/textlayers'
 import { filmGraphic } from './camera'
 import { poseAt, posing } from '../model/poses'
-import { combine, loopOf, moving, REST, scrambled, type State, type Unit } from '../model/anim'
+import { combine, loopOf, moving, ownMoves, REST, scrambled, type State, type Unit } from '../model/anim'
 import type { Size } from '../model/compose'
 import { graphicClock, isBackground } from '../model/graphics'
 import { drawGraphic, glassShapes } from './graphics'
@@ -43,7 +43,7 @@ const stillOr = (title: Title, moment: Moment | undefined): Moment | undefined =
   // Un gráfico quieto ya da siempre el mismo instante: así no se repiten cuadros.
   if (title.graphic) {
     // Mientras entra o sale, cada instante es un dibujo distinto aunque por dentro esté quieto.
-    if (moment && posing(title.graphic, moment.time, moment.length)) return moment
+    if (moment && (posing(title.graphic, moment.time, moment.length) || ownMoves(title, moment.time, moment.length))) return moment
     return { time: graphicClock(title, moment?.time ?? 3), length: 0 }
   }
   return moment && moving(title, moment.time, moment.length) ? moment : undefined
@@ -356,7 +356,31 @@ function wholeTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const flat = seen.material
     ? applyMaterial(drawFlat(silhouette(seen), size, at), { ...seen.material, adapt: adaptFor(seen.material, seen.shape?.kind) }, (at?.time ?? 3) + (seen.fxShift ?? 0))
     : drawFlat(seen, size, at)
-  return filtered(tilted(flat, seen, size), seen.fx)
+  return filtered(tilted(blocked(flat, seen, size, at), seen, size), seen.fx)
+}
+
+/**
+ * Una forma o una pieza no tiene letras, pero también puede entrar, salir y repetirse como un texto: lo hace
+ * entera, como un solo bloque, alrededor de su centro.
+ */
+function blocked(canvas: OffscreenCanvas, title: Title, size: Size, at: Moment | undefined): OffscreenCanvas {
+  if (!title.shape && !title.graphic) return canvas
+  const animators = title.animators ?? []
+  if (!title.animIn && !title.animOut && !title.animLoop && !animators.length) return canvas
+  const moment = at && ownMoves(title, at.time, at.length) ? at : undefined
+  if (!moment && !animators.length) return canvas
+  const structure: Structure = { unit: 'all', count: { all: 1, line: 1, word: 1, char: 1 }, of: [{ line: 0, word: 0, char: 0 }] }
+  const looks = looksOf(title, moment, structure, (at?.time ?? 0) + (title.fxShift ?? 0), true)
+  const layers = looks.pieces[0]?.layers ?? []
+  if (!layers.length) return canvas
+  const pixels = Math.max(8, 0.08 * Math.min(size.height, size.width * 1.2))
+  const piece: Piece = { runs: [], cx: size.width / 2, cy: title.y * size.height, width: size.width, height: size.height * 0.25, line: 0, word: 0, char: 0 }
+  const out = new OffscreenCanvas(canvas.width, canvas.height)
+  const g = out.getContext('2d')!
+  // Gira y crece alrededor del centro de la capa, que es donde está puesta.
+  const centre: Piece = { ...piece, cx: title.x * size.width }
+  placed(g, layers.map((layer) => ({ state: layer.state, piece: centre })), pixels, () => g.drawImage(canvas, 0, 0))
+  return out
 }
 
 /** La capa en blanco y sin adornos: de su recorte sale el material. */
@@ -381,13 +405,13 @@ const silhouette = (title: Title): Title => ({
 function backdropMask(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const seen = now(title, at)
   const white = silhouette(seen)
-  return tilted(drawFlat(seen.box && !seen.shape ? { ...white, box: true, boxColor: '#ffffff', boxOpacity: 1 } : white, size, at), seen, size)
+  return tilted(blocked(drawFlat(seen.box && !seen.shape ? { ...white, box: true, boxColor: '#ffffff', boxOpacity: 1 } : white, size, at), seen, size, at), seen, size)
 }
 
 /** El recorte de una capa con material, para ver a través de ella. */
 export function materialMask(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const seen = now(title, at)
-  return tilted(drawFlat(silhouette(seen), size, at), seen, size)
+  return tilted(blocked(drawFlat(silhouette(seen), size, at), seen, size, at), seen, size)
 }
 
 /** La capa en ese instante; sin instante (una miniatura), como al tercer segundo. */
@@ -573,7 +597,7 @@ function wholeFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const board = new OffscreenCanvas(size.width, size.height)
   drawGlassMask(board.getContext('2d')!, glassShapes(title, size, graphicClock(title, at?.time ?? 3), poseAt(title.graphic!, at?.time ?? 3, at?.length ?? 0)), size)
   // El desenfoque de debajo sigue a la pieza también en perspectiva.
-  return tilted(board, title, size)
+  return tilted(blocked(board, title, size, at), title, size)
 }
 
 export async function titlePng(title: Title, size: Size, draw = drawTitle): Promise<string> {
