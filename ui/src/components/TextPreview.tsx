@@ -4,7 +4,7 @@
  */
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ANIMATION_TIME, loopOf, motionOf } from '../model/anim'
+import { ANIMATION_TIME, emphasisWindow, loopOf, motionOf } from '../model/anim'
 import { loadFontsIn } from '../media/webfonts'
 import { drawTitle, fontsReady } from '../media/titles'
 import type { Title } from '../model/title'
@@ -24,7 +24,10 @@ export function previewLength(title: Title): number {
   const moves = Boolean(motionOf(title.animIn) || title.animators?.some((a) => a.when === 'in'))
   const leaves = Boolean(motionOf(title.animOut) || title.animators?.some((a) => a.when === 'out'))
   const base = (moves ? span : 0) + HOLD + (leaves ? span : 0)
-  return loopOf(title.animLoop) || title.animators?.some((a) => !a.when) ? Math.max(base, 3) : Math.max(base, 1.6)
+  // El énfasis se hace entre la entrada y la salida: la muestra dura lo que haga falta para verlo entero.
+  const stress = emphasisWindow(title, 600)
+  const needed = stress ? stress[1] + (leaves ? span : 0) + 0.4 : 0
+  return loopOf(title.animLoop) || title.animators?.some((a) => !a.when) ? Math.max(base, needed, 3) : Math.max(base, needed, 1.6)
 }
 
 export function TextPreview({ title }: { title: Title }) {

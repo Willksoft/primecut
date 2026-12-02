@@ -7,8 +7,8 @@
  * entera, no cada una de sus letras. Por eso cada pieza que se dibuja lleva una lista de capas, de la
  * más grande (el bloque) a la más pequeña (la letra), y se pone una dentro de otra.
  */
-import { animationTime, combine, loopOf, motionOf, noise, REST, staggerProgress, withCurve, type Motion, type State, type Unit } from './anim.ts'
-import { curveFnOf, shareFor, tuneState } from './animtune.ts'
+import { animationTime, combine, emphasisWindow, loopOf, motionOf, noise, REST, staggerProgress, withCurve, type Motion, type State, type Unit } from './anim.ts'
+import { curveFnOf, periodOf, shareFor, tuneState } from './animtune.ts'
 import { curveFn, progressFor, stateAtProgress, stateFor, weight, type Animator } from './animators.ts'
 import { mixColor } from './fxanim.ts'
 import type { Title } from './title.ts'
@@ -78,9 +78,10 @@ export function structureOfText(text: string, unit: Unit): Structure {
 }
 
 /** Los trozos más pequeños en que hay que partir el texto para que todas las animaciones quepan. */
-export function finestUnit(title: Pick<Title, 'animators' | 'animLoop'>, motion: Motion | undefined, loop = loopOf(title.animLoop)): Unit {
+export function finestUnit(title: Pick<Title, 'animators' | 'animLoop' | 'animEmphasis'>, motion: Motion | undefined, loop = loopOf(title.animLoop)): Unit {
   const animators = title.animators ?? []
-  return (['char', 'word', 'line', 'all'] as Unit[]).find((u) => u === motion?.unit || u === loop?.unit || animators.some((a) => a.unit === u)) ?? 'all'
+  const emphasis = loopOf(title.animEmphasis)
+  return (['char', 'word', 'line', 'all'] as Unit[]).find((u) => u === motion?.unit || u === loop?.unit || u === emphasis?.unit || animators.some((a) => a.unit === u)) ?? 'all'
 }
 
 /** La entrada o la salida que toca a esa altura del clip, y cuánto lleva. */
@@ -120,6 +121,8 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
   const animators = title.animators ?? []
   const { motion, p, pIn, pOut, kind } = windowOf(title, at)
   const loop = at ? loopOf(title.animLoop) : undefined
+  const emphasis = at ? loopOf(title.animEmphasis) : undefined
+  const emphasisAt = at ? emphasisWindow(title, at.length) : undefined
   const { count, of } = structure
   // Una forma o una pieza no tiene letras: todo lo que se pida actúa sobre el bloque entero.
   const unitOf = (u: Unit): Unit => (block ? 'all' : u)
@@ -143,7 +146,18 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
     if (loop && unitOf(loop.unit) === unit) {
       const tune = title.animTune?.loop
       const t = at!.time - (tune?.delay ?? 0)
-      if (t >= 0) state = combine(state, tuneState(loop.at(t, unit === 'all' ? 0 : group), tune, 1))
+      // Con «repeticiones», el bucle se para tras esas vueltas.
+      const stopped = tune?.repeat !== undefined && t >= tune.repeat * periodOf(loop)
+      if (t >= 0 && !stopped) state = combine(state, tuneState(loop.at(t, unit === 'all' ? 0 : group), tune, 1))
+    }
+    if (emphasis && emphasisAt && unitOf(emphasis.unit) === unit) {
+      const tune = title.animTune?.emphasis
+      const u = (at!.time - emphasisAt[0]) / (emphasisAt[1] - emphasisAt[0])
+      if (u >= 0 && u <= 1) {
+        // Empieza y acaba en su sitio: la fuerza sube y baja como media onda.
+        const k = Math.sin(Math.PI * u)
+        state = combine(state, tuneState(emphasis.at(at!.time - emphasisAt[0], unit === 'all' ? 0 : group), { ...tune, intensity: (tune?.intensity ?? 1) * k, distance: (tune?.distance ?? 1) * k }, 1))
+      }
     }
     for (const a of animators) {
       if (unitOf(a.unit) !== unit) continue

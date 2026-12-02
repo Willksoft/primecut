@@ -16,6 +16,17 @@ export interface Touched {
   label: string
 }
 
+const ANCHORS: Record<string, string> = {
+  'top-left': 'arriba izq.',
+  top: 'arriba',
+  'top-right': 'arriba der.',
+  left: 'izquierda',
+  right: 'derecha',
+  'bottom-left': 'abajo izq.',
+  bottom: 'abajo',
+  'bottom-right': 'abajo der.',
+}
+
 const percent = (v: number) => `${Math.round(v * 100)} %`
 
 /** Los ajustes de una animación en pocas palabras: «150 %, retraso 0,3 s, Elastic Out». */
@@ -29,6 +40,7 @@ export function tuneWords(tune: Tune | undefined): string[] {
   const curve = curveById(tune.curve)
   if (curve) out.push(curve.name)
   if (tune.blur) out.push('con desenfoque')
+  if (tune.repeat) out.push(`${tune.repeat} ${tune.repeat === 1 ? 'vez' : 'veces'}`)
   return out
 }
 
@@ -50,11 +62,15 @@ export function touchedOf(clip: { title?: Title; blend?: string; opacity?: numbe
   add('motion', enters && `Entrada: ${withTune(enters.name, 'in')}`)
   add('motion', leaves && `Salida: ${withTune(leaves.name, 'out')}`)
   add('motion', loops && `Bucle: ${withTune(loops.name, 'loop')}`)
+  const stress = loopOf(title.animEmphasis)
+  add('motion', stress && `Énfasis: ${withTune(stress.name, 'emphasis')}`)
+  add('motion', title.anchor && `Anclaje: ${ANCHORS[title.anchor] ?? title.anchor}`)
   add('motion', title.animators?.length && `${title.animators.length} animador${title.animators.length > 1 ? 'es' : ''}`)
   if ((enters || leaves) && title.animTime !== undefined) add('motion', `Dura ${title.animTime.toFixed(1)} s`)
 
   add('type', title.font && `Letra: ${fontName(title.font)}`)
   add('type', title.weight && title.weight !== (title.bold ? 700 : 500) && `Peso ${title.weight}`)
+  add('type', title.align === 'justify' && 'Justificado')
   add('type', title.italic && 'Cursiva')
   add('type', title.underline && 'Subrayado')
   add('type', title.strike && 'Tachado')

@@ -1019,21 +1019,30 @@ test('los ajustes sencillos y la tipografía del editor de texto también se pue
     capas: [
       {
         tipo: 'texto', nombre: 'Titular', texto: 'Hola mundo', en: 0, hasta: 3, entrada: 'blur-up',
-        ajustes: { entrada: { intensidad: 1.5, retraso: 0.2, curva: 'elastic-out' } },
+        ajustes: { entrada: { intensidad: 1.5, retraso: 0.2, curva: 'elastic-out' }, bucle: { repeticiones: 3 }, enfasis: { intensidad: 2 } },
         peso: 800, caso: 'capitalizar', subrayado: true, anguloDegradado: 45,
+        bucle: 'wave', enfasis: 'heartbeat', enfasisEn: 1.5, anclaje: 'abajoIzquierda', alineacion: 'justificar',
       },
     ],
   })
   const title = core.load(file).items.find((i) => i.title?.text === 'Hola mundo')!.title!
-  assert.deepEqual(title.animTune, { in: { intensity: 1.5, delay: 0.2, curve: 'elastic-out' } })
+  assert.deepEqual(title.animTune?.in, { intensity: 1.5, delay: 0.2, curve: 'elastic-out' })
   assert.equal(title.weight, 800)
   assert.equal(title.textCase, 'capitalize')
   assert.equal(title.underline, true)
   assert.equal(title.gradientAngle, 45)
+  assert.equal(title.animEmphasis, 'heartbeat')
+  assert.equal(title.emphasisAt, 1.5)
+  assert.equal(title.anchor, 'bottom-left')
+  assert.equal(title.align, 'justify')
+  assert.deepEqual(title.animTune?.loop, { repeat: 3 })
+  assert.deepEqual(title.animTune?.emphasis, { intensity: 2 })
   const saved = core.load(file)
   const seen: any = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Titular') + 1)
   assert.equal(seen.peso, 800)
   assert.deepEqual(seen.ajustes, title.animTune)
+  assert.equal(seen.anclaje, 'abajoIzquierda')
+  assert.equal(seen.alineacion, 'justificar')
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', ajustes: { entrada: { curva: 'no-existe' } } }] }), /No existe la curva/)
   assert.ok((call('primecut_catalogo', { que: 'curvasDeMovimiento' }) as any))
 })

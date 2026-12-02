@@ -7,7 +7,7 @@ import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowU
 import { useMemo, useRef, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { expressLoop, expressMotion } from '../model/animexpress'
-import { ANIMATION_TIME, KINDS, LOOPS, loopOf, motionId, motionOf, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
+import { ANIMATION_TIME, emphasisWindow, KINDS, LOOPS, loopOf, motionId, motionOf, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
 import { BLENDS } from '../model/blend'
 import { CURVE_GROUPS, CURVES, curveById, sampleCurve } from '../model/curves'
 import { defaultStagger, directionsOf, ORIGINS, originOf, usesCurve, withTune, type Origin, type Tune, type TuneSlot } from '../model/animtune'
@@ -36,6 +36,7 @@ const MODES: [MotionMode, string][] = [
   ['in', 'Entrada'],
   ['out', 'Salida'],
   ['loop', 'Bucle'],
+  ['emphasis', 'Énfasis'],
 ]
 
 const WEIGHTS: [number, string][] = [
@@ -109,7 +110,7 @@ export function TextStudio({ clip }: { clip: Clip }) {
         ))}
       </div>
       <div className="studio-body" role="tabpanel">
-        {tab === 'motion' && <MotionTab clip={clip} slider={slider} live={live} />}
+        {tab === 'motion' && <MotionTab clip={clip} slider={slider} live={live} set={set} />}
         {tab === 'type' && <TypeTab clip={clip} ids={ids} slider={slider} live={live} set={set} start={start} end={end} />}
         {tab === 'look' && <LookTab clip={clip} ids={ids} slider={slider} live={live} set={set} />}
       </div>
@@ -125,7 +126,7 @@ export function TextStudio({ clip }: { clip: Clip }) {
 }
 
 /** Todo lo que se ha tocado: es lo mismo que se ve en el clip de la línea de tiempo. */
-function Touches({ clip }: { clip: Clip }) {
+export function Touches({ clip }: { clip: Clip }) {
   const touched = touchedOf(clip)
   if (!touched.length) return null
   return (
@@ -153,19 +154,22 @@ function Field({ label, children, wide }: { label: string; children: ReactNode; 
 
 /* ------------------------------------------------------------------ Animación */
 
-function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live: (change: Partial<Title>) => void }) {
+function MotionTab({ clip, slider, live, set }: { clip: Clip; slider: SliderRow; live: (change: Partial<Title>) => void; set: (change: Partial<Title>) => void }) {
   const title = clip.title!
   const mode = useEditor((s) => s.motion)
   const setMotion = useEditor((s) => s.setMotion)
   const kind = mode === 'in' ? 'animIn' : mode === 'out' ? 'animOut' : 'animLoop'
-  const id = title[kind]
+  const stress = mode === 'emphasis'
+  const id = stress ? title.animEmphasis : title[kind]
   const motion = kind === 'animLoop' ? undefined : motionOf(id)
   const loop = kind === 'animLoop' ? loopOf(id) : undefined
   const [effect, unit, order] = motion ? (motion.id.split('|') as [string, Unit, Order]) : ['', 'char' as Unit, 'forward' as Order]
   const known = KINDS.some((k) => k.id === effect)
-  const expressed = kind === 'animLoop' ? expressLoop(id) : expressMotion(id, kind === 'animIn' ? 'in' : 'out')
+  const expressed = stress ? undefined : kind === 'animLoop' ? expressLoop(id) : expressMotion(id, kind === 'animIn' ? 'in' : 'out')
   const timed = Boolean(title.animIn || title.animOut || title.animators?.some((a) => a.when))
-  const slot: TuneSlot = mode === 'emphasis' ? 'loop' : mode
+  const slot: TuneSlot = mode
+  const during = emphasisWindow(title, 600)
+  const pick = (value: string) => (stress ? set({ animEmphasis: value || undefined, ...(value ? {} : { emphasisAt: undefined, emphasisTime: undefined }) }) : commands.setAnimation(kind, value || undefined, clip.id))
   const tune: Tune = title.animTune?.[slot] ?? {}
   const change = (next: Partial<Tune>) => live({ animTune: withTune(title.animTune, slot, next) })
   const dirs = motion && kind !== 'animLoop' ? directionsOf(effect) : undefined
@@ -182,7 +186,7 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
           {MODES.map(([m, name]) => (
             <button key={m} aria-pressed={mode === m} onClick={() => setMotion(m)}>
               {name}
-              {(m === 'in' ? title.animIn : m === 'out' ? title.animOut : title.animLoop) && <i className="used" aria-label="Tiene animación" />}
+              {(m === 'in' ? title.animIn : m === 'out' ? title.animOut : m === 'loop' ? title.animLoop : title.animEmphasis) && <i className="used" aria-label="Tiene animación" />}
             </button>
           ))}
         </div>
@@ -191,7 +195,7 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
       <div className="studio-grid">
         <Field label="Animación">
           {kind === 'animLoop' ? (
-            <select value={loop?.id ?? ''} aria-label="Animación del bucle" onChange={(e) => commands.setAnimation(kind, e.target.value || undefined, clip.id)}>
+            <select value={loop?.id ?? ''} aria-label={stress ? 'Animación del énfasis' : 'Animación del bucle'} onChange={(e) => pick(e.target.value)}>
               <option value="">Sin animación</option>
               {LOOPS.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -266,6 +270,13 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
         </div>
       )}
 
+      {stress && id && (
+        <div className="studio-grid">
+          {slider('studio-stress-at', 'Empieza en', `${(during?.[0] ?? 0).toFixed(1)} s`, 0, 10, 0.1, during?.[0] ?? 0, (v) => live({ emphasisAt: v }))}
+          {slider('studio-stress-time', 'Dura', `${(title.emphasisTime ?? 1).toFixed(1)} s`, 0.2, 4, 0.1, title.emphasisTime ?? 1, (v) => live({ emphasisTime: v }))}
+        </div>
+      )}
+
       {dirs && (
         <Field label="Dirección de origen" wide>
           <div className="studio-dirs" role="group" aria-label="De dónde viene">
@@ -293,9 +304,21 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
         <div className="studio-grid">
           {slider(`studio-intensity-${slot}`, 'Intensidad', `${Math.round((tune.intensity ?? 1) * 100)}%`, 0, 200, 5, Math.round((tune.intensity ?? 1) * 100), (v) => change({ intensity: v / 100 }))}
           {slider(`studio-distance-${slot}`, 'Distancia', `${Math.round((tune.distance ?? 1) * 100)}%`, 0, 300, 5, Math.round((tune.distance ?? 1) * 100), (v) => change({ distance: v / 100 }))}
-          {slot !== 'out' &&
+          {(slot === 'in' || slot === 'loop') &&
             slider(`studio-delay-${slot}`, 'Retraso inicial', `${(tune.delay ?? 0).toFixed(1)} s`, 0, 2, 0.1, tune.delay ?? 0, (v) => change({ delay: v }))}
-          {slot !== 'loop' &&
+          {slot === 'loop' && (
+            <Field label="Repeticiones del bucle">
+              <select value={tune.repeat ?? 0} aria-label="Repeticiones del bucle" onChange={(e) => change({ repeat: Number(e.target.value) || undefined })}>
+                <option value={0}>Sin fin</option>
+                {[1, 2, 3, 4, 5, 8, 10].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'vez' : 'veces'}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {(slot === 'in' || slot === 'out') &&
             unit !== 'all' &&
             slider(
               `studio-stagger-${slot}`,
@@ -308,6 +331,23 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
               (v) => change({ stagger: v / 1000 }),
             )}
         </div>
+      )}
+
+      {id && (
+        <>
+          <h3 className="studio-head">Punto de anclaje</h3>
+          <div className="studio-dirs" role="group" aria-label="Punto de anclaje">
+            {ORIGINS.map((o) => {
+              const Icon = ARROWS[o]
+              const here = (title.anchor ?? 'center') === o
+              return (
+                <button key={o} aria-pressed={here} aria-label={`Anclaje: ${ORIGIN_NAMES[o]}`} title={`Gira y crece desde ${ORIGIN_NAMES[o]}`} onClick={() => set({ anchor: o === 'center' ? undefined : o })}>
+                  <Icon size={15} aria-hidden />
+                </button>
+              )
+            })}
+          </div>
+        </>
       )}
 
       {id && kind !== 'animLoop' && (
@@ -351,12 +391,12 @@ function MotionTab({ clip, slider, live }: { clip: Clip; slider: SliderRow; live
           >
             <Pencil size={13} aria-hidden /> {expressed ? 'Editar sus números' : 'Fórmula propia'}
           </button>
-          <button className="secondary" onClick={() => commands.setAnimation(kind, undefined, clip.id)}>
+          <button className="secondary" onClick={() => pick('')}>
             Quitar
           </button>
         </div>
       )}
-      {!id && <p className="note">Elige una animación de la lista para verla en la vista previa.</p>}
+      {!id && <p className="note">{stress ? 'Elige un movimiento: se hace una vez mientras el texto está quieto, entre la entrada y la salida.' : 'Elige una animación de la lista para verla en la vista previa.'}</p>}
     </div>
   )
 }
@@ -461,9 +501,9 @@ function TypeTab({ clip, ids, slider, live, set, start, end }: Edit & { start: (
       </div>
       <Field label="Alineación" wide>
         <div className="studio-segmented" role="group" aria-label="Alineación">
-          {(['left', 'center', 'right'] as const).map((align) => (
+          {(['left', 'center', 'right', 'justify'] as const).map((align) => (
             <button key={align} aria-pressed={title.align === align} onClick={() => set({ align })}>
-              {{ left: 'Izquierda', center: 'Centro', right: 'Derecha' }[align]}
+              {{ left: 'Izq.', center: 'Centro', right: 'Der.', justify: 'Justificar' }[align]}
             </button>
           ))}
         </div>

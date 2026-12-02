@@ -84,7 +84,7 @@ function wrap(g: OffscreenCanvasRenderingContext2D, text: string, width: number)
 /** Una pieza que se mueve por su cuenta: una letra, una palabra, una línea o todo. */
 interface Piece {
   /** Trozos de texto que la forman, con su esquina izquierda y su línea media. */
-  runs: { text: string; x: number; y: number }[]
+  runs: { text: string; x: number; y: number; gap?: number }[]
   cx: number
   cy: number
   width: number
@@ -96,7 +96,7 @@ interface Piece {
 }
 
 interface Layout {
-  lines: { text: string; x: number; y: number; width: number }[]
+  lines: { text: string; x: number; y: number; width: number; gap?: number }[]
   left: number
   top: number
   width: number
@@ -117,7 +117,7 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
   if (unit === 'all')
     return [
       {
-        runs: layout.lines.map(({ text, x, y }) => ({ text, x, y })),
+        runs: layout.lines.map(({ text, x, y, gap }) => ({ text, x, y, gap })),
         cx: layout.left + layout.width / 2,
         cy: layout.top + layout.height / 2,
         width: layout.width,
@@ -130,7 +130,9 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
   let words = 0
   let chars = 0
   return layout.lines.flatMap((line, row) => {
-    if (unit === 'line') return [piece([{ text: line.text, x: line.x, y: line.y }], line.x, line.width, line.y, row, 0, 0)]
+    if (unit === 'line') return [piece([{ text: line.text, x: line.x, y: line.y, gap: line.gap }], line.x, line.width, line.y, row, 0, 0)]
+    // Una línea justificada abre `gap` más en cada espacio: las palabras y las letras cuentan los espacios de antes.
+    const opened = (text: string) => (line.gap ?? 0) * (text.match(/\s/g)?.length ?? 0)
     // Las palabras y, dentro de cada una, sus letras: así cada letra sabe de qué palabra es.
     const parts = line.text.split(/(\s+)/)
     let before = ''
@@ -140,14 +142,14 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
       if (!part.trim()) return []
       const word = words++
       // Se mide el texto de antes entero: así se respeta el espacio entre pares de letras.
-      const x = line.x + g.measureText(start).width
-      const width = line.x + g.measureText(before).width - x
+      const x = line.x + g.measureText(start).width + opened(start)
+      const width = line.x + g.measureText(before).width + opened(before) - x
       if (unit === 'word') return [piece([{ text: part, x, y: line.y }], x, width, line.y, row, word, 0)]
       let inside = start
       return Array.from(part).map((letter) => {
-        const lx = line.x + g.measureText(inside).width
+        const lx = line.x + g.measureText(inside).width + opened(inside)
         inside += letter
-        return piece([{ text: letter, x: lx, y: line.y }], lx, line.x + g.measureText(inside).width - lx, line.y, row, word, chars++)
+        return piece([{ text: letter, x: lx, y: line.y }], lx, line.x + g.measureText(inside).width + opened(inside) - lx, line.y, row, word, chars++)
       })
     })
   })
@@ -155,7 +157,14 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
 
 /** Los trozos de una pieza con todo su estilo: caja aparte, resplandor, sombra, contorno y relleno. */
 function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['runs'], pixels: number): void {
-  const write = (draw: (text: string, x: number, y: number) => void) => runs.forEach((r) => draw(r.text, r.x, r.y))
+  const spacing = g.wordSpacing
+  const write = (draw: (text: string, x: number, y: number) => void) =>
+    runs.forEach((r) => {
+      // Una línea justificada reparte lo que le falta entre sus espacios.
+      if (r.gap) g.wordSpacing = `${parseFloat(spacing) + r.gap}px`
+      draw(r.text, r.x, r.y)
+      if (r.gap) g.wordSpacing = spacing
+    })
   const shadow = (color: string, blur: number, offset: number) => {
     g.shadowColor = color
     g.shadowBlur = blur
@@ -268,7 +277,10 @@ interface Layer {
 }
 
 /** Dibuja algo desplazado, girado, escalado, desenfocado o asomando, capa dentro de capa, cada una alrededor de su centro. */
-function placed(g: OffscreenCanvasRenderingContext2D, layers: Layer[], pixels: number, draw: () => void): void {
+function placed(g: OffscreenCanvasRenderingContext2D, layers: Layer[], pixels: number, draw: () => void, anchor?: Title['anchor']): void {
+  // El punto de anclaje: la esquina, el borde o el centro de cada pieza, alrededor del que gira y crece.
+  const ax = anchor ? (anchor.endsWith('left') || anchor === 'left' ? -1 : anchor.endsWith('right') || anchor === 'right' ? 1 : 0) : 0
+  const ay = anchor ? (anchor.startsWith('top') ? -1 : anchor.startsWith('bottom') ? 1 : 0) : 0
   let alpha = 1
   let blur = 0
   for (const { state } of layers) {
@@ -294,11 +306,13 @@ function placed(g: OffscreenCanvasRenderingContext2D, layers: Layer[], pixels: n
       g.clip()
       rise = (1 - state.rise) * piece.height
     }
-    g.translate(piece.cx + state.x * pixels, piece.cy + state.y * pixels + rise)
+    const px = piece.cx + (ax * piece.width) / 2
+    const py = piece.cy + (ay * piece.height) / 2
+    g.translate(px + state.x * pixels, py + state.y * pixels + rise)
     g.rotate(state.rotate)
     if (state.skew) g.transform(1, 0, Math.tan(state.skew), 1, 0, 0)
     g.scale(state.scale * state.stretch, state.scale * state.tall)
-    g.translate(-piece.cx, -piece.cy)
+    g.translate(-px, -py)
   }
   draw()
   g.restore()
@@ -391,7 +405,7 @@ function wholeTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
 function blocked(canvas: OffscreenCanvas, title: Title, size: Size, at: Moment | undefined): OffscreenCanvas {
   if (!title.shape && !title.graphic) return canvas
   const animators = title.animators ?? []
-  if (!title.animIn && !title.animOut && !title.animLoop && !animators.length) return canvas
+  if (!title.animIn && !title.animOut && !title.animLoop && !title.animEmphasis && !animators.length) return canvas
   const moment = at && ownMoves(title, at.time, at.length) ? at : undefined
   if (!moment && !animators.length) return canvas
   const structure: Structure = { unit: 'all', count: { all: 1, line: 1, word: 1, char: 1 }, of: [{ line: 0, word: 0, char: 0 }] }
@@ -478,7 +492,10 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   g.textAlign = 'left'
   g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
   g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
-  const texts = wrap(g, cased(title), size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9)))
+  const limit = size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9))
+  const text = cased(title)
+  const wrapped = text.split(/\r?\n/).flatMap((paragraph) => wrap(g, paragraph, limit).map((line, i, all) => ({ line, last: i === all.length - 1 })))
+  const texts = wrapped.map((w) => w.line)
   const step = pixels * (title.leading ?? 1.25)
   const widths = texts.map((t) => g.measureText(t).width)
   const width = Math.max(...widths, 1)
@@ -487,9 +504,14 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   // El bloque nunca se sale del cuadro.
   const left = Math.min(Math.max(pad, title.x * size.width - width / 2), Math.max(pad, size.width - width - pad))
   const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
-  const share = title.align === 'left' ? 0 : title.align === 'right' ? 1 : 0.5
+  const share = title.align === 'left' || title.align === 'justify' ? 0 : title.align === 'right' ? 1 : 0.5
   const layout: Layout = {
-    lines: texts.map((text, i) => ({ text, x: left + (width - widths[i]) * share, y: top + step * (i + 0.5), width: widths[i] })),
+    lines: texts.map((text, i) => {
+      // Justificado: todas las líneas llenan el ancho del bloque menos la última de cada párrafo.
+      const spaces = text.match(/\s/g)?.length ?? 0
+      const fill = title.align === 'justify' && !wrapped[i].last && spaces > 0 && widths[i] < width
+      return { text, x: left + (width - widths[i]) * share, y: top + step * (i + 0.5), width: fill ? width : widths[i], ...(fill ? { gap: (width - widths[i]) / spaces } : {}) }
+    }),
     left,
     top,
     width,
@@ -541,7 +563,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
       ...(look.fill ? { color: look.fill, gradient: undefined } : {}),
       ...(look.stroke ? { outline: look.stroke, ...(title.outline ? {} : { outlineWidth: (title.outlineWidth ?? 0.1) * look.strokeAmount }) } : {}),
     }
-    placed(g, look.layers.map((layer) => ({ state: layer.state, piece: groupPiece(layer.unit, layer.group) })), pixels, () => paint(g, style, shown[i], pixels))
+    placed(g, look.layers.map((layer) => ({ state: layer.state, piece: groupPiece(layer.unit, layer.group) })), pixels, () => paint(g, style, shown[i], pixels), title.anchor)
   })
   return canvas
 }

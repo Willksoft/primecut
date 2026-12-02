@@ -5,7 +5,7 @@ import type { ColorKeys, FxKeys } from './fxanim.ts'
 import type { PropKeys } from './fxanim.ts'
 import type { PathKey } from './pen.ts'
 import type { Animator } from './animators.ts'
-import type { TuneSet } from './animtune.ts'
+import type { Origin, TuneSet } from './animtune.ts'
 import type { Mask, MaskNumber } from './mask.ts'
 import type { Perspective } from './perspective.ts'
 import type { Graphic } from './graphics.ts'
@@ -22,7 +22,7 @@ export interface Title {
   /** Caja detrás del texto. */
   box: boolean
   bold: boolean
-  align: 'left' | 'center' | 'right'
+  align: 'left' | 'center' | 'right' | 'justify'
   /** Centro del bloque, en fracción del cuadro. */
   x: number
   y: number
@@ -68,6 +68,12 @@ export interface Title {
   animLoop?: string
   /** Segundos que duran la entrada y la salida. */
   animTime?: number
+  /** Énfasis: un movimiento de los de bucle que se hace una vez con el texto quieto, desde `emphasisAt` y durante `emphasisTime` segundos. */
+  animEmphasis?: string
+  emphasisAt?: number
+  emphasisTime?: number
+  /** El punto alrededor del que giran y crecen las animaciones; sin decir, el centro de cada pieza. */
+  anchor?: Origin
   /** Ajustes sencillos de la entrada, la salida y el bucle: distancia, fuerza, retraso, escalonado y curva (ver animtune.ts). */
   animTune?: TuneSet
   /** Color y opacidad de la caja; sin definir, negra al 62 %. */
@@ -263,7 +269,7 @@ export const styled = (id: string, text: string): Title => ({ ...(STYLES.find((s
 
 /** Lo que define el aspecto: todo menos el texto, dónde está si es subtítulo y cómo se mueve. */
 export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
-  const { animIn, animOut, animLoop, animTime, animators, animTune } = title
+  const { animIn, animOut, animLoop, animTime, animators, animTune, animEmphasis, emphasisAt, emphasisTime, anchor } = title
   // Los animadores se quedan con las claves de sus números: cambiar el aspecto no cambia cómo se mueve.
   const animatorKeys = Object.fromEntries(Object.entries(title.propKeys ?? {}).filter(([name]) => name.startsWith('anim.')))
   return {
@@ -272,6 +278,8 @@ export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
     ...(animLoop ? { animLoop } : {}),
     ...(animTime ? { animTime } : {}),
     ...(animTune ? { animTune } : {}),
+    ...(animEmphasis ? { animEmphasis, ...(emphasisAt !== undefined ? { emphasisAt } : {}), ...(emphasisTime !== undefined ? { emphasisTime } : {}) } : {}),
+    ...(anchor ? { anchor } : {}),
     ...(animators?.length ? { animators, ...(Object.keys(animatorKeys).length ? { propKeys: animatorKeys } : {}) } : {}),
     ...style,
     text: title.text,

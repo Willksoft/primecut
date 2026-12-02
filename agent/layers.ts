@@ -28,7 +28,7 @@ import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links
 import type { FxTrack } from '../ui/src/model/fxanim.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
 import { CURVES as MOTION_CURVES } from '../ui/src/model/curves.ts'
-import { tidyTuneSet, type Tune, type TuneSet } from '../ui/src/model/animtune.ts'
+import { tidyTuneSet, type Origin, type Tune, type TuneSet } from '../ui/src/model/animtune.ts'
 import { ANIMATOR_PRESETS, fromPreset, type Animator } from '../ui/src/model/animators.ts'
 import { dressed } from '../ui/src/model/material-presets.ts'
 import { allMaterials, findMaterial, projectLibrary } from '../ui/src/model/library.ts'
@@ -64,7 +64,8 @@ const EASES: Record<string, KeyEase> = {
   suave: 'smooth', constante: 'linear', frena: 'brake', arranca: 'speed', vuelve: 'back', muelle: 'elastic', rebota: 'bounce',
   smooth: 'smooth', linear: 'linear', brake: 'brake', speed: 'speed', back: 'back', elastic: 'elastic', bounce: 'bounce',
 }
-const ALIGN: Record<string, 'left' | 'center' | 'right'> = { izquierda: 'left', centro: 'center', derecha: 'right' }
+const ALIGN: Record<string, 'left' | 'center' | 'right' | 'justify'> = { izquierda: 'left', centro: 'center', derecha: 'right', justificar: 'justify' }
+const ANCHORS_ES: Record<string, Origin> = { centro: 'center', arriba: 'top', abajo: 'bottom', izquierda: 'left', derecha: 'right', arribaIzquierda: 'top-left', arribaDerecha: 'top-right', abajoIzquierda: 'bottom-left', abajoDerecha: 'bottom-right' }
 const FX_NAMES: Record<string, FxId> = { resplandor: 'glow', sombra: 'shadow', desenfoque: 'blur', brillo: 'brightness', contraste: 'contrast', saturacion: 'saturation', tono: 'hue' }
 const TRACKS: Record<string, FxParam> = {
   desenfoque: 'blur', brillo: 'brightness', contraste: 'contrast', saturacion: 'saturation', tono: 'hue',
@@ -92,10 +93,10 @@ const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras'
 const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
 const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
-const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'tiempoAnim', 'ajustes', 'animadores']
+const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'enfasis', 'enfasisEn', 'enfasisDura', 'tiempoAnim', 'ajustes', 'animadores']
 const KEYS: Record<string, string[]> = {
   forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'anchoBloque', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
   pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
@@ -644,7 +645,11 @@ function textOf(spec: Spec, title: Title): Title {
     if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
-  if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro o derecha.')
+  if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro, derecha o justificar.')
+  if (spec.anclaje !== undefined) {
+    if (spec.anclaje && !ANCHORS_ES[spec.anclaje]) fail(`«anclaje» es ${Object.keys(ANCHORS_ES).join(', ')}.`)
+    set('anchor', spec.anclaje && spec.anclaje !== 'centro' ? ANCHORS_ES[spec.anclaje] : undefined)
+  }
   if (spec.espaciado !== undefined) out.spacing = number(spec.espaciado, 'espaciado')
   if (spec.entrelineado !== undefined) out.leading = number(spec.entrelineado, 'entrelineado')
   if (spec.contorno !== undefined) set('outline', spec.contorno ? color(spec.contorno, 'contorno') : undefined)
@@ -685,13 +690,25 @@ function withMotion(spec: Spec, title: Title): Title {
     if (spec.bucle) out.animLoop = spec.bucle
     else delete out.animLoop
   }
+  if (spec.enfasis !== undefined) {
+    // El énfasis es uno de los bucles, pero se hace una sola vez, mientras el texto está quieto.
+    if (spec.enfasis && !LOOPS.some((l) => l.id === spec.enfasis)) fail(`No existe el movimiento de énfasis «${spec.enfasis}» (son los mismos que los bucles).`)
+    if (spec.enfasis) out.animEmphasis = spec.enfasis
+    else {
+      delete out.animEmphasis
+      delete out.emphasisAt
+      delete out.emphasisTime
+    }
+  }
+  if (spec.enfasisEn !== undefined) out.emphasisAt = number(spec.enfasisEn, 'enfasisEn')
+  if (spec.enfasisDura !== undefined) out.emphasisTime = number(spec.enfasisDura, 'enfasisDura')
   if (spec.tiempoAnim !== undefined) out.animTime = number(spec.tiempoAnim, 'tiempoAnim')
   if (spec.ajustes !== undefined) {
     // Los ajustes sencillos de cada tramo (los del editor de texto): fuerza, distancia, retraso, escalonado, curva y desenfoque.
-    const names: Record<string, keyof TuneSet> = { entrada: 'in', salida: 'out', bucle: 'loop' }
+    const names: Record<string, keyof TuneSet> = { entrada: 'in', salida: 'out', bucle: 'loop', enfasis: 'emphasis' }
     const set: TuneSet = {}
     for (const [name, raw] of Object.entries((spec.ajustes ?? {}) as Spec)) {
-      const slot = names[name] ?? fail('«ajustes» tiene entrada, salida y bucle.')
+      const slot = names[name] ?? fail('«ajustes» tiene entrada, salida, bucle y enfasis.')
       const tune: Tune = {}
       for (const [key, value] of Object.entries((raw ?? {}) as Spec)) {
         if (key === 'curva') {
@@ -702,7 +719,8 @@ function withMotion(spec: Spec, title: Title): Title {
         else if (key === 'retraso') tune.delay = number(value, 'retraso')
         else if (key === 'escalonado') tune.stagger = number(value, 'escalonado')
         else if (key === 'desenfoque') tune.blur = number(value, 'desenfoque')
-        else fail(`«ajustes.${name}.${key}»: intensidad, distancia, retraso, escalonado, curva o desenfoque.`)
+        else if (key === 'repeticiones') tune.repeat = number(value, 'repeticiones')
+        else fail(`«ajustes.${name}.${key}»: intensidad, distancia, retraso, escalonado, curva, desenfoque o repeticiones.`)
       }
       set[slot] = tune
     }
@@ -1330,6 +1348,7 @@ export function specOf(s: core.Session, number_: number): Spec {
       texto: title.text, letra: title.size, negrita: title.bold, cursiva: title.italic, mayusculas: title.uppercase, fuente: title.font,
       alineacion: back(ALIGN, title.align), espaciado: title.spacing, contorno: title.outline, degradado: title.gradient,
       entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime, ajustes: title.animTune,
+      enfasis: title.animEmphasis, enfasisEn: title.emphasisAt, enfasisDura: title.emphasisTime, anclaje: title.anchor && back(ANCHORS_ES, title.anchor),
       peso: title.weight, caso: title.textCase === 'lower' ? 'minusculas' : title.textCase === 'capitalize' ? 'capitalizar' : undefined, subrayado: title.underline, tachado: title.strike,
       espaciadoPalabras: title.wordSpacing, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
     })

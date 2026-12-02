@@ -16,7 +16,7 @@ export function thumbnailOf(title: Title, canvas: Size): OffscreenCanvas {
   const known = cache.get(key)
   if (known) return known
   // Una miniatura se ve quieta: sin entrada, salida ni bucle (tampoco los animadores que no paran).
-  const still: Title = { ...title, animIn: undefined, animOut: undefined, animLoop: undefined, ...(title.animators?.some((a) => a.cycle) ? { animators: title.animators.filter((a) => !a.cycle) } : {}) }
+  const still: Title = { ...title, animIn: undefined, animOut: undefined, animLoop: undefined, animEmphasis: undefined, ...(title.animators?.some((a) => a.cycle) ? { animators: title.animators.filter((a) => !a.cycle) } : {}) }
   const drawn = drawTitle(still, { width: width * 2, height: HIGH * 2 }, { time: 3, length: 6 })
   const image = new OffscreenCanvas(width, HIGH)
   const g = image.getContext('2d')!

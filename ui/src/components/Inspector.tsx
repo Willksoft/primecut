@@ -33,7 +33,7 @@ import { ColorWheels } from './ColorWheels'
 import { CurveEditor } from './CurveEditor'
 import { LutFinish } from './Panels'
 import { FontPicker } from './FontPicker'
-import { TextStudio } from './TextStudio'
+import { TextStudio, Touches } from './TextStudio'
 import { useEditor } from '../textStudio'
 import { PerspectiveControls } from './PerspectiveControls'
 import { ElementSound } from './ElementSound'
@@ -760,6 +760,7 @@ export function Inspector() {
       {!studio && (
       <div className="inspector-body" data-tab={tab}>
         {opening && <Montage ids={ids} />}
+        {plainText && (tab === 'text' || tab === 'motion') && <Touches clip={first as Clip} />}
 
         {text && tab === 'style' && Boolean(first.effects?.length) && (
           <Section id="fx" title="Efectos puestos" initially used>

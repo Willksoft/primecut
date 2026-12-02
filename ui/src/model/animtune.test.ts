@@ -98,3 +98,27 @@ test('el retraso inicial hace esperar a la entrada y los ajustes llegan a cada p
   const together = moved({ stagger: 0 })
   assert.ok(together.every((y) => y === together[0]), `${together}`)
 })
+
+test('el bucle se para tras sus repeticiones y el énfasis se hace una vez y vuelve a su sitio', async () => {
+  const { looksOf } = await import('./textlayers.ts')
+  const { emphasisWindow, loopOf } = await import('./anim.ts')
+  const { periodOf } = await import('./animtune.ts')
+  assert.ok(Math.abs(periodOf(loopOf('pulse')!) - 1) < 0.06, `${periodOf(loopOf('pulse')!)}`)
+  const structure = { unit: 'all' as const, count: { all: 1, line: 1, word: 1, char: 1 }, of: [{ line: 0, word: 0, char: 0 }] }
+  const base = { text: 'hola', size: 0.09, color: '#fff', box: false, bold: true, align: 'center', x: 0.5, y: 0.5 } as const
+  const scaleAt = (title: object, time: number) => looksOf({ ...base, ...title }, { time, length: 6 }, structure).pieces[0].layers[0]?.state.scale ?? 1
+  const looping = { animLoop: 'pulse', animTune: { loop: { repeat: 2 } } }
+  assert.notEqual(scaleAt(looping, 0.25), 1)
+  assert.equal(scaleAt(looping, 2.25), 1)
+  assert.notEqual(scaleAt({ animLoop: 'pulse' }, 2.25), 1)
+  // El énfasis: sin entrada empieza a los 0,3 s; antes y después no hace nada; en medio, sí.
+  const stress = { animEmphasis: 'pulse', emphasisAt: 1, emphasisTime: 1 }
+  assert.deepEqual(emphasisWindow(stress, 6), [1, 2])
+  assert.deepEqual(emphasisWindow({ animEmphasis: 'pulse' }, 6), [0.3, 1.3])
+  assert.equal(emphasisWindow({}, 6), undefined)
+  assert.equal(scaleAt(stress, 0.5), 1)
+  assert.equal(scaleAt(stress, 3), 1)
+  assert.notEqual(scaleAt(stress, 1.25), 1)
+  assert.ok(Math.abs(scaleAt(stress, 1.001) - 1) < 0.01, 'empieza suave')
+  assert.ok(Math.abs(scaleAt(stress, 1.999) - 1) < 0.01, 'acaba suave')
+})

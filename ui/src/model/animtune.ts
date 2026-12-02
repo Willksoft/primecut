@@ -3,7 +3,7 @@
  * empieza, cuánto se escalona y con qué curva. Se aplican **encima** de cualquier animación de la lista, sin cambiar sus
  * fórmulas, y por eso valen para todas (las miles de siempre). Sin ajustes, todo sale como antes.
  */
-import { KINDS, motionOf, SHARE, withCurve, type State } from './anim.ts'
+import { KINDS, motionOf, SHARE, withCurve, type Loop, type State } from './anim.ts'
 import { curveById, type CurveFn } from './curves.ts'
 
 export interface Tune {
@@ -19,12 +19,16 @@ export interface Tune {
   curve?: string
   /** Desenfoque de movimiento añadido, en altos de letra, que se va al llegar. */
   blur?: number
+  /** Cuántas veces se repite un bucle antes de pararse; sin decir, no para. */
+  repeat?: number
 }
 
 export interface TuneSet {
   in?: Tune
   out?: Tune
   loop?: Tune
+  /** El énfasis: un movimiento que se hace una vez mientras el texto está quieto. */
+  emphasis?: Tune
 }
 
 export type TuneSlot = keyof TuneSet
@@ -40,7 +44,8 @@ export function tuned(tune: Tune | undefined): boolean {
         tune.delay ||
         tune.stagger !== undefined ||
         tune.curve ||
-        tune.blur),
+        tune.blur ||
+        tune.repeat),
   )
 }
 
@@ -54,13 +59,14 @@ export function tidyTune(tune: Tune | undefined): Tune | undefined {
   if (tune.stagger !== undefined && tune.stagger >= 0) out.stagger = Math.round(Math.min(1, tune.stagger) * 1000) / 1000
   if (tune.curve && curveById(tune.curve)) out.curve = tune.curve
   if (tune.blur && tune.blur > 0.001) out.blur = Math.round(Math.min(2, tune.blur) * 1000) / 1000
+  if (tune.repeat && tune.repeat >= 1) out.repeat = Math.min(99, Math.round(tune.repeat))
   return Object.keys(out).length ? out : undefined
 }
 
 export function tidyTuneSet(set: TuneSet | undefined): TuneSet | undefined {
   if (!set) return undefined
   const out: TuneSet = {}
-  for (const slot of ['in', 'out', 'loop'] as const) {
+  for (const slot of ['in', 'out', 'loop', 'emphasis'] as const) {
     const tune = tidyTune(set[slot])
     if (tune) out[slot] = tune
   }
@@ -106,6 +112,24 @@ export function shareFor(stagger: number | undefined, count: number, span: numbe
 /** Cuántos segundos hay entre una pieza y la siguiente con el reparto de siempre (para enseñarlo como punto de partida). */
 export function defaultStagger(count: number, span: number): number {
   return count <= 1 ? 0 : ((1 - SHARE) * span) / (count - 1)
+}
+
+const periods = new Map<string, number>()
+
+/** Lo que dura una vuelta de un bucle, en segundos: la más corta tras la que vuelve a empezar igual (1 s si no se repite). */
+export function periodOf(loop: Loop): number {
+  const known = periods.get(loop.id)
+  if (known !== undefined) return known
+  const same = (a: Partial<State>, b: Partial<State>) => (Object.keys({ ...a, ...b }) as (keyof State)[]).every((k) => Math.abs((Number(a[k] ?? 0) || 0) - (Number(b[k] ?? 0) || 0)) < 1e-6)
+  let found = 1
+  for (let t = 0.1; t <= 6; t += 0.05) {
+    if ([0.13, 0.71, 1.37].every((from) => [0, 1].every((i) => same(loop.at(from, i), loop.at(from + t, i))))) {
+      found = Math.round(t * 100) / 100
+      break
+    }
+  }
+  periods.set(loop.id, found)
+  return found
 }
 
 export const curveFnOf = (tune: Tune | undefined): CurveFn | undefined => curveById(tune?.curve)?.fn

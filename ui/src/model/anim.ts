@@ -391,8 +391,21 @@ export interface Animated {
   animIn?: string
   animOut?: string
   animLoop?: string
+  /** El énfasis: un movimiento de los de bucle que se hace una vez, mientras el texto está quieto. */
+  animEmphasis?: string
+  /** Segundo en que empieza (sin decir, justo después de la entrada) y segundos que dura (1 si no se dice). */
+  emphasisAt?: number
+  emphasisTime?: number
   /** Segundos que duran la entrada y la salida. */
   animTime?: number
+}
+
+/** Cuándo se hace el énfasis de un texto: desde qué segundo del clip y hasta cuál; sin énfasis, nada. */
+export function emphasisWindow(title: Animated, length: number): [number, number] | undefined {
+  if (!loopOf(title.animEmphasis)) return undefined
+  const entry = motionOf(title.animIn) || entering(title, 'in') ? animationTime(title, length) + (title.animTune?.in?.delay ?? 0) : 0
+  const start = Math.max(0, title.emphasisAt ?? entry + 0.3)
+  return [start, start + Math.max(0.2, title.emphasisTime ?? 1)]
 }
 
 /** La entrada y la salida nunca ocupan más de medio clip cada una. */
@@ -415,6 +428,8 @@ export function moving(title: Animated, time: number, length: number): boolean {
 /** Lo mismo, pero solo por sus animaciones de texto (entrada, salida, bucle y animadores). */
 export function ownMoves(title: Animated, time: number, length: number): boolean {
   if (loopOf(title.animLoop) || trembles(title)) return true
+  const emphasis = emphasisWindow(title, length)
+  if (emphasis && time >= emphasis[0] - 0.001 && time <= emphasis[1] + 0.001) return true
   const span = animationTime(title, length)
   const wait = title.animTune?.in?.delay ?? 0
   return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && time < span + wait - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && time > length - span + 0.001)
@@ -429,6 +444,8 @@ export function movesBetween(title: Animated, from: number, to: number, length: 
   if (trembles(title) || pathMoves(title.pathKeys, from + shift, to + shift) || fxMoves(title.clipMask?.keys as FxKeys, from + shift, to + shift)) return true
   if (title.cutout) return true
   if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
+  const emphasis = emphasisWindow(title, length)
+  if (emphasis && from <= emphasis[1] && to >= emphasis[0]) return true
   const span = animationTime(title, length)
   const wait = title.animTune?.in?.delay ?? 0
   return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && from < span + wait - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && to > length - span + 0.001)
