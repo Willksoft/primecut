@@ -107,6 +107,19 @@ OWN.push(
   own('Cámara', 'camzoom', 'Zoom borroso', (p) => ({ a: { zoom: 1 + 0.5 * expo(p), zblur: 0.45 * hump(p) }, b: { zoom: 1.5 - 0.5 * expo(p), zblur: 0.45 * hump(p), alpha: cross(p) } })),
   own('Cámara', 'camspin', 'Giro borroso', (p) => ({ a: { angle: 0.9 * expo(p), zoom: 1 + 0.35 * hump(p), spin: 0.8 * hump(p) }, b: { angle: -0.9 * (1 - expo(p)), zoom: 1 + 0.35 * hump(p), spin: 0.8 * hump(p), alpha: cross(p) } })),
   own('Cámara', 'camfish', 'Ojo de pez', (p) => ({ a: { fish: 0.85 * ease(p), chroma: 0.03 * p, zoom: 1 + 0.3 * ease(p) }, b: { fish: 0.85 * (1 - ease(p)), chroma: 0.03 * (1 - p), zoom: 1.3 - 0.3 * ease(p), alpha: cross(p) } })),
+  // Los cambios de plano de «Agente inmobiliaria» (RealtorVideo): con desenfoque de movimiento y sin corte seco.
+  own('Cámara', 'camflashzoom', 'Zoom atrás con destello', (p) => ({
+    a: { zoom: 1 - 0.18 * ease(p), zblur: 0.3 * hump(p), flash: 0.55 * hump(p) ** 2, edge: 1 },
+    b: { zoom: 0.82 + 0.18 * ease(p), zblur: 0.3 * hump(p), flash: 0.55 * hump(p) ** 2, edge: 1, alpha: cross(p) },
+  })),
+  own('Cámara', 'camslices', 'Barrido en franjas', (p) => ({
+    a: { dx: -0.9 * ease(p), dblur: 0.14 * hump(p), slice: 0.07 * hump(p), bands: 9, seed: 3, edge: 1 },
+    b: { dx: 0.9 * (1 - ease(p)), dblur: 0.14 * hump(p), slice: 0.07 * hump(p), bands: 9, seed: 5, edge: 1, alpha: cross(p) },
+  })),
+  own('Cámara', 'camripple', 'Zoom con ondulación', (p) => ({
+    a: { zoom: 1 + 0.6 * expo(p), zblur: 0.4 * hump(p), rip: 0.05 * hump(p), ripf: 14, ripph: p * 6 },
+    b: { zoom: 1.6 - 0.6 * expo(p), zblur: 0.4 * hump(p), rip: 0.05 * hump(p), ripf: 14, ripph: p * 6, alpha: cross(p) },
+  })),
   own('Cámara', 'camswirl', 'Remolino de lente', (p) => ({ a: { swirl: 5 * ease(p) }, b: { swirl: -5 * (1 - ease(p)), alpha: cross(p) } })),
   own('Cámara', 'cambulge', 'Abombado', (p) => ({ a: { bulge: 0.9 * hump(p), zblur: 0.15 * hump(p) }, b: { bulge: 0.9 * hump(p), zblur: 0.15 * hump(p), alpha: cross(p) } })),
   own('Cámara', 'camfocus', 'Desenfoque de las orillas al centro', (p) => {
