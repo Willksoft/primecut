@@ -8,6 +8,14 @@ import { insertionIndex, length, MIN_CLIP, nextId, place, speedOf, split, type C
 export const GAP = ''
 export const isGap = (clip: Clip) => clip.mediaId === GAP
 
+/**
+ * El fondo por defecto del proyecto: un hueco de la pista principal que lleva `canvas` (lo mínimo
+ * que dura). No es un archivo: se ve negro, no hace falta ponerlo ni guardarlo aparte y crece o
+ * encoge con lo que se pone encima (ver room.ts). Con `canvas: 0` es la cola que se añade sola
+ * detrás de un video cuando algo encima pasa de su final.
+ */
+export const isBase = (clip: Clip) => clip.mediaId === GAP && clip.canvas !== undefined
+
 export const gap = (duration: number, id = nextId()): Clip => ({
   id,
   mediaId: GAP,
@@ -17,17 +25,24 @@ export const gap = (duration: number, id = nextId()): Clip => ({
   muted: false,
 })
 
-/** Une huecos seguidos y quita el que quede al final: después del último clip no hay nada. */
+/** Dos huecos seguidos como uno solo; si alguno era fondo, el resultado sigue siéndolo. */
+function joined(a: Clip, b: Clip): Clip {
+  const merged = gap(length(a) + length(b), a.id)
+  if (!isBase(a) && !isBase(b)) return merged
+  return { ...merged, muted: true, canvas: Math.max(a.canvas ?? 0, b.canvas ?? 0) }
+}
+
+/** Une huecos seguidos y quita el que quede al final: después del último clip no hay nada. El fondo se queda. */
 export function tidy(clips: Clip[]): Clip[] {
   if (!clips.some(isGap)) return clips
   const result: Clip[] = []
   for (const clip of clips) {
     const previous = result.at(-1)
-    if (isGap(clip) && length(clip) < MIN_CLIP) continue
-    if (isGap(clip) && previous && isGap(previous)) result[result.length - 1] = gap(length(previous) + length(clip), previous.id)
+    if (isGap(clip) && length(clip) < MIN_CLIP && !isBase(clip)) continue
+    if (isGap(clip) && previous && isGap(previous)) result[result.length - 1] = joined(previous, clip)
     else result.push(clip)
   }
-  while (result.length && isGap(result.at(-1)!)) result.pop()
+  while (result.length && isGap(result.at(-1)!) && !isBase(result.at(-1)!)) result.pop()
   const same = result.length === clips.length && result.every((c, i) => c === clips[i])
   return same ? clips : result
 }

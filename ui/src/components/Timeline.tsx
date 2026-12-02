@@ -16,7 +16,7 @@ import { useLayout } from '../layout'
 import { combine, fades, pointsEnvelope, withPoint, type Envelope } from '../model/audio'
 import { dropToPrimary, flush, follow, itemEdges, liftToLane, limits, MAX_LANES, moveItem, setItemEdge, type Item } from '../model/connected'
 import { windows } from '../model/compose'
-import { isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
+import { isBase, isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
 import { avoiding } from '../model/locks'
 import * as edit from '../model/timeline'
 import { roll, slip } from '../model/trim'
@@ -173,7 +173,7 @@ export function Timeline() {
     const durationOf = (clip: edit.Clip) =>
       clip.inner
         ? innerDuration(clip.inner)
-        : clip.title || clip.mediaId === ADJUSTMENT
+        : clip.title || clip.mediaId === ADJUSTMENT || isBase(clip)
           ? 3600
           : (useStore.getState().media[clip.mediaId]?.asset?.media.duration ?? clip.to)
 
@@ -303,6 +303,7 @@ export function Timeline() {
 
     /** Alt+clic pone un punto; arrastrar uno lo mueve. */
     const pointDrag = (e: PointerEvent, clip: edit.Clip): Drag | null => {
+      if (isGap(clip)) return null
       const box = waveBox(clip.id)
       const left = view.x(box.start)
       const near = clip.points?.find(
@@ -381,7 +382,9 @@ export function Timeline() {
           ...(clip.filter ? [nameOf(FILTERS, clip.filter.id)] : []),
           ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [moveName(slot, clip.motion[slot]!.id)] : [])),
         ]
-        const name = clip.inner
+        const name = isBase(clip)
+          ? clip.name ?? (clip.canvas === 0 ? 'Cola negra' : 'Fondo negro')
+          : clip.inner
           ? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
           : layer
           ? clip.name ?? `Capa de ajuste: ${applied.join(', ') || 'vacía'}`
@@ -391,7 +394,7 @@ export function Timeline() {
               ? `Falta: ${info.name}`
               : (info?.name ?? '')
         const speed = clip.curve ? ' · curva' : edit.speedOf(clip) === 1 ? '' : ` · ${edit.speedOf(clip)}×`
-        const sound = clip.title || layer ? '' : clip.muted ? ' · silencio' : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
+        const sound = clip.title || layer || isBase(clip) ? '' : clip.muted ? ' · silencio' : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
         const badge = speed + sound
         const label = `${name} · ${clock(edit.length(clip))}${badge}`
         // El nombre sigue a la vista aunque el principio de la capa haya quedado atrás.
@@ -474,9 +477,9 @@ export function Timeline() {
         const right = view.x(end)
         if (right < 0 || left > width) continue
         const media = state.media[clip.mediaId]
-        // Un hueco no es un elemento: se ve el fondo de la pista.
-        if (isGap(clip)) continue
-        box(clip, left, right, rows.main, MAIN, { fill: '#223a5e', line: '#3d5a86' }, selected.has(clip.id), () => {
+        // Un hueco no es un elemento: se ve el fondo de la pista. El fondo por defecto sí se dibuja.
+        if (isGap(clip) && !isBase(clip)) continue
+        box(clip, left, right, rows.main, MAIN, isBase(clip) ? { fill: '#101216', line: '#363a45' } : { fill: '#223a5e', line: '#3d5a86' }, selected.has(clip.id), () => {
           if (clip.inner) {
             // Se enseña la primera imagen que lleve dentro.
             const shownInside = everyClip([...clip.inner.clips, ...clip.inner.items]).find((c) => state.media[c.mediaId]?.asset)
@@ -754,7 +757,7 @@ export function Timeline() {
       for (const placed of edit.place(clips())) {
         const left = view.x(placed.start)
         const right = view.x(placed.end)
-        if (x >= left && x < right && !isGap(placed.clip))
+        if (x >= left && x < right && (!isGap(placed.clip) || isBase(placed.clip)))
           return { clip: placed.clip, item: false, index: placed.index, edge: edgeOf(x, left, right) }
       }
       return null
@@ -775,7 +778,7 @@ export function Timeline() {
         ? []
         : edit
             .place(clips())
-            .filter((p) => !isGap(p.clip) && touches(p.start, p.end, rows.main, MAIN))
+            .filter((p) => (!isGap(p.clip) || isBase(p.clip)) && touches(p.start, p.end, rows.main, MAIN))
             .map((p) => p.clip.id)
       return [...main, ...above]
     }

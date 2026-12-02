@@ -23,6 +23,7 @@ import {
   useStore,
 } from './store'
 import { ordered, perform, targets } from './task'
+import { useBackdrop } from './viewBackdrop'
 
 const state = () => useStore.getState()
 
@@ -51,6 +52,8 @@ function estado() {
     cursor: round(player.time),
     segundos: round(duration(clips)),
     reproduciendo: player.playing,
+    // Lo que se ve detrás en el visor: «negro» o «cuadricula». Solo es de la vista; se cambia con los botones «Fondo negro» y «Transparencia (cuadrícula)».
+    fondoVisor: useBackdrop.getState().mode === 'grid' ? 'cuadricula' : 'negro',
     capasElegidas: numbers,
     principalElegidos: clips.flatMap((c, i) => (selection.includes(c.id) ? [i + 1] : [])),
     sePuedeDeshacer: past.length > 0,

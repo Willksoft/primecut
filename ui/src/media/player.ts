@@ -157,6 +157,9 @@ export class Player {
   private frameRequest = 0
   private timer = 0
   private canvas: HTMLCanvasElement | null = null
+  /** El visor deja pasar la transparencia (para verla sobre la cuadrícula); exportar y las vistas rápidas, no. */
+  private transparent = false
+  private grid = false
 
   /** Falta algo del cuadro pedido: un video aún sin decodificar. */
   private blocked = false
@@ -237,6 +240,38 @@ export class Player {
    */
   attachOffline(canvas: OffscreenCanvas): void {
     this.canvas = canvas as unknown as HTMLCanvasElement
+    this.transparent = false
+  }
+
+  /**
+   * Qué hay detrás de lo montado: el fondo negro del proyecto o nada (se ve la cuadrícula que pone el visor
+   * por detrás). Solo cambia lo que se ve en el visor, no el proyecto ni lo que se exporta.
+   */
+  set backdrop(mode: 'black' | 'grid') {
+    const grid = mode === 'grid'
+    if (grid === this.grid) return
+    this.grid = grid
+    this.painted = ''
+    this.repaint = true
+    this.pending = true
+  }
+
+  get backdrop(): 'black' | 'grid' {
+    return this.grid ? 'grid' : 'black'
+  }
+
+  /** El lienzo donde se pinta, con o sin transparencia según sea el visor o un lienzo de trabajo. */
+  private surface(): CanvasRenderingContext2D | null {
+    return this.canvas?.getContext('2d', { alpha: this.transparent }) ?? null
+  }
+
+  /** El fondo de detrás de todo: negro, o transparente si lo que se pide es ver la cuadrícula. */
+  private backdropFill(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, width: number, height: number): void {
+    if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
+    else {
+      g.fillStyle = '#000'
+      g.fillRect(0, 0, width, height)
+    }
   }
 
   /** Compone ese instante. Devuelve una firma: si no cambia, el cuadro es el de antes. */
@@ -248,6 +283,7 @@ export class Player {
 
   attach(canvas: HTMLCanvasElement | null): void {
     this.canvas = canvas
+    this.transparent = Boolean(canvas)
     this.resizeCanvas()
     this.seek(this.time)
   }
@@ -787,7 +823,7 @@ export class Player {
 
   private paint(layers: Drawn[], mix: (Window & { progress: number }) | null): void {
     const canvas = this.canvas
-    const g = canvas?.getContext('2d', { alpha: false })
+    const g = this.surface()
     if (!canvas || !g) return
     // Si un cuadro falló a medias, que no deje descuadrados los siguientes.
     g.reset()
@@ -819,10 +855,10 @@ export class Player {
     } else {
       const first = over[0]
       // El fondo negro solo hace falta si lo de abajo no llena el cuadro.
-      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.mask || first.span.corners) {
-        g.fillStyle = '#000'
-        g.fillRect(0, 0, width, height)
-      }
+      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.mask || first.span.corners)
+        this.backdropFill(g, width, height)
+      // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
+      else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
     }
     for (const layer of over) this.draw(g, layer, width, height)
   }
@@ -955,11 +991,8 @@ export class Player {
       copy.drawImage(done, 0, 0)
       result = this.transformed(copy.canvas, span, width, height)
     }
-    // Lo que se aparta o se desvanece deja negro, como al exportar.
-    if ((span.opacity ?? 1) >= 1) {
-      g.fillStyle = '#000'
-      g.fillRect(0, 0, width, height)
-    }
+    // Lo que se aparta o se desvanece deja negro, como al exportar (o nada, si se mira sobre la cuadrícula).
+    if ((span.opacity ?? 1) >= 1) this.backdropFill(g, width, height)
     g.save()
     g.globalAlpha = span.opacity ?? 1
     g.drawImage(result, 0, 0)
@@ -1120,7 +1153,11 @@ export class Player {
   }
 
   private clear(): void {
-    this.canvas?.getContext('2d', { alpha: false })?.reset()
+    const g = this.surface()
+    if (!g) return
+    g.reset()
+    // Un lienzo con transparencia empieza vacío: el negro del proyecto hay que pintarlo.
+    if (this.transparent && !this.grid) this.backdropFill(g, g.canvas.width, g.canvas.height)
   }
 }
 

@@ -20,6 +20,8 @@ async function until(done: () => boolean, most: number): Promise<boolean> {
 export async function stills(): Promise<void> {
   try {
     const job = await platform.stillsJob()
+    // Los cuadros llevan el fondo real del proyecto (negro), nunca la cuadrícula con que alguien mire el visor.
+    player.backdrop = 'black'
     await loadProject(job.project, job.id, (job.project as { name?: string }).name ?? null)
     // Las fotos y los videos del proyecto se abren después: sin ellos saldrían huecos.
     await until(() => {

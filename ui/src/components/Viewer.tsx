@@ -1,7 +1,8 @@
 import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
 import { hasChannels } from '../model/channels'
+import { isBlank } from '../model/background'
 import { CornerHandles } from './CornerHandles'
 import { MaskHandles } from './MaskHandles'
 import { PathHandles } from './PathHandles'
@@ -13,6 +14,7 @@ import { beginChange, currentComposition, player, projectCanvas, useStore } from
 import { drawnAt } from '../media/hittest'
 import { MATERIAL_DRAG } from './Timeline'
 import { usePrefs } from '../preferences'
+import { setBackdrop, useBackdrop, type Backdrop } from '../viewBackdrop'
 import { canvasColors, useTheme } from '../theme'
 import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
 import { frames } from './format'
@@ -21,7 +23,13 @@ import { Scope } from './Scope'
 
 export function Viewer() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const empty = useStore((s) => s.clips.length === 0)
+  // Sin nada montado (solo el fondo por defecto) el visor se ve igual y encima va una invitación.
+  const empty = useStore((s) => isBlank(s.clips, s.items))
+  const backdrop = useBackdrop((s) => s.mode)
+  const ratio = useStore((s) => {
+    const size = projectCanvas(s)
+    return size.width / size.height
+  })
   const scope = useStore((s) => s.scope)
   const hasMedia = useStore((s) => s.order.length > 0)
 
@@ -58,9 +66,15 @@ export function Viewer() {
           ref={canvas}
           {...framing}
           onDoubleClick={commands.fullScreen}
-          hidden={empty}
           data-zoomed={view.scale > 1 || undefined}
-          style={view.scale > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
+          data-backdrop={backdrop}
+          style={
+            {
+              '--ratio': ratio,
+              '--zoom': view.scale,
+              ...(view.scale > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : {}),
+            } as CSSProperties
+          }
         />
         <CornerHandles />
         <MaskHandles />
@@ -297,6 +311,51 @@ function ViewControls({ disabled }: { disabled: boolean }) {
   )
 }
 
+const SQUARE: CSSProperties = { display: 'block' }
+
+/** Un cuadrado negro: el fondo del proyecto. */
+const BlackIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" style={SQUARE} aria-hidden="true">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="#000" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+)
+
+/** Cuadros grises y blancos: la cuadrícula de transparencia. */
+const GridIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" style={SQUARE} aria-hidden="true">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="#fff" />
+    <path d="M1.5 4a2.5 2.5 0 0 1 2.5-2.5h4v6.5H1.5zM8 8h6.5v4a2.5 2.5 0 0 1-2.5 2.5H8z" fill="#9aa0ab" />
+    <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+)
+
+const BACKDROPS: { id: Backdrop; label: string; title: string; icon: ReactNode }[] = [
+  { id: 'black', label: 'Fondo negro', title: 'Fondo negro: el del proyecto, así se exporta. Solo cambia cómo lo ves', icon: <BlackIcon /> },
+  {
+    id: 'grid',
+    label: 'Transparencia (cuadrícula)',
+    title: 'Transparencia (cuadrícula): lo que no tiene fondo deja ver los cuadros, como en cualquier imagen sin fondo. Solo cambia cómo lo ves',
+    icon: <GridIcon />,
+  },
+]
+
+/**
+ * Qué se ve detrás de lo montado: el fondo negro o la cuadrícula de transparencia. Es solo del visor: no
+ * cambia el proyecto ni lo que se exporta. Si se añade otro control del visor, va al lado de este.
+ */
+export function ViewBackground() {
+  const mode = useBackdrop((s) => s.mode)
+  return (
+    <div className="view-backdrop" role="group" aria-label="Fondo del visor">
+      {BACKDROPS.map(({ id, label, title, icon }) => (
+        <button key={id} className="icon" aria-pressed={mode === id} aria-label={label} title={title} onClick={() => setBackdrop(id)}>
+          {icon}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** El tiempo se escribe directo en el DOM: no hace falta redibujar React en cada cuadro. */
 function Transport() {
   const time = useRef<HTMLSpanElement>(null)
@@ -337,6 +396,7 @@ function Transport() {
       </div>
       <div className="rate">
         <span aria-live="polite">{state.playing && state.rate !== 1 ? `${state.rate}×` : ''}</span>
+        <ViewBackground />
         <ViewControls disabled={disabled} />
         <button className="icon" onClick={commands.fullScreen} disabled={disabled} title="Pantalla completa (F)" aria-label="Pantalla completa">
           <Maximize2 size={15} />

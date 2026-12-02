@@ -713,6 +713,7 @@ progress {
 }
 
 .stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -728,13 +729,25 @@ progress {
   background: #000;
 }
 
+/* La cuadrícula de transparencia: cuadros de tamaño fijo en pantalla (con zoom se compensa). Se ve igual en el tema claro y el oscuro. */
+.stage canvas[data-backdrop='grid'] {
+  background:
+    repeating-conic-gradient(light-dark(#c9ccd4, #aeb2bd) 0% 25%, light-dark(#ffffff, #eef0f4) 0% 50%) 0 0 / calc(20px / var(--zoom, 1)) calc(20px / var(--zoom, 1));
+}
+
+/* Sin nada montado: una invitación sobre el visor, que sigue viéndose por detrás. */
 .empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   flex-direction: column;
   gap: 10px;
-  width: min(460px, 100%);
-  padding: 40px 24px;
-  border: 1px dashed light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.18));
+  width: min(460px, calc(100% - 32px));
+  padding: 32px 24px;
+  border: 1px dashed light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.22));
   border-radius: 12px;
+  background: light-dark(rgb(255 255 255 / 0.88), rgb(24 24 28 / 0.86));
   color: var(--muted);
   text-align: center;
 }
@@ -820,6 +833,13 @@ progress {
   height: 100%;
   object-fit: contain;
   border-radius: 0;
+}
+
+/* Sobre la cuadrícula, el lienzo mide justo lo que la imagen: así los cuadros no se salen a las franjas negras. */
+.stage:fullscreen canvas[data-backdrop='grid'] {
+  width: min(100vw, calc(100vh * var(--ratio, 1.7778)));
+  height: min(100vh, calc(100vw / var(--ratio, 1.7778)));
+  object-fit: fill;
 }
 
 footer {
@@ -2171,6 +2191,22 @@ textarea {
 .view-zoom {
   display: inline-flex;
   align-items: center;
+}
+
+.view-backdrop {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.view-backdrop button {
+  padding: 5px;
+  border-radius: 7px;
+}
+
+.view-backdrop button[aria-pressed='true'] {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
+  color: light-dark(#0058b0, #6cb6ff);
 }
 
 .view-zoom button {

@@ -28,6 +28,7 @@ import { useLayout } from './layout'
 import { handleKey, useHint } from './shortcuts'
 import { setPref, usePrefs } from './preferences'
 import { useStore } from './store'
+import { isBlank } from './model/background'
 
 /** El icono de efectos: las dos letras de siempre. */
 const Fx = () => (
@@ -130,7 +131,7 @@ export function App() {
 }
 
 function Header({ onHelp }: { onHelp: () => void }) {
-  const empty = useStore((s) => s.clips.length === 0)
+  const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
   const section = useStore((s) => s.section)

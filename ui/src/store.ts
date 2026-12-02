@@ -1,6 +1,7 @@
 import { addElement, type MyElement } from './myElements'
 import { byName } from './model/photos'
-import { needsCanvas, room } from './model/room'
+import { room } from './model/room'
+import { base, isBlank, isLegacyBase, tail, withBase } from './model/background'
 import { plainDetail } from './model/export-name'
 import { loadFontsIn } from './media/webfonts'
 import { onArrival } from './media/stored'
@@ -36,7 +37,7 @@ import { avoiding, respectLocks } from './model/locks'
 import { chooseAngle } from './model/multicam'
 import { align } from './model/sync'
 import { replaced } from './model/trim'
-import { isGap, tidy } from './model/gaps'
+import { isBase, isGap, tidy } from './model/gaps'
 import { PRESETS, type ExportSettings } from './model/export'
 import { parse, restore, serialize, type Marker, type ProjectFile } from './model/project'
 import { clipAt, duration, length, newClip, nextId, offsetOf, place, sourceAt, speedOf, type Clip, type Snap } from './model/timeline'
@@ -215,7 +216,8 @@ interface State {
 const emptyTimeline = {
   nest: [],
   nestContext: false,
-  clips: [],
+  // Todo proyecto trae su fondo por defecto: la pista principal nunca está vacía.
+  clips: [base()],
   items: [],
   tracks: {},
   format: 'auto',
@@ -436,7 +438,9 @@ export function toggleTrack(lane: number, what: 'muted' | 'locked' | 'hidden'): 
  */
 export function commit(clips: Clip[], options: { items?: Item[]; selection?: number[]; time?: number } = {}): boolean {
   const current = get()
+  // La principal nunca se queda sin nada: sin videos vuelve el fondo por defecto.
   clips = tidy(clips)
+  if (!current.nest.length) clips = withBase(clips, options.items ?? current.items)
   const wanted = options.items ?? follow(current.clips, clips, current.items)
   const allowed = respectLocks(current.tracks, current, { clips, items: wanted })
   const items = allowed && tieSounds(current.items, allowed)
@@ -983,9 +987,16 @@ export function appendMedia(id: string, index = get().clips.length): void {
   if (!media?.asset) return
   if (media.info.audioOnly) return connectMedia(id)
   const clip = marked(newClip(id, defaultLength(media.asset)), media)
+  const { clips, items } = get()
+  // El primer video sustituye al fondo por defecto; si lo de encima pasa de su final, vuelve una cola negra.
+  if (clips.every(isBase)) {
+    const next = room([clip], items, items, () => tail(1))
+    commit(next, { items, selection: [clip.id] })
+    return
+  }
   // Un video nuevo va antes del trozo negro que se añadió solo al final.
-  const spot = get().clips.at(-1)?.canvas === 0 ? Math.min(index, get().clips.length - 1) : index
-  commit(get().clips.toSpliced(spot, 0, clip), { selection: [clip.id] })
+  const spot = clips.at(-1)?.canvas === 0 ? Math.min(index, clips.length - 1) : index
+  commit(clips.toSpliced(spot, 0, clip), { selection: [clip.id] })
 }
 
 /**
@@ -1266,16 +1277,9 @@ export async function enterCompound(id: number): Promise<void> {
   const compound = [...start.clips, ...start.items].find((c) => c.id === id)
   if (!compound?.inner || start.progress !== null) return
   player.pause()
-  let blank: Clip | undefined
-  if (!hasMain(compound.inner)) {
-    const size = projectCanvas()
-    const ratio = size.width > size.height ? '16:9' : size.width / size.height > 0.7 ? '4:5' : '9:16'
-    const media = await blackMedia(ratio).catch(() => null)
-    if (!media) return notify('No se pudo preparar el lienzo para editar dentro.', { kind: 'error' })
-    blank = newClip(media, 3600)
-  }
+  // Un compuesto hecho solo de capas necesita algo debajo: una cola negra que no se guarda al volver.
+  const blank: Clip | undefined = hasMain(compound.inner) ? undefined : tail(1)
   const now = get()
-  // Mientras se preparaba el lienzo pudo cambiar algo.
   const target = [...now.clips, ...now.items].find((c) => c.id === id)
   if (!target?.inner) return
   const level: Level = {
@@ -1415,7 +1419,7 @@ async function dropDiscarded(): Promise<void> {
  */
 function poster(): string | null {
   const source = document.querySelector<HTMLCanvasElement>('.stage canvas')
-  if (!source?.width || !get().clips.length) return null
+  if (!source?.width || isBlank(get().clips, get().items)) return null
   const small = document.createElement('canvas')
   const scale = Math.min(1, 1280 / Math.max(source.width, source.height))
   small.width = Math.round(source.width * scale)
@@ -1451,7 +1455,7 @@ function reset(projectId: string | null, project: string | null): void {
   player.pause()
   appended.clear()
   proxyRequested.clear()
-  set({ ...emptyTimeline, media: {}, order: [], activeMedia: null, projectId, project, notice: null, toasts: [], unsaved: false })
+  set({ ...emptyTimeline, clips: [base()], media: {}, order: [], activeMedia: null, projectId, project, notice: null, toasts: [], unsaved: false })
   fresh = null
 }
 
@@ -1463,12 +1467,13 @@ export async function replaceProject(data: unknown): Promise<void> {
   const file = parse(data)
   leaveAllCompounds()
   const byPath = new Map(get().order.flatMap((id) => (get().media[id]?.info.path ? [[get().media[id].info.path.toLowerCase(), id] as const] : [])))
-  const unknown = file.media.filter((path) => !byPath.has(path.toLowerCase()))
+  // El «Base 16x9.png» de los proyectos antiguos ya no hace falta: el fondo viene con el proyecto.
+  const unknown = file.media.filter((path) => !isLegacyBase(path) && !byPath.has(path.toLowerCase()))
   const found = unknown.length ? await platform.resolve(unknown) : []
   const opened = new Map(unknown.map((path, i) => [path.toLowerCase(), found[i]]))
   const ids = file.media.map((path, i) => byPath.get(path.toLowerCase()) ?? opened.get(path.toLowerCase())?.id ?? `missing:ia:${Date.now()}:${i}`)
   file.media.forEach((path, i) => {
-    if (get().order.includes(ids[i])) return
+    if (isLegacyBase(path) || get().order.includes(ids[i])) return
     const info = opened.get(path.toLowerCase())
     if (info) {
       appended.add(info.id) // los clips vienen puestos, no se añaden solos
@@ -1492,14 +1497,14 @@ export async function loadProject(data: unknown, id: string | null, name: string
     reset(id, name)
     set({ screen: 'editor' })
     // Lo que no se encontró se queda como ausente: así no se pierde al guardar.
-    const lost = found.flatMap((info, i) => (info ? [] : [missingMedia(`missing:${i}`, file.media[i])]))
+    const lost = found.flatMap((info, i) => (info || isLegacyBase(file.media[i]) ? [] : [missingMedia(`missing:${i}`, file.media[i])]))
     const ids = found.map((info, i) => info?.id ?? `missing:${i}`)
     set((s) => ({
       media: { ...s.media, ...Object.fromEntries(lost.map((info) => [info.id, { info }])) },
       order: [...s.order, ...lost.map((info) => info.id)],
     }))
-    for (const info of found) {
-      if (!info || get().order.includes(info.id)) continue
+    for (const [i, info] of found.entries()) {
+      if (!info || isLegacyBase(file.media[i]) || get().order.includes(info.id)) continue
       appended.add(info.id) // los clips vienen del proyecto, no se añaden solos
       register(info)
     }
@@ -1735,10 +1740,7 @@ const textClip = (title: Clip['title'], seconds: number): Clip => ({ ...newClip(
 /** Pone un título de 3 s en el cursor, encima de lo que haya. */
 export function addTitle(style = 'title'): void {
   const { clips, items, tracks } = get()
-  if (!clips.length)
-    return void inTurn(async () => {
-      if (await ensureCanvas()) addTitle(style)
-    })
+  if (!clips.length) return void (ensureCanvas() && addTitle(style))
   player.pause()
   const at = snapTime(Math.min(player.time, Math.max(0, duration(clips) - 0.1)))
   const placed = avoiding(tracks, items, (list) => {
@@ -1780,21 +1782,15 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
   return next
 }
 
-/** Sin ningún video, lo que se pone va sobre un lienzo negro. */
-async function ensureCanvas(): Promise<boolean> {
-  if (get().clips.length) return true
-  try {
-    if (await blackBase(5, get().format === '9:16' ? '9:16' : '16:9')) return true
-    notify('No se pudo preparar el lienzo.', { kind: 'error' })
-  } catch (e) {
-    notify(`No se pudo preparar el lienzo: ${(e as Error).message}`, { kind: 'error' })
-  }
-  return false
+/** La pista principal nunca está vacía (lleva el fondo por defecto); esto lo asegura por si acaso. */
+function ensureCanvas(): boolean {
+  if (!get().clips.length) set({ clips: withBase([], get().items) })
+  return true
 }
 
 /** Añade un efecto de sonido en ese instante, en una pista de audio libre. */
 export async function addSound(sound: Sound, at = player.time): Promise<void> {
-  if (!(await ensureCanvas())) return
+  ensureCanvas()
   try {
     const id = await generated(sound.name, '.wav', () => wav(sound.samples()))
     if (!id) return notify('No se pudo crear el sonido.', { kind: 'error' })
@@ -1819,7 +1815,7 @@ export async function dropSound(from: SoundDrag, at = player.time): Promise<void
 
 /** Pone en el cursor un sonido de la biblioteca propia. */
 export async function addSoundFile(path: string, at = player.time): Promise<void> {
-  if (!(await ensureCanvas())) return
+  ensureCanvas()
   try {
     const made = await platform.soundImport(path)
     if (!get().order.includes(made.id)) await adopt(made)
@@ -1834,26 +1830,13 @@ export async function addSoundFile(path: string, at = player.time): Promise<void
 }
 
 /**
- * Deja la pista principal con una base negra de esos segundos: sobre ella van los
- * fondos y los gráficos cuando no hay ningún video.
+ * Deja la pista principal con el fondo por defecto de esos segundos y el formato dado: sobre él van
+ * las capas de una plantilla. No usa ningún archivo. Un solo paso de Deshacer.
  */
-export async function blackBase(seconds: number, ratio: '16:9' | '9:16' | '4:5'): Promise<boolean> {
-  const id = await blackMedia(ratio)
-  if (!id) return false
+export function blackBase(seconds: number, ratio: '16:9' | '9:16' | '4:5'): boolean {
   const before = snapshot()
-  set((s) => ({ format: ratio, clips: [{ ...newClip(id, 3600), from: 0, to: seconds, muted: true, canvas: seconds }], items: [], selection: [], past: [...s.past, before], future: [] }))
+  set((s) => ({ format: ratio, clips: [base(seconds)], items: [], selection: [], past: [...s.past, before], future: [] }))
   return true
-}
-
-/** La imagen negra del lienzo, una sola por formato. */
-async function blackMedia(ratio: '16:9' | '9:16' | '4:5'): Promise<string | null> {
-  const [width, height] = ratio === '16:9' ? [1920, 1080] : ratio === '4:5' ? [1080, 1350] : [1080, 1920]
-  const canvas = new OffscreenCanvas(width, height)
-  const g = canvas.getContext('2d')!
-  g.fillStyle = '#000'
-  g.fillRect(0, 0, width, height)
-  const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())
-  return generated(`Base ${ratio.replace(':', 'x')}`, '.png', () => png)
 }
 
 /**
@@ -1861,25 +1844,13 @@ async function blackMedia(ratio: '16:9' | '9:16' | '4:5'): Promise<string | null
  * los conectados de antes. Va en el mismo paso de Deshacer que lo que lo ha provocado.
  */
 export async function makeRoom(previous: Item[]): Promise<void> {
-  const { clips, items, tracks, format } = get()
+  const { clips, items, tracks } = get()
   if (!clips.length || tracks[0]?.locked) return
   const changed = items.filter((i) => !previous.includes(i))
   if (!changed.length) return
-  let id: string | null = null
-  if (needsCanvas(clips, changed)) {
-    // Se intenta dos veces; si no sale, se dice por qué. La pieza queda puesta igual.
-    let reason = 'la imagen negra no llegó a abrirse'
-    for (let attempt = 0; attempt < 2 && !id; attempt++)
-      id = await blackMedia(format === '9:16' || format === '4:5' ? format : '16:9').catch((e: Error) => {
-        reason = e.message
-        return null
-      })
-    if (!id) return notify(`No se pudo alargar el video: ${reason}.`, { kind: 'error' })
-  }
-  const now = get()
-  if (needsCanvas(now.clips, changed) && !id) return
-  const next = room(now.clips, now.items, changed, () => newClip(id!, 3600))
-  if (next !== now.clips) set({ clips: next })
+  // La cola es un fondo negro sin archivo: no hay nada que preparar ni que pueda fallar.
+  const next = room(clips, items, changed, () => tail(1))
+  if (next !== clips) set({ clips: next })
 }
 
 /** Pone un fondo (debajo de todo) o un elemento (encima) en ese instante. */
@@ -1894,7 +1865,7 @@ async function putGraphic(title: NonNullable<Clip['title']>, time: number, lane?
   if (title.graphic && TAKES_PHOTOS.includes(title.graphic.kind) && !title.graphic.images?.length)
     title = { ...title, graphic: { ...title.graphic, images: libraryPhotos(), auto: true } }
   if (!get().clips.length) {
-    if (!(await ensureCanvas())) return
+    ensureCanvas()
     time = 0
   }
   const { clips, items, tracks } = get()
@@ -2021,7 +1992,7 @@ export async function setElementSound(id: number, choice: SoundChoice | null): P
 export async function openReady(name: string, plan: (photos: string[]) => MotionPlan): Promise<void> {
   if (get().progress !== null) return
   try {
-    if ((get().screen === 'home' || get().clips.length) && !(await createProject(name))) return
+    if ((get().screen === 'home' || !isBlank(get().clips, get().items)) && !(await createProject(name))) return
     await applyMotion(plan(libraryPhotos()))
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
@@ -2094,7 +2065,7 @@ export function saveElement(name = ''): void {
 export function insertElement(element: MyElement, time = player.time): Promise<void> {
   return inTurn(async () => {
     if (!get().clips.length) {
-      if (!(await ensureCanvas())) return
+      ensureCanvas()
       time = 0
     }
     const { clips, items, tracks } = get()
@@ -2115,7 +2086,7 @@ export function insertElement(element: MyElement, time = player.time): Promise<v
 /** Monta una plantilla de motion graphics: base negra, capas y sus sonidos. Un solo Deshacer. */
 export async function applyMotion(plan: MotionPlan): Promise<void> {
   if (get().progress !== null) return
-  if (get().clips.length && !(await ask({ title: '¿Montar aquí?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Montar' })))
+  if (!isBlank(get().clips, get().items) && !(await ask({ title: '¿Montar aquí?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Montar' })))
     return
   player.pause()
   try {
@@ -2169,7 +2140,7 @@ export async function applyMotion(plan: MotionPlan): Promise<void> {
       for (const v of peaks ?? []) most = Math.max(most, v)
       return most ? Math.round(Math.min(2, (target * 255) / most) * 100) / 100 : target
     }
-    if (!(await blackBase(plan.seconds, plan.ratio))) return notify('No se pudo preparar el lienzo.', { kind: 'error' })
+    blackBase(plan.seconds, plan.ratio)
     let items: Item[] = plan.items
     const place = (id: string | undefined, at: number, most: number, extra: Partial<Item>) => {
       const media = id ? get().media[id] : undefined
@@ -2280,10 +2251,7 @@ export function dropText({ style, animation, shape }: TextDrag, time: number, la
   // Lo recién puesto enseña sus ajustes, no la pestaña que hubiera.
   if (!animation) useStore.setState({ inspectorTab: 'text' })
   const { clips, items, tracks } = get()
-  if (!clips.length)
-    return void inTurn(async () => {
-      if (await ensureCanvas()) dropText({ style, animation, shape }, 0, lane)
-    })
+  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, shape }, 0, lane))
   player.pause()
   const motion = animation ? { [animation.kind]: animation.id } : {}
   const under = items.find((i) => i.title && !i.title.shape && i.lane === lane && time >= i.at && time < i.at + length(i))
@@ -2385,7 +2353,8 @@ export async function narrate(text: string, voice: string, rate: number): Promis
     for (let waited = 0; waited < 600 && !get().media[made.id]?.asset; waited++) await new Promise((resolve) => setTimeout(resolve, 50))
     const length = get().media[made.id]?.asset?.media.duration
     if (!length) throw new Error('No se pudo abrir la voz creada.')
-    if (!get().clips.length && !(await blackBase(Math.ceil(length), get().format === '9:16' ? '9:16' : '16:9'))) throw new Error('No se pudo preparar el lienzo.')
+    // Sin nada montado, el fondo por defecto se alarga para que quepa la voz entera.
+    if (isBlank(get().clips, get().items) && length > duration(get().clips)) commit([base(Math.ceil(length))], { items: get().items })
     const { clips, items } = get()
     const start = Math.min(at, Math.max(0, duration(clips) - 0.1))
     const placed = connect(items, made.id, Math.min(length, duration(clips) - start), start, true)
@@ -2488,7 +2457,7 @@ export function saveMyTemplate(wanted: string): void {
 
 /** Monta una plantilla propia con textos nuevos y, si se pide, los videos y fotos de la biblioteca. */
 export async function applyMine(file: ProjectFile, texts: string[], swap: boolean): Promise<void> {
-  if (get().clips.length && !(await ask({ title: '¿Usar la plantilla?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Usar' })))
+  if (!isBlank(get().clips, get().items) && !(await ask({ title: '¿Usar la plantilla?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Usar' })))
     return
   player.pause()
   try {
@@ -2579,6 +2548,7 @@ export function exportProblem(state: State): string | null {
   const used = [...new Set(seen.map((c) => c.mediaId))].map((id) => state.media[id]?.info).filter(Boolean)
   const broken = used.find((m) => m.exportProblem)
   if (broken) return broken.exportProblem
+  if (state.clips.some(isBase)) return 'Hay fondo negro en la pista principal: hay que recodificar.'
   if (state.clips.some(isGap)) return 'Hay huecos en la pista principal: para exportarlos hay que recodificar.'
   if (seen.some((c) => c.title)) return 'Hay textos en pantalla: hay que recodificar.'
   if (used.some((m) => m.image)) return 'Hay fotos en el timeline: hay que recodificar.'

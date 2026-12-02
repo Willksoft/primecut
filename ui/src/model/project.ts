@@ -12,6 +12,7 @@ import { ADJUSTMENT, type Applied, type Transition } from './fx.ts'
 import { tidyCurve, type Curve } from './ramp.ts'
 import { type Ratio } from './compose.ts'
 import { type Item, type Tracks } from './connected.ts'
+import { isLegacyBase, withBase } from './background.ts'
 import { gap, isGap } from './gaps.ts'
 import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
@@ -239,7 +240,12 @@ export function restore(
       : title
   }
   const build = (c: SavedClip): Clip[] => {
-    if (c.media === -1 && c.to > c.from) return [gap(c.to - c.from)]
+    // El fondo por defecto es un hueco con `canvas`; el de los proyectos antiguos era un archivo «Base 16x9.png».
+    const legacy = typeof c.canvas === 'number' && c.media >= 0 && isLegacyBase(file.media[c.media])
+    if ((c.media === -1 || legacy) && c.to > c.from) {
+      const hole = gap(c.to - c.from)
+      return [typeof c.canvas === 'number' ? { ...hole, muted: true, canvas: Math.max(0, c.canvas) } : hole]
+    }
     const inner = c.media === -4 && c.inner ? { clips: c.inner.clips.flatMap(build), items: c.inner.items.flatMap(buildItem) } : undefined
     const mediaId = c.media === -2 && c.title ? TITLE : c.media === -3 ? ADJUSTMENT : inner ? COMPOUND : ids[c.media]
     if (!mediaId || c.to <= c.from) return []
@@ -299,9 +305,11 @@ export function restore(
       ...(c.matte && Number.isFinite(c.matte.link) ? { matte: c.matte } : {}),
       ...(typeof c.sfxOf === 'number' ? { sfxOf: c.sfxOf } : {}),
     }))
+  const items = (file.items ?? []).flatMap(buildItem)
   return {
-    clips: file.clips.flatMap(build),
-    items: (file.items ?? []).flatMap(buildItem),
+    // La pista principal nunca queda vacía: un proyecto sin videos trae su fondo por defecto.
+    clips: withBase(file.clips.flatMap(build), items),
+    items,
     markers: (file.markers ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) })),
     tracks: file.tracks ?? {},
     format: file.format ?? 'auto',

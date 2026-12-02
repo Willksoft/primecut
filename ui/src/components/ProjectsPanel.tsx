@@ -5,6 +5,7 @@ import { commands } from '../commands'
 import type { Material } from '../model/template'
 import { removeTemplate, templatePictures, templateTexts, useMyTemplates } from '../myTemplates'
 import { applyMine, saveMyTemplate, useStore } from '../store'
+import { isBlank } from '../model/background'
 import { ProjectGallery } from './ProjectGallery'
 
 /** Las postales se montan con lo que haya en la biblioteca; sin nada, se pide importar. */
@@ -30,7 +31,7 @@ function postcards(): void {
 
 export function ProjectsPanel() {
   const mine = useMyTemplates((s) => s.list)
-  const empty = useStore((s) => s.clips.length === 0)
+  const empty = useStore((s) => isBlank(s.clips, s.items))
   const [swap, setSwap] = useState(true)
 
   return (

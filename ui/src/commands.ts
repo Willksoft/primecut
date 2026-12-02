@@ -29,7 +29,8 @@ import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths
 import { setFxKey } from './model/fxanim'
 import { changeProp, curveProp, togglePropKey, trackOf, withTrack, type Prop } from './model/props'
 import { avoiding } from './model/locks'
-import { isGap, keepPositions, lift, liftRange } from './model/gaps'
+import { isBase, isGap, keepPositions, lift, liftRange } from './model/gaps'
+import { isBlank } from './model/background'
 import * as edit from './model/timeline'
 import { postcards, type Postcards } from './model/template'
 import { platform } from './platform'
@@ -644,13 +645,13 @@ export const commands = {
   clearKeys: (id: number) => step(id, { keys: undefined, keyEase: undefined }),
   importVideos: () => void platform.import(),
   showExport: () => {
-    const { clips, progress } = state()
-    if (!clips.length || progress !== null) return
+    const { clips, items, progress } = state()
+    if (isBlank(clips, items) || progress !== null) return
     player.pause()
     useStore.setState({ dialog: 'export' })
   },
   showSilence: () => {
-    if (!state().clips.length) return
+    if (isBlank(state().clips, state().items)) return
     player.pause()
     useStore.setState({ dialog: 'silence' })
   },
@@ -685,8 +686,9 @@ export const commands = {
   toggleMagnet: () => {
     const { magnet, clips, items } = state()
     setPreference('magnet', !magnet)
-    if (magnet || !clips.some(isGap)) return
-    const next = clips.filter((c) => !isGap(c))
+    if (magnet || !clips.some((c) => isGap(c) && !isBase(c))) return
+    // El fondo por defecto no es un hueco: se queda.
+    const next = clips.filter((c) => !isGap(c) || isBase(c))
     commit(next, { items: follow(clips, next, items), selection: [] })
     notify('Huecos cerrados. Ctrl+Z los recupera.')
   },
@@ -1097,11 +1099,11 @@ export const commands = {
 
   /** Monta una plantilla con esos materiales en el timeline (se puede deshacer). */
   applyTemplate: async (input: Postcards) => {
-    const { clips, tracks, progress } = state()
+    const { clips, items, tracks, progress } = state()
     if (progress !== null) return
     if (Object.values(tracks).some((t) => t?.locked)) return notify('Quita los candados de las pistas antes de montar la plantilla.')
     if (
-      clips.length &&
+      !isBlank(clips, items) &&
       !(await ask({ title: '¿Montar la plantilla?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Montar' }))
     )
       return
