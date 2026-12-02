@@ -208,6 +208,8 @@ function MyEffects({ pick }: { pick: (mine: MyEffect) => void }) {
 }
 
 export function EffectsPanel({ filter = '' }: { filter?: string }) {
+  // Los efectos nuevos de la biblioteca propia entran y salen de la lista: se repinta cuando cambian.
+  useMyLibrary((st) => st.efectosNuevos)
   const clips = useStore((s) => s.clips)
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)

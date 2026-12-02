@@ -4,6 +4,7 @@
  * (Animate.cs) aplican esos mismos números con la misma cuenta, así coinciden.
  */
 import { MORE_EFFECTS } from './animfx-more.ts'
+import { compileFormula, type Formula } from './formula.ts'
 import { fxAt, trackValue } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
 import { CAMERA_EFFECTS } from './animfx-camera.ts'
@@ -177,6 +178,43 @@ export function layerParams(fx: LayerFx | undefined): Params {
 }
 export const ANIMATED_ENTRIES: Entry[] = ANIMATED.map(({ id, name, group }) => ({ id, name, group }))
 ALL_EFFECTS.push(...ANIMATED_ENTRIES)
+
+/** Un efecto propio: cada número (de PARAMS) sale de una fórmula en `t` y `a` (ver formula.ts). */
+export interface FormulaEffect {
+  id: string
+  name: string
+  params: Partial<Record<ParamName, string>>
+}
+
+/** Los efectos propios que hay puestos ahora, para quitarlos al cambiar la lista. */
+const mineIds = new Set<string>()
+export const FORMULA_GROUP = 'Mis efectos nuevos'
+
+/** Pone (o cambia) los efectos propios hechos con fórmulas: valen en todo como los de fábrica (vista previa, exportación y herramientas). */
+export function setFormulaEffects(list: FormulaEffect[]): void {
+  for (const id of mineIds) {
+    byId.delete(id)
+    const at = ANIMATED.findIndex((e) => e.id === id)
+    if (at >= 0) ANIMATED.splice(at, 1)
+  }
+  mineIds.clear()
+  for (const effect of list) {
+    const runs = (Object.entries(effect.params) as [ParamName, string][]).flatMap(([name, source]): [ParamName, Formula][] => {
+      const made = PARAMS.includes(name) ? compileFormula(source) : { error: 'no es un número del efecto' }
+      return 'run' in made ? [[name, made.run]] : []
+    })
+    if (!runs.length) continue
+    const entry = fx(FORMULA_GROUP, effect.id, effect.name, (t, a) => Object.fromEntries(runs.map(([name, run]) => [name, run(t, a)])) as Params)
+    ANIMATED.push(entry)
+    byId.set(entry.id, entry)
+    mineIds.add(entry.id)
+  }
+  // Las listas que ya se repartieron se actualizan en su sitio.
+  ANIMATED_ENTRIES.splice(0, ANIMATED_ENTRIES.length, ...ANIMATED.map(({ id, name, group }) => ({ id, name, group })))
+  const rest = ALL_EFFECTS.filter((e) => !(e.group === FORMULA_GROUP))
+  ALL_EFFECTS.splice(0, ALL_EFFECTS.length, ...rest, ...ANIMATED_ENTRIES.filter((e) => e.group === FORMULA_GROUP))
+  used.clear()
+}
 
 /** Lo que se puede cambiar de cada efecto, con su nombre. */
 export const TUNABLE: [ParamName, string][] = [

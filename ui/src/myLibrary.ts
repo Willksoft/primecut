@@ -19,6 +19,8 @@ import {
   type MyLibrary,
 } from './model/mylibrary'
 import type { ProjectFile } from './model/project'
+import type { Title } from './model/title'
+import { registerMyImages } from './media/myimages'
 import { useMyCurves } from './myCurves'
 import { useMyEffects } from './myEffects'
 import { useMyElements } from './myElements'
@@ -30,14 +32,14 @@ const KEY = 'my-library'
 /** Lo que guarda este almacén: todo menos lo que ya tiene el suyo (estilos de texto, efectos, preajustes, curvas). */
 export type Stored = Omit<MyLibrary, 'version' | 'estilos' | 'efectos' | 'preajustes' | 'curvas'>
 const none = (): Stored => {
-  const { materiales, packs, elementos, movimientos, acabados, proyectos } = emptyLibrary()
-  return { materiales, packs, elementos, movimientos, acabados, proyectos }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = emptyLibrary()
+  return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
 }
 
 function stored(): Stored {
   try {
-    const { materiales, packs, elementos, movimientos, acabados, proyectos } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
-    return { materiales, packs, elementos, movimientos, acabados, proyectos }
+    const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
+    return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
   } catch {
     return none()
   }
@@ -45,13 +47,14 @@ function stored(): Stored {
 
 export const useMyLibrary = create<Stored>()(() => stored())
 applyMine(useMyLibrary.getState())
+void registerMyImages(useMyLibrary.getState().imagenes)
 
 const total = (s: Stored) => Object.values(s).reduce((sum, list) => sum + list.length, 0)
 
 function keep(all: Stored): void {
   // Solo lo que guarda este almacén (a veces llega la biblioteca entera, con lo que guardan los demás).
-  const { materiales, packs, elementos, movimientos, acabados, proyectos } = all
-  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = all
+  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
   try {
     if (total(next)) localStorage.setItem(KEY, JSON.stringify({ version: 2, ...next }))
     else localStorage.removeItem(KEY)
@@ -60,6 +63,7 @@ function keep(all: Stored): void {
   }
   // Primero lo que ven los demás y luego el aviso: quien se repinta al cambiar ya encuentra lo nuevo.
   applyMine(next)
+  void registerMyImages(next.imagenes)
   useMyLibrary.setState(next)
 }
 
@@ -130,7 +134,7 @@ export function replaceLibrary(raw: unknown): void {
   setCurves(lib.curvas)
 }
 
-type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos'
+type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos' | 'efectosNuevos' | 'imagenes'
 export function removeMine(kind: Kind, id: string): void {
   const now = useMyLibrary.getState()
   keep({ ...now, [kind]: (now[kind] as { id: string }[]).filter((x) => x.id !== id) })
@@ -171,13 +175,62 @@ export function saveMove(item: Item): string | null {
   return made.name
 }
 
-/** Guarda el proyecto entero (solo lo dibujado) como plantilla. */
-export function saveProject(file: ProjectFile, poster = 0): string | null {
+/** Una foto abierta como datos que viajan (webp, a lo sumo 1280 de ancho y menos de 900 mil caracteres), o null si no se puede reducir. */
+async function encodePicture(bitmap: ImageBitmap): Promise<string | null> {
+  for (const [width, quality] of [[1280, 0.82], [1024, 0.7], [800, 0.6]]) {
+    const scale = Math.min(1, width / bitmap.width)
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await canvas.convertToBlob({ type: 'image/webp', quality })
+    const data = await new Promise<string>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.readAsDataURL(blob)
+    })
+    if (data.startsWith('data:image/webp') && data.length <= 880_000) return data
+  }
+  return null
+}
+
+/**
+ * Guarda el proyecto entero como plantilla: lo dibujado (textos, formas, piezas y ajustes) y las fotos que usa, que viajan
+ * dentro de la biblioteca («mi-img:…»). Los videos y sonidos no viajan. `bitmapOf` da la foto abierta de un archivo del proyecto.
+ */
+export async function saveProject(file: ProjectFile, bitmapOf: (path: string) => ImageBitmap | undefined, poster = 0): Promise<string | null> {
   const now = useMyLibrary.getState()
   const label = free('Mi plantilla', now.proyectos.map((p) => p.id))
-  const made = projectFromFile(label, '', file, poster)
+  const images = [...now.imagenes]
+  const swapped = new Map<string, string>()
+  const swap = async (index: string | undefined): Promise<string | undefined> => {
+    if (index === undefined || !/^\d+$/.test(index)) return index
+    const path = file.media[Number(index)]
+    if (!path) return undefined
+    if (swapped.has(path)) return swapped.get(path)
+    const bitmap = bitmapOf(path)
+    const data = bitmap ? await encodePicture(bitmap) : null
+    if (!data) return undefined
+    const known = images.find((i) => i.data === data)
+    let id = known?.id
+    if (!id) {
+      const base = slugOf(path.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, '')) || 'foto'
+      id = base
+      for (let n = 2; images.some((i) => i.id === id); n++) id = `${base}-${n}`
+      images.push({ id, name: base, data })
+    }
+    swapped.set(path, `mi-img:${id}`)
+    return `mi-img:${id}`
+  }
+  const clean = async <T extends { title?: Title }>(layer: T): Promise<T> => {
+    const t = layer.title
+    if (!t) return layer
+    const shape = t.shape ? { ...t.shape, photo: await swap(t.shape.photo) } : undefined
+    const graphic = t.graphic ? { ...t.graphic, images: t.graphic.images ? (await Promise.all(t.graphic.images.map((i) => swap(i)))).filter((i): i is string => Boolean(i)) : undefined, logo: undefined } : undefined
+    return { ...layer, title: { ...t, ...(shape ? { shape } : {}), ...(graphic ? { graphic } : {}) } }
+  }
+  const rewritten = { ...file, clips: await Promise.all(file.clips.map(clean)), items: await Promise.all((file.items ?? []).map(clean)) } as ProjectFile
+  const made = projectFromFile(label, '', rewritten, poster)
   if (!made) return null
-  keep({ ...now, proyectos: [...now.proyectos, made] })
+  keep({ ...now, imagenes: images, proyectos: [...now.proyectos, made] })
   return made.name
 }
 

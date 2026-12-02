@@ -68,7 +68,8 @@ interface SavedClip {
 type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number; follow?: Item['follow']; matte?: Item['matte'] }
 
 /** Una foto de ejemplo de la aplicación: va por su nombre, no es un archivo del proyecto. */
-const isSample = (id: string) => /^(muestra|cara):/.test(id)
+/** Las fotos de muestra y las de la biblioteca propia («mi-img:nombre») no son archivos del equipo: se guardan tal cual. */
+const isSample = (id: string) => /^(muestra|cara|mi-img):/.test(id)
 
 export interface ProjectFile {
   version: 1

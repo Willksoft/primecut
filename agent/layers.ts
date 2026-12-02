@@ -46,7 +46,9 @@ import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
 import { length, newClip, type Look, nextId } from '../ui/src/model/timeline.ts'
 import { FONTS, STYLES, parseWebFont, styled, TITLE, type Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
-import { loadMine, minePack, mineText, myPackItems, styleId } from './biblioteca.ts'
+import { loadMine, mineCurves, minePack, mineText, myPackItems, styleId } from './biblioteca.ts'
+import { PARAMS, REST, TUNABLE } from '../ui/src/model/animfx.ts'
+import { FORMULA_FUNCTIONS } from '../ui/src/model/formula.ts'
 
 export type Spec = Record<string, any>
 
@@ -233,7 +235,7 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
   }
   if (spec.curvaDeVelocidad !== undefined) {
     if (!spec.curvaDeVelocidad) delete item.curve
-    else item.curve = named(SPEED_CURVES, spec.curvaDeVelocidad, 'la curva').points.map((point) => [...point] as [number, number])
+    else item.curve = named([...SPEED_CURVES, ...mineCurves()], spec.curvaDeVelocidad, 'la curva').points.map((point) => [...point] as [number, number])
   }
   if (spec.fundidoEntrada !== undefined) item.fadeIn = Math.max(0, number(spec.fundidoEntrada, 'fundidoEntrada'))
   if (spec.fundidoSalida !== undefined) item.fadeOut = Math.max(0, number(spec.fundidoSalida, 'fundidoSalida'))
@@ -298,7 +300,7 @@ export const vocabulary = {
   mascaras: () => MASK_SHAPES.map((m) => ({ forma: m.id, nombre: m.label })),
   animacionesDeClip: () => (['in', 'out', 'combo'] as Slot[]).flatMap((slot) => movesOf(slot).map((m) => ({ cuando: SLOT_NAMES[slot], animacion: m.id, nombre: m.name }))),
   curvasDeMovimiento: () => MOTION_CURVES.map((c) => ({ curva: c.id, nombre: c.name, grupo: c.group })),
-  curvasDeVelocidad: () => SPEED_CURVES.map((c) => ({ curva: c.id, nombre: c.name })),
+  curvasDeVelocidad: () => [...SPEED_CURVES, ...mineCurves()].map((c) => ({ curva: c.id, nombre: c.name, ...(c.id.startsWith('mi-') ? { grupo: 'Mis curvas' } : {}) })),
   fuentes: () => [...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })), { fuente: 'sys:Nombre de la fuente', nombre: 'Cualquiera instalada en Windows' }],
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
@@ -353,6 +355,10 @@ export const vocabulary = {
     profundidadDeCampo: CAMERA_PRESETS.filter((p) => p.group === 'Profundidad de campo').map((p) => ({ id: p.id, nombre: p.name, para: p.hint })),
     duracionDeUnMovimiento: `Una capa nueva dura 3 s; pon «hasta» para que el movimiento ocupe lo que quieras (en la aplicación, ${MOVE_SECONDS} s).`,
     propiedades: CAMERA_PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, de: p.min, a: p.max, normal: p.start })),
+  }),
+  numerosDeEfecto: () => ({
+    uso: 'Para un efecto nuevo (primecut_biblioteca guardarEfectoNuevo): cada número se da con una fórmula en t (segundos desde que empieza) y a (intensidad 0..1), como { "zoom": "1 + 0.3 * a * beat(t, 0.7, 5)", "flash": "0.1 * a" }. Funciones: ' + FORMULA_FUNCTIONS.join(', ') + '. Constantes: pi, tau. Operadores: + - * / % ^ y < > <= >= == != (dan 1 o 0). En reposo cada número vale lo de «reposo»; mira los efectos de fábrica (catálogo «filtros») para ver qué números mueven.',
+    numeros: PARAMS.map((p) => ({ numero: p, reposo: REST[p], ...(TUNABLE.find(([k]) => k === p) ? { nombre: TUNABLE.find(([k]) => k === p)![1] } : {}) })),
   }),
   propiedadesAnimables: () => ({
     uso: 'En «animar»: { "recorteFin": [[0, 0], [1, 1, [0.16,1,0.3,1]]] } (segundo del video, valor y, si quieres, su curva hasta la siguiente). En «valores»: { "copias": 6 } sin animar. Las de máscara (mascaraX…) necesitan «mascara» en un texto, forma o pieza. En una capa con efectos que se mueven, «fuerza:<id del efecto>» anima su intensidad.',
@@ -609,7 +615,10 @@ function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session):
   }
   if (spec.foto !== undefined) {
     if (!spec.foto) set('photo', undefined)
-    else if (/^(muestra|cara):/.test(spec.foto)) {
+    else if (/^mi-img:/.test(spec.foto)) {
+      if (!loadMine().imagenes.some((i) => `mi-img:${i.id}` === spec.foto)) fail(`No existe la foto propia «${spec.foto}». Mira primecut_biblioteca listar (fotos).`)
+      shape.photo = spec.foto
+    } else if (/^(muestra|cara):/.test(spec.foto)) {
       if (!samplePhotos().includes(spec.foto)) fail(`No existe la foto de ejemplo «${spec.foto}». Búscalas en el catálogo con «fotos».`)
       shape.photo = spec.foto
     } else {

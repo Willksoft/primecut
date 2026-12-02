@@ -73,6 +73,7 @@ export const isSample = (id: string) => /^(muestra|cara):/.test(id)
 
 /** La imagen de un sitio de una pieza: de la biblioteca o de ejemplo. */
 export const picture = (id: string): ImageBitmap | undefined => (isSample(id) ? sample(id) : pictures.get(id))
+// Las fotos de la biblioteca propia («mi-img:nombre») las pone `myimages.ts` en `pictures`: se piden igual que cualquier foto.
 
 /** La foto de ejemplo con ese identificador («muestra:nombre» o «cara:c01»); si no ha llegado, se pide. */
 export function sample(id: string): ImageBitmap | undefined {

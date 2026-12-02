@@ -8,7 +8,8 @@ import { useMyEffects } from '../myEffects'
 import { usePresets } from '../myPresets'
 import { useMyStyles } from '../myStyles'
 import { platform } from '../platform'
-import { notify, projectData } from '../store'
+import { pictures } from '../media/pictures'
+import { notify, projectData, useStore } from '../store'
 
 const KINDS = {
   packs: 'Estilo de varios textos',
@@ -16,6 +17,8 @@ const KINDS = {
   acabados: 'Acabado',
   movimientos: 'Movimiento',
   proyectos: 'Plantilla',
+  efectosNuevos: 'Efecto nuevo',
+  imagenes: 'Foto',
 } as const
 
 export function MyLibraryTools() {
@@ -44,6 +47,8 @@ export function MyLibraryTools() {
     ...mine.packs.map((p) => ({ kind: 'packs' as const, id: p.id, name: p.name, label: KINDS.packs })),
     ...mine.movimientos.map((m) => ({ kind: 'movimientos' as const, id: m.id, name: m.name, label: KINDS.movimientos })),
     ...mine.acabados.map((f) => ({ kind: 'acabados' as const, id: f.id, name: f.name, label: KINDS.acabados })),
+    ...mine.efectosNuevos.map((e) => ({ kind: 'efectosNuevos' as const, id: e.id, name: e.name, label: KINDS.efectosNuevos })),
+    ...mine.imagenes.map((i) => ({ kind: 'imagenes' as const, id: i.id, name: i.name, label: KINDS.imagenes })),
     ...mine.materiales.map((m) => ({ kind: 'materiales' as const, id: m.id, name: m.name, label: KINDS.materiales })),
   ]
 
@@ -51,7 +56,7 @@ export function MyLibraryTools() {
     <details className="my-library">
       <summary>Mi biblioteca{total ? ` · ${total}` : ''}</summary>
       <p className="note">
-        Lo que guardas o te deja una IA: materiales, acabados, estilos de texto (con su fusión), elementos, transiciones, movimientos, efectos y plantillas. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos). Exportar e importar usan un solo archivo.
+        Lo que guardas o te deja una IA: materiales, acabados, estilos de texto (con su fusión), elementos, transiciones, movimientos, efectos (también nuevos, hechos con fórmulas), fotos y plantillas. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos). Exportar e importar usan un solo archivo.
       </p>
       <div className="fx-actions">
         <button
@@ -69,9 +74,15 @@ export function MyLibraryTools() {
         <button
           className="secondary"
           title="Guarda este proyecto (sin tus fotos ni videos) como plantilla en Proyectos"
-          onClick={() => {
-            const saved = saveProject(projectData())
-            notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos.` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+          onClick={async () => {
+            // Las fotos del proyecto viajan dentro de la plantilla; los videos y sonidos no.
+            const media = useStore.getState().media
+            const bitmapOf = (path: string) => {
+              const found = Object.entries(media).find(([, m]) => m.info.path === path)
+              return found ? pictures.get(found[0]) : undefined
+            }
+            const saved = await saveProject(projectData(), bitmapOf)
+            notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
           }}
         >
           <Save size={13} aria-hidden /> Plantilla

@@ -1172,6 +1172,7 @@ test('la biblioteca propia guarda transiciones, elementos, movimientos, estilos 
     assert.ok(catalog.estilosDeTextoPropios.some((t: any) => t.estiloDeProyecto === 'mi-gigante-diferencia' && t.fusion === 'difference'))
     assert.ok((call('primecut_catalogo', { que: 'recorridos' }) as any).some((r: any) => r.trayecto === 'mi-sube-y-aparece'))
     assert.ok((call('primecut_catalogo', { que: 'materiales' }) as any).hechos.some((m: any) => m.material === 'mi-mi-oro'))
+    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad' }) as any).some((c: any) => c.curva === 'mi-mi-rampa'))
     assert.ok((call('primecut_plantillas', {}) as any).some((p: any) => p.id === 'mi-mi-plantilla-vertical'))
     const other = join(folder, 'destino.primecut')
     core.newProject(other, { format: '9:16', seconds: 10 })
@@ -1205,6 +1206,73 @@ test('la biblioteca propia guarda transiciones, elementos, movimientos, estilos 
     const gone: any = call('primecut_biblioteca', { accion: 'quitar', id: 'mi-zoom-mio' })
     assert.equal(gone.transiciones.length, 0)
     assert.equal((call('primecut_biblioteca', { accion: 'quitar', id: 'Mi zoom' }) as any).efectos.length, 0)
+  } finally {
+    delete process.env.PRIMECUT_LIBRARY
+    applyMine(emptyLibrary())
+  }
+})
+
+test('un efecto nuevo con fórmulas, una curva y una foto propia se piden por su id y viajan en la biblioteca', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
+  process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca-4', 'biblioteca.json')
+  try {
+    const photo = join(folder, 'casa-roja.png')
+    assert.equal(spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'color=red:s=640x360:d=1', '-frames:v', '1', photo]).status, 0)
+    const saved: any = call('primecut_biblioteca', { accion: 'guardarImagen', nombre: 'Casa roja', archivo: photo })
+    assert.equal(saved.guardado.foto, 'mi-img:casa-roja')
+    assert.ok(saved.fotos[0].kb > 0)
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarImagen', nombre: 'Mala', archivo: join(folder, 'no-existe.png') }), /No existe|no es una foto/)
+
+    // Un efecto nuevo: se valida, sale entre los efectos y se pone en una capa como los de fábrica.
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarEfectoNuevo', nombre: 'Malo', parametros: { zoom: 'process.exit(1)' } }), /no valen/)
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarEfectoNuevo', nombre: 'Sin nada', parametros: { inventado: '1' } }), /Ningún número/)
+    const effect: any = call('primecut_biblioteca', { accion: 'guardarEfectoNuevo', nombre: 'Latido mío', parametros: { zoom: '1 + 0.3 * a * beat(t, 0.7, 5)', flash: '0.1 * a' } })
+    assert.equal(effect.guardado.efecto, 'a-mi-latido-mio')
+    assert.ok(JSON.stringify((call('primecut_catalogo', { que: 'filtros', buscar: 'latido' }) as any).efectos.lista).includes('Latido mío'))
+    const file = join(folder, 'con-efecto-nuevo.primecut')
+    core.newProject(file, { format: '16:9', seconds: 6 })
+    call('primecut_capas', {
+      proyecto: file,
+      capas: [
+        { tipo: 'forma', nombre: 'Foto de la casa', forma: 'rect', ancho: 0.4, alto: 0.3, x: 0.5, y: 0.5, foto: 'mi-img:casa-roja', en: 0.5, hasta: 5 },
+        { tipo: 'ajuste', nombre: 'Pulso', en: 1, hasta: 4, efectos: [{ efecto: 'a-mi-latido-mio', fuerza: 1 }] },
+      ],
+    })
+    const loaded = core.load(file)
+    assert.equal(loaded.items.find((i) => i.name === 'Pulso')!.effects![0].id, 'a-mi-latido-mio')
+    assert.equal(loaded.items.find((i) => i.name === 'Foto de la casa')!.title!.shape!.photo, 'mi-img:casa-roja')
+    assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'forma', nombre: 'Otra', forma: 'rect', foto: 'mi-img:no-existe', en: 0, hasta: 2 }] }), /No existe la foto propia/)
+
+    // Una curva guardada se pide por su id.
+    call('primecut_biblioteca', { accion: 'guardarCurva', nombre: 'Rampa', puntos: [0, 1, 0.5, 3, 1, 1] })
+    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad' }) as any).some((c: any) => c.curva === 'mi-rampa'))
+
+    // Una foto de tu equipo en un elemento o en una plantilla pasa a ser una foto de la biblioteca.
+    const other = join(folder, 'foto-de-mi-equipo.primecut')
+    core.newProject(other, { format: '16:9', seconds: 6 })
+    call('primecut_capas', { proyecto: other, capas: [{ tipo: 'forma', nombre: 'Tarjeta: foto', forma: 'rect', ancho: 0.4, alto: 0.3, foto: photo, en: 0, hasta: 4 }] })
+    const element: any = call('primecut_biblioteca', { accion: 'guardarElemento', nombre: 'Tarjeta con foto', proyecto: other, capas: ['Tarjeta: foto'] })
+    assert.equal(element.fotos.length, 1, 'la misma foto no se repite')
+    const template: any = call('primecut_biblioteca', { accion: 'guardarPlantilla', nombre: 'Plantilla con foto', proyecto: other })
+    assert.equal(template.plantillas.length, 1)
+    const stored = JSON.parse(readFileSync(process.env.PRIMECUT_LIBRARY, 'utf8'))
+    assert.ok(JSON.stringify(stored.elementos).includes('mi-img:casa-roja'))
+    assert.ok(JSON.stringify(stored.proyectos).includes('mi-img:casa-roja'))
+    assert.ok(!JSON.stringify(stored.elementos).includes('casa-roja.png') && !JSON.stringify(stored.proyectos).includes('casa-roja.png'), 'ninguna ruta de tu equipo')
+    // Montar la plantilla trae la foto: la capa pide «mi-img:…» y la biblioteca la lleva.
+    const made = join(folder, 'desde-plantilla-con-foto.primecut')
+    call('primecut_desde_plantilla', { id: 'mi-plantilla-con-foto', proyecto: made })
+    assert.ok(core.load(made).items.some((i) => i.title?.shape?.photo === 'mi-img:casa-roja'))
+
+    // Exportar e importar lleva también la foto y el efecto nuevo.
+    const exported = join(folder, 'viaje-2', 'mi-biblioteca.json')
+    call('primecut_biblioteca', { accion: 'exportar', archivo: exported })
+    process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca-5', 'biblioteca.json')
+    const back: any = call('primecut_biblioteca', { accion: 'importar', archivo: exported })
+    assert.match(back.importado, /1 efectos nuevos/)
+    assert.match(back.importado, /1 fotos/)
+    assert.ok(back.fotos.some((f: any) => f.foto === 'mi-img:casa-roja'))
+    assert.equal((call('primecut_biblioteca', { accion: 'quitar', id: 'a-mi-latido-mio' }) as any).efectosNuevos.length, 0)
   } finally {
     delete process.env.PRIMECUT_LIBRARY
     applyMine(emptyLibrary())

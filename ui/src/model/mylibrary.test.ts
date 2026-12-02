@@ -122,3 +122,27 @@ test('una biblioteca de la versión 1 se sigue leyendo', () => {
   assert.equal(old.materiales.length, 1)
   assert.deepEqual([old.elementos, old.movimientos, old.proyectos], [[], [], []])
 })
+
+test('efectos nuevos con fórmulas y fotos incrustadas: solo entra lo que vale', () => {
+  const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=='
+  const lib = tidyLibrary({
+    efectosNuevos: [
+      { name: 'Latido', params: { zoom: '1 + 0.3 * a * beat(t, 0.7, 5)', ninguno: 'a', hue: 'process.exit()' } },
+      { name: 'Roto', params: { zoom: 'sin(' } },
+      { name: 'Sin params' },
+    ],
+    imagenes: [
+      { name: 'Casa', data: tiny },
+      { name: 'Script', data: 'data:text/html;base64,PHNjcmlwdD4=' },
+      { name: 'Ruta', data: 'C:/Users/yo/foto.png' },
+      { name: 'Casa', data: tiny },
+    ],
+  })
+  assert.deepEqual(lib.efectosNuevos.map((e) => [e.id, Object.keys(e.params)]), [['mi-latido', ['zoom']]])
+  assert.deepEqual(lib.imagenes.map((i) => i.id), ['casa', 'casa-2'], 'solo datos de imagen, con ids que no se repiten')
+  assert.equal(describeCounts(counts(lib)), '1 efectos nuevos, 2 fotos')
+  // Una forma puede pedir una foto de la biblioteca («mi-img:casa») y viaja; la ruta de tu equipo no.
+  const own = layer('Foto', { ...text('', 0.5, 0.5, 0.05, '#ffffff'), shape: { kind: 'rect', width: 0.3, height: 0.2, photo: 'mi-img:casa' } as never }, 0, 2, 1)
+  const kept = tidyLibrary({ elementos: [{ name: 'Con mi foto', group: 'Interfaz', items: [own] }] })
+  assert.equal(kept.elementos[0].items[0].title?.shape?.photo, 'mi-img:casa')
+})

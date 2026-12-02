@@ -11,6 +11,8 @@ import type { Keyframe } from './keyframes.ts'
 import { layer } from './layered.ts'
 import { parseMine, type MyEffect } from './myeffects.ts'
 import { parse, restore, type ProjectFile } from './project.ts'
+import { PARAMS } from './animfx.ts'
+import { compileFormula } from './formula.ts'
 import { tidyCurve, type Curve } from './ramp.ts'
 import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
@@ -96,6 +98,21 @@ export interface MyCurve {
   points: Curve
 }
 
+/** Un efecto nuevo hecho con fórmulas: cada número del efecto (de PARAMS) sale de una cuenta en `t` (segundos) y `a` (intensidad). */
+export interface MyNewEffect {
+  id: string
+  name: string
+  params: Record<string, string>
+}
+
+/** Una foto que viaja con la biblioteca (para plantillas y elementos): se pide como «mi-img:id» en una forma o pieza. */
+export interface MyImage {
+  id: string
+  name: string
+  /** `data:image/png|jpeg|webp;base64,…` */
+  data: string
+}
+
 export interface MyLibrary {
   version: 2
   materiales: MyMaterial[]
@@ -108,6 +125,8 @@ export interface MyLibrary {
   proyectos: MyProject[]
   preajustes: MyPreset[]
   curvas: MyCurve[]
+  efectosNuevos: MyNewEffect[]
+  imagenes: MyImage[]
 }
 
 export const MY_GROUP = 'Mis materiales'
@@ -118,8 +137,12 @@ const MOST_PARTS = 4
 const MOST_ITEMS = 60
 const MOST_KEYS = 24
 const MOST_PROJECT = 3_000_000
+const MOST_IMAGE = 900_000
+const MOST_IMAGES = 16
+const MOST_IMAGES_TOTAL = 6_000_000
+const MOST_PARAMS = 24
 
-export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [] })
+export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [] })
 
 export const slugOf = (text: string): string =>
   text
@@ -149,7 +172,8 @@ function material(v: unknown): Material | null {
   return JSON.parse(JSON.stringify(v)) as Material
 }
 
-const isSample = (id: unknown): id is string => typeof id === 'string' && /^(muestra|cara):/.test(id)
+/** Las fotos de muestra de la aplicación y las de la propia biblioteca («mi-img:nombre») son las que viajan. */
+const isSample = (id: unknown): id is string => typeof id === 'string' && /^(muestra|cara):/.test(id) || (typeof id === 'string' && /^mi-img:[a-z0-9-]{1,48}$/.test(id))
 const BLENDS = ['multiply', 'screen', 'overlay', 'softlight', 'hardlight', 'lighten', 'darken', 'difference', 'exclusion', 'dodge', 'burn']
 const blend = (v: unknown): string | undefined => (typeof v === 'string' && BLENDS.includes(v) ? v : undefined)
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
@@ -308,6 +332,29 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     curveNames.add(c.name)
     out.curvas.push({ name: c.name.trim().slice(0, 60), points: tidyCurve(points) })
   }
+  for (const e of Array.isArray(raw.efectosNuevos) ? raw.efectosNuevos.slice(0, MOST) : []) {
+    if (!isObject(e) || !isObject(e.params)) continue
+    const params: Record<string, string> = {}
+    for (const [key, source] of Object.entries(e.params).slice(0, MOST_PARAMS)) {
+      if ((PARAMS as readonly string[]).includes(key) && typeof source === 'string' && 'run' in compileFormula(source)) params[key] = source.trim()
+    }
+    if (!Object.keys(params).length) continue
+    const label = name(e.name, 'Mi efecto nuevo')
+    out.efectosNuevos.push({ id: idOf(e, label), name: label, params })
+  }
+  let imageChars = 0
+  const imageIds = new Set<string>()
+  for (const i of Array.isArray(raw.imagenes) ? raw.imagenes.slice(0, MOST_IMAGES) : []) {
+    if (!isObject(i) || typeof i.data !== 'string' || i.data.length > MOST_IMAGE || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.data)) continue
+    if (imageChars + i.data.length > MOST_IMAGES_TOTAL) break
+    const label = name(i.name, 'Mi foto')
+    const id = slugOf(typeof i.id === 'string' ? i.id.replace(/^mi-img:?/, '') : label) || 'foto'
+    let free = id
+    for (let n = 2; imageIds.has(free); n++) free = `${id}-${n}`
+    imageIds.add(free)
+    imageChars += i.data.length
+    out.imagenes.push({ id: free, name: label, data: i.data })
+  }
   for (const p of Array.isArray(raw.proyectos) ? raw.proyectos.slice(0, 40) : []) {
     const data = isObject(p) ? project(p.data) : null
     if (!isObject(p) || !data) continue
@@ -332,6 +379,8 @@ export function mergeLibrary(base: MyLibrary, more: MyLibrary): MyLibrary {
     proyectos: by(base.proyectos, more.proyectos, (p) => p.id),
     preajustes: by(base.preajustes, more.preajustes, (p) => p.name),
     curvas: by(base.curvas, more.curvas, (c) => c.name),
+    efectosNuevos: by(base.efectosNuevos, more.efectosNuevos, (e) => e.id),
+    imagenes: by(base.imagenes, more.imagenes, (i) => i.id),
   }
 }
 
@@ -348,6 +397,8 @@ export const counts = (lib: MyLibrary) => ({
   proyectos: lib.proyectos.length,
   preajustes: lib.preajustes.length,
   curvas: lib.curvas.length,
+  efectosNuevos: lib.efectosNuevos.length,
+  imagenes: lib.imagenes.length,
 })
 
 /** Lo que trae una biblioteca, dicho en una frase: «2 materiales, 3 transiciones…». */
@@ -366,6 +417,8 @@ export function describeCounts(c: ReturnType<typeof counts>): string {
     [c.proyectos, 'plantillas'],
     [c.preajustes, 'preajustes'],
     [c.curvas, 'curvas de velocidad'],
+    [c.efectosNuevos, 'efectos nuevos'],
+    [c.imagenes, 'fotos'],
   ]
   return (
     parts
