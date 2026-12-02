@@ -5,7 +5,7 @@ import { familyOf, fontName, type Title } from '../model/title'
 import { FontGrid } from './Fonts'
 
 /** La letra del texto elegido; al abrirlo, todas con su muestra. */
-export function FontPicker({ value, onPick }: { value: string | undefined; onPick: (font: string) => void }) {
+export function FontPicker({ value, onPick, text }: { value: string | undefined; onPick: (font: string) => void; text?: string }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function FontPicker({ value, onPick }: { value: string | undefined; onPic
       </button>
       {open && (
         <div className="font-list">
-          <FontGrid value={value} onPick={onPick} />
+          <FontGrid value={value} onPick={onPick} text={text} />
         </div>
       )}
     </div>

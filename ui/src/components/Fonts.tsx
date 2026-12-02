@@ -41,7 +41,7 @@ function useFonts() {
 }
 
 /** Una letra: su nombre y una muestra escritos con ella. Se baja solo cuando se asoma. */
-function Card({ font, chosen, onPick }: { font: CatalogFont; chosen: boolean; onPick: (value: string) => void }) {
+function Card({ font, chosen, onPick, sample }: { font: CatalogFont; chosen: boolean; onPick: (value: string) => void; sample: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState(!font.value.startsWith('web:'))
   const starred = useFavorites((s) => Boolean(s.marked.font?.includes(font.value)))
@@ -84,7 +84,7 @@ function Card({ font, chosen, onPick }: { font: CatalogFont; chosen: boolean; on
         }}
         onClick={pick}
       >
-        <b style={{ fontFamily: shown ? familyOf({ font: font.value } as Title) : undefined, opacity: shown ? 1 : 0.35 }}>Aa ¡Hola! 123</b>
+        <b style={{ fontFamily: shown ? familyOf({ font: font.value } as Title) : undefined, opacity: shown ? 1 : 0.35 }}>{sample}</b>
         <span style={{ fontFamily: shown ? familyOf({ font: font.value } as Title) : undefined }}>{font.name}</span>
       </button>
       <button
@@ -99,7 +99,11 @@ function Card({ font, chosen, onPick }: { font: CatalogFont; chosen: boolean; on
   )
 }
 
-export function FontGrid({ value, onPick }: { value?: string; onPick: (value: string) => void }) {
+/** Lo que se escribe en cada muestra: el texto de verdad si lo hay (su primera línea), y si no, uno de ejemplo. */
+export const sampleOf = (text: string | undefined): string => text?.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 48) || 'Aa ¡Hola! 123'
+
+export function FontGrid({ value, onPick, text }: { value?: string; onPick: (value: string) => void; text?: string }) {
+  const sample = sampleOf(text)
   const { all, problem, loading, retry } = useFonts()
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState(ALL)
@@ -140,7 +144,7 @@ export function FontGrid({ value, onPick }: { value?: string; onPick: (value: st
       {!list.length && !loading && <p className="note">{emptyNote(group)}</p>}
       <div className="font-cards">
         {list.slice(0, count).map((font) => (
-          <Card key={font.value} font={font} chosen={(value ?? 'dm') === font.value} onPick={onPick} />
+          <Card key={font.value} font={font} chosen={(value ?? 'dm') === font.value} onPick={onPick} sample={sample} />
         ))}
       </div>
       {list.length > count && (

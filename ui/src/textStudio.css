@@ -521,7 +521,11 @@
 }
 
 .text-studio .font-card b {
-  font-size: 26px;
+  display: block;
+  width: 100%;
+  font-size: 22px;
+  text-align: left;
+  text-overflow: ellipsis;
 }
 
 .text-studio .font-card span {

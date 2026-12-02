@@ -868,7 +868,7 @@ export function Inspector() {
                 <BackdropControl title={text} ids={ids} slider={slider} />
                 <LayerEffects title={text} ids={ids} slider={slider} />
                 <Section id="text" title="Letra" initially>
-                  <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} />
+                  <FontPicker value={text.font} onPick={(font) => replaceTitle({ font })} text={text.text} />
                   {slider('title-size', 'Tamaño', `${Math.round(text.size * 1000) / 10} %`, 2, 25, 0.5, Math.round(text.size * 200) / 2, (v) =>
                     commands.setTitle(ids, { size: v / 100 }),
                   )}

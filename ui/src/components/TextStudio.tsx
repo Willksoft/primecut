@@ -478,7 +478,7 @@ function TypeTab({ clip, ids, slider, live, set, start, end }: Edit & { start: (
         />
       </Field>
       <Field label="Familia tipográfica" wide>
-        <FontPicker value={title.font} onPick={(font) => set({ font })} />
+        <FontPicker value={title.font} onPick={(font) => set({ font })} text={title.text} />
       </Field>
       <div className="studio-grid">
         <Field label="Peso tipográfico">
