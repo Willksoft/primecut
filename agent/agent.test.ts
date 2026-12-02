@@ -719,6 +719,13 @@ test('versiones: cada cambio deja una copia, se compara y se vuelve atrás', () 
   assert.ok(!core.projectsIn(folder).some((f) => f.includes('.versiones')))
 })
 
+test('capas: una letra del catálogo libre (web:) vale en un texto', () => {
+  const file = join(folder, 'webfont.primecut')
+  core.newProject(file, { format: '9:16', seconds: 3, overwrite: true })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', en: 0, hasta: 2, texto: 'Hola', fuente: 'web:inter:latin:400-700:Inter' }] })
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', en: 0, hasta: 2, texto: 'Hola', fuente: 'web:../mala' }] }), /No existe la fuente/)
+})
+
 test('marca: se guarda una vez y se aplica a las piezas y a los textos', () => {
   process.env.PRIMECUT_BRANDS = join(folder, 'marcas')
   const file = join(folder, 'marca.primecut')

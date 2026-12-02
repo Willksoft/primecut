@@ -40,7 +40,7 @@ import type { FxId, LayerFx } from '../ui/src/model/layerfx.ts'
 import { materialOf, METALS, type Material, type MaterialKind } from '../ui/src/model/material.ts'
 import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
 import { length, newClip, type Look, nextId } from '../ui/src/model/timeline.ts'
-import { FONTS, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
+import { FONTS, STYLES, parseWebFont, styled, TITLE, type Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
 
 export type Spec = Record<string, any>
@@ -583,7 +583,7 @@ function textOf(spec: Spec, title: Title): Title {
   if (spec.mayusculas !== undefined) set('uppercase', spec.mayusculas ? true : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
-    if (!font.startsWith('sys:') && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
   if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro o derecha.')
