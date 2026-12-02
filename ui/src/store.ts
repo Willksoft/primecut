@@ -180,7 +180,7 @@ interface State {
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
-  section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'graphics' | 'filters' | 'templates'
+  section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
   /** Pestaña elegida en el panel derecho. */
   inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */

@@ -9,6 +9,7 @@ import { SoundFxSection } from './SoundFxSection'
 import { CornersSection, MaskSection } from './MaskSection'
 import { Keyframes } from './Keyframes'
 import { Properties } from './Properties'
+import { CameraControls } from './CameraControls'
 import { TextAnimators } from './TextAnimators'
 import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, VolumeX, Wand2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
@@ -225,8 +226,11 @@ export function Inspector() {
   const shape = text?.shape
   const graphic = text?.graphic
   const single = chosen.length === 1
-  // Solo las pestañas que sirven para lo elegido.
-  const tabs: Tab[] = text
+  // Solo las pestañas que sirven para lo elegido; una cámara solo tiene la suya.
+  const camera = single && Boolean(first.cam)
+  const tabs: Tab[] = camera
+    ? ['video']
+    : text
     ? [
         ...(shape?.photo || (!shape && (!graphic || hasContent(graphic))) ? (['text'] as const) : []),
         'style',
@@ -306,6 +310,8 @@ export function Inspector() {
       ? `${chosen.length} clips`
       : first.inner
         ? 'Clip compuesto'
+        : first.cam
+        ? 'Cámara'
         : adjustment
         ? 'Capa de efectos'
         : graphic
@@ -924,7 +930,15 @@ export function Inspector() {
         {!text && visual && (
           <div role="tabpanel" hidden={tab !== 'video'}>
             {single || adjustment ? null : <MontageSection ids={ids} />}
-            {(adjustment || Boolean(first.effects?.length)) && (
+            {camera && (
+              <>
+                <Section id="camera" title="Cámara" initially>
+                  <CameraControls key={`camera-${first.id}`} clip={first as Clip} />
+                </Section>
+                <Properties key={`camera-props-${first.id}`} clip={first as Clip} />
+              </>
+            )}
+            {!camera && (adjustment || Boolean(first.effects?.length)) && (
               <Section
                 // Al poner o quitar uno se vuelve a leer si debe estar abierto.
                 key={`fx-${first.effects?.length ?? 0}`}

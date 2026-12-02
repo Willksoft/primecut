@@ -1,6 +1,6 @@
 import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { addAdjustment, addCamera, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
+import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
 import { sample, SIDE } from '../media/sample'
 import { Tile } from './Tile'
@@ -293,12 +293,9 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
         entries={matching([...ANIMATED_ENTRIES, ...EFFECTS.filter((e) => e.id !== 'glow').map((e) => ({ ...e, group: `Clásicos: ${e.group.toLowerCase()}` }))], filter)}
         render={tile}
       />
-      <div className="row">
-        <span>Cámara 3D</span>
-        <button className="secondary" onClick={addCamera} title="Una cámara para las capas con profundidad o giro en 3D: se mueve, se acerca y desenfoca por distancia">
-          Añadir cámara
-        </button>
-      </div>
+      <button className="link" onClick={() => useStore.setState({ section: 'cameras' })} title="Las cámaras para las capas en 3D están en su propio módulo">
+        Cámaras 3D: abrir el módulo «Cámaras»
+      </button>
     </>
   )
 }

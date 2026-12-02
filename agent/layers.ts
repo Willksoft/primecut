@@ -32,7 +32,10 @@ import { allMaterials, findMaterial, projectLibrary } from '../ui/src/model/libr
 import { GRADIENTS, ORBS } from '../ui/src/model/gradients.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
-import { PROPS, propsFor, trackOf, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
+import { CAMERA_PROPS, PROPS, propsFor, trackOf, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
+import { CAMERA_PRESETS, MOVE_SECONDS, type CameraGroup, type CameraPreset } from '../ui/src/model/camera-presets.ts'
+import { kindName, nextCameraName, nodesOf } from '../ui/src/model/cameras.ts'
+import { fieldOfView, MAX_LENS, MIN_LENS } from '../ui/src/model/solid3d.ts'
 import type { FxId, LayerFx } from '../ui/src/model/layerfx.ts'
 import { materialOf, METALS, type Material, type MaterialKind } from '../ui/src/model/material.ts'
 import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
@@ -92,7 +95,7 @@ const KEYS: Record<string, string[]> = {
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
-  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'camara'],
+  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'camara', 'nodos', 'lente', 'movimiento', 'campo', 'activa'],
 }
 
 const SLOT_NAMES: Record<Slot, string> = { in: 'entrada', out: 'salida', combo: 'durante' }
@@ -291,6 +294,16 @@ export const vocabulary = {
     ajustes: { colores: ['color', 'color2', 'color3'], numeros: Object.keys(MATERIAL_NUMBERS) },
     animables: 'En «materialClaves»: { "relieve": [[segundo, valor]], "color": [[segundo, "#rrggbb"]] }',
   }),
+  camaras: () => ({
+    uso: 'Una cámara es una capa {"tipo":"ajuste","camara":true,"en":0,"hasta":8}. Con "camara":"dos-nodos" (o "nodos":2) mira siempre al objetivo (objetivoX, objetivoY, objetivoZ); con "un-nodo" se le dice hacia dónde mira (inclinacion3D, giro3D). "lente": 24, "35mm" o "Gran angular" (de 10 a 300 mm; 50 es la de siempre). "movimiento": id (o lista de ids) pone fotogramas clave ya hechos sobre lo que dura la capa; se pueden cambiar después con "animar". "campo": id de profundidad de campo. "activa": false la apaga. Después de las recetas, "valores" y "animar" mandan. Solo mueve las capas con algo en 3D (profundidad, inclinacion3D o giro3D).',
+    reglas: 'Manda, en cada instante, la cámara encendida de la pista más alta que dure entonces. Las apagadas no cuentan. Sin ninguna encendida, las capas 3D se ven con la cámara de siempre (lente estándar, sin enfoque).',
+    tipos: CAMERA_PRESETS.filter((p) => p.group === 'Tipos').map((p) => ({ id: p.id, nombre: p.name, para: p.hint })),
+    lentes: CAMERA_PRESETS.filter((p) => p.group === 'Lentes').map((p) => ({ id: p.id, lente: parseInt(p.id), nombre: p.name, campoDeVision: `${Math.round(fieldOfView(parseInt(p.id)))}° a lo alto`, para: p.hint })),
+    movimientos: CAMERA_PRESETS.filter((p) => p.group === 'Movimientos').map((p) => ({ id: p.id, nombre: p.name, para: p.hint })),
+    profundidadDeCampo: CAMERA_PRESETS.filter((p) => p.group === 'Profundidad de campo').map((p) => ({ id: p.id, nombre: p.name, para: p.hint })),
+    duracionDeUnMovimiento: `Una capa nueva dura 3 s; pon «hasta» para que el movimiento ocupe lo que quieras (en la aplicación, ${MOVE_SECONDS} s).`,
+    propiedades: CAMERA_PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, de: p.min, a: p.max, normal: p.start })),
+  }),
   propiedadesAnimables: () => ({
     uso: 'En «animar»: { "recorteFin": [[0, 0], [1, 1, [0.16,1,0.3,1]]] } (segundo del video, valor y, si quieres, su curva hasta la siguiente). En «valores»: { "copias": 6 } sin animar. Las de máscara (mascaraX…) necesitan «mascara» en un texto, forma o pieza. En una capa con efectos que se mueven, «fuerza:<id del efecto>» anima su intensidad.',
     propiedades: PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, grupo: p.group, de: p.min, a: p.max, normal: p.start })),
@@ -303,6 +316,58 @@ function propNamed(item: Item | core.Session['clips'][number], name: string): Pr
   return available.find((p) => p.key === name) ?? fail(`Esta capa no admite «${name}». Son: ${available.map((p) => p.key).join(', ')}.`)
 }
 
+/** La receta de cámara con ese id o nombre, dentro de esos grupos. */
+function cameraPreset(value: unknown, groups: CameraGroup[], what: string): CameraPreset {
+  const wanted = plain(String(value))
+  return (
+    CAMERA_PRESETS.find((p) => groups.includes(p.group) && (p.id === value || plain(p.id) === wanted || plain(p.name) === wanted || plain(p.name).startsWith(`${wanted} `))) ??
+    fail(`No existe ${what} «${value}». Míralos en el catálogo «camaras».`)
+  )
+}
+
+/** Lo propio de una cámara: tipo, nodos, lente, movimientos, profundidad de campo y si está encendida. */
+function cameraOf(s: core.Session, item: Item, spec: Spec): void {
+  const asked = ['camara', 'nodos', 'lente', 'movimiento', 'campo', 'activa'].filter((k) => spec[k] !== undefined)
+  if (spec.camara !== undefined) {
+    if (spec.camara === false || spec.camara === null || spec.camara === '') delete item.cam
+    else item.cam = true
+  }
+  if (!item.cam) {
+    const other = asked.find((k) => k !== 'camara')
+    if (other) fail(`«${other}» solo vale en una cámara: pon «camara»: true en la capa de ajuste.`)
+    return
+  }
+  const [wide, tall] = core.SIZES[s.format] ?? [1920, 1080]
+  const aspect = wide / tall
+  const apply = (preset: CameraPreset) => Object.assign(item, { ...preset.apply(item, aspect), id: item.id, at: item.at, lane: item.lane })
+  if (!item.name) item.name = nextCameraName(s.items.filter((i) => i !== item))
+  const kinds: Record<string, string> = { 'un-nodo': 'un-nodo', 'dos-nodos': 'dos-nodos', '1': 'un-nodo', '2': 'dos-nodos' }
+  if (typeof spec.camara === 'string') apply(cameraPreset(kinds[plain(spec.camara)] ?? spec.camara, ['Tipos'], 'el tipo de cámara'))
+  if (spec.nodos !== undefined) apply(cameraPreset(kinds[String(spec.nodos)] ?? fail('«nodos» es 1 o 2.'), ['Tipos'], 'el tipo de cámara'))
+  if (spec.lente !== undefined) {
+    const mm = typeof spec.lente === 'number' ? spec.lente : /^\d+(\.\d+)?\s*mm$/i.test(String(spec.lente)) ? parseFloat(String(spec.lente)) : undefined
+    if (mm === undefined) apply(cameraPreset(spec.lente, ['Lentes'], 'la lente'))
+    else if (!(mm >= MIN_LENS && mm <= MAX_LENS)) fail(`«lente» va de ${MIN_LENS} a ${MAX_LENS} mm.`)
+    else {
+      // Cualquier número de milímetros: fija la lente y quita lo que hubiera animado.
+      item.look = { ...item.look, lens: mm }
+      if (mm === 50) delete item.look.lens
+      if (item.channels) delete item.channels.lens
+    }
+  }
+  if (spec.campo !== undefined) apply(cameraPreset(spec.campo, ['Profundidad de campo'], 'la profundidad de campo'))
+  if (spec.movimiento !== undefined) {
+    const list = Array.isArray(spec.movimiento) ? spec.movimiento : [spec.movimiento]
+    for (const id of list) apply(cameraPreset(id, ['Movimientos'], 'el movimiento'))
+  }
+  if (spec.activa !== undefined) {
+    if (spec.activa) delete item.hidden
+    else item.hidden = true
+  }
+  if (!item.channels || !Object.keys(item.channels).length) delete item.channels
+  if (!item.look || !Object.keys(item.look).length) delete item.look
+}
+
 /** «valores» (fijos) y «animar» (cada propiedad con sus claves y su curva). */
 function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start: number, ease: KeyEase | undefined): void {
   for (const [name, value] of Object.entries((spec.valores ?? {}) as Spec)) Object.assign(item, withValue(item, propNamed(item, name), number(value, name)))
@@ -312,9 +377,13 @@ function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start:
       Object.assign(item, withTrack(item, prop, undefined))
       continue
     }
-    const wrong = () => fail(`«${name}» es una lista de [segundo, valor] o [segundo, valor, [x1,y1,x2,y2]].`)
-    if (!Array.isArray(list) || !list.length) wrong()
-    const keys = (list as unknown[]).map((given): FxTrack['keys'][number] => {
+    const wrong = () => fail(`«${name}» es una lista de [segundo, valor] o [segundo, valor, [x1,y1,x2,y2]], o { "curva": "constante", "claves": [...] }.`)
+    // Con { curva, claves } esa propiedad lleva su propia curva entre claves, aparte de la de la capa.
+    const wrapped = list !== null && typeof list === 'object' && !Array.isArray(list) ? (list as Spec) : undefined
+    const own = wrapped?.curva === undefined ? ease : (EASES[wrapped.curva] ?? fail(`No existe la curva «${wrapped.curva}».`))
+    const points = wrapped ? wrapped.claves : list
+    if (!Array.isArray(points) || !points.length) wrong()
+    const keys = (points as unknown[]).map((given): FxTrack['keys'][number] => {
       if (!Array.isArray(given) || given.length < 2 || given.length > 3) wrong()
       const [at, value, curve] = given as [unknown, unknown, unknown]
       const time = round(number(at, name) - start)
@@ -323,7 +392,7 @@ function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start:
       if (!Array.isArray(curve) || curve.length !== 4) wrong()
       return [time, v, (curve as unknown[]).map((n) => number(n, name)) as [number, number, number, number]]
     })
-    Object.assign(item, withTrack(item, prop, { keys: keys.sort((a, b) => a[0] - b[0]), ...(ease ? { ease } : {}) }))
+    Object.assign(item, withTrack(item, prop, { keys: keys.sort((a, b) => a[0] - b[0]), ...(own ? { ease: own } : {}) }))
   }
 }
 
@@ -677,7 +746,6 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   }
   if (ease && item.keys) item.keyEase = ease
   if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
-  if (spec.camara !== undefined) item.cam = spec.camara ? true : undefined
   // Lo que la IA mueve lleva desenfoque de movimiento, salvo que diga lo contrario.
   if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
   else if (spec.claves !== undefined || spec.trayecto !== undefined) item.motionBlur = true
@@ -738,6 +806,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     item.keys = found!.keys(length(item)).map((k) => ({ ...k, at: item.from + k.at }))
     delete item.keyEase
   }
+  if (kind === 'ajuste') cameraOf(s, item, spec)
   ownProps(item, spec, start, ease)
   if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, start) : undefined }
 }
@@ -1085,15 +1154,20 @@ export function specOf(s: core.Session, number_: number): Spec {
   out.colorClaves = tracks(title?.colorKeys as any, COLORS)
   const own = propsFor(item).flatMap((p) => {
     const track = trackOf(item, p)
-    return track ? [[p.key, track.keys.map(([at, v, curve]) => [round(start + at), v, ...(curve ? [curve] : [])])]] : []
+    if (!track) return []
+    const keys = track.keys.map(([at, v, curve]) => [round(start + at), v, ...(curve ? [curve] : [])])
+    // Una curva que no es la de siempre va con sus claves, para que al volver a pasarlas den lo mismo.
+    return [[p.key, track.ease && track.ease !== 'smooth' ? { curva: back(EASES, track.ease), claves: keys } : keys]]
   })
   if (own.length) out.animar = Object.fromEntries(own)
   // Lo puesto fijo que no tiene otro nombre en esta ficha.
   const fixed = [
     ...['scaleX', 'scaleY', 'anchorX', 'anchorY'].map((id) => [id, (item.look as Record<string, number> | undefined)?.[id]]),
+    // En una cámara: lo fijo de su lente, enfoque, posición y objetivo.
+    ...(item.cam ? propsFor(item).flatMap((p) => (trackOf(item, p) ? [] : [[p.id, (item.look as Record<string, number> | undefined)?.[p.id]]])) : []),
     ...Object.entries(title?.shape ?? {}).filter(([id]) => /^(trim|repeat)/.test(id)).map(([id, v]) => [`shape.${id}`, v]),
     ['skew', title?.skew],
-  ].flatMap(([id, v]) => (typeof v === 'number' ? [[PROPS.find((p) => p.id === id)!.key, v]] : []))
+  ].flatMap(([id, v]) => (typeof v === 'number' ? [[[...PROPS, ...CAMERA_PROPS].find((p) => p.id === id)!.key, v]] : []))
   if (fixed.length) out.valores = Object.fromEntries(fixed)
   if (item.keys) {
     out.claves = item.keys.map((k) => ({ en: round(start + k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}), ...(k.path ? { recorrido: k.path } : {}) }))
@@ -1114,7 +1188,12 @@ export function specOf(s: core.Session, number_: number): Spec {
   if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [round(start + at), points, handles, ...(curve ? [curve] : [])])
   if (title && item.mask) out.mascara = maskWords(item.mask)
   if (item.orient) out.orientar = true
-  if (item.cam) out.camara = true
+  if (item.cam) {
+    out.camara = true
+    out.tipoDeCamara = kindName(item)
+    if (nodesOf(item) === 2) out.nodos = 2
+    if (item.hidden) out.activa = false
+  }
   if (item.motionBlur) out.desenfoqueDeClaves = true
   if (item.effects?.length) out.efectos = item.effects.map(core.effectWords)
   const named = (link: number | undefined) => {

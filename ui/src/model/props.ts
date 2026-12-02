@@ -19,7 +19,7 @@ export interface Prop {
   /** Cómo la llaman los agentes. */
   key: string
   name: string
-  group: 'Colocación' | '3D' | 'Forma' | 'Trazo' | 'Deformar' | 'Repetidor' | 'Texto' | 'Animadores' | 'Máscara' | 'Efectos'
+  group: 'Colocación' | '3D' | 'Cámara' | 'Forma' | 'Trazo' | 'Deformar' | 'Repetidor' | 'Texto' | 'Animadores' | 'Máscara' | 'Efectos'
   min: number
   max: number
   /** Lo que se enseña es el valor por `factor`. */
@@ -48,11 +48,29 @@ const PLACING: Prop[] = [
   prop('3D', 'rotY', 'giro3D', 'Giro 3D', -360, 360, 0, 1, '°'),
 ]
 
-/** Solo en una cámara: dónde enfoca y cuánto desenfoca lo demás. */
-const LENS: Prop[] = [
-  prop('3D', 'focus', 'enfoque', 'Distancia de enfoque', 0.3, 30, 3, 100, ' %'),
-  prop('3D', 'aperture', 'apertura', 'Desenfoque de campo', 0, 10, 0, 100, ' %'),
+/**
+ * Las propiedades de una cámara (ver cameras.ts). Los nombres para agentes son los de siempre
+ * (`profundidad`, `giro3D`…) para que los proyectos y las órdenes de antes sigan valiendo.
+ */
+const cam = (id: Prop['id'], key: string, name: string, min: number, max: number, start: number, factor = 1, unit = '') =>
+  prop('Cámara', id, key, name, min, max, start, factor, unit)
+const CAMERA: Prop[] = [
+  cam('x', 'x', 'Posición X', -2, 2, 0, 100, ' %'),
+  cam('y', 'y', 'Posición Y', -2, 2, 0, 100, ' %'),
+  cam('z', 'profundidad', 'Acercarse (negativo: alejarse)', -2.5, 20, 0, 100, ' %'),
+  cam('rotX', 'inclinacion3D', 'Mirar arriba o abajo (inclinación)', -180, 180, 0, 1, '°'),
+  cam('rotY', 'giro3D', 'Mirar a los lados (giro)', -360, 360, 0, 1, '°'),
+  cam('goalX', 'objetivoX', 'Objetivo: X', -2, 2, 0, 100, ' %'),
+  cam('goalY', 'objetivoY', 'Objetivo: Y', -2, 2, 0, 100, ' %'),
+  cam('goalZ', 'objetivoZ', 'Objetivo: profundidad', -2.5, 20, 0, 100, ' %'),
+  cam('lens', 'lente', 'Lente (mm)', 10, 300, 50, 1, ' mm'),
+  cam('focus', 'enfoque', 'Distancia de enfoque', 0.3, 30, 3, 100, ' %'),
+  cam('aperture', 'apertura', 'Desenfoque de campo', 0, 10, 0, 100, ' %'),
 ]
+export const CAMERA_PROPS = CAMERA
+/** Las que no se usan según el tipo: la de un nodo gira; la de dos nodos mira a su objetivo. */
+const AIMING = ['goalX', 'goalY', 'goalZ']
+const TURNING = ['rotX', 'rotY']
 
 const SKEW = prop('Colocación', 'skew', 'inclinacion', 'Inclinación', -60, 60, 0, 1, '°')
 
@@ -138,14 +156,14 @@ const strengths = (clip: Clip): Prop[] =>
 
 /** Las que tiene sentido ofrecer en esa capa. */
 export function propsFor(clip: Clip): Prop[] {
-  if (clip.cam) return [...PLACING.filter((p) => ['x', 'y', 'z', 'rotX', 'rotY'].includes(p.id)), ...LENS]
+  if (clip.cam) return CAMERA.filter((p) => !(clip.look?.nodes === 2 ? TURNING : AIMING).includes(p.id))
   const title: Title | undefined = clip.mediaId === TITLE ? clip.title : undefined
   const extra = [...(title && clip.mask ? MASKING : []), ...strengths(clip)]
   if (!title || title.graphic) return [...PLACING, ...extra]
   return [...PLACING, SKEW, ...(title.shape ? FIGURE : [...WRITING, ...selectors(title)]), ...extra]
 }
 
-const placing = (id: Prop['id']): id is Channel => PLACING.some((p) => p.id === id) || LENS.some((p) => p.id === id)
+const placing = (id: Prop['id']): id is Channel => PLACING.some((p) => p.id === id) || CAMERA.some((p) => p.id === id)
 
 const maskPart = (id: Prop['id']) => (id.startsWith('mask.') ? (id.slice(5) as MaskNumber) : null)
 const effectPart = (id: Prop['id']) => (id.startsWith('effect.') ? id.slice(7) : null)

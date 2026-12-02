@@ -10,7 +10,7 @@ import { Slider } from './Slider'
 
 /** El tramo cómodo del deslizador; el número admite todo lo que permite la propiedad. */
 const SOFT: Partial<Record<Prop['id'], [number, number]>> = {
-  x: [-1, 1], y: [-1, 1], zoom: [0, 4], scaleX: [0, 3], scaleY: [0, 3], rotate: [-360, 360], skew: [-45, 45],
+  x: [-1, 1], y: [-1, 1], z: [-2.5, 6], lens: [10, 200], goalX: [-1, 1], goalY: [-1, 1], goalZ: [-2.5, 6], focus: [0.3, 12], rotX: [-90, 90], rotY: [-90, 90], zoom: [0, 4], scaleX: [0, 3], scaleY: [0, 3], rotate: [-360, 360], skew: [-45, 45],
   'shape.width': [0, 2], 'shape.height': [0, 1.2], 'shape.turn': [-360, 360], 'shape.angle': [0, 360], 'shape.photoZoom': [1, 3],
   'shape.stroke': [0, 0.06], 'shape.trimOffset': [-1, 1], 'shape.repeatCount': [1, 24], 'shape.repeatX': [-0.5, 0.5],
   'shape.repeatY': [-0.5, 0.5], 'shape.repeatRotate': [-90, 90], 'shape.repeatScale': [0.5, 1.5], size: [0.01, 0.3],
@@ -19,7 +19,10 @@ const SOFT: Partial<Record<Prop['id'], [number, number]>> = {
   'mask.width': [0, 1.5], 'mask.height': [0, 1.5], 'mask.turn': [-180, 180],
 }
 
-const GROUPS: Prop['group'][] = ['Colocación', '3D', 'Forma', 'Trazo', 'Deformar', 'Repetidor', 'Texto', 'Animadores', 'Máscara', 'Efectos']
+/** El tramo del deslizador de esa propiedad. */
+export const softRange = (prop: Prop): [number, number] => SOFT[prop.id] ?? [prop.min, prop.max]
+
+const GROUPS: Prop['group'][] = ['Colocación', '3D', 'Cámara', 'Forma', 'Trazo', 'Deformar', 'Repetidor', 'Texto', 'Animadores', 'Máscara', 'Efectos']
 
 /** Cualquier propiedad de la capa, cada una con sus claves y su curva. */
 export function Properties({ clip }: { clip: Clip }) {

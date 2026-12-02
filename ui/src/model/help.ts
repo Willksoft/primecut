@@ -268,14 +268,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Capas en 3D y cámara',
-        about: 'Profundidad, giros en 3D y una cámara que se mueve y desenfoca por distancia.',
+        about: 'Profundidad y giros en 3D, y cámaras con lentes, movimientos hechos y desenfoque por distancia.',
         steps: [
           'Elige una capa y, en «Animar» → «Propiedades» → «3D», cambia «Profundidad», «Inclinación 3D» o «Giro 3D» (se pueden animar con claves).',
-          'Abre «Efectos», sección «Cámara 3D», y pulsa «Añadir cámara»: queda como una capa de arriba que dura todo el proyecto.',
-          'Elígela y anima su «Profundidad» (acercarse), «Giro 3D» (dar la vuelta) o «Desplazamiento».',
-          'Con «Desenfoque de campo» arriba de 0, lo que está lejos de «Distancia de enfoque» sale borroso.',
+          'Abre el módulo «Cámaras» (arriba, entre «Animaciones» y «Gráficos») y pulsa «Añadir cámara», o arrastra una ficha a un hueco libre de arriba del timeline.',
+          'Con la cámara elegida, un clic en una ficha se lo pone a ella: «Tipos» (un nodo o dos nodos), «Lentes» (de 24 a 135 mm), «Movimientos» (dolly, travelling, órbita, grúa, vértigo, en mano, rack focus, paneo) y «Profundidad de campo» (retrato, macro…).',
+          'En el inspector, «Cámara» enseña su tipo, su lente y cada propiedad (posición, objetivo, inclinación, giro, enfoque, apertura) con el rombo para animarla; las curvas están en «Propiedades».',
+          'Para apagarla sin borrarla, pulsa el ojo que lleva en el timeline o apaga «Cámara activa».',
         ],
-        tips: ['La cámara solo afecta a las capas que tienen algo en 3D.', 'Una profundidad mayor aleja la capa; negativa, la acerca.'],
+        tips: [
+          'La cámara solo afecta a las capas que tienen algo en 3D.',
+          'Manda la cámara encendida de la pista más alta en cada momento (lleva una marca verde); si ninguna está encendida, las capas 3D se ven con la cámara de siempre.',
+          'Una cámara de dos nodos mira siempre a su objetivo; una de un nodo gira donde tú le digas.',
+          'Para el efecto vértigo, anima la lente de 24 a 135 mm: lo del centro no cambia y el fondo se estira.',
+          'Una profundidad mayor aleja la capa; negativa, la acerca.',
+        ],
       },
       {
         title: 'Cámara y desenfoques por zonas',

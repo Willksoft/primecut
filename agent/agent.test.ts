@@ -502,6 +502,93 @@ test('capas 3D y cámara: se crean, se leen igual y la cámara no es una capa de
   assert.equal(seen.camara, true)
 })
 
+test('cámaras: el catálogo lista tipos, lentes, movimientos y profundidad de campo con su id', () => {
+  const list: any = call('primecut_catalogo', { que: 'camaras' })
+  assert.deepEqual(list.tipos.map((t: any) => t.id), ['un-nodo', 'dos-nodos'])
+  assert.deepEqual(list.lentes.map((l: any) => l.lente), [24, 35, 50, 85, 135])
+  for (const id of ['dolly-acercar', 'travelling-derecha', 'orbita-derecha', 'grua-arriba', 'vertigo-clasico', 'mano-suave', 'rack-cerca-a-lejos', 'paneo-derecha']) assert.ok(list.movimientos.some((m: any) => m.id === id), id)
+  assert.ok(list.profundidadDeCampo.some((m: any) => m.id === 'retrato'))
+  assert.ok(list.propiedades.some((p: any) => p.propiedad === 'lente') && list.propiedades.some((p: any) => p.propiedad === 'objetivoX'))
+  assert.match(list.reglas, /pista más alta/)
+  // El enum de la herramienta también la nombra.
+  assert.ok(TOOLS.find((t) => t.name === 'primecut_catalogo')!.properties.que.enum.includes('camaras'))
+})
+
+test('cámaras: tipo, lente, movimiento, campo y activa se ponen, se leen igual y se guardan', () => {
+  const file = join(folder, 'camaras.primecut')
+  core.newProject(file, { format: '16:9', seconds: 8, overwrite: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'forma', nombre: 'Tarjeta', en: 0, hasta: 8, forma: 'rect', ancho: 0.3, alto: 0.4, valores: { profundidad: 1.2, giro3D: -20 } },
+      { tipo: 'ajuste', camara: 'dos-nodos', lente: '35mm', movimiento: 'orbita-derecha', campo: 'retrato', en: 0, hasta: 8 },
+      { tipo: 'ajuste', nombre: 'Plano largo', camara: true, lente: 135, movimiento: ['dolly-alejar', 'mano-suave'], en: 2, hasta: 6, activa: false, valores: { enfoque: 2 } },
+    ],
+  })
+  const s = core.load(file)
+  const [one, two] = s.items.filter((i) => i.cam)
+  assert.equal(one.name, 'Cámara 1')
+  assert.equal(one.look?.nodes, 2)
+  assert.equal(one.look?.lens, 35)
+  assert.equal(one.look?.aperture, 6)
+  assert.deepEqual(Object.keys(one.channels!).sort(), ['x', 'z'])
+  assert.equal(two.hidden, true)
+  assert.equal(two.look?.lens, 135)
+  assert.equal(two.look?.focus, 2)
+  assert.ok(two.channels!.z && two.channels!.rotX && two.channels!.x)
+  // Las claves llegan hasta donde dura la cámara (6 - 2 = 4 s) y no más.
+  assert.ok(two.channels!.z.keys.at(-1)![0] <= 4 + 1e-6)
+  const n = core.ordered(s).findIndex((i) => i === s.items.find((x) => x.cam && !x.hidden)) + 1
+  const seen: any = call('primecut_ver', { proyecto: file, capa: n })
+  assert.deepEqual([seen.camara, seen.nodos, seen.valores.lente, seen.valores.apertura], [true, 2, 35, 6])
+  assert.ok(seen.animar.profundidad.claves.length > 2 && seen.animar.profundidad.curva === "constante")
+  const off: any = call('primecut_ver', { proyecto: file, capa: core.ordered(s).findIndex((i) => i.hidden) + 1 })
+  assert.equal(off.activa, false)
+  // El resumen del proyecto las muestra con tipo, lente y si cuentan.
+  const summary: any = call('primecut_ver', { proyecto: file })
+  const cams = summary.capas.filter((c: any) => c.camara)
+  assert.deepEqual(cams.map((c: any) => [c.camara, c.lente, c.activa]), [['Cámara de dos nodos', '35 mm', true], ['Cámara de un nodo', '135 mm', false]])
+  // Lo que se lee se puede volver a pasar tal cual y da lo mismo.
+  const again = join(folder, 'camaras-2.primecut')
+  core.newProject(again, { format: '16:9', seconds: 8, overwrite: true })
+  const { capa: _, tipoDeCamara: __, ...rest } = seen
+  call('primecut_capas', { proyecto: again, capas: [rest] })
+  const copy = core.load(again).items[0]
+  assert.deepEqual([copy.look, copy.channels], [one.look, one.channels])
+  // Una orden que no vale en una capa que no es cámara, o con algo inventado, dice qué falta.
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', lente: 35, en: 0, hasta: 2 }] }), /solo vale en una cámara/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', camara: true, movimiento: 'vuelo', en: 0, hasta: 2 }] }), /No existe el movimiento «vuelo»/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', camara: true, lente: 900, en: 0, hasta: 2 }] }), /de 10 a 300/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', camara: true, nodos: 3, en: 0, hasta: 2 }] }), /1 o 2/)
+  // Con dos nodos no hay inclinación ni giro propios: lo dice.
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Plano largo', nodos: 2, valores: { giro3D: 5 } }] }), /no admite «giro3D»/)
+})
+
+test('cámaras: la revisión avisa de dos encendidas a la vez y de una sin capas 3D', () => {
+  const file = join(folder, 'camaras-revision.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6, overwrite: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'ajuste', nombre: 'A', camara: true, en: 0, hasta: 6 },
+      { tipo: 'ajuste', nombre: 'B', camara: true, en: 2, hasta: 5 },
+    ],
+  })
+  const notes = (f: string) => (call('primecut_revisar', { proyecto: f }) as any).hallazgos.filter((h: any) => /cámara/i.test(h.que))
+  const first = notes(file)
+  assert.ok(first.some((h: any) => /encendidas a la vez/.test(h.que) && h.nivel === 'nota'))
+  assert.ok(first.some((h: any) => /ninguna capa tiene profundidad/.test(h.que)))
+  // Apagar una quita el primer aviso; ponerle algo en 3D a una capa, el segundo.
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { editar: 'B', activa: false },
+      { tipo: 'forma', forma: 'rect', en: 0, hasta: 6, valores: { profundidad: 1 } },
+    ],
+  })
+  assert.deepEqual(notes(file), [])
+})
+
 test('versiones desde una tabla: una por fila, el original intacto y los textos cambiados', () => {
   const base = join(folder, 'versiones.primecut')
   core.fromTemplate('tpl-lanzamiento', base, { overwrite: true })

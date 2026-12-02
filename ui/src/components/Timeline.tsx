@@ -6,7 +6,8 @@ import { TimelineMenu, type MenuAt } from './TimelineMenu'
 import { thumbnailOf } from '../media/titleThumbnails'
 import type { Title } from '../model/title'
 import { onThumbnail, thumbnails } from '../media/shared'
-import { commands, dropFx, dropTarget, LAYER_SECONDS, type FxKind } from '../commands'
+import { commands, dropFx, dropTarget, LAYER_SECONDS, setCameraOn, type FxKind } from '../commands'
+import { cameraRuns } from '../model/cameras'
 import { ADJUSTMENT, ALL_EFFECTS, DEFAULT_TRANSITION, FILTERS, nameOf } from '../model/fx'
 import { everyClip, innerDuration } from '../model/compound'
 import { moveName } from '../model/motion'
@@ -35,6 +36,7 @@ export const FX_DRAG: Record<FxKind, string> = {
   transition: 'application/x-corte-transition',
   effect: 'application/x-corte-effect',
   filter: 'application/x-corte-filter',
+  camera: 'application/x-corte-camera',
 }
 const fxKind = (types: readonly string[]) => (Object.keys(FX_DRAG) as FxKind[]).find((k) => types.includes(FX_DRAG[k]))
 
@@ -159,6 +161,8 @@ export function Timeline() {
     let dirty = true
     let frame = 0
     const redraw = () => (dirty = true)
+    /** Dónde manda cada cámara encendida (ver cameras.ts): se calcula al dibujar. */
+    let runs = new Map<number, [number, number][]>()
 
     const clips = () =>
       drag?.kind === 'trim' || drag?.kind === 'roll' || drag?.kind === 'slip' || drag?.kind === 'point'
@@ -355,6 +359,44 @@ export function Timeline() {
         g.drawImage(image, x, top, tile, size)
     }
 
+    /** Un ojo: abierto si la cámara está encendida, tachado si no. */
+    const eyeGlyph = (x: number, y: number, open: boolean) => {
+      g.save()
+      g.strokeStyle = open ? '#f2f2f4' : '#9a9aa2'
+      g.fillStyle = g.strokeStyle
+      g.lineWidth = 1.3
+      g.beginPath()
+      g.moveTo(x, y + 4.5)
+      g.quadraticCurveTo(x + 6, y - 2.5, x + 12, y + 4.5)
+      g.quadraticCurveTo(x + 6, y + 11.5, x, y + 4.5)
+      g.stroke()
+      g.beginPath()
+      g.arc(x + 6, y + 4.5, 1.8, 0, Math.PI * 2)
+      g.fill()
+      if (!open) {
+        g.beginPath()
+        g.moveTo(x + 1, y + 10)
+        g.lineTo(x + 11, y - 1)
+        g.stroke()
+      }
+      g.restore()
+    }
+    /** Una cámara de cine pequeña. */
+    const cameraGlyph = (x: number, y: number) => {
+      g.save()
+      g.fillStyle = '#9fe3f5'
+      g.beginPath()
+      g.roundRect(x, y + 1.5, 8.5, 7, 1.5)
+      g.fill()
+      g.beginPath()
+      g.moveTo(x + 9.5, y + 5)
+      g.lineTo(x + 13, y + 2.5)
+      g.lineTo(x + 13, y + 7.5)
+      g.closePath()
+      g.fill()
+      g.restore()
+    }
+
     const box = (
       clip: edit.Clip,
       left: number,
@@ -382,10 +424,13 @@ export function Timeline() {
           ...(clip.filter ? [nameOf(FILTERS, clip.filter.id)] : []),
           ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [moveName(slot, clip.motion[slot]!.id)] : [])),
         ]
+        const cameraState = clip.cam ? ((clip as { hidden?: boolean }).hidden ? 'apagada' : runs.has(clip.id) ? 'activa' : 'tapada por otra') : ''
         const name = isBase(clip)
           ? clip.name ?? (clip.canvas === 0 ? 'Cola negra' : 'Fondo negro')
           : clip.inner
           ? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
+          : clip.cam
+          ? `${clip.name ?? 'Cámara'} · ${cameraState}`
           : layer
           ? clip.name ?? `Capa de ajuste: ${applied.join(', ') || 'vacía'}`
           : clip.title
@@ -400,11 +445,17 @@ export function Timeline() {
         // El nombre sigue a la vista aunque el principio de la capa haya quedado atrás.
         const from = Math.max(left, GUTTER)
         const seen = left + w - from
+        // La cámara lleva su ojo (para encenderla y apagarla) y su dibujo antes del nombre.
+        const lead = clip.cam ? 36 : 0
         if (seen > 30) {
           g.fillStyle = 'rgb(0 0 0 / 0.5)'
-          g.fillRect(from, top, Math.min(seen, g.measureText(label).width + 12), 15)
+          g.fillRect(from, top, Math.min(seen, g.measureText(label).width + 12 + lead), 15)
+          if (clip.cam) {
+            eyeGlyph(from + 4, top + 3, !(clip as { hidden?: boolean }).hidden)
+            cameraGlyph(from + 22, top + 3)
+          }
           g.fillStyle = '#f2f2f4'
-          g.fillText(label, from + 6, top + 8)
+          g.fillText(label, from + 6 + lead, top + 8)
         }
       }
       g.restore()
@@ -521,6 +572,7 @@ export function Timeline() {
         g.fill()
       }
 
+      runs = cameraRuns(connected.filter((i) => i.lane > 0 && !state.tracks[i.lane]?.hidden))
       // Pistas conectadas
       const sound = connected.some((i) => i.duck) ? currentSound(list, connected) : null
       for (const item of connected) {
@@ -531,7 +583,9 @@ export function Timeline() {
         const top = rows.top(item.lane)
         const size = rowHeight(item.lane)
         const video = item.lane > 0
-        const colors = item.mediaId === ADJUSTMENT
+        const colors = item.cam
+          ? { fill: '#1d4a5c', line: '#3a93b0', wave: '#8fd6e8' }
+          : item.mediaId === ADJUSTMENT
           ? { fill: '#7a2f5c', line: '#c0528f', wave: '#f0a6cd' }
           : item.title
           ? { fill: '#4a2f6b', line: '#7c55ad', wave: '#c4a4ee' }
@@ -563,6 +617,10 @@ export function Timeline() {
           )
           dots(item, left, top, size)
         })
+        for (const [from, to] of item.cam ? (runs.get(item.id) ?? []) : []) {
+          g.fillStyle = '#5ee0a0'
+          g.fillRect(view.x(from), top + size - 4, Math.max(2, view.x(to) - view.x(from)), 3)
+        }
         g.globalAlpha = 1
       }
 
@@ -828,12 +886,31 @@ export function Timeline() {
       if (found?.clip.inner && !found.locked) void enterCompound(found.clip.id)
     }
 
+    /** La cámara cuyo ojo está bajo el puntero: el botón de encenderla y apagarla. */
+    const eyeAt = (x: number, y: number) => {
+      const rows = grid()
+      const { tracks } = useStore.getState()
+      return items().find((i) => {
+        if (!i.cam || i.lane <= 0 || tracks[i.lane]?.locked) return false
+        const left = view.x(i.at)
+        const seen = Math.max(left, GUTTER)
+        const top = rows.top(i.lane)
+        return view.x(i.at + edit.length(i)) - left > 40 && x >= seen && x <= seen + 19 && y >= top && y <= top + 15
+      })
+    }
+
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || e.offsetX < GUTTER) return
       const marker = markerAt(e)
       if (marker) {
         player.seek(marker.at)
         return
+      }
+      const eye = eyeAt(e.offsetX, e.offsetY)
+      if (eye) {
+        setCameraOn(new Set([eye.id]), Boolean(eye.hidden))
+        useStore.setState({ selection: [eye.id] })
+        return redraw()
       }
       canvas.setPointerCapture(e.pointerId)
       ;(document.activeElement as HTMLElement | null)?.blur()

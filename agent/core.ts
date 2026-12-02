@@ -14,6 +14,7 @@ import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
 import { base as defaultBase, isLegacyBase } from '../ui/src/model/background.ts'
 import { RATIOS, type Ratio } from '../ui/src/model/compose.ts'
+import { kindName } from '../ui/src/model/cameras.ts'
 import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
 import { soundFor } from '../ui/src/model/elementsounds.ts'
 import { defaultAmount, EFFECTS, FILTERS, type Applied, type Zone, type ZoneKind } from '../ui/src/model/fx.ts'
@@ -721,7 +722,10 @@ export function describe(s: Session) {
             }
           : item.title
             ? { texto: item.title.text }
-            : { [item.lane < 0 ? 'sonido' : 'archivo']: basename(item.mediaId) }),
+            : item.cam
+              ? // Una cámara: de qué tipo, con qué lente y si cuenta (ver primecut_catalogo, «camaras»).
+                { camara: kindName(item), lente: `${item.look?.lens ?? 50} mm`, activa: !item.hidden }
+              : { [item.lane < 0 ? 'sonido' : 'archivo']: basename(item.mediaId) }),
       }
     }),
     faltan: s.media.filter((m) => !existsSync(m)),

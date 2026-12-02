@@ -15,6 +15,7 @@ export function Tile({
   drag,
   loop,
   fav,
+  hint,
 }: {
   name: string
   pressed?: boolean
@@ -30,6 +31,8 @@ export function Tile({
   loop?: boolean
   /** Con ella se puede marcar como favorito y queda en «Recientes»: [tipo, identificador]. */
   fav?: [kind: string, id: string]
+  /** Para qué sirve, en una frase: sale al dejar el ratón encima. */
+  hint?: string
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [moving, setMoving] = useState(false)
@@ -94,7 +97,7 @@ export function Tile({
           use()
         })
       }
-      title={drag ? 'Clic para ponerlo, o arrástralo al timeline' : undefined}
+      title={hint ? `${hint}${drag ? '\n\nClic para ponerlo, o arrástralo al timeline' : ''}` : drag ? 'Clic para ponerlo, o arrástralo al timeline' : undefined}
       onPointerEnter={animate ? () => setMoving(true) : undefined}
       onPointerLeave={animate ? () => setMoving(false) : undefined}
     >
