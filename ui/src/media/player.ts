@@ -576,16 +576,17 @@ export class Player {
       }
   }
 
-  /** El video en gris con el recorte de una capa a la que se le quita el fondo, si ya está abierto. */
+  /** El video (o la foto) en gris con el recorte de una capa a la que se le quita el fondo, si ya está abierto. */
   private matteAsset(span: LayerSpan): Asset | undefined {
     const asset = span.cutout ? this.asset(span.cutout.matte) : undefined
-    return asset?.media.videoConfig ? asset : undefined
+    return asset?.media.videoConfig || asset?.image ? asset : undefined
   }
 
   /** Decodifica el recorte junto a la imagen, con los mismos tiempos: así cada cuadro tiene el suyo. */
   private startMatte(key: string, span: LayerSpan): void {
     const asset = this.matteAsset(span)
-    if (asset && !this.videos.has(`${key}:m`)) this.videos.set(`${key}:m`, this.reader({ ...span, asset }))
+    // El recorte de una foto es otra foto: no hay nada que decodificar.
+    if (asset?.media.videoConfig && !this.videos.has(`${key}:m`)) this.videos.set(`${key}:m`, this.reader({ ...span, asset }))
   }
 
   private closeVideo(): void {
@@ -751,7 +752,7 @@ export class Player {
         continue
       }
       if (span.asset.image) {
-        layers.push({ span, track, source: span.asset.image })
+        layers.push({ span, track, source: span.asset.image, matte: span.cutout ? (this.matteAsset(span)?.image ?? null) : null })
         signature += `${key};`
         continue
       }
@@ -776,7 +777,7 @@ export class Player {
       // Quitar el fondo: el cuadro del recorte que toca a este (mismos tiempos, otro decodificador).
       let matte: Picture | null = null
       let matteAt = -1
-      if (span.cutout && this.matteAsset(span)) {
+      if (span.cutout && this.matteAsset(span)?.media.videoConfig) {
         const reader2 = this.videos.get(`${key}:m`)
         if (!reader2) {
           waiting = true

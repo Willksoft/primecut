@@ -372,6 +372,33 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Si quieres que se mueva, anímalo: mira «Animar una propiedad».'],
       },
       {
+        title: 'Quitar el fondo de una persona',
+        about: 'Separa a una persona del fondo sin pantalla verde, con el pelo y las manos suaves. Sin internet ni GPU.',
+        steps: [
+          'Elige el video o la foto y, en «Más», abre «Quitar fondo (personas)».',
+          'Pulsa «Quitar fondo». Se analiza una sola vez, en segundo plano (un video de 40 s tarda unos minutos en un portátil normal); puedes seguir editando y hay un botón para cancelar.',
+          'Cuando termine, la persona se ve sola y lo que pongas debajo (en la principal) se ve detrás. «Fondo quitado» lo apaga y lo enciende al instante, sin repetir el análisis.',
+          'Ajusta el borde: «Contraer / expandir», «Suavizar», «Plumado» y «Quitar halo de color» (limpia el color del fondo que se cuela en el pelo).',
+        ],
+        tips: [
+          'Es para personas: no recorta objetos sueltos.',
+          'Una persona muy pequeña en el cuadro sale con el borde más basto, y la sombra del suelo a veces se incluye: contrae un poco el borde.',
+          'Si cambias el video del clip (por ejemplo, lo estabilizas), hay que analizarlo otra vez.',
+          'Se exporta igual que se ve; el análisis tarda más que la exportación.',
+        ],
+      },
+      {
+        title: 'Un texto que pasa por detrás de una persona',
+        about: 'El texto, la forma o la pieza se ve detrás de la persona recortada, como en los anuncios con letras gigantes.',
+        steps: [
+          'Primero quita el fondo a la persona (mira «Quitar el fondo de una persona»). Si solo quieres usarlo para esto, apaga «Fondo quitado»: el análisis se conserva.',
+          'Pon el texto, la forma o la pieza encima y elígela.',
+          'En «Más», dentro de «Información», elige «Detrás de» → «La persona de abajo» (o una capa concreta).',
+          'El texto se ve entero donde la persona no está y desaparece detrás de ella donde la tapa.',
+        ],
+        tips: ['Funciona con varias capas a la vez y con el movimiento, el zoom y los fotogramas clave del video de la persona.', 'Mientras no haya nadie analizado debajo, la lista está apagada y explica por qué.'],
+      },
+      {
         title: 'Quitar un fondo verde (croma)',
         steps: ['Elige el clip y, en «Más», abre «Croma (pantalla verde)».', 'El color se detecta solo; ajusta tolerancia, borde y reflejo.'],
         tips: ['Sin pantalla verde o azul no se puede quitar el fondo.'],

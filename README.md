@@ -269,6 +269,14 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Recortar trazos y repetidor** (formas): el trazo se dibuja solo o da vueltas; copias en fila, abanico o espiral.
 - **Enlazar capas** (pestaña *Más*): **Seguir a** otra capa (se mueve, crece y gira con ella) y **Recortar con** una
   forma o un texto, por dentro o por fuera.
+- **Quitar fondo (personas):** separa a una persona del fondo **sin pantalla verde, sin internet y sin GPU**, con el
+  pelo, las manos y las telas finas con transparencia suave y estable de un cuadro al siguiente (modelo MODNet,
+  Apache-2.0, en la CPU con onnxruntime; ver `docs/QUITAR-FONDO.md`). Se analiza una vez (en segundo plano; unos
+  minutos en un video de 40 s) y se puede quitar y volver a poner el fondo al instante, ajustar el borde (contraer o
+  expandir, suavizar, plumado, quitar halo de color) y exportarlo igual que se ve. Y lo más vistoso: una capa de
+  texto, forma, pieza, foto o video puede ir **«Detrás de» la persona** (*Más → Información*): el texto pasa por detrás
+  de ella, también con varias capas y con el movimiento y las claves del video. Los agentes lo hacen con
+  `primecut_quitar_fondo` y `"detras": true` en `primecut_capas`.
 - **Croma:** quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
 - **Máscara:** círculo, rectángulo, mitad, franja, estrella, corazón, **texto** (la imagen dentro de las letras) o
   **libre** (puntos dibujados sobre el visor), con giro, difuminado e invertir. Hasta ocho a la vez, que suman, restan
@@ -313,7 +321,7 @@ abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
   otra) y curvas por tramo. Recrea solo la pantalla del video, no la habitación.
 - **Tu sonido (en capas)** (4:5, 12 s, [ficha](docs/recetas/music.md)): el anuncio de una aplicación de música, 62
   capas de formas, textos y fotos de ejemplo, con su audio original. El retrato no sale de su marco como en la
-  referencia: la aplicación no recorta personas del fondo.
+  referencia: en esta receta no se recorta a la persona del fondo (la aplicación ahora sabe hacerlo con «Quitar fondo»).
 - **Sonidos premium (en capas)** (vertical, 11 s): un anuncio de efectos de sonido hecho solo con formas y textos, 31
   capas con nombre y fotogramas clave, y un sonido aparte en cada efecto. Su ficha, capa por capa, está en
   [docs/recetas/sfx.md](docs/recetas/sfx.md). Usa los sonidos de «Premium naranja» si los tienes.
@@ -401,7 +409,7 @@ eliminar). Debajo, las pestañas que le valen:
 |---|---|
 | Pieza o texto | **Contenido** (textos, fotos, logo) · **Estilo** (colores, letra, tamaño, posición) · **Animar** (entrada, salida, sonido, claves) · **Más** |
 | Forma | **Estilo** · **Animar** · **Más** |
-| Video o foto | **Básico** (posición, velocidad, volumen) · **Color** · **Audio** · **Animar** · **Más** (croma, máscara, estabilizar, recortar, curva) |
+| Video o foto | **Básico** (posición, velocidad, volumen) · **Color** · **Audio** · **Animar** · **Más** (quitar fondo, croma, máscara, estabilizar, recortar, curva) |
 
 En **Más → Información** se le puede poner **nombre a una capa**: es el que enseña el timeline.
 
