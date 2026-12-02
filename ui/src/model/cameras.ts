@@ -25,8 +25,10 @@ export const kindName = (clip: Clip) => (nodesOf(clip) === 2 ? 'Cámara de dos n
 /** La cámara tal como está en el instante `at` del original (con dos nodos, girada hacia su objetivo). */
 export function cameraPose(clip: Clip, at: number, aspect: number): Camera {
   const p = fullPose(clip, at)
-  const base = { x: p.x, y: p.y, z: p.z, focus: p.focus, aperture: p.aperture, lens: p.lens }
-  const turn = nodesOf(clip) === 2 ? aim(base, [p.goalX, p.goalY, p.goalZ], aspect) : { rotX: p.rotX, rotY: p.rotY }
+  // Un proyecto escrito a mano puede traer un texto donde va un número: se toma como 0 (la lente, como 50).
+  const num = (v: unknown, otherwise = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : otherwise)
+  const base = { x: num(p.x), y: num(p.y), z: num(p.z), focus: num(p.focus, 3), aperture: num(p.aperture), lens: num(p.lens, 50) }
+  const turn = nodesOf(clip) === 2 ? aim(base, [num(p.goalX), num(p.goalY), num(p.goalZ)], aspect) : { rotX: num(p.rotX), rotY: num(p.rotY) }
   return { ...base, ...turn }
 }
 
