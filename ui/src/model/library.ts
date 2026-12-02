@@ -168,6 +168,12 @@ export function projectLibrary(): ProjectLibrary {
   return known
 }
 
-/** Los materiales de siempre y los sacados de los proyectos. */
-export const allMaterials = (): MaterialPreset[] => [...MATERIAL_PRESETS, ...projectLibrary().finishes]
+let mine: MaterialPreset[] = []
+/** Los materiales propios (ver mylibrary.ts): quien los guarda los pone aquí para que valgan como los demás. */
+export const setMyMaterials = (list: MaterialPreset[]): void => {
+  mine = list
+}
+
+/** Los materiales de siempre, los sacados de los proyectos y los propios. */
+export const allMaterials = (): MaterialPreset[] => [...MATERIAL_PRESETS, ...projectLibrary().finishes, ...mine]
 export const findMaterial = (id: string): MaterialPreset | undefined => allMaterials().find((m) => m.id === id)

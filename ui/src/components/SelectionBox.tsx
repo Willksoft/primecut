@@ -84,7 +84,13 @@ export function SelectionBox() {
     }
   }, [id, key])
 
-  if (!clip || !box || !rect) return <div ref={root} className="sel-layer" />
+  // Sin una sola capa elegida (o con varias) no hay caja, pero el menú de clic derecho sigue valiendo.
+  if (!clip || !box || !rect)
+    return (
+      <div ref={root} className="sel-layer">
+        {menu && <TimelineMenu key={`${menu.x}-${menu.y}`} at={menu} close={() => useViewerUi.getState().openMenu(null)} />}
+      </div>
+    )
 
   const px = { left: rect.left + box.x * rect.width, top: rect.top + box.y * rect.height, width: box.width * rect.width, height: box.height * rect.height }
   const ids = new Set([clip.id])

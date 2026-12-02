@@ -1061,3 +1061,73 @@ test('los estilos de dos textos se piden por su nombre y salen como dos capas ed
   call('primecut_capas', { proyecto: file, capas: [{ editar: 'Neón Berlín: título', color: '#ff0000' }] })
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ estiloDeDosTextos: 'no-existe' }] }), /No existe el estilo de dos textos/)
 })
+
+/** Una imagen de prueba (PPM, que ffmpeg lee) con el color que diga `paint` en cada punto, de 0 a 1. */
+function sample(name: string, paint: (x: number, y: number) => [number, number, number]): string {
+  const [w, h] = [160, 90]
+  const body = Buffer.alloc(w * h * 3)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) paint(x / (w - 1), y / (h - 1)).forEach((v, c) => (body[(y * w + x) * 3 + c] = Math.round(Math.max(0, Math.min(255, v))))) 
+  const file = join(folder, `${name}.ppm`)
+  writeFileSync(file, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), body]))
+  return file
+}
+const glow = (dark: [number, number, number], hot: [number, number, number], k: number): [number, number, number] => dark.map((d, c) => d + (hot[c] - d) * k) as [number, number, number]
+
+test('una imagen de referencia se convierte en paleta, degradado y colores de texto', () => {
+  const bottom = sample('brillo-abajo', (x, y) => glow([7, 6, 15], [255, 80, 200], Math.exp(-(((x - 0.5) / 0.35) ** 2) - ((((y - 1.1) / 0.3)) ** 2))))
+  const found: any = call('primecut_referencia', { imagen: bottom })
+  assert.equal(found.oscura, true)
+  assert.ok(found.paleta.length >= 3 && found.paleta[0].porcentaje > 30, JSON.stringify(found.paleta))
+  assert.match(found.degradado.diseno, /^oscuro-brillo-/, `${found.degradado.diseno}: ${found.degradado.porque}`)
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(found.acento.slice(i, i + 2), 16))
+  assert.ok(r > 140 && b > 100 && g < 120, found.acento)
+  assert.equal(found.degradado.material.tipo, 'degradado')
+  // Una imagen clara y de dos colores de arriba abajo es un degradado vertical.
+  const vertical = sample('vertical', (_x, y) => glow([253, 79, 80], [153, 14, 165], y))
+  const claro: any = call('primecut_referencia', { imagen: vertical })
+  assert.match(claro.degradado.diseno, /^galaxia-/)
+  assert.throws(() => call('primecut_referencia', { imagen: join(folder, 'no-existe.png') }), /No existe/)
+})
+
+test('la biblioteca propia guarda materiales y estilos de textos, y se piden por su id', () => {
+  process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca', 'biblioteca.json')
+  try {
+    const image = sample('para-guardar', (x, y) => glow([7, 6, 15], [60, 220, 255], Math.exp(-(((x - 0.5) / 0.4) ** 2) - ((((y - 1.1) / 0.3)) ** 2))))
+    const saved: any = call('primecut_referencia', { imagen: image, guardar: 'Mi brillo azul' })
+    assert.equal(saved.guardado.guardado.material, 'mi-mi-brillo-azul')
+    assert.ok(existsSync(process.env.PRIMECUT_LIBRARY))
+    const named: any = call('primecut_biblioteca', { accion: 'guardarMaterial', nombre: 'Cristal rosa', material: { tipo: 'cristal', color: '#ff88cc', color2: '#ffffff' } })
+    assert.equal(named.enLaAplicacion.startsWith('Guardada en el archivo'), true)
+    assert.ok(named.materiales.some((m: any) => m.material === 'mi-cristal-rosa'))
+    // Sale en el catálogo y se aplica a una capa.
+    assert.ok((call('primecut_catalogo', { que: 'materiales' }) as any).hechos.some((m: any) => m.material === 'mi-cristal-rosa'))
+    const file = join(folder, 'propia.primecut')
+    core.newProject(file, { format: '16:9', seconds: 6 })
+    call('primecut_capas', {
+      proyecto: file,
+      capas: [
+        { tipo: 'texto', nombre: 'Titular', texto: 'HOLA', en: 1, hasta: 4, entrada: 'up|word|forward', material: 'mi-cristal-rosa', letra: 0.12 },
+        { tipo: 'texto', nombre: 'Rótulo', texto: 'mundo', en: 1.5, hasta: 4, y: 0.62, letra: 0.04, color: '#ff0000' },
+      ],
+    })
+    assert.equal(core.load(file).items.find((i) => i.name === 'Titular')!.title!.material!.kind, 'glass')
+    const pack: any = call('primecut_biblioteca', { accion: 'guardarEstiloDeTextos', nombre: 'Mi cartel', proyecto: file, capas: ['Titular', 2] })
+    assert.equal(pack.guardado.estiloDeDosTextos, 'mi-mi-cartel')
+    assert.equal(pack.guardado.animado, true)
+    // Se coloca en otro proyecto con otros textos, conservando cuándo entra cada uno.
+    const other = join(folder, 'otra.primecut')
+    core.newProject(other, { format: '16:9', seconds: 8 })
+    call('primecut_capas', { proyecto: other, capas: [{ estiloDeDosTextos: 'mi-mi-cartel', texto: 'ADIÓS', segundoTexto: 'amigos', en: 2 }] })
+    const placed = core.load(other).items.filter((i) => i.name?.startsWith('Mi cartel'))
+    assert.deepEqual(placed.map((i) => i.title!.text).sort(), ['ADIÓS', 'amigos'])
+    assert.deepEqual(placed.map((i) => i.at).sort(), [2, 2.5])
+    assert.ok(placed.every((i) => i.title!.material === undefined || i.title!.material.kind === 'glass'))
+    assert.ok(((call('primecut_catalogo', { que: 'biblioteca' }) as any).estilosPropios as any[]).some((p) => p.estiloDeDosTextos === 'mi-mi-cartel'))
+    const gone: any = call('primecut_biblioteca', { accion: 'quitar', id: 'mi-mi-cartel' })
+    assert.ok(!gone.estilosDeTextos.some((p: any) => p.estiloDeDosTextos === 'mi-mi-cartel'))
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarEstiloDeTextos', nombre: 'Uno', proyecto: file, capas: ['Titular'] }), /al menos dos/)
+  } finally {
+    delete process.env.PRIMECUT_LIBRARY
+  }
+})

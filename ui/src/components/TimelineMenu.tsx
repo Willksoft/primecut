@@ -4,7 +4,8 @@ import { ADJUSTMENT } from '../model/fx'
 import { isGap } from '../model/gaps'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
-import { player, replaceWith, useStore, enterCompound } from '../store'
+import { notify, player, replaceWith, useStore, enterCompound } from '../store'
+import { savePack } from '../myLibrary'
 import { useViewerUi } from '../viewerUi'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
@@ -75,9 +76,17 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         ]
       : []
 
+  // Dos o más textos elegidos se guardan juntos como un estilo propio: cada uno vuelve a salir en su capa.
+  const chosenTexts = items.filter((i) => selection.includes(i.id) && i.title && !i.title.shape && !i.title.graphic)
+  const packEntries: Entry[] = chosenTexts.length >= 2 ? [{ label: 'Guardar como mi estilo de textos', run: from(() => {
+    const saved = savePack(chosenTexts)
+    notify(saved ? `Guardado como «${saved}» en Texto → Estilos (o Animados), categoría «Mis estilos de varios textos».` : 'No se pudo guardar ese estilo.', { kind: saved ? 'success' : 'error' })
+  }) }] : []
+
   const entries: Entry[] = clip
     ? [
         ...viewerEntries,
+        ...packEntries,
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },

@@ -8,6 +8,7 @@ import { viewName } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
 import { platform, type AiOrder } from './platform'
+import { addToLibrary, currentLibrary, replaceLibrary } from './myLibrary'
 import { usePrefs } from './preferences'
 import {
   createProject,
@@ -166,6 +167,16 @@ const ORDERS: Record<string, (order: AiOrder) => unknown> = {
   seleccionar: (o) => {
     const empty = o.capas === undefined && o.capa === undefined && o.principal === undefined && o.principales === undefined
     useStore.setState({ selection: empty ? [] : targets(o) })
+  },
+  // La biblioteca propia: leerla, sumarle cosas o dejarla como llega (ver myLibrary.ts).
+  biblioteca: (o) => {
+    if (o.accion === 'leer' || o.accion === undefined) return currentLibrary()
+    if (o.accion === 'sumar') return addToLibrary(o.datos)
+    if (o.accion === 'reemplazar') {
+      replaceLibrary(o.datos)
+      return { ok: true }
+    }
+    return fail('La biblioteca se lee, se suma (sumar) o se sustituye (reemplazar).')
   },
   deshacer: () => undo(),
   rehacer: () => redo(),

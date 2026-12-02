@@ -5,7 +5,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as core from './core.ts'
-import { applyLayers, specOf, vocabulary, insideOf } from './layers.ts'
+import * as mine from './biblioteca.ts'
+import { analyze } from './reference.ts'
+import { applyLayers, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
 import { resolveTool, tidy } from './lenient.ts'
 import { variants } from './variants.ts'
@@ -20,6 +22,10 @@ import { compare, projectSheet } from './render.ts'
 import { removeBackground } from './cutout.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
+
+const fail = (message: string): never => {
+  throw new core.UsageError(message)
+}
 
 type Schema = Record<string, unknown>
 export interface Tool {
@@ -499,6 +505,49 @@ export const TOOLS: Tool[] = [
           return { proyecto: file, error: (error as Error).message }
         }
       })
+    },
+  },
+  {
+    name: 'primecut_referencia',
+    description:
+      'Lee una imagen de referencia (una foto, una captura o un cuadro de video) y dice con números cómo recrearla: la paleta con sus porcentajes, el fondo, el acento y el segundo acento, si es oscura, dónde está la luz, el degradado de la biblioteca que más se le parece (con su material listo para pasarlo a una capa: material {tipo, diseno, color, color2, color3}) y los colores del texto. Con «guardar» (un nombre) deja ese degradado en la biblioteca propia, para pedirlo luego por su id. Para recrear una tipografía mira también la imagen y usa primecut_catalogo «fuentes».',
+    properties: {
+      imagen: string('Ruta de la imagen (o de un video: se lee su primer cuadro)'),
+      colores: number('Cuántos colores buscar en la paleta (3 a 12; 6 por defecto)'),
+      guardar: string('Nombre con el que guardar el degradado en la biblioteca propia'),
+    },
+    required: ['imagen'],
+    run: (a) => {
+      const found = analyze(core.file(a.imagen), a.colores ?? 6)
+      if (!a.guardar) return found
+      const material = materialFrom(found.degradado.material, undefined)!
+      return { ...found, guardado: mine.saveMaterial(String(a.guardar), material) }
+    },
+  },
+  {
+    name: 'primecut_biblioteca',
+    description:
+      'La biblioteca propia: lo que se guarda para volver a usarlo sin tocar el código. Está en un archivo (Documentos/Prime Cut Pro/Biblioteca propia) y se sincroniza con la aplicación abierta (si tiene Ajustes → Agentes encendido): lo guardado sale en Texto → Estilos o Animados («Mis estilos de varios textos») y en Materiales («Mis materiales»), y en los catálogos y capas de estas herramientas por su id. accion: listar; guardarMaterial {nombre, material: {tipo, diseno, color, color2, color3, …como en una capa}} (cualquier material o degradado con tus colores); guardarEstiloDeTextos {nombre, proyecto, capas: [nombres o números de dos a cuatro capas de texto]} (cada una vuelve a salir en su capa, con su letra, color, animación y momento; sale en «Animados» si alguna se mueve); quitar {id}. Se pide luego con {"material":"mi-…"} o {"estiloDeDosTextos":"mi-…","texto":"…","segundoTexto":"…"}.',
+    properties: {
+      accion: { type: 'string', enum: ['listar', 'guardarMaterial', 'guardarEstiloDeTextos', 'quitar'] },
+      nombre: string('Cómo se llama lo que se guarda'),
+      material: { type: 'object', description: 'El material: tipo (cristal, liquido, metal, degradado, borde…), diseno, color, color2, color3 y sus números' },
+      proyecto: project,
+      capas: { type: 'array', items: { anyOf: [{ type: 'number' }, { type: 'string' }] }, description: 'Las capas de texto del estilo (nombres o números)' },
+      id: string('El id de lo que se quita (mira «listar»)'),
+    },
+    required: ['accion'],
+    run: (a) => {
+      if (a.accion === 'listar') return mine.listMine()
+      if (a.accion === 'quitar') return mine.removeMine(String(a.id ?? ''))
+      if (a.accion === 'guardarMaterial') return mine.saveMaterial(String(a.nombre ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
+      if (a.accion === 'guardarEstiloDeTextos') {
+        const session = core.load(core.file(a.proyecto))
+        const ordered = core.ordered(session)
+        const items = ((a.capas ?? []) as (number | string)[]).map((which) => (typeof which === 'number' || /^\d+$/.test(String(which)) ? ordered[Number(which) - 1] : session.items.find((i) => i.name === which)) ?? fail(`No encuentro la capa «${which}».`))
+        return mine.savePack(String(a.nombre ?? ''), items)
+      }
+      return fail('«accion»: listar, guardarMaterial, guardarEstiloDeTextos o quitar.')
     },
   },
   {

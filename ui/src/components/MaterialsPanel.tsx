@@ -1,5 +1,6 @@
 /** Módulo «Materiales»: todos en un sitio, para vestir textos y formas con un clic. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useMyLibrary } from '../myLibrary'
 import { commands } from '../commands'
 import { SIDE } from '../media/sample'
 import { applyMaterial, refracted } from '../media/material'
@@ -126,7 +127,8 @@ function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number
 export function MaterialsPanel() {
   const [create, setCreate] = useState<'shape' | 'text'>('shape')
   // Los de siempre y los sacados de los proyectos.
-  const [materials] = useState(allMaterials)
+  const mine = useMyLibrary((s) => s.materiales)
+  const materials = useMemo(allMaterials, [mine])
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)
   const selected = items.filter((i) => selection.includes(i.id) && i.title && !i.title.graphic)

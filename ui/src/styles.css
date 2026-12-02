@@ -5040,3 +5040,25 @@ dialog.help[open]::backdrop {
 .sel-layer .context-menu {
   pointer-events: auto;
 }
+
+/* Mi biblioteca: plegada, con lo propio listado para poder quitarlo. */
+.my-library {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.my-library summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.my-library-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}

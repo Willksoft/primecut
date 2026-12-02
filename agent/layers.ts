@@ -46,6 +46,7 @@ import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
 import { length, newClip, type Look, nextId } from '../ui/src/model/timeline.ts'
 import { FONTS, STYLES, parseWebFont, styled, TITLE, type Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
+import { loadMine, minePack, myPackItems } from './biblioteca.ts'
 
 export type Spec = Record<string, any>
 
@@ -310,6 +311,7 @@ export const vocabulary = {
     uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }. Un estilo de dos textos, con { "estiloDeDosTextos": id, "texto": "…", "segundoTexto": "…", "animado": true, "en": 0, "hasta": 3 }: salen dos capas, «Nombre: título» y «Nombre: texto».',
     elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
     textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text })),
+    estilosPropios: loadMine().packs.map((p) => ({ estiloDeDosTextos: p.id, nombre: p.name, grupo: p.group, animado: p.animated, muestra: p.parts.map((x) => x.title.text.replace(/\r?\n/g, ' ')) })),
     estilosDeDosTextos: PACKS.map((p) => ({ estiloDeDosTextos: p.id, nombre: p.name, grupo: p.group, muestra: p.parts.map((x) => x.title.text.replace(/\n/g, ' ')) })),
   }),
   animacionesDeLetras: () =>
@@ -332,7 +334,7 @@ export const vocabulary = {
     ondas: Object.keys(CYCLE_SHAPES_ES),
   }),
   materiales: () => ({
-    hechos: allMaterials().map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
+    hechos: (loadMine(), allMaterials()).map((p) => ({ material: p.id, nombre: p.name, grupo: p.group })),
     tipos: Object.keys(MATERIALS),
     acabadosDeMetal: METALS.map(([id, nombre, color]) => ({ acabado: id, nombre, color })),
     degradados: GRADIENTS.map((x) => ({ diseno: x.id, nombre: x.name, fondo: `bg-g-${x.id}` })),
@@ -843,7 +845,7 @@ function animatorsOf(value: unknown, item: Item): { animators: Animator[]; propK
   return { animators, propKeys, expressed }
 }
 
-function materialFrom(value: unknown, current: Material | undefined): Material | undefined {
+export function materialFrom(value: unknown, current: Material | undefined): Material | undefined {
   if (!value) return undefined
   const given = value as Spec
   const unknown = Object.keys(given).find((k) => !['tipo', 'acabado', 'diseno', 'color', 'color2', 'color3', ...Object.keys(MATERIAL_NUMBERS)].includes(k))
@@ -1039,13 +1041,15 @@ function putElement(s: core.Session, spec: Spec): number {
 /** Un estilo de dos textos: dos capas, quietas o animadas, con los textos que se pidan. */
 function putPack(s: core.Session, spec: Spec): number {
   unknownIn(spec, ['estiloDeDosTextos', 'texto', 'segundoTexto', 'animado', 'en', 'hasta'], 'estilo de dos textos')
-  const pack = PACKS.find((p) => p.id === spec.estiloDeDosTextos) ?? fail(`No existe el estilo de dos textos «${spec.estiloDeDosTextos}». Mira el catálogo «biblioteca».`)
+  const own = minePack(String(spec.estiloDeDosTextos))
+  const pack = own ? undefined : (PACKS.find((p) => p.id === spec.estiloDeDosTextos) ?? fail(`No existe el estilo de dos textos «${spec.estiloDeDosTextos}». Mira el catálogo «biblioteca».`))
   const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
   const end = spec.hasta === undefined ? at + 3.2 : number(spec.hasta, 'hasta')
   if (end <= at) fail('«hasta» tiene que ser después de «en».')
   const words = [spec.texto, spec.segundoTexto]
-  packItems(pack, Boolean(spec.animado)).items.forEach((source, i) => {
-    const copy: Item = { ...structuredClone(source), id: nextId(), at: round(at), lane: 1, to: round(end - at) }
+  ;(own ? myPackItems(own).items : packItems(pack!, Boolean(spec.animado)).items).forEach((source, i) => {
+    // Un estilo propio conserva cuándo entra cada texto y cuánto dura; los de la aplicación ocupan todo el tramo.
+    const copy: Item = own ? { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 } : { ...structuredClone(source), id: nextId(), at: round(at), lane: 1, to: round(end - at) }
     if (words[i] !== undefined) copy.title = { ...copy.title!, text: word(words[i], i ? 'segundoTexto' : 'texto') }
     stack(s, copy, undefined)
     s.items.push(copy)
@@ -1141,6 +1145,8 @@ export function insideOf(s: core.Session, ref: unknown): { session: core.Session
  */
 export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boolean } = {}): { creadas: number; cambiadas: number; quitadas: number } {
   if (!Array.isArray(specs) || !specs.length) fail('Pasa en «capas» una lista con al menos una capa.')
+  // Los materiales y estilos propios valen como los de la aplicación.
+  loadMine()
   if (how.replace) s.items = []
   // Los números se miran antes de tocar nada: al cambiar el orden dejarían de valer.
   const targets = specs.map((spec) => (spec.editar === undefined ? undefined : find(s, spec.editar)))

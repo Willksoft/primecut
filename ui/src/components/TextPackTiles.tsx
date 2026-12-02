@@ -7,6 +7,7 @@ import { SIDE } from '../media/sample'
 import { drawTitle, fontsReady } from '../media/titles'
 import { loadFontsIn } from '../media/webfonts'
 import type { ProjectText } from '../model/library'
+import { myPackItems, type MyPack } from '../model/mylibrary'
 import { packItems, type TextPack } from '../model/textpacks'
 import type { Title } from '../model/title'
 import { dropText, insertElement, player } from '../store'
@@ -52,6 +53,24 @@ export function PackTile({ pack, animated }: { pack: TextPack; animated: boolean
       hint={animated ? 'Dos textos que entran uno tras otro: salen como dos capas' : 'Dos textos con su propia letra: salen como dos capas'}
       onClick={() => void insertElement(made)}
       paint={(g, seconds) => paintAll(g, titles, animated ? seconds % (LENGTH + 0.4) : LENGTH / 2)}
+    />
+  )
+}
+
+/** Un estilo de varios textos guardado por la persona o por su IA. */
+export function MyPackTile({ pack }: { pack: MyPack }) {
+  const made = useMemo(() => myPackItems(pack), [pack])
+  const titles = useMemo(() => made.items.map((i) => bigger(i.title!)), [made])
+  const span = Math.max(...pack.parts.map((p) => p.at + p.length))
+  useFonts(titles)
+  return (
+    <Tile
+      name={pack.name}
+      loop={pack.animated}
+      rest={Math.min(span, LENGTH) / 2}
+      hint="Estilo propio: cada texto sale en su capa"
+      onClick={() => void insertElement(made)}
+      paint={(g, seconds) => paintAll(g, titles, pack.animated ? seconds % (span + 0.4) : Math.min(span, LENGTH) / 2)}
     />
   )
 }

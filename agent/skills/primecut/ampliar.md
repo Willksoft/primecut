@@ -4,6 +4,10 @@ Para agentes **con acceso al código** (este repositorio). Cuando un video pide 
 
 Textos de la interfaz y comentarios, en español. El modelo puro está en `ui/src/model` (sin navegador, con pruebas al lado); lo que dibuja, en `ui/src/media`; la exportación, en `src/Corte.Engine`.
 
+## Sin tocar el código: la biblioteca propia
+
+Un material o degradado con otros colores, o un estilo de varios textos montado en un proyecto, **no necesita código**: `primecut_referencia` lee una imagen de referencia y propone paleta y degradado; `primecut_biblioteca` lo guarda (`guardarMaterial`, `guardarEstiloDeTextos`) en `Documentos/Prime Cut Pro/Biblioteca propia`, y sale en los catálogos y, con la aplicación abierta, en sus paneles (Texto → «Mis estilos de varios textos», Materiales → «Mis materiales»). El código (`ui/src/model/textpacks.ts`, `gradients.ts`, `material-presets.ts`) solo hace falta para lo que va **en la aplicación de fábrica** o para un dibujo nuevo (un patrón de degradado más, una pieza).
+
 ## Antes de escribir
 
 Busca si ya existe (`primecut_catalogo` y el código). Un diseño que solo cambia de color, fondo o texto no es nuevo: va como ajuste o variante (`styles`) del que hay.

@@ -20,7 +20,10 @@ import { removeStyle, useMyStyles } from '../myStyles'
 import type { ProjectText } from '../model/library'
 import { PACKS, type TextPack } from '../model/textpacks'
 import { projectTextStyles } from '../model/textstyles'
-import { PackTile, ProjectTextTile } from './TextPackTiles'
+import { MyPackTile, PackTile, ProjectTextTile } from './TextPackTiles'
+import type { MyPack } from '../model/mylibrary'
+import { useMyLibrary } from '../myLibrary'
+import { MyLibraryTools } from './MyLibraryTools'
 import { useEditor } from '../textStudio'
 import { beginChange, markRhythm, player, useStore, type TextDrag } from '../store'
 import { Slider } from './Slider'
@@ -539,10 +542,11 @@ function Animations() {
   )
 }
 
-type StyleEntry = { id: string; name: string; group: string; pack?: TextPack; text?: ProjectText }
+type StyleEntry = { id: string; name: string; group: string; pack?: TextPack; text?: ProjectText; mine?: MyPack }
 
 /** Una ficha del catálogo: un estilo de siempre, uno de dos textos o un texto de un proyecto. */
 function renderStyle(entry: StyleEntry, animated: boolean): React.ReactNode {
+  if (entry.mine) return <MyPackTile key={entry.id} pack={entry.mine} />
   if (entry.pack) return <PackTile key={entry.id} pack={entry.pack} animated={animated} />
   if (entry.text) return <ProjectTextTile key={entry.id} text={entry.text} animated={animated} />
   const style = STYLES.find((s) => s.id === entry.id)!.style
@@ -557,24 +561,27 @@ export function TextPanel() {
   const tab = useStore((s) => s.textTab)
   const setTab = (textTab: 'styles' | 'animations') => useStore.setState({ textTab })
   const [animatedView, setAnimatedView] = useState<'texts' | 'moves'>('texts')
+  const mineAll = useMyLibrary((s) => s.packs)
   // Calcularlo recorre todos los proyectos: se hace una vez, al abrir.
   const found = useMemo(() => projectTextStyles(), [])
   const groups: StyleEntry[] = useMemo(
     () => [
+      ...mineAll.filter((p) => !p.animated).map((mine): StyleEntry => ({ id: `mine-${mine.id}`, name: mine.name, group: mine.group, mine })),
       ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: pack.group, pack })),
       ...found.still.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
       ...STYLES.map((s): StyleEntry => ({ id: s.id, name: s.label, group: s.group })),
       ...found.still.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
     ],
-    [found],
+    [found, mineAll],
   )
   const movingGroups: StyleEntry[] = useMemo(
     () => [
+      ...mineAll.filter((p) => p.animated).map((mine): StyleEntry => ({ id: `mine-${mine.id}`, name: mine.name, group: mine.group, mine })),
       ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: pack.group, pack })),
       ...found.animated.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
       ...found.animated.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
     ],
-    [found],
+    [found, mineAll],
   )
 
   return (
@@ -640,6 +647,7 @@ export function TextPanel() {
             </section>
           )}
           <Catalog kind="style" entries={groups} render={(entry) => renderStyle(entry, false)} />
+          <MyLibraryTools />
         </>
       )}
     </>
