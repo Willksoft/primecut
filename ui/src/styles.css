@@ -1743,8 +1743,15 @@ dialog::backdrop {
 
 .editor {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  min-height: 0;
+}
+
+.shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -5224,24 +5231,43 @@ dialog.help[open]::backdrop {
   min-height: 0;
 }
 
-/* La barra de módulos en vertical, a un lado. */
-.sections.rail {
+/* La barra vertical a un lado, a toda la altura: botones de archivo arriba y los módulos debajo. */
+.rail-bar {
   flex: none;
+  display: flex;
   flex-direction: column;
-  gap: 2px;
   width: 78px;
-  margin: 0;
   padding: 8px 4px;
-  border-left: 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
   overflow-y: auto;
 }
 
-.editor[data-layout='railRight'] .sections.rail,
-.editor[data-layout='reelsRight'] .sections.rail {
+.editor[data-layout='railRight'] .rail-bar,
+.editor[data-layout='reelsRight'] .rail-bar {
   border-right: 0;
   border-left: 1px solid var(--line);
+}
+
+.rail-files {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-files .icon {
+  padding: 8px 0;
+}
+
+.sections.rail {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-left: 0;
 }
 
 .sections.rail button {

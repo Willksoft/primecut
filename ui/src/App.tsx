@@ -109,9 +109,10 @@ export function App() {
       {home && <Home onSettings={() => openSettings('general')} />}
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
       <div className="editor" hidden={home} data-layout={layout}>
+        {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
+        <div className="shell">
         <Header onSettings={() => openSettings('project')} rail={rail !== null} />
         <div className="workspace" style={sizes} data-aside={aside ?? undefined}>
-          {rail === 'left' && <Sections rail />}
           {aside && !asideAfter && panels[aside]}
           {aside && !asideAfter && <Splitter panel={aside} after={false} label={names[aside]} />}
           <div className="work">
@@ -127,8 +128,9 @@ export function App() {
           </div>
           {aside && asideAfter && <Splitter panel={aside} after label={names[aside]} />}
           {aside && asideAfter && panels[aside]}
-          {rail === 'right' && <Sections rail />}
         </div>
+        </div>
+        {rail === 'right' && <Rail onSettings={() => openSettings('project')} />}
       </div>
 
       <Toaster />
@@ -164,30 +166,53 @@ function Sections({ rail = false }: { rail?: boolean }) {
   )
 }
 
+/** Inicio, configuración, importar y guardar: juntos, arriba del todo. */
+function FileButtons({ onSettings }: { onSettings: () => void }) {
+  const empty = useStore((s) => isBlank(s.clips, s.items))
+  const hint = useHint()
+  const asking = usePrefs((s) => s.saveMode === 'ask')
+  const unsaved = useStore((s) => s.unsaved) && asking
+  const saveName = asking ? 'Guardar' : 'Guardar una copia'
+  return (
+    <>
+      <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
+        <House size={17} />
+      </button>
+      <button className="icon" onClick={onSettings} title="Configuración: proyecto, mi biblioteca, ajustes y ayuda" aria-label="Configuración">
+        <SlidersHorizontal size={17} />
+      </button>
+      <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
+        <FilePlus2 size={17} />
+      </button>
+      <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
+        <Save size={17} />
+      </button>
+    </>
+  )
+}
+
+/** La barra vertical a un lado, a toda la altura: los botones de archivo y, debajo, los módulos. */
+function Rail({ onSettings }: { onSettings: () => void }) {
+  return (
+    <aside className="rail-bar" aria-label="Módulos">
+      <div className="rail-files">
+        <FileButtons onSettings={onSettings} />
+      </div>
+      <Sections rail />
+    </aside>
+  )
+}
+
 function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
-  const asking = usePrefs((s) => s.saveMode === 'ask')
   const ai = usePrefs((s) => s.aiControl)
-  const unsaved = useStore((s) => s.unsaved) && asking
-  const saveName = asking ? 'Guardar' : 'Guardar una copia'
 
   return (
     <header className="bar">
       <div className="actions start">
-        <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
-          <House size={17} />
-        </button>
-        <button className="icon" onClick={onSettings} title="Configuración: proyecto, mi biblioteca, ajustes y ayuda" aria-label="Configuración">
-          <SlidersHorizontal size={17} />
-        </button>
-        <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
-          <FilePlus2 size={17} />
-        </button>
-        <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
-          <Save size={17} />
-        </button>
+        {!rail && <FileButtons onSettings={onSettings} />}
         {!rail && <Sections />}
       </div>
       <div className="actions">
