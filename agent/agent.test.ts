@@ -221,6 +221,13 @@ test('materiales y lo que la interfaz hace con un clip también se pueden pedir'
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', movimientoDelIcono: 'baila' }] }), /movimientoDelIcono/)
   assert.equal((call('primecut_pieza', { tipo: 'btn-blob' }) as any).ladoDelIcono, 'izquierda')
 
+  // La letra de una pieza (motion graphics): del catálogo, de Google Fonts o de Windows; una que no existe se rechaza.
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', fuente: 'web:poppins:latin:400-700:Poppins' }] })
+  assert.equal(core.load(path).items.find((i) => i.name === 'Llamar')!.title!.graphic!.font, 'web:poppins:latin:400-700:Poppins')
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', fuente: 'no-existe' }] }), /No existe la fuente/)
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Llamar', fuente: '' }] })
+  assert.equal(core.load(path).items.find((i) => i.name === 'Llamar')!.title!.graphic!.font, undefined)
+
   call('primecut_ajustes', { proyecto: path, marcadores: [{ en: 1.5, nombre: 'Golpe' }] })
   assert.deepEqual(core.load(path).markers.map((m) => [m.at, m.name]), [[1.5, 'Golpe']])
   for (const que of ['materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad']) assert.ok(call('primecut_catalogo', { que }), que)

@@ -132,6 +132,20 @@ Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efec
 - `sleep` suelto está bloqueado: espera con un bucle `until` o con una tarea en segundo plano.
 - Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). Un `uv cache clean` que «borró» 10,9 GB **casi no liberó espacio** (≈ 1 GB) porque esos archivos están enlazados con los entornos de Python. No toques datos de la persona.
 
+## Motion graphics (piezas, textos animados, interfaces; con o sin video)
+
+Todo lo anterior vale también cuando **no hay una persona ni una toma**: un video de pura animación se recrea con las mismas reglas (medir a 10 cuadros por segundo o más, comparar cuadros reales, decir lo que quedó distinto). Lo propio de los motion graphics:
+
+- **Las tipografías también se replican.** En un texto suelto, `fuente` en la capa `texto`. En una **pieza** (`tx-*`, botones, tarjetas, notificaciones…) la letra de todos sus textos se fija con `fuente` en la capa `pieza` (`web:…`, del catálogo o `sys:`; vacío = la de la pieza). Cada pieza del catálogo trae su letra de fábrica: si el original usa otra, cámbiala; si no sabes cuál es, identifícala con `agent/utilidades/comparar-fuentes.py` (sección «Tipografías»). `primecut_ver` con `capa` te dice la `fuente` que tiene.
+- **Mide cada gesto cuadro a cuadro**: posición, tamaño, giro y opacidad en cada cuadro de la entrada. Con esos números saca la curva: pasa la posición a avance de 0 a 1 y compárala con las del catálogo (`primecut_catalogo` con `que: "curvas"`; las habituales: entra frenando `[0.16,1,0.3,1]`, sale acelerando, lo que rebota se pasa `[0.34,1.56,0.64,1]`). Casi nada es lineal. Escalona las entradas de 0,05 a 0,15 s.
+- **Prefiere los animadores a trocear a mano**: «cada letra, palabra o línea» se hace con `animadores` (unidad, orden, entrada o salida atadas, bucles), no con una capa por letra.
+- **Capas sueltas y con nombre «Grupo: parte»** (formas y textos, no piezas empaquetadas cuando se pueda): así cada grupo entra solo en la biblioteca, que es lo que se pide de todo proyecto. Piezas solo para lo que no se dibuja con formas (motas, iconos, partículas, botones animados).
+- **Cristal**: para paneles de cristal usa `material` (`cristal` o `desenfocado`); `relleno: 'cristal'` en una forma casi no pinta con poco alfa.
+- **Fluidez**: desenfoque de movimiento en lo que se mueve y una transición (capa de ajuste) en cada cambio de pantalla; si el original corta en seco, corta en seco.
+- **Cada escena termina donde empieza la siguiente** (caben 64 capas a la vez) y las capas hijas (`sigue`) empiezan con el padre.
+- **Lo que no se puede copiar**: fotos y renders 3D que no están en el catálogo (se sustituyen por `muestra:`/`cara:` o formas), mosaicos de puntos de mano o casa, códigos QR legibles, cursiva dibujada. Dilo al principio. Con eso, la fidelidad medida de los videos recreados fue de 0,4 a 0,8 (SSIM): lo más alto, texto sobre fondo liso.
+- **Recreas el video, no el logo ni el nombre**: marcas y nombres de personas ajenos, genéricos, salvo uso propio con los archivos que dé la persona.
+
 ## 11. Cómo trabajar con la persona
 
 - Hazlo **entero** y a la primera: cada parte y cada cantidad que pidió. Lo que no se pueda, al principio.

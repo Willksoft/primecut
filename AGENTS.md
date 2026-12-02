@@ -6,6 +6,8 @@ Editor de video para Windows (C# WPF + WebView2, React + TypeScript, FFmpeg). Lo
 
 Lee `agent/skills/primecut/SKILL.md` y usa el servidor MCP `primecut` o la consola `node agent/cli.ts ayuda`. Si algo falla: `node agent/cli.ts diagnostico` y `guia --tema problemas`. No hace falta tocar el código de la aplicación para hacer un video.
 
+**Antes de empezar un video lee `agent/skills/primecut/lecciones.md`** (`guia --tema lecciones`): prompt maestro y los errores ya cometidos (texto y persona, tipografías, motion graphics, audio, exportar, rutas, git). Las tipografías del video se replican siempre: `agent/utilidades/comparar-fuentes.py`.
+
 ## Trabajar en el código
 
 - Para añadir efectos, transiciones, piezas, materiales o proyectos listos, lee `agent/skills/primecut/ampliar.md`.

@@ -141,7 +141,7 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 |---|---|
 | `forma` | `material`, `forma` (rect, circle, heart, free, …), `ancho`, `alto`, `x`, `y`, `color`, `color2`, `color3`, `relleno` (degradado, radial, cristal, …), `angulo`, `esquinas` (0 a 1), `borde` (color), `grosor`, `vacia`, `puntos` ([x,y] de -0.5 a 0.5), `suave`, `giro`, `foto`, `acercar`, `fotoX`, `fotoY`, `movimiento`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
 | `texto` | `material`, `subtitulo`, `texto`, `letra`, `x`, `y`, `color`, `negrita`, `cursiva`, `mayusculas`, `fuente`, `alineacion`, `espaciado`, `entrelineado`, `contorno`, `grosorContorno`, `degradado`, `caja`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `estilo` |
-| `pieza` | `pieza` (tipo del catálogo), `diseno` (variante: ver `primecut_pieza`), `texto`, `segundoTexto`, `colores`, `tamano`, `velocidad`, `valor`, `fotos`, `logo`, `colorLogo`, `app`, `x`, `y`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
+| `pieza` | `pieza` (tipo del catálogo), `diseno` (variante: ver `primecut_pieza`), `texto`, `segundoTexto`, `fuente` (la letra de todos sus textos: catálogo, `web:` o `sys:`; vacío = la de la pieza), `colores`, `tamano`, `velocidad`, `valor`, `fotos`, `logo`, `colorLogo`, `app`, `x`, `y`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
 | `foto` / `video` | `archivo`, `x`, `y`, `escala`, `giro`; video: `desde`, `volumen`; `sinFondo` (ajusta el recorte de una persona ya analizada) |
 | `sonido` | `archivo`, `desde`, `volumen` |
 | `ajuste` | afecta a todo lo que tiene debajo: `efectos`, `filtro`, `propiedades` |
