@@ -12,7 +12,8 @@ Aquí están los fallos reales de montar, recrear y exportar videos con Prime Cu
 > 4. **Comprueba cada cambio con cuadros reales** (`primecut_ver_cuadros` / `comparar`) a un ancho que se lea (≥ 300 px) en los momentos justos y en mitad de cada gesto. Busca: algo sobre la cara, textos que se pisan, textos cortados, nada alineado.
 > 5. **Exporta solo si te lo piden**, con rutas absolutas, con disco libre de sobra (≥ 3 veces el tamaño de un intermedio) y sin cortar la exportación a medias. Mira cuadros **del archivo exportado**, no solo del proyecto.
 > 6. **Di la verdad**: qué quedó distinto, qué no pudiste comprobar (el sonido no se oye; que suene a tiempo solo se comprueba midiendo). No digas «verificado» de algo que no miraste.
-> 7. Textos de la interfaz y comentarios en español. No leas ni muestres `.env`. No empaquetes instaladores. Sin subagentes si la persona lo pidió así.
+> 7. **Replica siempre las tipografías del video**: cada texto lleva una fuente elegida con medidas (no la de por defecto). Usa `agent/utilidades/comparar-fuentes.py` y la sección «Tipografías» de `lecciones`; di cuáles son exactas y cuáles aproximadas.
+> 8. Textos de la interfaz y comentarios en español. No leas ni muestres `.env`. No empaquetes instaladores. Sin subagentes si la persona lo pidió así.
 
 ## 1. Medir el video de referencia
 
@@ -36,6 +37,21 @@ for i in range(0, len(a), 12):
 ```
 
 (En Windows con Git Bash, Python no ve `/tmp`: usa rutas de Windows o `cygpath -w`.)
+
+## Tipografías: replicarlas siempre
+
+Cada texto del video de referencia tiene que salir con **su tipografía** (o la más parecida, dicho con claridad). Nunca dejes la de por defecto «porque no sé cuál es». Método que funciona:
+
+1. **Saca el texto limpio**: un cuadro donde la palabra esté **entera, quieta y grande** (no a mitad de la entrada con desenfoque) y recórtalo ajustado (`ffmpeg -ss <s> -i video -frames:v 1 -vf "crop=ancho:alto:x:y" recorte.png`). Si el texto va sobre un fondo muy cargado, busca otro momento.
+2. **Mide el color de las letras** (varios píxeles, sobre fondos distintos) y pásalo a la utilidad.
+3. **Compara con candidatas**: `python agent/utilidades/comparar-fuentes.py recorte.png "Texto" --color "#e4babd" --fuentes playfair-display dm-serif-display bodoni-moda poppins` (Pillow y numpy; baja las letras de Google Fonts la primera vez). Da, por cada forma, el parecido, la inclinación probada y el **grosor del trazo** (grosor de la «I» ÷ su altura), y deja una hoja con tu recorte, la máscara que dedujo y las mejores. El parecido es **orientativo** (con ruido sobrestima el peso); **mira la hoja**.
+4. **Decide el peso con el grosor**: mide lo mismo en el ejemplo (ancho de un tallo a media altura ÷ altura de la mayúscula) y elige el peso cuyo número coincida (Playfair Display: 400 = 0,13 · 700 = 0,225 · 900 = 0,29; el ejemplo daba 0,225 → 700).
+5. **Mira si es cursiva de verdad o un recto inclinado**: pies planos en «n», «p», «i» y «f» que no bajan de la línea = recto inclinado. La aplicación solo **inclina** (`cursiva: true`); no tiene la cursiva dibujada: usa la familia recta y `cursiva`, y dilo si el original era una cursiva dibujada.
+6. **Pon la fuente en el proyecto**: las de la aplicación salen de `primecut_catalogo` con `que: "fuentes"`; las de Google Fonts se pasan como `web:<familia>:latin:<pesos>:<Nombre>` (p. ej. `web:playfair-display:latin:400-700:Playfair Display`). `sys:<nombre>` solo existe en este equipo: no la uses en nada que se comparta.
+7. **Comprueba en pantalla** con `primecut_comparar` en el mismo instante (anchura, remates, inclinación) y ajusta `letra`.
+8. **Déjalo escrito**: en el `LEEME` del proyecto, qué fuente se usó para qué y si es exacta o aproximada (y por qué), para que quien siga la repita sin medir otra vez.
+
+Candidatas habituales: didones (Playfair Display, DM Serif Display, Bodoni Moda, Abril Fatface, Gloock, Instrument Serif), geométricas (Poppins, Montserrat, DM Sans, Inter) y de pantalla (Inter, SF Pro → Inter). En la prueba con «Luxury» del ejemplo la utilidad dio Playfair Display con inclinación 0,2–0,3 (correcto) pero con peso 900: con un recorte ruidoso el parecido sobrestima el peso, y el grosor (0,29 frente a 0,225 medido) lo corrigió a 700.
 
 ## 2. Dónde va cada texto respecto a la persona
 

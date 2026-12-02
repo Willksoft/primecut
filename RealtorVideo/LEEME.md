@@ -38,3 +38,10 @@ plano medio: grande 0,355 · detrás pequeño 0,385 · delante 0,555.
 - **Audio:** el de la toma, sin tocar (correlación 0,97 con desfase 0 ms con el original). La toma va con su volumen y cada plano sigue el audio sin saltos.
 - **Piezas del ejemplo adaptadas:** «JUST LISTED / NEW» (cápsula de «A HIGH PRICETAG») y la tarjeta «a long driveway» con una foto de ejemplo (`muestra:carretera-otono`).
 - Se rehace con `node RealtorVideo/generador/voz-propia.mjs --fondo` (con la aplicación; el recorte de la toma tarda un par de minutos).
+
+## Tipografías (medidas en el ejemplo)
+
+| Texto | Fuente en el proyecto | Cómo se decidió | ¿Exacta? |
+|---|---|---|---|
+| Palabras que mandan («Luxury», «Effort», «different», «Clients», «fence», «beautiful»…) | `web:playfair-display:latin:400-700:Playfair Display`, negrita, `cursiva: true` | Grosor del trazo 0,225 (peso 700) y formas (bolas en «f», «r», «y»; pies planos); recto inclinado, no cursiva dibujada. Comparada con DM Serif Display, Bodoni Moda, Instrument Serif y Abril Fatface con `agent/utilidades/comparar-fuentes.py` | Aproximada: es la que mejor encaja; sin el archivo original no se asegura |
+| Palabras pequeñas, «newest», «driveway», cápsula, pies de tarjeta | `web:poppins:latin:400-700:Poppins` (ligera 300 para las finas), cursiva donde el ejemplo la tiene | Geométrica de ojo redondo y «g» de un piso; «PRICETAG» y «same» en negrita cursiva | Aproximada |

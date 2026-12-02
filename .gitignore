@@ -27,3 +27,6 @@ RealtorVideo/generador/salida/
 
 # Videos exportados de prueba.
 RealtorVideo/exportado/
+
+# Cachés de Python.
+__pycache__/

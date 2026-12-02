@@ -108,7 +108,7 @@ Que un video salga como nuestras plantillas depende de tiempos, entradas y compo
 
 ### Fiel a la referencia
 
-- **Textos y letra: los del video**, mismo idioma y mismas palabras, salvo que la persona pida otra cosa. Usa la letra más parecida (`fuente`; para San Francisco, Inter o Poppins; de Google Fonts, `web:…`).
+- **Textos y letra: los del video**, mismo idioma y mismas palabras, salvo que la persona pida otra cosa. Usa la letra más parecida (`fuente`; para San Francisco, Inter o Poppins; de Google Fonts, `web:…`). **Replica siempre la tipografía:** mídela con `agent/utilidades/comparar-fuentes.py` (grosor del trazo, inclinación, familia) y sigue la sección «Tipografías» de `lecciones.md`; di cuáles son exactas y cuáles aproximadas.
 - **Marcas, logos y nombres de personas ajenos:** los del video solo si es para uso propio de la persona, lo pide y te da los archivos de los logos; si no, genéricos. En lo que vaya dentro de la aplicación (plantillas, biblioteca, ejemplos que reciben otros), siempre genéricos. Di qué cambiaste.
 - Personas y portadas: fotos suyas o de ejemplo. El audio del video es de quien lo hizo: uso propio.
 
