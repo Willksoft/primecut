@@ -13,5 +13,6 @@ Lee `agent/skills/primecut/SKILL.md` y usa el servidor MCP `primecut` o la conso
 - **Antes de tocar el código lee `agent/skills/primecut/desarrollo.md`** (reglas de quien manda, git y fusiones, pruebas, Windows, mapa del código). Es interno: no viaja con la aplicación.
 - Para añadir efectos, transiciones, piezas, materiales o proyectos listos, lee `agent/skills/primecut/ampliar.md`.
 - Interfaz: `ui/` (modelo puro en `ui/src/model`). Aplicación: `src/Corte.App`. Motor: `src/Corte.Engine`. Consola y MCP: `agent/`.
-- Comprobar: `npm run build` y `npm test` en `ui/`; `node --test agent/agent.test.ts agent/robustez.test.ts`; `dotnet build -c Release`.
+- Comprobar: `npm run check` en la raíz (tipos de `ui/` y de `agent/`, linter y todas las pruebas); `npm run build` en `ui/`; `dotnet build -c Release`.
+- **Nada de `any`** (lo prohíbe el linter): lo que llega de fuera (JSON, MCP, ffprobe) es `unknown` y se estrecha con un lector o una interfaz explícita. Un `catch` nunca va vacío: hace algo o dice en un comentario por qué se ignora. Un archivo que pasa de unas 800 líneas se parte por temas.
 - No leas ni muestres `.env`. No empaquetes instaladores sin que te lo pidan.

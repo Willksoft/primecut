@@ -70,7 +70,7 @@ test('«Agente inmobiliaria» (RealtorVideo) deja en la biblioteca sus cápsulas
   for (const item of behind) assert.ok(item.title?.text && !item.title.shape, item.name)
   // Sin toma de la persona ni rutas del equipo: solo textos, formas y capas de ajuste, con fotos de la biblioteca.
   assert.ok(plan.items.every((i) => i.title || i.effects?.length || i.fx))
-  assert.ok(!/[A-Za-z]:[\/]|Users/.test(JSON.stringify(plan.items)))
+  assert.ok(!/[A-Za-z]:[/]|Users/.test(JSON.stringify(plan.items)))
   assert.ok(plan.items.filter((i) => i.title?.shape?.photo).every((i) => i.title!.shape!.photo!.startsWith('muestra:') || i.title!.shape!.photo!.startsWith('cara:')))
 })
 

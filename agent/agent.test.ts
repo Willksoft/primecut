@@ -336,7 +336,7 @@ test('el servidor responde de verdad por la entrada y salida estándar', async (
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
   const ask = async (message: object) => {
     child.stdin.write(`${JSON.stringify(message)}\n`)
-    return JSON.parse((await lines.next()).value)
+    return JSON.parse(String((await lines.next()).value))
   }
   try {
     assert.equal((await ask({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).result.serverInfo.name, 'primecut')
@@ -466,7 +466,7 @@ test('animadores por unidad, entrada y salida atadas, bucle sin parar y todo con
   assert.deepEqual(title.animators![2].cycle, { speed: 0.5, spread: 1, shape: 'swell' })
   // «Salir» con un ajuste hecho: el selector va al revés y acaba donde acaba la capa.
   assert.equal(title.animators![3].offset, 1)
-  assert.equal(title.propKeys!['anim.3.offset'].keys.at(-1)[0], 6)
+  assert.equal(title.propKeys!['anim.3.offset']!.keys.at(-1)?.[0], 6)
   assert.ok(title.propKeys!['anim.1.scaleX'])
   const read = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Titular') + 1) as any
   assert.equal(read.animadores[0].cuando, 'entrada')
@@ -563,7 +563,7 @@ test('las acciones de la aplicación se preparan y su resultado conserva lo que 
 
   // Los nombres que anuncia el agente son exactamente los que entiende la aplicación.
   const app = readFileSync(join(core.ROOT, 'ui', 'src', 'task.ts'), 'utf8').split('const ACTIONS')[1]
-  const known = [...app.matchAll(/^  ([a-zA-Z]+): \{/gm)].map((m) => m[1])
+  const known = [...app.matchAll(/^ {2}([a-zA-Z]+): \{/gm)].map((m) => m[1])
   assert.deepEqual([...known, 'guardarSubtitulos'].sort(), Object.keys(ACCIONES).sort())
 
   const merged = merge({ name: 'Mi video', mio: 1, markers: [1] }, { version: 1, media: [], clips: [], name: 'otro' }, 4)
@@ -599,7 +599,7 @@ test('cámaras: el catálogo lista tipos, lentes, movimientos y profundidad de c
   assert.ok(list.propiedades.some((p: any) => p.propiedad === 'lente') && list.propiedades.some((p: any) => p.propiedad === 'objetivoX'))
   assert.match(list.reglas, /pista más alta/)
   // El enum de la herramienta también la nombra.
-  assert.ok(TOOLS.find((t) => t.name === 'primecut_catalogo')!.properties.que.enum.includes('camaras'))
+  assert.ok((TOOLS.find((t) => t.name === 'primecut_catalogo')!.properties.que.enum as string[]).includes('camaras'))
 })
 
 test('cámaras: tipo, lente, movimiento, campo y activa se ponen, se leen igual y se guardan', () => {

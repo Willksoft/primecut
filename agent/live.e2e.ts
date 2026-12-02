@@ -44,7 +44,12 @@ const shot = (name: string) => {
   copyFileSync(taken.imagenes[0], join(folder, `${name}.jpg`))
   return taken
 }
-const project = () => live.ask({ orden: 'estado' }).datos
+/** El proyecto abierto, tal como lo cuenta la aplicación (solo lo que estas pruebas leen). */
+interface OpenProject {
+  items?: { name?: string; title?: { text?: string } }[]
+  media: string[]
+}
+const project = (): OpenProject => live.ask<{ datos: OpenProject }>({ orden: 'estado' }).datos
 const items = () => project().items ?? []
 const controls = () => live_('controles').controles as { nombre: string; x: number; y: number; tipo: string }[]
 const control = (name: string) => controls().find((c) => c.nombre === name) ?? assert.fail(`no se ve «${name}»`)

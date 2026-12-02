@@ -114,7 +114,7 @@ export function review(file: string): { proyecto: string; segundos: number; apro
     if (!item.behind) return
     const end = item.at + length(item)
     const below = [
-      ...mainSpans.filter((p) => p.start < end - EPS && p.end > item.at + EPS && cutOnes(p.clip)).map((p) => ({ link: undefined as number | undefined })),
+      ...mainSpans.filter((p) => p.start < end - EPS && p.end > item.at + EPS && cutOnes(p.clip)).map(() => ({ link: undefined as number | undefined })),
       ...layers.filter((x) => x !== item && x.lane > 0 && x.lane < item.lane && !x.title && x.at < end - EPS && x.at + length(x) > item.at + EPS && cutOnes(x)).map((x) => ({ link: x.link })),
     ]
     const aimed = item.behind.link === undefined ? below : below.filter((b) => b.link === item.behind!.link)

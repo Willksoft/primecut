@@ -1,0 +1,578 @@
+/* ---------- Curva entre claves y enlaces ---------- */
+.key-curve svg {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px auto 8px;
+  touch-action: none;
+}
+
+.key-curve .frame {
+  fill: none;
+  stroke: var(--line);
+}
+
+.key-curve .path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.key-curve .arm {
+  stroke: var(--muted, #8a8f98);
+  stroke-width: 1;
+}
+
+.key-curve .grip {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.link-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-controls select {
+  max-width: 170px;
+}
+
+/* Propiedades con su propia animación. */
+.prop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+.properties .volume label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prop-number {
+  width: 84px;
+  margin-left: auto;
+}
+
+/* El recorrido de una capa sobre el visor. */
+.path-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.path-handles svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.path-handles .route {
+  fill: none;
+  stroke: #ffd60a;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.path-handles .arm {
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.path-handles .dot {
+  fill: #ffd60a;
+}
+
+.path-handles button {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: auto;
+  cursor: move;
+}
+
+/* La pluma sobre el visor. */
+.pen-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pen-handles svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pen-handles .arm {
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.pen-handles button {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  padding: 0;
+  border: 2px solid #fff;
+  background: var(--accent);
+  pointer-events: auto;
+  cursor: move;
+}
+
+.pen-handles .point {
+  border-radius: 2px;
+}
+
+.pen-handles .point[aria-pressed='true'] {
+  background: #ffd60a;
+}
+
+.pen-handles .grip {
+  border-radius: 50%;
+}
+
+.pen-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+/* Animadores de letras. */
+.animator {
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.animator summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 6px;
+  cursor: pointer;
+}
+
+.animator summary small {
+  display: block;
+  opacity: 0.65;
+  font-weight: 400;
+}
+
+.animator-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.animator-slider {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.animator-slider input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.animator-slider .icon.key[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.animator .panel-title {
+  margin-top: 10px;
+}
+
+.color-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timing {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+
+.timing .pickers {
+  display: grid;
+  gap: 4px;
+}
+
+/* Avisa de que una IA puede usar la aplicación; al pulsarlo se apaga. */
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ai-step {
+  margin: 18px 0 2px;
+  font-size: 13px;
+}
+.ai-ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ai-missing {
+  opacity: 0.7;
+}
+.ai-more {
+  margin-top: 8px;
+}
+
+/* Módulo «Cámaras»: cada cámara del proyecto con su interruptor y si es la que manda. */
+.camera-list {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 10px;
+  list-style: none;
+}
+
+.camera-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.camera-list li[data-chosen] {
+  background: var(--raised);
+}
+
+.camera-list li[data-off] .link {
+  opacity: 0.55;
+}
+
+.camera-list .link {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.camera-state {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.camera-state[data-state='on'] {
+  color: light-dark(#1b8a52, #5ee0a0);
+  font-weight: 600;
+}
+
+/* En el inspector: la cámara elegida, su tipo, su lente y si está encendida. */
+.camera-lenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 8px;
+}
+
+.camera-lenses button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Cada propiedad de la cámara: nombre, deslizador, número y rombo de la clave. */
+.inspector .row.camera-prop {
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 58px 22px;
+}
+
+.camera-prop .prop-number {
+  width: 58px;
+  margin-left: 0;
+}
+
+.camera-prop .icon[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.camera-controls {
+  display: grid;
+  gap: 6px;
+}
+
+.camera-controls .label {
+  margin-top: 4px;
+}
+
+.view-camera {
+  position: relative;
+  display: inline-flex;
+}
+
+.view-camera-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.view-camera-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  display: grid;
+  min-width: 150px;
+  padding: 4px;
+  gap: 1px;
+  border-radius: 9px;
+  background: light-dark(#fff, #26262b);
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.14));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+}
+
+.view-camera-menu button {
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.view-camera-menu button[aria-checked='true'] {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
+  color: light-dark(#0058b0, #6cb6ff);
+}
+
+.view-badge {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.66);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+.view-badge button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgb(255 255 255 / 0.18);
+  color: inherit;
+}
+.view-wireframe {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* El selector del visor: caja con tiradores sobre lo elegido, barrita de opciones y texto escrito encima. */
+.sel-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sel-box {
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+.sel-h {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: #fff;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.sel-nw,
+.sel-se {
+  cursor: nwse-resize;
+}
+
+.sel-ne,
+.sel-sw {
+  cursor: nesw-resize;
+}
+
+.sel-e,
+.sel-w {
+  cursor: ew-resize;
+  width: 8px;
+  height: 18px;
+  margin: -9px 0 0 -4px;
+  border-radius: 4px;
+}
+
+/* Arriba y abajo inclinan: se ven distintos, como un rombo ancho. */
+.sel-n,
+.sel-s {
+  cursor: col-resize;
+  width: 22px;
+  height: 8px;
+  margin: -4px 0 0 -11px;
+  border-radius: 4px;
+}
+
+.sel-turn {
+  top: -30px !important;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  color: var(--accent);
+  border-radius: 50%;
+  cursor: grab;
+}
+
+.sel-stem {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 0;
+  height: 22px;
+  border-left: 1.5px solid var(--accent);
+}
+
+.sel-bar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.sel-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.sel-bar button:hover,
+.sel-bar button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--accent);
+}
+
+.sel-write {
+  position: absolute;
+  z-index: 4;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--text);
+  font: inherit;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+  pointer-events: auto;
+  resize: both;
+}
+
+/* El menú de opciones cuelga de la capa del selector (que no recibe clics): él sí. */
+.sel-layer .context-menu {
+  pointer-events: auto;
+}
+
+/* Mi biblioteca: plegada, con lo propio listado para poder quitarlo. */
+.my-library {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.my-library summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.my-library-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+
+/*
+ * Los pesos de la interfaz (Inter): regular 400 en el texto general, medio 500 en etiquetas y parámetros, seminegrita 600
+ * en botones y pestañas, negrita 700 en encabezados y extranegrita 800 en el nombre de la aplicación. Con :where() valen
+ * como punto de partida y lo que cada componente fije se respeta.
+ */
+:where(label, output, .label, .studio-label, .row > span, .chip, dt) {
+  font-weight: 500;
+}
+
+:where(button, [role='tab'], summary, select) {
+  font-weight: 600;
+}
+
+:where(.note, .hint, .slogan, input, textarea) {
+  font-weight: 400;
+}
+
+.settings-page .project-summary {
+  margin: 12px 0 10px;
+}
+
+/* Agentes y Exportar, del mismo tamaño. */
+.bar .ai-badge,
+.bar .actions > .primary {
+  min-width: 108px;
+}

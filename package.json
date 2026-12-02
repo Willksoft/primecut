@@ -1,0 +1,23 @@
+{
+  "name": "prime-cut-pro",
+  "private": true,
+  "description": "Herramientas de calidad del repositorio: tipos, linter y formato (la aplicación vive en ui/, src/ y agent/).",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "npm --prefix ui exec -- tsc --noEmit -p ui && tsc --noEmit -p agent",
+    "lint": "eslint ui/src agent tools",
+    "test": "npm --prefix ui test && node --test agent/agent.test.ts agent/robustez.test.ts",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

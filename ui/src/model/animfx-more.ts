@@ -6,7 +6,6 @@ import type { Params } from './animfx.ts'
 
 type Row = [group: string, id: string, name: string, at: (t: number, a: number) => Params]
 
-const TURN = Math.PI * 2
 const hash = (n: number) => {
   const v = Math.sin(n * 91.7 + 13.13) * 43758.5453
   return v - Math.floor(v)

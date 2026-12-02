@@ -4,10 +4,6 @@ import { useRef } from 'react'
 import { describeCounts } from '../model/mylibrary'
 import { readZip } from '../model/zip'
 import { addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
-import { useMyCurves } from '../myCurves'
-import { useMyEffects } from '../myEffects'
-import { usePresets } from '../myPresets'
-import { useMyStyles } from '../myStyles'
 import { platform } from '../platform'
 import { pictures } from '../media/pictures'
 import { notify, projectData, useStore } from '../store'
@@ -26,11 +22,6 @@ const KINDS = {
 export function MyLibraryTools() {
   const input = useRef<HTMLInputElement>(null)
   const mine = useMyLibrary()
-  const styles = useMyStyles((s) => s.list)
-  const effects = useMyEffects((s) => s.list)
-  const presets = usePresets((s) => s.list)
-  const curves = useMyCurves((s) => s.list)
-  const total = Object.values(mine).reduce((sum, list) => sum + list.length, 0) + styles.length + effects.length + presets.length + curves.length
 
   const load = async (file: File | undefined) => {
     if (!file) return

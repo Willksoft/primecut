@@ -1,7 +1,6 @@
 import { filled, materialOf, seeThrough, type Material } from '../model/material'
 import { refracted } from './material'
 import { keying } from '../model/chroma'
-import { graphicClock } from '../model/graphics'
 import { frostOf, usesGlass } from './graphics'
 import { backdropOf } from '../model/glass'
 import { titleAt } from '../model/fxanim'
@@ -24,7 +23,6 @@ import type { Demuxed } from './demux'
 import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
 import { drawFrost, titleImage, titleKey } from './titles'
-import { poseAt } from '../model/poses'
 
 /** Un video abierto y listo para decodificar, o una foto. */
 export interface Asset {

@@ -6,7 +6,7 @@
  */
 import { UsageError } from './core.ts'
 
-type Schema = Record<string, any>
+type Schema = Record<string, unknown>
 export interface Shape {
   name: string
   properties: Record<string, Schema>
@@ -85,7 +85,8 @@ function fixList(key: string, value: unknown, items: Schema | undefined): unknow
     else list = text === '' ? [] : [text]
   } else if (value === undefined || value === null) list = []
   else list = [value]
-  const types: string[] = items?.anyOf ? items.anyOf.map((a: Schema) => a.type) : [items?.type ?? 'string']
+  const alternatives = Array.isArray(items?.anyOf) ? (items.anyOf as Schema[]) : undefined
+  const types: string[] = alternatives ? alternatives.map((a) => String(a.type)) : [String(items?.type ?? 'string')]
   return list.map((item, i) => {
     const at = `${key}[${i + 1}]`
     if (types.includes('number') && !types.includes('string')) return fixNumber(at, item)
@@ -155,7 +156,7 @@ export function tidy(tool: Shape, raw: unknown): Record<string, unknown> {
       else if (typeof value === 'string' && TRUE.includes(value.trim().toLowerCase())) fixed = true
       else if (typeof value === 'string' && FALSE.includes(value.trim().toLowerCase())) fixed = false
       else throw new UsageError(`«${key}» es sí o no (true o false); llegó ${show(value)}.`)
-    } else if (type === 'array') fixed = fixList(key, value, schema.items)
+    } else if (type === 'array') fixed = fixList(key, value, (schema.items as Schema | undefined))
     else if (type === 'object') {
       if (typeof value === 'string') {
         try {

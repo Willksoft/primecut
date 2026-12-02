@@ -2,7 +2,7 @@
 import { unit } from './parts'
 import { box, circle, fit, flat, glow, line, measure, pair, soft, wordmark, wordmarkBox, wrap, write, type Space } from './agents'
 import { clamp, DRAW, hash, icon, rgba, TAU, type Brush } from './elements'
-import { pictures, sized } from './pictures'
+import { sized } from './pictures'
 import { counted, expoInOut, expoOut, mixed, overshoot, phase, pointer, rows } from './stage'
 import { sampleOf, picture } from './samples'
 import { PEOPLE as SAMPLE, portrait, text as clipped } from './realui'

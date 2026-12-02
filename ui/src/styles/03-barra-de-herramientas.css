@@ -1,0 +1,94 @@
+/* ---------- Barra de herramientas ---------- */
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Las tres herramientas van en fila, por estrecha que sea la ventana. */
+.toolbar .segmented {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.zoom-slider {
+  display: inline-flex;
+  width: 96px;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  margin-right: 4px;
+  padding: 2px;
+  border-radius: 9px;
+  background: light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.3));
+}
+
+.tool {
+  position: relative;
+  min-width: 29px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+
+.tool:not(:disabled):hover {
+  background: var(--raised);
+}
+
+.tool[aria-pressed='true'] {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
+  color: light-dark(#0058b0, #6cb6ff);
+}
+
+.separator {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--line);
+}
+
+.fit {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Etiqueta de ayuda al pasar el ratón. */
+.tool::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  padding: 5px 9px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+  border-radius: 8px;
+  background: light-dark(rgb(250 250 252 / 0.97), rgb(38 38 46 / 0.96));
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.toolbar > div:last-child .tool::after {
+  left: auto;
+  right: 0;
+}
+
+.tool:hover::after,
+.tool:focus-visible::after {
+  opacity: 1;
+  transition-delay: 450ms;
+}

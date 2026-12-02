@@ -51,7 +51,7 @@ import { loadMine, mineCurves, minePack, mineText, myPackItems, styleId } from '
 import { PARAMS, REST, TUNABLE } from '../ui/src/model/animfx.ts'
 import { FORMULA_FUNCTIONS } from '../ui/src/model/formula.ts'
 
-export type Spec = Record<string, any>
+export type Spec = Record<string, unknown>
 
 const fail = (message: string): never => {
   throw new core.UsageError(message)
@@ -59,6 +59,10 @@ const fail = (message: string): never => {
 const round = (v: number) => Math.round(v * 10000) / 10000
 
 const number = (value: unknown, name: string): number => (typeof value === 'number' && Number.isFinite(value) ? value : fail(`«${name}» tiene que ser un número.`))
+/** Un objeto de la descripción (una máscara, un recorte…): cualquier otra cosa es un error de uso. */
+const record = (value: unknown, name: string): Spec => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Spec) : fail(`«${name}» tiene que ser un objeto.`))
+const optWord = (value: unknown, name: string): string | undefined => (value === undefined ? undefined : word(value, name))
+const optNumber = (value: unknown, name: string): number | undefined => (value === undefined ? undefined : number(value, name))
 const word = (value: unknown, name: string): string => (typeof value === 'string' ? value : fail(`«${name}» tiene que ser un texto.`))
 const color = (value: unknown, name: string): string =>
   typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ? value : fail(`«${name}»: usa un color #rrggbb (o #rrggbbaa).`)
@@ -199,11 +203,11 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
     // El análisis lo hace la aplicación (primecut_quitar_fondo); aquí solo se ajusta o se descarta.
     if (!spec.sinFondo) delete item.cutout
     else {
-      if (!item.cutout) fail('Ese clip no tiene el fondo analizado: primero usa primecut_quitar_fondo con la acción «quitar» (o «analizar»).')
+      const current = item.cutout ?? fail('Ese clip no tiene el fondo analizado: primero usa primecut_quitar_fondo con la acción «quitar» (o «analizar»).')
       const k: Spec = typeof spec.sinFondo === 'object' ? (spec.sinFondo as Spec) : {}
       unknownIn(k, ['activo', 'contraer', 'suavizar', 'plumado', 'halo'], 'sinFondo')
       // `true` lo pone; un objeto sin «activo» deja como estaba si se ve recortado.
-      const cutout = { ...item.cutout, on: k.activo === undefined ? (typeof spec.sinFondo === 'object' ? item.cutout.on : true) : Boolean(k.activo) }
+      const cutout = { ...current, on: k.activo === undefined ? (typeof spec.sinFondo === 'object' ? current.on : true) : Boolean(k.activo) }
       if (k.contraer !== undefined) cutout.grow = within(k.contraer, 'sinFondo.contraer', -100, 100)
       if (k.suavizar !== undefined) cutout.soft = within(k.suavizar, 'sinFondo.suavizar', 0, 100)
       if (k.plumado !== undefined) cutout.feather = within(k.plumado, 'sinFondo.plumado', 0, 100)
@@ -214,9 +218,10 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
   if (spec.correccion !== undefined) {
     if (!spec.correccion) delete item.color
     else {
-      unknownIn(spec.correccion, Object.keys(COLOR_NAMES), 'correccion')
+      const grading = record(spec.correccion, 'correccion')
+      unknownIn(grading, Object.keys(COLOR_NAMES), 'correccion')
       const grade: Record<string, number> = { ...(item.color as object) }
-      for (const [name, key] of Object.entries(COLOR_NAMES)) if (spec.correccion[name] !== undefined) grade[key] = within(spec.correccion[name], `correccion.${name}`, -1, 1)
+      for (const [name, key] of Object.entries(COLOR_NAMES)) if (grading[name] !== undefined) grade[key] = within(grading[name], `correccion.${name}`, -1, 1)
       item.color = grade
     }
   }
@@ -243,16 +248,17 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
   if (spec.animacion !== undefined) {
     if (!spec.animacion) delete item.motion
     else {
-      unknownIn(spec.animacion, ['entrada', 'salida', 'durante', 'desenfoqueDeMovimiento'], 'animacion')
+      const slots = record(spec.animacion, 'animacion')
+      unknownIn(slots, ['entrada', 'salida', 'durante', 'desenfoqueDeMovimiento'], 'animacion')
       const motion: Motion = { ...item.motion }
       for (const slot of ['in', 'out', 'combo'] as Slot[]) {
-        const value = spec.animacion[SLOT_NAMES[slot]]
+        const value = slots[SLOT_NAMES[slot]]
         if (value === undefined) continue
         if (!value) {
           delete motion[slot]
           continue
         }
-        const given: Spec = typeof value === 'string' ? { animacion: value } : value
+        const given: Spec = typeof value === 'string' ? { animacion: value } : record(value, `animacion.${SLOT_NAMES[slot]}`)
         unknownIn(given, ['animacion', 'segundos', 'cantidad'], `animacion.${SLOT_NAMES[slot]}`)
         motion[slot] = {
           ...DEFAULT_MOVE[slot],
@@ -261,7 +267,7 @@ function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void
           ...(given.cantidad !== undefined ? { amount: within(given.cantidad, 'cantidad', 0, 1) } : {}),
         }
       }
-      if (spec.animacion.desenfoqueDeMovimiento !== undefined) motion.blur = spec.animacion.desenfoqueDeMovimiento ? true : undefined
+      if (slots.desenfoqueDeMovimiento !== undefined) motion.blur = slots.desenfoqueDeMovimiento ? true : undefined
       item.motion = motion
     }
   }
@@ -445,7 +451,7 @@ function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start:
     const wrong = () => fail(`«${name}» es una lista de [segundo, valor] o [segundo, valor, [x1,y1,x2,y2]], o { "curva": "constante", "claves": [...] }.`)
     // Con { curva, claves } esa propiedad lleva su propia curva entre claves, aparte de la de la capa.
     const wrapped = list !== null && typeof list === 'object' && !Array.isArray(list) ? (list as Spec) : undefined
-    const own = wrapped?.curva === undefined ? ease : (EASES[wrapped.curva] ?? fail(`No existe la curva «${wrapped.curva}».`))
+    const own = wrapped?.curva === undefined ? ease : (EASES[word(wrapped.curva, 'curva')] ?? fail(`No existe la curva «${wrapped.curva}».`))
     const points = wrapped ? wrapped.claves : list
     if (!Array.isArray(points) || !points.length) wrong()
     const keys = (points as unknown[]).map((given): FxTrack['keys'][number] => {
@@ -475,13 +481,13 @@ const remember = (s: core.Session, path: string) => {
 }
 
 function propsOf(value: Spec, current: LayerFx | undefined, pictureOnly: boolean): LayerFx | undefined {
-  const fx: Record<string, any> = { ...current }
+  const fx: Record<string, unknown> = { ...current }
   for (const [name, raw] of Object.entries(value)) {
     const id = FX_NAMES[name] ?? fail(`No existe la propiedad «${name}». Son: ${Object.keys(FX_NAMES).join(', ')}.`)
     if (pictureOnly && (id === 'glow' || id === 'shadow')) fail(`Los videos, fotos y capas de ajuste no admiten «${name}»; en ellos usa efectos o desenfoque y brillo.`)
     if (raw === null) delete fx[id]
     else if (id === 'glow' || id === 'shadow') {
-      const base = { ...START[id], ...(fx[id] ?? {}) } as Record<string, any>
+      const base = { ...START[id], ...(fx[id] ?? {}) } as Record<string, unknown>
       const given = raw as Spec
       if (given.color !== undefined) base.color = color(given.color, `${name}.color`)
       const size = given.alcance ?? given.suavidad
@@ -530,8 +536,9 @@ function keysOf(list: unknown, item: Item, base: { x: number; y: number }, aspec
   const keys = sorted.map((k): Keyframe => {
     const extra = Object.keys(k).filter((name) => !['en', 'x', 'y', 'escala', 'giro', 'opacidad', 'bezier', 'recorrido'].includes(name))
     if (extra.length) fail(`En una clave no existe «${extra[0]}». Son: en, x, y, escala, giro, opacidad, bezier, recorrido.`)
-    const own = Array.isArray(k.recorrido)
-    if (own && !(k.recorrido.length === 4 && k.recorrido.every((v: unknown) => Number.isFinite(v)))) fail('«recorrido» son cuatro números [salida x, salida y, llegada x, llegada y] o un nombre.')
+    const path: unknown = k.recorrido
+    const own = Array.isArray(path)
+    if (own && !(path.length === 4 && path.every((v: unknown) => Number.isFinite(v)))) fail('«recorrido» son cuatro números [salida x, salida y, llegada x, llegada y] o un nombre.')
     if (k.recorrido !== undefined && !own && !PATHS[String(k.recorrido)]) fail(`«recorrido»: ${Object.keys(PATHS).join(', ')} o cuatro números.`)
     if (k.bezier !== undefined && !(Array.isArray(k.bezier) && k.bezier.length === 4 && k.bezier.every((v: unknown) => Number.isFinite(v))))
       fail('«bezier» son cuatro números [x1, y1, x2, y2]: la curva desde esta clave hasta la siguiente.')
@@ -598,7 +605,7 @@ function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session):
   if (spec.alto !== undefined) shape.height = number(spec.alto, 'alto')
   if (spec.color2 !== undefined) set('color2', spec.color2 === null ? undefined : color(spec.color2, 'color2'))
   if (spec.color3 !== undefined) set('color3', spec.color3 === null ? undefined : color(spec.color3, 'color3'))
-  if (spec.relleno !== undefined) set('paint', spec.relleno ? (PAINTS[spec.relleno] ?? fail(`No existe el relleno «${spec.relleno}».`)) : undefined)
+  if (spec.relleno !== undefined) set('paint', spec.relleno ? (PAINTS[word(spec.relleno, 'relleno')] ?? fail(`No existe el relleno «${spec.relleno}».`)) : undefined)
   if (spec.angulo !== undefined) shape.angle = number(spec.angulo, 'angulo')
   if (spec.esquinas !== undefined) shape.corner = number(spec.esquinas, 'esquinas')
   if (spec.grosor !== undefined) shape.stroke = number(spec.grosor, 'grosor')
@@ -616,16 +623,16 @@ function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session):
   if (spec.sombraSuave !== undefined) set('shadow', spec.sombraSuave ? number(spec.sombraSuave, 'sombraSuave') : undefined)
   if (spec.movimiento !== undefined) {
     if (spec.movimiento && !MOVES.some(([id]) => id === spec.movimiento)) fail(`No existe el movimiento «${spec.movimiento}».`)
-    set('anim', spec.movimiento || undefined)
+    set('anim', optWord(spec.movimiento || undefined, 'movimiento'))
   }
   if (spec.foto !== undefined) {
     if (!spec.foto) set('photo', undefined)
-    else if (/^mi-img:/.test(spec.foto)) {
+    else if (/^mi-img:/.test(word(spec.foto, 'foto'))) {
       if (!loadMine().imagenes.some((i) => `mi-img:${i.id}` === spec.foto)) fail(`No existe la foto propia «${spec.foto}». Mira primecut_biblioteca listar (fotos).`)
-      shape.photo = spec.foto
-    } else if (/^(muestra|cara):/.test(spec.foto)) {
-      if (!samplePhotos().includes(spec.foto)) fail(`No existe la foto de ejemplo «${spec.foto}». Búscalas en el catálogo con «fotos».`)
-      shape.photo = spec.foto
+      shape.photo = word(spec.foto, 'foto')
+    } else if (/^(muestra|cara):/.test(word(spec.foto, 'foto'))) {
+      if (!samplePhotos().includes(word(spec.foto, 'foto'))) fail(`No existe la foto de ejemplo «${spec.foto}». Búscalas en el catálogo con «fotos».`)
+      shape.photo = word(spec.foto, 'foto')
     } else {
       shape.photo = core.file(word(spec.foto, 'foto'))
       remember(session, shape.photo)
@@ -652,8 +659,8 @@ function textOf(spec: Spec, title: Title): Title {
   if (spec.peso !== undefined) set('weight', spec.peso ? Math.max(100, Math.min(900, Math.round(number(spec.peso, 'peso') / 100) * 100)) : undefined)
   if (spec.caso !== undefined) {
     const cases: Record<string, Title['textCase']> = { minusculas: 'lower', capitalizar: 'capitalize' }
-    if (spec.caso && !cases[spec.caso]) fail('«caso» es minusculas o capitalizar (vacío = el original; mayúsculas va en «mayusculas»).')
-    set('textCase', spec.caso ? cases[spec.caso] : undefined)
+    if (spec.caso && !cases[word(spec.caso, 'caso')]) fail('«caso» es minusculas o capitalizar (vacío = el original; mayúsculas va en «mayusculas»).')
+    set('textCase', spec.caso ? cases[word(spec.caso, 'caso')] : undefined)
   }
   if (spec.subrayado !== undefined) set('underline', spec.subrayado ? true : undefined)
   if (spec.tachado !== undefined) set('strike', spec.tachado ? true : undefined)
@@ -665,10 +672,10 @@ function textOf(spec: Spec, title: Title): Title {
     if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
-  if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro, derecha o justificar.')
+  if (spec.alineacion !== undefined) out.align = ALIGN[word(spec.alineacion, 'alineacion')] ?? fail('«alineacion» es izquierda, centro, derecha o justificar.')
   if (spec.anclaje !== undefined) {
-    if (spec.anclaje && !ANCHORS_ES[spec.anclaje]) fail(`«anclaje» es ${Object.keys(ANCHORS_ES).join(', ')}.`)
-    set('anchor', spec.anclaje && spec.anclaje !== 'centro' ? ANCHORS_ES[spec.anclaje] : undefined)
+    if (spec.anclaje && !ANCHORS_ES[word(spec.anclaje, 'anclaje')]) fail(`«anclaje» es ${Object.keys(ANCHORS_ES).join(', ')}.`)
+    set('anchor', spec.anclaje && spec.anclaje !== 'centro' ? ANCHORS_ES[word(spec.anclaje, 'anclaje')] : undefined)
   }
   if (spec.espaciado !== undefined) out.spacing = number(spec.espaciado, 'espaciado')
   if (spec.entrelineado !== undefined) out.leading = number(spec.entrelineado, 'entrelineado')
@@ -697,23 +704,24 @@ function withMotion(spec: Spec, title: Title): Title {
     if (spec[name] === undefined) continue
     let id = spec[name] || undefined
     if (id && typeof id === 'object') {
-      const unit = block ? 'all' : (UNITS_ES[(id as Spec).por ?? 'letra'] ?? fail(`«${name}.por»: ${Object.keys(UNITS_ES).join(', ')}.`))
-      const order = ORDERS_ES[(id as Spec).orden ?? 'adelante'] ?? fail(`«${name}.orden»: ${Object.keys(ORDERS_ES).join(', ')}.`)
+      const unit = block ? 'all' : (UNITS_ES[word((id as Spec).por ?? 'letra', `${name}.por`)] ?? fail(`«${name}.por»: ${Object.keys(UNITS_ES).join(', ')}.`))
+      const order = ORDERS_ES[word((id as Spec).orden ?? 'adelante', `${name}.orden`)] ?? fail(`«${name}.orden»: ${Object.keys(ORDERS_ES).join(', ')}.`)
       id = motionId(word((id as Spec).efecto, `${name}.efecto`), unit as Unit, order as Order)
     }
+    if (id !== undefined && typeof id !== 'string') return fail(`«${name}» es el nombre de una animación o un objeto { efecto, por, orden }.`)
     if (id && !motionOf(id)) fail(`No existe la animación «${spec[name] && typeof spec[name] === 'object' ? JSON.stringify(spec[name]) : id}». Búscalas en el catálogo con «animaciones».`)
     if (id) out[key] = id
     else delete out[key]
   }
   if (spec.bucle !== undefined) {
     if (spec.bucle && !LOOPS.some((l) => l.id === spec.bucle)) fail(`No existe el bucle «${spec.bucle}».`)
-    if (spec.bucle) out.animLoop = spec.bucle
+    if (spec.bucle) out.animLoop = word(spec.bucle, 'bucle')
     else delete out.animLoop
   }
   if (spec.enfasis !== undefined) {
     // El énfasis es uno de los bucles, pero se hace una sola vez, mientras el texto está quieto.
     if (spec.enfasis && !LOOPS.some((l) => l.id === spec.enfasis)) fail(`No existe el movimiento de énfasis «${spec.enfasis}» (son los mismos que los bucles).`)
-    if (spec.enfasis) out.animEmphasis = spec.enfasis
+    if (spec.enfasis) out.animEmphasis = word(spec.enfasis, 'enfasis')
     else {
       delete out.animEmphasis
       delete out.emphasisAt
@@ -866,9 +874,9 @@ export function materialFrom(value: unknown, current: Material | undefined): Mat
   const given = value as Spec
   const unknown = Object.keys(given).find((k) => !['tipo', 'acabado', 'diseno', 'color', 'color2', 'color3', ...Object.keys(MATERIAL_NUMBERS)].includes(k))
   if (unknown) fail(`El material no tiene «${unknown}».`)
-  const kind = given.tipo === undefined ? (given.diseno ? (ORBS.some((x) => x.id === given.diseno) ? 'orb' : 'gradient') : (current?.kind ?? (given.acabado ? 'metal' : undefined))) : MATERIALS[given.tipo]
+  const kind = given.tipo === undefined ? (given.diseno ? (ORBS.some((x) => x.id === given.diseno) ? 'orb' : 'gradient') : (current?.kind ?? (given.acabado ? 'metal' : undefined))) : MATERIALS[word(given.tipo, 'tipo')]
   if (!kind) fail(`Di el tipo de material: ${Object.keys(MATERIALS).join(', ')}.`)
-  const out: Material = current?.kind === kind ? { ...current } : materialOf(kind!)
+  const out: Material = current?.kind === kind ? { ...current, kind: kind! } : materialOf(kind!)
   if (given.acabado !== undefined) out.tint = (METALS.find(([id]) => id === given.acabado) ?? fail(`No existe el acabado «${given.acabado}».`))[2]
   if (given.diseno !== undefined) {
     // Cada diseño trae sus colores; los que se pidan mandan después.
@@ -901,10 +909,10 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   if (spec.efectos !== undefined) item.effects = core.effectsFrom(spec.efectos as unknown[])
   if (spec.filtro !== undefined) {
     if (!spec.filtro) delete item.filter
-    else item.filter = { id: (FILTERS.find((f) => plain(f.name) === plain(spec.filtro)) ?? fail(`No existe el filtro «${spec.filtro}».`)).id, amount: 1 }
+    else item.filter = { id: (FILTERS.find((f) => plain(f.name) === plain(word(spec.filtro, 'filtro'))) ?? fail(`No existe el filtro «${spec.filtro}».`)).id, amount: 1 }
   }
 
-  const ease = spec.curva === undefined ? undefined : (EASES[spec.curva] ?? fail(`No existe la curva «${spec.curva}».`))
+  const ease = spec.curva === undefined ? undefined : (EASES[word(spec.curva, 'curva')] ?? fail(`No existe la curva «${spec.curva}».`))
   const drawn = Boolean(item.title)
 
   if (item.title) {
@@ -958,7 +966,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     if (item.keys && (item.keys.length > 1 || item.keys[0].x || item.keys[0].y || item.keys[0].opacity !== 1))
       fail('Esa capa está animada: cambia «escala» o «giro» dentro de «claves» (míralas con primecut_ver y «capa»).')
     // Una capa dibujada no tiene tamaño aparte: un tamaño o giro fijos son una sola clave.
-    item.keys = [{ at: item.from, x: 0, y: 0, zoom: spec.escala ?? 1, rotate: kind === 'forma' ? 0 : (spec.giro ?? 0), opacity: 1 }]
+    item.keys = [{ at: item.from, x: 0, y: 0, zoom: number(spec.escala ?? 1, 'escala'), rotate: kind === 'forma' ? 0 : number(spec.giro ?? 0, 'giro'), opacity: 1 }]
   }
   if (ease && item.keys) item.keyEase = ease
   if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
@@ -969,10 +977,10 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
   const start = item.at - item.from
   const pictureOnly = !drawn
   let fx = item.title ? item.title.fx : item.fx
-  if (spec.propiedades !== undefined) fx = propsOf(spec.propiedades, fx, pictureOnly)
+  if (spec.propiedades !== undefined) fx = propsOf(record(spec.propiedades, 'propiedades'), fx, pictureOnly)
   let tracks: FxKeys | undefined
   if (spec.propiedadClaves !== undefined) {
-    const added = tracksOf(spec.propiedadClaves, TRACKS, start, ease, (v, name) => number(v, name))
+    const added = tracksOf(record(spec.propiedadClaves, 'propiedadClaves'), TRACKS, start, ease, (v, name) => number(v, name))
     tracks = merged(item.title ? item.title.fxKeys : item.fxKeys, added) as FxKeys
     // Animar algo que no está puesto lo pone, para que haya qué mover.
     for (const param of Object.keys(added).filter((p) => added[p])) {
@@ -997,7 +1005,7 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
       materialColors: merged(item.title.materialColors, tracksOf(colored, colorNames, start, ease, color)) as Title['materialColors'],
     }
   }
-  const tinted = spec.colorClaves === undefined ? undefined : tracksOf(spec.colorClaves, COLORS, start, ease, color)
+  const tinted = spec.colorClaves === undefined ? undefined : tracksOf(record(spec.colorClaves, 'colorClaves'), COLORS, start, ease, color)
   const colors = tinted && (merged(item.title?.colorKeys, tinted) as ColorKeys)
   for (const param of Object.keys(tinted ?? {}).filter((p) => tinted![p])) {
     const id = param.split('.')[0] as FxId
@@ -1014,9 +1022,10 @@ function dress(s: core.Session, item: Item, spec: Spec): void {
     const { animators, propKeys, expressed } = animatorsOf(spec.animadores, item)
     const kept = Object.fromEntries(Object.entries(item.title.propKeys ?? {}).filter(([name]) => !name.startsWith('anim.')))
     const all = { ...kept, ...propKeys }
-    item.title = { ...item.title, animators: animators.length ? animators : undefined, propKeys: Object.keys(all).length ? all : undefined }
+    const title: Title = { ...item.title, animators: animators.length ? animators : undefined, propKeys: Object.keys(all).length ? (all as Title['propKeys']) : undefined }
     // Lo que se pasó a números ya no está en la lista de animaciones.
-    for (const kind of expressed) delete item.title[kind]
+    for (const kind of expressed) delete title[kind]
+    item.title = title
   }
   if (spec.trayecto !== undefined) {
     const made = projectLibrary().moves.find((m) => m.id === spec.trayecto)
@@ -1084,14 +1093,14 @@ function born(s: core.Session, spec: Spec, projectText?: unknown): Item {
   if (kind === 'texto') {
     if (!spec.texto) fail('A una capa de texto le falta «texto».')
     const theirs = projectLibrary().texts.find((t) => t.id === projectText)
-    if (theirs) return blank({ ...structuredClone(theirs.title), text: spec.texto })
-    if (!spec.estilo) return blank(bare(spec.texto))
+    if (theirs) return blank({ ...structuredClone(theirs.title), text: word(spec.texto, 'texto') })
+    if (!spec.estilo) return blank(bare(word(spec.texto, 'texto')))
     if (!STYLES.some((x) => x.id === spec.estilo)) fail(`No existe el estilo «${spec.estilo}».`)
-    return blank(styled(spec.estilo, spec.texto))
+    return blank(styled(word(spec.estilo, 'estilo'), word(spec.texto, 'texto')))
   }
   if (kind === 'pieza') {
     core.pieceInfo(word(spec.pieza, 'pieza'))
-    return blank(lively(graphicTitle(spec.pieza, 'own')))
+    return blank(lively(graphicTitle(word(spec.pieza, 'pieza'), 'own')))
   }
   if (kind === 'ajuste') return { ...newClip(ADJUSTMENT, 3600), from: 0, to: 3, at: 0, lane: 1 }
   const path = core.file(word(spec.archivo, 'archivo'))
@@ -1227,20 +1236,20 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         if (diseno !== undefined) {
           const offered = kitKind(item.title!.graphic!.kind)?.styles
           if (offered && !offered.some(([id]) => id === diseno)) fail(`Esa pieza no tiene el diseño «${diseno}». Son: ${offered.map(([id]) => id).join(', ')}.`)
-          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, style: diseno || undefined } }
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, style: optWord(diseno || undefined, 'diseno') } }
         }
         const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images: fotos, logo, logoColor: colorLogo, app }
         core.applyChange(s, item, Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
         dress(s, item, other)
       } else dress(s, item, rest)
       if (!existing) {
-        stack(s, item, pista)
+        stack(s, item, optNumber(pista, 'pista'))
         s.items.push(item)
         count.creadas++
       } else {
         if (pista !== undefined || spec.en !== undefined || spec.hasta !== undefined || spec.segundos !== undefined) {
           const others = s.items.filter((x) => x !== item && x.lane === (pista ?? item.lane) && overlaps(x, item.at, item.at + length(item)))
-          if (pista !== undefined || others.length) stack(s, item, pista)
+          if (pista !== undefined || others.length) stack(s, item, optNumber(pista, 'pista'))
         }
         count.cambiadas++
       }
@@ -1297,7 +1306,7 @@ function linkUp(s: core.Session, item: Item, spec: Spec): void {
   if (spec.mascaraDeCapa !== undefined) {
     if (!spec.mascaraDeCapa) delete item.matte
     else {
-      const given: Spec = typeof spec.mascaraDeCapa === 'object' ? spec.mascaraDeCapa : { capa: spec.mascaraDeCapa }
+      const given: Spec = typeof spec.mascaraDeCapa === 'object' && spec.mascaraDeCapa !== null ? (spec.mascaraDeCapa as Spec) : { capa: spec.mascaraDeCapa }
       unknownIn(given, ['capa', 'invertir'], 'mascaraDeCapa')
       const other = linkOf(given.capa)
       if (!other.title) fail('El recorte tiene que ser una forma, un texto o una pieza.')
@@ -1319,12 +1328,12 @@ function iconParts(kind: string, given: Spec): Partial<Graphic> {
   if (given.ladoDelIcono !== undefined) {
     if (!buttonSign(kind)) fail(`La pieza «${kind}» no tiene icono junto al texto.`)
     if (given.ladoDelIcono !== 'izquierda' && given.ladoDelIcono !== 'derecha') fail('«ladoDelIcono» es izquierda o derecha.')
-    out.iconSide = given.ladoDelIcono
+    out.iconSide = given.ladoDelIcono === 'izquierda' ? 'izquierda' : 'derecha'
   }
   if (given.movimientoDelIcono !== undefined) {
     if (kit?.group !== 'Botones') fail('«movimientoDelIcono» es de las piezas «Botones».')
     if (!BUTTON_MOVES.some(([id]) => id === given.movimientoDelIcono)) fail(`«movimientoDelIcono»: ${BUTTON_MOVES.map(([id]) => id).join(', ')}.`)
-    out.move = given.movimientoDelIcono
+    out.move = word(given.movimientoDelIcono, 'movimientoDelIcono')
   }
   if (given.cada !== undefined) out.interval = within(given.cada, 'cada', 0.2, 8)
   return out
@@ -1412,10 +1421,12 @@ export function specOf(s: core.Session, number_: number): Spec {
         typeof v === 'object' ? { color: v.color, alcance: v.size, ...('strength' in v ? { intensidad: v.strength } : { x: v.x, y: v.y }) } : v,
       ]),
     )
-  const tracks = (value: Record<string, { keys: [number, unknown][] }> | undefined, names: Record<string, string>) =>
-    value && Object.fromEntries(Object.entries(value).map(([param, t]) => [back(names, param), t.keys.map(([at, v]) => [round(start + at), v])]))
-  out.propiedadClaves = tracks((title ? title.fxKeys : item.fxKeys) as any, TRACKS)
-  out.colorClaves = tracks(title?.colorKeys as any, COLORS)
+  /** Las claves de una pista (de números o de colores) con los segundos contados desde el inicio de la capa. */
+  type Tracked = Partial<Record<string, { keys: readonly (readonly [number, unknown, ...unknown[]])[] }>>
+  const tracks = (value: Tracked | undefined, names: Record<string, string>) =>
+    value && Object.fromEntries(Object.entries(value).flatMap(([param, t]) => (t ? [[back(names, param), t.keys.map(([at, v]) => [round(start + at), v])]] : [])))
+  out.propiedadClaves = tracks(title ? title.fxKeys : item.fxKeys, TRACKS)
+  out.colorClaves = tracks(title?.colorKeys, COLORS)
   const own = propsFor(item).flatMap((p) => {
     const track = trackOf(item, p)
     if (!track) return []

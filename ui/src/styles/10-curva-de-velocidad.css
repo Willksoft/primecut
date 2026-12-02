@@ -1,0 +1,81 @@
+/* ---------- Curva de velocidad ---------- */
+
+.curve {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.curve > svg {
+  width: 100%;
+  border-radius: 8px;
+  background: var(--bg);
+  touch-action: none;
+}
+
+.curve > svg line {
+  stroke: var(--line);
+}
+
+.curve > svg line.one {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+
+.curve > svg text {
+  fill: var(--muted);
+  font-size: 8px;
+}
+
+.curve > svg path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.curve > svg circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.curve > svg circle:focus-visible {
+  fill: var(--accent);
+  outline: none;
+}
+
+.curve-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.curve-presets button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+.curve-presets button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.curve-presets svg {
+  width: 40px;
+  height: 24px;
+}
+
+.curve-presets path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.panel-title {
+  margin: 12px 0 8px;
+}

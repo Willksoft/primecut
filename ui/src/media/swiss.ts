@@ -8,7 +8,6 @@ import type { Space } from './agents'
 import { clamp, DRAW, hash } from './elements'
 import { sample, picture } from './samples'
 import { rows } from './stage'
-import { pictures } from './pictures'
 
 const W = 1280
 const H = 720

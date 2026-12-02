@@ -6,7 +6,6 @@
 import { sampleOf, picture } from './samples'
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
-import { pictures } from './pictures'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 

@@ -35,6 +35,8 @@ export function isLocal(host: string): boolean {
 
 export const DOWNLOADS = () => process.env.PRIMECUT_RESOURCES ?? join(core.projectFolder(), 'Recursos')
 
+// Los caracteres de control no valen en un nombre de archivo: por eso están en el patrón.
+// eslint-disable-next-line no-control-regex
 const safeName = (text: string) => text.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 100)
 
 export function bring(address: string, how: { nombre?: string; carpeta?: string } = {}) {

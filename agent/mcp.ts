@@ -17,7 +17,7 @@ const INSTRUCTIONS =
   'Para trabajar sobre lo que la persona tiene en pantalla usa «abierto» como proyecto, y primecut_en_vivo para ver la ventana, hacer clic o arrastrar. ' +
   'Las capas se numeran como en primecut_ver y la numeración cambia al añadir o quitar. Mira tu trabajo con primecut_ver_cuadros o primecut_comparar; exportar lo hace la persona en la aplicación (primecut_abrir).'
 
-type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any }
+type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
 
 /** El texto del resultado y, si trae imágenes, las imágenes mismas para que el agente las vea. */
 function content(result: unknown): object[] {
@@ -37,7 +37,7 @@ export function handle(message: Message): object | null {
   switch (method) {
     case 'initialize':
       return reply({
-        protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[0],
+        protocolVersion: typeof params?.protocolVersion === 'string' && VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
         capabilities: { tools: {} },
         serverInfo: { name: 'primecut', title: 'Prime Cut Pro', version: '1.0.0' },
         instructions: INSTRUCTIONS,
@@ -54,7 +54,7 @@ export function handle(message: Message): object | null {
       })
     case 'tools/call': {
       try {
-        const result = call(params?.name, params?.arguments ?? {})
+        const result = call(typeof params?.name === 'string' ? params.name : '', params?.arguments ?? {})
         return reply({ content: content(result) })
       } catch (e) {
         // El fallo se le cuenta al agente para que lo corrija.

@@ -111,7 +111,6 @@ export function GraphicsPanel() {
   const mixed = mine || theirs || chosen === ALL || chosen === MARKED || chosen === RECENT
   const group = (mixed ? 'Motion' : chosen) as Group
   const elements = !mixed && group === 'Elementos'
-  const kit = !mixed && isKit(group)
   const library = useStore((s) => s.order.filter((id) => s.media[id].info.image && !s.media[id].info.name.startsWith('Base ')).slice(0, 12).join('|'))
   const wanted = plain(search.trim())
   /** Solo «Elementos» tiene, además de las animadas, diseños sueltos. */

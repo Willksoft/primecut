@@ -5,9 +5,9 @@
 import { faceOf, sampleOf, faceId, noteSample, picture } from './samples'
 import { inParts, paintCount, unit } from './parts'
 import type { Size } from '../model/compose'
-import type { Title } from '../model/title'
+import type {} from '../model/title'
 import { backless, clamp, icon, out, rgba, smooth, TAU, type Brush } from './elements'
-import { pictures, sized } from './pictures'
+import { sized } from './pictures'
 
 // ---------- movimiento ----------
 

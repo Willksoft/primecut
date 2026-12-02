@@ -10,6 +10,7 @@ import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
 import { duration, place, type Clip } from './model/timeline'
 import { cutRanges, fillerIndexes, pauses } from './model/words'
+import { VOICES } from './model/voice'
 import { allCaptionLooks, CAPTION_POSITIONS } from './model/captionlooks'
 import { captionKindOf, type CaptionStyle } from './model/captions'
 import {
@@ -57,11 +58,21 @@ const ready = () =>
     })
   }, 60_000)
 
+/** Un dato de la orden que tiene que ser uno de una lista: si no, se dice cuáles valen (nunca se cuela un texto cualquiera). */
+function choice<T extends string>(value: unknown, allowed: readonly T[], name: string): T {
+  return allowed.find((x) => x === value) ?? fail(`«${name}» es uno de: ${allowed.join(', ')}.`)
+}
+
+/** Un objeto de la orden (un recuadro, una zona). */
+function object(value: unknown, name: string): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : fail(`«${name}» tiene que ser un objeto.`)
+}
+
 const fail = (message: string): never => {
   throw new Error(message)
 }
 
-type Order = Record<string, any>
+type Order = Record<string, unknown>
 
 export { ordered }
 
@@ -112,7 +123,7 @@ const PRESET_NAMES: Record<string, string> = { youtube: 'youtube', reels: 'reels
 const QUALITIES: Record<string, ExportSettings['quality']> = { alta: 'high', media: 'medium', ligera: 'light' }
 
 async function render(a: Order): Promise<unknown> {
-  const id = a.preajuste ? (PRESET_NAMES[a.preajuste] ?? fail(`Preajustes: ${Object.keys(PRESET_NAMES).join(', ')}.`)) : ''
+  const id = a.preajuste ? (PRESET_NAMES[String(a.preajuste)] ?? fail(`Preajustes: ${Object.keys(PRESET_NAMES).join(', ')}.`)) : ''
   const base = PRESETS.find((p) => p.id === (id || 'youtube'))!.settings
   // Sin preajuste sale al tamaño del proyecto.
   const settings: ExportSettings = { ...base, ...(id ? {} : { width: 0, height: 0 }), name: String(a.nombre), folder: String(a.carpeta) }
@@ -123,7 +134,7 @@ async function render(a: Order): Promise<unknown> {
   if (a.ancho) settings.width = Number(a.ancho)
   if (a.alto) settings.height = Number(a.alto)
   if (a.fps) settings.fps = Number(a.fps)
-  if (a.calidad) settings.quality = QUALITIES[a.calidad] ?? fail('La calidad es alta, media o ligera.')
+  if (a.calidad) settings.quality = QUALITIES[String(a.calidad)] ?? fail('La calidad es alta, media o ligera.')
   if (a.llenar !== undefined) settings.fill = Boolean(a.llenar)
   if (a.sinAudio) settings.audio = false
   if (a.tramo) {
@@ -287,7 +298,7 @@ const ACTIONS: Record<string, Action> = {
     changes: true,
     run: (a) => {
       select(a)
-      return applySound({ voice: a.voz ?? 'normal', bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0) })
+      return applySound({ voice: choice(a.voz ?? 'normal', VOICES.map((v) => v.id), 'voz'), bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0) })
     },
   },
   bajarMusica: {
@@ -305,7 +316,7 @@ const ACTIONS: Record<string, Action> = {
     run: async (a) => {
       const item = layer(a.capa)
       seek(a)
-      const box = a.recuadro ?? fail('Falta «recuadro».')
+      const box = object(a.recuadro ?? fail('Falta «recuadro».'), 'recuadro')
       useStore.setState({ trackBox: { id: item.id, x: Number(box.x), y: Number(box.y), width: Number(box.ancho), height: Number(box.alto) } })
       await followTracked()
     },
@@ -407,13 +418,13 @@ const ACTIONS: Record<string, Action> = {
   pantallaDividida: {
     data: 'principales y capas, diseno (columns, rows, grid), paso (segundos entre una y otra)',
     changes: true,
-    run: (a) => commands.splitScreen(new Set(targets(a)), a.diseno ?? 'columns', Number(a.paso ?? 0)),
+    run: (a) => commands.splitScreen(new Set(targets(a)), choice(a.diseno ?? 'columns', ['columns', 'rows', 'grid'] as const, 'diseno'), Number(a.paso ?? 0)),
   },
-  marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada ?? 1) },
+  marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada === 'peaks' ? 'peaks' : Number(a.cada ?? 1)) },
   pista: {
     data: 'numero, que (muted, locked, hidden)',
     changes: true,
-    run: (a) => toggleTrack(Number(a.numero), a.que),
+    run: (a) => toggleTrack(Number(a.numero), choice(a.que, ['muted', 'locked', 'hidden'] as const, 'que')),
   },
 }
 

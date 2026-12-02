@@ -109,9 +109,26 @@ export async function demux(source: ByteSource): Promise<Demuxed> {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function videoDescription(trak: any): Uint8Array {
-  const entry = trak.mdia.minf.stbl.stsd.entries[0]
+/** Lo que se lee de las cajas de mp4box (solo lo que hace falta para pasar la descripción del códec a WebCodecs). */
+interface CodecBox {
+  write(stream: DataStream): void
+}
+interface SampleEntry {
+  avcC?: CodecBox
+  hvcC?: CodecBox
+  vpcC?: CodecBox
+  av1C?: CodecBox
+  esds?: { esd?: { descs?: { descs?: { data?: Uint8Array }[] }[] } }
+  wave?: { esds?: SampleEntry['esds'] }
+}
+/** Una pista de mp4box (su tipo no se exporta): lo único que se usa es dónde están sus entradas de muestras. */
+type Track = ReturnType<ReturnType<typeof createFile>['getTrackById']>
+
+/** La primera entrada de muestras de una pista: mp4box la tipa de forma genérica, aquí se dice lo que de verdad trae. */
+const firstEntry = (trak: Track): SampleEntry => trak.mdia.minf.stbl.stsd.entries[0] as unknown as SampleEntry
+
+function videoDescription(trak: Track): Uint8Array {
+  const entry = firstEntry(trak)
   const box = entry.avcC ?? entry.hvcC ?? entry.vpcC ?? entry.av1C
   if (!box) throw new Error('Códec de video no admitido en la vista previa.')
   const stream = new DataStream()
@@ -119,9 +136,8 @@ function videoDescription(trak: any): Uint8Array {
   return new Uint8Array(stream.buffer, 8, stream.getPosition() - 8) // sin la cabecera de la caja
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function audioDescription(trak: any): Uint8Array | undefined {
-  const entry = trak.mdia.minf.stbl.stsd.entries[0]
+function audioDescription(trak: Track): Uint8Array | undefined {
+  const entry = firstEntry(trak)
   const esds = entry.esds ?? entry.wave?.esds
   return esds?.esd?.descs?.[0]?.descs?.[0]?.data
 }

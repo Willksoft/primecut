@@ -32,27 +32,7 @@ const PLANS = {
 /** [proyecto, desde, hasta]: el tramo de una de sus escenas claras. */
 type Shot = [plan: keyof typeof PLANS, from: number, to: number]
 
-const SIGNIN: Shot = ['idea', 16.5, 18.2]
-const PROMPT: Shot = ['idea', 7.3, 9.9]
-const SITE: Shot = ['idea', 21, 26.4]
-const ASK: Shot = ['idea', 14.4, 15.95]
-const DEVICE: Shot = ['app', 15.9, 18.15]
-const PHONE: Shot = ['app', 26.4, 29.4]
-const IMAGES: Shot = ['app', 19.4, 22.6]
-const GENERATE: Shot = ['app', 23.2, 24.95]
-const HOME: Shot = ['app', 7, 9.6]
-const INBOX: Shot = ['inbox', 18.6, 21.7]
-const RANK: Shot = ['inbox', 22.4, 24.4]
-const MOBILE: Shot = ['inbox', 25.8, 28.4]
-const FOUND: Shot = ['inbox', 29.6, 31.9]
-const GALLERY: Shot = ['arch', 20.2, 22.6]
-const CHIP: Shot = ['arch', 8.4, 10.5]
-const ATTACH: Shot = ['arch', 38.5, 44.5]
 const SKY: Shot = ['web', 4.55, 5.4]
-const WEB: Shot = ['web', 7.1, 8]
-const ORBIT: Shot = ['desk', 6.9, 7.45]
-const FLOW: Shot = ['desk', 11.6, 14]
-const GLASS: Shot = ['voice', 29.1, 30.85]
 
 // ---------- Cristal y notificaciones ----------
 /** Una pieza dentro de un cuadro: [tipo, x, y, tamaño, a los cuántos segundos, cambios]. */
@@ -152,10 +132,6 @@ function card(p: Space, id: string, shot: Item, x: number, y: number, w: number,
 }
 
 /** Una pieza del catálogo suelta sobre el blanco. */
-function part(p: Space, id: string, kind: string, x: number, y: number, side: number, t: number, change: Parameters<typeof pieceTitle>[1] = {}): void {
-  live(p, id, [x - side / 2, y - side / 2, side, side], 1, (c, w, h) => piece(c, pieceTitle(kind, { colors: [BLUE, '#ffffff', INK], ...change }), w, h, t), 0)
-}
-
 function ink(g: Space['g'], value: string, x: number, y: number, size: number, weight: number, color = INK, align: CanvasTextAlign = 'center', max?: number, face = SANS): void {
   g.font = `${weight} ${size}px ${face}`
   g.textAlign = align

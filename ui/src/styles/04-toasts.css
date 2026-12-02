@@ -1,0 +1,87 @@
+/* ---------- Toasts ---------- */
+
+.toasts {
+  position: fixed;
+  inset: 56px 14px auto auto;
+  width: min(380px, calc(100vw - 28px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: visible;
+}
+
+.toasts:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+  border-radius: 13px;
+  background: light-dark(rgb(252 252 254 / 0.82), rgb(36 36 44 / 0.74));
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 14px 40px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.45));
+  line-height: 1.4;
+  transition:
+    opacity 180ms ease,
+    translate 180ms ease;
+}
+
+@starting-style {
+  .toast {
+    opacity: 0;
+    translate: 20px 0;
+  }
+}
+
+.toast > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast > svg {
+  flex: none;
+  color: light-dark(#0058b0, #6cb6ff);
+}
+
+.toast.success > svg {
+  color: light-dark(#1d7a30, #4cd964);
+}
+
+.toast.error > svg {
+  color: light-dark(#c0000f, #ff6961);
+}
+
+.toast.error {
+  border-color: light-dark(rgb(192 0 15 / 0.4), rgb(255 105 97 / 0.45));
+}
+
+.toast-action {
+  flex: none;
+  padding: 4px 10px;
+  background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.12));
+  font-size: 12px;
+}
+
+.toast-close {
+  flex: none;
+  padding: 4px;
+  color: var(--muted);
+}
+
+.progress-toast {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-toast progress {
+  width: 100%;
+}

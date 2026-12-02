@@ -23,11 +23,17 @@ export function parseCsv(text: string): string[][] {
   for (let i = 0; i < clean.length; i++) {
     const c = clean[i]
     if (quoted) {
-      if (c === '"' && clean[i + 1] === '"') (cell += '"'), i++
+      if (c === '"' && clean[i + 1] === '"') {
+        cell += '"'
+        i++
+      }
       else if (c === '"') quoted = false
       else cell += c
     } else if (c === '"') quoted = true
-    else if (c === delimiter) (row.push(cell), (cell = ''))
+    else if (c === delimiter) {
+      row.push(cell)
+      cell = ''
+    }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && clean[i + 1] === '\n') i++
       row.push(cell)

@@ -1,0 +1,65 @@
+/* ---------- Barra horizontal del timeline ---------- */
+
+.timeline-box {
+  min-width: 0;
+}
+
+.timeline-scroll {
+  padding-block: 3px 5px;
+  padding-right: 12px;
+}
+
+.timeline-scroll-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
+  cursor: pointer;
+  touch-action: none;
+}
+
+.timeline-scroll-thumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 28px;
+  border-radius: 999px;
+  background: light-dark(rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.3));
+  cursor: grab;
+}
+
+.timeline-scroll-track:hover .timeline-scroll-thumb,
+.timeline-scroll-track:focus-visible .timeline-scroll-thumb {
+  background: var(--accent);
+}
+
+.timeline-scroll-thumb:active {
+  cursor: grabbing;
+}
+
+.keyed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 2px;
+}
+
+.key-toggle {
+  padding: 4px;
+  color: var(--muted);
+}
+
+/* Animada: el rombo toma el color de las marcas del timeline. */
+.key-toggle[data-animated] {
+  color: #2f9fd8;
+}
+
+.key-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.keyed-row > .row {
+  min-width: 0;
+}

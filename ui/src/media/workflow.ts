@@ -48,7 +48,7 @@ DRAW['wf-title'] = wide((p) => {
 })
 
 DRAW['wf-tray'] = wide((p) => {
-  const { g, t, b } = p
+  const { g, t } = p
   const rise = expoOut(phase(t, 0, 0.55))
   g.translate(0, (1 - rise) * -430)
   const tilt = 0.16 + 0.03 * Math.sin(t * 1.4)

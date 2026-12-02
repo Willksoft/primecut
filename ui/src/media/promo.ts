@@ -579,7 +579,7 @@ function project(c: C, w: number, h: number, at: number): void {
 }
 
 DRAW['pc-ready'] = scene((p) => {
-  const { g, t, b } = p
+  const { t, b } = p
   paper(p)
   const { lift, alpha } = opening(p, b.title.text, 0.8)
   const OPEN = 3

@@ -1,0 +1,85 @@
+/* ---------- Ruedas de color ---------- */
+
+.wheels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+}
+
+.wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wheel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.wheel-head .icon {
+  padding: 2px;
+}
+
+.wheel-disc {
+  position: relative;
+  align-self: center;
+  width: min(100%, 112px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* El rojo arriba y, en el sentido del reloj, verde y azul: como se calculan. */
+  background:
+    radial-gradient(circle, rgb(24 24 28) 12%, rgb(24 24 28 / 0.55) 58%, rgb(24 24 28 / 0.1) 100%),
+    conic-gradient(#ff3b30, #ffd60a, #34c759, #32ade6, #0a58ff, #bf5af2, #ff3b30);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.wheel-disc::before,
+.wheel-disc::after {
+  content: '';
+  position: absolute;
+  inset: 50% 6px auto;
+  height: 1px;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.wheel-disc::after {
+  inset: 6px auto 6px 50%;
+  width: 1px;
+  height: auto;
+}
+
+.wheel-disc i {
+  position: absolute;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  translate: -50% -50%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+}
+
+.wheel label {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.scope {
+  display: block;
+  flex: none;
+  width: min(100% - 24px, 520px);
+  height: 110px;
+  margin: 0 auto 8px;
+  border-radius: 8px;
+  background: #0b0b0d;
+}

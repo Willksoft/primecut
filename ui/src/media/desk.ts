@@ -6,7 +6,7 @@ import { box, circle, line, type Space } from './agents'
 import { wide as stage } from './architect'
 import { ownLogo } from './brand'
 import { clamp, DRAW, hash } from './elements'
-import { face, ground, H, MONOF, SANS, say, typed, W, wide } from './reelkit'
+import { face, ground, H, MONOF, SANS, say, W, wide } from './reelkit'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 const ORANGE = '#fa5a00'

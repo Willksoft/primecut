@@ -159,8 +159,6 @@ function shownPhotos(title: Title): string[] {
 
 export function PiecePhotos({ title, id, set }: { title: Title; id: number; set: (change: Partial<Graphic>) => void }) {
   const graphic = title.graphic!
-  const order = useStore((s) => s.order)
-  const media = useStore((s) => s.media)
   const [chosen, setChosen] = useState<number | null>(null)
   const [shown, setShown] = useState<string[]>([])
   const arrived = useArrivals()

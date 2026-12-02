@@ -9,6 +9,7 @@ import * as mine from './biblioteca.ts'
 import { analyze } from './reference.ts'
 import { applyLayers, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
+import type { Item } from '../ui/src/model/connected.ts'
 import { resolveTool, tidy } from './lenient.ts'
 import { variants } from './variants.ts'
 import * as paquete from './paquete.ts'
@@ -28,14 +29,36 @@ const fail = (message: string): never => {
   throw new core.UsageError(message)
 }
 
+/** Lo que llega de fuera (MCP o consola): tidy() lo deja con el tipo de su esquema, pero el compilador no lo sabe; cada dato se estrecha con un lector explícito. */
+export type Args = Record<string, unknown>
+
 type Schema = Record<string, unknown>
 export interface Tool {
   name: string
   description: string
   properties: Record<string, Schema>
   required?: string[]
-  run: (args: any) => unknown
+  run: (args: Args) => unknown
 }
+
+/** Lectores de un dato de fuera: dan su tipo o paran con un mensaje claro (nunca un `any`). */
+const str = (value: unknown, name: string): string => (typeof value === 'string' ? value : fail(value === undefined ? `Falta «${name}».` : `«${name}» tiene que ser texto.`))
+const num = (value: unknown, name: string): number => (typeof value === 'number' && Number.isFinite(value) ? value : fail(value === undefined ? `Falta «${name}».` : `«${name}» tiene que ser un número.`))
+const optStr = (value: unknown, name: string): string | undefined => (value === undefined ? undefined : str(value, name))
+const optNum = (value: unknown, name: string): number | undefined => (value === undefined ? undefined : num(value, name))
+const optBool = (value: unknown, name: string): boolean | undefined => (value === undefined ? undefined : typeof value === 'boolean' ? value : fail(`«${name}» tiene que ser sí o no.`))
+const optStrings = (value: unknown, name: string): string[] | undefined => (value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'string') ? value : fail(`«${name}» tiene que ser una lista de textos.`))
+const optNumbers = (value: unknown, name: string): number[] | undefined => (value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'number') ? value : fail(`«${name}» tiene que ser una lista de números.`))
+const optOneOf = <T extends string>(value: unknown, allowed: readonly T[], name: string): T | undefined =>
+  value === undefined ? undefined : allowed.find((x) => x === value) ?? fail(`«${name}» es uno de: ${allowed.join(', ')}.`)
+const optNumOrStr = (value: unknown, name: string): number | string | undefined => (value === undefined ? undefined : typeof value === 'number' || typeof value === 'string' ? value : fail(`«${name}» tiene que ser un número o un nombre.`))
+/** Capas o acciones por número o nombre. */
+/** Una lista de objetos (capas, acciones, efectos): cada uno se estrecha después, donde se usa. */
+const optObjects = (value: unknown, name: string): Record<string, unknown>[] | undefined =>
+  value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'object' && v !== null && !Array.isArray(v)) ? (value as Record<string, unknown>[]) : fail(`«${name}» tiene que ser una lista de objetos.`)
+const objects_ = (value: unknown, name: string): Record<string, unknown>[] => optObjects(value, name) ?? fail(`Falta «${name}».`)
+const mixedOrObjects = (value: unknown, name: string): (string | Record<string, unknown>)[] | undefined =>
+  value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'string' || (typeof v === 'object' && v !== null && !Array.isArray(v))) ? value : fail(`«${name}» tiene que ser una lista de nombres u objetos.`)
 
 const string = (description: string) => ({ type: 'string', description })
 const number = (description: string) => ({ type: 'number', description })
@@ -114,11 +137,11 @@ const CHANGE: Record<string, Schema> = {
 }
 
 /** Los nombres en español pasan a los del núcleo. */
-const change = (a: any): core.Change => {
+const change = (a: Args): core.Change => {
   const out: core.Change = {
-    at: a.en, seconds: a.segundos, lane: a.pista, text: a.texto, second: a.segundoTexto, colors: a.colores, x: a.x, y: a.y,
-    size: a.tamano, speed: a.velocidad, value: a.valor, images: a.fotos, logo: a.logo, logoColor: a.colorLogo, app: a.app,
-    opacity: a.opacidad, filter: a.filtro, effects: a.efectos, volume: a.volumen,
+    at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), lane: optNum(a.pista, 'pista'), text: optStr(a.texto, 'texto'), second: optStr(a.segundoTexto, 'segundoTexto'), colors: optStrings(a.colores, 'colores'), x: optNum(a.x, 'x'), y: optNum(a.y, 'y'),
+    size: optNum(a.tamano, 'tamano'), speed: optNum(a.velocidad, 'velocidad'), value: optNum(a.valor, 'valor'), images: optStrings(a.fotos, 'fotos'), logo: optStr(a.logo, 'logo'), logoColor: optStr(a.colorLogo, 'colorLogo'), app: optStr(a.app, 'app'),
+    opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'),
   }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }
@@ -136,7 +159,7 @@ export const TOOLS: Tool[] = [
     description:
       'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números), el tema «lecciones» (un prompt maestro y los errores que ya se cometieron: dónde va el texto respecto a la persona, cómo medir colores y tipografías, exportar sin quedarse sin disco ni esperar una hora) y, si tienes el código, «ampliar».',
     properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'lecciones', 'piezas', 'formato', 'problemas', 'herramientas', 'ampliar', 'desarrollo'], description: 'Qué leer: guia (por defecto), estandares, lecciones (prompt maestro y errores que ya se cometieron), piezas (el catálogo de motion graphics por grupos), formato (cómo es un archivo .primecut), problemas (qué hacer cuando algo falla), herramientas (todas las órdenes y sus datos), y con el código: ampliar y desarrollo' } },
-    run: (a) => ({ [a.tema ?? 'guia']: GUIDE(a.tema ?? 'guia') }),
+    run: (a) => ({ [optStr(a.tema, 'tema') ?? 'guia']: GUIDE(optStr(a.tema, 'tema') ?? 'guia') }),
   },
   {
     name: 'primecut_analizar_video',
@@ -144,9 +167,9 @@ export const TOOLS: Tool[] = [
     properties: { video: source, recorte: crop, cuantos: number('Cuadros en la hoja (24)') },
     required: ['video'],
     run: (a) => {
-      const info = video.videoInfo(a.video)
-      const sheet = video.sheet(a.video, { crop: a.recorte, count: a.cuantos, width: 220 })
-      return { ...info, cortes: video.cuts(a.video, a.recorte), golpesDeSonido: info.audio ? video.hits(a.video) : [], segundosDeLaHoja: sheet.segundos, imagenes: sheet.imagenes }
+      const info = video.videoInfo(str(a.video, 'video'))
+      const sheet = video.sheet(str(a.video, 'video'), { crop: optStr(a.recorte, 'recorte'), count: optNum(a.cuantos, 'cuantos'), width: 220 })
+      return { ...info, cortes: video.cuts(str(a.video, 'video'), optStr(a.recorte, 'recorte')), golpesDeSonido: info.audio ? video.hits(str(a.video, 'video')) : [], segundosDeLaHoja: sheet.segundos, imagenes: sheet.imagenes }
     },
   },
   {
@@ -157,21 +180,21 @@ export const TOOLS: Tool[] = [
       segundos: numbers('O los segundos exactos'), recorte: crop, ancho: number('Ancho de cada cuadro en píxeles (270)'), columnas: number('Cuadros por fila (6)'),
     },
     required: ['video'],
-    run: (a) => video.sheet(a.video, { from: a.desde, to: a.hasta, every: a.cada, times: a.segundos, crop: a.recorte, width: a.ancho, columns: a.columnas }),
+    run: (a) => video.sheet(str(a.video, 'video'), { from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'), times: optNumbers(a.segundos, 'segundos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho'), columns: optNum(a.columnas, 'columnas') }),
   },
   {
     name: 'primecut_color',
     description: 'El color exacto de uno o varios puntos del video de referencia en un segundo.',
     properties: { video: source, en: number('Segundo'), puntos: list('Puntos «x,y» de 0 a 1'), recorte: crop },
     required: ['video', 'en', 'puntos'],
-    run: (a) => video.colorsAt(a.video, a.en, a.puntos, a.recorte),
+    run: (a) => video.colorsAt(str(a.video, 'video'), num(a.en, 'en'), optStrings(a.puntos, 'puntos') ?? fail('Falta «puntos».'), optStr(a.recorte, 'recorte')),
   },
   {
     name: 'primecut_audio_del_video',
     description: 'Guarda el audio del video de referencia en un archivo, para ponerlo como capa de sonido. El audio ajeno es para uso propio.',
     properties: { video: source, destino: string('Dónde guardarlo (.m4a), junto al proyecto') },
     required: ['video', 'destino'],
-    run: (a) => video.extractAudio(a.video, a.destino),
+    run: (a) => video.extractAudio(str(a.video, 'video'), str(a.destino, 'destino')),
   },
   {
     name: 'primecut_capas',
@@ -180,11 +203,11 @@ export const TOOLS: Tool[] = [
     properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas'), dentro: INSIDE, probar: boolean('Solo comprobar: aplica la lista y dice si valdría o qué falla, pero NO guarda nada. Úsalo con listas grandes antes de aplicarlas') },
     required: ['proyecto', 'capas'],
     run: (a) => {
-      const s = core.load(a.proyecto)
-      const inner = a.dentro === undefined ? undefined : insideOf(s, a.dentro)
-      const done = applyLayers(inner?.session ?? s, a.capas, { replace: a.reemplazar })
+      const s = core.load(str(a.proyecto, 'proyecto'))
+      const inner = optStr(a.dentro, 'dentro') === undefined ? undefined : insideOf(s, optStr(a.dentro, 'dentro'))
+      const done = applyLayers(inner?.session ?? s, objects_(a.capas, 'capas'), { replace: optBool(a.reemplazar, 'reemplazar') })
       inner?.close()
-      if (a.probar) return { ...done, probado: true, nota: 'Vale. No se guardó nada: repite sin «probar» para aplicarlo.' }
+      if (optBool(a.probar, 'probar')) return { ...done, probado: true, nota: 'Vale. No se guardó nada: repite sin «probar» para aplicarlo.' }
       core.save(s)
       return { ...done, segundos: core.seconds(s), capas: s.items.length, pistaMasAlta: Math.max(0, ...s.items.map((i) => i.lane)) }
     },
@@ -194,21 +217,21 @@ export const TOOLS: Tool[] = [
     description: 'Cambia el nombre, el formato, la duración, la resolución o los fotogramas por segundo de un proyecto.',
     properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene'), marcadores: objects('Lista de { en, nombre }; sustituye a los que haya') },
     required: ['proyecto'],
-    run: (a) => edit(a.proyecto, (s) => (core.settings(s, { name: a.nombre, format: a.formato, seconds: a.segundos, fps: a.fps, resolution: a.resolucion, markers: a.marcadores }), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.settings(s, { name: optStr(a.nombre, 'nombre'), format: optStr(a.formato, 'formato'), seconds: optNum(a.segundos, 'segundos'), fps: optNum(a.fps, 'fps'), resolution: optNum(a.resolucion, 'resolucion'), markers: optObjects(a.marcadores, 'marcadores') }), {})),
   },
   {
     name: 'primecut_ver_cuadros',
     description: 'MIRA cómo queda el proyecto: la aplicación pinta los segundos pedidos (sin exportar el video) y devuelve una hoja de imágenes.',
     properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), ancho: number('Ancho de cada cuadro (300)') },
     required: ['proyecto'],
-    run: (a) => projectSheet(a.proyecto, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, width: a.ancho }),
+    run: (a) => projectSheet(str(a.proyecto, 'proyecto'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), width: optNum(a.ancho, 'ancho') }),
   },
   {
     name: 'primecut_comparar',
     description: 'Pone el video original y tu proyecto lado a lado en los mismos segundos, para ver las diferencias y corregirlas.',
     properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántas parejas (9)'), recorte: crop, ancho: number('Ancho de cada lado (240)') },
     required: ['proyecto', 'video'],
-    run: (a) => compare(a.proyecto, a.video, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, crop: a.recorte, width: a.ancho }),
+    run: (a) => compare(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho') }),
   },
   {
     name: 'primecut_catalogo',
@@ -221,18 +244,19 @@ export const TOOLS: Tool[] = [
       limite: number('Máximo de resultados (60)'),
     },
     run: (a) => {
-      const limit = a.limite ?? 60
-      if (a.que in vocabulary) {
-        const found = (vocabulary as Record<string, () => unknown>)[a.que]()
-        if (!a.buscar || !Array.isArray(found)) return found
-        return found.filter((entry) => JSON.stringify(entry).toLowerCase().includes(String(a.buscar).toLowerCase())).slice(0, limit)
+      const limit = optNum(a.limite, 'limite') ?? 60
+      const what = optStr(a.que, 'que') ?? 'piezas'
+      if (what in vocabulary) {
+        const found = (vocabulary as Record<string, () => unknown>)[what]()
+        if (!optStr(a.buscar, 'buscar') || !Array.isArray(found)) return found
+        return found.filter((entry) => JSON.stringify(entry).toLowerCase().includes(String(optStr(a.buscar, 'buscar')).toLowerCase())).slice(0, limit)
       }
-      if (a.que === 'grupos') return core.groups()
-      if (a.que === 'estilos') return core.textStyles()
-      if (a.que === 'apps') return core.notificationApps()
-      if (a.que === 'filtros') return (mine.loadMine(), core.looks(a.buscar ?? '', limit))
-      if (a.que === 'sonidos') return core.sounds().filter((s) => !a.buscar || `${s.carpeta} ${s.nombre}`.toLowerCase().includes(String(a.buscar).toLowerCase())).slice(0, limit)
-      return core.catalog(a.buscar ?? '', a.grupo ?? '', limit)
+      if (optStr(a.que, 'que') === 'grupos') return core.groups()
+      if (optStr(a.que, 'que') === 'estilos') return core.textStyles()
+      if (optStr(a.que, 'que') === 'apps') return core.notificationApps()
+      if (optStr(a.que, 'que') === 'filtros') return (mine.loadMine(), core.looks(optStr(a.buscar, 'buscar') ?? '', limit))
+      if (optStr(a.que, 'que') === 'sonidos') return core.sounds().filter((s) => !optStr(a.buscar, 'buscar') || `${s.carpeta} ${s.nombre}`.toLowerCase().includes(String(optStr(a.buscar, 'buscar')).toLowerCase())).slice(0, limit)
+      return core.catalog(optStr(a.buscar, 'buscar') ?? '', optStr(a.grupo, 'grupo') ?? '', limit)
     },
   },
   {
@@ -240,7 +264,7 @@ export const TOOLS: Tool[] = [
     description: 'Detalle de una pieza: textos por defecto, qué es el segundo texto, colores, duración y si admite logo o fotos.',
     properties: { tipo: string('Tipo de la pieza, p. ej. nt-stack') },
     required: ['tipo'],
-    run: (a) => core.pieceInfo(a.tipo),
+    run: (a) => core.pieceInfo(str(a.tipo, 'tipo')),
   },
   {
     name: 'primecut_plantillas',
@@ -259,7 +283,7 @@ export const TOOLS: Tool[] = [
       sobrescribir: boolean('Permitir reemplazar un archivo que ya existe'),
     },
     required: ['proyecto'],
-    run: (a) => core.describe(core.newProject(a.proyecto, { name: a.nombre, format: a.formato, seconds: a.segundos, overwrite: a.sobrescribir })),
+    run: (a) => core.describe(core.newProject(str(a.proyecto, 'proyecto'), { name: optStr(a.nombre, 'nombre'), format: optStr(a.formato, 'formato'), seconds: optNum(a.segundos, 'segundos'), overwrite: optBool(a.sobrescribir, 'sobrescribir') })),
   },
   {
     name: 'primecut_desde_plantilla',
@@ -268,9 +292,9 @@ export const TOOLS: Tool[] = [
     required: ['id', 'proyecto'],
     run: (a) => {
       mine.loadMine()
-      const own = String(a.id).startsWith('mi-') ? mine.projectFromTemplate(String(a.id), core.projectPath(a.proyecto), { name: a.nombre, overwrite: a.sobrescribir }) : null
+      const own = String(str(a.id, 'id')).startsWith('mi-') ? mine.projectFromTemplate(String(str(a.id, 'id')), core.projectPath(str(a.proyecto, 'proyecto')), { name: optStr(a.nombre, 'nombre'), overwrite: optBool(a.sobrescribir, 'sobrescribir') }) : null
       if (own) return { ...core.describe(core.load(own.file)), ...(own.faltan.length ? { sinArchivo: own.faltan, aviso: 'Faltan esos videos, sonidos o fotos de la biblioteca: importa el paquete .zip.' } : {}) }
-      const made = core.fromTemplate(a.id, a.proyecto, { name: a.nombre, photos: a.fotos, overwrite: a.sobrescribir })
+      const made = core.fromTemplate(str(a.id, 'id'), str(a.proyecto, 'proyecto'), { name: optStr(a.nombre, 'nombre'), photos: optStrings(a.fotos, 'fotos'), overwrite: optBool(a.sobrescribir, 'sobrescribir') })
       return { ...core.describe(made.session), audiosQueFaltan: made.sinAudio }
     },
   },
@@ -280,12 +304,13 @@ export const TOOLS: Tool[] = [
     properties: { proyecto: project, capa: layer, dentro: INSIDE },
     required: ['proyecto'],
     run: (a) => {
-      const s = core.load(a.proyecto)
-      const at = a.dentro === undefined ? s : insideOf(s, a.dentro).session
-      if (a.capa !== undefined) return specOf(at, a.capa)
+      const s = core.load(str(a.proyecto, 'proyecto'))
+      const at = optStr(a.dentro, 'dentro') === undefined ? s : insideOf(s, optStr(a.dentro, 'dentro')).session
+      const wanted = optNum(a.capa, 'capa')
+      if (wanted !== undefined) return specOf(at, wanted)
       const seen = core.describe(at)
       // Dentro de un compuesto la principal puede ser solo el fondo que se pone para mirar.
-      return a.dentro === undefined ? seen : { ...seen, dentroDe: String(a.dentro), principal: seen.principal.filter((c) => !('fondo' in c)) }
+      return optStr(a.dentro, 'dentro') === undefined ? seen : { ...seen, dentroDe: String(optStr(a.dentro, 'dentro')), principal: seen.principal.filter((c) => !('fondo' in c)) }
     },
   },
   {
@@ -293,14 +318,14 @@ export const TOOLS: Tool[] = [
     description: 'Añade una pieza animada del catálogo (con su sonido, si tiene uno en la biblioteca).',
     properties: { proyecto: project, tipo: string('Tipo de pieza'), ...CHANGE, sonido: boolean('Poner su sonido (sí por defecto)') },
     required: ['proyecto', 'tipo'],
-    run: (a) => edit(a.proyecto, (s) => core.addPiece(s, a.tipo, { ...change(a), sound: a.sonido })),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => core.addPiece(s, str(a.tipo, 'tipo'), { ...change(a), sound: optBool(a.sonido, 'sonido') })),
   },
   {
     name: 'primecut_agregar_texto',
     description: 'Añade un texto con uno de los estilos de la aplicación.',
     properties: { proyecto: project, estilo: string('Id del estilo (title)'), ...CHANGE },
     required: ['proyecto', 'texto'],
-    run: (a) => edit(a.proyecto, (s) => core.addText(s, a.texto, { ...change(a), style: a.estilo })),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => core.addText(s, str(a.texto, 'texto'), { ...change(a), style: optStr(a.estilo, 'estilo') })),
   },
   {
     name: 'primecut_agregar_medio',
@@ -315,21 +340,21 @@ export const TOOLS: Tool[] = [
       desde: number('Segundo del archivo desde el que se usa (recorta el principio)'),
     },
     required: ['proyecto', 'archivo'],
-    run: (a) => edit(a.proyecto, (s) => core.addMedia(s, a.archivo, { at: a.en, seconds: a.segundos, track: a.donde, volume: a.volumen, from: a.desde })),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => core.addMedia(s, str(a.archivo, 'archivo'), { at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), track: optOneOf(a.donde, ['principal', 'encima', 'audio'] as const, 'donde'), volume: optNum(a.volumen, 'volumen'), from: optNum(a.desde, 'desde') })),
   },
   {
     name: 'primecut_cambiar',
     description: 'Cambia una capa: tiempos, textos, colores, posición, logo, fotos, filtro o efectos.',
     properties: { proyecto: project, capa: layer, ...CHANGE },
     required: ['proyecto', 'capa'],
-    run: (a) => edit(a.proyecto, (s) => (core.updateLayer(s, a.capa, change(a)), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.updateLayer(s, num(a.capa, 'capa'), change(a)), {})),
   },
   {
     name: 'primecut_quitar',
     description: 'Quita una capa (y el sonido atado a ella).',
     properties: { proyecto: project, capa: layer },
     required: ['proyecto', 'capa'],
-    run: (a) => edit(a.proyecto, (s) => (core.removeLayer(s, a.capa), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.removeLayer(s, num(a.capa, 'capa')), {})),
   },
   {
     name: 'primecut_logo',
@@ -337,20 +362,20 @@ export const TOOLS: Tool[] = [
     properties: { proyecto: project, logo: string('Ruta del logo'), colorLogo: string('Color #rrggbb para pintarlo') },
     required: ['proyecto', 'logo'],
     run: (a) =>
-      edit(a.proyecto, (s) => ({ piezasCambiadas: core.setLogo(s, a.logo, a.colorLogo) })),
+      edit(str(a.proyecto, 'proyecto'), (s) => ({ piezasCambiadas: core.setLogo(s, str(a.logo, 'logo'), optStr(a.colorLogo, 'colorLogo')) })),
   },
   {
     name: 'primecut_duracion',
     description: 'Cambia cuánto dura el proyecto (el fondo negro por defecto); con videos en la principal solo se puede alargar.',
     properties: { proyecto: project, segundos: number('Duración total') },
     required: ['proyecto', 'segundos'],
-    run: (a) => edit(a.proyecto, (s) => (core.setDuration(s, a.segundos), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.setDuration(s, num(a.segundos, 'segundos')), {})),
   },
   {
     name: 'primecut_proyectos',
     description: 'Los proyectos de «Tus proyectos» de la persona, con su ruta, para abrirlos y editarlos. No cambies uno que tenga abierto en la aplicación: al guardarse sola, lo pisaría; pídele que vuelva al inicio.',
     properties: { buscar: string('Parte del nombre') },
-    run: (a) => core.userProjects(a.buscar),
+    run: (a) => core.userProjects(optStr(a.buscar, 'buscar')),
   },
   {
     name: 'primecut_paquete',
@@ -359,10 +384,10 @@ export const TOOLS: Tool[] = [
     properties: { accion: { type: 'string', enum: ['info', 'exportar', 'importar'] }, proyecto: string('Ruta del .primecut'), archivo: string('El paquete: .primecutpack (o .zip)') },
     required: ['accion'],
     run: (a) => {
-      if (a.accion === 'importar') return paquete.unpack(String(a.archivo ?? ''))
-      if (!a.proyecto || a.proyecto === 'abierto') throw new core.UsageError('Dame la ruta del archivo .primecut (mira primecut_proyectos).')
-      if (a.accion === 'info') return paquete.info(String(a.proyecto))
-      if (a.accion === 'exportar') return paquete.pack(String(a.proyecto), String(a.archivo ?? ''))
+      if (str(a.accion, 'accion') === 'importar') return paquete.unpack(String(optStr(a.archivo, 'archivo') ?? ''))
+      if (!optStr(a.proyecto, 'proyecto') || optStr(a.proyecto, 'proyecto') === 'abierto') throw new core.UsageError('Dame la ruta del archivo .primecut (mira primecut_proyectos).')
+      if (str(a.accion, 'accion') === 'info') return paquete.info(String(optStr(a.proyecto, 'proyecto')))
+      if (str(a.accion, 'accion') === 'exportar') return paquete.pack(String(optStr(a.proyecto, 'proyecto')), String(optStr(a.archivo, 'archivo') ?? ''))
       throw new core.UsageError('accion: info, exportar o importar.')
     },
   },
@@ -371,7 +396,7 @@ export const TOOLS: Tool[] = [
     description: `Hace en el proyecto lo que solo sabe hacer la aplicación, en orden, con las mismas funciones que sus botones. Cada acción es {"accion": "nombre", ...datos}. «capa» es un número de primecut_ver o su nombre; «principal», el número de clip de la pista principal. Si una falla, no se guarda nada. Tarda: la aplicación trabaja fuera de la pantalla. Acciones: ${Object.entries(ACCIONES).map(([name, help]) => `${name} — ${help}`).join(' ')}`,
     properties: { proyecto: project, acciones: objects('Lista de acciones'), minutos: number('Tiempo máximo (60)') },
     required: ['proyecto', 'acciones'],
-    run: (a) => runActions(a.proyecto, a.acciones, { minutes: a.minutos }),
+    run: (a) => runActions(str(a.proyecto, 'proyecto'), objects_(a.acciones, 'acciones'), { minutes: optNum(a.minutos, 'minutos') }),
   },
   {
     name: 'primecut_quitar_fondo',
@@ -390,7 +415,19 @@ export const TOOLS: Tool[] = [
       minutos: number('Tiempo máximo del análisis (90)'),
     },
     required: ['proyecto'],
-    run: (a) => removeBackground(a),
+    run: (a) =>
+      removeBackground({
+        proyecto: str(a.proyecto, 'proyecto'),
+        accion: optStr(a.accion, 'accion'),
+        capa: optNumOrStr(a.capa, 'capa'),
+        principal: optNum(a.principal, 'principal'),
+        detalle: optNum(a.detalle, 'detalle'),
+        contraer: optNum(a.contraer, 'contraer'),
+        suavizar: optNum(a.suavizar, 'suavizar'),
+        plumado: optNum(a.plumado, 'plumado'),
+        halo: optNum(a.halo, 'halo'),
+        minutos: optNum(a.minutos, 'minutos'),
+      }),
   },
   {
     name: 'primecut_exportar',
@@ -410,7 +447,12 @@ export const TOOLS: Tool[] = [
       minutos: number('Tiempo máximo (60)'),
     },
     required: ['proyecto'],
-    run: ({ proyecto, minutos, desde, hasta, ...rest }) => {
+    run: (a) => {
+      const { proyecto: _project, minutos: _minutes, desde: _from, hasta: _to, ...rest } = a
+      const proyecto = str(a.proyecto, 'proyecto')
+      const desde = optNum(a.desde, 'desde')
+      const hasta = optNum(a.hasta, 'hasta')
+      const minutos = optNum(a.minutos, 'minutos')
       const range = desde !== undefined || hasta !== undefined ? { tramo: [desde ?? 0, hasta ?? core.seconds(core.load(proyecto))] } : {}
       return runActions(proyecto, [{ accion: 'exportar', ...rest, ...range }], { minutes: minutos })
     },
@@ -426,7 +468,7 @@ export const TOOLS: Tool[] = [
       carpeta: string('Dónde dejar las versiones (por defecto, «variantes» junto al proyecto)'),
     },
     required: ['proyecto'],
-    run: (a) => variants(a.proyecto, a.tabla, a.filas, a.carpeta),
+    run: (a) => variants(str(a.proyecto, 'proyecto'), optStr(a.tabla, 'tabla'), optObjects(a.filas, 'filas'), optStr(a.carpeta, 'carpeta')),
   },
   {
     name: 'primecut_diagnostico',
@@ -441,7 +483,7 @@ export const TOOLS: Tool[] = [
       'REVISA el proyecto sin dibujarlo y te da una lista de problemas con su arreglo: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación. Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
     properties: { proyecto: project },
     required: ['proyecto'],
-    run: (a) => review(a.proyecto),
+    run: (a) => review(str(a.proyecto, 'proyecto')),
   },
   {
     name: 'primecut_fidelidad',
@@ -449,7 +491,7 @@ export const TOOLS: Tool[] = [
       'Mide con NÚMEROS cuánto se parece tu proyecto a un video de referencia: SSIM y PSNR por segundo, la media, un veredicto y los tres segundos peores, que son los que hay que corregir primero (míralos luego con primecut_comparar). Tarda lo que tardan los cuadros: pide pocos segundos (por defecto, 12 repartidos).',
     properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), recorte: crop },
     required: ['proyecto', 'video'],
-    run: (a) => fidelity(a.proyecto, a.video, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, crop: a.recorte }),
+    run: (a) => fidelity(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), crop: optStr(a.recorte, 'recorte') }),
   },
   {
     name: 'primecut_versiones',
@@ -463,7 +505,7 @@ export const TOOLS: Tool[] = [
       etiqueta: string('Para guardar: cómo llamarla'),
     },
     required: ['proyecto'],
-    run: (a) => versions(a.proyecto, { accion: a.accion, version: a.version, con: a.con, etiqueta: a.etiqueta }),
+    run: (a) => versions(str(a.proyecto, 'proyecto'), { accion: optStr(a.accion, 'accion'), version: optStr(a.version, 'version'), con: optStr(a.con, 'con'), etiqueta: optStr(a.etiqueta, 'etiqueta') }),
   },
   {
     name: 'primecut_traer',
@@ -471,7 +513,7 @@ export const TOOLS: Tool[] = [
       'Descarga a una carpeta una foto, logo, video, sonido, fuente o tabla desde una dirección directa de internet (https), y te da su ruta para usarla en las capas. Solo medios: rechaza programas, páginas web y direcciones del propio equipo o de su red. Trae solo lo que la persona pidió o permitió y que se pueda usar; di de dónde lo sacaste. Va a «Recursos» junto a los proyectos si no dices otra carpeta; nunca pisa un archivo.',
     properties: { url: string('Dirección directa del archivo (https://…)'), nombre: string('Cómo llamarlo, sin extensión'), carpeta: string('Dónde guardarlo') },
     required: ['url'],
-    run: (a) => bring(a.url, { nombre: a.nombre, carpeta: a.carpeta }),
+    run: (a) => bring(str(a.url, 'url'), { nombre: optStr(a.nombre, 'nombre'), carpeta: optStr(a.carpeta, 'carpeta') }),
   },
   {
     name: 'primecut_marca',
@@ -494,7 +536,7 @@ export const TOOLS: Tool[] = [
     description: 'Calcula cuánto tardaría exportar el proyecto, SIN exportar: el orden de magnitud, qué capas son las más caras y cómo bajarlo. Úsalo antes de exportar algo largo o con muchos efectos.',
     properties: { proyecto: project, ancho: number('Píxeles, si no es el del proyecto'), alto: number('Píxeles') },
     required: ['proyecto'],
-    run: (a) => estimate(a.proyecto, { ancho: a.ancho, alto: a.alto }),
+    run: (a) => estimate(str(a.proyecto, 'proyecto'), { ancho: optNum(a.ancho, 'ancho'), alto: optNum(a.alto, 'alto') }),
   },
   {
     name: 'primecut_lote',
@@ -512,7 +554,12 @@ export const TOOLS: Tool[] = [
       fps: number('Cuadros por segundo'),
       minutos: number('Tiempo máximo por proyecto (60)'),
     },
-    run: ({ proyectos, carpeta, destino, minutos, ...rest }) => {
+    run: (a) => {
+      const { proyectos: _projects, carpeta: _folder, destino: _target, minutos: _minutes, ...rest } = a
+      const proyectos = optStrings(a.proyectos, 'proyectos')
+      const carpeta = optStr(a.carpeta, 'carpeta')
+      const destino = optStr(a.destino, 'destino')
+      const minutos = optNum(a.minutos, 'minutos')
       const files = [...(proyectos ?? []), ...(carpeta ? core.projectsIn(carpeta) : [])]
       if (!files.length) throw new core.UsageError('Dame «proyectos» o una «carpeta» que tenga proyectos.')
       if (files.length > 50) throw new core.UsageError('Máximo 50 proyectos de una vez.')
@@ -536,10 +583,10 @@ export const TOOLS: Tool[] = [
     },
     required: ['imagen'],
     run: (a) => {
-      const found = analyze(core.file(a.imagen), a.colores ?? 6)
-      if (!a.guardar) return found
+      const found = analyze(core.file(str(a.imagen, 'imagen')), optNum(a.colores, 'colores') ?? 6)
+      if (!optStr(a.guardar, 'guardar')) return found
       const material = materialFrom(found.degradado.material, undefined)!
-      return { ...found, guardado: mine.saveMaterial(String(a.guardar), material) }
+      return { ...found, guardado: mine.saveMaterial(String(optStr(a.guardar, 'guardar')), material) }
     },
   },
   {
@@ -565,40 +612,40 @@ export const TOOLS: Tool[] = [
     },
     required: ['accion'],
     run: (a) => {
-      const action = String(a.accion)
+      const action = String(str(a.accion, 'accion'))
       if (action === 'listar') return mine.listMine()
-      if (action === 'quitar') return mine.removeMine(String(a.id ?? a.nombre ?? ''))
-      if (action === 'guardarMaterial') return mine.saveMaterial(String(a.nombre ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
+      if (action === 'quitar') return mine.removeMine(String(optStr(a.id, 'id') ?? optStr(a.nombre, 'nombre') ?? ''))
+      if (action === 'guardarMaterial') return mine.saveMaterial(String(optStr(a.nombre, 'nombre') ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
       if (action === 'guardarAcabado') {
         const glow = a.resplandor as { color?: string; tamano?: number; fuerza?: number } | undefined
-        return mine.saveFinish(String(a.nombre ?? ''), {
+        return mine.saveFinish(String(optStr(a.nombre, 'nombre') ?? ''), {
           colors: (a.colores ?? []) as string[],
-          ...(a.relleno ? { paint: String(a.relleno) } : {}),
+          ...(optStr(a.relleno, 'relleno') ? { paint: String(optStr(a.relleno, 'relleno')) } : {}),
           ...(glow?.color ? { glow: { color: glow.color, size: glow.tamano ?? 0.03, strength: glow.fuerza ?? 0.6 } } : {}),
         })
       }
       if (action === 'guardarCurva') {
         const flat = ((a.puntos ?? []) as number[]).map(Number)
-        return mine.saveCurve(String(a.nombre ?? ''), Array.from({ length: Math.floor(flat.length / 2) }, (_, n): [number, number] => [flat[2 * n], flat[2 * n + 1]]))
+        return mine.saveCurve(String(optStr(a.nombre, 'nombre') ?? ''), Array.from({ length: Math.floor(flat.length / 2) }, (_, n): [number, number] => [flat[2 * n], flat[2 * n + 1]]))
       }
-      if (action === 'importar') return mine.importFile(String(a.archivo ?? fail('Falta «archivo».')))
-      if (action === 'exportar') return mine.exportFile(String(a.archivo ?? fail('Falta «archivo».')))
-      if (action === 'guardarEfectoNuevo') return mine.saveNewEffect(String(a.nombre ?? ''), (a.parametros ?? fail('Falta «parametros».')) as Record<string, string>)
-      if (action === 'guardarMedio') return mine.saveMedia(String(a.nombre ?? ''), core.file(String(a.archivo ?? fail('Falta «archivo».'))))
-      if (action === 'guardarImagen') return mine.saveImage(String(a.nombre ?? ''), core.file(String(a.archivo ?? fail('Falta «archivo».'))))
-      if (action === 'guardarPlantilla') return mine.saveProject(String(a.nombre ?? ''), String(a.nota ?? ''), core.file(a.proyecto))
-      const session = core.load(core.file(a.proyecto))
+      if (action === 'importar') return mine.importFile(String(optStr(a.archivo, 'archivo') ?? fail('Falta «archivo».')))
+      if (action === 'exportar') return mine.exportFile(String(optStr(a.archivo, 'archivo') ?? fail('Falta «archivo».')))
+      if (action === 'guardarEfectoNuevo') return mine.saveNewEffect(String(optStr(a.nombre, 'nombre') ?? ''), (a.parametros ?? fail('Falta «parametros».')) as Record<string, string>)
+      if (action === 'guardarMedio') return mine.saveMedia(String(optStr(a.nombre, 'nombre') ?? ''), core.file(String(optStr(a.archivo, 'archivo') ?? fail('Falta «archivo».'))))
+      if (action === 'guardarImagen') return mine.saveImage(String(optStr(a.nombre, 'nombre') ?? ''), core.file(String(optStr(a.archivo, 'archivo') ?? fail('Falta «archivo».'))))
+      if (action === 'guardarPlantilla') return mine.saveProject(String(optStr(a.nombre, 'nombre') ?? ''), String(optStr(a.nota, 'nota') ?? ''), core.file(str(a.proyecto, 'proyecto')))
+      const session = core.load(core.file(str(a.proyecto, 'proyecto')))
       const ordered = core.ordered(session)
       const pick = (which: number | string): Item => (typeof which === 'number' || /^\d+$/.test(String(which)) ? ordered[Number(which) - 1] : session.items.find((i) => i.name === which)) ?? fail(`No encuentro la capa «${which}».`)
       const many = () => ((a.capas ?? []) as (number | string)[]).map(pick)
-      const one = () => pick(String(a.capa ?? (a.capas as (number | string)[] | undefined)?.[0] ?? fail('Falta «capa».')))
-      if (action === 'guardarEstiloDeTextos') return mine.savePack(String(a.nombre ?? ''), many())
-      if (action === 'guardarEstiloDeTexto') return mine.saveTextStyle(String(a.nombre ?? ''), one())
-      if (action === 'guardarElemento') return mine.saveElement(String(a.nombre ?? ''), (['Fondos', 'Interfaz', 'Textos', 'Transiciones'].includes(String(a.grupo)) ? a.grupo : 'Interfaz') as 'Interfaz', many(), session.format === 'auto' ? '16:9' : String(session.format))
-      if (action === 'guardarTransicion') return mine.saveElement(String(a.nombre ?? ''), 'Transiciones', many(), session.format === 'auto' ? '16:9' : String(session.format))
-      if (action === 'guardarMovimiento') return mine.saveMove(String(a.nombre ?? ''), one())
-      if (action === 'guardarEfecto') return mine.saveEffect(String(a.nombre ?? ''), one())
-      if (action === 'guardarPreajuste') return mine.savePreset(String(a.nombre ?? ''), one())
+      const one = () => pick(String(optStr(a.capa, 'capa') ?? (a.capas as (number | string)[] | undefined)?.[0] ?? fail('Falta «capa».')))
+      if (action === 'guardarEstiloDeTextos') return mine.savePack(String(optStr(a.nombre, 'nombre') ?? ''), many())
+      if (action === 'guardarEstiloDeTexto') return mine.saveTextStyle(String(optStr(a.nombre, 'nombre') ?? ''), one())
+      if (action === 'guardarElemento') return mine.saveElement(String(optStr(a.nombre, 'nombre') ?? ''), (['Fondos', 'Interfaz', 'Textos', 'Transiciones'].includes(String(optStr(a.grupo, 'grupo'))) ? optStr(a.grupo, 'grupo') : 'Interfaz') as 'Interfaz', many(), session.format === 'auto' ? '16:9' : String(session.format))
+      if (action === 'guardarTransicion') return mine.saveElement(String(optStr(a.nombre, 'nombre') ?? ''), 'Transiciones', many(), session.format === 'auto' ? '16:9' : String(session.format))
+      if (action === 'guardarMovimiento') return mine.saveMove(String(optStr(a.nombre, 'nombre') ?? ''), one())
+      if (action === 'guardarEfecto') return mine.saveEffect(String(optStr(a.nombre, 'nombre') ?? ''), one())
+      if (action === 'guardarPreajuste') return mine.savePreset(String(optStr(a.nombre, 'nombre') ?? ''), one())
       return fail('«accion» no válida: mira la descripción de la herramienta.')
     },
   },
@@ -624,14 +671,14 @@ export const TOOLS: Tool[] = [
       rutas: list('Videos, fotos o sonidos para importar'),
     },
     required: ['orden'],
-    run: (a) => live.command(a),
+    run: (a) => live.command({ ...a, orden: str(a.orden, 'orden') }),
   },
   {
     name: 'primecut_abrir',
     description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus proyectos») para que la persona lo vea y lo retoque.',
     properties: { proyecto: project },
     required: ['proyecto'],
-    run: (a) => core.openInApp(a.proyecto),
+    run: (a) => core.openInApp(str(a.proyecto, 'proyecto')),
   },
 ]
 

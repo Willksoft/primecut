@@ -433,7 +433,7 @@ DRAW['cd-mascot'] = wide((p) => {
 })
 
 DRAW['cd-sign'] = wide((p) => {
-  const { g, t, b } = p
+  const { t, b } = p
   const text = b.title.text
   const count = t < 1.5 ? Math.floor(t * (text.length / 0.35)) : Math.ceil(text.length * (1 - clamp((t - 1.5) / 0.25)))
   const size = 56

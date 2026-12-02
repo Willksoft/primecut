@@ -120,13 +120,14 @@ export function setup(editor: string, write: boolean): string {
     const rest = without(before).trimEnd()
     after = `${rest}${rest ? '\n\n' : ''}${toml()}`
   } else {
-    let data: Record<string, any>
+    let data: Record<string, unknown>
     try {
       data = before.trim() ? JSON.parse(before.replace(/^\uFEFF/, '')) : {}
     } catch {
       throw new UsageError(`${file} no es JSON simple (¿tiene comentarios?). Añade el bloque a mano:\n\n${snippet}`)
     }
-    data[target.key!] = { ...data[target.key!], primecut: target.entry }
+    const old = data[target.key!]
+    data[target.key!] = { ...(typeof old === 'object' && old !== null ? old : {}), primecut: target.entry }
     after = `${JSON.stringify(data, null, 2)}\n`
   }
   if (after === before) return `${target.name} ya estaba conectado. Reinícialo si no lo ve.`

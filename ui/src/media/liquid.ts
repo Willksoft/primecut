@@ -2,7 +2,7 @@
  * Piezas de cristal líquido. Cada una llama a `glass` para su cuerpo: el visor y la exportación
  * desenfocan lo que haya debajo justo ahí.
  */
-import { back, clamp, dot, DRAW, icon, line, out, over, plain, rect, rgba, shadow, smooth, TAU, text, wrap, type Brush } from './elements'
+import { clamp, dot, DRAW, icon, line, out, over, plain, rect, rgba, shadow, smooth, TAU, text, wrap, type Brush } from './elements'
 import { appear, face, glass, idle, lines, onGlass, photo, photoCount, rounded, slide, spaced, spring, wrapIndex } from './kit'
 
 const room = (b: Brush) => Math.min(b.frame.w * 0.92, 1400)

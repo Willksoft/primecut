@@ -100,9 +100,17 @@ export function merge(before: Record<string, unknown>, after: Record<string, unk
 }
 
 /** Los subtítulos que se pidieron guardar, a su archivo. */
-function writeSubtitles(write: [number, string][], done: any[]): void {
+/** Lo que devuelve la aplicación por cada acción. */
+interface ActionResult {
+  accion?: string
+  ok?: boolean
+  datos?: Record<string, unknown>
+  error?: string
+}
+
+function writeSubtitles(write: [number, string][], done: ActionResult[]): void {
   for (const [i, file] of write) {
-    const lines = (done[i].datos.lineas as { de: number; a: number; texto: string }[]).map((l) => ({ from: l.de, to: l.a, text: l.texto }))
+    const lines = (done[i].datos?.lineas as { de: number; a: number; texto: string }[]).map((l) => ({ from: l.de, to: l.a, text: l.texto }))
     if (!lines.length) fail('No hay subtítulos que guardar.')
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, writeSrt(lines))
@@ -110,14 +118,20 @@ function writeSubtitles(write: [number, string][], done: any[]): void {
   }
 }
 
-export function runActions(path: string, orders: Order[], how: { minutes?: number } = {}) {
+/** Cada acción se describe con su nombre en «accion»; lo demás son sus datos. */
+export function toOrders(list: readonly Record<string, unknown>[]): Order[] {
+  return list.map((o) => (typeof o.accion === 'string' ? { ...o, accion: o.accion } : fail('Cada acción lleva «accion» (su nombre).')))
+}
+
+export function runActions(path: string, list: readonly Record<string, unknown>[], how: { minutes?: number } = {}) {
+  const orders = toOrders(list)
   const session = load(path)
   if (isLive(path)) {
     // En la ventana abierta: lo que se exporte va, si no se dice otra cosa, junto a sus proyectos.
     const home = join(homedir(), 'Documents', 'Prime Cut Pro')
     const placed = orders.map((o) => (o.accion === 'exportar' ? { ...o, carpeta: resolve(home, String(o.carpeta ?? 'exportado')) } : o))
     const here = prepare(placed, session)
-    const result = ask({ orden: 'acciones', acciones: here.orders }, how.minutes ?? 60)
+    const result = ask<{ acciones: ActionResult[] }>({ orden: 'acciones', acciones: here.orders }, how.minutes ?? 60)
     writeSubtitles(here.write, result.acciones)
     return { acciones: result.acciones, enLaAplicacion: true }
   }

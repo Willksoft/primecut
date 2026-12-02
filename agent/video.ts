@@ -53,21 +53,27 @@ export interface VideoInfo {
   audio: boolean
 }
 
+/** Lo que ffprobe cuenta de un archivo (solo lo que se pide arriba). */
+interface Probe {
+  streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; side_data_list?: { rotation?: number }[] }[]
+  format?: { duration?: string }
+}
+
 export function videoInfo(path: string): VideoInfo {
   const full = existing(path)
   const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', full])
   if (out.status !== 0) fail(`No pude leer ${full}.`)
-  const data = JSON.parse(out.stdout.toString())
-  const video = data.streams?.find((s: any) => s.codec_type === 'video') ?? fail('Ese archivo no tiene imagen.')
+  const data = JSON.parse(out.stdout.toString()) as Probe
+  const video = data.streams?.find((s) => s.codec_type === 'video') ?? fail('Ese archivo no tiene imagen.')
   const [top, bottom] = String(video.avg_frame_rate ?? '0/1').split('/').map(Number)
-  const turned = Math.abs(Number(video.side_data_list?.find((d: any) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90
+  const turned = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90
   return {
     archivo: full,
-    ancho: turned ? video.height : video.width,
-    alto: turned ? video.width : video.height,
+    ancho: (turned ? video.height : video.width) ?? 0,
+    alto: (turned ? video.width : video.height) ?? 0,
     segundos: round(Number(data.format?.duration ?? 0)),
     fotogramasPorSegundo: bottom ? Math.round((top / bottom) * 100) / 100 : 0,
-    audio: data.streams.some((s: any) => s.codec_type === 'audio'),
+    audio: data.streams?.some((s) => s.codec_type === 'audio') ?? false,
   }
 }
 

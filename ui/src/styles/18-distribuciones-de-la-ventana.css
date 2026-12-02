@@ -1,0 +1,145 @@
+/* ---------- Distribuciones de la ventana ---------- */
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.work {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* La barra vertical a un lado, a toda la altura: botones de archivo arriba y los módulos debajo. */
+.rail-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 78px;
+  padding: 8px 4px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+.editor[data-layout='railRight'] .rail-bar,
+.editor[data-layout='reelsRight'] .rail-bar {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.rail-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-files .icon {
+  padding: 8px 0;
+}
+
+.sections.rail {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-left: 0;
+}
+
+.sections.rail button {
+  flex: none;
+  width: 100%;
+  padding: 7px 2px;
+}
+
+.sections.rail span:not(.fx-icon) {
+  display: inline;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+}
+
+/* Espejo: el inspector a la izquierda y la biblioteca a la derecha. */
+.editor[data-layout='mirror'] .library,
+.editor[data-layout='reels'] .library {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.editor[data-layout='mirror'] .inspector {
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+
+/* Reels: el visor, vertical y con el ancho que se le dé; el inspector se estira en el centro. */
+.workspace[data-aside] > .viewer {
+  flex: 0 0 var(--viewer, clamp(300px, 30vw, 520px));
+}
+
+main[data-flex='inspector'] .inspector,
+main[data-flex='library'] .library {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+main[data-flex='inspector'] .inspector {
+  border-left: 0;
+}
+
+/* Con el visor a todo lo alto, el timeline se queda con su sitio debajo del resto. */
+.editor[data-layout='reels'] .timeline,
+.editor[data-layout='reelsRight'] .timeline {
+  min-height: clamp(190px, 28vh, 300px);
+}
+
+/* Visor grande: paneles estrechos. */
+.editor[data-layout='focus'] .library {
+  width: var(--library, clamp(200px, 16vw, 250px));
+}
+
+.editor[data-layout='focus'] .inspector {
+  width: var(--inspector, clamp(230px, 17vw, 280px));
+}
+
+/* El botón de distribuciones solo lleva un icono. */
+.dropdown.dropdown-icon {
+  flex: none;
+  padding: 7px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.dropdown.dropdown-icon:hover,
+.dropdown.dropdown-icon[aria-expanded='true'] {
+  background: var(--raised);
+  border-color: transparent;
+}
+
+.dropdown-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+
+.dropdown-list [role='option'] em {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.dropdown-list [role='option'][aria-selected='true'] .dropdown-art {
+  color: var(--accent);
+}

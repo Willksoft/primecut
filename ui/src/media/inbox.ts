@@ -2,7 +2,7 @@
 import { box, circle, fit, flat, glow, line, measure, pair, soft, wrap, write, type Space } from './agents'
 import { appIcon } from './appicons'
 import { card, wide } from './architect'
-import { clamp, DRAW, hash, rgba, TAU } from './elements'
+import { clamp, DRAW, rgba, TAU } from './elements'
 import { gradient, pop, typed, words } from './launchkit'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 import { PEOPLE as SAMPLE, portrait, text as clipped } from './realui'
@@ -423,7 +423,7 @@ DRAW['ib-waitlist'] = wide((p) => {
 })
 
 DRAW['ib-sign'] = wide((p) => {
-  const { g, t, b } = p
+  const { t, b } = p
   const orb = 1 - phase(t, 0.2, 0.25)
   if (orb > 0) bead(p, 0, 0, 60 * orb, b.accent, b.panel)
   const open = expoInOut(phase(t, 1.2, 0.5))

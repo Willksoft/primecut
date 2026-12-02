@@ -1,0 +1,239 @@
+/* ---------- Controles ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: light-dark(rgb(0 0 0 / 0.24), rgb(255 255 255 / 0.18)) transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Desplegables con diseño propio (select personalizable de Chromium). */
+select,
+select::picker(select) {
+  appearance: base-select;
+}
+
+select,
+.fields select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.11));
+  border-radius: 9px;
+  background: light-dark(#ffffff, rgb(0 0 0 / 0.28));
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+  border-color: light-dark(rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.22));
+  background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.07));
+}
+
+select:open {
+  border-color: var(--accent);
+}
+
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+select::picker-icon {
+  color: var(--muted);
+  font-size: 9px;
+  transition: rotate 150ms ease;
+}
+
+select:open::picker-icon {
+  rotate: 180deg;
+}
+
+select::picker(select) {
+  margin-block: 4px;
+  min-width: anchor-size(width);
+  max-height: min(320px, 60vh);
+  padding: 5px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+  border-radius: 12px;
+  background: light-dark(rgb(250 250 252 / 0.95), rgb(38 38 46 / 0.92));
+  backdrop-filter: blur(26px) saturate(170%);
+  box-shadow: 0 18px 50px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.55));
+  color: var(--text);
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity 130ms ease,
+    translate 130ms ease,
+    overlay 130ms allow-discrete,
+    display 130ms allow-discrete;
+}
+
+select:open::picker(select) {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  select:open::picker(select) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+select option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+select option::checkmark {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+select option:hover,
+select option:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  outline: none;
+}
+
+select option:hover::checkmark,
+select option:focus-visible::checkmark {
+  color: #fff;
+}
+
+select option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+select option:disabled:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Campos de texto */
+input[type='text'],
+input[type='search'] {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+.fields input[type='text']:hover:not([readonly]) {
+  border-color: light-dark(rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.22));
+}
+
+.fields input[type='text']:focus-visible,
+.search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(1.6);
+  cursor: pointer;
+}
+
+/* Interruptores */
+input[type='checkbox'][role='switch'] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.18));
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+input[type='checkbox'][role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.4));
+  transition: translate 160ms ease;
+}
+
+input[type='checkbox'][role='switch']:checked {
+  background: var(--accent);
+}
+
+input[type='checkbox'][role='switch']:checked::before {
+  translate: 14px 0;
+}
+
+input[type='checkbox'][role='switch']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Deslizadores */
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--filled), light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.16)) var(--filled));
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.5));
+  transition: scale 120ms ease;
+}
+
+.slider:hover::-webkit-slider-thumb {
+  scale: 1.15;
+}
+
+progress {
+  appearance: none;
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+}

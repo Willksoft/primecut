@@ -1,0 +1,36 @@
+name: Comprobaciones
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  comprobar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Dependencias
+        run: |
+          npm ci
+          npm --prefix ui ci
+      - name: Tipos (interfaz y agente)
+        run: npm run typecheck
+      - name: Linter (sin any, sin catch vacíos, sin código sin usar)
+        run: npm run lint
+      - name: Pruebas
+        run: npm test
+      - name: Interfaz
+        run: npm --prefix ui run build
+      - name: Aplicación (C#)
+        run: dotnet build src/Corte.App -c Release --nologo
