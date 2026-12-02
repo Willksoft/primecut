@@ -564,3 +564,142 @@ test('la skill y las configuraciones del repositorio están al día', () => {
     assert.match(JSON.stringify(JSON.parse(root(path))), /agent\/mcp\.ts/)
   assert.match(root('.codex/config.toml'), /agent\/mcp\.ts/)
 })
+
+test('revisar encuentra lo que se escapa al mirar y deja pasar lo que está bien', () => {
+  const file = join(folder, 'revision.primecut')
+  core.newProject(file, { format: '9:16', seconds: 5, overwrite: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'texto', nombre: 'Titular', texto: 'Hola', en: 0, hasta: 3, x: 0.5, y: 0.4 },
+      { tipo: 'texto', nombre: 'Titular', texto: 'Fuera', en: 0, hasta: 3, x: 1.5, y: 0.5 },
+      { tipo: 'texto', nombre: 'Pequeño', texto: 'Letra chica', en: 1, hasta: 3, x: 0.5, y: 0.6, letra: 0.01 },
+      { tipo: 'texto', nombre: 'Tarde', texto: 'Sobra', en: 4, hasta: 9, x: 0.5, y: 0.7 },
+      { tipo: 'ajuste', nombre: 'Vacía', en: 0, hasta: 2 },
+    ],
+  })
+  // El video crece solo con lo que se le pone; al acortarlo después, esa capa pasa del final.
+  call('primecut_duracion', { proyecto: file, segundos: 5 })
+  const out: any = call('primecut_revisar', { proyecto: file })
+  const said = (text: RegExp) => out.hallazgos.some((f: any) => text.test(f.que))
+  assert.equal(out.aprobado, false)
+  assert.ok(said(/fuera del cuadro/), 'texto fuera')
+  assert.ok(said(/pequeña/), 'letra pequeña')
+  assert.ok(said(/se corta/), 'pasa del final')
+  assert.ok(said(/igual que la capa/) || said(/se llama igual/), 'nombre repetido')
+  assert.ok(said(/sin efectos/), 'ajuste vacío')
+  assert.ok(out.hallazgos.every((f: any) => f.arreglo.length > 5))
+  // Errores y avisos primero.
+  assert.ok(out.hallazgos.findIndex((f: any) => f.nivel === 'nota') === -1 || out.hallazgos.findIndex((f: any) => f.nivel === 'aviso') < out.hallazgos.findIndex((f: any) => f.nivel === 'nota'))
+
+  const clean = join(folder, 'limpio.primecut')
+  core.newProject(clean, { format: '9:16', seconds: 4, overwrite: true })
+  call('primecut_capas', { proyecto: clean, capas: [{ tipo: 'texto', nombre: 'Solo', texto: 'Hola', en: 0, hasta: 4, x: 0.5, y: 0.5, entrada: 'fade' }] })
+  assert.equal((call('primecut_revisar', { proyecto: clean }) as any).aprobado, true)
+})
+
+test('versiones: cada cambio deja una copia, se compara y se vuelve atrás', () => {
+  const file = join(folder, 'historia.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4, overwrite: true })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Titular', texto: 'Primero', en: 0, hasta: 4, x: 0.5, y: 0.5 }] })
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', texto: 'Segundo' }, { tipo: 'texto', nombre: 'Extra', texto: 'Más', en: 1, hasta: 3, x: 0.5, y: 0.8 }] })
+  const list: any = call('primecut_versiones', { proyecto: file })
+  assert.ok(list.versiones.length >= 2)
+  // La 1 es la de antes del último cambio: tenía «Primero» y no «Extra».
+  const changes: any = call('primecut_versiones', { proyecto: file, accion: 'comparar', version: '1' })
+  assert.deepEqual(changes.capasAñadidas.map((c: any) => c.nombre), ['Extra'])
+  assert.equal(changes.capasCambiadas[0].cambios.texto[0], 'Primero')
+  assert.equal(changes.capasCambiadas[0].cambios.texto[1], 'Segundo')
+  call('primecut_versiones', { proyecto: file, accion: 'guardar', etiqueta: 'Antes de probar' })
+  const back: any = call('primecut_versiones', { proyecto: file, accion: 'restaurar', version: '2' })
+  assert.ok(back.restaurada)
+  const s = core.load(file)
+  assert.ok(!s.items.some((i) => i.name === 'Extra'), 'la capa añadida ya no está')
+  // Volver atrás deja lo de antes: se puede volver a lo último.
+  const after: any = call('primecut_versiones', { proyecto: file })
+  assert.ok(after.versiones.some((v: any) => v.etiqueta === 'antes-de-restaurar'))
+  assert.ok(after.versiones.some((v: any) => v.etiqueta === 'antes-de-probar'))
+  assert.throws(() => call('primecut_versiones', { proyecto: file, accion: 'restaurar', version: 'no-existe' }), /No encuentro la versión/)
+  // Las copias no aparecen como proyectos de la carpeta.
+  assert.ok(!core.projectsIn(folder).some((f) => f.includes('.versiones')))
+})
+
+test('marca: se guarda una vez y se aplica a las piezas y a los textos', () => {
+  process.env.PRIMECUT_BRANDS = join(folder, 'marcas')
+  const file = join(folder, 'marca.primecut')
+  core.newProject(file, { format: '9:16', seconds: 4, overwrite: true })
+  call('primecut_agregar_pieza', { proyecto: file, tipo: 'dk-sign', en: 0, segundos: 3, texto: 'Mi marca' })
+  call('primecut_agregar_texto', { proyecto: file, texto: 'Hola', en: 0, segundos: 3 })
+  assert.throws(() => call('primecut_marca', { accion: 'guardar', nombre: 'Cafe', colores: ['rojo'] }), /#rrggbb/)
+  assert.throws(() => call('primecut_marca', { accion: 'guardar', nombre: 'Cafe', fuente: 'no-existe' }), /No existe la fuente/)
+  call('primecut_marca', { accion: 'guardar', nombre: 'Café Luna', colores: ['#3b2a20', '#e8d5b7', '#c0392b'], colorTexto: '#ffffff', fuente: 'georgia', tono: 'cálido y cercano', logo })
+  call('primecut_marca', { accion: 'guardar', nombre: 'Café Luna', tono: 'cercano' })
+  const kept: any = call('primecut_marca', { accion: 'ver', nombre: 'Café Luna' })
+  assert.deepEqual([kept.colores.length, kept.fuente, kept.tono], [3, 'georgia', 'cercano'])
+  assert.equal((call('primecut_marca', {}) as any).marcas.length, 1)
+  const out: any = call('primecut_marca', { accion: 'aplicar', nombre: 'Café Luna', proyecto: file })
+  assert.ok(out.cambiado.textos >= 1)
+  const text = core.load(file).items.find((i) => i.title && !i.title.graphic)!
+  assert.deepEqual([text.title!.font, text.title!.color], ['georgia', '#ffffff'])
+  call('primecut_marca', { accion: 'borrar', nombre: 'Café Luna' })
+  assert.equal((call('primecut_marca', {}) as any).marcas.length, 0)
+})
+
+test('estimar da un tiempo razonable y señala los desenfoques como lo caro', async () => {
+  const { costOf } = await import('./estimate.ts')
+  assert.equal(costOf('a-zoomblur'), 'pesado')
+  assert.notEqual(costOf('a-shake'), 'pesado')
+  const file = join(folder, 'estimar.primecut')
+  core.newProject(file, { format: '16:9', seconds: 10, overwrite: true })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'ajuste', nombre: 'Zoom', en: 0, hasta: 10, efectos: ['a-zoomblur'] }] })
+  const heavy: any = call('primecut_estimar', { proyecto: file })
+  const plain = join(folder, 'estimar-sin.primecut')
+  core.newProject(plain, { format: '16:9', seconds: 10, overwrite: true })
+  const light: any = call('primecut_estimar', { proyecto: plain })
+  assert.ok(heavy.estimacionSegundos.desde < heavy.estimacionSegundos.hasta)
+  assert.ok(heavy.estimacionSegundos.hasta > light.estimacionSegundos.hasta, 'con el desenfoque tarda más')
+  assert.equal(heavy.lasMasCaras[0].capa, 1)
+  const small: any = call('primecut_estimar', { proyecto: file, ancho: 640, alto: 360 })
+  assert.ok(small.estimacionSegundos.hasta < heavy.estimacionSegundos.hasta, 'menos píxeles, menos tiempo')
+})
+
+test('traer rechaza lo que no es un medio de internet', async () => {
+  const { isLocal } = await import('./fetch.ts')
+  for (const host of ['localhost', '127.0.0.1', '10.1.2.3', '192.168.0.5', '172.20.0.1', '169.254.169.254', '[::1]', 'impresora', 'servidor.local'])
+    assert.ok(isLocal(host), host)
+  for (const host of ['example.com', '8.8.8.8', 'cdn.ejemplo.org']) assert.ok(!isLocal(host), host)
+  assert.throws(() => call('primecut_traer', { url: 'ftp://example.com/a.png' }), /http/)
+  assert.throws(() => call('primecut_traer', { url: 'no es una dirección' }), /no es válida/)
+  assert.throws(() => call('primecut_traer', { url: 'http://127.0.0.1:8080/a.png' }), /equipo/)
+  assert.throws(() => call('primecut_traer', { url: 'https://usuario:clave@example.com/a.png' }), /usuario/)
+})
+
+test('fidelidad: lee bien lo que escribe FFmpeg y compara imágenes', async (t) => {
+  const { readMetric, similarity, verdict } = await import('./fidelity.ts')
+  assert.equal(readMetric('SSIM Y:0.9 U:0.9 V:0.9 All:0.912345 (10.5)', 'All'), 0.912345)
+  assert.equal(readMetric('PSNR y:38 average:32.5 min:30', 'average'), 32.5)
+  assert.equal(readMetric('PSNR average:inf', 'average'), 100)
+  assert.equal(readMetric('nada', 'All'), undefined)
+  assert.equal(verdict(0.97), 'muy fiel')
+  assert.equal(verdict(0.3), 'distinta')
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
+  const make = (name: string, source: string) => {
+    const file = join(folder, name)
+    spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', source, '-frames:v', '1', file], { stdio: 'ignore' })
+    return file
+  }
+  const a = make('a.png', 'testsrc=s=160x120')
+  const same = similarity(a, make('a2.png', 'testsrc=s=160x120'))
+  const other = similarity(a, make('b.png', 'color=blue:s=160x120'))
+  assert.ok(same.ssim > 0.99, `iguales: ${same.ssim}`)
+  assert.ok(other.ssim < 0.6, `distintas: ${other.ssim}`)
+  assert.ok(same.psnr > other.psnr)
+})
+
+test('lote pide qué exportar y sigue aunque uno falle', () => {
+  assert.throws(() => call('primecut_lote', {}), /proyectos|carpeta/)
+  const out: any = call('primecut_lote', { proyectos: [join(folder, 'no-existe-1.primecut'), join(folder, 'no-existe-2.primecut')] })
+  assert.equal(out.length, 2)
+  assert.ok(out.every((r: any) => /No existe/.test(r.error)))
+  assert.throws(() => call('primecut_versiones', { proyecto: 'abierto' }), /Ctrl\+Z/)
+})

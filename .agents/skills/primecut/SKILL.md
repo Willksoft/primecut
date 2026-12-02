@@ -37,6 +37,13 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 | `primecut_abrir` | `abrir <proyecto>` |
 | `primecut_en_vivo` | `vivo <orden> [--x … --y … --nombre …]` |
 | `primecut_variantes` | `variantes <proyecto> <tabla.csv>` |
+| `primecut_revisar` | `revisar <proyecto>` |
+| `primecut_fidelidad` | `fidelidad <proyecto> <video> [--cuantos 12]` |
+| `primecut_versiones` | `versiones <proyecto> [listar\|guardar\|restaurar\|comparar] [--version 1 --con 2 --etiqueta ..]` |
+| `primecut_traer` | `traer <url> [--nombre .. --carpeta ..]` |
+| `primecut_marca` | `marca [listar\|ver\|guardar\|aplicar\|borrar] <nombre> [--colores a\|b --fuente .. --logo .. --proyecto ..]` |
+| `primecut_estimar` | `estimar <proyecto>` |
+| `primecut_lote` | `lote [--proyectos a\|b --carpeta ..]` |
 
 En la consola, las listas se separan con `|` y `\n` es un salto de línea. En la aplicación instalada (sin el código), la consola es `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"` en lugar de `node agent/cli.ts`.
 
@@ -52,6 +59,15 @@ Viene encendido de fábrica en **Ajustes → Agentes → «Permitir que una IA u
 - No puedes usar las ventanas de Windows para elegir archivos (la aplicación las bloquea si las abres): para añadir archivos, la orden `importar` {rutas} o `primecut_agregar_medio` con `"proyecto":"abierto"`; para exportar, `primecut_exportar` con `"proyecto":"abierto"`. Tampoco el apartado de la IA ni la ventana minimizada: eso es de la persona.
 - **Si no hay conexión** la persona la prepara en Ajustes → Agentes con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
 - Es su trabajo en vivo: no borres proyectos, no cambies sus ajustes ni exportes si no te lo pide.
+
+## Revisar, medir y volver atrás
+
+- **Antes de dar por terminado un video:** `primecut_revisar` lee las capas y dice lo que una hoja de cuadros no enseña (archivos que faltan, capas que pasan del final, textos fuera del cuadro o muy pequeños, capas repetidas, ajustes vacíos, cortes secos, entradas sin animación), cada una con su arreglo. Arregla los errores y los avisos; las notas son opinión.
+- **Recrear con números:** `primecut_fidelidad` compara tu proyecto con el video de referencia (SSIM y PSNR por segundo) y señala los tres segundos peores: empieza por ellos y míralos con `primecut_comparar`. Si el original lleva fotos que no tienes, esos segundos bajan aunque el montaje esté bien.
+- **Volver atrás:** cada cambio guarda antes una copia del proyecto (hasta 40, en «.versiones» junto al archivo). `primecut_versiones` las lista, guarda una con nombre antes de un cambio grande (`guardar`), compara qué capas cambiaron (`comparar`) y vuelve a una (`restaurar`; lo de ahora queda como «antes-de-restaurar»). En el proyecto abierto no hace falta: la persona deshace con Ctrl+Z.
+- **Recursos de internet:** `primecut_traer` baja una foto, logo, video, sonido, fuente o tabla desde una dirección directa y te da su ruta. No baja programas, páginas ni direcciones del propio equipo. Trae solo lo que la persona pidió o permitió y di de dónde lo sacaste.
+- **Marca:** `primecut_marca` guarda una vez los colores, la fuente, el logo y el tono de una marca y los aplica a cualquier proyecto. Mira si ya hay una (`listar`) antes de preguntarle los colores.
+- **Cuánto tardará:** `primecut_estimar` da el orden de magnitud de la exportación sin exportar, qué capas son las más caras (los desenfoques) y cómo bajarlo. Para varios proyectos seguidos, `primecut_lote` (solo si te lo piden).
 
 ## Muchas versiones de un mismo video
 
@@ -251,7 +267,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 ## Lo que no se puede desde aquí
 
 - Oír el audio (sí puedes leer lo que se dice con `transcribir`).
-- Recortar personas del fondo, 3D de verdad (los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
+- Recortar personas del fondo, objetos 3D con volumen (hay capas en 3D con profundidad y cámara, pero los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
 - Grabar con el micrófono, crear sonidos nuevos con ElevenLabs, descargar el modelo de voz y cambiar las preferencias: lo hace la persona.
 - Manejar la ventana si la persona no lo ha encendido en Ajustes → Agentes.
 - No sobrescribas un proyecto existente sin que lo pidan.

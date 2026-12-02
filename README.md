@@ -239,6 +239,10 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   **esfera**, ondulación radial, doblar y bandera ondeando; en una capa de ajuste, mueven toda la escena.
 - **Mis efectos:** con varios efectos puestos y ajustados, *Guardar como efecto mío* los junta en uno (con sus zonas,
   pesos, colores y velocidad) que se pone de una vez en cualquier capa; sale en el panel *Efectos*.
+- **Más para los agentes** (MCP y consola): `revisar` (problemas del proyecto con su arreglo), `fidelidad` (SSIM y PSNR contra
+  un video de referencia), `versiones` (copia antes de cada cambio; listar, comparar y restaurar), `traer` (bajar una foto,
+  logo, video, sonido o fuente por su dirección), `marca` (colores, letra y logo guardados una vez), `estimar` (cuánto tardará
+  exportar) y `lote` (exportar varios proyectos seguidos).
 - **Versiones desde una tabla** (agentes y consola, `variantes`): un video por fila de un `.csv`, cambiando los
   textos y colores de las capas por su nombre.
 - **Cámara** (*Efectos*): ojo de pez, hundido, abombado, remolino, zoom, giro y movido borrosos, aberración de color,

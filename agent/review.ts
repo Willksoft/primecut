@@ -1,0 +1,95 @@
+/**
+ * Revisar un proyecto sin dibujarlo: lo que un ojo atento vería en la lista de capas. No sustituye a
+ * mirar los cuadros (primecut_ver_cuadros), pero encuentra solo lo que se escapa al mirar: textos
+ * fuera del cuadro, capas que pasan del final, archivos que faltan, cortes secos, capas repetidas.
+ */
+import { existsSync } from 'node:fs'
+import { basename } from 'node:path'
+import { ADJUSTMENT } from '../ui/src/model/fx.ts'
+import { length } from '../ui/src/model/timeline.ts'
+import * as core from './core.ts'
+
+export type Level = 'error' | 'aviso' | 'nota'
+export interface Finding {
+  nivel: Level
+  /** Número de capa, como lo da primecut_ver; sin él, es del proyecto entero. */
+  capa?: number
+  que: string
+  arreglo: string
+}
+
+const EPS = 0.05
+const round = (n: number) => Math.round(n * 100) / 100
+
+export function review(file: string): { proyecto: string; segundos: number; aprobado: boolean; resumen: Record<Level, number>; hallazgos: Finding[] } {
+  const s = core.load(file)
+  const total = core.seconds(s)
+  const found: Finding[] = []
+  const add = (nivel: Level, que: string, arreglo: string, capa?: number) => found.push({ nivel, ...(capa ? { capa } : {}), que, arreglo })
+
+  for (const path of s.media.filter((m) => !existsSync(m))) add('error', `Falta el archivo ${basename(path)}.`, 'Vuelve a ponerlo en su sitio o cámbialo por otro con primecut_capas.')
+
+  s.clips.forEach((clip, i) => {
+    if (!clip.mediaId && !clip.canvas) add('aviso', `El clip ${i + 1} de la pista principal es un hueco.`, 'Rellénalo con un video o foto, o quítalo.')
+  })
+  const cuts = s.clips.filter((c, i) => i > 0 && c.mediaId && s.clips[i - 1].mediaId && !c.transition).length
+  if (cuts) add('nota', `${cuts} corte${cuts === 1 ? '' : 's'} de la pista principal sin transición.`, 'Si el ritmo lo pide, pon una transición o un efecto de cámara en el corte; si es a propósito, ignóralo.')
+
+  const layers = core.ordered(s)
+  const seen = new Map<string, number>()
+  const names = new Map<string, number>()
+
+  layers.forEach((item, index) => {
+    const number = index + 1
+    const seconds = length(item)
+    const end = item.at + seconds
+    const title = item.title
+    const audio = item.lane < 0
+    const adjustment = item.mediaId === ADJUSTMENT
+    const moves = Boolean(item.keys?.length || (item.channels && Object.keys(item.channels).length) || item.fxKeys || title?.propKeys || title?.fxKeys || title?.animators?.length)
+
+    if (item.at >= total - EPS) add('error', `Empieza en el segundo ${round(item.at)}, cuando el video ya terminó (${round(total)} s).`, 'Muévela con «en» o alarga el video con primecut_duracion.', number)
+    else if (end > total + EPS) add('aviso', `Dura hasta el segundo ${round(end)} y el video termina en el ${round(total)}: se corta.`, 'Acórtala con «hasta» o alarga el video con primecut_duracion.', number)
+    if (!audio && seconds < 0.3 && !adjustment) add('aviso', `Dura solo ${round(seconds)} s: casi no se ve.`, 'Dale al menos 0,5 s, o quítala si sobra.', number)
+
+    if (item.name) {
+      if (names.has(item.name)) add('aviso', `Se llama igual que la capa ${names.get(item.name)}: «${item.name}».`, 'Dale otro nombre; con nombres repetidos, editar por nombre y las variantes confunden capas.', number)
+      else names.set(item.name, number)
+    }
+    const key = JSON.stringify([item.lane, round(item.at), round(seconds), title?.text, title?.graphic?.kind, title?.x, title?.y, title?.shape?.kind, adjustment ? item.effects?.map((e) => e.id) : item.mediaId])
+    if (seen.has(key)) add('aviso', `Es igual que la capa ${seen.get(key)}: mismo sitio, mismo momento, mismo contenido.`, 'Quita una de las dos.', number)
+    else seen.set(key, number)
+
+    if (title && !title.graphic && !title.shape) {
+      const text = title.text?.trim() ?? ''
+      if (!text) add('aviso', 'Es un texto vacío.', 'Escríbele algo o quítalo.', number)
+      if (text.length > 90) add('nota', `Texto largo (${text.length} letras): se lee mal en un video corto.`, 'Divídelo en varios textos o reduce el mensaje.', number)
+      if (title.size < 0.03) add('aviso', `Letra muy pequeña (${round(title.size * 100)} % del alto): no se lee en un móvil.`, 'Sube «letra» a 0,04 o más.', number)
+      const inside = title.x >= 0 && title.x <= 1 && title.y >= 0 && title.y <= 1
+      if (!inside && !moves) add('aviso', `Su centro (${round(title.x)}, ${round(title.y)}) cae fuera del cuadro y no se mueve.`, 'Ponle x e y entre 0 y 1.', number)
+      else if (inside && !moves && (title.x < 0.08 || title.x > 0.92 || title.y < 0.06 || title.y > 0.94)) add('nota', 'Está muy cerca del borde: algunas pantallas y redes lo recortan.', 'Aléjalo del borde, entre 0,1 y 0,9.', number)
+      if (seconds > 1 && !title.animIn && !moves && !title.fx) add('nota', 'Entra de golpe, sin animación.', 'Ponle una «entrada» (ver el catálogo de animaciones) o fotogramas clave.', number)
+    } else if (!audio && !adjustment && !title && item.lane > 0 && seconds > 1.5 && !moves && !item.effects?.length && !item.fx) {
+      add('nota', 'Foto o video encima que entra de golpe y no se mueve.', 'Anímalo con «claves» o «animar» (entrada, zoom suave).', number)
+    }
+    if (adjustment && !item.effects?.length && !item.filter && !item.cam && !item.fx) add('aviso', 'Capa de ajuste sin efectos: no hace nada.', 'Ponle efectos o quítala.', number)
+  })
+
+  // Capas que se tapan en una misma pista.
+  const byLane = new Map<number, { number: number; start: number; end: number }[]>()
+  layers.forEach((item, index) => {
+    if (item.lane <= 0 || item.mediaId === ADJUSTMENT) return
+    byLane.set(item.lane, [...(byLane.get(item.lane) ?? []), { number: index + 1, start: item.at, end: item.at + length(item) }])
+  })
+  for (const [lane, list] of byLane)
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++)
+        if (list[i].start < list[j].end - EPS && list[j].start < list[i].end - EPS)
+          add('nota', `Comparte la pista ${lane} con la capa ${list[i].number} al mismo tiempo.`, 'Si no es a propósito, cámbiale la pista.', list[j].number)
+
+  const order: Record<Level, number> = { error: 0, aviso: 1, nota: 2 }
+  found.sort((a, b) => order[a.nivel] - order[b.nivel] || (a.capa ?? 0) - (b.capa ?? 0))
+  const resumen = { error: 0, aviso: 0, nota: 0 }
+  for (const f of found) resumen[f.nivel]++
+  return { proyecto: s.file, segundos: total, aprobado: resumen.error === 0 && resumen.aviso === 0, resumen, hallazgos: found }
+}

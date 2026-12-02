@@ -24,6 +24,7 @@ import { parse, restore, serialize, type Marker } from '../ui/src/model/project.
 import { READY } from '../ui/src/model/ready.ts'
 import { length, newClip, nextId, type Clip } from '../ui/src/model/timeline.ts'
 import { STYLES, styled, TITLE } from '../ui/src/model/title.ts'
+import { snapshot } from './snapshots.ts'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -202,6 +203,13 @@ function sound(group: string, name: string): string | undefined {
 export const projectFolder = () => process.env.PRIMECUT_PROJECTS ?? join(homedir(), 'Documents', 'Prime Cut Pro')
 
 /** Los proyectos de la pantalla de inicio, del más reciente al más antiguo. */
+/** Los .primecut de una carpeta (sin entrar en las subcarpetas ni en las copias de «.versiones»). */
+export function projectsIn(folder: string): string[] {
+  const full = resolve(folder)
+  if (!existsSync(full)) fail(`No existe la carpeta ${full}.`)
+  return readdirSync(full).filter((f) => extname(f).toLowerCase() === '.primecut').sort().map((f) => join(full, f))
+}
+
 export function userProjects(search = '', limit = 40) {
   const folder = projectFolder()
   if (!existsSync(folder)) return { carpeta: folder, total: 0, proyectos: [] }
@@ -266,6 +274,12 @@ export function save(s: Session): void {
   const known = new Set(s.media)
   const data = serialize(s.media, s.clips, s.items, (id) => (known.has(id) ? id : undefined), s.tracks, s.format, s.markers, (id) => s.marks?.[id])
   mkdirSync(dirname(s.file), { recursive: true })
+  // Antes de pisarlo se guarda lo que había (ver snapshots.ts): cualquier cambio de un agente se puede deshacer.
+  try {
+    snapshot(s.file)
+  } catch {
+    // Sin copia no se deja de guardar.
+  }
   // Se escribe aparte y se cambia de nombre: no queda un proyecto a medias.
   const part = `${s.file}.tmp`
   writeFileSync(part, JSON.stringify({ ...s.rest, ...data, name: s.name, duration: seconds(s) }))

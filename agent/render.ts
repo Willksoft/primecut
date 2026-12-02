@@ -36,7 +36,7 @@ interface Frames {
 }
 
 /** Los cuadros sueltos, en una carpeta temporal que hay que borrar. */
-function frames(project: string, how: { times?: number[]; from?: number; to?: number; count?: number }, width: number): Frames {
+export function frames(project: string, how: { times?: number[]; from?: number; to?: number; count?: number }, width: number): Frames {
   const session = load(project)
   const times = timesFor(seconds(session), { ...how, count: how.count ?? 12 })
   if (times.length > 40) fail('Máximo 40 cuadros de una vez.')

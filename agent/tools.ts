@@ -8,6 +8,12 @@ import * as core from './core.ts'
 import { applyLayers, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
 import { variants } from './variants.ts'
+import { brand } from './brand.ts'
+import { estimate } from './estimate.ts'
+import { bring } from './fetch.ts'
+import { fidelity } from './fidelity.ts'
+import { versions } from './history.ts'
+import { review } from './review.ts'
 import { compare, projectSheet } from './render.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
@@ -349,6 +355,96 @@ export const TOOLS: Tool[] = [
     run: (a) => variants(a.proyecto, a.tabla, a.filas, a.carpeta),
   },
   {
+    name: 'primecut_revisar',
+    description:
+      'REVISA el proyecto sin dibujarlo y te da una lista de problemas con su arreglo: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación. Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
+    properties: { proyecto: project },
+    required: ['proyecto'],
+    run: (a) => review(a.proyecto),
+  },
+  {
+    name: 'primecut_fidelidad',
+    description:
+      'Mide con NÚMEROS cuánto se parece tu proyecto a un video de referencia: SSIM y PSNR por segundo, la media, un veredicto y los tres segundos peores, que son los que hay que corregir primero (míralos luego con primecut_comparar). Tarda lo que tardan los cuadros: pide pocos segundos (por defecto, 12 repartidos).',
+    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), recorte: crop },
+    required: ['proyecto', 'video'],
+    run: (a) => fidelity(a.proyecto, a.video, { times: a.segundos, from: a.desde, to: a.hasta, count: a.cuantos, crop: a.recorte }),
+  },
+  {
+    name: 'primecut_versiones',
+    description:
+      'Historial de un proyecto: cada cambio guarda antes una copia sola (hasta 40). accion «listar» las muestra (1 = la anterior al último cambio); «guardar» crea una con nombre (etiqueta) que no se borra sola; «restaurar» vuelve a una (por número, id o etiqueta; lo de ahora se guarda antes); «comparar» dice qué capas se añadieron, quitaron o cambiaron entre una versión y el proyecto, o entre dos (con). Úsalo antes de un cambio grande o si algo salió peor. En el proyecto abierto, la persona deshace con Ctrl+Z (primecut_en_vivo, «deshacer»).',
+    properties: {
+      proyecto: string('Ruta del archivo .primecut'),
+      accion: { type: 'string', enum: ['listar', 'guardar', 'restaurar', 'comparar'], description: 'Qué hacer (por defecto, listar)' },
+      version: string('Una versión: número de la lista, id, parte de su etiqueta o «ultima» (por defecto)'),
+      con: string('Para comparar: la otra versión; sin ella, el proyecto como está ahora'),
+      etiqueta: string('Para guardar: cómo llamarla'),
+    },
+    required: ['proyecto'],
+    run: (a) => versions(a.proyecto, { accion: a.accion, version: a.version, con: a.con, etiqueta: a.etiqueta }),
+  },
+  {
+    name: 'primecut_traer',
+    description:
+      'Descarga a una carpeta una foto, logo, video, sonido, fuente o tabla desde una dirección directa de internet (https), y te da su ruta para usarla en las capas. Solo medios: rechaza programas, páginas web y direcciones del propio equipo o de su red. Trae solo lo que la persona pidió o permitió y que se pueda usar; di de dónde lo sacaste. Va a «Recursos» junto a los proyectos si no dices otra carpeta; nunca pisa un archivo.',
+    properties: { url: string('Dirección directa del archivo (https://…)'), nombre: string('Cómo llamarlo, sin extensión'), carpeta: string('Dónde guardarlo') },
+    required: ['url'],
+    run: (a) => bring(a.url, { nombre: a.nombre, carpeta: a.carpeta }),
+  },
+  {
+    name: 'primecut_marca',
+    description:
+      'Kit de marca, guardado una vez para todos los proyectos: colores, color de texto, fuente, logo y tono. accion «listar» las que hay; «ver»; «guardar» (crea o cambia solo lo que digas); «borrar»; «aplicar» a un proyecto: las piezas con colores usan la paleta en su orden, los textos sueltos la fuente y el color de texto, y las piezas con marca su logo. Mira antes si la persona ya tiene una (listar) en vez de preguntarle los colores.',
+    properties: {
+      accion: { type: 'string', enum: ['listar', 'ver', 'guardar', 'aplicar', 'borrar'], description: 'Qué hacer (por defecto, listar)' },
+      nombre: string('Nombre de la marca'),
+      colores: list('Paleta #rrggbb'),
+      colorTexto: string('Color de los textos sueltos'),
+      fuente: string('Fuente del catálogo (primecut_catalogo, «fuentes»)'),
+      logo: string('Ruta del logo'),
+      tono: string('Cómo habla y se ve la marca'),
+      proyecto: string('Para aplicar: ruta del .primecut, o «abierto»'),
+    },
+    run: (a) => brand(a),
+  },
+  {
+    name: 'primecut_estimar',
+    description: 'Calcula cuánto tardaría exportar el proyecto, SIN exportar: el orden de magnitud, qué capas son las más caras y cómo bajarlo. Úsalo antes de exportar algo largo o con muchos efectos.',
+    properties: { proyecto: project, ancho: number('Píxeles, si no es el del proyecto'), alto: number('Píxeles') },
+    required: ['proyecto'],
+    run: (a) => estimate(a.proyecto, { ancho: a.ancho, alto: a.alto }),
+  },
+  {
+    name: 'primecut_lote',
+    description:
+      'Exporta VARIOS proyectos uno tras otro con los mismos ajustes: una lista de rutas, o todos los .primecut de una carpeta (por ejemplo, las versiones que dejó primecut_variantes). Hazlo solo cuando la persona lo pida. Si uno falla, sigue con los demás y lo dice. Nunca sobrescribe.',
+    properties: {
+      proyectos: list('Rutas de los proyectos'),
+      carpeta: string('O una carpeta con proyectos'),
+      destino: string('Dónde dejar los videos (por defecto, «exportado» junto a cada proyecto)'),
+      preajuste: string('youtube, reels, cuadrado, audio, sinRecodificar o instantaneo'),
+      formato: string('mp4, mov, mkv, webm, avi, mxf, gif, mp3, m4a, wav, flac u opus'),
+      calidad: string('alta, media o ligera'),
+      ancho: number('Píxeles'),
+      alto: number('Píxeles'),
+      fps: number('Cuadros por segundo'),
+      minutos: number('Tiempo máximo por proyecto (60)'),
+    },
+    run: ({ proyectos, carpeta, destino, minutos, ...rest }) => {
+      const files = [...(proyectos ?? []), ...(carpeta ? core.projectsIn(carpeta) : [])]
+      if (!files.length) throw new core.UsageError('Dame «proyectos» o una «carpeta» que tenga proyectos.')
+      if (files.length > 50) throw new core.UsageError('Máximo 50 proyectos de una vez.')
+      return files.map((file) => {
+        try {
+          return { proyecto: file, resultado: runActions(file, [{ accion: 'exportar', ...(destino ? { carpeta: destino } : {}), ...rest }], { minutes: minutos }) }
+        } catch (error) {
+          return { proyecto: file, error: (error as Error).message }
+        }
+      })
+    },
+  },
+  {
     name: 'primecut_en_vivo',
     description:
       'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → Agentes encendido). Órdenes: estado; captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
@@ -387,6 +483,8 @@ const NOT_OPEN: Record<string, string> = {
   primecut_nuevo: 'Para crear uno en la aplicación: primecut_en_vivo con orden «nuevo».',
   primecut_desde_plantilla: 'Crea la plantilla en un archivo y ábrela con primecut_en_vivo, orden «abrirArchivo».',
   primecut_abrir: 'Ya está abierto.',
+  primecut_versiones: 'En el proyecto abierto se deshace con Ctrl+Z: primecut_en_vivo con orden «deshacer».',
+  primecut_lote: 'Pásame las rutas de los archivos, no «abierto».',
 }
 
 export function call(name: string, args: Record<string, unknown> = {}): unknown {
