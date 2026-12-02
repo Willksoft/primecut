@@ -186,7 +186,7 @@ function tarjeta(n, foto, pie1, pie2, en, hasta, extra = {}) {
   txt(`${g}: pie fuerte`, pie2, en, hasta, cx + 0.06, 0.367, 0.012, 'negrita', { cursiva: true, seg: `${g}: foto`, entrada: 'fade', tiempoAnim: 0.3 })
 }
 tarjeta(1, 'muestra:amigos-cafeteria', 'a growing', 'family', 6.4, 8.22, { salida: 'fade' })
-tarjeta(2, 'muestra:sala-moderna', 'a fresh', 'start', 8.12, 9.02, {})
+tarjeta(2, 'muestra:sala-moderna', 'a fresh', 'start', 8.12, 9.02, { claves: [{ en: 8.12, opacidad: 0 }, { en: 8.3, opacidad: 1 }], curva: 'suave', salida: 'blur-tall|all|forward', tiempoAnim: 0.25 })
 
 ligera('and', 9.05, 9.28, 0.5, 0.57)
 ligera('a life', 9.32, 9.68, 0.52, 0.47, 0.05, { mov: [[9.32, 0.53, 0.48], [9.6, 0.5, 0.45]] })
