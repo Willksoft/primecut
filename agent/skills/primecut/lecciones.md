@@ -4,7 +4,7 @@ Aquí están los fallos reales de montar, recrear y exportar videos con Prime Cu
 
 ## Prompt maestro (pégalo al empezar un trabajo)
 
-> Vas a recrear o montar un video con Prime Cut Pro (`primecut_*` o `node agent/cli.ts`). Antes de tocar nada lee `primecut_guia` (método y unidades), `estandares` y **`lecciones`**. Reglas:
+> Vas a recrear o montar un video con Prime Cut Pro (`primecut_*` o la consola `primecut.mjs`). Antes de tocar nada lee `primecut_guia` (método y unidades), `estandares`, **`lecciones`** y, según el caso, `piezas` (el catálogo de motion graphics) y `formato` (cómo es un archivo `.primecut`). Reglas:
 >
 > 1. **Mide, no supongas.** Cuadros a 10 por segundo como mínimo y, en cada entrada de texto, cambio de plano o transición, cada cuadro seguido (24 o 30 por segundo). Colores con píxeles reales, no a ojo; tipografías comparando medidas (grosor del trazo / altura) y formas, no por fama.
 > 2. **Recrea lo que pidió la persona, entero**: sus textos, su audio (el de la toma si usa otra toma; el del ejemplo si recrea el ejemplo), con los efectos, transiciones y piezas del ejemplo. Si algo no se puede, dilo al principio.
@@ -12,8 +12,8 @@ Aquí están los fallos reales de montar, recrear y exportar videos con Prime Cu
 > 4. **Comprueba cada cambio con cuadros reales** (`primecut_ver_cuadros` / `comparar`) a un ancho que se lea (≥ 300 px) en los momentos justos y en mitad de cada gesto. Busca: algo sobre la cara, textos que se pisan, textos cortados, nada alineado.
 > 5. **Exporta solo si te lo piden**, con rutas absolutas, con disco libre de sobra (≥ 3 veces el tamaño de un intermedio) y sin cortar la exportación a medias. Mira cuadros **del archivo exportado**, no solo del proyecto.
 > 6. **Di la verdad**: qué quedó distinto, qué no pudiste comprobar (el sonido no se oye; que suene a tiempo solo se comprueba midiendo). No digas «verificado» de algo que no miraste.
-> 7. **Replica siempre las tipografías del video**: cada texto lleva una fuente elegida con medidas (no la de por defecto). Usa `agent/utilidades/comparar-fuentes.py` y la sección «Tipografías» de `lecciones`; di cuáles son exactas y cuáles aproximadas.
-> 8. Textos de la interfaz y comentarios en español. No leas ni muestres `.env`. No empaquetes instaladores. Sin subagentes si la persona lo pidió así.
+> 7. **Replica siempre las tipografías del video**: cada texto lleva una fuente elegida con medidas (no la de por defecto). Usa `comparar-fuentes.py` y la sección «Tipografías» de `lecciones`; di cuáles son exactas y cuáles aproximadas.
+> 8. Habla en el idioma de la persona (la aplicación está en español). Si pidió que no uses subagentes, no los uses.
 
 ## 1. Medir el video de referencia
 
@@ -44,12 +44,26 @@ Cada texto del video de referencia tiene que salir con **su tipografía** (o la 
 
 1. **Saca el texto limpio**: un cuadro donde la palabra esté **entera, quieta y grande** (no a mitad de la entrada con desenfoque) y recórtalo ajustado (`ffmpeg -ss <s> -i video -frames:v 1 -vf "crop=ancho:alto:x:y" recorte.png`). Si el texto va sobre un fondo muy cargado, busca otro momento.
 2. **Mide el color de las letras** (varios píxeles, sobre fondos distintos) y pásalo a la utilidad.
-3. **Compara con candidatas**: `python agent/utilidades/comparar-fuentes.py recorte.png "Texto" --color "#e4babd" --fuentes playfair-display dm-serif-display bodoni-moda poppins` (Pillow y numpy; baja las letras de Google Fonts la primera vez). Da, por cada forma, el parecido, la inclinación probada y el **grosor del trazo** (grosor de la «I» ÷ su altura), y deja una hoja con tu recorte, la máscara que dedujo y las mejores. El parecido es **orientativo** (con ruido sobrestima el peso); **mira la hoja**.
+3. **Compara con candidatas**: `python comparar-fuentes.py recorte.png "Texto" --color "#e4babd" --fuentes playfair-display dm-serif-display bodoni-moda poppins` (está en la carpeta `utilidades` junto a la consola; hace falta Python con Pillow y numpy y, la primera vez, internet para bajar las letras de Google Fonts; sin Python, compara a ojo con `primecut_comparar` siguiendo los demás pasos). Da, por cada forma, el parecido, la inclinación probada y el **grosor del trazo** (grosor de la «I» ÷ su altura), y deja una hoja con tu recorte, la máscara que dedujo y las mejores. El parecido es **orientativo** (con ruido sobrestima el peso); **mira la hoja**.
 4. **Decide el peso con el grosor**: mide lo mismo en el ejemplo (ancho de un tallo a media altura ÷ altura de la mayúscula) y elige el peso cuyo número coincida (Playfair Display: 400 = 0,13 · 700 = 0,225 · 900 = 0,29; el ejemplo daba 0,225 → 700).
 5. **Mira si es cursiva de verdad o un recto inclinado**: pies planos en «n», «p», «i» y «f» que no bajan de la línea = recto inclinado. La aplicación solo **inclina** (`cursiva: true`); no tiene la cursiva dibujada: usa la familia recta y `cursiva`, y dilo si el original era una cursiva dibujada.
 6. **Pon la fuente en el proyecto**: las de la aplicación salen de `primecut_catalogo` con `que: "fuentes"`; las de Google Fonts se pasan como `web:<familia>:latin:<pesos>:<Nombre>` (p. ej. `web:playfair-display:latin:400-700:Playfair Display`). `sys:<nombre>` solo existe en este equipo: no la uses en nada que se comparta.
 7. **Comprueba en pantalla** con `primecut_comparar` en el mismo instante (anchura, remates, inclinación) y ajusta `letra`.
 8. **Déjalo escrito**: en el `LEEME` del proyecto, qué fuente se usó para qué y si es exacta o aproximada (y por qué), para que quien siga la repita sin medir otra vez.
+
+Equivalencias habituales cuando el original usa una tipografía de pago o del sistema (aproximadas: confirma con la hoja):
+
+| Si el original parece… | Prueba |
+|---|---|
+| SF Pro, Helvetica Neue, Segoe UI | Inter |
+| Gilroy, Circular, Proxima Nova | Poppins, Montserrat, DM Sans |
+| Futura | Jost |
+| Avenir | Nunito Sans |
+| Didot, Bodoni | Bodoni Moda, Playfair Display |
+| Playfair y similares | Playfair Display (la aplicación solo inclina: `cursiva`) |
+| Serif de titular con trazo muy marcado | DM Serif Display, Abril Fatface, Gloock |
+| Serif editorial fino | Instrument Serif, Cormorant |
+| Mono de código | JetBrains Mono, IBM Plex Mono |
 
 Candidatas habituales: didones (Playfair Display, DM Serif Display, Bodoni Moda, Abril Fatface, Gloock, Instrument Serif), geométricas (Poppins, Montserrat, DM Sans, Inter) y de pantalla (Inter, SF Pro → Inter). En la prueba con «Luxury» del ejemplo la utilidad dio Playfair Display con inclinación 0,2–0,3 (correcto) pero con peso 900: con un recorte ruidoso el parecido sobrestima el peso, y el grosor (0,29 frente a 0,225 medido) lo corrigió a 700.
 
@@ -88,7 +102,7 @@ Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efec
 - `primecut_quitar_fondo` analiza **una vez** por video (≈ 0,4 s por cuadro en un portátil de 4 núcleos; 8 min para 40 s a 30 cuadros) y los demás clips del mismo video reutilizan el recorte. Con el equipo ocupado tarda más del doble: no lances otra cosa pesada a la vez.
 - `analizar` deja la imagen entera (para «detrás de la persona»); `quitar` la deja recortada. Para textos detrás usa `analizar` y `detras: true` en la capa.
 - **Volver a aplicar capas con `--reemplazar` borra el recorte**: vuelve a analizar. Los proyectos generados por script llevan un paso `--fondo` para eso.
-- El análisis **guarda rutas completas** en el proyecto: relativízalas a la carpeta del proyecto (el recorte queda en `generados/`). Si analizas dentro de una copia de trabajo (worktree) y la borras, el proyecto apunta a un sitio que ya no existe.
+- El análisis **guarda rutas completas** en el proyecto: relativízalas a la carpeta del proyecto (el recorte queda en `generados/`). Si analizas en una carpeta que luego se borra, el proyecto apunta a un sitio que ya no existe.
 - Es un modelo de retrato: no se ha probado con objetos, animales ni grupos. Hay un resplandor fino del cielo en el contorno de la cabeza y algo de ruido en pantalones y pies (ajuste «halo»).
 
 ## 6. Exportar
@@ -98,45 +112,23 @@ Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efec
 - Para medir una exportación lenta: variable `PRIMECUT_TRACE=<ruta>` apunta cada llamada a ffmpeg con su duración.
 - **Disco**: los intermedios sin pérdida de los planos de video (gbrap) ocupan **varios GB**: con 2,5 GB libres falló (`No space left on device`) tras 12 minutos. Mira el espacio **antes** (`df -h`) y exporta a 720×1280 si el original es de 720.
 - **No cortes una exportación a medias**: deja en la carpeta de salida un `.primecut-<id>` de **gigas** (2,7 GB la primera vez). Bórralo tú si ya no sirve.
-- `--carpeta` relativa se resuelve **desde la carpeta del proyecto**, no desde donde ejecutas (salió `RealtorVideo/RealtorVideo/exportado`). Usa siempre rutas absolutas.
+- `--carpeta` relativa se resuelve **desde la carpeta del proyecto**, no desde donde ejecutas (una vez la salida acabó dentro de una carpeta con el mismo nombre). Usa siempre rutas absolutas.
 - Pasa `--minutos` generoso (por defecto se agota). Si pide «No se exportó. Falta <archivo>», la ruta del medio apunta a algo que ya no existe: mira `media` en el `.primecut`.
 - Mira cuadros **del archivo exportado** (hoja de contactos con FFmpeg) y mide su audio antes de darlo por bueno.
+- **Si te quedas sin disco**, borra solo lo tuyo (intermedios y cachés que se regeneran), nunca datos de la persona; ojo: borrar archivos enlazados con otros no libera espacio.
 
 ## 7. Proyectos generados por script
 
-- Un generador (`generador/*.mjs`) es mejor que editar a mano: se puede rehacer con un cambio. Crea el proyecto con `nuevo` + `ajustes --fps` y aplica las capas con `capas`.
+- Para un video con muchas capas, un **script** que arme la lista de capas y las aplique con `primecut_capas` es mejor que editar a mano: se rehace con un cambio. Crea el proyecto con `nuevo` + `ajustes` (`fps`) y aplica las capas con `capas`.
 - `capas --reemplazar` **no limpia la lista `media`**: acumula entradas viejas (rutas de copias de trabajo ya borradas). Para un proyecto limpio, bórralo y créalo de nuevo.
-- La copia de seguridad `.primecut.antes` que deja el análisis no se sube (está en `.gitignore`).
+- El análisis del recorte deja una copia de seguridad `.primecut.antes` junto al proyecto: no hace falta guardarla.
 - Fotos de ejemplo `muestra:` / `cara:` (catálogo `fotos`) donde el original tenga fotos de personas; di cuáles sustituyes. Marcas y nombres ajenos, genéricos.
-
-## 8. Git y fusiones (varias ramas a la vez)
-
-- **`git checkout --theirs <archivo>` sustituye el archivo entero**, no solo el trozo en conflicto: se perdieron los cambios del otro lado. Resuelve **trozo a trozo** (quita el lado que no quieres entre las marcas `<<<<<<<` / `=======` / `>>>>>>>`) o con una fusión de tres vías (`git merge-file`). Después ejecuta pruebas.
-- Dos agentes arreglaron lo mismo de dos maneras (aceptar fuentes `web:`): tras fusionar, deja **una sola** validación.
-- Antes de borrar una copia de trabajo (`git worktree remove`) quita los **enlaces** (`rmdir` de la unión a `node_modules`): si no, puede llevarse el destino. Mira que `ui/node_modules` siga vivo.
-- No hagas `git add -A` sobre una carpeta que puede tener gigas (los restos de una exportación cortada): primero mira qué hay. Si `git add` queda a medias, borra `.git/index.lock` (comprueba que no hay otro `git` en marcha).
-- Solo el remoto **Willksoft**. No subas videos de referencia de otras personas (`videos-instagram/` está ignorado) ni exportaciones (`RealtorVideo/exportado/`).
-
-## 9. Pruebas de la aplicación (`--selftest`)
-
-- Las pruebas del home y de las plantillas **suponían** un timeline vacío sin clips; con el fondo por defecto hay un clip de fondo (`-1`). Usa `isBase`/`isBlank`.
-- Para `edit` hacen falta **dos videos distintos** (si pasas el mismo dos veces, la biblioteca los junta). Con 20 s de material fallaban comprobaciones que esperaban 40 s.
-- Compara siempre con la versión anterior (construye aparte la de antes) para saber qué falla **ahora** y qué ya fallaba.
-- Una ficha de la biblioteca que «tarda en salir» puede estar en otra tanda: pagina o busca el elemento, no supongas el primero.
-
-## 10. Windows y la consola
-
-- Cada llamada de Bash empieza sin `DOTNET_ROOT`: expórtalo (`export DOTNET_ROOT="C:\\Program Files\\dotnet"`) en la misma orden que lance la aplicación.
-- `PRIMECUT_APP` apunta al `.exe` compilado que se usa para ver cuadros y exportar; tras cambiar la interfaz o el motor, recompila **a otra carpeta** (la aplicación abierta de la persona bloquea compilar encima).
-- Un script de Python pegado en un `<<'E'` largo se cortó a medias dos veces: guárdalo en un archivo y ejecútalo.
-- `sleep` suelto está bloqueado: espera con un bucle `until` o con una tarea en segundo plano.
-- Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). Un `uv cache clean` que «borró» 10,9 GB **casi no liberó espacio** (≈ 1 GB) porque esos archivos están enlazados con los entornos de Python. No toques datos de la persona.
 
 ## Motion graphics (piezas, textos animados, interfaces; con o sin video)
 
 Todo lo anterior vale también cuando **no hay una persona ni una toma**: un video de pura animación se recrea con las mismas reglas (medir a 10 cuadros por segundo o más, comparar cuadros reales, decir lo que quedó distinto). Lo propio de los motion graphics:
 
-- **Las tipografías también se replican.** En un texto suelto, `fuente` en la capa `texto`. En una **pieza** (`tx-*`, botones, tarjetas, notificaciones…) la letra de todos sus textos se fija con `fuente` en la capa `pieza` (`web:…`, del catálogo o `sys:`; vacío = la de la pieza). Cada pieza del catálogo trae su letra de fábrica: si el original usa otra, cámbiala; si no sabes cuál es, identifícala con `agent/utilidades/comparar-fuentes.py` (sección «Tipografías»). `primecut_ver` con `capa` te dice la `fuente` que tiene.
+- **Las tipografías también se replican.** En un texto suelto, `fuente` en la capa `texto`. En una **pieza** (`tx-*`, botones, tarjetas, notificaciones…) la letra de todos sus textos se fija con `fuente` en la capa `pieza` (`web:…`, del catálogo o `sys:`; vacío = la de la pieza). Cada pieza del catálogo trae su letra de fábrica: si el original usa otra, cámbiala; si no sabes cuál es, identifícala con `comparar-fuentes.py` (sección «Tipografías»). `primecut_ver` con `capa` te dice la `fuente` que tiene.
 - **Mide cada gesto cuadro a cuadro**: posición, tamaño, giro y opacidad en cada cuadro de la entrada. Con esos números saca la curva: pasa la posición a avance de 0 a 1 y compárala con las del catálogo (`primecut_catalogo` con `que: "curvas"`; las habituales: entra frenando `[0.16,1,0.3,1]`, sale acelerando, lo que rebota se pasa `[0.34,1.56,0.64,1]`). Casi nada es lineal. Escalona las entradas de 0,05 a 0,15 s.
 - **Prefiere los animadores a trocear a mano**: «cada letra, palabra o línea» se hace con `animadores` (unidad, orden, entrada o salida atadas, bucles), no con una capa por letra.
 - **Capas sueltas y con nombre «Grupo: parte»** (formas y textos, no piezas empaquetadas cuando se pueda): así cada grupo entra solo en la biblioteca, que es lo que se pide de todo proyecto. Piezas solo para lo que no se dibuja con formas (motas, iconos, partículas, botones animados).
@@ -146,10 +138,10 @@ Todo lo anterior vale también cuando **no hay una persona ni una toma**: un vid
 - **Lo que no se puede copiar**: fotos y renders 3D que no están en el catálogo (se sustituyen por `muestra:`/`cara:` o formas), mosaicos de puntos de mano o casa, códigos QR legibles, cursiva dibujada. Dilo al principio. Con eso, la fidelidad medida de los videos recreados fue de 0,4 a 0,8 (SSIM): lo más alto, texto sobre fondo liso.
 - **Recreas el video, no el logo ni el nombre**: marcas y nombres de personas ajenos, genéricos, salvo uso propio con los archivos que dé la persona.
 
-## 11. Cómo trabajar con la persona
+## 8. Cómo trabajar con la persona
 
 - Hazlo **entero** y a la primera: cada parte y cada cantidad que pidió. Lo que no se pueda, al principio.
 - Escucha lo que **señala**: «los textos de colores tienen un filtro» era una pista, y se midió antes de contestar. Si no encuentras lo que ve, dilo y ofrece probar.
-- Si pidió **no usar subagentes**, hazlo tú. Si los usas, cada uno en su rama, y **comprueba tú** lo que entregan (se les escaparon las tres copias de la skill, el esquema de una herramienta y rutas absolutas).
-- **No exportes** salvo que lo pida; **no empaquetes**; **no subas** a GitHub sin que lo pida.
+- Si pidió **no usar subagentes**, hazlo tú. Si los usas, **comprueba tú** lo que entregan (se les escaparon el esquema de una herramienta y rutas absolutas).
+- **No exportes** salvo que lo pida, y no publiques ni compartas nada sin que lo pida.
 - Responde en español, corto, con lo hecho, lo no verificado y **una** pregunta si hace falta algo.

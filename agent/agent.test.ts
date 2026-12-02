@@ -724,7 +724,7 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
-  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md', 'lecciones.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
+  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md', 'lecciones.md', 'formato.md', 'desarrollo.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
   assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)
@@ -744,6 +744,20 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   for (const path of ['.mcp.json', '.gemini/settings.json', '.cursor/mcp.json', '.vscode/mcp.json', 'opencode.json'])
     assert.match(JSON.stringify(JSON.parse(root(path))), /agent\/mcp\.ts/)
   assert.match(root('.codex/config.toml'), /agent\/mcp\.ts/)
+})
+
+test('las guías que viajan con la aplicación instalada están en el empaquetado, y las de código no', () => {
+  const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8')
+  const files = [...tools.split('const GUIDE_FILES')[1].split('}')[0].matchAll(/: '([a-z]+\.md)'/g)].map((m) => m[1])
+  const packed = readFileSync(new URL('../tools/empaquetar-ia.mjs', import.meta.url), 'utf8')
+  const shipped = [...packed.match(/const GUIDES = \[([^\]]*)\]/)![1].matchAll(/'([a-z]+\.md)'/g)].map((m) => m[1])
+  // Todo lo que la guía ofrece y no es para quien tiene el código tiene que viajar (antes «problemas» no viajaba).
+  for (const file of files.filter((f) => !['SKILL.md', 'ampliar.md', 'desarrollo.md'].includes(f))) assert.ok(shipped.includes(file), `${file} no se empaqueta`)
+  for (const file of ['ampliar.md', 'desarrollo.md']) assert.ok(!shipped.includes(file), `${file} es interno`)
+  // Las guías generadas y las nuevas responden.
+  assert.match((call('primecut_guia', { tema: 'piezas' }) as any).piezas, /tx-swarm/)
+  assert.match((call('primecut_guia', { tema: 'formato' }) as any).formato, /"media": -1|`-1`/)
+  assert.match((call('primecut_pieza', { tipo: 'btn-blob' }) as any).fuente ?? 'sin', /web:|sin/)
 })
 
 test('revisar encuentra lo que se escapa al mirar y deja pasar lo que está bien', () => {

@@ -13,7 +13,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 
 | MCP | Consola |
 |---|---|
-| `primecut_guia` | `guia [--tema estandares\|ampliar\|problemas\|herramientas\|lecciones]` |
+| `primecut_guia` | `guia [--tema estandares\|lecciones\|piezas\|formato\|problemas\|herramientas]` |
 | `primecut_diagnostico` | `diagnostico` |
 | `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|animadores\|biblioteca]` |
 | `primecut_pieza` | `pieza <tipo>` |
@@ -100,7 +100,7 @@ Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una t
 
 ### Los errores que ya se cometieron
 
-**Léelos antes de empezar:** `agent/skills/primecut/lecciones.md` (por MCP: `primecut_guia` con `tema: "lecciones"`). Trae un **prompt maestro** para pegar al empezar y la lista de fallos reales con su arreglo: dónde va el texto respecto a la persona (grande detrás, en lo alto de la cabeza y los hombros; pequeño delante, bajo la barbilla, nunca sobre la cara), cómo medir colores, degradados y tipografías en vez de suponerlos, audio y texto de la toma, unidades que hacen que los textos se pisen, quitar fondo, exportar sin quedarse sin disco ni esperar una hora, rutas del proyecto, fusiones de git y pruebas de la aplicación.
+**Léelos antes de empezar:** `primecut_guia` con `tema: "lecciones"` (consola: `guia --tema lecciones`). Otros temas: `piezas` (el catálogo de motion graphics por grupos, con su letra de fábrica), `formato` (cómo es un archivo `.primecut`) y `problemas`. Trae un **prompt maestro** para pegar al empezar y la lista de fallos reales con su arreglo: dónde va el texto respecto a la persona (grande detrás, en lo alto de la cabeza y los hombros; pequeño delante, bajo la barbilla, nunca sobre la cara), cómo medir colores, degradados y tipografías en vez de suponerlos, audio y texto de la toma, unidades que hacen que los textos se pisen, quitar fondo, exportar sin quedarse sin disco ni esperar una hora, rutas del proyecto, fusiones de git y pruebas de la aplicación.
 
 ### Calidad: los estándares
 

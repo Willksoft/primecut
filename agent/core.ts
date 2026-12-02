@@ -91,6 +91,8 @@ export function pieceInfo(kind: string) {
     queEsElSegundoTexto: kit?.hint ?? '',
     colores: title.graphic?.colors ?? [],
     app: title.graphic?.app ?? null,
+    // La letra con que viene la pieza (la de todos sus textos); se cambia con «fuente» en primecut_capas.
+    fuente: kit?.font ?? title.graphic?.font ?? null,
     valor: kit?.valueName ? { nombre: kit.valueName, usual: kit.value ?? null } : null,
     disenos: kit?.styles?.map(([id, nombre]) => ({ diseno: id, nombre })) ?? null,
     ...(kit?.icon ? { icono: { usual: kit.icon, como: 'En primecut_capas: «icono» (nombre de Lucide, «punto» o «none» para quitarlo)' } } : {}),
@@ -98,6 +100,25 @@ export function pieceInfo(kind: string) {
     ...(kit?.group === 'Botones' ? { movimientoDelIcono: BUTTON_MOVES.map(([id, nombre]) => ({ movimientoDelIcono: id, nombre })) } : {}),
     ...(kit?.every !== undefined ? { cada: kit.every } : {}),
   }
+}
+
+/** Todas las piezas del catálogo, por grupos, en una guía de lectura (se genera sola: no se queda atrás). */
+export function piecesGuide(): string {
+  const groups = new Map<string, string[]>()
+  for (const g of GRAPHICS) {
+    const kit = kitKind(g.kind)
+    const marks = [`${round(kit?.seconds ?? 5)} s`, TAKES_LOGO.has(g.kind) ? 'logo' : '', USES_IMAGES.includes(g.kind) ? 'fotos' : '', kit?.styles ? `${kit.styles.length} diseños` : '', kit?.font ? `letra ${kit.font}` : ''].filter(Boolean)
+    groups.set(g.group, [...(groups.get(g.group) ?? []), `- \`${g.kind}\` ${g.name} · ${marks.join(' · ')}`])
+  }
+  return [
+    '# Piezas del catálogo (motion graphics)',
+    '',
+    'Cada pieza es una capa `pieza` en `primecut_capas`: `pieza` = su tipo (la palabra entre comillas), `texto`, `segundoTexto`, `colores`, `fuente` (la letra de todos sus textos; vacío = la de la pieza), `diseno` (si tiene variantes) y lo demás de una capa. Mira una con `primecut_pieza` (sus textos de ejemplo, colores, diseños, lo que es el segundo texto y la letra con que viene) y búscalas por palabras con `primecut_catalogo`.',
+    '',
+    'Cuándo usar cada familia: **Efectos de texto** (`tx-*`): un texto que se forma, se descifra o se deshace; **Botones**: botones animados con icono; **Notificaciones** y **Mensajes**: avisos y chats de una aplicación; **Datos**: cifras, barras y gráficos; **Fondos**: lo que va debajo de todo; **Cristal**: paneles de cristal; **Iconos** y **Emojis**: símbolos sueltos. Si el original es una interfaz, mejor formas y textos sueltos con nombre (se reutilizan en la biblioteca); las piezas, para lo que no se dibuja con formas (motas, partículas, botones animados).',
+    '',
+    ...[...groups].flatMap(([group, list]) => [`## ${group} (${list.length})`, '', ...list, '']),
+  ].join('\n')
 }
 
 export const readyProjects = () =>
