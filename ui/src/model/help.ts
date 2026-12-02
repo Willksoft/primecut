@@ -447,7 +447,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Cambiar de letra',
-        steps: ['«Texto → Letras», o la pestaña «Estilo» de lo elegido.', 'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.'],
+        steps: ['Elige el texto y, a la derecha, «Editor → Tipografía → Familia tipográfica» (o la pestaña «Estilo» en el modo Avanzado).', 'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.'],
         tips: ['Las letras del catálogo necesitan internet la primera vez.'],
       },
       {

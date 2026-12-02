@@ -1273,8 +1273,6 @@ async function promoShots(): Promise<object> {
   await snap('texto', 3000)
   button('Animaciones')?.click()
   await snap('animaciones', 3500)
-  button('Letras')?.click()
-  await snap('letras', 6000)
   useStore.setState({ section: 'shapes', selection: [] })
   await snap('formas', 3000)
   useStore.setState({ section: 'graphics', selection: [] })

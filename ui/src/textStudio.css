@@ -494,3 +494,36 @@
 .studio-touched li.look {
   border-left-color: #ffd60a;
 }
+
+/* La lista de letras: una por fila, cada una escrita con su propia letra, bien grande. */
+.text-studio .fonts .current {
+  font-size: 17px;
+  padding-block: 10px;
+}
+
+.text-studio .font-list {
+  max-height: 440px;
+}
+
+.text-studio .font-cards {
+  grid-template-columns: 1fr;
+}
+
+.text-studio .font-card > button:first-child {
+  align-items: flex-start;
+  height: 76px;
+  padding: 8px 14px;
+  background: var(--studio-field);
+}
+
+.text-studio .font-card > button:first-child[aria-pressed='true'] {
+  border-color: var(--studio);
+}
+
+.text-studio .font-card b {
+  font-size: 26px;
+}
+
+.text-studio .font-card span {
+  font-size: 11.5px;
+}

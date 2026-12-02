@@ -188,7 +188,7 @@ interface State {
   /** Qué enseña el panel de la izquierda. */
   section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
   /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
-  textTab: 'styles' | 'animations' | 'fonts'
+  textTab: 'styles' | 'animations'
   /** Pestaña elegida en el panel derecho. */
   inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */

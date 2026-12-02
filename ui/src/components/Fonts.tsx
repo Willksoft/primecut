@@ -85,7 +85,7 @@ function Card({ font, chosen, onPick }: { font: CatalogFont; chosen: boolean; on
         onClick={pick}
       >
         <b style={{ fontFamily: shown ? familyOf({ font: font.value } as Title) : undefined, opacity: shown ? 1 : 0.35 }}>Aa ¡Hola! 123</b>
-        <span>{font.name}</span>
+        <span style={{ fontFamily: shown ? familyOf({ font: font.value } as Title) : undefined }}>{font.name}</span>
       </button>
       <button
         className="icon star"

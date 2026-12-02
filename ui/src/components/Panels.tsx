@@ -15,12 +15,11 @@ import type { MyEffect } from '../model/myeffects'
 import { removeEffect, renameEffect, useMyEffects } from '../myEffects'
 import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, nameOf, TRANSITIONS, type Entry, recipe } from '../model/fx'
 import { tableOf } from '../model/luts'
-import { STYLES, styled, type Title } from '../model/title'
+import { STYLES, type Title } from '../model/title'
 import { removeStyle, useMyStyles } from '../myStyles'
 import { useEditor } from '../textStudio'
-import { beginChange, dropText, markRhythm, player, useStore, type TextDrag } from '../store'
+import { beginChange, markRhythm, player, useStore, type TextDrag } from '../store'
 import { Slider } from './Slider'
-import { FontGrid } from './Fonts'
 import { FX_DRAG, TEXT_DRAG } from './Timeline'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -536,22 +535,11 @@ function Animations() {
   )
 }
 
-/** La letra va a los textos elegidos; sin ninguno, se crea uno con ella. */
-function fontOnText(font: string): void {
-  const { clips, items, selection, inspectorTab } = useStore.getState()
-  const chosen = new Set([...clips, ...items].filter((c) => selection.includes(c.id) && c.title && !c.title.graphic && !c.title.shape).map((c) => c.id))
-  if (!chosen.size) return dropText({ shape: { ...styled('title', 'Escribe aquí'), font } }, player.time, 0)
-  const done = beginChange()
-  commands.setTitle(chosen, { font })
-  done()
-  if (inspectorTab !== 'text') useStore.setState({ inspectorTab: 'text' })
-}
-
 export function TextPanel() {
   const empty = useStore((s) => s.clips.length === 0)
   const mine = useMyStyles((s) => s.list)
   const tab = useStore((s) => s.textTab)
-  const setTab = (textTab: 'styles' | 'animations' | 'fonts') => useStore.setState({ textTab })
+  const setTab = (textTab: 'styles' | 'animations') => useStore.setState({ textTab })
   const groups: Entry[] = STYLES.map((s) => ({ id: s.id, name: s.label, group: s.group }))
 
   return (
@@ -573,16 +561,8 @@ export function TextPanel() {
         <button role="tab" aria-selected={tab === 'animations'} aria-pressed={tab === 'animations'} onClick={() => setTab('animations')}>
           Animaciones
         </button>
-        <button role="tab" aria-selected={tab === 'fonts'} aria-pressed={tab === 'fonts'} onClick={() => setTab('fonts')}>
-          Letras
-        </button>
       </div>
-      {tab === 'fonts' ? (
-        <>
-          <p className="note">Haz clic para ponerla en el texto elegido (o crear uno), o arrastra una al timeline.</p>
-          <FontGrid onPick={fontOnText} />
-        </>
-      ) : tab === 'animations' ? (
+      {tab === 'animations' ? (
         <Animations />
       ) : (
         <>
