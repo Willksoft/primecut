@@ -196,6 +196,16 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   move('vertigo-inverso', 'Vértigo: el fondo se aleja', 'La lente se abre de 135 a 24 mm: lo del centro se queda y el fondo se encoge (dolly zoom al revés).', (clip) =>
     setTracks(setLook(clip, { lens: undefined }), { lens: slide(135, 24) }),
   ),
+  // Los de «Agente inmobiliaria» (RealtorVideo): los planos que van acercándose a quien camina o habla.
+  move('empuje-final', 'Empuje final: arranca despacio y se lanza', 'Casi quieta al principio y, al final, avanza deprisa hacia ella: el empuje que cierra un plano.', (clip) =>
+    setTracks(sliding(clip), { z: [[0, 0], [0.55, 0.15], [1, 1.6]] }),
+  ),
+  move('empuje-paneo', 'Empuje con paneo suave', 'Avanza despacio mientras gira unos grados hacia un lado: sigue a quien camina hacia la cámara.', (clip) =>
+    setTracks(sliding(clip), { z: slide(0, 0.7), rotY: slide(-4, 4) }),
+  ),
+  move('retroceso-lento', 'Retroceso lento con mano suave', 'La cámara se aleja despacio con un ligero temblor, como quien graba andando hacia atrás.', (clip) =>
+    setTracks(sliding(clip), { z: slide(0, -0.6), x: sampled(8, (u) => 0.006 * Math.sin(u * 17), (u) => u), y: sampled(8, (u) => 0.005 * Math.sin(u * 23 + 1), (u) => u) }),
+  ),
   shake('mano-suave', 'Cámara en mano: suave', 'Un temblor ligero, como de quien graba sin trípode.', 1, 7),
   shake('mano-nerviosa', 'Cámara en mano: nerviosa', 'Un temblor más marcado, para escenas de tensión.', 2.4, 19),
   rack('rack-cerca-a-lejos', 'Rack focus: de cerca a lejos', 'El foco pasa de lo cercano a lo lejano; lo demás se desenfoca.', 1.5, 6),

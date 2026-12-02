@@ -66,3 +66,10 @@ test('a golpes: la franja se cierra un paso en cada marca', () => {
   // Al entrar es al revés: empieza cerrada y se abre en cada golpe.
   assert.deepEqual([0.9, 1.5, 2.5, 3.5].map((t) => +bars(t, 'in').toFixed(4)), [0.5, 0.3333, 0.1667, 0])
 })
+
+test('los cambios de plano de «Agente inmobiliaria» están en el grupo «Cámara»', () => {
+  for (const id of ['k-camflashzoom', 'k-camslices', 'k-camripple']) {
+    assert.ok(isOwn(id), id)
+    assert.equal(OWN.find((t) => t.id === id)!.group, 'Cámara')
+  }
+})
