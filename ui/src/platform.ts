@@ -407,6 +407,11 @@ export const platform = {
   /** Copia el proyecto y sus archivos a una carpeta; null si se cancela. */
   collect: (project: ProjectFile, name: string) => call<{ folder: string; copied: number; missing: string[] } | null>('collect', { project, name }),
 
+  /** Cuánto ocuparía el proyecto empaquetado en un solo archivo. */
+  packInfo: (project: ProjectFile) => call<{ files: number; missing: string[]; bytes: number }>('packInfo', { project }),
+  /** El proyecto y sus archivos en UN solo .primecutpack (un .zip); null si se cancela. */
+  pack: (project: ProjectFile, name: string) => call<{ file: string; bytes: number; copied: number; missing: string[] } | null>('pack', { project, name }),
+
   selftest: () => call<{ script: string }>('selftest'),
   /** Solo en la autoprueba: arrastre de verdad hasta un punto. */
   dragAt: (kind: 'dragEnter' | 'dragOver' | 'drop', x: number, y: number, mime: string, payload: string) =>

@@ -110,14 +110,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Cambia el nombre y el formato.',
           'Elige la resolución (720p, 1080p, 1440p o 4K) y los fotogramas por segundo (24, 25, 30, 50 o 60).',
           'Elige o importa un logo: se pone en todas las piezas con marca.',
-          'Reúne el proyecto en una carpeta o guarda una copia.',
+          'Reúne el proyecto en una carpeta, expórtalo empaquetado en un solo archivo o guarda una copia.',
         ],
         tips: ['Resolución y fotogramas se aplican al exportar recodificando; en «Automática» mandan los de tu primer video.'],
       },
       {
         title: 'Cómo se guarda mi proyecto',
         steps: [
-          'De fábrica se guarda solo mientras editas.',
+          'De fábrica se guarda solo mientras editas: medio segundo después de dejar de tocar.',
+          'En Configuración → Guardado, «Guardar solo» elige cada cuánto: al momento, 5, 15 o 30 segundos, 1 o 5 minutos. Si eliges más tiempo y la aplicación se cierra de golpe, se puede perder lo de ese rato.',
           'En Configuración → Guardado puedes elegir «Preguntarme»: al cerrar, ir al inicio, abrir otro o crear uno nuevo pregunta Guardar, No guardar o Cancelar.',
           'Preguntando, Ctrl+S guarda; el punto junto al nombre indica que hay cambios sin guardar.',
         ],
@@ -143,8 +144,13 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Llevar un proyecto a otro equipo',
-        steps: ['Configuración (icono de barritas) → Proyecto → «Reunir en una carpeta».', 'Copia esa carpeta entera al otro equipo.', 'Allí, «Abrir archivo» y elige el .primecut.'],
-        tips: ['Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
+        about: 'Tus videos no viajan solos: el proyecto solo apunta a ellos.',
+        steps: [
+          'Lo más cómodo, un solo archivo: Configuración (icono de barritas) → Proyecto → «Exportar empaquetado». Te dice cuánto ocupará y crea un .primecutpack con el proyecto y todos sus videos, fotos y sonidos.',
+          'En el otro equipo, pulsa «Abrir archivo» (en el inicio, o Ctrl+Mayús+O) y elige el .primecutpack: se abre solo, sin pasos más.',
+          'Si prefieres una carpeta: «Reunir en una carpeta». Copia esa carpeta entera al otro equipo y allí «Abrir archivo» el .primecut.',
+        ],
+        tips: ['Un .primecutpack es un .zip normal: se puede abrir con cualquier programa de zip. Al abrirlo en otro equipo, sus archivos quedan en Documentos\\Prime Cut Pro\\Paquetes.', 'Por seguridad solo se sacan el proyecto y los archivos de su carpeta Medios; nada que se pueda ejecutar.', 'Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
       },
     ],
   },

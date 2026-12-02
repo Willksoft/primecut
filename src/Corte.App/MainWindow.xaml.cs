@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private const string VideoFilter =
         "Video, audio y fotos|*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.gif;*.mp3;*.m4a;*.wav;*.flac;*.aac;*.ogg;*.opus;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.bmp;*.tif;*.tiff;*.svg|Todos los archivos|*.*";
     private const string ProjectFilter = "Proyecto de Prime Cut Pro|*.primecut";
+    private const string PackFilter = "Paquete de Prime Cut Pro|*.primecutpack";
+    private const string OpenFilter = "Proyecto o paquete de Prime Cut Pro|*.primecut;*.primecutpack";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly MediaServer server = new(Path.Combine(AppContext.BaseDirectory, "ui"));
@@ -348,6 +350,12 @@ public partial class MainWindow : Window
                 case "collect":
                     result = await CollectAsync(root);
                     break;
+                case "packInfo":
+                    result = PackInfo(root);
+                    break;
+                case "pack":
+                    result = await PackAsync(root);
+                    break;
                 case "reverse":
                     result = await ReverseAsync(root);
                     break;
@@ -547,7 +555,7 @@ public partial class MainWindow : Window
         var started = new List<(string Path, Task<MediaItem> Item)>();
         foreach (var path in paths)
         {
-            if (Path.GetExtension(path).Equals(".primecut", StringComparison.OrdinalIgnoreCase))
+            if (Path.GetExtension(path).Equals(".primecut", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".primecutpack", StringComparison.OrdinalIgnoreCase))
                 failed.Add($"{Path.GetFileName(path)}: los proyectos se abren con Ctrl+Mayús+O.");
             else started.Add((path, library.ImportAsync(path)));
         }
@@ -585,6 +593,74 @@ public partial class MainWindow : Window
         }
         ProjectFiles.Export(path, request.GetProperty("project"));
         return Path.GetFileName(path);
+    }
+
+    /// <summary>Cuánto ocuparía un paquete del proyecto: archivos que hay, los que faltan y los bytes.</summary>
+    private static object PackInfo(JsonElement request)
+    {
+        var paths = System.Text.Json.Nodes.JsonNode.Parse(request.GetProperty("project").GetRawText())!["media"]!.AsArray().Select(m => m!.GetValue<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var missing = paths.Where(p => !File.Exists(p)).Select(Path.GetFileName).ToList();
+        var bytes = paths.Where(File.Exists).Sum(p => new FileInfo(p).Length);
+        return new { files = paths.Count - missing.Count, missing, bytes };
+    }
+
+    /// <summary>Todo el proyecto en UN archivo (.primecutpack, un .zip) para abrirlo en cualquier equipo.</summary>
+    private async Task<object?> PackAsync(JsonElement request)
+    {
+        var name = string.Concat((request.GetProperty("name").GetString() ?? "Proyecto").Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = "Proyecto";
+        string path;
+        if (Selftest) path = Path.GetFullPath(arguments[3] + ".primecutpack");
+        else
+        {
+            var dialog = new SaveFileDialog { Filter = PackFilter, FileName = name + ".primecutpack", Title = "Guardar el proyecto empaquetado" };
+            if (dialog.ShowDialog(this) != true) return null;
+            path = dialog.FileName;
+        }
+        var project = System.Text.Json.Nodes.JsonNode.Parse(request.GetProperty("project").GetRawText())!.AsObject();
+        var paths = project["media"]!.AsArray().Select(m => m!.GetValue<string>()).ToList();
+        var missing = new List<string>();
+        var done = await Task.Run(() =>
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // Se escribe aparte y se renombra: un fallo no deja un paquete a medias.
+            var temporary = path + ".tmp";
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var chosen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var media = new System.Text.Json.Nodes.JsonArray();
+            var copied = 0;
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write))
+            using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach (var source in paths)
+                {
+                    if (!File.Exists(source))
+                    {
+                        missing.Add(Path.GetFileName(source));
+                        media.Add(source);
+                        continue;
+                    }
+                    // El mismo archivo usado dos veces entra una sola.
+                    if (!chosen.TryGetValue(source, out var file))
+                    {
+                        file = Path.GetFileName(source);
+                        for (var n = 2; !taken.Add(file); n++) file = $"{Path.GetFileNameWithoutExtension(source)} ({n}){Path.GetExtension(source)}";
+                        chosen[source] = file;
+                        // Videos, fotos y sonidos ya vienen comprimidos: no se vuelven a comprimir.
+                        System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, source, "Medios/" + file, System.IO.Compression.CompressionLevel.NoCompression);
+                        copied++;
+                    }
+                    media.Add("Medios/" + file);
+                }
+                project["media"] = media;
+                var entry = zip.CreateEntry("proyecto.primecut", System.IO.Compression.CompressionLevel.Optimal);
+                using var writer = new StreamWriter(entry.Open(), new System.Text.UTF8Encoding(false));
+                writer.Write(project.ToJsonString());
+            }
+            File.Move(temporary, path, overwrite: true);
+            return copied;
+        });
+        return new { file = path, bytes = new FileInfo(path).Length, copied = done, missing };
     }
 
     /// <summary>Copia el proyecto y todos sus archivos a una carpeta, para llevarlo a otro equipo.</summary>
@@ -637,9 +713,9 @@ public partial class MainWindow : Window
             path = Path.GetFullPath(arguments[3] + ".primecut");
             return new { id = (string?)null, project = ProjectFiles.Read(path) };
         }
-        var dialog = new OpenFileDialog { Filter = ProjectFilter };
+        var dialog = new OpenFileDialog { Filter = OpenFilter };
         if (dialog.ShowDialog(this) != true) return null;
-        var id = projects.Import(dialog.FileName);
+        var id = dialog.FileName.EndsWith(".primecutpack", StringComparison.OrdinalIgnoreCase) ? projects.ImportPackage(dialog.FileName) : projects.Import(dialog.FileName);
         return new { id, project = projects.Open(id) };
     }
 
@@ -657,8 +733,9 @@ public partial class MainWindow : Window
         if (startupTaken || Selftest || arguments.Length != 2) return null;
         startupTaken = true;
         var path = arguments[1];
-        if (!path.EndsWith(".primecut", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
-        var id = projects.Import(Path.GetFullPath(path));
+        var pack = path.EndsWith(".primecutpack", StringComparison.OrdinalIgnoreCase);
+        if (!(pack || path.EndsWith(".primecut", StringComparison.OrdinalIgnoreCase)) || !File.Exists(path)) return null;
+        var id = pack ? projects.ImportPackage(Path.GetFullPath(path)) : projects.Import(Path.GetFullPath(path));
         return new { id, project = projects.Open(id) };
     }
 

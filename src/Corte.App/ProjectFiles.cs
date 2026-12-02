@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.VisualBasic.FileIO;
@@ -140,6 +141,48 @@ public sealed class ProjectFiles(string folder)
         Write(PathOf(id), data.ToJsonString());
         Current = id;
         return id;
+    }
+
+    /// <summary>Lo que no se saca de un paquete aunque venga dentro: nada que se pueda ejecutar.</summary>
+    private static readonly HashSet<string> Blocked = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".dll", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com", ".jar", ".reg", ".hta", ".cpl", ".wsf",
+    };
+
+    /// <summary>
+    /// Abre un paquete (.primecutpack): un .zip con «proyecto.primecut» y la carpeta «Medios». Los archivos se sacan
+    /// a Documentos\Prime Cut Pro\Paquetes y el proyecto entra en la biblioteca como cualquier otro.
+    /// </summary>
+    public string ImportPackage(string path)
+    {
+        var name = string.Concat(Path.GetFileNameWithoutExtension(path).Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = "Paquete";
+        var target = Path.GetFullPath(Path.Combine(folder, "Paquetes", $"{name}-{NewId()[..6]}"));
+        Directory.CreateDirectory(target);
+        try
+        {
+            using var zip = ZipFile.OpenRead(path);
+            foreach (var entry in zip.Entries)
+            {
+                var entryName = entry.FullName.Replace('\\', '/');
+                var project = entryName == "proyecto.primecut";
+                // Solo el proyecto y archivos sueltos de «Medios»: nada fuera de la carpeta y nada ejecutable.
+                var media = entryName.StartsWith("Medios/", StringComparison.Ordinal) && entryName.Length > 7 && entryName.IndexOf('/', 7) < 0
+                    && !entryName.Contains("..") && !Blocked.Contains(Path.GetExtension(entryName));
+                if (!project && !media) continue;
+                var destination = Path.GetFullPath(Path.Combine(target, entryName));
+                if (!destination.StartsWith(target + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                entry.ExtractToFile(destination, overwrite: true);
+            }
+        }
+        catch (InvalidDataException)
+        {
+            throw new InvalidDataException("Ese archivo no es un paquete de Prime Cut Pro (o está dañado).");
+        }
+        var file = Path.Combine(target, "proyecto.primecut");
+        if (!File.Exists(file)) throw new InvalidDataException("Ese paquete no trae «proyecto.primecut»: no es de Prime Cut Pro.");
+        return Import(file);
     }
 
     /// <summary>Guarda una copia donde elija el usuario.</summary>

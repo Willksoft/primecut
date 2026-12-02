@@ -1363,3 +1363,80 @@ test('una plantilla con video y sonido viaja en un paquete .zip y se monta enter
     applyMine(emptyLibrary())
   }
 })
+
+test('un proyecto entero viaja en un solo paquete .primecutpack y se abre en otra carpeta con sus archivos', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
+  const clip = join(folder, 'toma-paquete.mp4')
+  const sound = join(folder, 'musica-paquete.wav')
+  assert.equal(spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'testsrc=s=320x240:d=2:r=10', '-f', 'lavfi', '-i', 'sine=d=2', '-shortest', '-pix_fmt', 'yuv420p', clip]).status, 0)
+  assert.equal(spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'sine=frequency=440:d=2', sound]).status, 0)
+  const file = join(folder, 'para-paquete.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6 })
+  call('primecut_agregar_medio', { proyecto: file, archivo: clip, donde: 'encima', en: 1 })
+  call('primecut_agregar_medio', { proyecto: file, archivo: sound, donde: 'audio', en: 0 })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Titular', texto: 'MI PAQUETE', en: 0.5, hasta: 5, color: '#ffffff' }] })
+
+  const info: any = call('primecut_paquete', { accion: 'info', proyecto: file })
+  assert.equal(info.archivos, 2)
+  assert.deepEqual(info.faltan, [])
+  assert.ok(info.bytes > 0)
+
+  const pack = join(folder, 'salida', 'para-paquete.primecutpack')
+  const made: any = call('primecut_paquete', { accion: 'exportar', proyecto: file, archivo: pack })
+  assert.equal(made.archivos, 2)
+  assert.ok(existsSync(pack))
+  // Es un .zip de verdad: lo abre cualquier programa de zip y no lleva rutas de este equipo.
+  const listed = spawnSync('tar', ['-tf', pack], { encoding: 'utf8' })
+  if (listed.status === 0) {
+    const names = listed.stdout.split(/\r?\n/).filter(Boolean).sort()
+    assert.deepEqual(names, ['Medios/musica-paquete.wav', 'Medios/toma-paquete.mp4', 'proyecto.primecut'])
+  }
+
+  // «En otro equipo»: otra carpeta de proyectos. Se saca todo y el proyecto queda abierto con sus archivos.
+  const other = join(folder, 'otro-equipo')
+  mkdirSync(other, { recursive: true })
+  process.env.PRIMECUT_PROJECTS = other
+  try {
+    const opened: any = call('primecut_paquete', { accion: 'importar', archivo: pack })
+    assert.ok(existsSync(opened.proyecto) && opened.proyecto.startsWith(other))
+    const project = core.load(opened.proyecto)
+    assert.ok(project.items.some((i) => i.title?.text === 'MI PAQUETE'))
+    assert.equal(project.media.length, 2)
+    assert.ok(project.media.every((m) => existsSync(m)), 'todos sus archivos están en este equipo')
+    assert.ok(project.media.every((m) => m.startsWith(other)), 'y son los del paquete, no los originales')
+  } finally {
+    delete process.env.PRIMECUT_PROJECTS
+  }
+})
+
+test('un paquete con nombres peligrosos no escribe fuera de «Medios» ni saca programas', () => {
+  const evil = join(folder, 'salida', 'malo.primecutpack')
+  const names = ['proyecto.primecut', '../fuera.mp4', 'Medios/../fuera2.mp4', 'Medios/ok.mp4', 'Medios/programa.exe', 'Medios/sub/otro.mp4']
+  const body = Buffer.from(JSON.stringify({ version: 1, name: 'Malo', media: ['Medios/ok.mp4'], clips: [] }))
+  const parts: Buffer[] = []
+  const entries: { name: string; crc: number; size: number; offset: number }[] = []
+  let offset = 0
+  for (const name of names) {
+    const data = name === 'proyecto.primecut' ? body : Buffer.from('x')
+    const head = Buffer.from(localHeader(name, crc32(data), data.length))
+    entries.push({ name, crc: crc32(data), size: data.length, offset })
+    parts.push(head, data)
+    offset += head.length + data.length
+  }
+  parts.push(Buffer.from(directory(entries)))
+  mkdirSync(join(folder, 'salida'), { recursive: true })
+  writeFileSync(evil, Buffer.concat(parts))
+  const into = join(folder, 'proyectos-malos')
+  process.env.PRIMECUT_PROJECTS = into
+  try {
+    const opened: any = call('primecut_paquete', { accion: 'importar', archivo: evil })
+    assert.ok(existsSync(join(opened.carpeta, 'Medios', 'ok.mp4')), 'lo bueno entra')
+    assert.ok(!existsSync(join(opened.carpeta, 'Medios', 'programa.exe')), 'nada ejecutable')
+    assert.ok(!existsSync(join(opened.carpeta, 'Medios', 'sub')), 'nada en subcarpetas')
+    assert.ok(!existsSync(join(into, 'fuera.mp4')) && !existsSync(join(into, 'Paquetes', 'fuera.mp4')) && !existsSync(join(folder, 'fuera.mp4')))
+    assert.throws(() => call('primecut_paquete', { accion: 'importar', archivo: join(folder, 'salida', 'no-existe.primecutpack') }), /No existe/)
+    assert.throws(() => call('primecut_paquete', { accion: 'importar', archivo: join(core.ROOT, 'AGENTS.md') }), /no es un paquete/)
+  } finally {
+    delete process.env.PRIMECUT_PROJECTS
+  }
+})

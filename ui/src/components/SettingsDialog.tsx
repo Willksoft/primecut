@@ -2,7 +2,7 @@ import { Bot, CircleHelp, Download, FolderOpen, Keyboard, Library, Monitor, Moon
 import { useEffect, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
-import { PHOTO_CHOICES, TEXT_CHOICES } from '../model/preferences'
+import { AUTOSAVE_CHOICES, PHOTO_CHOICES, TEXT_CHOICES } from '../model/preferences'
 import { hosted, platform, type AiStatus } from '../platform'
 import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
@@ -122,11 +122,22 @@ function Look() {
 
 function Saving() {
   const mode = usePrefs((s) => s.saveMode)
+  const every = usePrefs((s) => s.autosaveSeconds)
   return (
     <>
       <Row title="Cómo se guarda" hint={mode === 'auto' ? 'Cada cambio se guarda solo. No hay que acordarse.' : 'Al cerrar o cambiar de proyecto se pregunta si guardar. Ctrl+S guarda cuando quieras.'}>
         <Choice label="Cómo se guarda" value={mode} onChange={(v) => setPref('saveMode', v)} options={[['auto', 'Solo'], ['ask', 'Preguntarme']]} />
       </Row>
+      {mode === 'auto' && (
+        <Row title="Guardar solo" hint={every === 0 ? 'En cuanto dejas de tocar (medio segundo después).' : `Cada ${every < 60 ? `${every} segundos` : every === 60 ? 'minuto' : `${every / 60} minutos`}, si hubo cambios. Si la aplicación se cierra de golpe, se puede perder lo de ese rato.`}>
+          <Choice
+            label="Guardar solo"
+            value={every}
+            onChange={(v) => setPref('autosaveSeconds', v)}
+            options={AUTOSAVE_CHOICES.map((v) => [v, v === 0 ? 'Al momento' : v < 60 ? `${v} s` : `${v / 60} min`])}
+          />
+        </Row>
+      )}
       <p className="note">
         {mode === 'ask'
           ? 'Si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece recuperar los cambios.'

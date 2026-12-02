@@ -11,6 +11,7 @@ import { applyLayers, materialFrom, specOf, vocabulary, insideOf } from './layer
 import * as live from './live.ts'
 import { resolveTool, tidy } from './lenient.ts'
 import { variants } from './variants.ts'
+import * as paquete from './paquete.ts'
 import { brand } from './brand.ts'
 import { diagnose } from './doctor.ts'
 import { estimate } from './estimate.ts'
@@ -350,6 +351,20 @@ export const TOOLS: Tool[] = [
     description: 'Los proyectos de «Tus proyectos» de la persona, con su ruta, para abrirlos y editarlos. No cambies uno que tenga abierto en la aplicación: al guardarse sola, lo pisaría; pídele que vuelva al inicio.',
     properties: { buscar: string('Parte del nombre') },
     run: (a) => core.userProjects(a.buscar),
+  },
+  {
+    name: 'primecut_paquete',
+    description:
+      'Un proyecto ENTERO en un solo archivo, para abrirlo en cualquier equipo: un .primecutpack (un .zip normal) con proyecto.primecut y la carpeta Medios con los videos, sonidos y fotos que usa; las rutas del proyecto pasan a ser «Medios/…», sin nada de tu equipo. accion: info {proyecto} (cuántos archivos y cuánto ocuparía); exportar {proyecto, archivo} (crea el paquete; el proyecto es la ruta .primecut, no «abierto»: sácala de primecut_proyectos y pídele a la persona que lo tenga guardado); importar {archivo} (saca los archivos a Documentos/Prime Cut Pro/Paquetes y deja el proyecto en «Tus proyectos», con la ruta lista para editarlo). Solo se sacan el proyecto y archivos sueltos de Medios, nunca nada ejecutable. Pasa de 4 GB solo desde la aplicación («Exportar empaquetado»), no desde aquí. La persona lo hace también con Configuración → Proyecto → «Exportar empaquetado», y lo abre con «Abrir archivo».',
+    properties: { accion: { type: 'string', enum: ['info', 'exportar', 'importar'] }, proyecto: string('Ruta del .primecut'), archivo: string('El paquete: .primecutpack (o .zip)') },
+    required: ['accion'],
+    run: (a) => {
+      if (a.accion === 'importar') return paquete.unpack(String(a.archivo ?? ''))
+      if (!a.proyecto || a.proyecto === 'abierto') throw new core.UsageError('Dame la ruta del archivo .primecut (mira primecut_proyectos).')
+      if (a.accion === 'info') return paquete.info(String(a.proyecto))
+      if (a.accion === 'exportar') return paquete.pack(String(a.proyecto), String(a.archivo ?? ''))
+      throw new core.UsageError('accion: info, exportar o importar.')
+    },
   },
   {
     name: 'primecut_acciones',

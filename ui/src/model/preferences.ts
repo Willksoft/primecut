@@ -21,6 +21,8 @@ export interface Preferences {
   aiChosen: boolean
   /** Dónde va cada panel de la ventana. */
   layout: LayoutId
+  /** Cada cuántos segundos se guarda solo lo que cambia; 0, en cuanto se deja de tocar. */
+  autosaveSeconds: number
 }
 
 export const DEFAULTS: Preferences = {
@@ -34,7 +36,11 @@ export const DEFAULTS: Preferences = {
   aiControl: true,
   aiChosen: false,
   layout: DEFAULT_LAYOUT,
+  autosaveSeconds: 0,
 }
+
+/** 0: en cuanto se deja de tocar (medio segundo). */
+export const AUTOSAVE_CHOICES = [0, 5, 15, 30, 60, 300]
 
 export const PHOTO_CHOICES = [3, 5, 8, 10]
 export const TEXT_CHOICES = [2, 3, 4, 6]
@@ -61,5 +67,6 @@ export function parsePreferences(raw: string | null): Preferences {
     aiControl: data.aiChosen === true && typeof data.aiControl === 'boolean' ? data.aiControl : DEFAULTS.aiControl,
     aiChosen: data.aiChosen === true,
     layout: isLayout(data.layout) ? data.layout : DEFAULTS.layout,
+    autosaveSeconds: one(data.autosaveSeconds, AUTOSAVE_CHOICES, DEFAULTS.autosaveSeconds),
   }
 }

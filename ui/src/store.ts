@@ -1455,6 +1455,11 @@ export const projectData = (): ProjectFile => currentProject()
 /** Mientras se carga un proyecto no se escribe: se perdería lo que aún no ha llegado. */
 let restoring = false
 let autosaveTimer = 0
+/** Cancela el guardado que esté esperando. */
+function stopAutosave(): void {
+  clearTimeout(autosaveTimer)
+  autosaveTimer = 0
+}
 
 /** El proyecto tal como está en el disco, para saber si hay cambios. */
 let saved = ''
@@ -1482,9 +1487,19 @@ function keepRecovery(): void {
 
 function scheduleAutosave(): void {
   if (!get().projectId || restoring) return
-  clearTimeout(autosaveTimer)
-  const asking = usePrefs.getState().saveMode === 'ask'
-  autosaveTimer = window.setTimeout(() => (asking ? keepRecovery() : void saveNow()), 600)
+  const { saveMode, autosaveSeconds } = usePrefs.getState()
+  const asking = saveMode === 'ask'
+  // La copia de recuperación es barata y va siempre enseguida; el guardado en disco, cada cuánto se haya elegido.
+  if (asking || autosaveSeconds === 0) {
+    stopAutosave()
+    autosaveTimer = window.setTimeout(() => (asking ? keepRecovery() : void saveNow()), 600)
+  } else if (!autosaveTimer) {
+    // Cada N segundos como mucho: lo que cambie mientras tanto entra en el mismo guardado.
+    autosaveTimer = window.setTimeout(() => {
+      autosaveTimer = 0
+      void saveNow()
+    }, autosaveSeconds * 1000)
+  }
 }
 
 /** Antes de dejar el proyecto: guarda o pregunta. Falso si hay que quedarse. */
@@ -1493,7 +1508,7 @@ export async function leaveProject(): Promise<boolean> {
   dropped = null
   if (!id || restoring) return true
   if (usePrefs.getState().saveMode === 'auto') return saveNow()
-  clearTimeout(autosaveTimer)
+  stopAutosave()
   if (!hasChanges()) return true
   player.pause()
   const answer = await askMore({
@@ -1537,7 +1552,7 @@ function poster(): string | null {
 }
 
 export async function saveNow(): Promise<boolean> {
-  clearTimeout(autosaveTimer)
+  stopAutosave()
   const id = get().projectId
   if (!id || restoring) return true
   try {
@@ -1556,7 +1571,7 @@ export async function saveNow(): Promise<boolean> {
 }
 
 function reset(projectId: string | null, project: string | null): void {
-  clearTimeout(autosaveTimer)
+  stopAutosave()
   discardVoiceover()
   player.pause()
   appended.clear()
@@ -2486,6 +2501,33 @@ export async function narrate(text: string, voice: string, rate: number): Promis
     if (length > duration(clips) - start + 0.2) notify('La voz es más larga que el video: alarga el timeline para oírla entera.')
   } catch (e) {
     dismiss('narrate')
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
+const sizeText = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`)
+
+/** El proyecto y todos sus archivos en un solo paquete que se abre en cualquier equipo. */
+export async function packProject(): Promise<void> {
+  if (!hosted) return notify('Empaquetar el proyecto necesita la aplicación de escritorio.')
+  try {
+    if (usePrefs.getState().saveMode === 'auto') await saveNow()
+    const project = currentProject()
+    const info = await platform.packInfo(project)
+    const lost = info.missing.length ? ` Faltan ${info.missing.length} archivos que no se pueden incluir (${info.missing.slice(0, 3).join(', ')}${info.missing.length > 3 ? '…' : ''}).` : ''
+    const yes = await ask({
+      title: '¿Empaquetar el proyecto?',
+      text: `Se crea un solo archivo con el proyecto y sus ${info.files} videos, fotos y sonidos: ocupará unos ${sizeText(info.bytes)}.${lost}`,
+      action: 'Empaquetar',
+    })
+    if (!yes) return
+    notify('Empaquetando el proyecto…', { key: 'pack' })
+    const done = await platform.pack(project, get().project ?? 'Proyecto')
+    dismiss('pack')
+    if (!done) return
+    notify(`Paquete listo (${sizeText(done.bytes)}, ${done.copied} archivos): ${done.file}. En otro equipo, «Abrir archivo» lo abre.`, { kind: 'success' })
+  } catch (e) {
+    dismiss('pack')
     notify((e as Error).message, { kind: 'error' })
   }
 }

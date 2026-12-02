@@ -1,11 +1,11 @@
 /** La configuración del proyecto abierto (dentro de Configuración): nombre, formato, resolución, fotogramas, logo y archivos. */
-import { Copy, FolderInput, ImagePlus } from 'lucide-react'
+import { Copy, FolderInput, ImagePlus, PackageOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { RATIOS } from '../model/compose'
 import { TAKES_LOGO } from '../model/graphics'
 import { duration } from '../model/timeline'
-import { collectProject, importProjectLogo, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
+import { collectProject, importProjectLogo, packProject, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
 import { clock } from './format'
 
 export function ProjectSettings() {
@@ -103,6 +103,10 @@ export function ProjectSettings() {
         <span />
         <button type="button" className="secondary" disabled={!clips.length} onClick={() => void collectProject()}>
           <FolderInput size={14} /> Reunir en una carpeta…
+        </button>
+        <span />
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void packProject()} title="Un solo archivo con el proyecto y sus videos, fotos y sonidos: se abre en cualquier equipo">
+          <PackageOpen size={14} /> Exportar empaquetado (un solo archivo)…
         </button>
         <span />
         <button type="button" className="secondary" disabled={!clips.length} onClick={() => void saveCopy()}>
