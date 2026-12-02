@@ -611,7 +611,7 @@ function textOf(spec: Spec, title: Title): Title {
   if (spec.mayusculas !== undefined) set('uppercase', spec.mayusculas ? true : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
-    if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!/^(sys|web):/.test(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
   if (spec.alineacion !== undefined) out.align = ALIGN[spec.alineacion] ?? fail('«alineacion» es izquierda, centro o derecha.')
