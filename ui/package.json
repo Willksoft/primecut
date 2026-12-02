@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "node --test src/model/*.test.ts src/media/*.test.ts"
+    "test": "node --test src/model/*.test.ts src/model/instagram/*.test.ts src/media/*.test.ts"
   },
   "type": "module",
   "dependencies": {
