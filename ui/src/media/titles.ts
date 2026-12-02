@@ -6,11 +6,11 @@ import { adaptFor } from '../model/material'
 import { poseAt as poseAt2, STILL, type Keyframe, type KeyEase } from '../model/keyframes'
 import { applyMaterial } from './material'
 import { filterOf, hasLayerFx, type LayerFx } from '../model/layerfx'
-import { isKeyed, mixColor, titleAt } from '../model/fxanim'
-import { stateFor, weight } from '../model/animators'
+import { isKeyed, titleAt } from '../model/fxanim'
+import { finestUnit, looksOf, UNIT_ORDER, windowOf, type Structure } from '../model/textlayers'
 import { filmGraphic } from './camera'
 import { poseAt, posing } from '../model/poses'
-import { animationTime, combine, loopOf, motionOf, moving, noise, progressOf, REST, scrambled, type Motion, type State, type Unit } from '../model/anim'
+import { combine, loopOf, moving, REST, scrambled, type State, type Unit } from '../model/anim'
 import type { Size } from '../model/compose'
 import { graphicClock, isBackground } from '../model/graphics'
 import { drawGraphic, glassShapes } from './graphics'
@@ -81,6 +81,10 @@ interface Piece {
   cy: number
   width: number
   height: number
+  /** Cuál es, contando todas las líneas, palabras y letras del texto. */
+  line: number
+  word: number
+  char: number
 }
 
 interface Layout {
@@ -92,12 +96,15 @@ interface Layout {
 }
 
 function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit, step: number): Piece[] {
-  const piece = (runs: Piece['runs'], x: number, width: number, y: number): Piece => ({
+  const piece = (runs: Piece['runs'], x: number, width: number, y: number, line: number, word: number, char: number): Piece => ({
     runs,
     cx: x + width / 2,
     cy: y,
     width,
     height: step,
+    line,
+    word,
+    char,
   })
   if (unit === 'all')
     return [
@@ -107,18 +114,33 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
         cy: layout.top + layout.height / 2,
         width: layout.width,
         height: layout.height,
+        line: 0,
+        word: 0,
+        char: 0,
       },
     ]
-  return layout.lines.flatMap((line) => {
-    if (unit === 'line') return [piece([{ text: line.text, x: line.x, y: line.y }], line.x, line.width, line.y)]
-    const parts = unit === 'word' ? line.text.split(/(\s+)/) : Array.from(line.text)
+  let words = 0
+  let chars = 0
+  return layout.lines.flatMap((line, row) => {
+    if (unit === 'line') return [piece([{ text: line.text, x: line.x, y: line.y }], line.x, line.width, line.y, row, 0, 0)]
+    // Las palabras y, dentro de cada una, sus letras: así cada letra sabe de qué palabra es.
+    const parts = line.text.split(/(\s+)/)
     let before = ''
     return parts.flatMap((part) => {
-      // Se mide el texto de antes entero: así se respeta el espacio entre pares de letras.
-      const x = line.x + g.measureText(before).width
+      const start = before
       before += part
+      if (!part.trim()) return []
+      const word = words++
+      // Se mide el texto de antes entero: así se respeta el espacio entre pares de letras.
+      const x = line.x + g.measureText(start).width
       const width = line.x + g.measureText(before).width - x
-      return part.trim() ? [piece([{ text: part, x, y: line.y }], x, width, line.y)] : []
+      if (unit === 'word') return [piece([{ text: part, x, y: line.y }], x, width, line.y, row, word, 0)]
+      let inside = start
+      return Array.from(part).map((letter) => {
+        const lx = line.x + g.measureText(inside).width
+        inside += letter
+        return piece([{ text: letter, x: lx, y: line.y }], lx, line.x + g.measureText(inside).width - lx, line.y, row, word, chars++)
+      })
     })
   })
 }
@@ -214,42 +236,47 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
   }
 }
 
-/** Dibuja algo desplazado, girado, escalado, desenfocado o asomando, alrededor de su centro. */
-function placed(g: OffscreenCanvasRenderingContext2D, state: State, piece: Piece, pixels: number, draw: () => void): void {
-  if (state.alpha <= 0.002 || state.scale <= 0.001 || (state.wipe ?? 1) <= 0 || (state.rise ?? 1) <= 0) return
-  g.save()
-  g.globalAlpha = Math.min(1, state.alpha)
-  const margin = pixels * 0.6
-  if (state.wipe !== undefined && state.wipe < 1) {
-    g.beginPath()
-    g.rect(piece.cx - piece.width / 2 - margin, 0, (piece.width + margin * 2) * state.wipe, g.canvas.height)
-    g.clip()
-  }
-  let rise = 0
-  if (state.rise !== undefined && state.rise < 1) {
-    // Sube desde detrás de su propio borde de abajo.
-    g.beginPath()
-    g.rect(0, piece.cy - piece.height / 2 - margin, g.canvas.width, piece.height + margin)
-    g.clip()
-    rise = (1 - state.rise) * piece.height
-  }
-  if (state.blur > 0.004) g.filter = `blur(${(state.blur * pixels).toFixed(2)}px)`
-  g.translate(piece.cx + state.x * pixels, piece.cy + state.y * pixels + rise)
-  g.rotate(state.rotate)
-  if (state.skew) g.transform(1, 0, Math.tan(state.skew), 1, 0, 0)
-  g.scale(state.scale * state.stretch, state.scale * state.tall)
-  g.translate(-piece.cx, -piece.cy)
-  draw()
-  g.restore()
+/** Una capa de movimiento: el cambio y el trozo de texto alrededor de cuyo centro se hace. */
+interface Layer {
+  state: State
+  piece: Piece
 }
 
-/** Estado de la pieza `i` de `n`: lo que hacen a la vez la entrada, la salida y el bucle. */
-function stateOf(title: Title, moment: Moment, motion: Motion | undefined, p: number, i: number, n: number): State {
-  let state = REST
-  if (motion && p < 1) state = combine(state, motion.at(progressOf(motion, i, n, p), i + 1))
-  const loop = loopOf(title.animLoop)
-  if (loop) state = combine(state, loop.at(moment.time, i))
-  return state
+/** Dibuja algo desplazado, girado, escalado, desenfocado o asomando, capa dentro de capa, cada una alrededor de su centro. */
+function placed(g: OffscreenCanvasRenderingContext2D, layers: Layer[], pixels: number, draw: () => void): void {
+  let alpha = 1
+  let blur = 0
+  for (const { state } of layers) {
+    if (state.alpha <= 0.002 || state.scale <= 0.001 || (state.wipe ?? 1) <= 0 || (state.rise ?? 1) <= 0) return
+    alpha *= Math.min(1, state.alpha)
+    blur += state.blur
+  }
+  g.save()
+  g.globalAlpha = alpha
+  if (blur > 0.004) g.filter = `blur(${(blur * pixels).toFixed(2)}px)`
+  const margin = pixels * 0.6
+  for (const { state, piece } of layers) {
+    if (state.wipe !== undefined && state.wipe < 1) {
+      g.beginPath()
+      g.rect(piece.cx - piece.width / 2 - margin, 0, (piece.width + margin * 2) * state.wipe, g.canvas.height)
+      g.clip()
+    }
+    let rise = 0
+    if (state.rise !== undefined && state.rise < 1) {
+      // Sube desde detrás de su propio borde de abajo.
+      g.beginPath()
+      g.rect(0, piece.cy - piece.height / 2 - margin, g.canvas.width, piece.height + margin)
+      g.clip()
+      rise = (1 - state.rise) * piece.height
+    }
+    g.translate(piece.cx + state.x * pixels, piece.cy + state.y * pixels + rise)
+    g.rotate(state.rotate)
+    if (state.skew) g.transform(1, 0, Math.tan(state.skew), 1, 0, 0)
+    g.scale(state.scale * state.stretch, state.scale * state.tall)
+    g.translate(-piece.cx, -piece.cy)
+  }
+  draw()
+  g.restore()
 }
 
 const regions = new Map<string, Region>()
@@ -421,26 +448,28 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
 
   // Qué animación toca en este momento y cuánto lleva.
   const moment = stillOr(title, at)
-  let motion: Motion | undefined
-  let p = 1
-  if (moment) {
-    const span = animationTime(title, moment.length)
-    if (motionOf(title.animIn) && moment.time < span) {
-      motion = motionOf(title.animIn)
-      p = Math.max(0, moment.time / span)
-    } else if (motionOf(title.animOut) && moment.time > moment.length - span) {
-      motion = motionOf(title.animOut)
-      p = Math.max(0, (moment.length - moment.time) / span)
-    }
-  }
+  const { motion, p } = windowOf(title, moment)
 
-  const whole: Piece = { runs: [], cx: left + width / 2, cy: top + height / 2, width, height }
+  const whole: Piece = { runs: [], cx: left + width / 2, cy: top + height / 2, width, height, line: 0, word: 0, char: 0 }
+  const animators = title.animators ?? []
+  // El bucle, la entrada y los animadores pueden ir por piezas distintas: se dibuja con la más pequeña.
+  const loop = moment ? loopOf(title.animLoop) : undefined
+  const unit = finestUnit(title, motion, loop)
+  const lists: Partial<Record<Unit, Piece[]>> = {}
+  for (const u of UNIT_ORDER) if (UNIT_ORDER.indexOf(u) <= UNIT_ORDER.indexOf(unit)) lists[u] = pieces(g, layout, u, step)
+  const list = lists[unit]!
+  const structure: Structure = {
+    unit,
+    count: { all: 1, line: lists.line?.length ?? 0, word: lists.word?.length ?? 0, char: lists.char?.length ?? 0 },
+    of: list.map((piece) => ({ line: piece.line, word: piece.word, char: piece.char })),
+  }
+  const looks = moment || animators.length ? looksOf(title, moment, structure, (at?.time ?? 0) + (title.fxShift ?? 0)) : null
+
   if (title.box && title.text.trim()) {
     // La caja aparece con el texto; si el bloque se mueve entero, se mueve con él.
-    let box: State = { ...REST, alpha: motion ? Math.min(1, p * 2.5) : 1 }
-    if (moment && motion?.unit === 'all') box = stateOf(title, moment, motion, p, 0, 1)
-    else if (moment && loopOf(title.animLoop)?.unit === 'all') box = combine(box, loopOf(title.animLoop)!.at(moment.time, 0))
-    placed(g, box, whole, pixels, () => {
+    const base: State = { ...REST, alpha: motion && motion.unit !== 'all' && p < 1 ? Math.min(1, p * 2.5) : 1 }
+    const box = looks ? combine(base, looks.block) : base
+    placed(g, [{ state: box, piece: whole }], pixels, () => {
       g.globalAlpha *= title.boxOpacity ?? 0.62
       g.fillStyle = title.boxColor ?? '#000000'
       g.beginPath()
@@ -449,44 +478,21 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
     })
   }
 
-  const animators = title.animators ?? []
-  if (!moment && !animators.length) {
+  if (!looks) {
     paint(g, title, pieces(g, layout, 'line', step).flatMap((l) => l.runs), pixels)
     return canvas
   }
-  // El bucle, la entrada y los animadores pueden ir por piezas distintas: se usa la más pequeña.
-  const loop = moment ? loopOf(title.animLoop) : undefined
-  const sizes: Unit[] = ['char', 'word', 'line', 'all']
-  const unit = sizes.find((u) => u === motion?.unit || u === loop?.unit || animators.some((a) => a.unit === u)) ?? 'all'
-  const list = pieces(g, layout, unit, step)
-  const states = list.map((piece, i) => {
-    // Lo que se mueve entero lo hace alrededor del centro del bloque.
-    let state = REST
-    if (motion && p < 1) {
-      const [index, count] = motion.unit === 'all' ? [0, 1] : [i, list.length]
-      state = combine(state, motion.at(progressOf(motion, index, count, p), motion.unit === 'line' ? noise(i + 1) : i + 1))
+  const shown = looks.pieces.some((l) => l.scramble) ? decoding(g, list, looks.pieces.map((l) => l.scramble), unit, moment?.time ?? 0) : list.map((piece) => piece.runs)
+  const groupPiece = (u: Unit, group: number): Piece => (u === 'all' ? whole : (lists[u]?.[group] ?? whole))
+  list.forEach((piece, i) => {
+    const look = looks.pieces[i]
+    const style: Title = {
+      ...title,
+      ...(look.fill ? { color: look.fill, gradient: undefined } : {}),
+      ...(look.stroke ? { outline: look.stroke, ...(title.outline ? {} : { outlineWidth: (title.outlineWidth ?? 0.1) * look.strokeAmount }) } : {}),
     }
-    if (loop) state = combine(state, loop.at(moment!.time, loop.unit === 'all' ? 0 : i))
-    return state
+    placed(g, look.layers.map((layer) => ({ state: layer.state, piece: groupPiece(layer.unit, layer.group) })), pixels, () => paint(g, style, shown[i], pixels))
   })
-  // Cada animador reparte su cambio por letras, palabras o líneas; el color se mezcla pieza a pieza.
-  const colors: (string | undefined)[] = list.map(() => undefined)
-  for (const animator of animators) {
-    const groups = animator.unit === unit ? list : pieces(g, layout, animator.unit, step)
-    list.forEach((piece, i) => {
-      const found = groups === list ? i : groups.findIndex((p) => Math.abs(p.cy - piece.cy) < 1 && Math.abs(p.cx - piece.cx) <= p.width / 2 + 1)
-      const w = weight(animator, Math.max(0, found), groups.length, (at?.time ?? 0) + (title.fxShift ?? 0))
-      states[i] = combine(states[i], stateFor(animator, w))
-      if (animator.color && w) colors[i] = mixColor(colors[i] ?? title.color, animator.color, Math.min(1, Math.abs(w)))
-    })
-  }
-  const shown = states.some((s) => s.scramble) ? decoding(g, list, states, unit, moment!.time) : list.map((piece) => piece.runs)
-  const together = (motion && p < 1 && motion.unit === 'all') || loop?.unit === 'all'
-  list.forEach((piece, i) =>
-    placed(g, states[i], together ? { ...whole, runs: piece.runs } : piece, pixels, () =>
-      paint(g, colors[i] ? { ...title, color: colors[i]!, gradient: undefined } : title, shown[i], pixels),
-    ),
-  )
   return canvas
 }
 
@@ -495,12 +501,12 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
  * Las letras al azar no miden lo mismo que las de verdad, así que cada línea se vuelve
  * a juntar y se queda centrada donde estaba.
  */
-function decoding(g: OffscreenCanvasRenderingContext2D, list: Piece[], states: State[], unit: Unit, time: number): Piece['runs'][] {
+function decoding(g: OffscreenCanvasRenderingContext2D, list: Piece[], scrambling: boolean[], unit: Unit, time: number): Piece['runs'][] {
   const tick = Math.floor(time * 18)
   const wider: number[] = []
   const runs = list.map((piece, i) => {
     wider[i] = 0
-    if (!states[i].scramble) return piece.runs
+    if (!scrambling[i]) return piece.runs
     return piece.runs.map((r, k) => {
       const text = scrambled(r.text, i * 31 + k * 7 + tick * 13.7)
       const extra = g.measureText(text).width - g.measureText(r.text).width

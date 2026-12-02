@@ -50,10 +50,11 @@ export interface Motion {
   at: (p: number, n: number) => Partial<State>
 }
 
-const ease = (p: number) => 1 - (1 - p) ** 3
-const back = (p: number) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2
-const elastic = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1)
-function bounce(p: number): number {
+/** Las curvas con las que llegan a su sitio. */
+export const ease = (p: number) => 1 - (1 - p) ** 3
+export const back = (p: number) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2
+export const elastic = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1)
+export function bounce(p: number): number {
   const k = 7.5625
   if (p < 1 / 2.75) return k * p * p
   if (p < 2 / 2.75) return k * (p -= 1.5 / 2.75) * p + 0.75
@@ -362,7 +363,7 @@ export interface Animated {
   materialKeys?: object
   propKeys?: object
   pathKeys?: PathKey[]
-  animators?: { wiggle?: number }[]
+  animators?: { wiggle?: number; cycle?: object; when?: 'in' | 'out' }[]
   clipMask?: { keys?: object }
   materialColors?: object
   /** Recortada por otra capa: se dibuja cuadro a cuadro. */
@@ -377,17 +378,20 @@ export interface Animated {
 /** La entrada y la salida nunca ocupan más de medio clip cada una. */
 export const animationTime = (title: Animated, length: number) => Math.max(0.05, Math.min(title.animTime ?? ANIMATION_TIME, length / 2))
 
-/** El temblor de una forma, o de las letras de un animador, se mueve solo. */
+/** El temblor de una forma, o de las letras de un animador (o su vaivén sin fin), se mueve solo. */
 const trembles = (title: Animated) =>
   (Boolean((title.shape as { wiggle?: number } | undefined)?.wiggle) && (title.shape as { wiggleSpeed?: number }).wiggleSpeed !== 0) ||
-  Boolean(title.animators?.some((a) => a.wiggle))
+  Boolean(title.animators?.some((a) => a.wiggle || a.cycle))
+
+/** Un animador atado a la entrada o a la salida se mueve mientras dura cada una. */
+const entering = (title: Animated, when: 'in' | 'out') => Boolean(title.animators?.some((a) => a.when === when))
 
 /** En ese instante del clip, ¿el dibujo es distinto del quieto? */
 export function moving(title: Animated, time: number, length: number): boolean {
   if (title.cutout || title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   if (trembles(title)) return true
   const span = animationTime(title, length)
-  return (Boolean(motionOf(title.animIn)) && time < span - 0.001) || (Boolean(motionOf(title.animOut)) && time > length - span + 0.001)
+  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && time < span - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && time > length - span + 0.001)
 }
 
 /** ¿Se mueve en algún momento del tramo? */
@@ -400,11 +404,11 @@ export function movesBetween(title: Animated, from: number, to: number, length: 
   if (title.cutout) return true
   if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)
-  return (Boolean(motionOf(title.animIn)) && from < span - 0.001) || (Boolean(motionOf(title.animOut)) && to > length - span + 0.001)
+  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && from < span - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && to > length - span + 0.001)
 }
 
 /** Posición de la pieza `i` de `n` en el orden en que van entrando. */
-function rank(order: Order, i: number, n: number): number {
+export function rank(order: Order, i: number, n: number): number {
   if (order === 'reverse') return n - 1 - i
   if (order === 'center') return Math.abs(i - (n - 1) / 2) * 2
   if (order === 'edges') return n - 1 - Math.abs(i - (n - 1) / 2) * 2
@@ -417,17 +421,22 @@ function rank(order: Order, i: number, n: number): number {
   return i
 }
 
-/** Cuánto lleva de su entrada la pieza `i` cuando el conjunto va por `p`. */
-export function progressOf(motion: Motion, i: number, n: number, p: number): number {
+/** Cuánto lleva de su entrada la pieza `i` de `n` cuando el conjunto va por `p`; `share` es el tiempo propio de cada una. */
+export function staggerProgress(order: Order, step: boolean, share: number, i: number, n: number, p: number): number {
   // Los decimales no deben dejar la última pieza al 99,99 %.
   if (p >= 1) return 1
-  const place = rank(motion.order, i, n)
-  if (motion.step) return p >= 1 || p * n > place + 0.0001 ? 1 : 0
+  const place = rank(order, i, n)
+  if (step) return p >= 1 || p * n > place + 0.0001 ? 1 : 0
   if (n <= 1) return Math.max(0, Math.min(1, p))
-  const share = 0.45
   const start = (place / Math.max(1, n - 1)) * (1 - share)
   return Math.max(0, Math.min(1, (p - start) / share))
 }
+
+/** Cuánto lleva de su entrada la pieza `i` cuando el conjunto va por `p`. */
+export const progressOf = (motion: Motion, i: number, n: number, p: number): number => staggerProgress(motion.order, Boolean(motion.step), SHARE, i, n, p)
+
+/** Lo que dura la entrada de cada pieza, como parte del total. */
+export const SHARE = 0.45
 
 /** Otra letra o cifra al azar, del mismo tipo; los espacios y signos no cambian. */
 export function scrambled(text: string, seed: number): string {
