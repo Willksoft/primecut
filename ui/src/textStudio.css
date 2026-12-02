@@ -29,8 +29,8 @@
 }
 
 .text-studio {
-  --studio: light-dark(#3f8d00, #cdf48c);
-  --studio-ink: #101406;
+  --studio: light-dark(#0a6cff, #4da3ff);
+  --studio-ink: light-dark(#ffffff, #06142b);
   --studio-card: light-dark(#ffffff, #141416);
   --studio-field: light-dark(#f1f1f5, #1c1c20);
   display: flex;
@@ -367,8 +367,8 @@
   padding: 11px 12px;
   font: inherit;
   font-weight: 700;
-  color: #101406;
-  background: light-dark(#3f8d00, #cdf48c);
+  color: light-dark(#ffffff, #06142b);
+  background: light-dark(#0a6cff, #4da3ff);
   border: 0;
   border-radius: 12px;
   cursor: pointer;
@@ -488,7 +488,7 @@
 }
 
 .studio-touched li.type {
-  border-left-color: #5ac8fa;
+  border-left-color: #bf5af2;
 }
 
 .studio-touched li.look {
