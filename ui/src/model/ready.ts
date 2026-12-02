@@ -1,6 +1,7 @@
 /** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
 import { planButtons, planLaunch, planProduct } from './templates.ts'
 import { planPrism } from './prism.ts'
+import { RECREATIONS } from './instagram/index.ts'
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
 import { fluid } from './motionplans.ts'
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
@@ -51,6 +52,8 @@ export interface ReadyProject {
 
 /** Lo más nuevo, primero. */
 const PROJECTS: ReadyProject[] = [
+  // Los videos de Instagram recreados (ver instagram/index.ts): lo más nuevo, primero.
+  ...RECREATIONS,
   { id: 'tpl-lanzamiento', name: 'Plantilla: lanzamiento', note: 'Vertical, 10 s: titular, tarjetas de degradado, ventajas y botón; cambia textos y colores', poster: 5.4, plan: () => planLaunch() },
   { id: 'tpl-botones', name: 'Plantilla: tu app con botones', note: '4:5, 9 s: barra que se abre, descarga, clic y botones redondos animados', poster: 8, plan: () => planButtons() },
   { id: 'tpl-producto', name: 'Plantilla: producto y oferta', note: 'Apaisado, 9 s: foto dentro de las letras, tres fotos, oferta en oro y botón de compra', poster: 7.8, plan: () => planProduct() },
