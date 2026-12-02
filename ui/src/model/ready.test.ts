@@ -15,8 +15,11 @@ import { compose } from './compose.ts'
 import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
+// Las recreaciones de Instagram (ig-…) van delante de todo; las pruebas miran los demás por su sitio.
+const BASE = READY.filter((r) => !r.id.startsWith('ig-'))
+
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
-  const layered = READY.slice(4, 10)
+  const layered = BASE.slice(4, 10)
   assert.deepEqual(layered.map((r) => r.id), ['premium', 'focus', 'music', 'sfx-noche', 'sfx-verde', 'sfx'])
   for (const project of layered) {
     const plan = project.plan([])
@@ -41,8 +44,8 @@ test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas
 })
 
 test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
-  const found = READY.find((r) => r.id === 'prism')!
-  assert.ok(found)
+  const found = BASE[3]
+  assert.equal(found.id, 'prism')
   const plan = found.plan([])
   assert.equal(plan.original, 'Un nombre nuevo')
   assert.equal(new Set(plan.items.map((i) => i.name)).size, plan.items.length)
@@ -52,8 +55,9 @@ test('«Un nombre nuevo» va en capas, con su audio y sin marcas', () => {
   assert.ok(!/gemini|bard|google|youtube|gmail|harper/i.test(JSON.stringify(plan.items.map((i) => [i.name, i.title!.text]))))
 })
 
-test('las plantillas, con nombres distintos y sus botones y degradados', () => {
-  const templates = READY.filter((r) => r.id.startsWith('tpl-'))
+test('las plantillas van primero, con nombres distintos y sus botones y degradados', () => {
+  // Las recreaciones de Instagram se enseñan delante de todo; las plantillas siguen siendo las tres primeras de las demás.
+  const templates = BASE.slice(0, 3)
   assert.deepEqual(templates.map((r) => r.id), ['tpl-lanzamiento', 'tpl-botones', 'tpl-producto'])
   for (const project of templates) {
     const plan = project.plan([])
