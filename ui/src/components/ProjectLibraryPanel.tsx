@@ -1,9 +1,11 @@
 /** Todo lo que traen los proyectos, para ponerlo suelto: fondos, partes de interfaz y textos. */
 import { useState } from 'react'
-import { SIDE } from '../media/sample'
+import { sample, SIDE } from '../media/sample'
 import { drawTitle } from '../media/titles'
+import { CANVAS_BLEND } from '../model/blend'
 import { fullPose } from '../model/channels'
-import { titleAt } from '../model/fxanim'
+import { ADJUSTMENT } from '../model/fx'
+import { fxAt, titleAt, trackValue } from '../model/fxanim'
 import { projectLibrary, type ProjectElement, type ProjectText } from '../model/library'
 import { dropText, insertElement, player } from '../store'
 import { TEXT_DRAG } from './Timeline'
@@ -18,6 +20,8 @@ function frame(element: ProjectElement, time: number): OffscreenCanvas {
   const canvas = new OffscreenCanvas(width, height)
   const g = canvas.getContext('2d')!
   for (const item of [...element.items].sort((a, b) => a.lane - b.lane)) {
+    // Las capas de ajuste no dibujan nada por sí solas: sus efectos se ven en las transiciones (ver `transitionPicture`).
+    if (!item.title) continue
     const long = item.to - item.from
     if (time < item.at || time >= item.at + long) continue
     const inside = time - item.at
@@ -71,6 +75,44 @@ function bounds(canvas: OffscreenCanvas): [number, number, number, number] {
 
 const looks = new Map<string, { crop: [number, number, number, number]; back: string }>()
 
+/**
+ * La muestra de una transición: una foto a la que se le aplica lo que hacen sus capas de ajuste (desenfoque, brillo y zoom)
+ * y su velo, en ese instante. Es una aproximación: sirve para ver cómo es, no para medirla.
+ */
+function transitionPicture(g: CanvasRenderingContext2D, element: ProjectElement, time: number): void {
+  let blur = 0
+  let bright = 0
+  let zoom = 1
+  let veil = 0
+  for (const item of element.items) {
+    const inside = time - item.at
+    if (inside < 0 || inside > item.to - item.from) continue
+    if (item.mediaId === ADJUSTMENT) {
+      const fx = fxAt(item.fx, item.fxKeys, inside)
+      blur += fx?.blur ?? 0
+      bright += fx?.brightness ?? 0
+      for (const e of item.effects ?? []) {
+        const amount = e.amountKeys ? trackValue(e.amountKeys, inside) : e.amount
+        if (e.id === 'a-dolly') {
+          zoom += 0.1 * amount
+          blur += 0.02 * amount
+        } else if (e.id === 'a-zoomblur') blur += 0.03 * amount
+        else if (e.id === 'a-moved' || e.id === 'a-spinblur') blur += 0.02 * amount
+      }
+    } else if (item.title?.shape) veil = Math.max(veil, fullPose(item, inside).opacity)
+  }
+  g.save()
+  g.filter = `blur(${(blur * SIDE * 1.6).toFixed(2)}px) brightness(${1 + bright * 1.6})`
+  g.translate(SIDE / 2, SIDE / 2)
+  g.scale(zoom, zoom)
+  g.drawImage(sample(0), -SIDE / 2, -SIDE / 2)
+  g.restore()
+  if (veil > 0) {
+    g.fillStyle = `rgba(255,255,255,${Math.min(1, veil)})`
+    g.fillRect(0, 0, SIDE, SIDE)
+  }
+}
+
 function ElementTile({ element }: { element: ProjectElement }) {
   const span = Math.max(...element.items.map((i) => i.at + i.to - i.from))
   // Quieto, se enseña cuando ya han entrado sus capas.
@@ -83,6 +125,7 @@ function ElementTile({ element }: { element: ProjectElement }) {
       rest={rest}
       onClick={() => void insertElement({ name: element.name, items: element.items })}
       paint={(g, time) => {
+        if (element.group === 'Transiciones') return transitionPicture(g, element, time % (span + 0.4))
         let look = looks.get(element.id)
         if (!look) {
           const still = frame(element, rest)
@@ -104,13 +147,18 @@ function TextTile({ text }: { text: ProjectText }) {
       name={text.name}
       loop
       rest={1.4}
-      drag={[TEXT_DRAG, JSON.stringify({ shape: text.title })]}
-      onClick={() => dropText({ shape: text.title }, player.time, 0)}
+      drag={[TEXT_DRAG, JSON.stringify({ shape: text.title, ...(text.blend ? { blend: text.blend } : {}) })]}
+      onClick={() => dropText({ shape: text.title, ...(text.blend ? { blend: text.blend } : {}) }, player.time, 0)}
       paint={(g, time) => {
         const still = drawTitle(shown, { width: SIDE, height: SIDE }, { time: 1.4, length: 3 })
         g.fillStyle = behind(still) === LIGHT ? LIGHT : '#17171b'
         g.fillRect(0, 0, SIDE, SIDE)
+        // Con fusión, se enseña sobre una foto: sobre un fondo liso no se vería lo que hace.
+        if (text.blend) g.drawImage(sample(0), 0, 0)
+        g.save()
+        if (text.blend) g.globalCompositeOperation = CANVAS_BLEND[text.blend] ?? 'source-over'
         g.drawImage(drawTitle(shown, { width: SIDE, height: SIDE }, { time: time % 2.5, length: 3 }), 0, 0)
+        g.restore()
       }}
     />
   )
@@ -122,7 +170,7 @@ export function ProjectLibraryPanel() {
   // Calcularlo recorre todos los proyectos: se hace una vez, al abrir.
   const [entries] = useState<Entry[]>(() => {
     const { elements, texts } = projectLibrary()
-    const order = ['Fondos', 'Interfaz', 'Textos']
+    const order = ['Transiciones', 'Fondos', 'Interfaz', 'Textos']
     return [
       ...[...elements].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)).map((element) => ({ id: element.id, group: element.group, element })),
       ...texts.map((text) => ({ id: text.id, group: 'Estilos de texto', text })),

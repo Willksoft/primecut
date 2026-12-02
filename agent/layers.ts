@@ -310,7 +310,7 @@ export const vocabulary = {
   biblioteca: () => ({
     uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }. Un estilo de dos textos, con { "estiloDeDosTextos": id, "texto": "…", "segundoTexto": "…", "animado": true, "en": 0, "hasta": 3 }: salen dos capas, «Nombre: título» y «Nombre: texto».',
     elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
-    textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text })),
+    textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text, ...(t.blend ? { fusion: t.blend } : {}) })),
     estilosPropios: loadMine().packs.map((p) => ({ estiloDeDosTextos: p.id, nombre: p.name, grupo: p.group, animado: p.animated, muestra: p.parts.map((x) => x.title.text.replace(/\r?\n/g, ' ')) })),
     estilosDeDosTextos: PACKS.map((p) => ({ estiloDeDosTextos: p.id, nombre: p.name, grupo: p.group, muestra: p.parts.map((x) => x.title.text.replace(/\n/g, ' ')) })),
   }),
@@ -1018,7 +1018,8 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu,
 /** El estilo de texto de un proyecto como una capa de texto. */
 function withProjectText(spec: Spec): Spec {
   const found = projectLibrary().texts.find((t) => t.id === spec.estiloDeProyecto) ?? fail(`No existe el texto «${spec.estiloDeProyecto}». Mira el catálogo «biblioteca».`)
-  return { tipo: 'texto', texto: found!.title.text, ...spec }
+  // Con su modo de fusión, si el texto lo llevaba en su proyecto.
+  return { tipo: 'texto', texto: found!.title.text, ...(found!.blend ? { fusion: found!.blend } : {}), ...spec }
 }
 
 /** Las capas de un elemento de la biblioteca, desde «en», por encima de lo que coincida. */

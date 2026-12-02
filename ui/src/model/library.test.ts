@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ADJUSTMENT } from './fx.ts'
 import { findMaterial, projectLibrary } from './library.ts'
 import { dressed } from './material-presets.ts'
 import { adaptFor, materialOf } from './material.ts'
@@ -26,7 +27,8 @@ test('los elementos van sueltos y desde el principio', () => {
     assert.ok(element.items.length >= 1 && element.items.length <= 40, element.id)
     assert.equal(Math.min(...element.items.map((i) => i.at)), 0, element.id)
     assert.equal(Math.min(...element.items.map((i) => i.lane)), 1, element.id)
-    assert.ok(element.items.every((i) => !i.follow && i.title), element.id)
+    // Una transición lleva también capas de ajuste (sus efectos); lo demás, solo capas con dibujo.
+    assert.ok(element.items.every((i) => !i.follow && (i.title || (element.group === 'Transiciones' && i.mediaId === ADJUSTMENT))), element.id)
     // Un recorte entre capas solo si las dos están.
     for (const item of element.items) if (item.matte) assert.ok(element.items.some((o) => o.link === item.matte!.link), element.id)
   }
@@ -66,3 +68,14 @@ test('«Agente inmobiliaria» (RealtorVideo) deja en la biblioteca sus cápsulas
   assert.ok(!/[A-Za-z]:[\/]|Users/.test(JSON.stringify(plan.items)))
   assert.ok(plan.items.filter((i) => i.title?.shape?.photo).every((i) => i.title!.shape!.photo!.startsWith('muestra:') || i.title!.shape!.photo!.startsWith('cara:')))
 })
+
+test('las transiciones y los textos con fusión de los reels salen en la biblioteca', () => {
+  const { elements, texts } = projectLibrary()
+  const transitions = elements.filter((e) => e.group === 'Transiciones')
+  assert.ok(transitions.length >= 3, `${transitions.length}`)
+  assert.ok(transitions.every((e) => e.items.some((i) => i.mediaId === ADJUSTMENT)))
+  const blended = texts.filter((t) => t.blend)
+  assert.ok(blended.length >= 1, 'un texto con fusión')
+  assert.ok(blended.every((t) => typeof t.blend === 'string'))
+}
+)

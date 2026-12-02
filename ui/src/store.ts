@@ -2348,18 +2348,20 @@ export interface TextDrag {
   animation?: { kind: 'animIn' | 'animOut' | 'animLoop'; id: string }
   /** Un ajuste de animador de letras (ver animators.ts), para entrar o para salir. */
   animator?: { preset: string; mode: 'in' | 'out' }
+  /** El modo de fusión que lleva el texto con lo de debajo (ver blend.ts). */
+  blend?: string
 }
 
 /**
  * Suelta un texto del panel en el timeline. Una animación soltada sobre un texto se
  * le pone a ese; en cualquier otro caso se crea uno de 3 s donde se suelta.
  */
-export function dropText({ style, animation, animator, shape }: TextDrag, time: number, lane: number): void {
+export function dropText({ style, animation, animator, shape, blend }: TextDrag, time: number, lane: number): void {
   if (shape?.graphic) return void addGraphic(shape, time, lane)
   // Lo recién puesto enseña sus ajustes, no la pestaña que hubiera.
   if (!animation && !animator) useStore.setState({ inspectorTab: 'text' })
   const { clips, items, tracks } = get()
-  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, animator, shape }, 0, lane))
+  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, animator, shape, blend }, 0, lane))
   player.pause()
   const motion = animation ? { [animation.kind]: animation.id } : {}
   const under = items.find((i) => i.title && !i.title.shape && i.lane === lane && time >= i.at && time < i.at + length(i))
@@ -2376,7 +2378,7 @@ export function dropText({ style, animation, animator, shape }: TextDrag, time: 
     const seconds = usePrefs.getState().textSeconds
     const result = connect(list, TITLE, seconds, (lane > 0 ? flush(list, lane, at, seconds) : null) ?? at, false, lane > 0 ? lane : undefined)
     const made = animator && fromPreset(animator.preset, result.added.from, seconds, animator.mode)
-    const added: Item = { ...result.added, muted: true, title: made ? withAnimator({ ...base, ...motion }, made) : { ...base, ...motion } }
+    const added: Item = { ...result.added, muted: true, ...(blend ? { blend } : {}), title: made ? withAnimator({ ...base, ...motion }, made) : { ...base, ...motion } }
     return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
   })
   if (commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })) void makeRoom(items)

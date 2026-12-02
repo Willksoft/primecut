@@ -19,6 +19,7 @@ export interface Recreation {
 }
 
 import { recreation as rRealtor } from './rv-recreado.ts'
+import { recreation as rDgEM1_9pbi1 } from './DgEM1_9pbi1.ts'
 import { recreation as rDbn1uwLOphN } from './Dbn1uwLOphN.ts'
 import { recreation as rDcn6EINyzaa } from './Dcn6EINyzaa.ts'
 import { recreation as rDd6m4prRhD8 } from './Dd6m4prRhD8.ts'
@@ -35,7 +36,7 @@ import { recreation as rDgGtZyFKcLY } from './DgGtZyFKcLY.ts'
 import { recreation as rDgV3c2DsyZD } from './DgV3c2DsyZD.ts'
 import { recreation as rDgVlxTMvquf } from './DgVlxTMvquf.ts'
 
-export const RECREATIONS: Recreation[] = [rRealtor, rDbn1uwLOphN, rDcn6EINyzaa, rDd6m4prRhD8, rDejQ3hpNW_S, rDeOxEFsItr5, rDeq1nUPMqtr, rDeY9wycoUPA, rDf4eC2iIxQC, rDfF4DrSRBXy, rDfmi0cANHtQ, rDfo5LINtWGH, rDfZiBU0o2Cp, rDgGtZyFKcLY, rDgV3c2DsyZD, rDgVlxTMvquf].filter((r): r is Recreation => r !== null)
+export const RECREATIONS: Recreation[] = [rDgEM1_9pbi1, rRealtor, rDbn1uwLOphN, rDcn6EINyzaa, rDd6m4prRhD8, rDejQ3hpNW_S, rDeOxEFsItr5, rDeq1nUPMqtr, rDeY9wycoUPA, rDf4eC2iIxQC, rDfF4DrSRBXy, rDfmi0cANHtQ, rDfo5LINtWGH, rDfZiBU0o2Cp, rDgGtZyFKcLY, rDgV3c2DsyZD, rDgVlxTMvquf].filter((r): r is Recreation => r !== null)
 
 /**
  * Un proyecto hecho con las herramientas de los agentes (un `.primecut`, guardado como JSON junto al archivo

@@ -3,10 +3,11 @@
  * en marcha, y un clic las pone en el cursor (los de dos textos, como dos capas).
  */
 import { useEffect, useMemo, useState } from 'react'
-import { SIDE } from '../media/sample'
+import { sample, SIDE } from '../media/sample'
 import { drawTitle, fontsReady } from '../media/titles'
 import { loadFontsIn } from '../media/webfonts'
 import type { ProjectText } from '../model/library'
+import { CANVAS_BLEND } from '../model/blend'
 import { myPackItems, type MyPack } from '../model/mylibrary'
 import { packItems, type TextPack } from '../model/textpacks'
 import type { Title } from '../model/title'
@@ -32,10 +33,15 @@ function useFonts(titles: Title[]): number {
 }
 
 /** Lo que se ve de varios textos puestos uno sobre otro, en un momento de su entrada. */
-function paintAll(g: CanvasRenderingContext2D, titles: Title[], time: number): void {
+function paintAll(g: CanvasRenderingContext2D, titles: Title[], time: number, blend?: string): void {
   g.fillStyle = BACK
   g.fillRect(0, 0, SIDE, SIDE)
+  // Con fusión, el texto se enseña sobre una foto para que se vea lo que hace.
+  if (blend) g.drawImage(sample(0), 0, 0)
+  g.save()
+  if (blend) g.globalCompositeOperation = CANVAS_BLEND[blend] ?? 'source-over'
   for (const title of titles) g.drawImage(drawTitle(title, { width: SIDE, height: SIDE }, { time, length: LENGTH }), 0, 0)
+  g.restore()
 }
 
 /** En una ficha cuadrada la letra se agranda un poco para que se lea. */
@@ -84,9 +90,9 @@ export function ProjectTextTile({ text, animated }: { text: ProjectText; animate
       name={text.name}
       loop={animated}
       rest={1.4}
-      drag={[TEXT_DRAG, JSON.stringify({ shape: text.title })]}
-      onClick={() => dropText({ shape: text.title }, player.time, 0)}
-      paint={(g, seconds) => paintAll(g, [title], animated ? seconds % 2.5 : 1.4)}
+      drag={[TEXT_DRAG, JSON.stringify({ shape: text.title, ...(text.blend ? { blend: text.blend } : {}) })]}
+      onClick={() => dropText({ shape: text.title, ...(text.blend ? { blend: text.blend } : {}) }, player.time, 0)}
+      paint={(g, seconds) => paintAll(g, [title], animated ? seconds % 2.5 : 1.4, text.blend)}
     />
   )
 }

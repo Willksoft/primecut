@@ -45,3 +45,18 @@ export const blendOf = (id: string | undefined) => BLENDS.find((b) => b.id === i
 
 /** Cambia cómo se mezcla con lo de debajo: no puede taparlo sin mirarlo. */
 export const mixes = (clip: { blend?: string; opacity?: number }) => Boolean(blendOf(clip.blend)) || (clip.opacity ?? 1) < 0.999
+
+/** Los modos de fusión que el lienzo del navegador también sabe hacer (para las fichas de muestra). */
+export const CANVAS_BLEND: Record<string, GlobalCompositeOperation> = {
+  multiply: "multiply",
+  screen: "screen",
+  overlay: "overlay",
+  softlight: "soft-light",
+  hardlight: "hard-light",
+  lighten: "lighten",
+  darken: "darken",
+  difference: "difference",
+  exclusion: "exclusion",
+  dodge: "color-dodge",
+  burn: "color-burn",
+}

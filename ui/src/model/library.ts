@@ -4,13 +4,14 @@
  * lo suyo sin copiar nada a mano. Para eso las capas se nombran «Grupo: parte».
  */
 import type { Item } from './connected.ts'
+import { ADJUSTMENT } from './fx.ts'
 import type { Keyframe } from './keyframes.ts'
 import { MATERIAL_PRESETS, type MaterialPreset } from './material-presets.ts'
 import type { MotionPlan } from './motionplans.ts'
 import { READY } from './ready.ts'
 import type { Title } from './title.ts'
 
-export type ElementGroup = 'Fondos' | 'Interfaz' | 'Textos'
+export type ElementGroup = 'Fondos' | 'Interfaz' | 'Textos' | 'Transiciones'
 
 export interface ProjectElement {
   id: string
@@ -27,6 +28,8 @@ export interface ProjectText {
   name: string
   project: string
   title: Title
+  /** El modo de fusión de la capa con lo que tiene debajo (ver blend.ts), si lo llevaba. */
+  blend?: string
 }
 
 export interface ProjectMove {
@@ -51,6 +54,8 @@ const WIDTH = { '16:9': 16 / 9, '9:16': 9 / 16, '4:5': 4 / 5 }
 const short = (name: string) => name.replace(/\s*\(en capas\)/, '').replace(/^Plantilla: /, 'Plantilla ')
 const prefix = (item: Item) => (item.name ?? '').split(':')[0].trim()
 const guide = (item: Item) => /^Guía\b/.test(item.name ?? '')
+/** Las capas de una transición: formas y capas de ajuste con efectos de cámara, brillo o desenfoque. */
+const transition = (item: Item) => /^Transici[oó]n/.test(item.name ?? '')
 const slug = (text: string) =>
   text
     .normalize('NFD')
@@ -62,11 +67,11 @@ const slug = (text: string) =>
 const fancy = (t: Title) => Boolean(t.material || t.gradient || t.fx || t.animators?.length || t.graphic || (t.shape && (t.shape.color2 || t.shape.paint || t.shape.photo)))
 
 /** Cómo está hecha una capa, sin su sitio ni lo que dice: para no repetir lo que es igual. */
-const make = (t: Title) =>
-  [t.graphic?.kind ?? t.shape?.kind ?? 'text', t.color, t.shape?.color2 ?? '', t.shape?.paint ?? '', t.material?.design ?? t.material?.kind ?? '', t.gradient?.join('') ?? '', t.font ?? '', t.fx?.glow?.color ?? ''].join(',')
+const make = (t: Title | undefined) =>
+  !t ? 'ajuste' : [t.graphic?.kind ?? t.shape?.kind ?? 'text', t.color, t.shape?.color2 ?? '', t.shape?.paint ?? '', t.material?.design ?? t.material?.kind ?? '', t.gradient?.join('') ?? '', t.font ?? '', t.fx?.glow?.color ?? ''].join(',')
 
-const full = (t: Title, ratio: MotionPlan['ratio']) =>
-  Boolean(t.graphic?.kind.startsWith('bg-') || (t.shape?.kind === 'rect' && t.shape.width >= WIDTH[ratio] * 0.97 && t.shape.height >= 0.97))
+const full = (t: Title | undefined, ratio: MotionPlan['ratio']) =>
+  Boolean(t && (t.graphic?.kind.startsWith('bg-') || (t.shape?.kind === 'rect' && t.shape.width >= WIDTH[ratio] * 0.97 && t.shape.height >= 0.97)))
 
 /** Las capas de un grupo, listas para ponerse en otro sitio. */
 function loose(group: Item[]): Item[] {
@@ -120,28 +125,37 @@ export function projectLibrary(): ProjectLibrary {
   for (const ready of READY) {
     const plan = ready.plan([])
     const project = short(ready.name)
-    const drawn = plan.items.filter((i) => i.title && !guide(i))
+    const drawn = plan.items.filter((i) => (i.title || (i.mediaId === ADJUSTMENT && transition(i))) && !guide(i))
     // Los proyectos hechos de piezas enteras ya tienen sus piezas en «Gráficos».
-    if (!drawn.some((i) => !i.title!.graphic)) continue
+    if (!drawn.some((i) => !i.title?.graphic)) continue
 
     const groups = new Map<string, Item[]>()
     for (const item of drawn) if (item.name) groups.set(prefix(item), [...(groups.get(prefix(item)) ?? []), item])
     for (const [name, group] of groups) {
-      if (group.length > MOST_LAYERS || (group.length < 2 && !fancy(group[0].title!))) continue
+      if (group.length > MOST_LAYERS || (group.length < 2 && !(group[0].title && fancy(group[0].title)))) continue
       // Un solo texto o una sola pieza ya salen como texto o en «Gráficos».
-      if (group.length === 1 && !group[0].title!.shape) continue
-      if (!fresh(`element:${group.map((i) => make(i.title!)).sort().join('|')}`)) continue
-      const group_: ElementGroup = group.some((i) => full(i.title!, plan.ratio)) ? 'Fondos' : group.every((i) => !i.title!.shape && !i.title!.graphic) ? 'Textos' : 'Interfaz'
+      if (group.length === 1 && !group[0].title?.shape) continue
+      // Cada transición cuenta aparte: se parecen en sus capas, pero hacen cosas distintas.
+      if (!fresh(group.some(transition) ? `transition:${ready.id}:${name}` : `element:${group.map((i) => make(i.title)).sort().join('|')}`)) continue
+      const group_: ElementGroup = group.some(transition)
+        ? 'Transiciones'
+        : group.some((i) => full(i.title, plan.ratio))
+          ? 'Fondos'
+          : group.every((i) => !i.title?.shape && !i.title?.graphic)
+            ? 'Textos'
+            : 'Interfaz'
       elements.push({ id: id(ready.id, name), name, project, group: group_, ratio: plan.ratio, items: loose(group) })
     }
 
     for (const item of drawn) {
-      const t = item.title!
+      const t = item.title
+      if (!t) continue
       const label = `${project} · ${prefix(item) || 'capa'}`
       // Textos: cada manera distinta de vestirlos.
       if (!t.shape && !t.graphic && t.text.trim()) {
-        const look = JSON.stringify([t.font, t.bold, t.italic, t.color, t.gradient, t.material, t.uppercase, t.fx, t.animIn, t.animators, t.box, t.boxColor, t.outline])
-        if (fresh(`text:${look}`)) texts.push({ id: id(ready.id, 'texto', prefix(item)), name: label, project, title: { ...t, text: sample(t.text), x: 0.5, y: 0.5, align: 'center' } })
+        const look = JSON.stringify([t.font, t.bold, t.italic, t.color, t.gradient, t.material, t.uppercase, t.fx, t.animIn, t.animators, t.box, t.boxColor, t.outline, item.blend])
+        if (fresh(`text:${look}`))
+          texts.push({ id: id(ready.id, 'texto', prefix(item)), name: label, project, title: { ...t, text: sample(t.text), x: 0.5, y: 0.5, align: 'center' }, ...(item.blend ? { blend: item.blend } : {}) })
       }
       // Materiales usados tal cual.
       if (t.material && fresh(`material:${JSON.stringify(t.material)}`)) finishes.push({ id: id(ready.id, 'material', prefix(item)), name: label, group: 'De proyectos', material: { ...t.material } })
