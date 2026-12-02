@@ -11,6 +11,7 @@ import { GraphicsPanel } from './GraphicsPanel'
 import { ShapesPanel } from './ShapesPanel'
 import { MaterialsPanel } from './MaterialsPanel'
 import { AnimationsPanel } from './AnimationsPanel'
+import { CamerasPanel } from './CamerasPanel'
 import { SoundGrid } from './SoundGrid'
 import { ProjectsPanel } from './ProjectsPanel'
 import { MEDIA_DRAG } from './Timeline'
@@ -75,7 +76,7 @@ function Poster({ media }: { media: Media }) {
   )
 }
 
-const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
+const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
 
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
@@ -91,7 +92,7 @@ export function Library() {
 
   if (!order.length && section === 'media') return null
   const files = section === 'media' || section === 'audio'
-  const searchable = files || section === 'transitions' || section === 'effects' || section === 'filters'
+  const searchable = files || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
   const wanted = filter.trim().toLowerCase()
   const visible = order.filter(
     (id) => media[id].info.name.toLowerCase().includes(wanted) && (section === 'media' || media[id].info.audioOnly),
@@ -214,6 +215,7 @@ export function Library() {
       {section === 'shapes' && <ShapesPanel />}
       {section === 'materials' && <MaterialsPanel />}
       {section === 'animations' && <AnimationsPanel />}
+      {section === 'cameras' && <CamerasPanel filter={filter} />}
       {section === 'graphics' && <GraphicsPanel />}
       {section === 'filters' && <LutsPanel filter={filter} />}
       {section === 'templates' && <ProjectsPanel />}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { commands } from '../commands'
+import { commands, setCameraOn, stillCameras } from '../commands'
 import { ADJUSTMENT } from '../model/fx'
 import { isGap } from '../model/gaps'
 import { TITLE } from '../model/title'
@@ -50,6 +50,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
   const open = (inspectorTab: 'motion' | 'color' | 'speed' | 'video') => from(() => useStore.setState({ inspectorTab }))
   const hide = () =>
     useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
+  const camera = Boolean(item?.cam)
 
   const entries: Entry[] = clip
     ? [
@@ -64,9 +65,12 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         !item && info?.hasAudio && !clip.muted ? { label: 'Separar el audio', run: from(commands.detachAudio) } : null,
         video ? { label: 'Congelar este cuadro', run: there(() => void commands.freeze()) } : null,
         video ? { label: 'Invertir (al revés)', run: from(() => void commands.reverse()) } : null,
-        item && item.lane > 0 ? { label: item.hidden ? 'Mostrar' : 'Ocultar', run: from(hide) } : null,
-        visual ? { label: 'Animar…', run: open('motion') } : null,
-        visual && !title ? { label: 'Color…', run: open('color') } : null,
+        camera ? { label: item!.hidden ? 'Encender la cámara' : 'Apagar la cámara', run: from(() => setCameraOn(new Set(selection.includes(item!.id) ? selection : [item!.id]), Boolean(item!.hidden))) } : null,
+        camera ? { label: 'Dejar la cámara quieta', run: from(() => stillCameras(new Set(selection.includes(item!.id) ? selection : [item!.id]))) } : null,
+        camera ? { label: 'Propiedades de la cámara…', run: open('video') } : null,
+        item && item.lane > 0 && !camera ? { label: item.hidden ? 'Mostrar' : 'Ocultar', run: from(hide) } : null,
+        visual && !camera ? { label: 'Animar…', run: open('motion') } : null,
+        visual && !title && !camera ? { label: 'Color…', run: open('color') } : null,
         video ? { label: 'Velocidad…', run: open('speed') } : null,
         visual && !layer ? { label: 'Posición y tamaño…', run: open('video') } : null,
         selection.length > 1 ? { label: 'Agrupar', run: from(commands.group) } : null,

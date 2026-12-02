@@ -25,6 +25,8 @@ import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } 
 import { fromPreset, type Animator } from './model/animators'
 import { dressed, undressed, materialLayer } from './model/material-presets'
 import { PATH_PRESETS } from './model/path-presets'
+import { cameraPreset, MOVE_SECONDS, newCamera, still, type CameraPreset } from './model/camera-presets'
+import { clashes, nextCameraName } from './model/cameras'
 import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths'
 import { setFxKey } from './model/fxanim'
 import { changeProp, curveProp, togglePropKey, trackOf, withTrack, type Prop } from './model/props'
@@ -135,12 +137,17 @@ const partsOf = (id: string): string[] => (id === 'glow' ? ['glow'] : recipe(id,
 export const layerOfEffect = (id: string): Pick<edit.Clip, 'effects' | 'filter' | 'fx'> =>
   id === SHINE ? { fx: { brightness: FX_START.brightness } } : { effects: partsOf(id).map((part) => ({ id: part, amount: defaultAmount(part) })) }
 
-export type FxKind = 'transition' | 'effect' | 'filter'
+export type FxKind = 'transition' | 'effect' | 'filter' | 'camera'
 
 /** A qué clip iría algo soltado en ese instante y pista; null si ahí no hay imagen. */
 export function dropTarget(kind: FxKind, time: number, lane: number): { clip: edit.Clip; start: number } | null {
   const { clips, items, media } = state()
   const placed = edit.place(clips).filter((p) => !isGap(p.clip))
+  // Una cámara soltada sobre otra cámara la cambia; en un hueco de arriba crea una nueva.
+  if (kind === 'camera') {
+    const camera = lane > 0 ? items.find((i) => i.lane === lane && i.cam && time >= i.at && time < i.at + edit.length(i)) : undefined
+    return camera ? { clip: camera, start: camera.at } : null
+  }
   if (kind === 'transition') {
     // El corte más cercano; el principio del video solo si se suelta casi encima.
     const nearest = placed.reduce<edit.Placed | undefined>(
@@ -163,7 +170,7 @@ export function dropTarget(kind: FxKind, time: number, lane: number): { clip: ed
 export const LAYER_SECONDS = 3
 
 /** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
-export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name'>, time = player.time, lane?: number, span?: number): void {
+export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name' | 'look' | 'channels'>, time = player.time, lane?: number, span?: number): void {
   const { clips, items, tracks } = state()
   if (!clips.length) return notify('Primero añade un video a la pista principal.')
   player.pause()
@@ -183,15 +190,78 @@ export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx'
   commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })
 }
 
-/** Una cámara 3D que dura todo el proyecto: las capas con profundidad o giro en 3D se ven a través de ella. */
-export function addCamera(): void {
-  const total = edit.duration(state().clips)
-  addAdjustment({ cam: true, name: 'Cámara 3D' }, 0, undefined, total)
+/** Las cámaras elegidas en el timeline. */
+export const chosenCameras = (): Item[] => {
+  const { items, selection } = state()
+  return items.filter((i) => i.cam && selection.includes(i.id))
+}
+
+const aspectOf = () => {
+  const canvas = projectCanvas()
+  return canvas.width / canvas.height
+}
+
+/**
+ * Una cámara nueva, con la receta puesta si se da una. Sin tramo dicho, un movimiento dura unos
+ * segundos desde el cursor y lo demás (tipo, lente, profundidad de campo) vale para todo el proyecto.
+ * Con marcas de entrada y salida puestas, la cámara ocupa ese tramo.
+ */
+export function addCamera(preset?: CameraPreset, time?: number, lane?: number): void {
+  const { clips, items, markIn, markOut } = state()
+  const total = edit.duration(clips)
+  const marked = markIn !== null && markOut !== null && markOut - markIn >= 0.5 ? ([markIn, markOut - markIn] as const) : null
+  const [start, span] =
+    time === undefined && marked
+      ? marked
+      : preset?.moves
+        ? [time ?? player.time, MOVE_SECONDS]
+        : time === undefined
+          ? [0, total]
+          : [time, Math.max(0.5, total - time)]
+  const name = nextCameraName(items)
+  const made = newCamera(name, Math.max(0.5, Math.min(span, Math.max(0.5, total - start))), preset, aspectOf())
+  addAdjustment({ cam: true, name, look: made.look, channels: made.channels }, start, lane, Math.max(0.5, Math.min(span, Math.max(0.5, total - start))))
+  const added = state().items.length > items.length ? chosenCameras()[0] : undefined
+  if (added) {
+    const rival = clashes(state().items).find((c) => c.upper.id === added.id)
+    if (rival) notify(`Ahora manda «${added.name}»: es la de la pista más alta. «${rival.lower.name ?? 'La otra cámara'}» queda debajo; apágala si quieres.`, { key: 'camera-rule' })
+  }
+}
+
+/** Pone una receta a las cámaras elegidas (o a esas). Sin ninguna elegida, crea una cámara nueva. */
+export function applyCameraPreset(preset: CameraPreset, ids?: Set<number>): void {
+  const wanted = ids ?? new Set(chosenCameras().map((c) => c.id))
+  if (!wanted.size) return addCamera(preset)
+  const aspect = aspectOf()
+  const { clips, items } = state()
+  commit(clips, { items: items.map((i) => (wanted.has(i.id) && i.cam ? ({ ...preset.apply(i, aspect), id: i.id } as Item) : i)), time: player.time })
+}
+
+/** Deja quietas las cámaras elegidas: quita sus movimientos y conserva lo que tengan fijo. */
+export function stillCameras(ids?: Set<number>): void {
+  const wanted = ids ?? new Set(chosenCameras().map((c) => c.id))
+  const { clips, items } = state()
+  commit(clips, { items: items.map((i) => (wanted.has(i.id) && i.cam ? (still(i) as Item) : i)), time: player.time })
+}
+
+/** Enciende o apaga cámaras. Una apagada se queda en el timeline pero no cuenta: manda otra o ninguna. */
+export function setCameraOn(ids: Set<number>, on: boolean): void {
+  const { clips, items } = state()
+  if (!items.some((i) => ids.has(i.id) && i.cam)) return
+  commit(clips, { items: items.map((i) => (ids.has(i.id) && i.cam ? { ...i, hidden: on ? undefined : true } : i)), time: player.time })
 }
 
 /** Suelta en el timeline una transición, un efecto o un filtro arrastrado del panel. */
 export function dropFx(kind: FxKind, id: string, time: number, lane: number): void {
   const target = dropTarget(kind, time, lane)
+  if (kind === 'camera') {
+    const preset = cameraPreset(id)
+    if (!preset) return
+    if (lane <= 0) return notify('Suelta la cámara en una pista libre de arriba, o sobre otra cámara para cambiarla.')
+    if (!target) return addCamera(preset, time, lane)
+    useStore.setState({ selection: [target.clip.id] })
+    return applyCameraPreset(preset, new Set([target.clip.id]))
+  }
   // Soltado en una pista de arriba donde no hay nada: se crea una capa de efectos.
   if (!target && kind !== 'transition' && lane > 0)
     return addAdjustment(kind === 'filter' ? { filter: { id, amount: 1 } } : layerOfEffect(id), time, lane)
