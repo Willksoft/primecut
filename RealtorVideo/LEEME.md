@@ -31,8 +31,10 @@ las que mandan en serif rosa o magenta con resplandor, cápsula y tarjeta de cri
 textos por detrás de ella. Lo que dice (transcrito con la aplicación, con sus tiempos): «Anytime I see a fence like this, it just makes me want 
 to put on my cowgirl hat and show you my newest listing. The moment you turn in, this long, beautiful driveway welcomes you home.»
 
-- **Que no la tape:** se midió dónde está ella en la toma con el recorte (cabeza en y≈0,30, de x≈0,29 a 0,65). Los textos y las tarjetas van en el cielo, 
-arriba; en los planos medios el cielo llega a y≈0,40. Las palabras que en el ejemplo pasan por detrás de ella son capas «Detrás: …» (`detras`).
+- **Dónde va cada texto (como en el ejemplo):** se midió dónde está ella en la toma con el recorte (cabeza arriba en y≈0,30, barbilla ≈0,39, de x≈0,29 a 0,65) 
+y se calculó para cada plano. Las **palabras grandes van detrás**, con su base en lo alto de la cabeza y los hombros, y ella las tapa en parte (capas «Detrás: …», `detras`); 
+las **pequeñas van delante, bajo la barbilla** (nunca sobre la cara); la cápsula y la tarjeta, arriba. Alturas: plano general: grande 0,28 · detrás pequeño 0,315 · delante 0,435; 
+plano medio: grande 0,355 · detrás pequeño 0,385 · delante 0,555.
 - **Audio:** el de la toma, sin tocar (correlación 0,97 con desfase 0 ms con el original). La toma va con su volumen y cada plano sigue el audio sin saltos.
 - **Piezas del ejemplo adaptadas:** «JUST LISTED / NEW» (cápsula de «A HIGH PRICETAG») y la tarjeta «a long driveway» con una foto de ejemplo (`muestra:carretera-otono`).
 - Se rehace con `node RealtorVideo/generador/voz-propia.mjs --fondo` (con la aplicación; el recorte de la toma tarda un par de minutos).

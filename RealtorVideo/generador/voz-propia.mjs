@@ -49,7 +49,7 @@ const ESTILOS = {
   // Sans negrita con degradado lila y rosa («high», «price», «thats what», «the care»).
   lila: { fuente: POP_R, negrita: true, degradado: ['#f7e4f2', '#c9a9e3'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.16, propiedades: SOMBRA },
   // Didona cursiva: las palabras que mandan («Luxury», «Effort»…). Medido en el ejemplo: rosa empolvado arriba (#ddb5bb) y casi blanco abajo (#f3e0e6), opaco (el color no cambia con el fondo que tiene detrás).
-  serifRosa: { fuente: PLAY, negrita: true, cursiva: true, degradado: ['#dcb3b9', '#f5e4ea'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
+  serifRosa: { fuente: PLAY, negrita: true, cursiva: true, degradado: ['#d598ae', '#f4d3df'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
   // Didona derecha («Clients»).
   serifRecta: { fuente: PLAY, negrita: true, degradado: ['#dcb5bb', '#f0d9de'], entrada: 'blur-left', salida: 'fade', tiempoAnim: 0.2, propiedades: SOMBRA },
 }
@@ -98,99 +98,111 @@ function corte(nombre, t0, t1, efectos, extra = {}) {
 
 // ================================================================ PLANOS (a los cortes de la frase)
 // Ella mide (recorte): cabeza arriba en y≈0,30, de x≈0,29 a 0,65, hasta abajo; cabeza en x≈0,47. La cara de la toma es (0,47; 0,33).
-// En los planos generales el cielo (y < 0,29) queda libre; en los medios, y < 0,40. Ahí van los textos y las tarjetas.
+// Como en el ejemplo: las palabras grandes van DETRÁS, con su base en lo alto de la cabeza y los hombros (ella las tapa en
+// parte); las pequeñas, DELANTE, bajo la barbilla (nunca sobre la cara); los paneles, pegados encima de la cabeza.
+//   plano general (cara en 0,33): cabeza arriba 0,30, barbilla 0,39  → grande 0,28 · detrás pequeño 0,315 · delante 0,435
+//   plano medio   (cara en 0,42): cabeza arriba 0,375, barbilla 0,51 → grande 0,355 · detrás pequeño 0,385 · delante 0,555
 const CARA_TOMA = [0.47, 0.33]
 const voz = { volumen: 1 }
+const GRANDE = { general: 0.28, medio: 0.355 }
+const CHICO = { general: 0.315, medio: 0.385 }
+const DELANTE = { general: 0.435, medio: 0.555 }
 plano('Plano 1: general', 0, 1.45, 0, { s: 1.0, s2: 1.05, punto: CARA_TOMA, cara: [0.47, 0.33], extra: voz })
-plano('Plano 2: medio', 1.45, 3.45, 1.45, { s: 1.5, s2: 1.66, punto: CARA_TOMA, cara: [0.5, 0.47], extra: voz })
+plano('Plano 2: medio', 1.45, 3.45, 1.45, { s: 1.5, s2: 1.66, punto: CARA_TOMA, cara: [0.5, 0.42], extra: voz })
 plano('Plano 3: general', 3.45, 5.15, 3.45, { s: 1.0, s2: 1.06, punto: CARA_TOMA, cara: [0.47, 0.33], extra: voz })
-plano('Plano 4: medio', 5.15, 6.66, 5.15, { s: 1.55, s2: 1.72, punto: CARA_TOMA, cara: [0.5, 0.47], extra: voz })
+plano('Plano 4: medio', 5.15, 6.66, 5.15, { s: 1.55, s2: 1.72, punto: CARA_TOMA, cara: [0.5, 0.42], extra: voz })
 plano('Plano 5: general', 6.66, 8.2, 6.66, { s: 1.0, s2: 1.06, punto: CARA_TOMA, cara: [0.47, 0.33], extra: voz })
-plano('Plano 6: medio', 8.2, FIN, 8.2, { s: 1.5, s2: 1.7, punto: CARA_TOMA, cara: [0.5, 0.47], extra: voz })
+plano('Plano 6: medio', 8.2, FIN, 8.2, { s: 1.5, s2: 1.7, punto: CARA_TOMA, cara: [0.5, 0.42], extra: voz })
 
-// ================================================================ «Anytime I see a fence like this,»
-ligera('Anytime', 0.87, 1.15, 0.5, 0.13, 0.06, { entrada: 'blur-left' })
-ligera('I see a', 1.11, 1.5, 0.5, 0.13, 0.06)
-atras('fence', 1.46, 2.62, 0.5, 0.3, 0.125, 'serifRosa', { mov: [[1.46, 0.5, 0.34], [1.8, 0.5, 0.3], [2.62, 0.5, 0.29]] })
-ligera('like', 1.73, 2.0, 0.5, 0.13, 0.06)
-ligera('this,', 1.98, 2.4, 0.5, 0.13, 0.07)
+// Delante, pequeñas: una por una, bajo la barbilla (como «client», «comes», «to me» del ejemplo).
+const d = (t, en, hasta, plano, letra = 0.06, extra = {}) => ligera(t, en, hasta, 0.5, DELANTE[plano], letra, extra)
+
+// ================================================================ «Anytime I see a fence like this,»  (plano general → medio)
+d('Anytime', 0.87, 1.15, 'general', 0.06, { entrada: 'blur-left' })
+d('I see a', 1.11, 1.5, 'general')
+atras('fence', 1.46, 2.62, 0.5, GRANDE.medio, 0.125, 'serifRosa', { mov: [[1.46, 0.5, GRANDE.medio + 0.035], [1.8, 0.5, GRANDE.medio], [2.62, 0.5, GRANDE.medio - 0.01]] })
+d('like', 1.73, 2.0, 'medio')
+d('this,', 1.98, 2.4, 'medio', 0.07)
 
 // ================================================================ «it just makes me want to put on my»
-ligera('it just', 2.33, 2.5, 0.5, 0.13, 0.06)
-ligera('makes me', 2.47, 2.7, 0.5, 0.13, 0.06)
-ligera('want', 2.67, 3.1, 0.5, 0.13, 0.07, { mov: [[2.67, 0.5, 0.15], [3.1, 0.5, 0.12]] })
-ligera('to put on my', 3.07, 3.5, 0.5, 0.13, 0.055)
+d('it just', 2.33, 2.5, 'medio')
+d('makes me', 2.47, 2.7, 'medio')
+d('want', 2.67, 3.1, 'medio', 0.07, { mov: [[2.67, 0.5, DELANTE.medio + 0.02], [3.1, 0.5, DELANTE.medio - 0.01]] })
+d('to put on my', 3.07, 3.5, 'medio', 0.055)
 
-// ================================================================ «cowgirl hat»
-atras('cowgirl', 3.45, 4.35, 0.5, 0.205, 0.1, 'serifRosa', {
+// ================================================================ «cowgirl hat»  (plano general)
+atras('cowgirl', 3.45, 4.35, 0.5, GRANDE.general, 0.1, 'serifRosa', {
   degradado: ['#fc82fb', '#f8b4f8'], propiedades: { resplandor: { color: '#ff7de0', alcance: 0.02, intensidad: 1.4 } },
-  mov: [[3.45, 0.5, 0.235], [4.0, 0.48, 0.205]],
+  mov: [[3.45, 0.5, GRANDE.general + 0.03], [4.0, 0.48, GRANDE.general]],
 })
-txt('Palabra: hat', 'hat', 3.96, 4.35, 0.76, 0.27, 0.06, 'serifRosa', { color: BLANCO, degradado: ['#ffffff', '#f9e3ec'] })
+atras('hat', 3.96, 4.35, 0.72, CHICO.general, 0.06, 'serifRosa', { color: BLANCO, degradado: ['#ffffff', '#f9e3ec'] })
 
 // ================================================================ «and show you my newest listing.»
-ligera('and show', 4.19, 4.55, 0.5, 0.13, 0.06)
-ligera('you my', 4.53, 4.85, 0.5, 0.13, 0.06)
-txt('Palabra: newest', 'newest', 4.83, 5.88, 0.5, 0.205, 0.1, 'negrita', { mov: [[4.83, 0.5, 0.225], [5.3, 0.5, 0.205]] })
-atras('listing.', 5.15, 5.88, 0.5, 0.325, 0.085, 'serifRosa', { color: undefined, degradado: ['#dcb3b9', '#f5e4ea'], mov: [[5.15, 0.5, 0.36], [5.6, 0.5, 0.325]] })
+d('and show', 4.19, 4.55, 'general')
+d('you my', 4.53, 4.85, 'general')
+// «newest» empieza en el plano general y sigue en el medio: baja con el corte, escondido bajo el cambio de plano.
+atras('newest', 4.83, 5.88, 0.5, GRANDE.general, 0.1, 'negrita', { mov: [[4.83, 0.5, GRANDE.general + 0.02], [5.0, 0.5, GRANDE.general], [5.3, 0.5, GRANDE.medio]] })
+// «listing.» detrás del hombro, a la derecha (como «level» en el ejemplo): se lee y la cabeza lo tapa solo un poco.
+atras('listing.', 5.15, 5.88, 0.79, 0.43, 0.068, 'serifRosa', { color: undefined, degradado: ['#d598ae', '#f4d3df'], mov: [[5.15, 0.75, 0.47], [5.6, 0.79, 0.43]] })
 
-// Cápsula de cristal rosa «JUST LISTED» arriba: no tapa a ella.
+// Cápsula de cristal rosa «JUST LISTED»: arriba, sin tapar a nadie.
 L.push({
   tipo: 'forma', nombre: 'Cápsula: cristal rosa', forma: 'rect', ancho: 0.3, alto: 0.06, esquinas: 1,
   material: { tipo: 'cristal', color: '#f4a3c0', color2: '#fbe2ec', desenfoque: 0.02 }, borde: '#ffffffc8', grosor: 0.003,
-  en: 5.2, hasta: 6.45, x: 0.5, y: 0.075,
+  en: 5.2, hasta: 6.45, x: 0.5, y: 0.1,
   propiedades: { sombra: { color: '#00000026', suavidad: 0.02, y: 0.01 } },
-  claves: [{ en: 5.2, y: 0.0, escalaY: 0.45, opacidad: 0 }, { en: 5.3, y: 0.05, escalaY: 0.7, opacidad: 1 }, { en: 5.42, y: 0.071, escalaY: 0.95 }, { en: 5.55, y: 0.075, escalaY: 1 }],
+  claves: [{ en: 5.2, y: 0.02, escalaY: 0.45, opacidad: 0 }, { en: 5.3, y: 0.075, escalaY: 0.7, opacidad: 1 }, { en: 5.42, y: 0.096, escalaY: 0.95 }, { en: 5.55, y: 0.1, escalaY: 1 }],
 })
 L.push({
   tipo: 'forma', nombre: 'Cápsula: ficha NEW', forma: 'rect', ancho: 0.075, alto: 0.03, esquinas: 1, color: '#ffffffd9', borde: '#ffffff', grosor: 0.002,
-  en: 5.2, hasta: 6.45, x: 0.665, y: 0.075, seg: 'Cápsula: cristal rosa',
+  en: 5.2, hasta: 6.45, x: 0.665, y: 0.1, seg: 'Cápsula: cristal rosa',
   claves: [{ en: 5.2, x: 0.45 }, { en: 5.45, x: 0.665 }], curva: 'frena',
 })
-L.push({ tipo: 'texto', nombre: 'Cápsula: NEW', texto: 'NEW', en: 5.2, hasta: 6.45, x: 0.665, y: 0.075, letra: 0.022, fuente: POP_R, negrita: true, color: '#e07aa0', seg: 'Cápsula: ficha NEW' })
-txt('Cápsula: JUST', 'JUST', 5.45, 6.45, 0.325, 0.075, 0.018, 'negrita', { mayusculas: true, seg: 'Cápsula: cristal rosa', entrada: 'blur', tiempoAnim: 0.15 })
-txt('Cápsula: LISTED', 'LISTED', 5.45, 6.45, 0.475, 0.075, 0.018, 'serifRosa', { color: BLANCO, degradado: undefined, mayusculas: true, seg: 'Cápsula: cristal rosa', entrada: 'blur', tiempoAnim: 0.15 })
+L.push({ tipo: 'texto', nombre: 'Cápsula: NEW', texto: 'NEW', en: 5.2, hasta: 6.45, x: 0.665, y: 0.1, letra: 0.022, fuente: POP_R, negrita: true, color: '#e07aa0', seg: 'Cápsula: ficha NEW' })
+txt('Cápsula: JUST', 'JUST', 5.45, 6.45, 0.325, 0.1, 0.018, 'negrita', { mayusculas: true, seg: 'Cápsula: cristal rosa', entrada: 'blur', tiempoAnim: 0.15 })
+txt('Cápsula: LISTED', 'LISTED', 5.45, 6.45, 0.475, 0.1, 0.018, 'serifRosa', { color: BLANCO, degradado: undefined, mayusculas: true, seg: 'Cápsula: cristal rosa', entrada: 'blur', tiempoAnim: 0.15 })
 
-// ================================================================ «The moment you turn in,»
-ligera('The', 5.87, 6.1, 0.5, 0.2, 0.06)
-ligera('moment', 6.07, 6.45, 0.5, 0.2, 0.06)
-ligera('you', 6.42, 6.68, 0.5, 0.2, 0.06)
-ligera('turn', 6.66, 7.12, 0.36, 0.14, 0.055, { mov: [[6.66, 0.33, 0.2], [7.0, 0.36, 0.14]] })
-txt('Palabra: in', 'in', 6.7, 7.12, 0.58, 0.2, 0.13, 'serifRosa', { degradado: ['#ffffff', '#f9e3ec'], entrada: 'blur-tall', mov: [[6.7, 0.58, 0.33], [6.95, 0.58, 0.21], [7.12, 0.58, 0.2]] })
+// ================================================================ «The moment you turn in,»  (medio → general)
+d('The', 5.87, 6.1, 'medio')
+d('moment', 6.07, 6.45, 'medio')
+d('you', 6.42, 6.68, 'medio')
+// «turning point» del ejemplo: «turn» pequeño delante y «in» grande detrás, en lo alto de la cabeza.
+ligera('turn', 6.66, 7.12, 0.36, DELANTE.general, 0.055, { mov: [[6.66, 0.33, DELANTE.general + 0.03], [7.0, 0.36, DELANTE.general]] })
+atras('in', 6.7, 7.12, 0.6, GRANDE.general, 0.13, 'serifRosa', { degradado: ['#ffffff', '#f9e3ec'], entrada: 'blur-tall', mov: [[6.7, 0.6, GRANDE.general + 0.08], [6.95, 0.6, GRANDE.general + 0.01], [7.12, 0.6, GRANDE.general]] })
 
-// ================================================================ «this long, beautiful driveway»
-ligera('this', 7.1, 7.34, 0.5, 0.13, 0.06)
-txt('Palabra: long,', 'long,', 7.32, 7.7, 0.5, 0.15, 0.07, 'negrita')
-atras('beautiful', 7.68, 8.88, 0.5, 0.26, 0.1, 'serifRosa', { mov: [[7.68, 0.5, 0.3], [8.1, 0.5, 0.26]] })
-atras('driveway', 8.23, 9.36, 0.5, 0.35, 0.085, 'negrita', { mov: [[8.23, 0.5, 0.39], [8.6, 0.5, 0.35]] })
+// ================================================================ «this long, beautiful driveway»  (plano general → medio)
+d('this', 7.1, 7.34, 'general')
+atras('long,', 7.32, 7.7, 0.5, CHICO.general, 0.07, 'negrita')
+atras('beautiful', 7.68, 8.88, 0.5, GRANDE.general, 0.1, 'serifRosa', { mov: [[7.68, 0.5, GRANDE.general + 0.03], [8.05, 0.5, GRANDE.general], [8.35, 0.5, GRANDE.medio]] })
+atras('driveway', 8.23, 9.36, 0.5, CHICO.medio + 0.02, 0.085, 'negrita', { mov: [[8.23, 0.5, CHICO.medio + 0.06], [8.6, 0.5, CHICO.medio + 0.02]] })
 
-// Tarjeta de cristal con foto y pie, arriba (no tapa a ella)
+// Tarjeta de cristal con foto y pie, encima de las palabras (no cae sobre su cara)
 {
   const g = 'Tarjeta: carretera'
   const cx = 0.5
   L.push({
-    tipo: 'forma', nombre: `${g}: foto`, forma: 'rect', ancho: 0.25, alto: 0.165, esquinas: 0.14, foto: 'muestra:carretera-otono', en: 8.3, hasta: 9.36, x: cx, y: 0.11,
+    tipo: 'forma', nombre: `${g}: foto`, forma: 'rect', ancho: 0.25, alto: 0.165, esquinas: 0.14, foto: 'muestra:carretera-otono', en: 8.3, hasta: 9.36, x: cx, y: 0.17,
     borde: '#ffffff8c', grosor: 0.0025, propiedades: { sombra: { color: '#00000040', suavidad: 0.02, y: 0.012 } },
     claves: [
-      { en: 8.3, y: -0.02, escala: 0.94, opacidad: 0, bezier: [0.16, 1, 0.3, 1] },
-      { en: 8.48, y: 0.085, escala: 0.97, opacidad: 1, bezier: [0.34, 1.4, 0.64, 1] },
-      { en: 8.75, y: 0.11, escala: 1 },
+      { en: 8.3, y: 0.02, escala: 0.94, opacidad: 0, bezier: [0.16, 1, 0.3, 1] },
+      { en: 8.48, y: 0.15, escala: 0.97, opacidad: 1, bezier: [0.34, 1.4, 0.64, 1] },
+      { en: 8.75, y: 0.17, escala: 1 },
     ],
     curva: 'frena', salida: 'fade',
   })
   L.push({
-    tipo: 'forma', nombre: `${g}: píldora`, forma: 'rect', ancho: 0.15, alto: 0.03, esquinas: 1, en: 8.3, hasta: 9.36, x: cx, y: 0.185,
+    tipo: 'forma', nombre: `${g}: píldora`, forma: 'rect', ancho: 0.15, alto: 0.03, esquinas: 1, en: 8.3, hasta: 9.36, x: cx, y: 0.245,
     material: { tipo: 'desenfocado', color: '#ffffff', interior: 0.35, desenfoque: 0.02 }, borde: '#ffffffd0', grosor: 0.002, seg: `${g}: foto`,
     claves: [{ en: 8.3, opacidad: 0 }, { en: 8.7, opacidad: 1 }],
   })
-  txt(`${g}: pie`, 'a long', 8.3, 9.36, cx - 0.075, 0.185, 0.011, 'ligera', { fuente: POP_R, cursiva: false, seg: `${g}: foto`, entrada: 'fade', tiempoAnim: 0.3 })
-  txt(`${g}: pie fuerte`, 'driveway', 8.3, 9.36, cx + 0.06, 0.185, 0.011, 'negrita', { cursiva: true, seg: `${g}: foto`, entrada: 'fade', tiempoAnim: 0.3 })
+  txt(`${g}: pie`, 'a long', 8.3, 9.36, cx - 0.075, 0.245, 0.011, 'ligera', { fuente: POP_R, cursiva: false, seg: `${g}: foto`, entrada: 'fade', tiempoAnim: 0.3 })
+  txt(`${g}: pie fuerte`, 'driveway', 8.3, 9.36, cx + 0.06, 0.245, 0.011, 'negrita', { cursiva: true, seg: `${g}: foto`, entrada: 'fade', tiempoAnim: 0.3 })
 }
 
 // ================================================================ «welcomes you home.»
-ligera('welcomes', 8.82, 9.26, 0.5, 0.245, 0.06)
-ligera('you', 9.24, 9.4, 0.5, 0.245, 0.06)
-atras('home.', 9.38, FIN, 0.5, 0.3, 0.125, 'serifRosa', { mov: [[9.38, 0.5, 0.34], [9.7, 0.5, 0.3]] })
+d('welcomes', 8.82, 9.26, 'medio')
+d('you', 9.24, 9.4, 'medio')
+atras('home.', 9.38, FIN, 0.5, GRANDE.medio, 0.125, 'serifRosa', { mov: [[9.38, 0.5, GRANDE.medio + 0.035], [9.7, 0.5, GRANDE.medio]] })
 
 // ================================================================ CAMBIOS DE PLANO (arriba de todo)
 corte('Cambio: zoom giratorio', 1.3, 1.62, ['a-zoomblur', 'a-fisheye'])
@@ -198,7 +210,6 @@ corte('Cambio: destello y zoom', 3.3, 3.62, ['a-dolly'], { propiedadClaves: { br
 corte('Cambio: barrido de lado', 5.0, 5.32, ['a-moved'])
 corte('Cambio: zoom borroso', 6.5, 6.82, ['a-zoomblur'])
 corte('Cambio: empuje y barrido', 8.05, 8.37, ['a-dolly', 'a-moved'])
-
 
 // ---------------------------------------------------------------- grupos: lo que va con otra capa
 /** Dónde está una capa en el segundo t (sus claves, rellenando lo que falta con lo anterior). */
