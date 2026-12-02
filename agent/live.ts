@@ -1,6 +1,6 @@
 /**
  * La aplicación abierta: se le habla por su canal (una tubería con nombre, solo de este usuario) y
- * hay que tenerlo encendido en Ajustes → Agentes. Con «abierto» como proyecto, cualquier herramienta
+ * hay que tenerlo encendido en Configuración → Agentes. Con «abierto» como proyecto, cualquier herramienta
  * trabaja sobre lo que la persona tiene en pantalla: se lee, se cambia en una copia y se devuelve.
  */
 import { spawnSync } from 'node:child_process'
@@ -47,7 +47,7 @@ process.stdin.on('data', (d) => (input += d)).on('end', () => {
 `
 
 const CLOSED =
-  'No puedo hablar con la aplicación. Pide a la persona que abra Prime Cut Pro y encienda Ajustes → Agentes → «Permitir que una IA use esta aplicación». Sin eso, trabaja sobre un archivo .primecut.'
+  'No puedo hablar con la aplicación. Pide a la persona que abra Prime Cut Pro y encienda Configuración → Agentes → «Permitir que una IA use esta aplicación». Sin eso, trabaja sobre un archivo .primecut.'
 
 /** Manda una orden a la aplicación abierta y devuelve sus datos. */
 export function ask(order: Record<string, unknown>, minutes = 3): any {

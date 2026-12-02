@@ -69,7 +69,7 @@ no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más anti
 
 ## Guardado
 
-Se elige en **Ajustes → Guardado**:
+Se elige en **Configuración → Guardado**:
 
 | Modo | Qué pasa |
 |---|---|
@@ -167,7 +167,7 @@ colores normales.
 
 Los bordes entre biblioteca, visor, inspector y timeline se arrastran para cambiar su tamaño (doble clic: original).
 
-Todos los atajos se ven y se cambian en **Ajustes → Atajos**.
+Todos los atajos se ven y se cambian en **Configuración → Atajos**.
 
 `Ctrl+N` proyecto nuevo · `Ctrl+Mayús+H` inicio · `Ctrl+S` guardar (o una copia, si ya se guarda solo) ·
 `Ctrl+Mayús+O` abre un archivo `.primecut`.
@@ -256,7 +256,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   cámara de acción y zoom de impacto.
 - **Desenfoques por zonas:** lineal, radial o franja, invertibles, con centro, ángulo, suavidad y desvanecimiento
   (orillas o centro borrosos, maqueta, viñetas que se desvanecen…). Se combinan con cualquier otro efecto.
-- **Que una IA use la aplicación** (*Ajustes → Agentes*, encendido de fábrica): Claude Code, Codex, Gemini y otras trabajan
+- **Que una IA use la aplicación** (*Configuración → Agentes*, encendido de fábrica): Claude Code, Codex, Gemini y otras trabajan
   sobre el proyecto abierto, ven la ventana, hacen clic y arrastran. Los botones de ese apartado preparan Node
   (descarga verificada) y conectan cada programa. Ver [`agent/README.md`](agent/README.md).
 - **Módulo Materiales**: todos en un sitio; un clic viste el texto o la forma elegidos, o crea uno.

@@ -9,7 +9,8 @@ import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
 import { platform, type AiOrder } from './platform'
 import { addToLibrary, currentLibrary, replaceLibrary, setMediaFolder } from './myLibrary'
-import { usePrefs } from './preferences'
+import { usePrefs, setPref } from './preferences'
+import { isLayout, LAYOUTS } from './model/layouts'
 import {
   createProject,
   hasChanges,
@@ -58,6 +59,8 @@ function estado() {
     // Lo que se ve detrás en el visor: «negro» o «cuadricula». Solo es de la vista; se cambia con los botones «Fondo negro» y «Transparencia (cuadrícula)».
     fondoVisor: useBackdrop.getState().mode === 'grid' ? 'cuadricula' : 'negro',
     vistaCamara: viewName(useViewCamera.getState().view),
+    // Dónde va cada panel de la ventana (ver la orden «distribucion»).
+    distribucion: usePrefs.getState().layout,
     capasElegidas: numbers,
     principalElegidos: clips.flatMap((c, i) => (selection.includes(c.id) ? [i + 1] : [])),
     sePuedeDeshacer: past.length > 0,
@@ -182,6 +185,15 @@ const ORDERS: Record<string, (order: AiOrder) => unknown> = {
       return { ok: true }
     }
     return fail('La biblioteca se lee, se suma (sumar), se sustituye (reemplazar) o se le dice dónde están sus archivos (carpeta).')
+  },
+  // La distribución de la ventana: sin «id» dice la de ahora y las que hay; con «id» la cambia (es solo de la vista).
+  distribucion: (o) => {
+    const id = o.id
+    if (id !== undefined) {
+      if (!isLayout(id)) fail(`No hay ninguna distribución «${String(id)}»: ${LAYOUTS.map((l) => l.id).join(', ')}.`)
+      else setPref('layout', id)
+    }
+    return { actual: usePrefs.getState().layout, opciones: LAYOUTS.map((l) => ({ id: l.id, nombre: l.name, descripcion: l.hint })) }
   },
   deshacer: () => undo(),
   rehacer: () => redo(),

@@ -135,9 +135,9 @@ try {
     assert.equal(live_('estado').reproduciendo, false)
   })
   await check('no puede tocar su propio interruptor', async () => {
-    const gear = control('Ajustes')
-    assert.throws(() => live_('clic', { x: gear.x - 45, y: gear.y }), /solo lo puede tocar la persona/)
-    live_('pulsar', { nombre: 'Ajustes' })
+    const badge = control('Apagar el control por IA')
+    assert.throws(() => live_('clic', { x: badge.x, y: badge.y }), /solo lo puede tocar la persona/)
+    live_('pulsar', { nombre: 'Configuración' })
     await pause(500)
     live_('pulsar', { nombre: 'Agentes' })
     await pause(500)

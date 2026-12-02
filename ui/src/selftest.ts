@@ -138,7 +138,7 @@ async function aiChannel(): Promise<object> {
 }
 
 /**
- * «ia-ajustes»: Ajustes → Agentes como lo usaría la persona. La «descarga» es una copia del archivo
+ * «ia-ajustes»: Configuración → Agentes como lo usaría la persona. La «descarga» es una copia del archivo
  * que diga PRIMECUT_TEST_NODE y los editores son los de una carpeta de prueba junto al informe.
  */
 async function aiSettings(): Promise<object> {

@@ -123,7 +123,7 @@ async function main(argv: string[]): Promise<void> {
   if (!command || command === 'ayuda' || command === '--help') return void console.log(help())
   if (command === 'mcp') return serve()
   if (command === 'config') {
-    // Lo que usa la aplicación para pintar Ajustes → Agentes.
+    // Lo que usa la aplicación para pintar Configuración → Agentes.
     if (rest.includes('--estado')) return void console.log(JSON.stringify(editorStates()))
     const editor = rest.find((w) => !w.startsWith('--')) ?? ''
     return void console.log(setup(editor, rest.includes('--escribir')))

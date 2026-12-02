@@ -48,7 +48,7 @@ export function diagnose(): { todoBien: boolean; resumen: string; comprobaciones
   const add = (check: Check) => checks.push(check)
 
   const major = Number(process.versions.node.split('.')[0])
-  add({ que: 'Node 24 o posterior', ok: major >= 24, detalle: `Node ${process.versions.node}`, sirveParaLo: 'todas las órdenes', arreglo: 'Instala Node 24 LTS desde nodejs.org o usa el que trae Prime Cut Pro (Ajustes → Agentes → «Descargar»).' })
+  add({ que: 'Node 24 o posterior', ok: major >= 24, detalle: `Node ${process.versions.node}`, sirveParaLo: 'todas las órdenes', arreglo: 'Instala Node 24 LTS desde nodejs.org o usa el que trae Prime Cut Pro (Configuración → Agentes → «Descargar»).' })
 
   for (const name of ['ffmpeg', 'ffprobe'] as const) {
     const run = spawnSync(tool(name), ['-version'], { encoding: 'utf8' })
@@ -81,7 +81,7 @@ export function diagnose(): { todoBien: boolean; resumen: string; comprobaciones
   })
 
   const live = existsSync(pipePath())
-  add({ que: 'Control de la ventana abierta', ok: live, detalle: live ? 'La aplicación está abierta y deja que la manejes' : 'No hay conexión', sirveParaLo: '«proyecto: abierto» y primecut_en_vivo', opcional: true, arreglo: 'Pide a la persona que abra Prime Cut Pro; viene encendido en Ajustes → Agentes («Permitir que una IA use esta aplicación»). Mientras tanto, trabaja sobre archivos .primecut.' })
+  add({ que: 'Control de la ventana abierta', ok: live, detalle: live ? 'La aplicación está abierta y deja que la manejes' : 'No hay conexión', sirveParaLo: '«proyecto: abierto» y primecut_en_vivo', opcional: true, arreglo: 'Pide a la persona que abra Prime Cut Pro; viene encendido en Configuración → Agentes («Permitir que una IA use esta aplicación»). Mientras tanto, trabaja sobre archivos .primecut.' })
 
   for (const [que, folder, sirve] of [
     ['Carpeta de proyectos', projectFolder(), 'crear y guardar proyectos (primecut_nuevo, primecut_proyectos)'],
@@ -98,7 +98,7 @@ export function diagnose(): { todoBien: boolean; resumen: string; comprobaciones
     detalle: editors.length ? editors.map((e) => `${e.nombre}: ${e.conectado ? 'conectado' : 'sin conectar'}`).join(', ') : 'No encuentro ninguno',
     sirveParaLo: 'que un editor con IA vea las herramientas primecut_* (si ya las estás usando, esto no importa)',
     opcional: true,
-    arreglo: 'Ajustes → Agentes → «Conectar», o: node agent/cli.ts config <editor> --escribir',
+    arreglo: 'Configuración → Agentes → «Conectar», o: node agent/cli.ts config <editor> --escribir',
   })
 
   let version = ''

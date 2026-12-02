@@ -1,7 +1,7 @@
 /**
  * La configuración MCP de cada editor para usar el servidor desde cualquier carpeta. Por defecto
  * solo la enseña; con `escribir` la añade al archivo del editor, dejando una copia del anterior.
- * Es lo que hace el botón «Conectar» de Ajustes → Agentes.
+ * Es lo que hace el botón «Conectar» de Configuración → Agentes.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'

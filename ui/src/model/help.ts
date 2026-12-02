@@ -48,13 +48,35 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Cómo está organizada la ventana',
         steps: [
-          'Arriba: inicio, configuración del proyecto, importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Gráficos, LUTs y Proyectos).',
-          'A la izquierda, la biblioteca de lo que hayas elegido arriba.',
+          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Proyectos). A la derecha de esa fila, el botón de distribuciones, «Agentes» y «Exportar».',
+          'A la izquierda, la biblioteca de lo que hayas elegido arriba. Sus categorías y subcategorías se eligen en desplegables.',
           'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
           'Abajo, las herramientas y el timeline con sus pistas.',
         ],
-        tips: ['Los bordes entre paneles se arrastran para cambiar su tamaño; doble clic los devuelve a como venían.'],
+        tips: ['Los bordes entre paneles se arrastran para cambiar su tamaño; doble clic los devuelve a como venían.', 'Todo esto se puede reordenar: mira «Cambiar la distribución de la ventana».'],
+      },
+      {
+        title: 'Cambiar la distribución de la ventana',
+        about: 'El botón de paneles, a la izquierda de «Agentes».',
+        steps: [
+          'Púlsalo y elige: «Clásica» (módulos arriba), «Módulos a la izquierda» o «a la derecha» (una barra vertical a toda la altura), «Reels», «Reels a la derecha», «Espejo» o «Visor grande».',
+          'En las de barra vertical, Inicio, Configuración, Importar y Guardar van juntos arriba de la barra, en una columna, y los módulos debajo.',
+          '«Reels» pone el visor vertical a todo lo alto a la izquierda, el inspector en el centro y la biblioteca a la derecha, con el timeline debajo de ellos. «Reels a la derecha» es el espejo: el visor y la barra, a la derecha.',
+          '«Espejo» lleva el inspector a la izquierda y la biblioteca a la derecha; «Visor grande» estrecha los paneles para que el visor ocupe lo máximo.',
+          'Arrastra el borde del visor (en Reels) o de cualquier panel para cambiar su ancho; doble clic lo devuelve a como venía.',
+        ],
+        tips: ['Solo cambia cómo se ve la ventana: ni el proyecto ni lo que exportas cambian, y se recuerda al cerrar la aplicación.', 'Una IA puede cambiarla con la orden «distribucion».'],
+      },
+      {
+        title: 'Elegir categorías y subcategorías',
+        about: 'Cada módulo de la izquierda las elige en desplegables.',
+        steps: [
+          'Pulsa el desplegable de arriba («Categoría», «Tipo»…): sale la lista con «Todo», tus favoritos y lo reciente, y debajo las categorías.',
+          'Si la categoría tiene subcategorías (la familia, el tono del cristal, el estilo de una notificación, el movimiento…), aparece otro desplegable al lado.',
+          'Flechas arriba y abajo para moverte, Intro para elegir, Esc para cerrar.',
+        ],
+        tips: ['Cada módulo abre en «Todo».'],
       },
       {
         title: 'Empezar desde un proyecto ya hecho',
@@ -63,7 +85,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'En el inicio, o en «Proyectos» arriba, pasa el cursor por una ficha para verla moverse.',
           'Ábrela: quedan todas sus piezas en el timeline.',
           'Elige cada capa: sus textos y fotos están en «Contenido» y sus colores en «Estilo».',
-          'Pon tu logo en todas desde el icono de barritas.',
+          'Pon tu logo en todas desde Configuración → Proyecto.',
         ],
         tips: ['Si lo que tienes abierto ya tiene algo, se crea un proyecto nuevo: no se pisa nada.'],
       },
@@ -83,7 +105,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Configuración del proyecto',
-        about: 'El icono de barritas, junto a Inicio.',
+        about: 'Configuración (el icono de barritas, junto a Inicio) → Proyecto.',
         steps: [
           'Cambia el nombre y el formato.',
           'Elige la resolución (720p, 1080p, 1440p o 4K) y los fotogramas por segundo (24, 25, 30, 50 o 60).',
@@ -105,12 +127,23 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Exportar e importar mi biblioteca',
+        about: 'Configuración → Mi biblioteca.',
+        steps: [
+          '«Exportar» guarda en un archivo todo lo tuyo: materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos y plantillas.',
+          '«Importar» suma la biblioteca de otra persona o la que dejó una IA (.json o un paquete .zip). Se suma a la tuya, no la pisa.',
+          '«Guardar plantilla» guarda el proyecto abierto como plantilla: sale la primera en «Proyectos».',
+          'Debajo ves lo que hay en tu biblioteca y puedes quitar lo que no quieras.',
+        ],
+        tips: ['El archivo .json no lleva tus videos ni sonidos grandes: para que viajen, una IA exporta un paquete .zip con primecut_biblioteca.', 'Para guardar un elemento, una transición, un movimiento o un estilo de textos: clic derecho sobre capas del timeline.'],
+      },
+      {
         title: 'Guardar mis propios proyectos base',
         steps: ['Monta tu proyecto.', 'Abre «Proyectos» y pulsa «Guardar este montaje».', 'Vuelve a usarlo cuando quieras, si quieres con tus videos y fotos.'],
       },
       {
         title: 'Llevar un proyecto a otro equipo',
-        steps: ['Icono de barritas → «Reunir en una carpeta».', 'Copia esa carpeta entera al otro equipo.', 'Allí, «Abrir archivo» y elige el .primecut.'],
+        steps: ['Configuración (icono de barritas) → Proyecto → «Reunir en una carpeta».', 'Copia esa carpeta entera al otro equipo.', 'Allí, «Abrir archivo» y elige el .primecut.'],
         tips: ['Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
       },
     ],
@@ -673,7 +706,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Poner mi logo',
-        steps: ['En todo el proyecto: icono de barritas → «Importar logo».', 'En una sola pieza: elígela y abre «Logo» en «Contenido».', 'Si hace falta, píntalo de un color.'],
+        steps: ['En todo el proyecto: Configuración (icono de barritas) → Proyecto → «Importar logo».', 'En una sola pieza: elígela y abre «Logo» en «Contenido».', 'Si hace falta, píntalo de un color.'],
         tips: ['Sirven SVG, PNG, WebP, AVIF y JPG.'],
       },
       {
