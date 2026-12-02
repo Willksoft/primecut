@@ -16,3 +16,8 @@ videos-instagram/
 .impeccable/
 .claude/settings.local.json
 .claude/worktrees/
+
+# RealtorVideo: copias, hojas de revision y salida del generador (se rehacen solas).
+RealtorVideo/.versiones/
+RealtorVideo/revision/
+RealtorVideo/generador/salida/

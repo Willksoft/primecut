@@ -162,7 +162,7 @@ test('las recetas traen claves válidas: en orden, dentro de la cámara y de lo 
   const of = (group: string) => CAMERA_PRESETS.filter((p) => p.group === group).map((p) => p.id)
   assert.deepEqual(of('Tipos'), ['un-nodo', 'dos-nodos'])
   assert.deepEqual(of('Lentes'), ['24mm', '35mm', '50mm', '85mm', '135mm'])
-  for (const id of ['dolly-acercar', 'travelling-derecha', 'orbita-derecha', 'grua-arriba', 'vertigo-clasico', 'mano-suave', 'rack-cerca-a-lejos', 'paneo-derecha']) assert.ok(of('Movimientos').includes(id), id)
+  for (const id of ['empuje-final', 'empuje-paneo', 'retroceso-lento', 'dolly-acercar', 'travelling-derecha', 'orbita-derecha', 'grua-arriba', 'vertigo-clasico', 'mano-suave', 'rack-cerca-a-lejos', 'paneo-derecha']) assert.ok(of('Movimientos').includes(id), id)
   for (const id of ['retrato', 'macro', 'todo-nitido']) assert.ok(of('Profundidad de campo').includes(id), id)
 })
 
