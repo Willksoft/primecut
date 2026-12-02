@@ -35,11 +35,14 @@ export type Placed = { panel: PanelKey } | { splitter: PanelKey; after: boolean 
 /**
  * Los paneles que se ven, con el borde que se arrastra entre cada pareja. Siempre hay uno que se estira (`flex`);
  * el borde cambia el tamaño del otro de la pareja, y `after` dice si ese otro queda a la derecha del borde.
- * En «Reels» se estira el inspector (el del centro) y el visor tiene el ancho que se le dé.
+ * En «Reels» el visor (`aside`) ocupa todo el alto de la izquierda, con el ancho que se le dé, y el resto
+ * —inspector y biblioteca, con el timeline debajo— se reparte lo que queda; si no hay nada más que enseñar, el visor es uno más.
  */
-export function arrange(layout: LayoutId, visible: Record<PanelKey, boolean>): { flex: PanelKey; items: Placed[] } {
-  const flex: PanelKey = layout === 'reels' && visible.inspector ? 'inspector' : 'viewer'
-  const shown = ORDER[layout].filter((p) => visible[p])
+export function arrange(layout: LayoutId, visible: Record<PanelKey, boolean>): { flex: PanelKey; aside: PanelKey | null; items: Placed[] } {
+  const rest = ORDER[layout].filter((p) => visible[p] && p !== 'viewer')
+  const aside: PanelKey | null = layout === 'reels' && rest.length > 0 ? 'viewer' : null
+  const flex: PanelKey = aside ? (visible.inspector ? 'inspector' : 'library') : 'viewer'
+  const shown = ORDER[layout].filter((p) => visible[p] && !(aside && p === 'viewer'))
   const items: Placed[] = []
   shown.forEach((panel, n) => {
     if (n > 0) {
@@ -49,5 +52,5 @@ export function arrange(layout: LayoutId, visible: Record<PanelKey, boolean>): {
     }
     items.push({ panel })
   })
-  return { flex, items }
+  return { flex, aside, items }
 }

@@ -5270,15 +5270,24 @@ dialog.help[open]::backdrop {
 }
 
 /* Reels: el visor, vertical y con el ancho que se le dé; el inspector se estira en el centro. */
-main[data-flex='inspector'] .viewer {
+.workspace[data-aside] > .viewer {
   flex: 0 0 var(--viewer, clamp(300px, 30vw, 520px));
 }
 
-main[data-flex='inspector'] .inspector {
+main[data-flex='inspector'] .inspector,
+main[data-flex='library'] .library {
   flex: 1;
   width: auto;
   min-width: 0;
-  border-left: 1px solid var(--line);
+}
+
+main[data-flex='inspector'] .inspector {
+  border-left: 0;
+}
+
+/* Con el visor a todo lo alto, el timeline se queda con su sitio debajo del resto. */
+.editor[data-layout='reels'] .timeline {
+  min-height: clamp(190px, 28vh, 300px);
 }
 
 /* Visor grande: paneles estrechos. */

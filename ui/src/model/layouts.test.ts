@@ -15,14 +15,19 @@ test('la clásica: el borde de la biblioteca la agranda hacia la derecha y el de
   assert.deepEqual(items, [{ panel: 'library' }, { splitter: 'library', after: false }, { panel: 'viewer' }, { splitter: 'inspector', after: true }, { panel: 'inspector' }])
 })
 
-test('Reels: visor a la izquierda con su ancho, inspector en el centro y biblioteca a la derecha', () => {
-  const { flex, items } = arrange('reels', all)
+test('Reels: el visor ocupa todo el alto de la izquierda; inspector en el centro y biblioteca a la derecha', () => {
+  const { flex, aside, items } = arrange('reels', all)
+  assert.equal(aside, 'viewer')
   assert.equal(flex, 'inspector')
-  assert.deepEqual(items, [{ panel: 'viewer' }, { splitter: 'viewer', after: false }, { panel: 'inspector' }, { splitter: 'library', after: true }, { panel: 'library' }])
-  // Sin inspector, el visor vuelve a estirarse.
+  assert.deepEqual(items, [{ panel: 'inspector' }, { splitter: 'library', after: true }, { panel: 'library' }])
+  // Sin inspector, la biblioteca se estira; sin nada más, el visor es uno más.
   const bare = arrange('reels', { ...all, inspector: false })
-  assert.equal(bare.flex, 'viewer')
-  assert.deepEqual(bare.items, [{ panel: 'viewer' }, { splitter: 'library', after: true }, { panel: 'library' }])
+  assert.equal(bare.aside, 'viewer')
+  assert.equal(bare.flex, 'library')
+  assert.deepEqual(bare.items, [{ panel: 'library' }])
+  const alone = arrange('reels', { library: false, viewer: true, inspector: false })
+  assert.deepEqual([alone.aside, alone.flex, alone.items], [null, 'viewer', [{ panel: 'viewer' }]])
+  assert.equal(arrange('classic', all).aside, null)
 })
 
 test('Espejo y los paneles que faltan', () => {

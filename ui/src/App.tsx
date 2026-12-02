@@ -82,7 +82,7 @@ export function App() {
   const hasInspector = useStore((s) => s.selection.length > 0)
   const layout = usePrefs((s) => s.layout)
   const rail = railOf(layout)
-  const { flex, items } = arrange(layout, { library: hasLibrary, viewer: true, inspector: hasInspector })
+  const { flex, aside, items } = arrange(layout, { library: hasLibrary, viewer: true, inspector: hasInspector })
   // Solo los tamaños elegidos; los demás los decide la hoja de estilos.
   const sizes = {
     ...(library ? { '--library': `${library}px` } : {}),
@@ -110,10 +110,12 @@ export function App() {
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
       <div className="editor" hidden={home} data-layout={layout}>
         <Header onSettings={() => openSettings('project')} rail={rail !== null} />
-        <div className="workspace">
+        <div className="workspace" style={sizes} data-aside={aside ?? undefined}>
           {rail === 'left' && <Sections rail />}
+          {aside && panels[aside]}
+          {aside && <Splitter panel={aside} after={false} label={names[aside]} />}
           <div className="work">
-            <main style={sizes} data-flex={flex}>
+            <main data-flex={flex}>
               {items.map((it) => ('panel' in it ? panels[it.panel] : <Splitter key={`splitter-${it.splitter}`} panel={it.splitter} after={it.after} label={names[it.splitter]} />))}
             </main>
             <Splitter panel="timeline" label="Alto del timeline" />

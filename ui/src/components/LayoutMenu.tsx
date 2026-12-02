@@ -9,7 +9,7 @@ const SHAPES: Record<LayoutId, [number, number, number, number, 'bar' | 'panel' 
   classic: [[2, 6, 9, 13, 'panel'], [12, 6, 16, 13, 'viewer'], [29, 6, 9, 13, 'panel'], [2, 20, 36, 6, 'panel']],
   rail: [[2, 6, 4, 20, 'rail'], [7, 6, 8, 13, 'panel'], [16, 6, 13, 13, 'viewer'], [30, 6, 8, 13, 'panel'], [7, 20, 31, 6, 'panel']],
   railRight: [[34, 6, 4, 20, 'rail'], [2, 6, 8, 13, 'panel'], [11, 6, 13, 13, 'viewer'], [25, 6, 8, 13, 'panel'], [2, 20, 31, 6, 'panel']],
-  reels: [[2, 6, 4, 20, 'rail'], [7, 6, 8, 13, 'viewer'], [16, 6, 12, 13, 'panel'], [29, 6, 9, 13, 'panel'], [7, 20, 31, 6, 'panel']],
+  reels: [[2, 6, 4, 20, 'rail'], [7, 6, 8, 20, 'viewer'], [16, 6, 12, 13, 'panel'], [29, 6, 9, 13, 'panel'], [16, 20, 22, 6, 'panel']],
   mirror: [[2, 6, 9, 13, 'panel'], [12, 6, 16, 13, 'viewer'], [29, 6, 9, 13, 'panel'], [2, 20, 36, 6, 'panel']],
   focus: [[2, 6, 4, 20, 'rail'], [7, 6, 5, 13, 'panel'], [13, 6, 19, 13, 'viewer'], [33, 6, 5, 13, 'panel'], [7, 20, 31, 6, 'panel']],
 }
