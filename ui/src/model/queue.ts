@@ -19,7 +19,8 @@ export interface ExportJob {
    * Montaje sin videos: la interfaz compone cada cuadro (como el visor) y el motor solo
    * codifica. No se guarda en la cola: una lista de cuadros no sobrevive a la sesión.
    */
-  composed?: { scene: unknown; width: number; height: number; seconds: number }
+  /** `video`: hay videos a la vista; los cuadros se sacan uno a uno del compositor (ver Player.capture). */
+  composed?: { scene: unknown; width: number; height: number; seconds: number; video?: boolean }
   picture: ExportClip[]
   settings: ExportSettings
   mix?: { main: ExportClip[]; extra: ExportClip[] }

@@ -24,3 +24,6 @@ RealtorVideo/generador/salida/
 
 # Copias de seguridad que deja el análisis de Quitar fondo.
 *.primecut.antes
+
+# Videos exportados de prueba.
+RealtorVideo/exportado/

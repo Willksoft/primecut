@@ -171,6 +171,9 @@ export class Player {
   /** Falta algo del cuadro pedido: un video aún sin decodificar. */
   private blocked = false
 
+  /** Exportando cuadro a cuadro (ver capture): se avanza a mano, sin reloj ni sonido, y cada cuadro tiene que ser el exacto. */
+  private capturing = false
+
   /** El cuadro del cursor ya está pintado entero. */
   get settled(): boolean {
     return !this.pending && !this.blocked
@@ -286,6 +289,41 @@ export class Player {
     this.time = time
     this.present()
     return this.painted
+  }
+
+  /**
+   * Para exportar con videos: recorre la línea de tiempo cuadro a cuadro y compone cada uno igual que el visor
+   * (recortes de persona, cristal, mezclas, desenfoque de movimiento…), sin reloj ni sonido. Espera a que cada video
+   * entregue el cuadro que toca y llama a `each` con el número y la firma del cuadro (si no cambia, es el de antes).
+   * Devuelve false si `cancelled` pidió parar. Va después de setTimeline y attachOffline.
+   */
+  async capture(fps: number, count: number, each: (n: number, signature: string) => Promise<void>, cancelled: () => boolean): Promise<boolean> {
+    this.capturing = true
+    try {
+      this.time = 0
+      this.painted = ''
+      this.repaint = true
+      this.reposition()
+      for (let n = 0; n < count; n++) {
+        if (cancelled()) return false
+        this.time = n / fps
+        this.ensure()
+        for (const end = performance.now() + 30_000; ; ) {
+          for (const reader of this.videos.values()) void reader.pump()
+          this.present()
+          if (!this.blocked) break
+          const failed = [...this.videos.values()].find((r) => r.error)
+          if (failed?.error) throw new Error(`No se pudo leer un video: ${failed.error.message}`)
+          if (performance.now() > end) throw new Error(`Un video no entregó el cuadro ${n + 1}.`)
+          await new Promise((resolve) => setTimeout(resolve, 1))
+        }
+        await each(n, this.painted)
+      }
+      return true
+    } finally {
+      this.capturing = false
+      this.closeVideo()
+    }
   }
 
   attach(canvas: HTMLCanvasElement | null): void {
@@ -721,7 +759,8 @@ export class Player {
   }
 
   private present(): void {
-    const forward = this.playing && this.rate > 0
+    // Al exportar se avanza como al reproducir, pero sin dibujar «ligero» y sin dar por buenos cuadros que aún no llegaron.
+    const forward = (this.playing && this.rate > 0) || this.capturing
     const layers: Drawn[] = []
     let waiting = false
     let signature = ''
@@ -744,7 +783,7 @@ export class Player {
         // Mientras reproduce, las piezas se dibujan más ligeras (más pequeñas y sin estela): a tamaño
         // completo tardan más que un cuadro y la imagen se queda por detrás del sonido. En pausa y al
         // exportar salen enteras.
-        const light = forward && span.title.graphic
+        const light = forward && !this.capturing && span.title.graphic
         const size = light ? { width: Math.round(full.width / 3) * 2, height: Math.round(full.height / 3) * 2 } : full
         const title = light ? { ...span.title, graphic: { ...span.title.graphic!, blur: false } } : span.title
         layers.push({ span, track, source: titleImage(title, size, moment) })
@@ -768,6 +807,11 @@ export class Player {
         if (skipped.at !== this.shown.get(key)) this.stats.dropped++
       }
       const head = queue[0]
+      // Al exportar, el cuadro que toca se sabe cuando ya llegó el siguiente (o no hay más): si no, saldría uno viejo.
+      if (this.capturing && queue.length < 2 && !reader.done && !reader.error) {
+        waiting = true
+        continue
+      }
       // Hacia atrás el cursor ya se movió cuando llega el cuadro: se pinta igualmente.
       if (!head || (!partner && this.rate >= 0 && head.at > this.time + 0.004)) {
         if (!reader.done) waiting = true
@@ -786,6 +830,10 @@ export class Player {
         const queue2 = reader2.frames
         while (forward && queue2.length > 1 && queue2[1].at <= this.time + 0.004) queue2.shift()!.frame.close()
         const head2 = queue2[0]
+        if (this.capturing && queue2.length < 2 && !reader2.done && !reader2.error) {
+          waiting = true
+          continue
+        }
         if (!head2 || (!partner && this.rate >= 0 && head2.at > this.time + 0.004)) {
           if (!reader2.done) waiting = true
           if (!queue2.length && !reader2.done) starved = true

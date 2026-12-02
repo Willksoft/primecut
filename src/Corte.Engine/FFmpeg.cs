@@ -10,6 +10,22 @@ public static class FFmpeg
     public static string Ffmpeg { get; set; } = "ffmpeg";
     public static string Ffprobe { get; set; } = "ffprobe";
 
+    /// <summary>Con la variable PRIMECUT_TRACE (una ruta), cada llamada a ffmpeg deja una línea: milisegundos y qué hizo. Para medir exportaciones lentas.</summary>
+    public static void Trace(string what, long milliseconds)
+    {
+        if (Environment.GetEnvironmentVariable("PRIMECUT_TRACE") is not { Length: > 0 } file) return;
+        try
+        {
+            lock (TraceLock) File.AppendAllText(file, $"{DateTime.Now:HH:mm:ss.fff}	{milliseconds}	{what}{Environment.NewLine}");
+        }
+        catch (IOException)
+        {
+            // El registro es opcional: nunca debe romper una exportación.
+        }
+    }
+
+    private static readonly object TraceLock = new();
+
     public static string Seconds(double value) => value.ToString("0.000000", CultureInfo.InvariantCulture);
 
     public static Task<string> RunAsync(IEnumerable<string> args, CancellationToken ct = default) =>
@@ -47,6 +63,7 @@ public static class FFmpeg
         foreach (var arg in args) info.ArgumentList.Add(arg);
 
         ct.ThrowIfCancellationRequested();
+        var watch = Stopwatch.StartNew();
         using var process = Process.Start(info) ?? throw new InvalidOperationException($"No se pudo iniciar {exe}");
         using var killOnCancel = ct.Register(() =>
         {
@@ -74,9 +91,19 @@ public static class FFmpeg
         }
 
         var errors = await stderr;
+        Trace($"{Path.GetFileName(exe)} {Describe(args)}", watch.ElapsedMilliseconds);
         if (process.ExitCode != 0)
             throw new FFmpegException($"{Path.GetFileName(exe)} terminó con código {process.ExitCode}: {errors.Trim()}");
         return await stdout;
+    }
+
+    /// <summary>Lo esencial de una llamada: entradas, cuadros y salida.</summary>
+    public static string Describe(IEnumerable<string> args)
+    {
+        var list = args.ToList();
+        var inputs = list.Count(a => a == "-i");
+        var frames = list.IndexOf("-frames:v") is var f and >= 0 && f + 1 < list.Count ? list[f + 1] : "-";
+        return $"entradas={inputs} cuadros={frames} salida={Path.GetFileName(list[^1])}";
     }
 
     private static async Task<string> ReadLinesAsync(StreamReader reader, Action<string> onLine, CancellationToken ct)

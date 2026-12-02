@@ -476,7 +476,10 @@ if (!process.argv.includes('--solo')) {
     for (const clip of estado.clips.filter((c) => c.capa !== undefined)) {
       console.log(`Quitando el fondo del plano ${clip.capa}…`)
       execFileSync('node', [join(raiz, 'agent', 'cli.ts'), 'fondo', proyecto, 'analizar', '--capa', String(clip.capa), '--minutos', '30'], { cwd: raiz, encoding: 'utf8' })
+
     }
+    // El análisis guarda rutas completas: se vuelven relativas a la carpeta del proyecto (la toma y el recorte van con él).
+    relativizar(proyecto)
   }
 }
 

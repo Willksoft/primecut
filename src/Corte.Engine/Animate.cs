@@ -596,6 +596,7 @@ public static class Animate
         float[] boxes, string output, CancellationToken ct = default, int samples = 1)
     {
         string Count(int v) => v.ToString(CultureInfo.InvariantCulture);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         using var reader = Open(
             [.. input, "-frames:v", Count(frames), "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"], write: false);
         using var writer = Open(
@@ -628,6 +629,7 @@ public static class Animate
         writer.StandardInput.Close();
         await reader.WaitForExitAsync(ct);
         await writer.WaitForExitAsync(ct);
+        FFmpeg.Trace($"Place {width}x{height} cuadros={n} salida={Path.GetFileName(output)}", watch.ElapsedMilliseconds);
         if (n == 0 || writer.ExitCode != 0)
             throw new FFmpegException($"No se pudo colocar la capa: {(await writeErrors).Trim()} {(await readErrors).Trim()}".Trim());
     }
@@ -759,6 +761,7 @@ public static class Animate
         IReadOnlyList<string> input, int width, int height, string rate, int frames, Track track, string output, CancellationToken ct)
     {
         var size = string.Create(CultureInfo.InvariantCulture, $"{width}x{height}");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         using var reader = Start(
             [.. input, "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"], write: false);
         using var writer = Start(
@@ -795,6 +798,7 @@ public static class Animate
         writer.StandardInput.Close();
         await reader.WaitForExitAsync(ct);
         await writer.WaitForExitAsync(ct);
+        FFmpeg.Trace($"Animate {width}x{height} cuadros={n} salida={Path.GetFileName(output)}", watch.ElapsedMilliseconds);
         if (n == 0 || writer.ExitCode != 0)
             throw new FFmpegException($"No se pudo animar: {(await writeErrors).Trim()} {(await readErrors).Trim()}".Trim());
 

@@ -701,10 +701,15 @@ Con marcas `I`/`O` puedes exportar **solo el tramo**, y **Añadir a la cola** pe
 sigue ahí aunque cierres la aplicación. Los **marcadores** se guardan como capítulos (MP4, MOV, MKV, WebM y M4A) y la
 lista se puede copiar para la descripción de YouTube.
 
-**Sin videos en el timeline** (solo gráficos, textos, fotos, formas y capas) la exportación completa la compone la
-propia interfaz, cuadro a cuadro, igual que el visor, y el motor solo codifica: en este equipo, el proyecto Asistente
-(35 s, 720×1280, 30 fps) pasa de unos 7 minutos a 1. Con algún video de por medio, o exportando solo un tramo marcado,
-otra forma de cuadro, GIF o desde la cola, la monta el motor como antes.
+**Exportación rápida por cuadros.** Sin videos en el timeline (solo gráficos, textos, fotos, formas y capas), y también con videos 
+cuando hay **tres o más capas de gráficos** encima, la exportación completa la compone la propia interfaz, cuadro a cuadro, 
+igual que el visor (recorte de personas, cristal, mezclas, desenfoque de movimiento), y el motor solo codifica y mezcla el 
+audio. Con videos se avanza por ellos esperando a que cada uno entregue su cuadro exacto. En este equipo, el proyecto 
+Asistente (35 s, 720×1280) pasa de unos 7 minutos a 1, y el de la agente inmobiliaria (41 s, 11 planos de video y unas 
+150 capas animadas) de más de 25 minutos sin terminar a 1 min 49 s. Un tramo marcado también la usa. El motor, capa a 
+capa, se queda para otra forma de cuadro, GIF, tablas de color (.cube), la cola, y como respaldo si el visor no puede 
+sacar los cuadros (avisa). Cada cuadro viaja como JPEG de calidad 0,97. Para medir una exportación lenta del motor, 
+la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg con su duración.
 
 ## Límites
 

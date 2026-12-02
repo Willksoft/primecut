@@ -2921,6 +2921,8 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   // La música que baja se calcula con el timeline entero; después se recorta el tramo.
   let sound = currentSound()
   let segments = currentComposition().segments
+  // Con un tramo marcado, la composición es la del tramo (la usan los cuadros sacados del visor).
+  let composition = currentComposition()
   // La imagen sale sin lo oculto; el sonido, entero.
   const hidden = anyHidden(state.tracks)
   const full = state
@@ -2940,7 +2942,8 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
     state = { ...state, ...part }
     sound = currentSound(heard.clips, heard.items)
     const canvas = projectCanvas()
-    segments = compose(part.clips, part.items, canvas, sizeOf(state.media, canvas)).segments
+    composition = compose(part.clips, part.items, canvas, sizeOf(state.media, canvas))
+    segments = composition.segments
   }
   if (settings.mode !== 'full') {
     const problem = exportProblem(state)
@@ -2980,29 +2983,35 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const size = canvas ?? projectCanvas()
   const scale = settings.width && canvas ? Math.max(settings.width, settings.height) / Math.max(size.width, size.height) : 1
   const drawn = { width: Math.round(size.width * scale), height: Math.round(size.height * scale) }
-  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed: composable(state, settings, size) }
+  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed: composable(state, settings, size, luts.length, composition) }
 }
 
 /**
- * Sin ningún video a la vista (fotos, textos, gráficos, capas y huecos) cada cuadro se
- * puede componer aquí, de una vez, en lugar de montarlo el motor capa a capa y animar
- * cada una píxel a píxel: tarda varias veces menos.
+ * Cada cuadro se puede componer aquí, de una vez, con el mismo código del visor, en lugar de montarlo el
+ * motor capa a capa y animar cada una píxel a píxel (unos 4 cuadros por segundo y por capa): tarda de 10 a 30
+ * veces menos. Vale sin videos (fotos, textos, gráficos, capas y huecos) y, con videos, cuando hay varias
+ * capas de gráficos encima (las que hacen lento al motor): entonces se va cuadro a cuadro por los videos.
  */
-function composable(state: State, settings: ExportSettings, canvas: Size): ExportJob['composed'] {
+const MANY_GRAPHICS = 3
+
+function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
   if (settings.mode !== 'full' || /^(mp3|m4a|wav|flac|opus)$/.test(settings.format) || settings.format === 'gif') return undefined
-  if (settings.range && (state.markIn !== null || state.markOut !== null)) return undefined
   const used = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)]
   const stills = (c: Clip) => isGap(c) || c.title || c.mediaId === ADJUSTMENT || Boolean(state.media[c.mediaId]?.info.image)
+  const moving = (c: Clip) => !stills(c) && Boolean(state.media[c.mediaId]) && !state.media[c.mediaId].info.audioOnly
+  const video = used.some(moving)
   // Sin nada que se componga (una foto sola) no hay ganancia.
-  if (!used.every(stills) || !used.some((c) => c.title)) return undefined
+  if (!used.every((c) => stills(c) || moving(c)) || !used.some((c) => c.title)) return undefined
+  // Con videos solo compensa si hay varias capas de gráficos; y las tablas de color (.cube) las hace el motor.
+  if (video && (luts > 0 || state.items.filter((i) => i.title && !i.hidden).length < MANY_GRAPHICS)) return undefined
   const width = settings.width || canvas.width
   const height = settings.height || canvas.height
   // Con otra forma habría que encajar o recortar: eso lo hace el motor.
   if (Math.abs(width / height - canvas.width / canvas.height) > 0.01) return undefined
-  const { tracks, windows, partners } = currentComposition()
+  const { tracks, windows, partners } = composition
   const seconds = duration(state.clips)
   const scene = { picture: pictureTrack(state.clips, state.items), tracks, windows, partners, sound: [], canvas, duration: seconds }
-  return { scene, width: width - (width % 2), height: height - (height % 2), seconds }
+  return { scene, width: width - (width % 2), height: height - (height % 2), seconds, ...(video ? { video: true } : {}) }
 }
 
 /** `prepared`: segundos que pasó la interfaz dibujando antes de entregar al motor. */
@@ -3051,26 +3060,34 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
   // Mientras un cuadro se comprime y se guarda ya se pinta el siguiente: la foto del lienzo
   // se toma al pedirla. Unos pocos a la vez, para no llenar la memoria.
   const pending = new Set<Promise<void>>()
+  /** Guarda el cuadro n si cambió respecto al anterior; si no, repite el de antes. */
+  const take = async (n: number, signature: string) => {
+    if (signature !== last || !frames.length) {
+      const slot = frames.push('') - 1
+      const saving: Promise<void> = canvas
+        .convertToBlob({ type: 'image/jpeg', quality: 0.97 })
+        .then(dataUrl)
+        .then((jpeg) => platform.picture(jpeg, width, height))
+        .then((id) => {
+          frames[slot] = id
+        })
+        .finally(() => pending.delete(saving))
+      pending.add(saving)
+      if (pending.size >= 4) await Promise.race(pending)
+      last = signature
+    }
+    order.push(frames.length - 1)
+    if (n % 5 === 0) set((s) => (s.progress === null ? s : { progress: (COMPOSING * n) / count }))
+  }
   try {
-    for (let n = 0; n < count; n++) {
-      if (cancelled) return null
-      const signature = maker.renderAt(n / fps)
-      if (signature !== last || !frames.length) {
-        const slot = frames.push('') - 1
-        const saving: Promise<void> = canvas
-          .convertToBlob({ type: 'image/jpeg', quality: 0.97 })
-          .then(dataUrl)
-          .then((jpeg) => platform.picture(jpeg, width, height))
-          .then((id) => {
-            frames[slot] = id
-          })
-          .finally(() => pending.delete(saving))
-        pending.add(saving)
-        if (pending.size >= 4) await Promise.race(pending)
-        last = signature
+    if (composed.video) {
+      // Con videos: cuadro a cuadro por la línea de tiempo, esperando a que cada video entregue el suyo.
+      if (!(await maker.capture(fps, count, take, () => cancelled))) return null
+    } else {
+      for (let n = 0; n < count; n++) {
+        if (cancelled) return null
+        await take(n, maker.renderAt(n / fps))
       }
-      order.push(frames.length - 1)
-      if (n % 5 === 0) set((s) => (s.progress === null ? s : { progress: (COMPOSING * n) / count }))
     }
     await Promise.all(pending)
   } finally {
@@ -3119,8 +3136,20 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     await platform.clearFrames()
     cancelled = false
     progressFrom = 0
+    // Con videos, si el visor no puede sacar los cuadros se sigue con el motor (más lento, pero sale).
+    let sequence: Awaited<ReturnType<typeof composeFrames>> = null
+    let fallback = false
     if (job.composed) {
-      const sequence = await composeFrames(job.composed, job.fps)
+      try {
+        sequence = await composeFrames(job.composed, job.fps)
+      } catch (e) {
+        if (!job.composed.video) throw e
+        fallback = true
+        notify(`No se pudieron sacar los cuadros del visor (${(e as Error).message}). Se exporta con el motor, que tarda más.`)
+        await platform.clearFrames()
+      }
+    }
+    if (job.composed && !fallback) {
       if (!sequence) return null
       progressFrom = COMPOSING
       const prepared = elapsed()
