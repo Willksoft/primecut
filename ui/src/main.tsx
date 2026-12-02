@@ -7,6 +7,8 @@ import { task } from './task'
 import { startAi } from './ia'
 import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
+// La interfaz va en Inter; DM Sans se queda para lo que se dibuja en el video (textos y piezas).
+import '@fontsource-variable/inter'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
 import { loadSamples } from './media/samples'

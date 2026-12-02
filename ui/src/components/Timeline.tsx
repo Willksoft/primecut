@@ -509,7 +509,7 @@ export function Timeline() {
       const connected = items()
       const rows = grid()
       const selected = new Set(state.selection)
-      g.font = '10.5px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+      g.font = '500 10.5px "Inter Variable", Inter, "Segoe UI", sans-serif'
       g.textBaseline = 'middle'
 
       // Regla

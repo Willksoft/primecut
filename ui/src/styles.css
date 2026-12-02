@@ -8,8 +8,11 @@
   --accent: light-dark(#0071e3, #0a84ff);
   /* El tema lo manda <meta name="color-scheme">: "dark", "light" o "light dark" (el del sistema). */
   color-scheme: light dark;
-  font-family: 'DM Sans Variable', 'DM Sans', 'Segoe UI', sans-serif;
+  /* Inter (incluida en la aplicación): si faltara, la del sistema. */
+  font-family: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 13px;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
 }
 
 :root:has(> head > meta[name='color-scheme'][content='dark']) {
@@ -49,12 +52,12 @@ body,
 h1,
 h2 {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 h3 {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -3904,6 +3907,12 @@ textarea {
   gap: 8px;
 }
 
+/* El nombre de la aplicación, en extranegrita. */
+.home-bar h1 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
 /* El eslogan junto al nombre, en la portada. */
 .home-bar .slogan {
   margin-left: 10px;
@@ -5061,4 +5070,21 @@ dialog.help[open]::backdrop {
   gap: 8px;
   padding: 3px 0;
   font-size: 12px;
+}
+
+/*
+ * Los pesos de la interfaz (Inter): regular 400 en el texto general, medio 500 en etiquetas y parámetros, seminegrita 600
+ * en botones y pestañas, negrita 700 en encabezados y extranegrita 800 en el nombre de la aplicación. Con :where() valen
+ * como punto de partida y lo que cada componente fije se respeta.
+ */
+:where(label, output, .label, .studio-label, .row > span, .chip, dt) {
+  font-weight: 500;
+}
+
+:where(button, [role='tab'], summary, select) {
+  font-weight: 600;
+}
+
+:where(.note, .hint, .slogan, input, textarea) {
+  font-weight: 400;
 }
