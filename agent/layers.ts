@@ -1176,7 +1176,7 @@ function iconParts(kind: string, given: Spec): Partial<Graphic> {
   const kit = kitKind(kind)
   const out: Partial<Graphic> = {}
   if (given.icono !== undefined) {
-    if (!kit?.icon) fail(`La pieza «${kind}» no deja elegir icono.`)
+    if (!kit?.icon && kind !== 'icon') fail(`La pieza «${kind}» no deja elegir icono.`)
     const icon = word(given.icono || 'none', 'icono')
     if (icon !== 'none' && icon !== 'punto' && !ICON_NAMES.includes(icon)) fail(`No existe el icono «${icon}». Son los de Lucide, en inglés: send, phone, arrow-right, heart… («none» lo quita).`)
     out.icon = icon
