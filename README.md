@@ -261,7 +261,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   (descarga verificada) y conectan cada programa. Ver [`agent/README.md`](agent/README.md).
 - **Módulo Materiales**: todos en un sitio; un clic viste el texto o la forma elegidos, o crea uno.
 - **Módulo Animaciones**: recorridos para cualquier capa, animaciones de clip y de texto, letra a letra y de formas.
-- **Animadores de letras** (como en After Effects): un cambio que un selector pasea por letras, palabras o líneas.
+- **Animadores de texto** (como en After Effects): cualquier cambio (mover, girar, estirar, espaciar, teñir el relleno o el contorno, desenfocar…) repartido por letras, palabras, líneas o el bloque entero, con selector, atado a la entrada o a la salida, o sin parar; todos sus números con fotogramas clave. La entrada, la salida y el bucle de un texto se eligen en «Animar» y se pueden pasar a números para editarlos. Formas y piezas también entran, salen y se repiten, enteras.
 - **Pluma** (formas): puntos y tiradores sobre el visor, y figuras que se transforman en otras. Deformadores de
   temblor, dientes, retorcer, abultar y redondear.
 - **Máscara animada** en textos, formas y piezas, y **fuerza animada** en los efectos que se mueven.

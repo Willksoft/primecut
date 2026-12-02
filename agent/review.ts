@@ -69,7 +69,10 @@ export function review(file: string): { proyecto: string; segundos: number; apro
       const inside = title.x >= 0 && title.x <= 1 && title.y >= 0 && title.y <= 1
       if (!inside && !moves) add('aviso', `Su centro (${round(title.x)}, ${round(title.y)}) cae fuera del cuadro y no se mueve.`, 'Ponle x e y entre 0 y 1.', number)
       else if (inside && !moves && (title.x < 0.08 || title.x > 0.92 || title.y < 0.06 || title.y > 0.94)) add('nota', 'Está muy cerca del borde: algunas pantallas y redes lo recortan.', 'Aléjalo del borde, entre 0,1 y 0,9.', number)
-      if (seconds > 1 && !title.animIn && !moves && !title.fx) add('nota', 'Entra de golpe, sin animación.', 'Ponle una «entrada» (ver el catálogo de animaciones) o fotogramas clave.', number)
+      // Los animadores también hacen entrar: con selector que pasa, atados a la entrada o sin parar.
+      if (seconds > 1 && !title.animIn && !title.animators?.length && !moves && !title.fx) add('nota', 'Entra de golpe, sin animación.', 'Ponle una «entrada» (ver el catálogo de animaciones) o animadores.', number)
+      // Un animador de entrada o de salida no se nota si la duración de entrada y salida es casi nada.
+      if (title.animators?.some((a) => a.when) && (title.animTime ?? 0.8) < 0.15) add('nota', 'Tiene animadores de entrada o salida pero «tiempoAnim» es muy corto: casi no se ven.', 'Sube «tiempoAnim» a 0,5 o más.', number)
     } else if (!audio && !adjustment && !title && item.lane > 0 && seconds > 1.5 && !moves && !item.effects?.length && !item.fx) {
       add('nota', 'Foto o video encima que entra de golpe y no se mueve.', 'Anímalo con «claves» o «animar» (entrada, zoom suave).', number)
     }

@@ -526,19 +526,26 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Elige la capa y abre «Animaciones».',
           'Elige «Al entrar» o «Al salir» y pulsa una ficha.',
-          'Recorridos valen para cualquier capa; las de texto y letra a letra, para textos; las de formas, para formas.',
+          'Recorridos y animaciones de capa valen para cualquier capa; las de texto y letra a letra, para textos (y, enteras, para formas y piezas); las de formas, para formas.',
+          'También puedes arrastrar una ficha de texto o de letra a letra sobre un texto del timeline.',
         ],
         tips: ['Sin nada elegido, las de texto y formas crean una capa nueva.', 'Un recorrido sustituye las claves que hubiera.'],
       },
       {
         title: 'Hacer que las letras se muevan una a una',
-        about: 'Como los animadores de texto de After Effects: un cambio que un selector pasea por el texto.',
+        about: 'Como los animadores de texto de After Effects: un cambio que se reparte por las letras, las palabras, las líneas o el bloque entero.',
         steps: [
-          'Elige un texto y abre «Animar» → «Animadores de letras».',
-          'Añade uno hecho y cambia qué hace (subir, crecer, teñir…) y por letra, palabra o línea.',
-          'Para llevar tú el ritmo: «Propiedades» → «Animadores» → «Recorrido».',
+          'Elige un texto y abre «Animar». Arriba están «Entrada», «Salida» y «Mientras dura»: se eligen ahí mismo.',
+          'Más abajo, «Animadores de letras»: pulsa «Letra a letra», «Palabra a palabra», «Girar»… o «Animador vacío».',
+          'En cada animador cambia «Cuándo actúa» (mientras pasa el selector, al entrar, al salir o sin parar), «Por» (letra, palabra, línea o todo) y qué cambia (mover, tamaño, girar, estirar, espaciado, color del relleno y del contorno…).',
+          'Cada número tiene un rombo: púlsalo para animarlo con fotogramas clave.',
         ],
-        tips: ['Se pueden sumar varios.', '«Moverse a su aire» hace temblar cada letra por su cuenta.'],
+        tips: [
+          'Se pueden sumar varios, subirlos, bajarlos y duplicarlos.',
+          'Con «Editar sus números» la entrada, la salida o el bucle de la lista se convierten en un animador con todos sus valores. Las que usan una fórmula propia (azar, parpadeos, volteos) solo cambian de unidad, orden y duración.',
+          'Las formas y las piezas también entran, salen y se repiten, enteras: no tienen letras que repartir.',
+          '«Moverse a su aire» hace temblar cada letra por su cuenta.',
+        ],
       },
       {
         title: 'Dibujar y transformar figuras con la pluma',

@@ -151,7 +151,7 @@ export function AnimationsPanel() {
     <>
       <p className="note">
         {chosen.length
-          ? `Clic: se aplica a ${what}. Las de texto y formas, solo a las que lo sean.`
+          ? `Clic: se aplica a ${what}. Las de texto valen para textos y, enteras, para formas y piezas; las de formas, solo para formas.`
           : 'Elige una capa para animarla. Las de texto y formas, sin nada elegido, crean una nueva.'}
       </p>
       <div className="segmented" role="tablist" aria-label="Cuándo">

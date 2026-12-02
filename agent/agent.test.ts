@@ -414,6 +414,74 @@ test('materiales, recorridos y animadores de letras por su nombre', () => {
   assert.ok((call('primecut_catalogo', { que: 'animacionesDeLetras' }) as unknown[]).length > 15)
 })
 
+test('animadores por unidad, entrada y salida atadas, bucle sin parar y todo con fotogramas clave', () => {
+  const file = join(folder, 'animadores.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      {
+        tipo: 'texto', nombre: 'Titular', en: 0, hasta: 6, texto: 'Hola mundo bonito', entrada: 'grow|word|forward', salida: { efecto: 'blur', por: 'letra', orden: 'atras' }, bucle: 'wave',
+        animadores: [
+          { por: 'todo', cuando: 'entrada', opacidad: 0, y: 0.4, curva: 'sePasa', reparto: 0.3 },
+          { por: 'letra', escalaX: 1.5, escalaY: 0.8, espaciado: 0.3, contorno: '#ff0000', color: '#00ff00', suavizado: 0.2, curvaDelReparto: 'suave', semilla: 4, orden: 'bordes' },
+          { por: 'palabra', cuando: 'sinParar', repetir: { velocidad: 0.5, retraso: 1, forma: 'respira' }, giro: 6 },
+          { ajuste: 'an-fade', modo: 'salida' },
+        ],
+        animar: { estirarAncho2: [[0, 1], [3, 2]] },
+      },
+      { tipo: 'forma', nombre: 'Caja', en: 0, hasta: 6, forma: 'rect', entrada: 'grow|char|forward', bucle: 'pulse', animadores: [{ por: 'todo', giro: 45 }] },
+    ],
+  })
+  const saved = core.load(file)
+  const title = saved.items.find((i) => i.name === 'Titular')!.title!
+  assert.equal(title.animIn, 'grow|word|forward')
+  assert.equal(title.animOut, 'blur|char|reverse')
+  assert.equal(title.animators!.length, 4)
+  assert.deepEqual(
+    [title.animators![0].unit, title.animators![0].when, title.animators![0].curve, title.animators![0].share],
+    ['all', 'in', 'back', 0.3],
+  )
+  assert.deepEqual([title.animators![1].scaleX, title.animators![1].order, title.animators![1].ease, title.animators![1].seed, title.animators![1].outline], [1.5, 'edges', 'smooth', 4, '#ff0000'])
+  assert.deepEqual(title.animators![2].cycle, { speed: 0.5, spread: 1, shape: 'swell' })
+  // «Salir» con un ajuste hecho: el selector va al revés y acaba donde acaba la capa.
+  assert.equal(title.animators![3].offset, 1)
+  assert.equal(title.propKeys!['anim.3.offset'].keys.at(-1)[0], 6)
+  assert.ok(title.propKeys!['anim.1.scaleX'])
+  const read = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Titular') + 1) as any
+  assert.equal(read.animadores[0].cuando, 'entrada')
+  assert.equal(read.animadores[2].cuando, 'sinParar')
+  assert.equal(read.animadores[2].repetir.forma, 'respira')
+  assert.equal(read.animadores[1].por, 'letra')
+  assert.ok(read.animar.estirarAncho2)
+  // Una forma también entra, sale y se repite, entera.
+  const box = saved.items.find((i) => i.name === 'Caja')!.title!
+  assert.equal(box.animIn, 'grow|char|forward')
+  assert.equal(box.animLoop, 'pulse')
+  assert.equal(box.animators![0].unit, 'all')
+  const readBox = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Caja') + 1) as any
+  assert.equal(readBox.entrada, 'grow|char|forward')
+  assert.equal(readBox.bucle, 'pulse')
+
+  // Lo que ya tiene puesto se pasa a números; lo que no se puede, lo dice.
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', animadores: [{ deEntrada: true }, { deBucle: true }] }] })
+  const expanded = core.load(file).items.find((i) => i.name === 'Titular')!.title!
+  assert.equal(expanded.animIn, undefined)
+  assert.equal(expanded.animLoop, undefined)
+  assert.equal(expanded.animOut, 'blur|char|reverse')
+  assert.deepEqual(expanded.animators!.map((a) => [a.when, a.cycle ? 'bucle' : '', a.from]), [['in', '', 'grow|word|forward'], [undefined, 'bucle', 'wave']])
+  assert.throws(
+    () => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Caja', entrada: 'flicker|char|forward', animadores: [{ deEntrada: true }] }] }),
+    /fórmula propia/,
+  )
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', animadores: [{ cuando: 'nunca' }] }] }), /selector/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', entrada: { efecto: 'no-existe' } }] }), /No existe la animación/)
+  const guide = call('primecut_catalogo', { que: 'animadores' }) as any
+  assert.ok(guide.numeros.includes('escalaX') && guide.unidades.includes('todo') && guide.ondas.includes('respira'))
+  const vocabulary = call('primecut_catalogo', { que: 'animaciones' }) as any
+  assert.ok(vocabulary.efectos.length > 200 && vocabulary.efectos.some((e: any) => e.editableConNumeros) && vocabulary.efectos.some((e: any) => !e.editableConNumeros))
+})
+
 test('lo de dentro de un compuesto se ve y se cambia sin deshacerlo', () => {
   const file = join(folder, 'dentro.primecut')
   core.newProject(file, { format: '16:9', seconds: 4 })

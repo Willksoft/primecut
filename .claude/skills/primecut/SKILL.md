@@ -15,7 +15,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 |---|---|
 | `primecut_guia` | `guia [--tema estandares\|ampliar\|problemas\|herramientas]` |
 | `primecut_diagnostico` | `diagnostico` |
-| `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|biblioteca]` |
+| `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|animadores\|biblioteca]` |
 | `primecut_pieza` | `pieza <tipo>` |
 | `primecut_plantillas` / `primecut_desde_plantilla` | `plantillas` / `plantilla <id> <proyecto>` |
 | `primecut_nuevo` | `nuevo <proyecto> --formato 9:16 --segundos 15` |
@@ -134,9 +134,9 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 
 | tipo | Además |
 |---|---|
-| `forma` | `material`, `forma` (rect, circle, heart, free, …), `ancho`, `alto`, `x`, `y`, `color`, `color2`, `color3`, `relleno` (degradado, radial, cristal, …), `angulo`, `esquinas` (0 a 1), `borde` (color), `grosor`, `vacia`, `puntos` ([x,y] de -0.5 a 0.5), `suave`, `giro`, `foto`, `acercar`, `fotoX`, `fotoY`, `movimiento` |
+| `forma` | `material`, `forma` (rect, circle, heart, free, …), `ancho`, `alto`, `x`, `y`, `color`, `color2`, `color3`, `relleno` (degradado, radial, cristal, …), `angulo`, `esquinas` (0 a 1), `borde` (color), `grosor`, `vacia`, `puntos` ([x,y] de -0.5 a 0.5), `suave`, `giro`, `foto`, `acercar`, `fotoX`, `fotoY`, `movimiento`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
 | `texto` | `material`, `subtitulo`, `texto`, `letra`, `x`, `y`, `color`, `negrita`, `cursiva`, `mayusculas`, `fuente`, `alineacion`, `espaciado`, `entrelineado`, `contorno`, `grosorContorno`, `degradado`, `caja`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `estilo` |
-| `pieza` | `pieza` (tipo del catálogo), `diseno` (variante: ver `primecut_pieza`), `texto`, `segundoTexto`, `colores`, `tamano`, `velocidad`, `valor`, `fotos`, `logo`, `colorLogo`, `app`, `x`, `y` |
+| `pieza` | `pieza` (tipo del catálogo), `diseno` (variante: ver `primecut_pieza`), `texto`, `segundoTexto`, `colores`, `tamano`, `velocidad`, `valor`, `fotos`, `logo`, `colorLogo`, `app`, `x`, `y`, `entrada`, `salida`, `bucle`, `tiempoAnim`, `animadores` |
 | `foto` / `video` | `archivo`, `x`, `y`, `escala`, `giro`; video: `desde`, `volumen` |
 | `sonido` | `archivo`, `desde`, `volumen` |
 | `ajuste` | afecta a todo lo que tiene debajo: `efectos`, `filtro`, `propiedades` |
@@ -167,7 +167,8 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 - **Materiales hechos:** `"material":"metal-oro"` (o `degradado-brasa`, `liquido`, `velo-negro`, `borde-cian`…; catálogo `materiales`).
 - **Fondos de degradado:** una pieza `bg-g-<diseño>` (`bg-g-brasa`, `bg-g-cupula-azul`…) llena el cuadro; `colores` [fondo, principal, segundo], `velocidad` 0 lo deja fijo y `diseno` "puntos" le pone trama.
 - **Recorridos hechos** para cualquier capa: `"trayecto":"r-in-left"` (catálogo `recorridos`).
-- **Animadores de letras** (textos): `"animadores":["an-rise"]` o descritos, `[{"por":"letra","forma":"ola","fin":0.3,"y":-0.5,"color":"#ffd60a"}]`; anima su recorrido con `"animar":{"recorrido1":[[0,-0.3],[1.5,1]]}`. Lista: catálogo `animacionesDeLetras`.
+- **Entrada, salida y bucle** (texto, forma y pieza): `"entrada":"grow|word|forward"` (efecto|unidad|orden; unidad char, word, line o all; orden forward, reverse, center, edges o random) o `{"efecto":"fade","por":"palabra","orden":"azar"}`; `"salida"` igual, `"bucle":"wave"`, `"tiempoAnim":0.8`. En una forma o una pieza actúan enteras. Catálogo `animaciones` (`efectos` dice cuáles se pueden pasar a números).
+- **Animadores** (como en After Effects; texto, forma y pieza): `"animadores":["an-rise"]`, `[{"ajuste":"an-fade","modo":"salida"}]` o descritos: `[{"por":"letra","forma":"ola","fin":0.3,"y":-0.5,"color":"#ffd60a"}]`. `por`: letra, palabra, linea o todo; `orden`: adelante, atras, centro, bordes, azar (con `semilla`); `cuando`: selector (por dónde pasa), entrada, salida o sinParar (con `"repetir":{"velocidad":0.5,"retraso":1,"forma":"respira"}`). Lo que cambia: `x`, `y`, `escala`, `escalaX`, `escalaY`, `giro`, `opacidad`, `desenfoque`, `inclinacion`, `espaciado`, `barrido`, `asomar`, `color` (relleno) y `contorno`; el reparto: `inicio`, `fin`, `recorrido`, `suavizado`, `curvaDelReparto`; atado a entrada o salida: `reparto`, `curva` (frena, recta, sePasa, muelle, bota), `deGolpe`, `descifrar`, `opacidadAntes`. Cada número se anima con fotogramas clave: `"animar":{"recorrido1":[[0,-0.3],[1.5,1]],"estirarAncho2":[[0,1],[3,2]]}` (el número del final es el del animador, desde 1; nombres en el catálogo `propiedadesAnimables`). Para ver y cambiar número a número lo que la capa ya tiene puesto: `"animadores":[{"deEntrada":true},{"deBucle":true}]` (o `deSalida`); si esa animación usa fórmula propia, lo dice. Lista y palabras: catálogos `animacionesDeLetras` y `animadores`.
 - **Enlazar capas:** `"sigue":"Nombre"` hace que se mueva, crezca y gire con esa capa (como el padre de After Effects). `"mascaraDeCapa":{"capa":"Nombre","invertir":false}` la recorta con otra forma, texto o pieza, que deja de verse sola. Se pueden nombrar capas de la misma lista.
 - **Propiedades y colores que cambian:** `"propiedadClaves":{"desenfoque":[[0,0.03],[0.5,0]]}`, `"colorClaves":{"color":[[0,"#8c1f33"],[0.5,"#111012"]]}` (también `color2`, `resplandor`, `sombra`, `acento`).
 - **Materiales** (textos y formas; sustituyen al color): `"material":{"tipo":"metal","acabado":"oro","relieve":0.015}`.
