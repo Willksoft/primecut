@@ -528,6 +528,9 @@ function Animations() {
           onChange={(v) => commands.setAnimationTime(ids, v)}
         />
       )}
+      <button className="link" onClick={() => useStore.setState({ section: 'animations' })} title="Allí están también las de letra a letra, con las que cambias cada número">
+        Letra a letra y animadores: abrir el módulo «Animaciones»
+      </button>
     </>
   )
 }
