@@ -29,6 +29,11 @@
     <None Include="..\..\sonidos-plantillas\**\*.*" Link="sonidos-plantillas\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
+  <!-- El modelo de «Quitar fondo» (MODNet, Apache-2.0): junto a la aplicación, en models\. -->
+  <ItemGroup>
+    <None Include="..\..\assets\modelos\*.onnx" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <!-- La interfaz compilada con "npm run build" viaja junto a la aplicación. -->
   <ItemGroup>
     <None Include="..\..\ui\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

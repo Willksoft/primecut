@@ -57,6 +57,9 @@ public sealed record RenderLayer(
     /// <summary>Croma: se quita ese color y queda transparente.</summary>
     public ChromaKey? Key { get; init; }
 
+    /// <summary>Quitar el fondo de una persona: el video en gris con el recorte (ver <see cref="Matting"/>).</summary>
+    public LayerMatte? Matte { get; init; }
+
     /// <summary>Fotogramas clave: por cuadro de salida, x, y, ancho, alto, giro y opacidad (ver <see cref="Animate.PlaceAsync"/>).</summary>
     public float[]? Boxes { get; init; }
     /// <summary>Instantes por cuadro en <see cref="Boxes"/> que se promedian (desenfoque de movimiento).</summary>
@@ -88,6 +91,12 @@ public sealed record RenderLayer(
     /// <summary>Mayor que 0: Path es una secuencia de imágenes a estos cuadros por segundo.</summary>
     public double Rate { get; init; }
 }
+
+/// <summary>
+/// El recorte de una persona, un video (o foto) en gris con los mismos cuadros que el original. `Sigma` (fracción del
+/// alto) y `Low`/`High` ajustan el borde: desenfoque y rampa lineal, como en cutout.ts; `Halo` (0 a 1) limpia el color del borde.
+/// </summary>
+public sealed record LayerMatte(string Path, MediaSummary Source, double Sigma, double Low, double High, double Halo);
 
 /// <param name="U">El color que se quita, en las coordenadas U y V de BT.601.</param>
 public sealed record ChromaKey(int U, int V, double Similarity, double Blend, double Spill, bool Blue);
@@ -589,6 +598,18 @@ public static class Renderer
                 (y, h) = (y - h / 2 + h * (y0 + y1) / 2, h * (y1 - y0));
             }
 
+            // Los cuadros que se ven de un video: su velocidad, su curva y lo que se queda quieto al principio y al final.
+            string Timing()
+            {
+                var lead = layer.Lead > 0 ? $"start_mode=clone:start_duration={FFmpeg.Seconds(layer.Lead)}:" : "";
+                var timing = layer.Ramp is { Count: > 1 } ramp ? Retime(ramp) : $"PTS/{FFmpeg.Seconds(layer.Speed)}";
+                // Con curva cada cuadro cae donde cae: se enseña desde su instante, como en la vista previa.
+                return string.Create(CultureInfo.InvariantCulture,
+                    $"setpts={timing},fps={fps.Text}:start_time=0{(layer.Ramp is null ? "" : ":round=up")},tpad={lead}stop_mode=clone:stop_duration={FFmpeg.Seconds(hold)},");
+            }
+            string Crop() => string.Create(CultureInfo.InvariantCulture,
+                $"crop=w=iw*{FFmpeg.Seconds(1 - left - right)}:h=ih*{FFmpeg.Seconds(1 - up - down)}:x=iw*{FFmpeg.Seconds(left)}:y=ih*{FFmpeg.Seconds(up)},");
+
             if (layer.Rate > 0) args.AddRange(["-framerate", FFmpeg.Seconds(layer.Rate), "-i", layer.Path]);
             else if (layer.Source.IsImage) args.AddRange(["-loop", "1", "-framerate", fps.Text, "-i", layer.Path]);
             else args.AddRange(["-ss", FFmpeg.Seconds(Math.Max(0, layer.From + layer.Source.VideoStart - 0.001)), "-i", layer.Path]);
@@ -599,21 +620,14 @@ public static class Renderer
             if (layer.Source.IsImage && layer.Rate <= 0) filter.Append(Colors(layer.Path));
             if (layer.Rate > 0)
                 filter.Append(CultureInfo.InvariantCulture, $"fps={fps.Text}:start_time=0,tpad=stop_mode=clone:stop_duration={FFmpeg.Seconds(hold)},");
-            else if (!layer.Source.IsImage)
-            {
-                var lead = layer.Lead > 0 ? $"start_mode=clone:start_duration={FFmpeg.Seconds(layer.Lead)}:" : "";
-                var timing = layer.Ramp is { Count: > 1 } ramp ? Retime(ramp) : $"PTS/{FFmpeg.Seconds(layer.Speed)}";
-                filter.Append(CultureInfo.InvariantCulture,
-                    // Con curva cada cuadro cae donde cae: se enseña desde su instante, como en la vista previa.
-                    $"setpts={timing},fps={fps.Text}:start_time=0{(layer.Ramp is null ? "" : ":round=up")},tpad={lead}stop_mode=clone:stop_duration={FFmpeg.Seconds(hold)},");
-            }
-            filter.Append(CultureInfo.InvariantCulture,
-                $"crop=w=iw*{FFmpeg.Seconds(1 - left - right)}:h=ih*{FFmpeg.Seconds(1 - up - down)}:x=iw*{FFmpeg.Seconds(left)}:y=ih*{FFmpeg.Seconds(up)},");
+            else if (!layer.Source.IsImage) filter.Append(Timing());
+            filter.Append(Crop());
             if (layer.Source.IsHdr) filter.Append(MediaSummary.ToneMap).Append(',');
             filter.Append(CultureInfo.InvariantCulture, $"scale={sw}:{sh},setsar=1,");
             if (layer.Key is { } key) Cut(key, n, sw, sh);
             if (layer.Color is { } color) filter.Append(Grade(color)).Append(',');
             if (layer.Grade is not null || layer.Lut is not null || effects.Count > 0) Fx(layer, effects, n, sw, sh);
+            if (layer.Matte is { } matte) Matted(layer, matte, n, sw, sh, Timing, Crop);
             if (layer.Mask is { } mask)
             {
                 args.AddRange(["-i", mask]);
@@ -653,6 +667,43 @@ public static class Renderer
             filter.Append(CultureInfo.InvariantCulture, $"[{first}][{second}]blend=all_mode={mode}:shortest=1,format=gbrp[mixed{n}];");
             filter.Append(CultureInfo.InvariantCulture, $"[keep{n}][mixed{n}][a{n}m]maskedmerge[c{n}];");
             return $"c{n}";
+        }
+
+        // Quitar el fondo: el video en gris con el recorte se corta, se estira y se retiempa igual que la imagen, se ajusta su
+        // borde (desenfoque y rampa, como en cutout.ts) y pasa a ser su transparencia. Con `Halo`, el color de los bordes
+        // (donde se cuela el del fondo) se acerca al de dentro: la imagen por el recorte, difuminada, entre el recorte difuminado.
+        void Matted(RenderLayer layer, LayerMatte matte, int n, int sw, int sh, Func<string> timing, Func<string> crop)
+        {
+            var image = matte.Source.IsImage;
+            if (image) args.AddRange(["-loop", "1", "-framerate", fps.Text, "-i", matte.Path]);
+            else args.AddRange(["-ss", FFmpeg.Seconds(Math.Max(0, layer.From + matte.Source.VideoStart - 0.001)), "-i", matte.Path]);
+            var m = input++;
+            var halo = Math.Clamp(matte.Halo, 0, 1);
+            filter.Append(CultureInfo.InvariantCulture, $"format=rgba,split[qc{n}][qa{n}];[qa{n}]alphaextract[qx{n}];[{m}:v]");
+            if (!image) filter.Append(timing());
+            filter.Append(crop());
+            filter.Append(CultureInfo.InvariantCulture, $"scale={sw}:{sh}:flags=bilinear,setsar=1,");
+            // Un video en gris llega con el rango de video; una foto, ya completa.
+            filter.Append(image ? "format=gray" : "scale=in_range=limited:out_range=full,format=gray");
+            var sigma = matte.Sigma * sh;
+            if (sigma > 0.05) filter.Append(CultureInfo.InvariantCulture, $",gblur=sigma={FFmpeg.Seconds(sigma)}");
+            var span = Math.Max(0.02, matte.High - matte.Low);
+            if (matte.Low > 0.001 || span < 0.999)
+                filter.Append(CultureInfo.InvariantCulture, $",lutyuv=y='clip((val-{FFmpeg.Seconds(matte.Low * 255)})*{FFmpeg.Seconds(1 / span)},0,255)'");
+            var color = $"qc{n}";
+            if (halo > 0.001)
+            {
+                var radius = FFmpeg.Seconds(Math.Max(0.6, 0.006 * sh));
+                filter.Append(CultureInfo.InvariantCulture, $",split=4[qk{n}][qg{n}][qf{n}][qb{n}];");
+                filter.Append(CultureInfo.InvariantCulture, $"[qc{n}]format=gbrp,split[qr{n}][qs{n}];[qg{n}]format=gbrp[qh{n}];[qf{n}]format=gbrp[qj{n}];");
+                filter.Append(CultureInfo.InvariantCulture, $"[qs{n}][qh{n}]blend=all_mode=multiply,gblur=sigma={radius}[qp{n}];[qj{n}]gblur=sigma={radius}[qq{n}];[qp{n}][qq{n}]blend=all_mode=divide[qi{n}];");
+                filter.Append(CultureInfo.InvariantCulture, $"[qb{n}]lutyuv=y='clip((255-val)*{FFmpeg.Seconds(halo * 1.6)},0,255)',format=gbrp[qw{n}];");
+                filter.Append(CultureInfo.InvariantCulture, $"[qr{n}][qi{n}][qw{n}]maskedmerge,format=rgba[qd{n}];");
+                color = $"qd{n}";
+            }
+            else filter.Append(CultureInfo.InvariantCulture, $"[qk{n}];");
+            // La transparencia que ya tuviera la capa se multiplica por la del recorte.
+            filter.Append(CultureInfo.InvariantCulture, $"[qx{n}][qk{n}]blend=all_mode=multiply[qm{n}];[{color}][qm{n}]alphamerge,");
         }
 
         // Croma con tablas: la transparencia sale de los planos de color (U y V) y después se limpia el

@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Quitar el fondo de una persona: el modelo corre en la CPU, sin conexión (ver assets/modelos/NOTICE). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" />
+  </ItemGroup>
+
 </Project>

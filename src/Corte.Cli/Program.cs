@@ -4,6 +4,7 @@ using Corte.Engine;
 
 const string Usage = """
     corte probe  <video>
+    corte matte  <video> <recorte.mp4> [--detail 352] [--max 1280] [--reach 2]
     corte export <salida> --in a.mp4 [--in b.mp4] --cuts 0:1.5-7.2,1:2-5@0.5 [--mode smart|instant]
     corte verify <salida> --in a.mp4 [--in b.mp4] --cuts ... [--mode ...] [--beeps]
     corte render <salida.ext> --in a.mp4 [--in b.mkv] --cuts ... [--codec h264] [--size 1080x1920] [--fps 30]
@@ -39,6 +40,23 @@ try
         Console.WriteLine($"cuadros={media.Frames.Count} reordenado={media.ReorderDelay} puntos de corte seguros={media.Frames.Count(f => f.SafeCut)}");
         Console.WriteLine($"duración de cuadro: {media.Frames.Min(f => f.Duration):0.0000}..{media.Frames.Max(f => f.Duration):0.0000} s");
         Console.WriteLine($"sin recodificar: {ExportPlanner.UnsupportedReason(media) ?? "disponible"}");
+        return 0;
+    }
+
+    if (args[0] == "matte")
+    {
+        // Quitar el fondo: video en gris con el recorte de la persona, un cuadro por cada cuadro del original.
+        var summary = await MediaTools.SummaryAsync(args[1]);
+        var detail = Options("--detail").FirstOrDefault() is { } d ? (int)Number(d) : 352;
+        var side = Options("--max").FirstOrDefault() is { } m ? (int)Number(m) : 1280;
+        var reach = Options("--reach").FirstOrDefault() is { } r ? (int)Number(r) : 2;
+        var last = -1;
+        var progress = new Progress<double>(p =>
+        {
+            if ((int)(p * 20) != last) Console.Error.Write($"\r{(last = (int)(p * 20)) * 5} %");
+        });
+        var made = await Matting.RunAsync(args[1], summary, args[2], new MatteOptions(detail, side, reach), progress);
+        Console.WriteLine($"\n{made.Frames} cuadros {made.Width}x{made.Height} (modelo {made.ModelWidth}x{made.ModelHeight}), {made.Elapsed.TotalSeconds:0.0} s, {made.Elapsed.TotalMilliseconds / Math.Max(1, made.Frames):0} ms por cuadro");
         return 0;
     }
 

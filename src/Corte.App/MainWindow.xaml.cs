@@ -275,6 +275,15 @@ public partial class MainWindow : Window
                 case "steady":
                     result = await SteadyAsync(root);
                     break;
+                case "cutout":
+                    result = await CutoutAsync(root);
+                    break;
+                case "cancelCutout":
+                    cutoutRun?.Cancel();
+                    break;
+                case "cutoutModel":
+                    result = new { ready = Matting.Available };
+                    break;
                 case "track":
                     result = await TrackAsync(root);
                     break;
@@ -852,6 +861,46 @@ public partial class MainWindow : Window
         return (await library.ImportAsync(path)).ToMessage();
     }
 
+    private CancellationTokenSource? cutoutRun;
+
+    /// <summary>
+    /// Quitar el fondo de una persona: analiza el video una vez y deja el recorte (un video en gris) en «Generados»,
+    /// con un nombre que depende del original y del método: si ya está hecho, se reutiliza.
+    /// </summary>
+    private async Task<object> CutoutAsync(JsonElement request)
+    {
+        var id = request.GetProperty("media").GetString()!;
+        var item = library[id];
+        if (!Matting.Available) throw new InvalidOperationException("Falta el modelo de recorte (carpeta models, modnet.onnx): vuelve a instalar la aplicación.");
+        var detail = request.TryGetProperty("detail", out var d) && d.ValueKind == JsonValueKind.Number ? Math.Clamp(d.GetInt32(), 192, 640) : 352;
+        var source = item.Summary.IsImage ? item.RenderPath : item.Path;
+        var info = new FileInfo(item.Path);
+        var stamp = $"{item.Path.ToLowerInvariant()}|{info.Length}|{info.LastWriteTimeUtc.Ticks}|{Matting.Version}|{detail}";
+        var tag = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(stamp)))[..10].ToLowerInvariant();
+        var extension = item.Summary.IsImage ? ".png" : ".mp4";
+        var folder = Path.GetDirectoryName(Generated(item.Path, "fondo", extension))!;
+        var path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(item.Path)} - fondo {tag}{extension}");
+        var seconds = 0.0;
+        var cached = File.Exists(path) && new FileInfo(path).Length > 0;
+        if (!cached)
+        {
+            using var run = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
+            cutoutRun = run;
+            var progress = new Progress<double>(value => Post(new { type = "work", key = id, value }));
+            try
+            {
+                var made = await Task.Run(() => Matting.RunAsync(source, item.Summary, path, new MatteOptions(detail), progress, run.Token));
+                seconds = made.Elapsed.TotalSeconds;
+            }
+            finally
+            {
+                cutoutRun = null;
+            }
+        }
+        var matte = await library.ImportAsync(path);
+        return new { matte = matte.ToMessage(), cached, seconds, version = Matting.Version };
+    }
+
     private async Task<object> TrackAsync(JsonElement request)
     {
         var item = library[request.GetProperty("media").GetString()!];
@@ -1194,7 +1243,7 @@ public partial class MainWindow : Window
         new(l.Path, l.Summary, l.From, l.Speed, l.Box, l.Color)
         {
             Grade = l.Grade, Effects = l.Effects, Lead = l.Lead, Rate = l.Rate,
-            Blend = l.Blend, UnderFirst = l.UnderFirst, Opacity = l.Opacity, Ramp = l.Ramp, Lut = l.Lut, Motion = l.Motion, Move = l.Move, Adjust = l.Adjust, Boxes = l.Boxes, BoxSamples = l.BoxSamples, Key = l.Key, Mask = l.Mask, Corners = l.Corners,
+            Blend = l.Blend, UnderFirst = l.UnderFirst, Opacity = l.Opacity, Ramp = l.Ramp, Lut = l.Lut, Motion = l.Motion, Move = l.Move, Adjust = l.Adjust, Boxes = l.Boxes, BoxSamples = l.BoxSamples, Key = l.Key, Matte = l.Matte, Mask = l.Mask, Corners = l.Corners,
             Backdrop = l.Backdrop is { } behind ? Rendered(behind) : null, Frost = l.Frost,
         };
 
@@ -1215,6 +1264,9 @@ public partial class MainWindow : Window
         public int BoxSamples { get; init; } = 1;
 
         public ChromaKey? Key { get; init; }
+
+        /// <summary>Quitar el fondo: el recorte de la persona (ver Matting).</summary>
+        public LayerMatte? Matte { get; init; }
 
         public RequestedLayer? Backdrop { get; init; }
 
@@ -1350,6 +1402,7 @@ public partial class MainWindow : Window
                 Boxes = Boxes(l),
                 BoxSamples = BoxSamples(l),
                 Key = Key(l),
+                Matte = Matte(l),
                 Mask = MaskFile(l),
                 Corners = Corners(l),
                 Lut = l.TryGetProperty("lut", out var cube) ? tables![cube.GetInt32()] : null,
@@ -1365,6 +1418,15 @@ public partial class MainWindow : Window
                 if (!l.TryGetProperty("key", out var k) || k.ValueKind != JsonValueKind.Object) return null;
                 return new ChromaKey(k.GetProperty("u").GetInt32(), k.GetProperty("v").GetInt32(), k.GetProperty("similarity").GetDouble(),
                     k.GetProperty("blend").GetDouble(), k.GetProperty("spill").GetDouble(), k.GetProperty("blue").GetBoolean());
+            }
+
+            LayerMatte? Matte(JsonElement l)
+            {
+                if (!l.TryGetProperty("matte", out var k) || k.ValueKind != JsonValueKind.Object) return null;
+                // El recorte es otro video (o foto) de la biblioteca, con los mismos cuadros que el original.
+                var cut = library[k.GetProperty("media").GetString()!];
+                return new LayerMatte(cut.RenderPath, cut.Summary, Math.Clamp(Number(k, "sigma", 0), 0, 0.1),
+                    Math.Clamp(Number(k, "low", 0), 0, 1), Math.Clamp(Number(k, "high", 1), 0, 1), Math.Clamp(Number(k, "halo", 0), 0, 1));
             }
 
             static int BoxSamples(JsonElement l) => Math.Clamp((int)Number(l, "boxSamples", 1), 1, 16);
