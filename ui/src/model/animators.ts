@@ -384,11 +384,11 @@ export const blankAnimator = (unit: AnimatorUnit = 'char'): Animator => ({ unit,
 export function fromPreset(id: string, from: number, length: number, mode: 'in' | 'out' = 'in'): { animator: Animator; offset?: FxTrack } | null {
   const found = ANIMATOR_PRESETS.find((p) => p.id === id)
   if (!found) return null
-  if (!found.sweep) return { animator: { ...found.animator } }
+  if (!found.sweep) return { animator: { ...found.animator, name: found.name } }
   const [a, b, seconds] = found.sweep
   const span = Math.max(0.2, Math.min(seconds, length * 0.8))
   const round = (v: number) => Math.round(v * 1e4) / 1e4
   if (mode === 'out')
-    return { animator: { ...found.animator, offset: b }, offset: { keys: [[round(from + length - span), b], [round(from + length), a]], ease: 'linear' } }
-  return { animator: { ...found.animator, offset: a }, offset: { keys: [[from, a], [round(from + span), b]], ease: 'linear' } }
+    return { animator: { ...found.animator, name: `${found.name} · al salir`, offset: b }, offset: { keys: [[round(from + length - span), b], [round(from + length), a]], ease: 'linear' } }
+  return { animator: { ...found.animator, name: found.name, offset: a }, offset: { keys: [[from, a], [round(from + span), b]], ease: 'linear' } }
 }

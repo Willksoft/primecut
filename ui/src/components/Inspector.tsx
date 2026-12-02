@@ -604,6 +604,7 @@ export function Inspector() {
           {percent('shape-x', 'Horizontal', 0, 100, text!.x * 100, (v) => commands.setTitle(ids, { x: v / 100 }))}
           {percent('shape-y', 'Vertical', 0, 100, text!.y * 100, (v) => commands.setTitle(ids, { y: v / 100 }))}
           {slider('shape-turn', 'Giro', `${Math.round(figure.turn ?? 0)}°`, -180, 180, 1, Math.round(figure.turn ?? 0), (v) => set({ turn: v }))}
+          {slider('shape-skew', 'Inclinación', `${Math.round(text!.skew ?? 0)}°`, -45, 45, 1, Math.round(text!.skew ?? 0), (v) => commands.setTitle(ids, { skew: v || undefined }))}
           <p className="note">También puedes arrastrarla sobre el video; con Alt y la rueda cambia de tamaño.</p>
         </Section>
       </>
@@ -868,6 +869,7 @@ export function Inspector() {
                   {slider('title-leading', 'Entrelineado', (text.leading ?? 1.25).toFixed(2), 70, 300, 5, Math.round((text.leading ?? 1.25) * 100), (v) =>
                     commands.setTitle(ids, { leading: v / 100 }),
                   )}
+                  {slider('title-skew', 'Inclinación', `${Math.round(text.skew ?? 0)}°`, -45, 45, 1, Math.round(text.skew ?? 0), (v) => commands.setTitle(ids, { skew: v || undefined }))}
                 </Section>
                 <Section id="text-look" title="Contorno, sombra y caja">
                   {toggle('Contorno', Boolean(text.outline), () => replaceTitle({ outline: text.outline ? undefined : '#000000' }))}

@@ -99,7 +99,7 @@ export function TextAnimators({ clip, block = false }: { clip: Clip; block?: boo
     return (
       <div className="volume animator-row" key={f.field}>
         <label htmlFor={id}>
-          {f.name} <span>{`${shownValue}${f.unit}`}</span>
+          {f.name} <span>{f.field === 'smooth' && stored === undefined && !keyed ? 'automático' : `${shownValue}${f.unit}`}</span>
         </label>
         <div className="animator-slider">
           <Slider
@@ -128,7 +128,7 @@ export function TextAnimators({ clip, block = false }: { clip: Clip; block?: boo
               aria-label={`${keyed ? (here ? 'Quitar la clave de' : 'Poner una clave en') : 'Animar con fotogramas clave'}: ${f.name.toLowerCase()}`}
               title={keyed ? (here ? 'Quitar la clave de aquí' : 'Poner una clave aquí') : 'Animar con fotogramas clave'}
             >
-              <Diamond size={11} fill={here ? 'currentColor' : keyed ? 'none' : 'none'} />
+              <Diamond size={11} fill={here ? 'currentColor' : 'none'} />
             </button>
           )}
           {!keyed && f.group === 'Cambio' && f.field !== 'wiggle' && (
@@ -181,7 +181,7 @@ export function TextAnimators({ clip, block = false }: { clip: Clip; block?: boo
         <span>Añadir para salir</span>
         <select value="" aria-label="Añadir animador para salir" onChange={(e) => addPreset(e.target.value, 'out')}>
           <option value="">Elegir…</option>
-          {groups.filter((g) => shown.some((p) => p.group === g && p.animator.shape === 'up')).map((group) => (
+          {groups.filter((g) => shown.some((p) => p.group === g && p.sweep)).map((group) => (
             <optgroup key={group} label={group}>
               {shown.filter((p) => p.group === group && p.sweep).map((p) => (
                 <option key={p.id} value={p.id}>
