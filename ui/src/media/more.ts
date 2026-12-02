@@ -5,7 +5,7 @@ import { appear, corner, elastic, face, glass, idle, lines, onGlass, photo, phot
 const WHITE = '#ffffff'
 const room = (b: Brush) => Math.min(b.frame.w * 0.92, 1500)
 const font = (b: Brush, size: number, weight = 800) => {
-  b.g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif`
+  b.g.font = `${weight} ${size}px "Inter Variable", Inter, "Segoe UI", sans-serif`
 }
 const soft = (b: Brush, draw: () => void) => {
   shadow(b, 18, 'rgba(0,0,0,0.55)', 6)

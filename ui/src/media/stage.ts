@@ -9,7 +9,7 @@ import { familyOf as titleFamily, type Title } from '../model/title'
 import { backless, clamp, hash, icon, over, rgba, TAU, type Brush } from './elements'
 import { volume } from './volume'
 
-export const FACE = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+export const FACE = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 
 // ---------- ritmos ----------
 

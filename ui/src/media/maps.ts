@@ -294,7 +294,7 @@ function tag(b: Brush, x: number, y: number, title: string, under = '', scale = 
   g.scale(scale, scale)
   const size = fitted(b, title, 46, 520)
   const small = under ? fitted(b, under, 28, 520, 600) : 0
-  g.font = `800 ${size}px "DM Sans Variable", "Segoe UI", sans-serif`
+  g.font = `800 ${size}px "Inter Variable", "Segoe UI", sans-serif`
   const w = Math.max(g.measureText(title).width, under.length * small * 0.52) + 56
   const h = under ? 128 : 84
   lift(b, 30)

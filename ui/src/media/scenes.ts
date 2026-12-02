@@ -9,7 +9,7 @@ import type { Title } from '../model/title'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
-const FONT = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 const MONO = '"Cascadia Mono", Consolas, monospace'
 const TAU = Math.PI * 2
 const clamp = (v: number) => Math.max(0, Math.min(1, v))

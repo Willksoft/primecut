@@ -134,8 +134,9 @@ export interface Cutout {
   own?: { keys: Keyframe[]; ease?: KeyEase }
 }
 
-/** DM Sans viene con la aplicación; las demás son las de Windows. */
+/** Inter (la de la aplicación) y DM Sans vienen incluidas; las demás son las de Windows. */
 export const FONTS: { id: string; name: string; family: string }[] = [
+  { id: 'inter', name: 'Inter', family: '"Inter Variable", Inter' },
   { id: 'dm', name: 'DM Sans', family: '"DM Sans Variable", "DM Sans"' },
   { id: 'segoe', name: 'Segoe UI', family: '"Segoe UI"' },
   { id: 'arial', name: 'Arial', family: 'Arial' },
@@ -226,7 +227,7 @@ export const STYLES: Style[] = [
   make('Títulos', 'thin', 'Fino', { size: 0.1, bold: false, font: 'segoe', spacing: 0.22, uppercase: true }),
   make('Títulos', 'poster', 'Cartel', { size: 0.17, font: 'impact', bold: false, uppercase: true, leading: 1.05 }),
   make('Títulos', 'destino', 'Destino', { size: 0.17, font: 'condensed', color: '#f0000c', uppercase: true, flat: true }),
-  make('Títulos', 'antetitulo', 'Antetítulo', { size: 0.045, font: 'dm', bold: false, flat: true }),
+  make('Títulos', 'antetitulo', 'Antetítulo', { size: 0.045, font: 'inter', bold: false, flat: true }),
   make('Títulos', 'minimal', 'Mínimo', { size: 0.07, bold: false, font: 'arial', spacing: 0.06 }),
   make('Títulos', 'classic', 'Clásico', { size: 0.11, font: 'georgia', bold: true }),
   make('Títulos', 'terminal', 'Terminal', { size: 0.08, font: 'consolas', color: '#33ff66', glow: '#00aa33' }),

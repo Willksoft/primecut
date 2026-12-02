@@ -182,7 +182,7 @@ DRAW['prod-spec'] = (b) => {
     b.g.save()
     b.g.translate(toX, toY)
     if (appear(b, 0, 1.15 + i * 0.35, 0, 'zoom')) {
-      b.g.font = `700 32px "DM Sans Variable", sans-serif`
+      b.g.font = `700 32px "Inter Variable", sans-serif`
       const w = Math.min(b.g.measureText(value).width + 48, wide / 2 - side / 2 - 50)
       shadow(b, 20)
       rect(b, dir > 0 ? 0 : -w, -34, w, 68, 34, b.panel)

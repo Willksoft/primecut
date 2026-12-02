@@ -324,7 +324,7 @@ DRAW['call-chatphone'] = (b) => {
       const mine = raw.startsWith('*')
       const value = raw.replace(/^\*/, '')
       const isPhoto = value === '📷'
-      b.g.font = `600 28px "DM Sans Variable", "Segoe UI Emoji", sans-serif`
+      b.g.font = `600 28px "Inter Variable", "Segoe UI Emoji", sans-serif`
       const wide = isPhoto ? 260 : Math.min(w - 100, b.g.measureText(value).width + 56)
       const tall = isPhoto ? 200 : 74
       const x = mine ? w / 2 - 30 - wide : -w / 2 + 30

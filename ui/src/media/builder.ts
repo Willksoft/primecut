@@ -170,7 +170,7 @@ DRAW['bd-question'] = wide((p) => {
     g.translate(0, Math.sin(t * 2) * 6)
     g.scale(k, k)
     dressed(p, { ...materialOf('glass'), tint: b.accent, tint2: b.panel, depth: 0.024 }, () => {
-      p.g.font = '700 540px "DM Sans Variable", "Segoe UI", system-ui'
+      p.g.font = '700 540px "Inter Variable", "Segoe UI", system-ui'
       p.g.textAlign = 'center'
       p.g.textBaseline = 'middle'
       p.g.fillStyle = '#ffffff'

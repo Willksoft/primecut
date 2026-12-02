@@ -11,7 +11,7 @@ import { faceOf, sampleOf } from './samples'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
-const FONT = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 export const TAU = Math.PI * 2
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
 export const out = (v: number) => 1 - (1 - clamp(v)) ** 3

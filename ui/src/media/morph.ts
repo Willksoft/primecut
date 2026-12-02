@@ -427,9 +427,9 @@ function sample(value: string): [number, number][] {
   if (found) return found
   const canvas = new OffscreenCanvas(260, 80)
   const g = canvas.getContext('2d', { willReadFrequently: true })!
-  g.font = '900 64px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+  g.font = '900 64px "Inter Variable", Inter, "Segoe UI", sans-serif'
   const size = Math.min(64, (64 * 250) / Math.max(1, g.measureText(value).width))
-  g.font = `900 ${size}px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif`
+  g.font = `900 ${size}px "Inter Variable", Inter, "Segoe UI", sans-serif`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillStyle = '#fff'

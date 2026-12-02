@@ -4,7 +4,7 @@ import { appear, face, glass, idle, onGlass, spring } from './kit'
 
 const WHITE = '#ffffff'
 const font = (b: Brush, size: number, weight = 800) => {
-  b.g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif`
+  b.g.font = `${weight} ${size}px "Inter Variable", Inter, "Segoe UI", sans-serif`
 }
 const wide = (b: Brush, value: string, size: number, weight = 800) => {
   font(b, size, weight)

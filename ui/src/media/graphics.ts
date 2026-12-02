@@ -70,7 +70,7 @@ import { drawScene, sceneBackground } from './scenes'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
-const FONT = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const out = (v: number) => 1 - (1 - clamp(v)) ** 3
 const back = (v: number) => {

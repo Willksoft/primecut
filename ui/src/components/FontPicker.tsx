@@ -14,7 +14,7 @@ export function FontPicker({ value, onPick, text }: { value: string | undefined;
 
   return (
     <div className="fonts">
-      <button className="toggle current" aria-expanded={open} onClick={() => setOpen(!open)} style={{ fontFamily: familyOf({ font: value ?? 'dm' } as Title) }}>
+      <button className="toggle current" aria-expanded={open} onClick={() => setOpen(!open)} style={{ fontFamily: familyOf({ font: value ?? 'inter' } as Title) }}>
         <span>{fontName(value)}</span>
         <ChevronDown size={14} aria-hidden />
       </button>

@@ -130,7 +130,7 @@ const background = (kind: string, palette: string, at: number, seconds: number, 
   return layer({ ...title, graphic: { ...title.graphic!, speed } }, at, seconds, 1, fade ? { motion: { in: { id: 'fade', amount: 1, duration: 0.25, ease: 'smooth' } } } : {})
 }
 
-const words = (content: string, change: Partial<Title>): Title => ({ ...styled('title', content), font: 'dm', bold: true, flat: true, ...change })
+const words = (content: string, change: Partial<Title>): Title => ({ ...styled('title', content), font: 'inter', bold: true, flat: true, ...change })
 
 const element = (kind: string, content: string, change: Partial<Title> = {}, graphic: Partial<Graphic> = {}): Title => {
   const title = graphicTitle(kind)

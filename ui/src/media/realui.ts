@@ -6,7 +6,7 @@ import { FACES, sample } from './samples'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
-const FONT = '"DM Sans Variable", "DM Sans", system-ui, sans-serif'
+const FONT = '"Inter Variable", Inter, system-ui, sans-serif'
 
 export const PEOPLE: [name: string, message: string, time: string][] = [
   ['Lucía Gómez', 'Ya revisé la propuesta, ¡quedó genial!', '10:24'],

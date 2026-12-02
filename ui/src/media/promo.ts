@@ -44,8 +44,8 @@ function logo(p: Space, x: number, y: number, side: number): void {
   g.restore()
 }
 
-const font = (g: Space['g'], size: number, weight: number, face = 'DM Sans Variable') => {
-  g.font = `${weight} ${size}px "${face}", "DM Sans", system-ui`
+const font = (g: Space['g'], size: number, weight: number, face = 'Inter Variable') => {
+  g.font = `${weight} ${size}px "${face}", Inter, system-ui`
 }
 
 /** Cada escena entra con un golpe de zoom: empieza justo en un compás de la música. */
@@ -89,7 +89,7 @@ DRAW['pc-open'] = scene((p) => {
 function spoken(c: C, w: number, h: number, text: string, t: number, from: number, big = false): void {
   const words = text.split(' ')
   const size = h * (big ? 0.085 : 0.052)
-  c.font = `700 ${size}px "DM Sans Variable", "DM Sans", system-ui`
+  c.font = `700 ${size}px "Inter Variable", Inter, system-ui`
   c.textBaseline = 'middle'
   c.textAlign = 'left'
   const space = c.measureText(' ').width

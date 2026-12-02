@@ -281,7 +281,7 @@ DRAW['car-marquee'] = (b) => {
   const n = photoCount(b)
   const word = (b.title.text || 'COLECCIÓN').toUpperCase()
   const size = 210
-  b.g.font = `800 ${size}px "DM Sans Variable", sans-serif`
+  b.g.font = `800 ${size}px "Inter Variable", sans-serif`
   const length = b.g.measureText(`${word}  ✦  `).width
   const rows: [number, number][] = [[-330, 1], [330, -1]]
   for (const [y, dir] of rows) {
@@ -457,7 +457,7 @@ DRAW['car-glass-orbit'] = (b) => {
   items.filter((c) => Math.sin(c.angle) < 0).forEach(({ i, angle }) => photoAt(i, angle))
   b.g.save()
   if (appear(b, 0, 0.3, 0, 'resorte')) {
-    b.g.font = '800 62px "DM Sans Variable", sans-serif'
+    b.g.font = '800 62px "Inter Variable", sans-serif'
     const w = Math.max(340, b.g.measureText(b.title.text).width + 110)
     glass(b, -w / 2, -90, w, 180, 60)
     onGlass(b, () => text(b, b.title.text, 0, 4, 62, WHITE, 800))
@@ -520,7 +520,7 @@ DRAW['car-glass-viewer'] = (b) => {
     }
     const name = label(b, progress > 0.5 ? index + 1 : index, n) || b.title.text
     if (name) {
-      b.g.font = '800 40px "DM Sans Variable", sans-serif'
+      b.g.font = '800 40px "Inter Variable", sans-serif'
       const wide = b.g.measureText(name).width + 70
       glass(b, -wide / 2, by - 100, wide, 78, 39)
       onGlass(b, () => text(b, name, 0, by - 59, 40, WHITE, 800))

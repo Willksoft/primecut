@@ -97,7 +97,7 @@ DRAW['sz-title'] = wide((p) => {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillStyle = soft
-  g.font = '400 39px "DM Sans Variable", "DM Sans", system-ui'
+  g.font = '400 39px "Inter Variable", Inter, system-ui'
   g.fillText(left, (0.363 - 0.5) * W, (0.438 - 0.5) * H)
   g.fillText(right, (0.731 - 0.5) * W, (0.438 - 0.5) * H)
   if (t < FROM) return

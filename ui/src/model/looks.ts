@@ -4,7 +4,7 @@ export const LOOKS: [id: string, name: string][] = [
 ]
 
 export const FACES: [id: string, name: string, family: string][] = [
-  ['', 'DM Sans', '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'],
+  ['', 'Inter', '"Inter Variable", Inter, "Segoe UI", sans-serif'],
   ['impact', 'Impact', 'Impact, "Arial Narrow", sans-serif'],
   ['condensed', 'Condensada', 'Bahnschrift, "Arial Narrow", sans-serif'],
   ['black', 'Arial Black', '"Arial Black", Arial, sans-serif'],

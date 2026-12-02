@@ -119,7 +119,7 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-**Lenguaje visual:** oscuro por defecto (claro y según el sistema), un solo color de acento, DM Sans, números tabulares, iconos Lucide, tamaños de interfaz de 75, 85 y 100 %.
+**Lenguaje visual:** oscuro por defecto (claro y según el sistema), un solo color de acento, Inter, números tabulares, iconos Lucide, tamaños de interfaz de 75, 85 y 100 %.
 
 **Idioma:** español.
 

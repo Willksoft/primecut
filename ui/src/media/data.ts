@@ -336,7 +336,7 @@ DRAW['data-dotmap'] = (b) => {
       const ring = (age * 0.9) % 1
       dot(b, x, y, 14 + 40 * ring, rgba(b.accent, 0.4 * (1 - ring)))
       dot(b, x, y, 14 * back(age / 0.4), b.accent)
-      b.g.font = '800 26px "DM Sans Variable", sans-serif'
+      b.g.font = '800 26px "Inter Variable", sans-serif'
       const wide = b.g.measureText(places[i]).width + 32
       rect(b, x - wide / 2, y - 70, wide, 44, 22, b.panel)
       text(b, places[i], x, y - 47, 26, b.ink, 800)

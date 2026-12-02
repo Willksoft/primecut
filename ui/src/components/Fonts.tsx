@@ -144,7 +144,7 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
       {!list.length && !loading && <p className="note">{emptyNote(group)}</p>}
       <div className="font-cards">
         {list.slice(0, count).map((font) => (
-          <Card key={font.value} font={font} chosen={(value ?? 'dm') === font.value} onPick={onPick} sample={sample} />
+          <Card key={font.value} font={font} chosen={(value ?? 'inter') === font.value} onPick={onPick} sample={sample} />
         ))}
       </div>
       {list.length > count && (

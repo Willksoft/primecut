@@ -21,7 +21,7 @@ const label = (b: Brush, value: string, x: number, y: number, size: number, weig
 const glyph = (b: Brush, name: string, x: number, y: number, size: number, color = WHITE, thick = 2.2) =>
   onGlass(b, () => icon(b, name, x, y, size, color, thick))
 const wide = (b: Brush, value: string, size: number, weight = 700) => {
-  b.g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", sans-serif`
+  b.g.font = `${weight} ${size}px "Inter Variable", Inter, sans-serif`
   return b.g.measureText(value).width
 }
 /** Una gota de luz donde se pulsa. */
@@ -474,7 +474,7 @@ DRAW['lg-title'] = (b) => {
     const h = sub ? 250 : 180
     glass(b, -w / 2, -h / 2, w, h, 60)
     onGlass(b, () => {
-      b.g.font = `800 ${size}px "DM Sans Variable", sans-serif`
+      b.g.font = `800 ${size}px "Inter Variable", sans-serif`
       b.g.textAlign = 'center'
       b.g.textBaseline = 'middle'
       b.g.fillStyle = WHITE

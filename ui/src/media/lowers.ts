@@ -6,7 +6,7 @@ import { clamp, dot, DRAW, icon, line, out, over, partial, plain, rect, rgba, sh
 import { appear, face, glass, onGlass, rounded, slide, spring, wrapIndex } from './kit'
 
 const font = (b: Brush, size: number, weight = 800) => {
-  b.g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif`
+  b.g.font = `${weight} ${size}px "Inter Variable", Inter, "Segoe UI", sans-serif`
 }
 const wide = (b: Brush, value: string, size: number, weight = 800) => {
   font(b, size, weight)

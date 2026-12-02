@@ -15,7 +15,7 @@ import { expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 type C = OffscreenCanvasRenderingContext2D
 
-const SANS = '"DM Sans Variable", "DM Sans", system-ui'
+const SANS = '"Inter Variable", Inter, system-ui'
 const VEIL = '#f7f6f3'
 
 // ---------- Escenas de los proyectos, como elementos ----------

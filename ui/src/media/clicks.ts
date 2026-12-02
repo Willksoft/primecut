@@ -177,7 +177,7 @@ DRAW['cl-dragfile'] = (b) => dragged(b, true)
 
 DRAW['cl-select'] = (b) => {
   const value = label(b, 'Selecciona la frase que importa')
-  b.g.font = '800 68px "DM Sans Variable", "DM Sans", sans-serif'
+  b.g.font = '800 68px "Inter Variable", Inter, sans-serif'
   const w = b.g.measureText(value).width
   const s = Math.min(1, (b.frame.w * 0.88) / (w + 80))
   b.g.scale(s, s)

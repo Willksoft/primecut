@@ -6,7 +6,7 @@ import { expoOut, phase } from './stage'
 export const W = 1280
 export const H = 720
 export const SERIF = '"EB Garamond", Garamond, "Palatino Linotype", Georgia, serif'
-export const SANS = '"DM Sans Variable", "DM Sans", system-ui'
+export const SANS = '"Inter Variable", Inter, system-ui'
 export const MONOF = '"Cascadia Mono", Consolas, monospace'
 
 export function ground(p: Space, color: string): void {

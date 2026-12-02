@@ -5,7 +5,7 @@ import { appear, bounce, elastic, face, idle, lines, photo, photoCount, rounded,
 const room = (b: Brush) => Math.min(b.frame.w * 0.92, 1500)
 const words = (b: Brush) => b.title.text.trim().split(/\s+/).filter(Boolean)
 const font = (b: Brush, size: number, weight = 800) => {
-  b.g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", "Segoe UI", sans-serif`
+  b.g.font = `${weight} ${size}px "Inter Variable", Inter, "Segoe UI", sans-serif`
 }
 /** El tamaño con el que un texto cabe en `max`. */
 const fit = (b: Brush, value: string, size: number, max: number) => {

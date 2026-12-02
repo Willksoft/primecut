@@ -2525,9 +2525,9 @@ async function more() {
   await sleep(700)
   const serif = picture()
   checks['cambiar la letra cambia la imagen'] = changed(plain, serif) > 500 || `${changed(plain, serif)}`
-  commands.setTitle(ids, { font: 'dm' })
+  commands.setTitle(ids, { font: 'inter' })
   await sleep(700)
-  checks['volver a DM Sans'] = changed(plain, picture()) < 500 || `${changed(plain, picture())}`
+  checks['volver a Inter'] = changed(plain, picture()) < 500 || `${changed(plain, picture())}`
   useStore.setState({ items: [], selection: [] })
 
   for (const at of [2, 6]) {

@@ -21,7 +21,7 @@ import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
 import { familyOf, type Title } from '../model/title'
 
-const FONT = '"DM Sans Variable", "DM Sans", "Segoe UI", sans-serif'
+const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 const KEPT = 24
 const SOFT = 'rgb(0 0 0 / 0.55)'
 

@@ -224,7 +224,7 @@ export function face(b: Brush, index: number, x: number, y: number, r: number, n
   g.fillStyle = gradient
   g.fill()
   if (name.trim()) {
-    g.font = `800 ${r * 0.9}px "DM Sans Variable", "DM Sans", sans-serif`
+    g.font = `800 ${r * 0.9}px "Inter Variable", Inter, sans-serif`
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillStyle = '#ffffff'

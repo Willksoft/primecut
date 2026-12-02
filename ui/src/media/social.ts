@@ -264,14 +264,14 @@ DRAW['soc-livechat'] = (b) => {
     const y = 240 - (age - 1 + fresh) * step
     b.g.save()
     b.g.globalAlpha *= age === 0 ? fresh : clamp(1 - (age - 3) / 3)
-    b.g.font = '700 28px "DM Sans Variable", "Segoe UI Emoji", sans-serif'
+    b.g.font = '700 28px "Inter Variable", "Segoe UI Emoji", sans-serif'
     const head = b.g.measureText(`${who} `).width
-    b.g.font = '500 28px "DM Sans Variable", "Segoe UI Emoji", sans-serif'
+    b.g.font = '500 28px "Inter Variable", "Segoe UI Emoji", sans-serif'
     const wide = head + b.g.measureText(what).width + 110
     rect(b, -300, y - 31, wide, 62, 31, 'rgba(0,0,0,0.55)')
     face(b, i, -268, y, 24, who)
     text(b, who, -234, y + 2, 28, b.accent, 700, 'left')
-    b.g.font = '500 28px "DM Sans Variable", "Segoe UI Emoji", sans-serif'
+    b.g.font = '500 28px "Inter Variable", "Segoe UI Emoji", sans-serif'
     b.g.fillStyle = WHITE
     b.g.fillText(what, -234 + head, y + 2)
     b.g.restore()
@@ -286,7 +286,7 @@ DRAW['soc-livechat'] = (b) => {
 DRAW['soc-linksticker'] = (b) => {
   show(b, () => {
     b.g.rotate(-0.05 + Math.sin(b.t * 2) * 0.012)
-    b.g.font = '800 44px "DM Sans Variable", sans-serif'
+    b.g.font = '800 44px "Inter Variable", sans-serif'
     const w = b.g.measureText(b.title.text).width + 150
     shadow(b, 30, 'rgba(0,0,0,0.35)', 10)
     rect(b, -w / 2, -52, w, 104, rounded(b, 28), WHITE)
@@ -309,7 +309,7 @@ DRAW['soc-hashtags'] = (b) => {
     if (appear(b, i, 0, 0.14, 'elastico')) {
       idle(b, i, 12)
       const size = i === 0 ? 62 : 40
-      b.g.font = `800 ${size}px "DM Sans Variable", sans-serif`
+      b.g.font = `800 ${size}px "Inter Variable", sans-serif`
       const w = b.g.measureText(tag).width + size
       shadow(b, 24, 'rgba(0,0,0,0.35)', 10)
       rect(b, -w / 2, -size * 0.85, w, size * 1.7, rounded(b, size), i % 3 === 0 ? b.accent : b.panel)
@@ -462,7 +462,7 @@ DRAW['soc-photodump'] = (b) => {
   if (b.title.text && shown >= n) {
     b.g.save()
     if (appear(b, 0, n * interval, 0, 'elastico')) {
-      b.g.font = '800 66px "DM Sans Variable", sans-serif'
+      b.g.font = '800 66px "Inter Variable", sans-serif'
       const wide = b.g.measureText(b.title.text).width + 80
       shadow(b, 30)
       rect(b, -wide / 2, -62, wide, 124, rounded(b, 62), b.accent)
