@@ -717,7 +717,7 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
-  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
+  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md', 'lecciones.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
   assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)
@@ -727,6 +727,7 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   // Las tres guías llegan por la herramienta, y cada una es la suya.
   assert.match((call('primecut_guia', {}) as any).guia, /Prime Cut Pro para agentes/)
   assert.match((call('primecut_guia', { tema: 'estandares' }) as any).estandares, /Estándares de motion graphics/)
+  assert.match((call('primecut_guia', { tema: 'lecciones' }) as any).lecciones, /Prompt maestro[\s\S]*detrás de la persona|Prompt maestro/)
   assert.match((call('primecut_guia', { tema: 'ampliar' }) as any).ampliar, /Crear en la aplicación lo que no existe/)
   const promo = root('agent/skills/promo-primecut/SKILL.md')
   assert.equal(root('.claude/skills/promo-primecut/SKILL.md'), promo)

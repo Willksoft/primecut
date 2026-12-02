@@ -13,7 +13,7 @@ Con el servidor MCP `primecut` conectado, usa sus herramientas `primecut_*`. Sin
 
 | MCP | Consola |
 |---|---|
-| `primecut_guia` | `guia [--tema estandares\|ampliar\|problemas\|herramientas]` |
+| `primecut_guia` | `guia [--tema estandares\|ampliar\|problemas\|herramientas\|lecciones]` |
 | `primecut_diagnostico` | `diagnostico` |
 | `primecut_catalogo` | `catalogo "texto" [--que grupos\|estilos\|apps\|filtros\|sonidos\|formas\|animaciones\|fuentes\|fotos\|rellenos\|curvas\|materiales\|transiciones\|fusiones\|mascaras\|animacionesDeClip\|curvasDeVelocidad\|propiedadesAnimables\|recorridos\|animacionesDeLetras\|animadores\|biblioteca]` |
 | `primecut_pieza` | `pieza <tipo>` |
@@ -97,6 +97,10 @@ Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una t
 6. **Compara** esa escena con `primecut_comparar` (`desde`, `hasta`). Corrige posiciones, tamaños, colores y tiempos con `editar`, y vuelve a comparar. Al menos una vuelta de corrección por escena.
 7. **Revisa entero:** `primecut_comparar` con segundos repartidos, `primecut_ver` (nada en `faltan`) y ofrece `primecut_abrir`.
 8. **Cuenta la verdad:** di qué quedó distinto. No digas que has visto algo que no miraste, ni que suena a tiempo: no puedes oírlo.
+
+### Los errores que ya se cometieron
+
+**Léelos antes de empezar:** `agent/skills/primecut/lecciones.md` (por MCP: `primecut_guia` con `tema: "lecciones"`). Trae un **prompt maestro** para pegar al empezar y la lista de fallos reales con su arreglo: dónde va el texto respecto a la persona (grande detrás, en lo alto de la cabeza y los hombros; pequeño delante, bajo la barbilla, nunca sobre la cara), cómo medir colores, degradados y tipografías en vez de suponerlos, audio y texto de la toma, unidades que hacen que los textos se pisen, quitar fondo, exportar sin quedarse sin disco ni esperar una hora, rutas del proyecto, fusiones de git y pruebas de la aplicación.
 
 ### Calidad: los estándares
 

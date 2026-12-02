@@ -1,0 +1,125 @@
+# Lecciones: errores que ya se cometieron y cómo evitarlos
+
+Aquí están los fallos reales de montar, recrear y exportar videos con Prime Cut Pro, cada uno con lo que lo causó y lo que funciona. Léelo **antes de empezar** un video de referencia, y vuelve a mirar la sección que toque cuando algo salga raro. Los números son medidas de verdad (portátil de 4 núcleos, sin GPU), no suposiciones.
+
+## Prompt maestro (pégalo al empezar un trabajo)
+
+> Vas a recrear o montar un video con Prime Cut Pro (`primecut_*` o `node agent/cli.ts`). Antes de tocar nada lee `primecut_guia` (método y unidades), `estandares` y **`lecciones`**. Reglas:
+>
+> 1. **Mide, no supongas.** Cuadros a 10 por segundo como mínimo y, en cada entrada de texto, cambio de plano o transición, cada cuadro seguido (24 o 30 por segundo). Colores con píxeles reales, no a ojo; tipografías comparando medidas (grosor del trazo / altura) y formas, no por fama.
+> 2. **Recrea lo que pidió la persona, entero**: sus textos, su audio (el de la toma si usa otra toma; el del ejemplo si recrea el ejemplo), con los efectos, transiciones y piezas del ejemplo. Si algo no se puede, dilo al principio.
+> 3. **Mira dónde está la persona antes de colocar texto.** Mídelo con el recorte (`primecut_quitar_fondo`) y calcula alturas por plano. Palabras grandes **detrás** (`detras: true`) con la base en lo alto de la cabeza y los hombros; palabras pequeñas **delante**, bajo la barbilla, **nunca sobre la cara**; paneles y tarjetas pegados encima de la cabeza.
+> 4. **Comprueba cada cambio con cuadros reales** (`primecut_ver_cuadros` / `comparar`) a un ancho que se lea (≥ 300 px) en los momentos justos y en mitad de cada gesto. Busca: algo sobre la cara, textos que se pisan, textos cortados, nada alineado.
+> 5. **Exporta solo si te lo piden**, con rutas absolutas, con disco libre de sobra (≥ 3 veces el tamaño de un intermedio) y sin cortar la exportación a medias. Mira cuadros **del archivo exportado**, no solo del proyecto.
+> 6. **Di la verdad**: qué quedó distinto, qué no pudiste comprobar (el sonido no se oye; que suene a tiempo solo se comprueba midiendo). No digas «verificado» de algo que no miraste.
+> 7. Textos de la interfaz y comentarios en español. No leas ni muestres `.env`. No empaquetes instaladores. Sin subagentes si la persona lo pidió así.
+
+## 1. Medir el video de referencia
+
+| Error | Qué pasó | Qué hacer |
+|---|---|---|
+| Medir a 4 cuadros por segundo | Se perdieron entradas, cambios y gestos que duran 2 o 3 cuadros | 10 por segundo en todo el video y cuadro a cuadro en cada gesto (`primecut_cuadros_video` con `cada` = un cuadro). |
+| Suponer que el color rosa «tiene un modo de fusión» | Se cambió el fondo y el rosa no cambió: era un degradado opaco | Para saber si es mezcla u opaco, mide el color de las letras sobre fondos muy distintos (cielo claro, árbol oscuro) **en el mismo cuadro**. Si no cambia, es opaco. Mide también arriba y abajo de la letra: el degradado real iba de rosa empolvado arriba (#ddb5bb) a casi blanco abajo (#f3e0e6); el agente lo había puesto **al revés** y más saturado. |
+| Elegir la tipografía a ojo | «Cursiva» era un didone **recto inclinado**, no una cursiva dibujada | Recorta la palabra a tamaño real, compara con candidatas renderizadas, y mide el grosor del trazo respecto a la altura de la «I» (Playfair Display 700 = 0,225, igual que el ejemplo). Fíjate en los pies planos en «n», «p», «i» y en que las «f» no bajan de la línea: es señal de recto inclinado. Dilo si no puedes asegurar la tipografía exacta. |
+| Fiarse de `primecut_fidelidad` (SSIM) | Con otra persona y otro lugar da 0,3: no dice nada de lo bueno del montaje | Úsalo para posiciones y tiempos; mide en RGB (en luminancia salía 0,88 donde RGB daba 0,63). Lo que manda es mirar y comparar. |
+
+Medir dónde está la persona en una toma (con el recorte ya hecho; `generados/…fondo….mp4`):
+
+```python
+import subprocess, numpy as np, glob
+m = glob.glob('generados/*fondo*.mp4')[0]; w, h = 72, 128
+raw = subprocess.run(["ffmpeg","-v","error","-i",m,"-vf",f"scale={w}:{h},format=gray","-f","rawvideo","-"],capture_output=True).stdout
+a = np.frombuffer(raw, dtype=np.uint8).reshape(-1, h, w)
+for i in range(0, len(a), 12):
+    ys, xs = np.where(a[i] > 128)
+    print(i/24, ys.min()/h, ys.max()/h, xs.min()/w, xs.max()/w)   # arriba, abajo, izquierda, derecha
+```
+
+(En Windows con Git Bash, Python no ve `/tmp`: usa rutas de Windows o `cygpath -w`.)
+
+## 2. Dónde va cada texto respecto a la persona
+
+Es lo que más se falló. Como en el ejemplo:
+
+- **Palabras grandes: detrás de la persona** (`detras: true`, capa «Detrás: …»), con su **base en lo alto de la cabeza y los hombros**; ella las tapa en parte («Luxury», «different», «Effort», «Clients»).
+- **Palabras pequeñas: delante**, una a una, **bajo la barbilla** (cuello y pecho; «comes», «to me», «same»). **Nunca sobre la cara.** Blanco sobre camisa blanca se lee solo con sombra suave: no te pases de pequeño.
+- **Paneles y tarjetas: encima de la cabeza**, casi tocándola, no sobre la cara ni el cuerpo. Una tarjeta de Instagram solo sale si lo que dice la persona la pide.
+- **Calcula las alturas por plano**, no a ojo: con la persona medida (cabeza arriba, barbilla, hombros) y la transformación de cada plano (`poner` = dónde cae la cara de la toma). Para la toma de la agente: plano general (cara en 0,33): grande 0,28 · detrás pequeño 0,315 · delante 0,435; plano medio (cara en 0,42): grande 0,355 · detrás pequeño 0,385 · delante 0,555.
+- **Lo que se queda tapado a medias se tiene que seguir leyendo.** Si la cabeza se come la palabra clave entera, muévela al hombro (derecha o izquierda) o súbela un poco; no la dejes en la frente. El rosa pálido sobre cielo azul pálido no se ve: sube el tono (el ejemplo tiene fondos oscuros).
+- **Un texto que cruza un cambio de plano** se mueve con las claves **escondido bajo el efecto del corte** (la cabeza cambia de altura de un plano a otro).
+- **Un plano muy cerrado** (zoom ≥ 2) deja a la persona enorme: los textos «detrás» quedan casi tapados. Usa planos generales o medios (1,0 a 1,7) para los textos grandes.
+
+Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efecto de estar detrás); paneles sobre la cara en los planos cerrados; textos en el centro de la imagen sobre el pecho blanco, ilegibles.
+
+## 3. Audio y texto: de dónde salen
+
+- «Usa **el propio audio** del video original y **lo que ella dice**» = el audio de **la toma** y su transcripción, con los efectos del ejemplo. `primecut_acciones` con `{"accion":"transcribir","idioma":"auto"}` da cada palabra con su segundo; agrupa palabras de relleno («I see a») y separa las que mandan. La duración la marca la toma (no la del ejemplo).
+- Si recreas el ejemplo con su audio, los labios no coinciden con otra toma: díselo a la persona.
+- Cada plano de la toma con `volumen: 1` y `desde` = `en`: así el audio sigue continuo entre cortes. Comprueba el resultado midiendo: correlación cruzada con el audio original (0,97 con desfase 0 ms es lo esperado) y volumen medio igual. **El sonido no se oye**: no digas que suena bien.
+
+## 4. Unidades y solapes
+
+- `x`, `y`: centro, de 0 a 1 **del ancho y del alto**. `letra`, `ancho`, `alto`: fracción del **alto**. En 9:16 el cuadro mide 0,5625 de ancho: un texto de ancho `a` (en alto) ocupa `a / 0,5625` del ancho.
+- Esa mezcla de unidades hizo que **dos textos de una cápsula se pisaran** (se calcularon centros como si fueran de alto). Calcula el ancho de cada texto, cuenta mitades y deja margen entre centros.
+- `x` e `y` de una capa se quedan entre 0 y 1: para sacarla del cuadro usa el desplazamiento en `claves`.
+- Quita los espacios de principio y fin de cada línea de un texto (los no separables `\u00a0` sí se conservan).
+- Una capa con `sigue` mide su movimiento contra el del padre **en el instante en que ella empieza**: empieza a la vez que el padre y entra o sale solo con opacidad.
+- Caben **64 capas simultáneas** (la skill decía 32). Haz que cada escena termine justo donde empieza la siguiente.
+- El texto real no mide `letra`: en 16:9 ancho ≈ 0,62 × letra por carácter (≈ 0,7 en negrita); en 9:16 sale ~18 % más estrecho. Calíbralo con un cuadro.
+
+## 5. Quitar fondo (recortar a la persona)
+
+- `primecut_quitar_fondo` analiza **una vez** por video (≈ 0,4 s por cuadro en un portátil de 4 núcleos; 8 min para 40 s a 30 cuadros) y los demás clips del mismo video reutilizan el recorte. Con el equipo ocupado tarda más del doble: no lances otra cosa pesada a la vez.
+- `analizar` deja la imagen entera (para «detrás de la persona»); `quitar` la deja recortada. Para textos detrás usa `analizar` y `detras: true` en la capa.
+- **Volver a aplicar capas con `--reemplazar` borra el recorte**: vuelve a analizar. Los proyectos generados por script llevan un paso `--fondo` para eso.
+- El análisis **guarda rutas completas** en el proyecto: relativízalas a la carpeta del proyecto (el recorte queda en `generados/`). Si analizas dentro de una copia de trabajo (worktree) y la borras, el proyecto apunta a un sitio que ya no existe.
+- Es un modelo de retrato: no se ha probado con objetos, animales ni grupos. Hay un resplandor fino del cielo en el contorno de la cabeza y algo de ruido en pantalones y pies (ajuste «halo»).
+
+## 6. Exportar
+
+- **La exportación con el motor es lenta con muchas capas animadas**: cada capa se procesa aparte a unos **4 cuadros por segundo**. Un video de 41 s con ≈ 150 capas tardaba más de 25 minutos sin terminar. `primecut_estimar` **se queda muy corto** en esos casos (decía 95 a 252 s).
+- **Ruta rápida**: con **tres o más capas de gráficos** (también con videos debajo) la interfaz compone cada cuadro con el código del visor y el motor solo codifica: ese video, **1 min 49 s**; un tramo marcado también. Va sola; si falla avisa y sigue con el motor. Con tablas de color `.cube`, GIF, otra forma de cuadro o cola, sigue el motor.
+- Para medir una exportación lenta: variable `PRIMECUT_TRACE=<ruta>` apunta cada llamada a ffmpeg con su duración.
+- **Disco**: los intermedios sin pérdida de los planos de video (gbrap) ocupan **varios GB**: con 2,5 GB libres falló (`No space left on device`) tras 12 minutos. Mira el espacio **antes** (`df -h`) y exporta a 720×1280 si el original es de 720.
+- **No cortes una exportación a medias**: deja en la carpeta de salida un `.primecut-<id>` de **gigas** (2,7 GB la primera vez). Bórralo tú si ya no sirve.
+- `--carpeta` relativa se resuelve **desde la carpeta del proyecto**, no desde donde ejecutas (salió `RealtorVideo/RealtorVideo/exportado`). Usa siempre rutas absolutas.
+- Pasa `--minutos` generoso (por defecto se agota). Si pide «No se exportó. Falta <archivo>», la ruta del medio apunta a algo que ya no existe: mira `media` en el `.primecut`.
+- Mira cuadros **del archivo exportado** (hoja de contactos con FFmpeg) y mide su audio antes de darlo por bueno.
+
+## 7. Proyectos generados por script
+
+- Un generador (`generador/*.mjs`) es mejor que editar a mano: se puede rehacer con un cambio. Crea el proyecto con `nuevo` + `ajustes --fps` y aplica las capas con `capas`.
+- `capas --reemplazar` **no limpia la lista `media`**: acumula entradas viejas (rutas de copias de trabajo ya borradas). Para un proyecto limpio, bórralo y créalo de nuevo.
+- La copia de seguridad `.primecut.antes` que deja el análisis no se sube (está en `.gitignore`).
+- Fotos de ejemplo `muestra:` / `cara:` (catálogo `fotos`) donde el original tenga fotos de personas; di cuáles sustituyes. Marcas y nombres ajenos, genéricos.
+
+## 8. Git y fusiones (varias ramas a la vez)
+
+- **`git checkout --theirs <archivo>` sustituye el archivo entero**, no solo el trozo en conflicto: se perdieron los cambios del otro lado. Resuelve **trozo a trozo** (quita el lado que no quieres entre las marcas `<<<<<<<` / `=======` / `>>>>>>>`) o con una fusión de tres vías (`git merge-file`). Después ejecuta pruebas.
+- Dos agentes arreglaron lo mismo de dos maneras (aceptar fuentes `web:`): tras fusionar, deja **una sola** validación.
+- Antes de borrar una copia de trabajo (`git worktree remove`) quita los **enlaces** (`rmdir` de la unión a `node_modules`): si no, puede llevarse el destino. Mira que `ui/node_modules` siga vivo.
+- No hagas `git add -A` sobre una carpeta que puede tener gigas (los restos de una exportación cortada): primero mira qué hay. Si `git add` queda a medias, borra `.git/index.lock` (comprueba que no hay otro `git` en marcha).
+- Solo el remoto **Willksoft**. No subas videos de referencia de otras personas (`videos-instagram/` está ignorado) ni exportaciones (`RealtorVideo/exportado/`).
+
+## 9. Pruebas de la aplicación (`--selftest`)
+
+- Las pruebas del home y de las plantillas **suponían** un timeline vacío sin clips; con el fondo por defecto hay un clip de fondo (`-1`). Usa `isBase`/`isBlank`.
+- Para `edit` hacen falta **dos videos distintos** (si pasas el mismo dos veces, la biblioteca los junta). Con 20 s de material fallaban comprobaciones que esperaban 40 s.
+- Compara siempre con la versión anterior (construye aparte la de antes) para saber qué falla **ahora** y qué ya fallaba.
+- Una ficha de la biblioteca que «tarda en salir» puede estar en otra tanda: pagina o busca el elemento, no supongas el primero.
+
+## 10. Windows y la consola
+
+- Cada llamada de Bash empieza sin `DOTNET_ROOT`: expórtalo (`export DOTNET_ROOT="C:\\Program Files\\dotnet"`) en la misma orden que lance la aplicación.
+- `PRIMECUT_APP` apunta al `.exe` compilado que se usa para ver cuadros y exportar; tras cambiar la interfaz o el motor, recompila **a otra carpeta** (la aplicación abierta de la persona bloquea compilar encima).
+- Un script de Python pegado en un `<<'E'` largo se cortó a medias dos veces: guárdalo en un archivo y ejecútalo.
+- `sleep` suelto está bloqueado: espera con un bucle `until` o con una tarea en segundo plano.
+- Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). Un `uv cache clean` que «borró» 10,9 GB **casi no liberó espacio** (≈ 1 GB) porque esos archivos están enlazados con los entornos de Python. No toques datos de la persona.
+
+## 11. Cómo trabajar con la persona
+
+- Hazlo **entero** y a la primera: cada parte y cada cantidad que pidió. Lo que no se pueda, al principio.
+- Escucha lo que **señala**: «los textos de colores tienen un filtro» era una pista, y se midió antes de contestar. Si no encuentras lo que ve, dilo y ofrece probar.
+- Si pidió **no usar subagentes**, hazlo tú. Si los usas, cada uno en su rama, y **comprueba tú** lo que entregan (se les escaparon las tres copias de la skill, el esquema de una herramienta y rutas absolutas).
+- **No exportes** salvo que lo pida; **no empaquetes**; **no subas** a GitHub sin que lo pida.
+- Responde en español, corto, con lo hecho, lo no verificado y **una** pregunta si hace falta algo.

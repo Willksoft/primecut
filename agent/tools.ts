@@ -40,7 +40,7 @@ const objects = (description: string) => ({ type: 'array', items: { type: 'objec
 const source = string('Ruta del video de referencia')
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
 
-const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md', problemas: 'problemas.md' }
+const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md', problemas: 'problemas.md', lecciones: 'lecciones.md' }
 
 /** La referencia de todas las órdenes, escrita a partir de las propias órdenes: no puede quedarse atrás. */
 export function reference(): string {
@@ -126,8 +126,8 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_guia',
     description:
-      'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números) y, si tienes el código, «ampliar».',
-    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'ampliar', 'problemas', 'herramientas'], description: 'Qué leer: guia (por defecto), estandares, ampliar, problemas (qué hacer cuando algo falla) o herramientas (todas las órdenes y sus datos)' } },
+      'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números), el tema «lecciones» (un prompt maestro y los errores que ya se cometieron: dónde va el texto respecto a la persona, cómo medir colores y tipografías, exportar sin quedarse sin disco ni esperar una hora) y, si tienes el código, «ampliar».',
+    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'ampliar', 'problemas', 'herramientas', 'lecciones'], description: 'Qué leer: guia (por defecto), estandares, ampliar, problemas (qué hacer cuando algo falla), herramientas (todas las órdenes y sus datos) o lecciones (prompt maestro y errores que ya se cometieron)' } },
     run: (a) => ({ [a.tema ?? 'guia']: GUIDE(a.tema ?? 'guia') }),
   },
   {
