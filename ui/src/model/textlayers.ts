@@ -7,7 +7,8 @@
  * entera, no cada una de sus letras. Por eso cada pieza que se dibuja lleva una lista de capas, de la
  * más grande (el bloque) a la más pequeña (la letra), y se pone una dentro de otra.
  */
-import { animationTime, combine, loopOf, motionOf, noise, progressOf, REST, type Motion, type State, type Unit } from './anim.ts'
+import { animationTime, combine, loopOf, motionOf, noise, REST, staggerProgress, withCurve, type Motion, type State, type Unit } from './anim.ts'
+import { curveFnOf, shareFor, tuneState } from './animtune.ts'
 import { curveFn, progressFor, stateAtProgress, stateFor, weight, type Animator } from './animators.ts'
 import { mixColor } from './fxanim.ts'
 import type { Title } from './title.ts'
@@ -83,25 +84,30 @@ export function finestUnit(title: Pick<Title, 'animators' | 'animLoop'>, motion:
 }
 
 /** La entrada o la salida que toca a esa altura del clip, y cuánto lleva. */
-export function windowOf(title: Title, at: At | undefined): { motion: Motion | undefined; p: number; pIn: number; pOut: number } {
+export function windowOf(title: Title, at: At | undefined): { motion: Motion | undefined; p: number; pIn: number; pOut: number; kind: 'in' | 'out' | undefined } {
   let motion: Motion | undefined
+  let kind: 'in' | 'out' | undefined
   let p = 1
   let pIn = 1
   let pOut = 1
   if (at) {
     const span = animationTime(title, at.length)
+    // Con «retraso inicial» el texto espera antes de entrar.
+    const wait = title.animTune?.in?.delay ?? 0
     // Un margen de un milisegundo: ahí el texto ya está en su sitio.
-    if (at.time < span - 0.001) pIn = Math.max(0, at.time / span)
+    if (at.time < wait + span - 0.001) pIn = Math.max(0, (at.time - wait) / span)
     else if (at.time > at.length - span + 0.001) pOut = Math.max(0, (at.length - at.time) / span)
-    if (motionOf(title.animIn) && at.time < span - 0.001) {
+    if (motionOf(title.animIn) && at.time < wait + span - 0.001) {
       motion = motionOf(title.animIn)
       p = pIn
+      kind = 'in'
     } else if (motionOf(title.animOut) && at.time > at.length - span + 0.001) {
       motion = motionOf(title.animOut)
       p = pOut
+      kind = 'out'
     }
   }
-  return { motion, p, pIn, pOut }
+  return { motion, p, pIn, pOut, kind }
 }
 
 const alignShare = (align: Title['align']) => (align === 'left' ? 0 : align === 'right' ? 1 : 0.5)
@@ -112,7 +118,7 @@ const alignShare = (align: Title['align']) => (align === 'left' ? 0 : align === 
  */
 export function looksOf(title: Title, at: At | undefined, structure: Structure, clock = (at?.time ?? 0) + (title.fxShift ?? 0), block = false): Looks {
   const animators = title.animators ?? []
-  const { motion, p, pIn, pOut } = windowOf(title, at)
+  const { motion, p, pIn, pOut, kind } = windowOf(title, at)
   const loop = at ? loopOf(title.animLoop) : undefined
   const { count, of } = structure
   // Una forma o una pieza no tiene letras: todo lo que se pida actúa sobre el bloque entero.
@@ -126,8 +132,19 @@ export function looksOf(title: Title, at: At | undefined, structure: Structure, 
     if (found) return found
     const n = count[unit]
     let state = REST
-    if (motion && unitOf(motion.unit) === unit && p < 1) state = combine(state, motion.at(progressOf(motion, group, n, p), unit === 'line' ? noise(group + 1) : group + 1))
-    if (loop && unitOf(loop.unit) === unit) state = combine(state, loop.at(at!.time, unit === 'all' ? 0 : group))
+    if (motion && unitOf(motion.unit) === unit && p < 1) {
+      // Los ajustes sencillos (ver animtune.ts) van encima de la fórmula de la animación, que no cambia.
+      const tune = kind ? title.animTune?.[kind] : undefined
+      const share = shareFor(tune?.stagger, n, animationTime(title, at!.length))
+      const pp = staggerProgress(motion.order, Boolean(motion.step), share, group, n, p)
+      const seed = unit === 'line' ? noise(group + 1) : group + 1
+      state = combine(state, tuneState(withCurve(curveFnOf(tune), () => motion.at(pp, seed)), tune, pp))
+    }
+    if (loop && unitOf(loop.unit) === unit) {
+      const tune = title.animTune?.loop
+      const t = at!.time - (tune?.delay ?? 0)
+      if (t >= 0) state = combine(state, tuneState(loop.at(t, unit === 'all' ? 0 : group), tune, 1))
+    }
     for (const a of animators) {
       if (unitOf(a.unit) !== unit) continue
       if (a.when) {

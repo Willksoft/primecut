@@ -1010,3 +1010,30 @@ test('quitar el fondo: estado, ajustes, volver a poner el fondo y capas «detrá
   const { read: readArgs } = { read }
   assert.deepEqual(readArgs(['--principal', '1', '--contraer', '20'], TOOLS.find((t) => t.name === 'primecut_quitar_fondo')!, ['proyecto', 'accion']), { principal: 1, contraer: 20 })
 })
+
+test('los ajustes sencillos y la tipografía del editor de texto también se pueden pedir desde el agente', () => {
+  const file = join(folder, 'ajustes.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      {
+        tipo: 'texto', nombre: 'Titular', texto: 'Hola mundo', en: 0, hasta: 3, entrada: 'blur-up',
+        ajustes: { entrada: { intensidad: 1.5, retraso: 0.2, curva: 'elastic-out' } },
+        peso: 800, caso: 'capitalizar', subrayado: true, anguloDegradado: 45,
+      },
+    ],
+  })
+  const title = core.load(file).items.find((i) => i.title?.text === 'Hola mundo')!.title!
+  assert.deepEqual(title.animTune, { in: { intensity: 1.5, delay: 0.2, curve: 'elastic-out' } })
+  assert.equal(title.weight, 800)
+  assert.equal(title.textCase, 'capitalize')
+  assert.equal(title.underline, true)
+  assert.equal(title.gradientAngle, 45)
+  const saved = core.load(file)
+  const seen: any = specOf(saved, core.ordered(saved).findIndex((i) => i.name === 'Titular') + 1)
+  assert.equal(seen.peso, 800)
+  assert.deepEqual(seen.ajustes, title.animTune)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', ajustes: { entrada: { curva: 'no-existe' } } }] }), /No existe la curva/)
+  assert.ok((call('primecut_catalogo', { que: 'curvasDeMovimiento' }) as any))
+})

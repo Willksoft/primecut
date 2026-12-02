@@ -56,6 +56,14 @@ export function titleKey(title: Title, size: Size, moment?: Moment): string {
   return JSON.stringify([title, size.width, size.height, ...(live ? [live.time.toFixed(3), live.length.toFixed(3)] : []), ...changing])
 }
 
+/** El texto con las mayúsculas y minúsculas pedidas. */
+function cased(title: Title): string {
+  if (title.uppercase) return title.text.toLocaleUpperCase('es')
+  if (title.textCase === 'lower') return title.text.toLocaleLowerCase('es')
+  if (title.textCase === 'capitalize') return title.text.toLocaleLowerCase('es').replace(/(^|\s)(\S)/g, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('es'))
+  return title.text
+}
+
 /** Parte el texto en líneas que quepan. */
 function wrap(g: OffscreenCanvasRenderingContext2D, text: string, width: number): string[] {
   return text.split('\n').flatMap((paragraph) => {
@@ -223,13 +231,30 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
   write((text, x, y) => {
     if (title.gradient && title.gradient.length > 1) {
       // De arriba abajo de cada línea: así vale igual letra a letra que todo junto.
-      const fill = g.createLinearGradient(0, y - pixels * 0.45, 0, y + pixels * 0.45)
+      const turn = ((title.gradientAngle ?? 0) * Math.PI) / 180
+      const reach = pixels * 0.45
+      // El ángulo gira la línea del degradado alrededor del centro de la línea de texto; a lo ancho, abarca la pieza.
+      const along = Math.abs(Math.sin(turn)) > 0.01 ? Math.max(reach, g.measureText(text).width / 2) : reach
+      const dx = Math.sin(turn) * along
+      const dy = Math.cos(turn) * along
+      const cx = x + g.measureText(text).width / 2
+      const fill = g.createLinearGradient(cx - dx, y - dy, cx + dx, y + dy)
       title.gradient.forEach((color, i) => fill.addColorStop(i / (title.gradient!.length - 1), color))
       g.fillStyle = fill
     }
     g.fillText(text, x, y)
   })
   g.shadowColor = 'transparent'
+  // Subrayado y tachado: una línea del color de la letra por cada trozo.
+  if (title.underline || title.strike) {
+    g.fillStyle = title.gradient?.[0] ?? title.color
+    const thick = Math.max(1, pixels * (title.bold || (title.weight ?? 0) >= 600 ? 0.075 : 0.055))
+    write((text, x, y) => {
+      const wide = g.measureText(text).width
+      if (title.underline) g.fillRect(x, y + pixels * 0.42, wide, thick)
+      if (title.strike) g.fillRect(x, y - thick / 2 - pixels * 0.02, wide, thick)
+    })
+  }
   if (title.mark && title.markShape === 'strike') {
     g.fillStyle = title.mark
     write((text, x, y) => g.fillRect(x - pixels * 0.08, y - pixels * 0.03, g.measureText(text).width + pixels * 0.16, pixels * 0.12))
@@ -448,11 +473,12 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   }
   // El texto no crece sin límite en cuadros verticales: manda el lado corto.
   const pixels = Math.max(8, title.size * Math.min(size.height, size.width * 1.2))
-  g.font = `${title.italic ? 'italic ' : ''}${title.bold ? 700 : 500} ${pixels}px ${familyOf(title)}`
+  g.font = `${title.italic ? 'italic ' : ''}${title.weight ? Math.max(100, Math.min(900, Math.round(title.weight / 100) * 100)) : title.bold ? 700 : 500} ${pixels}px ${familyOf(title)}`
   g.textBaseline = 'middle'
   g.textAlign = 'left'
   g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
-  const texts = wrap(g, title.uppercase ? title.text.toLocaleUpperCase('es') : title.text, size.width * 0.9)
+  g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
+  const texts = wrap(g, cased(title), size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9)))
   const step = pixels * (title.leading ?? 1.25)
   const widths = texts.map((t) => g.measureText(t).width)
   const width = Math.max(...widths, 1)

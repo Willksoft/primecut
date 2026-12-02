@@ -50,11 +50,29 @@ export interface Motion {
   at: (p: number, n: number) => Partial<State>
 }
 
+/**
+ * Una curva elegida por quien edita el texto: mientras se calcula una animación manda sobre la que trae
+ * (ver animtune.ts y `withCurve`). Sin curva elegida, todo sale como siempre.
+ */
+let chosen: ((p: number) => number) | null = null
+
+/** Calcula `run` con esa curva en lugar de las de las animaciones. */
+export function withCurve<T>(fn: ((p: number) => number) | undefined, run: () => T): T {
+  const before = chosen
+  chosen = fn ?? null
+  try {
+    return run()
+  } finally {
+    chosen = before
+  }
+}
+
 /** Las curvas con las que llegan a su sitio. */
-export const ease = (p: number) => 1 - (1 - p) ** 3
-export const back = (p: number) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2
-export const elastic = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1)
+export const ease = (p: number) => (chosen ? chosen(p) : 1 - (1 - p) ** 3)
+export const back = (p: number) => (chosen ? chosen(p) : 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2)
+export const elastic = (p: number) => (chosen ? chosen(p) : p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1)
 export function bounce(p: number): number {
+  if (chosen) return chosen(p)
   const k = 7.5625
   if (p < 1 / 2.75) return k * p * p
   if (p < 2 / 2.75) return k * (p -= 1.5 / 2.75) * p + 0.75
@@ -350,6 +368,8 @@ export const ANIMATION_TIME = 0.8
 
 /** Lo que hace falta de un título para saber si se mueve. */
 export interface Animated {
+  /** Ajustes sencillos de la entrada: solo importa cuánto espera antes de empezar (ver animtune.ts). */
+  animTune?: { in?: { delay?: number } }
   /** Propiedades animadas y lo recortado del principio de la capa (ver fxanim.ts). */
   fxKeys?: FxKeys
   colorKeys?: ColorKeys
@@ -396,7 +416,8 @@ export function moving(title: Animated, time: number, length: number): boolean {
 export function ownMoves(title: Animated, time: number, length: number): boolean {
   if (loopOf(title.animLoop) || trembles(title)) return true
   const span = animationTime(title, length)
-  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && time < span - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && time > length - span + 0.001)
+  const wait = title.animTune?.in?.delay ?? 0
+  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && time < span + wait - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && time > length - span + 0.001)
 }
 
 /** ¿Se mueve en algún momento del tramo? */
@@ -409,7 +430,8 @@ export function movesBetween(title: Animated, from: number, to: number, length: 
   if (title.cutout) return true
   if (title.graphic || title.shape?.anim || title.shape?.paint === 'marmol' || title.material?.speed || loopOf(title.animLoop)) return true
   const span = animationTime(title, length)
-  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && from < span - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && to > length - span + 0.001)
+  const wait = title.animTune?.in?.delay ?? 0
+  return ((Boolean(motionOf(title.animIn)) || entering(title, 'in')) && from < span + wait - 0.001) || ((Boolean(motionOf(title.animOut)) || entering(title, 'out')) && to > length - span + 0.001)
 }
 
 /** Posición de la pieza `i` de `n` en el orden en que van entrando. */

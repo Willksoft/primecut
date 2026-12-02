@@ -1,5 +1,6 @@
 import { Eye, EyeOff, Lock, LockOpen, Volume2, VolumeX } from 'lucide-react'
 import { LAYER_FX } from '../model/layerfx'
+import { touchedOf } from '../model/touched'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { animationTime, loopOf, motionOf } from '../model/anim'
 import { TimelineMenu, type MenuAt } from './TimelineMenu'
@@ -461,6 +462,18 @@ export function Timeline() {
           }
           g.fillStyle = '#f2f2f4'
           g.fillText(label, from + 6 + lead, top + 8)
+          // Lo que se tocó en el editor de texto, en una segunda línea: animaciones con sus ajustes, letra y aspecto.
+          const touched = clip.title && size >= 34 ? touchedOf(clip) : []
+          if (touched.length && seen > 70) {
+            const words = touched.map((t) => t.label).join(' · ')
+            const room = seen - 12
+            g.fillStyle = 'rgb(0 0 0 / 0.4)'
+            g.fillRect(from, top + 15, Math.min(seen, g.measureText(words).width + 12), 13)
+            g.fillStyle = 'rgb(255 255 255 / 0.82)'
+            let shown = words
+            while (shown.length > 3 && g.measureText(shown).width > room) shown = shown.slice(0, -2)
+            g.fillText(shown === words ? words : `${shown.trimEnd()}…`, from + 6, top + 22)
+          }
         }
       }
       g.restore()

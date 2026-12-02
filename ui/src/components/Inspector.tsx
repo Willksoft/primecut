@@ -33,6 +33,8 @@ import { ColorWheels } from './ColorWheels'
 import { CurveEditor } from './CurveEditor'
 import { LutFinish } from './Panels'
 import { FontPicker } from './FontPicker'
+import { TextStudio } from './TextStudio'
+import { useEditor } from '../textStudio'
 import { PerspectiveControls } from './PerspectiveControls'
 import { ElementSound } from './ElementSound'
 import { PieceLogo } from './PieceLogo'
@@ -196,6 +198,8 @@ export function Inspector() {
   const finish = useRef<(() => void) | null>(null)
   const penEdit = useStore((s) => s.penEdit)
   const wanted = useStore((s) => s.inspectorTab)
+  const editorMode = useEditor((s) => s.mode)
+  const setEditorMode = useEditor((s) => s.setMode)
   const setWanted = (inspectorTab: Tab) => useStore.setState({ inspectorTab })
 
   const chosen = [...main, ...items].filter((c) => c.mediaId && selection.includes(c.id))
@@ -231,6 +235,9 @@ export function Inspector() {
   const single = chosen.length === 1
   // Solo las pestañas que sirven para lo elegido; una cámara solo tiene la suya.
   const camera = single && Boolean(first.cam)
+  // Un texto suelto se edita por defecto con el editor sencillo; «Avanzado» es el de siempre (fotogramas clave y propiedades).
+  const plainText = single && Boolean(text) && !shape && !graphic && !camera
+  const studio = plainText && editorMode === 'studio'
   const tabs: Tab[] = camera
     ? ['video']
     : text
@@ -720,6 +727,17 @@ export function Inspector() {
           />
         </div>
         {single && (info?.name ?? text?.text) && <p className="name">{info?.name ?? text?.text}</p>}
+        {plainText && (
+          <div className="editor-switch" role="group" aria-label="Cómo editar el texto">
+            <button aria-pressed={studio} onClick={() => setEditorMode('studio')} title="Controles visuales, sin fotogramas clave">
+              Editor
+            </button>
+            <button aria-pressed={!studio} onClick={() => setEditorMode('advanced')} title="Fotogramas clave, propiedades y todos los ajustes">
+              Avanzado
+            </button>
+          </div>
+        )}
+        {!studio && (
         <div className="inspector-tabs" role="tablist" aria-label="Ajustes">
           {tabs.map((id) => {
             const Icon = TABS[id][1]
@@ -731,8 +749,15 @@ export function Inspector() {
             )
           })}
         </div>
+        )}
       </div>
 
+      {studio && (
+        <div className="inspector-body studio-host">
+          <TextStudio key={first.id} clip={first as Clip} />
+        </div>
+      )}
+      {!studio && (
       <div className="inspector-body" data-tab={tab}>
         {opening && <Montage ids={ids} />}
 
@@ -1204,6 +1229,7 @@ export function Inspector() {
           </div>
         )}
       </div>
+      )}
     </aside>
   )
 }

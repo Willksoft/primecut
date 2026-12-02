@@ -27,6 +27,8 @@ import type { Keyframe, KeyEase } from '../ui/src/model/keyframes.ts'
 import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
 import type { FxTrack } from '../ui/src/model/fxanim.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
+import { CURVES as MOTION_CURVES } from '../ui/src/model/curves.ts'
+import { tidyTuneSet, type Tune, type TuneSet } from '../ui/src/model/animtune.ts'
 import { ANIMATOR_PRESETS, fromPreset, type Animator } from '../ui/src/model/animators.ts'
 import { dressed } from '../ui/src/model/material-presets.ts'
 import { allMaterials, findMaterial, projectLibrary } from '../ui/src/model/library.ts'
@@ -90,10 +92,10 @@ const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras'
 const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
 const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
-const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'tiempoAnim', 'animadores']
+const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'tiempoAnim', 'ajustes', 'animadores']
 const KEYS: Record<string, string[]> = {
   forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'anchoBloque', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
   pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
@@ -292,6 +294,7 @@ export const vocabulary = {
   fusiones: () => BLENDS.map((b) => ({ fusion: b.id, nombre: b.name })),
   mascaras: () => MASK_SHAPES.map((m) => ({ forma: m.id, nombre: m.label })),
   animacionesDeClip: () => (['in', 'out', 'combo'] as Slot[]).flatMap((slot) => movesOf(slot).map((m) => ({ cuando: SLOT_NAMES[slot], animacion: m.id, nombre: m.name }))),
+  curvasDeMovimiento: () => MOTION_CURVES.map((c) => ({ curva: c.id, nombre: c.name, grupo: c.group })),
   curvasDeVelocidad: () => SPEED_CURVES.map((c) => ({ curva: c.id, nombre: c.name })),
   fuentes: () => [...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })), { fuente: 'sys:Nombre de la fuente', nombre: 'Cualquiera instalada en Windows' }],
   fotos: () => samplePhotos(),
@@ -625,6 +628,17 @@ function textOf(spec: Spec, title: Title): Title {
   if (spec.negrita !== undefined) out.bold = Boolean(spec.negrita)
   if (spec.cursiva !== undefined) set('italic', spec.cursiva ? true : undefined)
   if (spec.mayusculas !== undefined) set('uppercase', spec.mayusculas ? true : undefined)
+  if (spec.peso !== undefined) set('weight', spec.peso ? Math.max(100, Math.min(900, Math.round(number(spec.peso, 'peso') / 100) * 100)) : undefined)
+  if (spec.caso !== undefined) {
+    const cases: Record<string, Title['textCase']> = { minusculas: 'lower', capitalizar: 'capitalize' }
+    if (spec.caso && !cases[spec.caso]) fail('«caso» es minusculas o capitalizar (vacío = el original; mayúsculas va en «mayusculas»).')
+    set('textCase', spec.caso ? cases[spec.caso] : undefined)
+  }
+  if (spec.subrayado !== undefined) set('underline', spec.subrayado ? true : undefined)
+  if (spec.tachado !== undefined) set('strike', spec.tachado ? true : undefined)
+  if (spec.espaciadoPalabras !== undefined) set('wordSpacing', spec.espaciadoPalabras ? number(spec.espaciadoPalabras, 'espaciadoPalabras') : undefined)
+  if (spec.anchoBloque !== undefined) set('blockWidth', spec.anchoBloque ? Math.max(0.2, Math.min(0.98, number(spec.anchoBloque, 'anchoBloque'))) : undefined)
+  if (spec.anguloDegradado !== undefined) set('gradientAngle', spec.anguloDegradado ? number(spec.anguloDegradado, 'anguloDegradado') : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
     if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
@@ -672,6 +686,30 @@ function withMotion(spec: Spec, title: Title): Title {
     else delete out.animLoop
   }
   if (spec.tiempoAnim !== undefined) out.animTime = number(spec.tiempoAnim, 'tiempoAnim')
+  if (spec.ajustes !== undefined) {
+    // Los ajustes sencillos de cada tramo (los del editor de texto): fuerza, distancia, retraso, escalonado, curva y desenfoque.
+    const names: Record<string, keyof TuneSet> = { entrada: 'in', salida: 'out', bucle: 'loop' }
+    const set: TuneSet = {}
+    for (const [name, raw] of Object.entries((spec.ajustes ?? {}) as Spec)) {
+      const slot = names[name] ?? fail('«ajustes» tiene entrada, salida y bucle.')
+      const tune: Tune = {}
+      for (const [key, value] of Object.entries((raw ?? {}) as Spec)) {
+        if (key === 'curva') {
+          if (!MOTION_CURVES.some((c) => c.id === value)) fail(`No existe la curva «${value}». Las hay en el catálogo con «curvasDeMovimiento».`)
+          tune.curve = String(value)
+        } else if (key === 'intensidad') tune.intensity = number(value, 'intensidad')
+        else if (key === 'distancia') tune.distance = number(value, 'distancia')
+        else if (key === 'retraso') tune.delay = number(value, 'retraso')
+        else if (key === 'escalonado') tune.stagger = number(value, 'escalonado')
+        else if (key === 'desenfoque') tune.blur = number(value, 'desenfoque')
+        else fail(`«ajustes.${name}.${key}»: intensidad, distancia, retraso, escalonado, curva o desenfoque.`)
+      }
+      set[slot] = tune
+    }
+    const tidy = tidyTuneSet(set)
+    if (tidy) out.animTune = tidy
+    else delete out.animTune
+  }
   return out
 }
 
@@ -1291,7 +1329,9 @@ export function specOf(s: core.Session, number_: number): Spec {
     Object.assign(out, {
       texto: title.text, letra: title.size, negrita: title.bold, cursiva: title.italic, mayusculas: title.uppercase, fuente: title.font,
       alineacion: back(ALIGN, title.align), espaciado: title.spacing, contorno: title.outline, degradado: title.gradient,
-      entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime,
+      entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime, ajustes: title.animTune,
+      peso: title.weight, caso: title.textCase === 'lower' ? 'minusculas' : title.textCase === 'capitalize' ? 'capitalizar' : undefined, subrayado: title.underline, tachado: title.strike,
+      espaciadoPalabras: title.wordSpacing, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
     })
   } else if (title?.graphic) {
     Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size, fuente: title.graphic.font })

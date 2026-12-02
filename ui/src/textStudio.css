@@ -1,0 +1,496 @@
+/* El editor de texto sencillo: vista previa, tres pestañas y controles visuales. Usa el tema de la aplicación. */
+
+.editor-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 8px 10px 4px;
+  padding: 2px;
+  background: var(--raised);
+  border-radius: 9px;
+}
+
+.editor-switch button {
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.editor-switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.text-studio {
+  --studio: light-dark(#3f8d00, #cdf48c);
+  --studio-ink: #101406;
+  --studio-card: light-dark(#ffffff, #141416);
+  --studio-field: light-dark(#f1f1f5, #1c1c20);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.studio-screen {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0b0b0d;
+}
+
+.studio-screen canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.studio-live {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgb(255 255 255 / 0.4);
+  pointer-events: none;
+}
+
+.studio-back {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 10.5px;
+  color: rgb(255 255 255 / 0.7);
+  background: rgb(0 0 0 / 0.45);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.studio-screen:hover .studio-back,
+.studio-back:focus-visible {
+  opacity: 1;
+}
+
+.studio-transport {
+  display: grid;
+  grid-template-columns: 1fr 36px 36px;
+  gap: 6px;
+}
+
+.studio-transport button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--studio-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.studio-transport .studio-play {
+  color: var(--studio-ink);
+  background: var(--studio);
+  border-color: transparent;
+}
+
+.studio-scrub {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.studio-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 4px 10px;
+  margin-bottom: -1px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.studio-tabs button[aria-selected='true'] {
+  color: var(--studio);
+  border-bottom-color: var(--studio);
+}
+
+.studio-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+}
+
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.studio-field.wide {
+  grid-column: 1 / -1;
+}
+
+.studio-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.text-studio select,
+.text-studio textarea,
+.text-studio .font-picker button {
+  width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.text-studio select:disabled {
+  opacity: 0.5;
+}
+
+.text-studio textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.text-studio input[type='color'] {
+  width: 100%;
+  height: 34px;
+  padding: 4px;
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.text-studio input[type='color'].off {
+  opacity: 0.45;
+}
+
+.studio-segmented {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.studio-segmented button {
+  position: relative;
+  flex: 1;
+  padding: 7px 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.studio-segmented button[aria-pressed='true'] {
+  color: var(--text);
+  background: light-dark(#ffffff, #3a3a42);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.studio-segmented .used {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--studio);
+}
+
+.text-studio .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+  align-items: baseline;
+  min-height: 0;
+}
+
+.text-studio .row > label,
+.text-studio .row > span:first-child {
+  grid-column: 1;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+}
+
+.text-studio .row output {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.text-studio .row .slider {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.studio-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.studio-actions button,
+.text-studio .secondary {
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.studio-head {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.studio-more {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.studio-more summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.studio-more[open] summary {
+  margin-bottom: 10px;
+}
+
+.studio-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.studio-foot .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--studio);
+}
+
+.text-studio .link {
+  align-self: flex-start;
+  padding: 0;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--studio);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.text-studio .note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.studio-create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 11px 12px;
+  font: inherit;
+  font-weight: 700;
+  color: #101406;
+  background: light-dark(#3f8d00, #cdf48c);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.studio-create:hover {
+  filter: brightness(1.06);
+}
+
+/* La barra lateral puede ser muy estrecha: las columnas se apilan y los números no se parten. */
+.text-studio {
+  container-type: inline-size;
+}
+
+.text-studio .row output {
+  white-space: nowrap;
+}
+
+@container (max-width: 380px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.studio-dirs {
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  gap: 4px;
+}
+
+.studio-dirs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  color: var(--muted);
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.studio-dirs button[aria-pressed='true'] {
+  color: var(--studio-ink);
+  background: var(--studio);
+  border-color: transparent;
+}
+
+.studio-dirs button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.studio-curve {
+  width: 100%;
+  max-width: 260px;
+  padding: 4px 6px;
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.studio-curve line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.studio-curve line.edge {
+  stroke-dasharray: 3 3;
+}
+
+.studio-curve path {
+  fill: none;
+  stroke: var(--studio);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.studio-curve circle {
+  fill: var(--studio);
+}
+
+.studio-curve text {
+  font-size: 8px;
+  fill: var(--muted);
+}
+
+.studio-curve.idle path {
+  opacity: 0.35;
+}
+
+.studio-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.studio-touched ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-touched li {
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--studio-field);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--studio);
+  border-radius: 7px;
+}
+
+.studio-touched li.type {
+  border-left-color: #5ac8fa;
+}
+
+.studio-touched li.look {
+  border-left-color: #ffd60a;
+}

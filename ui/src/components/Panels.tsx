@@ -1,4 +1,4 @@
-import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X } from 'lucide-react'
+import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
@@ -17,6 +17,7 @@ import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, n
 import { tableOf } from '../model/luts'
 import { STYLES, styled, type Title } from '../model/title'
 import { removeStyle, useMyStyles } from '../myStyles'
+import { useEditor } from '../textStudio'
 import { beginChange, dropText, markRhythm, player, useStore, type TextDrag } from '../store'
 import { Slider } from './Slider'
 import { FontGrid } from './Fonts'
@@ -555,6 +556,16 @@ export function TextPanel() {
 
   return (
     <>
+      <button
+        className="studio-create"
+        onClick={() => {
+          useEditor.getState().setMode('studio')
+          commands.addTitle()
+        }}
+        title="Pone un texto nuevo en el cursor y abre el editor para darle estilo y animarlo"
+      >
+        <Plus size={15} aria-hidden /> Crear texto nuevo
+      </button>
       <div className="segmented" role="tablist" aria-label="Texto">
         <button role="tab" aria-selected={tab === 'styles'} aria-pressed={tab === 'styles'} onClick={() => setTab('styles')}>
           Estilos

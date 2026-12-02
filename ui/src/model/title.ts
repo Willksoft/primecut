@@ -5,6 +5,7 @@ import type { ColorKeys, FxKeys } from './fxanim.ts'
 import type { PropKeys } from './fxanim.ts'
 import type { PathKey } from './pen.ts'
 import type { Animator } from './animators.ts'
+import type { TuneSet } from './animtune.ts'
 import type { Mask, MaskNumber } from './mask.ts'
 import type { Perspective } from './perspective.ts'
 import type { Graphic } from './graphics.ts'
@@ -29,6 +30,18 @@ export interface Title {
   font?: string
   italic?: boolean
   uppercase?: boolean
+  /** Otro modo de escribir las letras: todo en minúsculas o cada palabra con mayúscula inicial. Con `uppercase`, manda este. */
+  textCase?: 'lower' | 'capitalize'
+  /** Grosor de la letra, de 100 a 900; sin él, el de `bold`. */
+  weight?: number
+  /** Espacio añadido entre palabras, en fracción de su alto. */
+  wordSpacing?: number
+  underline?: boolean
+  strike?: boolean
+  /** Ancho máximo del bloque, en fracción del ancho del cuadro (0,9 si no se dice). */
+  blockWidth?: number
+  /** Giro del degradado, en grados: 0 va de arriba abajo, 90 de izquierda a derecha. */
+  gradientAngle?: number
   /** Color del contorno; sin él, no hay. */
   outline?: string
   /** Grosor del contorno, en fracción del alto de la letra. */
@@ -55,6 +68,8 @@ export interface Title {
   animLoop?: string
   /** Segundos que duran la entrada y la salida. */
   animTime?: number
+  /** Ajustes sencillos de la entrada, la salida y el bucle: distancia, fuerza, retraso, escalonado y curva (ver animtune.ts). */
+  animTune?: TuneSet
   /** Color y opacidad de la caja; sin definir, negra al 62 %. */
   boxColor?: string
   boxOpacity?: number
@@ -248,7 +263,7 @@ export const styled = (id: string, text: string): Title => ({ ...(STYLES.find((s
 
 /** Lo que define el aspecto: todo menos el texto, dónde está si es subtítulo y cómo se mueve. */
 export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
-  const { animIn, animOut, animLoop, animTime, animators } = title
+  const { animIn, animOut, animLoop, animTime, animators, animTune } = title
   // Los animadores se quedan con las claves de sus números: cambiar el aspecto no cambia cómo se mueve.
   const animatorKeys = Object.fromEntries(Object.entries(title.propKeys ?? {}).filter(([name]) => name.startsWith('anim.')))
   return {
@@ -256,6 +271,7 @@ export function restyled(title: Title, style: Omit<Title, 'text'>): Title {
     ...(animOut ? { animOut } : {}),
     ...(animLoop ? { animLoop } : {}),
     ...(animTime ? { animTime } : {}),
+    ...(animTune ? { animTune } : {}),
     ...(animators?.length ? { animators, ...(Object.keys(animatorKeys).length ? { propKeys: animatorKeys } : {}) } : {}),
     ...style,
     text: title.text,
