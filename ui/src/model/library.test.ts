@@ -47,3 +47,22 @@ test('un acabado de proyecto viste formas y textos', () => {
   const text = dressed({ ...styled('title', 'Hola'), material: { kind: 'metal' } as never }, finish)
   assert.deepEqual([text.gradient, text.material], [finish.finish!.colors, undefined])
 })
+
+test('«Agente inmobiliaria» (RealtorVideo) deja en la biblioteca sus cápsulas, tarjetas, paneles, visor, Instagram y llamada', () => {
+  const { elements, texts, finishes, moves } = projectLibrary()
+  const own = <T extends { id: string }>(list: T[]) => list.filter((e) => e.id.startsWith('rv-recreado-'))
+  const names = own(elements).map((e) => e.name)
+  for (const wanted of ['Cápsula', 'Tarjeta 1', 'Panel RESEARCH', 'Visor', 'Instagram', 'Llamada', 'Detrás']) assert.ok(names.includes(wanted), `falta el elemento «${wanted}»`)
+  assert.ok(own(texts).length >= 10, 'estilos de texto: sans blanca, serif cursiva rosa, degradados y sombras')
+  assert.ok(own(finishes).some((f) => f.id.startsWith('rv-recreado-material-capsula')), 'el cristal rosa de la cápsula')
+  assert.ok(own(moves).length >= 15, 'las entradas de textos y tarjetas')
+  // Los textos que pasan por detrás de ella se llaman «Detrás: …» (para pasarlos «detrás de la persona» con un cambio).
+  const plan = READY.find((r) => r.id === 'rv-recreado')!.plan([])
+  const behind = plan.items.filter((i) => i.name?.startsWith('Detrás: '))
+  assert.ok(behind.length >= 14)
+  for (const item of behind) assert.ok(item.title?.text && !item.title.shape, item.name)
+  // Sin toma de la persona ni rutas del equipo: solo textos, formas y capas de ajuste, con fotos de la biblioteca.
+  assert.ok(plan.items.every((i) => i.title || i.effects?.length || i.fx))
+  assert.ok(!/[A-Za-z]:[\/]|Users/.test(JSON.stringify(plan.items)))
+  assert.ok(plan.items.filter((i) => i.title?.shape?.photo).every((i) => i.title!.shape!.photo!.startsWith('muestra:') || i.title!.shape!.photo!.startsWith('cara:')))
+})

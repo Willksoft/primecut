@@ -15,8 +15,8 @@ import { compose } from './compose.ts'
 import { newClip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
-/** Los proyectos de siempre, sin las recreaciones de Instagram (que se añaden delante). */
-const BASE = READY.filter((r) => !r.id.startsWith('ig-'))
+/** Los proyectos de siempre, sin las recreaciones (de Instagram y de RealtorVideo) (que se añaden delante). */
+const BASE = READY.filter((r) => !/^(ig|rv)-/.test(r.id))
 
 test('los proyectos en capas van sueltos: formas y textos con nombre, sin piezas empaquetadas', () => {
   const layered = BASE.slice(4, 10)

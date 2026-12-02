@@ -22,7 +22,7 @@ test('las recreaciones hechas tienen id único y su plan se arma sin errores', (
   const ids = RECREATIONS.map((r) => r.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const r of RECREATIONS) {
-    assert.match(r.id, /^ig-/)
+    assert.match(r.id, /^(ig|rv)-/)
     const plan = r.plan([])
     assert.ok(plan.seconds > 0 && plan.items.length > 0, r.id)
   }
