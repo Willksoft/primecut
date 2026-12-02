@@ -233,8 +233,14 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
   movimiento**. Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto.
 - **3D de verdad:** cada capa tiene **profundidad (eje Z)**, inclinación y giro en 3D (*Animar → Propiedades → 3D*,
-  con claves y curvas), y una **cámara 3D** (*Efectos → Cámara 3D*) que se mueve, se acerca (dolly), gira alrededor y
-  **desenfoca por distancia** (profundidad de campo). Funciona igual en el visor y al exportar.
+  con claves y curvas). Funciona igual en el visor y al exportar.
+- **Cámaras** (módulo propio de la barra superior, con fichas que se arrastran al timeline o se añaden con un clic, como
+  en After Effects): **un nodo** (se coloca y se le dice hacia dónde mira) y **dos nodos** (mira siempre a un punto de
+  interés); **lentes** de 24 a 135 mm que cambian la perspectiva de verdad; **movimientos hechos** con fotogramas clave
+  editables (dolly, travelling, órbita, grúa, vértigo, cámara en mano, rack focus, paneo); y **profundidad de campo**
+  (retrato, fondo suave, macro, todo nítido). Cada cámara se enciende y se apaga (el ojo del timeline o «Cámara
+  activa» en el inspector); manda, en cada momento, la encendida de la pista más alta, marcada en verde. Los agentes
+  tienen lo mismo (`primecut_catalogo` con `que: "camaras"`).
 - **3D y volumen** (*Efectos*): girar, inclinar, balancear y voltear el cuadro con perspectiva, **cilindro**,
   **esfera**, ondulación radial, doblar y bandera ondeando; en una capa de ajuste, mueven toda la escena.
 - **Mis efectos:** con varios efectos puestos y ajustados, *Guardar como efecto mío* los junta en uno (con sus zonas,

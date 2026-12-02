@@ -16,12 +16,13 @@ El agente hace el mismo recorrido que haría una persona:
 | Subtítulos, voz, silencios, estabilizar, invertir, seguir objetos, vertical… | `primecut_acciones` |
 | Sacar el video (cuando lo pidas) | `primecut_exportar` |
 | Seguir con un proyecto tuyo | `primecut_proyectos` |
+| Cámaras para capas en 3D: tipo, lente, movimientos, profundidad de campo, encender y apagar | `primecut_catalogo` con `que: "camaras"`, luego `primecut_capas` (capa `ajuste` con `camara`, `lente`, `movimiento`, `campo`, `activa`) |
 
 El método completo y el formato de las capas están en `primecut_guia` (la skill). Los números de calidad (tiempos, entradas, composición, revisión) están en `agent/skills/primecut/estandares.md` (`primecut_guia` con `tema: "estandares"`), y lo mejor para igualar nuestras plantillas es abrir una con `primecut_desde_plantilla` y leer sus capas con `primecut_ver`. Para crear efectos, piezas o materiales que no existen (con acceso al código): `agent/skills/primecut/ampliar.md`. Para que salga bien:
 
 - **El modelo tiene que ver imágenes.** Sin eso puede montar videos, pero no recrearlos.
 - **No oye:** el sonido a tiempo lo compruebas tú.
-- Lo que la aplicación no sabe hacer (recortar personas, 3D, efectos que no tiene) tampoco lo hará. Un agente con acceso al código puede añadirlo.
+- Lo que la aplicación no sabe hacer (recortar personas, objetos 3D con volumen, efectos que no tiene) tampoco lo hará. Las capas en 3D y las cámaras (como en After Effects) sí están: `primecut_catalogo` con `que: "camaras"`. Un agente con acceso al código puede añadirlo.
 
 ## Necesitas
 
