@@ -843,7 +843,7 @@ export const commands = {
     const ids = targets()
     // Supr sobre un espacio vacío lo cierra, esté el imán como esté.
     const under = edit.clipAt(clips, player.time)
-    if (!state().selection.length && under && isGap(under.clip)) {
+    if (!state().selection.length && under && isGap(under.clip) && !isBase(under.clip)) {
       const next = edit.remove(clips, new Set([under.clip.id]))
       return commit(next, { items: follow(clips, next, items), selection: [], time: under.start })
     }
@@ -851,8 +851,10 @@ export const commands = {
     const first = edit.place(clips).find((p) => ids.has(p.clip.id))
     if (first) {
       const next = magnet ? edit.remove(clips, ids) : lift(clips, ids)
+      // Quitar solo el fondo por defecto no mueve nada de lo que lleva encima: vuelve el de siempre.
+      const onlyBase = clips.filter((c) => ids.has(c.id)).every(isBase)
       // Sin imán nada se mueve, así que los conectados se quedan donde están.
-      commit(next, { items: magnet ? follow(clips, next, rest) : rest, selection: [], time: first.start })
+      commit(next, { items: magnet && !onlyBase ? follow(clips, next, rest) : rest, selection: [], time: first.start })
     } else if (rest.length !== items.length) {
       commit(clips, { items: rest, selection: [], time: player.time })
     }

@@ -398,6 +398,8 @@ useStore.subscribe((state, previous) => {
   const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media
   if (edited || kept) scheduleAutosave()
 })
+// El proyecto de partida ya trae su fondo: el reproductor lo monta sin esperar a ningún cambio.
+queueMicrotask(updatePlayer)
 
 export const snap: Snap = (mediaId, source) => {
   const media = get().media[mediaId]?.asset?.media
@@ -1340,7 +1342,12 @@ export function leaveAllCompounds(): void {
 const currentProject = (): ProjectFile => {
   const { order, media, format, fps, resolution } = get()
   const { clips, items, markers, tracks } = wholeTimeline()
-  return serialize(order, clips, items, (id) => media[id]?.info.path || undefined, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
+  // El negro que se hace solo para exportar no es del proyecto: no se guarda.
+  const own = (id: string) => {
+    const path = media[id]?.info.path
+    return path && !isLegacyBase(path) ? path : undefined
+  }
+  return serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
 }
 
 /** El proyecto abierto tal como se guardaría. */
@@ -2961,6 +2968,25 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
   return { frames, order, fps }
 }
 
+/**
+ * La imagen negra que el motor necesita cuando el timeline no trae ningún archivo (solo el fondo por
+ * defecto, que no es un archivo): de ella saca la medida del cuadro. La hace la aplicación sola y
+ * solo para exportar; nunca se guarda en el proyecto.
+ */
+async function blackMedia(ratio: '16:9' | '9:16' | '4:5'): Promise<string | null> {
+  const [width, height] = ratio === '16:9' ? [1920, 1080] : ratio === '4:5' ? [1080, 1350] : [1080, 1920]
+  const canvas = new OffscreenCanvas(width, height)
+  const g = canvas.getContext('2d')!
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, width, height)
+  const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())
+  return generated(`Base ${ratio.replace(':', 'x')}`, '.png', () => png)
+}
+
+/** ¿La imagen del montaje nombra algún archivo (un video, una foto)? */
+const usesFile = (c: ExportClip): boolean =>
+  Boolean(c.media) || Boolean(c.layers?.some((l) => l.media)) || Boolean(c.mix?.a?.media) || Boolean(c.mix?.b?.media)
+
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
 async function runJob(job: ExportJob): Promise<ExportSummary | null> {
@@ -3010,8 +3036,21 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
             ? await titleFrames(title, job.drawn, motion.start, motion.seconds, motion.length, job.fps, platform.frame, mask ? drawFrost : drawTitle)
             : await titlePng(title, job.drawn, mask ? drawFrost : drawTitle),
       )
+    // Solo con el fondo por defecto no hay ningún archivo de dónde sacar la medida: se le pone debajo un negro.
+    let picture = job.picture
+    let made: string | null = null
+    if (!picture.some(usesFile)) {
+      const format = get().format
+      const known = new Set(get().order)
+      made = await blackMedia(format === '9:16' || format === '4:5' ? format : '16:9')
+      if (!made) throw new Error('No se pudo preparar el fondo negro para exportar.')
+      // No se queda en la biblioteca: es solo para esta exportación.
+      if (!known.has(made)) set((s) => ({ order: s.order.filter((m) => m !== made) }))
+      const under: ExportLayer = { media: made, from: 0, box: [0, 0, 0, 0, 1, 1, 0.5, 0.5, 0] }
+      picture = picture.map((c) => ({ ...c, layers: [under, ...(c.layers ?? [])] }))
+    }
     const prepared = elapsed()
-    const result = await platform.export(job.picture, job.settings, job.mix, job.canvas, images, job.chapters, job.luts)
+    const result = await platform.export(picture, job.settings, job.mix, job.canvas, images, job.chapters, job.luts)
     if (result) exported(result, prepared)
     return result
   } catch (e) {

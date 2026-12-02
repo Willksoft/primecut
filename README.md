@@ -587,6 +587,20 @@ está», con desenfoque de movimiento, y **Fondo desenfocado** a la derecha: tu 
 Lo que se pone o se alarga encima del video **no se recorta**: si pasa del final, la pista principal crece con un
 trozo negro que se quita solo al volver a meterlo. La música más larga que el video sí se corta al final.
 
+### Fondo por defecto y fondo del visor
+
+- **Todo proyecto trae su fondo.** Un proyecto nuevo (también el de una plantilla, uno vacío o uno importado) empieza
+  con un **fondo negro de 5 s** en la pista principal: sin videos ni fotos ya puedes poner textos, formas, gráficos,
+  efectos, capas de ajuste, cámaras y sonidos, y reproducir. No es un archivo (no hay nada que perder ni que
+  localizar): crece con lo que pongas encima y no baja de su mínimo; se puede elegir, alargar arrastrando su borde
+  o borrar como cualquier clip (si no queda nada, vuelve). El primer video o foto que añadas ocupa su lugar.
+  En disco es un hueco de la pista principal con `canvas` (`"media": -1`); los proyectos antiguos con
+  `Base 16x9.png` se abren igual y se guardan ya sin ese archivo.
+- **Dos botones bajo el visor** (junto al zoom): **Fondo negro** (como se ve y se exporta) y **Transparencia
+  (cuadrícula)**, que no pinta el fondo y deja ver los cuadros grises y blancos de cualquier imagen sin fondo. Solo
+  cambia cómo lo ves: ni el proyecto ni la exportación ni las vistas rápidas cambian. Se recuerda y vale en pantalla
+  completa.
+
 ### Mapas
 
 **Gráficos → Mapas:** 17 mapas animados. A la derecha: lugares, los tres colores, 8 combinaciones listas y el dibujo

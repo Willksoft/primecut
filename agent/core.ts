@@ -12,11 +12,13 @@ import { deflateSync } from 'node:zlib'
 import { ANIMATED_ENTRIES, centreOf, zoneOf } from '../ui/src/model/animfx.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
+import { base as defaultBase, isLegacyBase } from '../ui/src/model/background.ts'
 import { RATIOS, type Ratio } from '../ui/src/model/compose.ts'
 import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
 import { soundFor } from '../ui/src/model/elementsounds.ts'
 import { defaultAmount, EFFECTS, FILTERS, type Applied, type Zone, type ZoneKind } from '../ui/src/model/fx.ts'
 import { GRAPHICS, graphicTitle, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { isBase } from '../ui/src/model/gaps.ts'
 import { freshLink } from '../ui/src/model/links.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { LIBRARY, MUSIC, REAL, type MotionPlan } from '../ui/src/model/motionplans.ts'
@@ -260,10 +262,11 @@ export function load(file: string): Session {
   const parsed = parse(data)
   // Un proyecto reunido nombra sus archivos desde su carpeta.
   const media = parsed.media.map((m) => resolve(dirname(full), m))
+  // Un fondo «Base 16x9.png» de un proyecto antiguo pasa a ser el fondo por defecto, que no es ningún archivo.
   const built = restore(parsed, media)
   const marks = Object.fromEntries(Object.entries(parsed.marks ?? {}).map(([i, v]) => [media[Number(i)], v]))
   const { version, media: _, clips, items, tracks, format, markers, marks: __, name, duration, ...rest } = data
-  return { file: full, name: String(name ?? basename(full, '.primecut')), media, ...built, marks, rest }
+  return { file: full, name: String(name ?? basename(full, '.primecut')), media: media.filter((m) => !isLegacyBase(m)), ...built, marks, rest }
 }
 
 /** Cuánto dura la pista principal: es lo que dura el video. */
@@ -286,7 +289,7 @@ export function save(s: Session): void {
   renameSync(part, s.file)
 }
 
-// ---------- El lienzo negro ----------
+// ---------- El fondo por defecto ----------
 
 const CRC = Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -305,7 +308,7 @@ function chunk(type: string, data: Buffer): Buffer {
   return out
 }
 
-/** Un PNG negro del tamaño pedido, sin depender de nada. */
+/** Un PNG negro del tamaño pedido, sin depender de nada (el fondo del proyecto ya no lo necesita: sirve para fotos de prueba). */
 export function blackPng(width: number, height: number): Buffer {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width, 0)
@@ -319,17 +322,6 @@ export const SIZES: Record<string, [number, number]> = { '16:9': [1920, 1080], '
 
 const ratioOf = (value: string): Ratio =>
   RATIOS.some((r) => r.id === value) && SIZES[value] ? (value as Ratio) : fail(`Formato no válido «${value}». Usa ${Object.keys(SIZES).join(', ')}.`)
-
-/** La imagen negra que hace de fondo, junto al proyecto. */
-function base(file: string, format: Ratio): string {
-  const path = join(dirname(file), `Base ${format.replace(':', 'x')}.png`)
-  if (!existsSync(path)) {
-    mkdirSync(dirname(path), { recursive: true })
-    const [w, h] = SIZES[format]
-    writeFileSync(path, blackPng(w, h))
-  }
-  return path
-}
 
 const remember = (s: Session, path: string) => {
   if (!s.media.includes(path)) s.media.push(path)
@@ -346,17 +338,8 @@ export function settings(s: Session, how: { name?: string; format?: string; seco
       return { id: nextId(), at: Math.max(0, round(m.en as number)), name: String(m.nombre ?? '') }
     })
   if (how.name !== undefined) s.name = how.name || s.name
-  if (how.format !== undefined && how.format !== s.format) {
-    s.format = ratioOf(how.format)
-    // El lienzo negro tiene la forma del formato.
-    for (const clip of s.clips) {
-      if (!basename(clip.mediaId).startsWith('Base ')) continue
-      const path = base(s.file, s.format)
-      s.media = s.media.filter((m) => m !== clip.mediaId)
-      remember(s, path)
-      clip.mediaId = path
-    }
-  }
+  // El fondo por defecto no es una imagen: toma la forma del formato sin más.
+  if (how.format !== undefined && how.format !== s.format) s.format = ratioOf(how.format)
   if (how.seconds !== undefined) setDuration(s, how.seconds)
   for (const [key, value, allowed] of [['fps', how.fps, [0, 24, 25, 30, 50, 60]], ['resolution', how.resolution, [0, 720, 1080, 1440, 2160]]] as const) {
     if (value === undefined) continue
@@ -368,24 +351,23 @@ export function settings(s: Session, how: { name?: string; format?: string; seco
   }
 }
 
+/** Alarga la pista principal hasta `end` con el fondo por defecto (negro, sin archivo). */
 function fit(s: Session, end: number): void {
   const total = seconds(s)
   if (end <= total + 0.001) return
   const last = s.clips.at(-1)
-  if (last && basename(last.mediaId).startsWith('Base ')) {
+  if (last && isBase(last)) {
     last.to = round(last.to + (end - total))
     last.canvas = last.to
   } else {
-    const path = base(s.file, s.format)
-    remember(s, path)
     const more = round(end - total)
-    s.clips.push({ ...newClip(path, 3600), from: 0, to: more, muted: true, canvas: more })
+    s.clips.push(defaultBase(more))
   }
 }
 
 export function setDuration(s: Session, value: number): void {
   if (!(value > 0)) fail('La duración tiene que ser mayor que cero.')
-  const only = s.clips.length === 1 && basename(s.clips[0].mediaId).startsWith('Base ')
+  const only = s.clips.length === 1 && isBase(s.clips[0])
   if (only) {
     s.clips[0].to = round(value)
     s.clips[0].canvas = s.clips[0].to
@@ -640,7 +622,7 @@ export function addMedia(s: Session, path: string, how: { at?: number; seconds?:
   if (track === 'principal') {
     if (AUDIO.includes(ext)) fail('Un sonido va en una pista de audio, no en la principal.')
     // El primer video sustituye al lienzo negro.
-    const onlyBase = s.clips.length === 1 && basename(s.clips[0].mediaId).startsWith('Base ')
+    const onlyBase = s.clips.length > 0 && s.clips.every(isBase)
     const previous = onlyBase ? seconds(s) : 0
     if (onlyBase) s.clips = []
     s.clips.push({ ...newClip(full, 3600), from: skip, to: round(skip + span), volume: how.volume ?? 1, muted: false })
@@ -706,7 +688,10 @@ export function fromTemplate(id: string, target: string, how: { name?: string; o
 export function describe(s: Session) {
   let at = 0
   const main = s.clips.map((c) => {
-    const entry = { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)' }
+    // El fondo por defecto sale como «fondo»: es negro, no es un archivo y crece con las capas.
+    const entry = isBase(c)
+      ? { en: round(at), segundos: round(length(c)), fondo: true, archivo: '(fondo negro)' }
+      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)' }
     at += length(c)
     return entry
   })

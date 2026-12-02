@@ -30,7 +30,7 @@ export function review(file: string): { proyecto: string; segundos: number; apro
   for (const path of s.media.filter((m) => !existsSync(m))) add('error', `Falta el archivo ${basename(path)}.`, 'Vuelve a ponerlo en su sitio o cámbialo por otro con primecut_capas.')
 
   s.clips.forEach((clip, i) => {
-    if (!clip.mediaId && !clip.canvas) add('aviso', `El clip ${i + 1} de la pista principal es un hueco.`, 'Rellénalo con un video o foto, o quítalo.')
+    if (!clip.mediaId && clip.canvas === undefined) add('aviso', `El clip ${i + 1} de la pista principal es un hueco.`, 'Rellénalo con un video o foto, o quítalo.')
   })
   const cuts = s.clips.filter((c, i) => i > 0 && c.mediaId && s.clips[i - 1].mediaId && !c.transition).length
   if (cuts) add('nota', `${cuts} corte${cuts === 1 ? '' : 's'} de la pista principal sin transición.`, 'Si el ritmo lo pide, pon una transición o un efecto de cámara en el corte; si es a propósito, ignóralo.')

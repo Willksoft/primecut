@@ -6,7 +6,8 @@
  * Los segundos («en») son siempre los del video; «x» e «y» son el centro de la capa, de 0 a 1.
  */
 import { existsSync, readdirSync } from 'node:fs'
-import { basename, extname, join, dirname } from 'node:path'
+import { basename, extname, join } from 'node:path'
+import { tail } from '../ui/src/model/background.ts'
 import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
 import { LOOPS, motionOf } from '../ui/src/model/anim.ts'
 import { VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
@@ -830,8 +831,8 @@ export function insideOf(s: core.Session, ref: unknown): { session: core.Session
   const main = /^principal:\s*(\d+)$/.exec(text)
   const compound = main ? s.clips[Number(main[1]) - 1] : find(s, /^\d+$/.test(text) ? Number(text) : text)
   if (!compound?.inner) fail(`«${text}» no es un clip compuesto. En primecut_ver salen marcados con «compuesto».`)
-  // Hecho solo de capas necesita un lienzo debajo; no se guarda dentro.
-  const blank = { ...newClip(join(dirname(s.file), 'Base interior.png'), 3600) }
+  // Hecho solo de capas necesita un fondo debajo; no se guarda dentro.
+  const blank = tail(1)
   const inside = opened(compound!, blank)
   const session: core.Session = { ...s, clips: inside.clips.map((c) => ({ ...c })), items: inside.items.map((i) => ({ ...i })), markers: [], tracks: {} }
   return {
@@ -843,7 +844,7 @@ export function insideOf(s: core.Session, ref: unknown): { session: core.Session
       s.clips = placed.clips
       s.items = placed.items
       // Las fotos o sonidos que se pusieran dentro entran en la biblioteca del proyecto.
-      s.media = [...new Set([...s.media, ...session.media.filter((m) => basename(m) !== 'Base interior.png')])]
+      s.media = [...new Set([...s.media, ...session.media])]
     },
   }
 }

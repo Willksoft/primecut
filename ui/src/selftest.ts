@@ -33,6 +33,8 @@ import { COMBOS, EASES, ENTRANCES } from './model/motion'
 import { FX_DRAG } from './components/Timeline'
 import { currentComposition, enterCompound, leaveCompound, wholeTimeline } from './store'
 import { duration } from './model/timeline'
+import { isBase } from './model/gaps'
+import { setBackdrop, useBackdrop } from './viewBackdrop'
 import { styled, TITLE, type Title } from './model/title'
 import { resetKeys, useKeys } from './shortcuts'
 import { setScale, setTheme } from './theme'
@@ -1331,7 +1333,10 @@ async function promoShots(): Promise<object> {
   return { shots }
 }
 
-/** Sin ningún video, poner una forma, un fondo y un elemento que pasa del final. No exporta. */
+/**
+ * Sin ningún video (todo proyecto trae su fondo negro por defecto, que no es un archivo): poner una forma,
+ * un fondo y un elemento que pasa del final, y mirarlo con el fondo negro y con la cuadrícula. No exporta.
+ */
 async function blankCanvas(): Promise<object> {
   // El logo de prueba, apuntado antes de cambiar de proyecto (cada uno tiene su biblioteca).
   const logoFile = state().order.map((id) => state().media[id].info).find((info) => info.name.endsWith('.svg'))
@@ -1342,7 +1347,7 @@ async function blankCanvas(): Promise<object> {
       await run()
       await sleep(2500)
       steps[name] = {
-        clips: state().clips.map((c) => ({ media: state().media[c.mediaId]?.info.name ?? c.mediaId, from: c.from, to: c.to, canvas: c.canvas, ready: Boolean(state().media[c.mediaId]?.asset) })),
+        clips: state().clips.map((c) => ({ media: isBase(c) ? 'fondo por defecto' : (state().media[c.mediaId]?.info.name ?? c.mediaId), from: c.from, to: c.to, canvas: c.canvas, ready: isBase(c) || Boolean(state().media[c.mediaId]?.asset) })),
         items: state().items.length,
         order: state().order.map((id) => state().media[id].info.name),
         toasts: state().toasts.map((t) => t.text),
@@ -1377,6 +1382,22 @@ async function blankCanvas(): Promise<object> {
   await newProject()
   useStore.setState({ screen: 'editor' })
   await seen('otro proyecto: fondo sin video', () => addGraphic(graphicTitle('bg-waves'), 0))
+  // Un proyecto recién creado ya trae su fondo (sin ningún archivo) y la barra de reproducir funciona.
+  await newProject()
+  useStore.setState({ screen: 'editor' })
+  await seen('proyecto vacío: ya tiene fondo', () => player.seek(1))
+  steps['fondo por defecto'] = { clips: state().clips.length, base: state().clips.every(isBase), archivos: state().order.length, segundos: duration(state().clips) }
+  // Los dos botones del visor: el fondo negro y la cuadrícula de transparencia (solo de la vista).
+  await seen('visor con forma sobre el fondo negro', () => addShape('star'))
+  const projectBefore = JSON.stringify([state().clips, state().items])
+  await platform.shot('fondo-negro')
+  setBackdrop('grid')
+  await sleep(1200)
+  await platform.shot('fondo-cuadricula')
+  steps['cuadrícula'] = { modo: useBackdrop.getState().mode, jugador: player.backdrop, botones: [...document.querySelectorAll('[aria-label="Fondo del visor"] button')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]) }
+  setBackdrop('black')
+  await sleep(600)
+  steps['sin cambios en el proyecto'] = JSON.stringify([state().clips, state().items]) !== projectBefore ? 'cambió' : 'igual'
   // Un proyecto listo, desde uno que ya tiene algo: se crea otro y trae piezas y sonidos.
   await seen('proyecto listo «Agentes de voz»', () => openReady('Agentes de voz', () => voiceAgents()))
   player.seek(11.5)

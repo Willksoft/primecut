@@ -2214,6 +2214,7 @@ textarea {
   min-width: 26px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .library .locate {

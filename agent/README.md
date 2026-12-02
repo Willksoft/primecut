@@ -22,6 +22,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 - **El modelo tiene que ver imágenes.** Sin eso puede montar videos, pero no recrearlos.
 - **No oye:** el sonido a tiempo lo compruebas tú.
 - Lo que la aplicación no sabe hacer (recortar personas, 3D, efectos que no tiene) tampoco lo hará. Un agente con acceso al código puede añadirlo.
+- **Todo proyecto trae su fondo negro por defecto** (`primecut_nuevo` ya no escribe ningún `Base 16x9.png`): es un hueco de la pista principal con `canvas` (`"media": -1` en el archivo), sale como `"fondo": true` en la lista `principal` de `primecut_ver`, crece con las capas y con `primecut_duracion`, y el primer video de la principal lo sustituye. Los proyectos antiguos con `Base …png` se abren igual y se guardan sin ese archivo.
 
 ## Necesitas
 
@@ -35,7 +36,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 Con **Ajustes → Agentes → «Permitir que una IA use esta aplicación»** encendido (viene encendido de fábrica), el agente trabaja sobre lo que tienes en pantalla:
 
 - `"proyecto": "abierto"` en cualquier herramienta: los cambios se ven al momento y se deshacen.
-- `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos.
+- `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos. `estado` dice el `fondoVisor` («negro» o «cuadricula»); se cambia con `pulsar` {nombre: «Fondo negro»} o {nombre: «Transparencia (cuadrícula)»} (solo es de la vista: no cambia el proyecto ni la exportación).
 
 Va por una tubería con nombre que solo abre tu usuario de Windows; no hay puertos de red. No puede tocar ese permiso ni las ventanas de Windows para elegir archivos. Se prueba de punta a punta con `node agent/live.e2e.ts`.
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compose } from './compose.ts'
 import { base, DEFAULT_SECONDS, isBlank, isLegacyBase, reach, tail, withBase } from './background.ts'
 import type { Item } from './connected.ts'
 import { ADJUSTMENT } from './fx.ts'
@@ -134,4 +135,21 @@ test('los proyectos antiguos con «Base 16x9.png» se abren con el fondo nuevo, 
 test('un video llamado Base no se confunde con el fondo de antes', () => {
   const file = { version: 1, media: ['C:/Base 16x9.mp4'], clips: [{ media: 0, from: 0, to: 4, volume: 1, muted: false, canvas: 4 }] }
   assert.equal(restore(parse(file), ['x']).clips[0].mediaId, 'x')
+})
+
+test('un fondo acortado a mano no vuelve a crecer solo, y uno entero no se toca', () => {
+  const cut = { ...base(5), to: 3 }
+  const settled = withBase([cut], [])
+  assert.equal(settled[0].canvas, 3)
+  assert.equal(length(settled[0]), 3)
+  const whole = [base(5)]
+  assert.equal(withBase(whole, []), whole)
+})
+
+test('sobre el fondo por defecto, lo de encima se compone y el resto queda en negro', () => {
+  const canvas = { width: 1920, height: 1080 }
+  const layer: Item = { ...newClip(ADJUSTMENT, 3600), to: 2, at: 1, lane: 1 }
+  const { segments } = compose([base(5)], [layer], canvas, () => canvas)
+  assert.deepEqual(segments.map((s) => [s.at, s.duration, s.layers.length]), [[0, 1, 0], [1, 2, 1], [3, 2, 0]])
+  assert.ok(segments[1].layers[0].adjust)
 })

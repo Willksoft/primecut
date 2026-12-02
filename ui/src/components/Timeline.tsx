@@ -1112,7 +1112,7 @@ export function Timeline() {
         e.preventDefault()
         e.stopPropagation()
         const found = hit(e.offsetX, e.offsetY)
-        commands.dropMaterial(material, found && !found.locked ? found.clip.id : null, magnet(view.time(e.offsetX), 0), grid().laneAt(e.offsetY))
+        commands.dropMaterial(material, found && !found.locked && !isBase(found.clip) ? found.clip.id : null, magnet(view.time(e.offsetX), 0), grid().laneAt(e.offsetY))
         dragLeave()
         return
       }

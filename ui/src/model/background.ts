@@ -30,8 +30,10 @@ export const isBlank = (clips: Clip[], items: Item[]): boolean => items.length =
  */
 export function withBase(clips: Clip[], items: Item[]): Clip[] {
   const lonely = clips.every((c) => isBase(c) && c.canvas === 0)
-  if (clips.length && !lonely) return clips
-  return [base(Math.max(DEFAULT_SECONDS, Math.ceil(reach(items) * 100) / 100))]
+  if (!clips.length || lonely) return [base(Math.max(DEFAULT_SECONDS, Math.ceil(reach(items) * 100) / 100))]
+  // Un fondo acortado a mano no vuelve a crecer: su mínimo es lo que quedó.
+  const shortened = (c: Clip) => isBase(c) && c.canvas! > length(c) + 0.0005
+  return clips.some(shortened) ? clips.map((c) => (shortened(c) ? { ...c, canvas: length(c) } : c)) : clips
 }
 
 /** Los proyectos de antes llevaban el fondo como un archivo `Base 16x9.png` junto al proyecto. */

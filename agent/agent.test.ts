@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -25,11 +25,18 @@ const logo = join(folder, 'logo.svg')
 writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>')
 const project = join(folder, 'demo.primecut')
 
-test('un proyecto nuevo trae su lienzo negro y no pisa otro', () => {
+test('un proyecto nuevo trae su fondo negro por defecto, sin ningún archivo, y no pisa otro', () => {
   const s = core.newProject(project, { format: '9:16', seconds: 6 })
   assert.equal(core.seconds(s), 6)
-  assert.ok(existsSync(join(folder, 'Base 9x16.png')))
-  assert.equal(readFileSync(join(folder, 'Base 9x16.png')).subarray(1, 4).toString(), 'PNG')
+  // El fondo no es un archivo: ni se escribe un «Base 9x16.png» ni el proyecto lo nombra.
+  assert.deepEqual(readdirSync(folder).filter((f) => /^Base /.test(f)), [])
+  const saved = JSON.parse(readFileSync(project, 'utf8'))
+  assert.deepEqual(saved.media, [])
+  assert.deepEqual(saved.clips.map((c: any) => [c.media, c.to, c.canvas]), [[-1, 6, 6]])
+  // Se ve como «fondo» en la lista de la pista principal.
+  const seen = core.describe(core.load(project))
+  assert.deepEqual(seen.principal, [{ en: 0, segundos: 6, fondo: true, archivo: '(fondo negro)' }])
+  assert.deepEqual(seen.faltan, [])
   assert.throws(() => core.newProject(project), /Ya existe/)
   assert.throws(() => core.newProject(join(folder, 'otro.txt')), /primecut/)
   assert.throws(() => core.newProject(join(folder, 'b.primecut'), { format: '3:2' }), /Formato/)
@@ -703,4 +710,51 @@ test('lote pide qué exportar y sigue aunque uno falle', () => {
   assert.equal(out.length, 2)
   assert.ok(out.every((r: any) => /No existe/.test(r.error)))
   assert.throws(() => call('primecut_versiones', { proyecto: 'abierto' }), /Ctrl\+Z/)
+})
+
+test('el fondo por defecto: alargar capas y la duración siguen valiendo, y el primer video lo sustituye', () => {
+  const path = join(folder, 'fondo.primecut')
+  core.newProject(path, { seconds: 4 })
+  call('primecut_agregar_texto', { proyecto: path, texto: 'Hola', en: 3, segundos: 5 })
+  let s = core.load(path)
+  // Se alargó hasta el final del texto y sigue siendo UN fondo, sin ningún archivo.
+  assert.deepEqual(core.describe(s).principal, [{ en: 0, segundos: 8, fondo: true, archivo: '(fondo negro)' }])
+  assert.deepEqual(s.media, [])
+  call('primecut_duracion', { proyecto: path, segundos: 12 })
+  assert.equal(core.seconds(core.load(path)), 12)
+  assert.equal(readdirSync(folder).filter((f) => /^Base /.test(f)).length, 0)
+  // Cambiar el formato no toca ningún archivo.
+  call('primecut_ajustes', { proyecto: path, formato: '9:16' })
+  assert.equal(core.load(path).format, '9:16')
+  assert.equal(readdirSync(folder).filter((f) => /^Base /.test(f)).length, 0)
+  // El primer video sustituye al fondo y, si una capa pasa de su final, vuelve negro detrás.
+  const photo = join(folder, 'foto-fondo.png')
+  writeFileSync(photo, core.blackPng(64, 36))
+  call('primecut_agregar_medio', { proyecto: path, archivo: photo, donde: 'principal', segundos: 3 })
+  s = core.load(path)
+  assert.deepEqual(core.describe(s).principal.map((c: any) => [c.archivo, c.segundos, Boolean(c.fondo)]), [['foto-fondo.png', 3, false], ['(fondo negro)', 5, true]])
+})
+
+test('un proyecto antiguo con «Base 16x9.png» (esté el archivo o no) se abre, se ve el fondo y se guarda sin el archivo', () => {
+  const path = join(folder, 'antiguo.primecut')
+  const old = {
+    version: 1,
+    name: 'Antiguo',
+    media: ['Base 16x9.png'],
+    clips: [{ media: 0, from: 0, to: 6, volume: 1, muted: true, canvas: 6 }],
+    items: [],
+  }
+  writeFileSync(path, JSON.stringify(old))
+  let s = core.load(path)
+  assert.deepEqual(core.describe(s).principal, [{ en: 0, segundos: 6, fondo: true, archivo: '(fondo negro)' }])
+  assert.deepEqual(core.describe(s).faltan, [])
+  call('primecut_agregar_texto', { proyecto: path, texto: 'Sigue valiendo', en: 0, segundos: 8 })
+  const saved = JSON.parse(readFileSync(path, 'utf8'))
+  assert.deepEqual(saved.media, [])
+  assert.deepEqual(saved.clips.map((c: any) => [c.media, c.canvas, c.to]), [[-1, 8, 8]])
+  // Un proyecto sin ningún clip (como los que crea la aplicación al empezar) trae su fondo.
+  const empty = join(folder, 'vacio.primecut')
+  writeFileSync(empty, JSON.stringify({ version: 1, media: [], clips: [] }))
+  s = core.load(empty)
+  assert.deepEqual(core.describe(s).principal.map((c: any) => c.fondo), [true])
 })

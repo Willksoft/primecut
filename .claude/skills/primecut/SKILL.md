@@ -54,6 +54,7 @@ Viene encendido de fábrica en **Ajustes → Agentes → «Permitir que una IA u
 
 - **Cambiar el montaje:** usa las herramientas de siempre con `"proyecto":"abierto"` (en la consola, `ver abierto`, `capas abierto capas.json`). Ella lo ve al momento y cada llamada es un paso de «Deshacer». Es lo más exacto: prefiérelo a hacer clic. Si ella cambió algo mientras tanto, te dará error: vuelve a leer y repite.
 - **Mirar y manejar la ventana** (`primecut_en_vivo`): `captura` (la ves), `controles` (botones y campos visibles con su nombre y sitio), `pulsar` {nombre, n}, `clic`/`doble`/`derecho` {x, y}, `arrastrar` {x, y, aX, aY}, `rueda` {x, y, cuanto} para lo que no cabe, `escribir` {texto}, `tecla` {texto: «Ctrl+Z», «Space»}. Las coordenadas son puntos de la captura.
+- **El fondo del visor** (solo de la vista, no cambia el proyecto ni lo que se exporta): dos botones bajo el visor, «Fondo negro» y «Transparencia (cuadrícula)»; `pulsar` {nombre} los cambia y `estado` dice cuál está puesto (`fondoVisor`: negro o cuadricula). Con la cuadrícula se ve qué es transparente en una imagen sin fondo, una forma o un texto.
 - **Moverte:** `estado`, `ir` {en}, `reproducir`, `pausar`, `seleccionar` {capas, principal}, `deshacer`, `rehacer`, `guardar`, `proyectos`, `abrir` {id}, `nuevo` {nombre}, `abrirArchivo` {ruta}.
 - **Cómo hacerlo:** captura, una acción, captura. No des por hecho que un clic funcionó.
 - Las fichas de la biblioteca se sueltan en el **timeline** (efectos, transiciones, filtros); los materiales, también sobre la figura en el visor.
@@ -89,7 +90,7 @@ Necesitas poder ver imágenes. Trabaja en una carpeta de la persona, no en una t
 1. **Analiza:** `primecut_analizar_video`. Mira la hoja entera. Si lo que interesa va dentro de un marco (un teléfono, una maqueta), repite con `recorte` y usa ese mismo recorte siempre.
 2. **Apunta el guion:** una línea por escena con su segundo de inicio y fin, qué se ve y qué se mueve. Los `cortes` ayudan; los `golpesDeSonido` suelen coincidir con las entradas.
 3. **Mide escena por escena:** `primecut_cuadros_video` con `cada: 0.1` y un `ancho` grande. Colores con `primecut_color`.
-4. **Crea el proyecto** con el formato del video (`primecut_nuevo`) y pon su audio: `primecut_audio_del_video` y una capa `sonido`.
+4. **Crea el proyecto** con el formato del video (`primecut_nuevo`) y pon su audio: `primecut_audio_del_video` y una capa `sonido`. Trae su **fondo negro por defecto** (no es un archivo y no hace falta poner ninguno): en `primecut_ver` sale como `"fondo": true` en `principal`, crece con las capas que pongas encima y con `primecut_duracion`, y el primer video de la principal (`primecut_agregar_medio` con `donde: principal`) lo sustituye. Si necesitas fondo de otro color, pon una pieza `bg-…` debajo.
 5. **Monta una escena cada vez** con `primecut_capas`: fondo primero, encima lo demás. Pon `nombre` a cada capa. Que cada escena termine justo donde empieza la siguiente (caben 32 capas a la vez).
 6. **Compara** esa escena con `primecut_comparar` (`desde`, `hasta`). Corrige posiciones, tamaños, colores y tiempos con `editar`, y vuelve a comparar. Al menos una vuelta de corrección por escena.
 7. **Revisa entero:** `primecut_comparar` con segundos repartidos, `primecut_ver` (nada en `faltan`) y ofrece `primecut_abrir`.

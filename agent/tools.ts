@@ -241,7 +241,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_nuevo',
-    description: 'Crea un proyecto vacío (.primecut) con un lienzo negro.',
+    description: 'Crea un proyecto vacío (.primecut) con su fondo negro por defecto (no es ningún archivo: crece con lo que pongas encima).',
     properties: {
       proyecto: project,
       nombre: string('Nombre del proyecto'),
@@ -272,8 +272,8 @@ export const TOOLS: Tool[] = [
       const at = a.dentro === undefined ? s : insideOf(s, a.dentro).session
       if (a.capa !== undefined) return specOf(at, a.capa)
       const seen = core.describe(at)
-      // Dentro de un compuesto la principal puede ser solo el lienzo que se pone para mirar.
-      return a.dentro === undefined ? seen : { ...seen, dentroDe: String(a.dentro), principal: seen.principal.filter((c) => c.archivo !== 'Base interior.png') }
+      // Dentro de un compuesto la principal puede ser solo el fondo que se pone para mirar.
+      return a.dentro === undefined ? seen : { ...seen, dentroDe: String(a.dentro), principal: seen.principal.filter((c) => !('fondo' in c)) }
     },
   },
   {
@@ -329,7 +329,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_duracion',
-    description: 'Cambia cuánto dura el proyecto (el lienzo).',
+    description: 'Cambia cuánto dura el proyecto (el fondo negro por defecto); con videos en la principal solo se puede alargar.',
     properties: { proyecto: project, segundos: number('Duración total') },
     required: ['proyecto', 'segundos'],
     run: (a) => edit(a.proyecto, (s) => (core.setDuration(s, a.segundos), {})),
@@ -483,7 +483,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_en_vivo',
     description:
-      'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → Agentes encendido). Órdenes: estado; captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
+      'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → Agentes encendido). Órdenes: estado (dice también fondoVisor: negro o cuadricula, el fondo que se ve en el visor; se cambia pulsando «Fondo negro» o «Transparencia (cuadrícula)» y es solo de la vista); captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
     properties: {
       orden: { type: 'string', enum: ['estado', 'captura', 'controles', 'pulsar', 'clic', 'doble', 'derecho', 'arrastrar', 'rueda', 'escribir', 'tecla', 'ir', 'reproducir', 'pausar', 'seleccionar', 'deshacer', 'rehacer', 'guardar', 'proyectos', 'abrir', 'nuevo', 'abrirArchivo', 'importar'] },
       x: number('Punto de la captura'),

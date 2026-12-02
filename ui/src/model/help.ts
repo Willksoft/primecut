@@ -25,11 +25,32 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Tus archivos originales nunca se modifican.', 'Ctrl+Z deshace cualquier cambio.'],
       },
       {
+        title: 'El fondo negro que ya viene en cada proyecto',
+        about: 'No hace falta ningún video para empezar: todo proyecto trae su fondo.',
+        steps: [
+          'Un proyecto nuevo empieza con un fondo negro de 5 segundos en la pista principal. Sobre él puedes poner textos, formas, gráficos, efectos, capas de ajuste, cámaras y sonidos, y reproducir, sin importar ningún archivo.',
+          'El fondo crece solo si pones algo encima que pasa de su final, y no baja de los 5 segundos. Para fijar otra duración, elige el fondo en la pista principal y arrastra su borde derecho.',
+          'Cuando añades tu primer video o foto, entra en su lugar. Si algo de encima dura más que el video, detrás queda un trozo negro que se quita solo cuando ya no hace falta.',
+          'Puedes elegirlo, alargarlo o borrarlo como cualquier clip: si te quedas sin nada, vuelve a aparecer el de siempre.',
+        ],
+        tips: ['No es un archivo: no hay nada que perder ni que localizar. Los proyectos antiguos con «Base 16x9.png» se abren igual.'],
+      },
+      {
+        title: 'Ver el fondo negro o la cuadrícula de transparencia',
+        about: 'Dos botones bajo el visor, junto al zoom.',
+        steps: [
+          '«Fondo negro» (el cuadrado negro) es como se ve y se exporta: el fondo por defecto del proyecto.',
+          '«Transparencia (cuadrícula)» (los cuadritos) no pinta el fondo y deja ver los cuadros grises y blancos: así se ve qué partes de una imagen sin fondo, de una forma o de un texto son transparentes.',
+          'Se recuerda al cerrar la aplicación y también vale en pantalla completa.',
+        ],
+        tips: ['Solo cambia cómo lo ves: ni el proyecto ni lo que exportas cambian, siempre sale con el fondo del proyecto.'],
+      },
+      {
         title: 'Cómo está organizada la ventana',
         steps: [
           'Arriba: inicio, configuración del proyecto, importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Gráficos, LUTs y Proyectos).',
           'A la izquierda, la biblioteca de lo que hayas elegido arriba.',
-          'En el centro, el visor con el nombre del proyecto y el formato.',
+          'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
           'Abajo, las herramientas y el timeline con sus pistas.',
         ],
@@ -121,7 +142,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Imán, ajuste y huecos',
         steps: [
           'Con el imán (P) encendido, al borrar se cierra el hueco.',
-          'Apagado, queda un hueco negro y en silencio y colocas los clips donde quieras.',
+          'Apagado, queda un hueco negro y en silencio y colocas los clips donde quieras. El fondo negro del proyecto no es un hueco: se queda.',
           'El ajuste (N) pega lo que arrastras a los cortes.',
         ],
       },
@@ -597,7 +618,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Añadir una pieza animada',
         about: 'Fondos, cristal, notificaciones, mensajes, llamadas, carruseles, datos, mapas y más.',
         steps: ['Abre «Gráficos» y elige una categoría, o usa el buscador.', 'Un clic la pone en el cursor; también se arrastra al timeline.', 'Cambia los textos en «Contenido» y los colores y el tamaño en «Estilo».'],
-        tips: ['Un fondo va debajo de todo y, sin videos, se crea un lienzo negro.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Ajustes → Edición.'],
+        tips: ['Un fondo va debajo de todo; sin videos, queda sobre el fondo negro que trae el proyecto.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Ajustes → Edición.'],
       },
       {
         title: 'Poner mi logo',
