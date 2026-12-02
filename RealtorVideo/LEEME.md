@@ -23,3 +23,16 @@
 - **Texto por detrás de la persona:** las 16 capas «Detrás: …» llevan `detras: true` y pasan por detrás de ella porque los 11 planos de la toma tienen el fondo quitado (Quitar fondo, MODNet; ver `docs/QUITAR-FONDO.md`). El análisis se hace una vez (unos 2 minutos para esta toma de 10 s) con `node RealtorVideo/generador/generar.mjs --fondo` y hace falta la aplicación compilada (`PRIMECUT_APP`). Capas: think, Luxury, Means, different, client gets, The, same (17,1 a 21,5), The, price, tag (21,85 a 22,92), Doesn't, but the, Clients, high, level, price (37,5 a 38,47).
 - Los tiempos son del ejemplo (a 0,1 s y a cuadro en las entradas); `primecut_fidelidad` da un SSIM medio de 0,32 (otra persona y otro lugar).
 - `primecut_revisar` da avisos de palabras que duran 0,12 a 0,27 s y de letra pequeña: son así en el ejemplo.
+
+## Versión con su propia voz: `Recreado-su-voz.primecut` (10 s)
+
+Rehecha con **el audio de la toma** y **lo que ella dice** como texto, con los efectos y el estilo del ejemplo: palabras pequeñas una a una, 
+las que mandan en serif rosa o magenta con resplandor, cápsula y tarjeta de cristal, cambios de plano con desenfoque de movimiento y 
+textos por detrás de ella. Lo que dice (transcrito con la aplicación, con sus tiempos): «Anytime I see a fence like this, it just makes me want 
+to put on my cowgirl hat and show you my newest listing. The moment you turn in, this long, beautiful driveway welcomes you home.»
+
+- **Que no la tape:** se midió dónde está ella en la toma con el recorte (cabeza en y≈0,30, de x≈0,29 a 0,65). Los textos y las tarjetas van en el cielo, 
+arriba; en los planos medios el cielo llega a y≈0,40. Las palabras que en el ejemplo pasan por detrás de ella son capas «Detrás: …» (`detras`).
+- **Audio:** el de la toma, sin tocar (correlación 0,97 con desfase 0 ms con el original). La toma va con su volumen y cada plano sigue el audio sin saltos.
+- **Piezas del ejemplo adaptadas:** «JUST LISTED / NEW» (cápsula de «A HIGH PRICETAG») y la tarjeta «a long driveway» con una foto de ejemplo (`muestra:carretera-otono`).
+- Se rehace con `node RealtorVideo/generador/voz-propia.mjs --fondo` (con la aplicación; el recorte de la toma tarda un par de minutos).
