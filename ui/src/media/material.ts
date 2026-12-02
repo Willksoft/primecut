@@ -4,7 +4,7 @@
  * reflejos, luz de borde y refracción.
  */
 import { filled, type Material } from '../model/material'
-import { gradientIndex, orbIndex } from '../model/gradients'
+import { gradientDesign, orbIndex } from '../model/gradients'
 import { fieldOf } from './shapefield'
 
 const VERTEX = `#version 300 es
@@ -304,6 +304,34 @@ const SHADERS: Record<Material['kind'], string> = {
     if (u_design == 15) lit *= 1.0 - smoothstep(0.34, 0.55, abs(q.x - 0.5)) * 0.55;
     c = mix(D, B, lit);
     c = mix(c, A, clamp(lit * (SPOT(0.5 + o * 0.08, 0.98, 0.34, 0.4) + smoothstep(0.66, 0.9, streak) * 0.5), 0.0, 1.0));
+  } else if (u_design == 17) {
+    float d = length((q - vec2(0.5 + s * 0.05, 1.12)) / vec2(0.95, 0.62));
+    c = mix(D, B, 1.0 - smoothstep(0.25, 1.0, d));
+    c = mix(c, A, 1.0 - smoothstep(0.05, 0.5 + o * 0.03, d));
+  } else if (u_design == 18) {
+    float da = length((q - vec2(0.1 + s * 0.05, 0.95)) / vec2(0.65, 0.5));
+    float db = length((q - vec2(0.95, 0.05 + o * 0.05)) / vec2(0.6, 0.55));
+    c = mix(D, B, (1.0 - smoothstep(0.0, 1.0, db)) * 0.95);
+    c = mix(c, A, (1.0 - smoothstep(0.0, 1.0, da)) * 0.95);
+  } else if (u_design == 19) {
+    float y = q.y - 0.6 - sin(q.x * 5.0 + t) * 0.09;
+    c = mix(D, B, exp(-y * y * 26.0) * 0.9);
+    c = mix(c, A, exp(-y * y * 150.0));
+  } else if (u_design == 20) {
+    float d = length(q - vec2(1.02 + s * 0.03, 1.02));
+    c = mix(D, B, 1.0 - smoothstep(0.1, 1.15, d));
+    c = mix(c, A, 1.0 - smoothstep(0.0, 0.52 + o * 0.03, d));
+  } else if (u_design == 21) {
+    float d = length((q - vec2(0.5 + s * 0.08, 0.55 + o * 0.06)) / vec2(0.75, 0.5));
+    c = mix(D, B, 1.0 - smoothstep(0.15, 1.0, d));
+    c = mix(c, A, 1.0 - smoothstep(0.0, 0.62, length((q - vec2(0.4 - s * 0.06, 0.62)) / vec2(0.5, 0.38))));
+  } else if (u_design == 22) {
+    c = D;
+    c = mix(c, A, exp(-pow(q.y * 2.3, 2.0)) * 0.95);
+    c = mix(c, B, exp(-pow((1.0 - q.y) * 2.3, 2.0)) * 0.95);
+  } else if (u_design == 23) {
+    float k = clamp(q.y + s * 0.02, 0.0, 1.0);
+    c = k < 0.5 ? mix(A, D, smoothstep(0.0, 0.5, k)) : mix(D, B, smoothstep(0.5, 1.0, k));
   } else {
     float d = length((q - vec2(0.45 + s * 0.04, 1.35)) / vec2(1.15, 1.0));
     c = mix(D, B, 1.0 - smoothstep(0.6, 0.88, d));
@@ -487,7 +515,7 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
   gl.uniform1f(at('u_depth'), depth)
   gl.uniform1f(at('u_strength'), m.refraction ?? 0.03)
   gl.uniform1f(at('u_inside'), m.inside ?? 1)
-  gl.uniform1i(at('u_design'), m.kind === 'orb' ? orbIndex(m.design) : gradientIndex(m.design))
+  gl.uniform1i(at('u_design'), m.kind === 'orb' ? orbIndex(m.design) : gradientDesign(m.design))
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   gl.viewport(0, 0, mask.width, mask.height)

@@ -593,7 +593,8 @@ export function usesGlass(title: Title): boolean {
 /** Cuánto se desenfoca lo de debajo (en milésimas del alto) según el acabado. */
 export function frostOf(graphic: NonNullable<Title['graphic']>): number {
   const finish = graphic.style ?? ''
-  return graphic.frost ?? (/velo/.test(finish) ? 38 : /liquido/.test(finish) ? 7 : 18)
+  // El cristal líquido también desenfoca lo de detrás (con poco, parece un plástico transparente).
+  return graphic.frost ?? (/velo/.test(finish) ? 38 : /liquido/.test(finish) ? 16 : 18)
 }
 
 /** Las partes que tiene una pieza, para enseñarlas. */

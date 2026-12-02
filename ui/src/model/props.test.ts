@@ -214,3 +214,13 @@ test('un trazado se mide y se recorta, también dando la vuelta', () => {
   round.roundRect(0, 0, 20, 10, 5)
   assert.ok(round.lines.length === 1 && round.lines[0].closed)
 })
+
+test('el cristal líquido de antes (con casi nada de desenfoque) desenfoca lo de detrás como el de ahora', async () => {
+  const { materialOf, filled, LIQUID_BLUR } = await import('./material.ts')
+  assert.equal(filled(materialOf('liquid')).frost, LIQUID_BLUR)
+  const old = text('Hola', 0.5, 0.5, 0.1, '#fff', { material: { ...materialOf('liquid'), frost: 0.004 } })
+  assert.equal(madeGlass(old, 'Texto').material?.frost, LIQUID_BLUR)
+  // Lo que se ajustó a mano se respeta.
+  const mine = text('Hola', 0.5, 0.5, 0.1, '#fff', { material: { ...materialOf('liquid'), frost: 0.03 } })
+  assert.equal(madeGlass(mine, 'Texto').material?.frost, 0.03)
+})

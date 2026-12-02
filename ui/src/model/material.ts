@@ -59,10 +59,15 @@ export const METALS: [id: string, name: string, tint: string][] = [
   ['grafito', 'Grafito', '#7a808c'],
 ]
 
+/** Lo que desenfoca de fábrica el cristal líquido lo de debajo (fracción del alto). Con menos casi no se nota. */
+export const LIQUID_BLUR = 0.018
+/** Lo que desenfocaba antes de que se subiera: los proyectos guardados con ese valor pasan al nuevo. */
+export const OLD_LIQUID_BLUR = 0.004
+
 const BASE: Record<MaterialKind, Material> = {
   metal: { kind: 'metal', tint: '#dde6f2', depth: 0.012, shine: 1, angle: -70, speed: 0, grain: 0, brush: 0, inside: 0.35 },
   glass: { kind: 'glass', tint: '#b9b4ff', tint2: '#ff9ec4', depth: 0.016, shine: 1, angle: -70, speed: 0, grain: 0, frost: 0.012 },
-  liquid: { kind: 'liquid', tint: '#ffffff', tint2: '#cfe4ff', depth: 0.026, shine: 1, angle: -60, speed: 0, grain: 0, frost: 0.004, refraction: 0.035 },
+  liquid: { kind: 'liquid', tint: '#ffffff', tint2: '#cfe4ff', depth: 0.026, shine: 1, angle: -60, speed: 0, grain: 0, frost: LIQUID_BLUR, refraction: 0.035 },
   iridescent: { kind: 'iridescent', tint: '#6f8cff', tint2: '#ff5fb0', tint3: '#ffae5c', depth: 0.012, shine: 1, angle: -70, speed: 0.4, grain: 0 },
   // El velo: `inside` es cuánto tiñe.
   frost: { kind: 'frost', tint: '#ffffff', inside: 0.18, depth: 0.012, speed: 0, grain: 0.04, frost: 0.035 },

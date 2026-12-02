@@ -561,7 +561,7 @@ export function TextPanel() {
   const found = useMemo(() => projectTextStyles(), [])
   const groups: StyleEntry[] = useMemo(
     () => [
-      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: '2 textos', pack })),
+      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: pack.group, pack })),
       ...found.still.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
       ...STYLES.map((s): StyleEntry => ({ id: s.id, name: s.label, group: s.group })),
       ...found.still.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
@@ -570,7 +570,7 @@ export function TextPanel() {
   )
   const movingGroups: StyleEntry[] = useMemo(
     () => [
-      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: '2 textos animados', pack })),
+      ...PACKS.map((pack): StyleEntry => ({ id: `pack-${pack.id}`, name: pack.name, group: pack.group, pack })),
       ...found.animated.filter((t) => found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'Del último video', text })),
       ...found.animated.filter((t) => !found.latest.has(t.id)).map((text): StyleEntry => ({ id: `text-${text.id}`, name: text.name, group: 'De proyectos', text })),
     ],

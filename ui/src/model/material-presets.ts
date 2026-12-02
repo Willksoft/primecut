@@ -57,6 +57,16 @@ export const MATERIAL_PRESETS: MaterialPreset[] = [
   made('Luz', 'borde-naranja', 'Borde naranja', 'edge', { tint: '#ff7a1a', tint2: '#ffd9a8' }),
   made('Luz', 'borde-violeta', 'Borde violeta', 'edge', { tint: '#8b5cf6', tint2: '#d9c8ff' }),
 
+  // Neón: el filo encendido del color sobre un fondo casi negro del mismo tono.
+  made('Neón', 'neon-blanco', 'Neón blanco', 'edge', { tint: '#ffffff', tint2: '#d6ecff', tint3: '#0b1018', inside: 0.35 }),
+  made('Neón', 'neon-cian', 'Neón cian', 'edge', { tint: '#26e6d6', tint2: '#b9fff7', tint3: '#031311', inside: 0.35 }),
+  made('Neón', 'neon-azul', 'Neón azul', 'edge', { tint: '#2a8bff', tint2: '#b8d8ff', tint3: '#030a1c', inside: 0.35 }),
+  made('Neón', 'neon-violeta', 'Neón violeta', 'edge', { tint: '#9a66ff', tint2: '#e0d2ff', tint3: '#0a0518', inside: 0.35 }),
+  made('Neón', 'neon-rosa', 'Neón rosa', 'edge', { tint: '#ff3fa8', tint2: '#ffc4e4', tint3: '#18030f', inside: 0.35 }),
+  made('Neón', 'neon-rojo', 'Neón rojo', 'edge', { tint: '#ff2a2a', tint2: '#ffc0b8', tint3: '#180303', inside: 0.35 }),
+  made('Neón', 'neon-naranja', 'Neón naranja', 'edge', { tint: '#ff8a1f', tint2: '#ffe0b8', tint3: '#180a03', inside: 0.35 }),
+  made('Neón', 'neon-verde', 'Neón verde', 'edge', { tint: '#3dff8a', tint2: '#c4ffdc', tint3: '#03120a', inside: 0.35 }),
+
   made('Manchas', 'manchas-cielo', 'Manchas cielo', 'aura'),
   made('Manchas', 'manchas-atardecer', 'Manchas atardecer', 'aura', { tint: '#ffb07a', tint2: '#ff3d7f', tint3: '#ffe9a8' }),
   made('Manchas', 'manchas-noche', 'Manchas de noche', 'aura', { tint: '#14162a', tint2: '#5b3df5', tint3: '#10c4ee' }),
