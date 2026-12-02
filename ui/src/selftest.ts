@@ -14,6 +14,7 @@
  *   speech                        subtítulos automáticos con el modelo de voz (tests/speech.sh)
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
+import { isBlank } from './model/background'
 import { PROPS } from './model/props'
 import { applyMaterial } from './media/material'
 import { audioStats } from './media/readers'
@@ -3156,7 +3157,8 @@ async function home() {
   click('.new-project')
   await submit('Mi viaje')
   await until(() => state().screen === 'editor' && state().projectId !== null, 'entrar al proyecto', 10_000)
-  checks['proyecto nuevo con nombre'] = state().project === 'Mi viaje' && state().clips.length === 0
+  // Un proyecto nuevo trae solo su fondo por defecto: está en blanco.
+  checks['proyecto nuevo con nombre'] = (state().project === 'Mi viaje' && isBlank(state().clips, state().items)) || `${state().project} · ${describe(state().clips).join()}`
 
   const found = await platform.resolve([path.path])
   addImported(found[0]!)
@@ -3180,7 +3182,7 @@ async function home() {
 
   click('[aria-label="Abrir Viaje a la costa"]')
   await until(() => state().screen === 'editor' && state().clips.length === 1, 'abrir', 30_000)
-  checks['abrir recupera los cortes'] = describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa'
+  checks['abrir recupera los cortes'] = (describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa') || `${state().project} · ${describe(state().clips).join()}`
 
   await goHome()
   click('[aria-label="Borrar Viaje a la costa (copia)"]')

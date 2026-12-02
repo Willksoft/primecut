@@ -249,7 +249,11 @@ export function windows(clips: Clip[]): (Window & { from: Placed | null; to: Pla
 
 const EPS = 0.0005
 
-export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size): Composition {
+/**
+ * `viewing`: una cámara de mirar (ver viewcam.ts) que manda sobre la del proyecto. Solo para el visor:
+ * lo que se exporta se compone sin ella.
+ */
+export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size, viewing: Camera | null = null): Composition {
   const total = duration(clips)
   const main = place(clips)
   const links = byLink(items)
@@ -331,7 +335,7 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   })
   /** La cámara 3D que manda en ese instante: la encendida de la pista más alta que dure entonces (ver cameras.ts). */
   const cameras = items.filter((i) => i.cam)
-  const cameraNow = (time: number): Camera => (cameras.length ? (cameraAt(cameras, time, canvas.width / canvas.height) ?? NO_CAMERA) : NO_CAMERA)
+  const cameraNow = (time: number): Camera => viewing ?? (cameras.length ? (cameraAt(cameras, time, canvas.width / canvas.height) ?? NO_CAMERA) : NO_CAMERA)
   /** Su centro en el cuadro (fracciones): el de un texto o una forma, o el del cuadro. */
   const centreOf = (clip: Clip, pose: { x: number; y: number }): [number, number] => {
     const own = clip.title && !clip.title.graphic ? clip.title : null

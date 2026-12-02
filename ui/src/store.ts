@@ -29,6 +29,8 @@ import { create } from 'zustand'
 import { demux } from './media/demux'
 import { firstAfter, Player, type Asset } from './media/player'
 import { BlockCache, urlSource, type ByteSource } from './media/source'
+import { viewCamera } from './model/viewcam'
+import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, isDefault, type Composition, type Layer, type Ratio, type Segment, type Size, windows } from './model/compose'
 import { AUDIO_LANES, connect, follow, freeLane, MAX_LANES, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Tracks, flush } from './model/connected'
 import { isPlaced } from './model/channels'
@@ -320,6 +322,25 @@ let composed: { key: unknown[]; value: Composition } | null = null
 /** Medidas de un archivo tal como se coloca en el cuadro. */
 export const mediaSize = (id: string): Size => sizeOf(get().media, projectCanvas())(id)
 
+/** Lo que se pinta en el visor: igual que la composición de siempre, pero mirada desde la vista elegida (ver viewcam.ts). */
+let viewedAs: { key: unknown[]; value: Composition } | null = null
+export function viewerComposition(): Composition {
+  const state = get()
+  const looking = useViewCamera.getState()
+  if (looking.view === 'active') return currentComposition()
+  const { media, format, tracks } = state
+  const canvas = projectCanvas(state)
+  const camera = viewCamera(looking.view, looking.orbit, canvas.width / canvas.height)
+  const key = [state.clips, state.items, media, format, tracks, state.nestContext, looking.view, looking.orbit]
+  if (viewedAs && viewedAs.key.every((k, i) => k === key[i])) return viewedAs.value
+  const view = viewed()
+  const seen = shown(view.clips, view.items, view.tracks)
+  const { clips, items } = flatten(seen.clips, seen.items, view.tracks, canvas)
+  const value = compose(clips, items, canvas, sizeOf(media, canvas), camera)
+  viewedAs = { key, value }
+  return value
+}
+
 /** Las capas visibles según el formato y el encuadre. Se recuerda. */
 export function currentComposition(): Composition {
   const state = get()
@@ -372,7 +393,7 @@ function updatePlayer(): void {
   player.frameRate = get().fps
   const view = viewed()
   const { main, extra } = currentSound(view.clips, view.items)
-  const { tracks, windows, partners } = currentComposition()
+  const { tracks, windows, partners } = viewerComposition()
   const visible = shown(view.clips, view.items, view.tracks)
   const seen = flatten(visible.clips, visible.items, view.tracks, projectCanvas())
   player.setTimeline({
@@ -385,6 +406,9 @@ function updatePlayer(): void {
     duration: duration(clips),
   })
 }
+
+// Cambiar de vista vuelve a pintar el visor.
+useViewCamera.subscribe(() => updatePlayer())
 
 useStore.subscribe((state, previous) => {
   const edited =

@@ -528,8 +528,9 @@ export function Timeline() {
         const right = view.x(end)
         if (right < 0 || left > width) continue
         const media = state.media[clip.mediaId]
-        // Un hueco no es un elemento: se ve el fondo de la pista. El fondo por defecto sí se dibuja.
-        if (isGap(clip) && !isBase(clip)) continue
+        // Un hueco no es un elemento: se ve el fondo de la pista. El fondo por defecto tampoco se dibuja:
+        // está ahí para poder colocar cosas, pero no se ve en el timeline.
+        if (isGap(clip) || isBase(clip)) continue
         box(clip, left, right, rows.main, MAIN, isBase(clip) ? { fill: '#101216', line: '#363a45' } : { fill: '#223a5e', line: '#3d5a86' }, selected.has(clip.id), () => {
           if (clip.inner) {
             // Se enseña la primera imagen que lleve dentro.

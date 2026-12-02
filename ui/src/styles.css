@@ -4787,3 +4787,76 @@ dialog.help[open]::backdrop {
 .camera-controls .label {
   margin-top: 4px;
 }
+
+.view-camera {
+  position: relative;
+  display: inline-flex;
+}
+
+.view-camera-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.view-camera-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  display: grid;
+  min-width: 150px;
+  padding: 4px;
+  gap: 1px;
+  border-radius: 9px;
+  background: light-dark(#fff, #26262b);
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.14));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+}
+
+.view-camera-menu button {
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.view-camera-menu button[aria-checked='true'] {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
+  color: light-dark(#0058b0, #6cb6ff);
+}
+
+.view-badge {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.66);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+.view-badge button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgb(255 255 255 / 0.18);
+  color: inherit;
+}
+.view-wireframe {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}

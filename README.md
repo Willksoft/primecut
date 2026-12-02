@@ -241,6 +241,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   (retrato, fondo suave, macro, todo nítido). Cada cámara se enciende y se apaga (el ojo del timeline o «Cámara
   activa» en el inspector); manda, en cada momento, la encendida de la pista más alta, marcada en verde. Los agentes
   tienen lo mismo (`primecut_catalogo` con `que: "camaras"`).
+- **Vistas de cámara** (barra de reproducir): mira la escena por la cámara activa o desde delante, detrás, los lados, arriba, abajo o girando con el ratón, con un esquema de las capas en 3D y de la cámara. Solo cambia cómo lo ves.
 - **3D y volumen** (*Efectos*): girar, inclinar, balancear y voltear el cuadro con perspectiva, **cilindro**,
   **esfera**, ondulación radial, doblar y bandera ondeando; en una capa de ajuste, mueven toda la escena.
 - **Mis efectos:** con varios efectos puestos y ajustados, *Guardar como efecto mío* los junta en uno (con sus zonas,

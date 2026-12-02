@@ -4,6 +4,8 @@
  * todo se ve al momento y se deshace como cualquier cambio.
  */
 
+import { viewName } from './model/viewcam'
+import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
 import { platform, type AiOrder } from './platform'
 import { usePrefs } from './preferences'
@@ -54,6 +56,7 @@ function estado() {
     reproduciendo: player.playing,
     // Lo que se ve detrás en el visor: «negro» o «cuadricula». Solo es de la vista; se cambia con los botones «Fondo negro» y «Transparencia (cuadrícula)».
     fondoVisor: useBackdrop.getState().mode === 'grid' ? 'cuadricula' : 'negro',
+    vistaCamara: viewName(useViewCamera.getState().view),
     capasElegidas: numbers,
     principalElegidos: clips.flatMap((c, i) => (selection.includes(c.id) ? [i + 1] : [])),
     sePuedeDeshacer: past.length > 0,

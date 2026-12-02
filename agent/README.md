@@ -37,7 +37,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 Con **Ajustes → Agentes → «Permitir que una IA use esta aplicación»** encendido (viene encendido de fábrica), el agente trabaja sobre lo que tienes en pantalla:
 
 - `"proyecto": "abierto"` en cualquier herramienta: los cambios se ven al momento y se deshacen.
-- `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos. `estado` dice el `fondoVisor` («negro» o «cuadricula»); se cambia con `pulsar` {nombre: «Fondo negro»} o {nombre: «Transparencia (cuadrícula)»} (solo es de la vista: no cambia el proyecto ni la exportación).
+- `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos. `estado` dice la `vistaCamara` (cámara activa, frontal, izquierda…) y el `fondoVisor` («negro» o «cuadricula»); se cambia con `pulsar` {nombre: «Fondo negro»} o {nombre: «Transparencia (cuadrícula)»} (solo es de la vista: no cambia el proyecto ni la exportación).
 
 Va por una tubería con nombre que solo abre tu usuario de Windows; no hay puertos de red. No puede tocar ese permiso ni las ventanas de Windows para elegir archivos. Se prueba de punta a punta con `node agent/live.e2e.ts`.
 

@@ -107,6 +107,18 @@ export interface Placement {
 }
 
 /**
+ * Dónde cae un punto del mundo (x e y en alturas del cuadro, z de profundidad) visto por una cámara:
+ * en fracciones del cuadro y a qué distancia. Sirve para dibujar el esquema de las vistas del visor.
+ */
+export function projectPoint(world: [number, number, number], camera: Camera, aspect: number): { at: [number, number]; depth: number } {
+  const distance = viewDistance(camera.lens)
+  const eye: Vec = [camera.x * aspect, camera.y, camera.z - distance]
+  const seen = apply(transpose(orient(camera.rotX, camera.rotY)), [world[0] - eye[0], world[1] - eye[1], world[2] - eye[2]])
+  const scale = seen[2] > 0.001 ? distance / seen[2] : 0
+  return { at: [0.5 + (scale * seen[0]) / aspect, 0.5 + scale * seen[1]], depth: seen[2] }
+}
+
+/**
  * Dónde queda una capa 3D y cómo hay que inclinarla.
  * `center`: su centro en el cuadro (fracciones); `aspect`: ancho entre alto del cuadro.
  */

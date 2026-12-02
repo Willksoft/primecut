@@ -1,7 +1,10 @@
-import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from 'lucide-react'
+import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
-import { hasChannels } from '../model/channels'
+import { hasChannels, is3D } from '../model/channels'
+import { VIEWS, viewName } from '../model/viewcam'
+import { setView, turnView, useViewCamera } from '../viewCamera'
+import { ViewWireframe } from './ViewWireframe'
 import { isBlank } from '../model/background'
 import { CornerHandles } from './CornerHandles'
 import { MaskHandles } from './MaskHandles'
@@ -62,6 +65,8 @@ export function Viewer() {
           commands.dropMaterial(preset, target ?? chosen ?? null, player.time, 0)
         }}
       >
+        <ViewBadge />
+        <ViewWireframe />
         <canvas
           ref={canvas}
           {...framing}
@@ -356,6 +361,93 @@ export function ViewBackground() {
   )
 }
 
+/** ¿Hay algo que mirar desde otras vistas? Una cámara (encendida o no) o alguna capa en 3D. */
+const useHasSolids = () => useStore((s) => s.items.some((i) => i.cam || is3D(i)))
+
+/**
+ * Desde dónde se mira: la cámara activa o la escena desde delante, detrás, los lados, arriba, abajo o girando
+ * a mano. Como las vistas de After Effects: solo cambia cómo lo ves, no el proyecto ni lo que se exporta.
+ */
+export function ViewPerspective() {
+  const view = useViewCamera((s) => s.view)
+  const has = useHasSolids()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+
+  // Se cierra al pulsar fuera o con Escape.
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
+
+  // Sin cámaras ni 3D no hay desde dónde mirar: se vuelve a lo de siempre.
+  useEffect(() => {
+    if (!has && useViewCamera.getState().view !== 'active') setView('active')
+  }, [has])
+
+  // En la vista personalizada, arrastrar sobre la imagen gira alrededor de la escena.
+  useEffect(() => {
+    if (view !== 'custom') return
+    const canvas = document.querySelector<HTMLCanvasElement>('.stage canvas')
+    if (!canvas) return
+    const down = (e: globalThis.PointerEvent) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      let last: [number, number] = [e.clientX, e.clientY]
+      const move = (m: globalThis.PointerEvent) => {
+        turnView((m.clientX - last[0]) * 0.4, (m.clientY - last[1]) * 0.4)
+        last = [m.clientX, m.clientY]
+      }
+      const up = () => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+      }
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', up)
+    }
+    canvas.addEventListener('pointerdown', down, true)
+    return () => canvas.removeEventListener('pointerdown', down, true)
+  }, [view])
+
+  if (!has) return null
+  return (
+    <div className="view-camera" ref={box}>
+      <button className="view-camera-button" aria-haspopup="menu" aria-expanded={open} aria-label={`Vista de cámara: ${viewName(view)}`} title="Desde dónde se mira (solo cambia cómo lo ves)" onClick={() => setOpen(!open)}>
+        <Video size={14} aria-hidden /> {viewName(view)}
+      </button>
+      {open && (
+        <div className="view-camera-menu" role="menu" aria-label="Vistas de cámara">
+          {VIEWS.map((v) => (
+            <button key={v.id} role="menuitemradio" aria-checked={view === v.id} title={v.about} onClick={() => (setView(v.id), setOpen(false))}>
+              {v.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Un aviso sobre la imagen cuando no se mira por la cámara activa: lo que se exporta sigue con la de siempre. */
+function ViewBadge() {
+  const view = useViewCamera((s) => s.view)
+  if (view === 'active') return null
+  return (
+    <div className="view-badge" role="status">
+      <span>Vista: {viewName(view)} · solo para mirar, no cambia el video</span>
+      <button onClick={() => setView('active')}>Volver a la cámara activa</button>
+    </div>
+  )
+}
+
 /** El tiempo se escribe directo en el DOM: no hace falta redibujar React en cada cuadro. */
 function Transport() {
   const time = useRef<HTMLSpanElement>(null)
@@ -396,6 +488,7 @@ function Transport() {
       </div>
       <div className="rate">
         <span aria-live="polite">{state.playing && state.rate !== 1 ? `${state.rate}×` : ''}</span>
+        <ViewPerspective />
         <ViewBackground />
         <ViewControls disabled={disabled} />
         <button className="icon" onClick={commands.fullScreen} disabled={disabled} title="Pantalla completa (F)" aria-label="Pantalla completa">

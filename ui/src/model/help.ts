@@ -275,6 +275,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Con la cámara elegida, un clic en una ficha se lo pone a ella: «Tipos» (un nodo o dos nodos), «Lentes» (de 24 a 135 mm), «Movimientos» (dolly, travelling, órbita, grúa, vértigo, en mano, rack focus, paneo) y «Profundidad de campo» (retrato, macro…).',
           'En el inspector, «Cámara» enseña su tipo, su lente y cada propiedad (posición, objetivo, inclinación, giro, enfoque, apertura) con el rombo para animarla; las curvas están en «Propiedades».',
           'Para apagarla sin borrarla, pulsa el ojo que lleva en el timeline o apaga «Cámara activa».',
+          'Debajo del visor, «Vista de cámara» deja mirar la escena desde delante, detrás, los lados, arriba, abajo o girando con el ratón (Personalizada): sale un esquema con las capas en 3D y la cámara. Solo cambia cómo lo ves.',
         ],
         tips: [
           'La cámara solo afecta a las capas que tienen algo en 3D.',
