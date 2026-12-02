@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { layer, text } from './layered.ts'
 import { materialOf } from './material.ts'
-import { emptyLibrary, mergeLibrary, myPackItems, packFromItems, slugOf, tidyLibrary } from './mylibrary.ts'
+import { gap } from './gaps.ts'
+import { counts, describeCounts, elementFromItems, emptyLibrary, mergeLibrary, myPackItems, packFromItems, projectFromFile, slugOf, tidyLibrary } from './mylibrary.ts'
+import { serialize } from './project.ts'
 
 test('lo que llega de fuera se revisa: solo queda lo que vale', () => {
   const lib = tidyLibrary({
@@ -42,4 +44,81 @@ test('unir bibliotecas: lo nuevo se suma y el mismo id se sustituye', () => {
   const b = tidyLibrary({ materiales: [{ id: 'mi-a', name: 'A2', material: materialOf('glass') }, { id: 'mi-b', name: 'B', material: materialOf('edge') }] })
   const both = mergeLibrary(a, b)
   assert.deepEqual(both.materiales.map((m) => [m.id, m.name]), [['mi-a', 'A2'], ['mi-b', 'B']])
+})
+
+const transitionItems = () => [
+  { id: 1, mediaId: 'adjustment', from: 0, to: 0.5, volume: 1, muted: true, at: 4, lane: 1, name: 'Transición zoom: efecto', effects: [{ id: 'a-dolly', amount: 1 }], cutout: { x: 1 }, follow: 5 },
+  { ...layer('Transición zoom: velo', text('', 0.5, 0.5, 0.05, '#ffffff'), 4, 4.5, 2), blend: 'screen' },
+]
+
+test('una transición propia (capas de ajuste y velo) se guarda, viaja y se limpia', () => {
+  const made = elementFromItems('Mi transición', 'Transiciones', transitionItems() as never, '9:16')!
+  assert.equal(made.group, 'Transiciones')
+  assert.deepEqual(made.items.map((i) => [i.at, i.lane]), [[0, 1], [0, 2]], 'sus instantes y pistas parten de cero')
+  assert.equal((made.items[0] as { cutout?: unknown }).cutout, undefined, 'sin el recorte de una persona')
+  assert.equal((made.items[0] as { follow?: unknown }).follow, undefined)
+  // Ida y vuelta por el archivo.
+  const back = tidyLibrary(JSON.parse(JSON.stringify({ ...emptyLibrary(), elementos: [made] })))
+  assert.equal(back.elementos.length, 1)
+  assert.equal(back.elementos[0].items[1].blend, 'screen', 'la fusión viaja')
+  assert.equal(back.elementos[0].ratio, '9:16')
+  assert.equal(counts(back).transiciones, 1)
+  assert.equal(describeCounts(counts(back)), '1 transiciones')
+})
+
+test('lo que llega con rutas, fotos o capas raras no entra', () => {
+  const good = layer('Foto', { ...text('', 0.5, 0.5, 0.05, '#ffffff'), shape: { kind: 'rect', width: 0.3, height: 0.2, photo: 'C:/Users/yo/foto.jpg' } as never }, 0, 2, 1)
+  const sample = layer('Cara', { ...text('', 0.5, 0.5, 0.05, '#ffffff'), shape: { kind: 'rect', width: 0.3, height: 0.2, photo: 'muestra:ciudad' } as never }, 0, 2, 2)
+  const video = { id: 3, mediaId: 'video-1', from: 0, to: 2, volume: 1, muted: false, at: 0, lane: 3 }
+  const lib = tidyLibrary({ elementos: [{ name: 'Con foto', group: 'Interfaz', items: [good, sample, video, { nada: 1 }] }, { name: 'Vacío', items: [video] }] })
+  assert.equal(lib.elementos.length, 1)
+  assert.equal(lib.elementos[0].items.length, 2, 'el video y lo roto se quedan fuera')
+  const photos = lib.elementos[0].items.map((i) => i.title?.shape?.photo)
+  assert.deepEqual(photos, [undefined, 'muestra:ciudad'], 'la ruta de tu equipo no viaja, las fotos de muestra sí')
+})
+
+test('el estilo de un texto lleva su fusión y las fusiones raras se descartan', () => {
+  const lib = tidyLibrary({ estilos: [{ name: 'Gigante', blend: 'difference', style: { size: 0.1, color: '#ffffff' } }, { name: 'Raro', blend: 'lava', style: { size: 0.1, color: '#ffffff' } }] })
+  assert.deepEqual(lib.estilos.map((s) => [s.name, s.blend]), [['Gigante', 'difference'], ['Raro', undefined]])
+})
+
+test('movimientos, acabados, efectos, preajustes y curvas: se revisan y se unen', () => {
+  const lib = tidyLibrary({
+    movimientos: [
+      { name: 'Entra', keys: [{ at: 0, x: 0, y: 0.1, zoom: 1, rotate: 0, opacity: 0 }, { at: 0.4, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }] },
+      { name: 'Una sola clave', keys: [{ at: 0, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }] },
+    ],
+    acabados: [{ name: 'Oro', finish: { colors: ['#f5d76e', '#b8860b'], glow: { color: '#ffd700', size: 0.03, strength: 0.6 } } }, { name: 'Malo', finish: { colors: ['oro'] } }],
+    efectos: [{ name: 'Mi giro', effects: [{ id: 'a-spinblur', amount: 0.7 }] }, { name: 'Roto', effects: [{ id: 3 }] }],
+    preajustes: [{ name: 'Cine', values: { opacity: 0.9, follow: 1 } }, { name: 'Sin valores' }],
+    curvas: [{ name: 'Rápida', points: [[0, 1], [0.5, 3], [1, 1]] }, { name: 'Corta', points: [[0, 1]] }],
+  })
+  assert.deepEqual(lib.movimientos.map((m) => m.id), ['mi-entra'])
+  assert.deepEqual(lib.acabados.map((f) => f.id), ['mi-oro'])
+  assert.deepEqual(lib.efectos.map((e) => e.name), ['Mi giro'])
+  assert.deepEqual(lib.preajustes.map((p) => p.name), ['Cine'])
+  assert.equal((lib.preajustes[0].values as { follow?: unknown }).follow, undefined)
+  assert.deepEqual(lib.curvas.map((c) => c.name), ['Rápida'])
+  const more = tidyLibrary({ acabados: [{ id: 'mi-oro', name: 'Oro 2', finish: { colors: ['#ffffff'] } }] })
+  assert.deepEqual(mergeLibrary(lib, more).acabados.map((f) => f.name), ['Oro 2'])
+  assert.equal(describeCounts(counts(lib)), '1 acabados, 1 movimientos, 1 efectos, 1 preajustes, 1 curvas de velocidad')
+})
+
+test('una plantilla propia solo guarda lo dibujado, sin tus archivos', () => {
+  const titled = layer('Titular', text('HOLA', 0.5, 0.5, 0.1, '#ffffff'), 0, 3, 1)
+  const file = serialize(['a'], [gap(3)], [titled], (id) => (id === 'a' ? 'C:/Users/yo/video.mp4' : undefined))
+  const made = projectFromFile('Mi plantilla', 'Un titular', file as never, 1)!
+  assert.deepEqual(made.data.media, [], 'sin rutas de tu equipo')
+  assert.ok(!JSON.stringify(made).includes('video.mp4'))
+  const back = tidyLibrary(JSON.parse(JSON.stringify({ ...emptyLibrary(), proyectos: [made] })))
+  assert.equal(back.proyectos.length, 1)
+  assert.equal(projectFromFile('Roto', '', { version: 1, media: [], clips: [], items: [] } as never), null)
+  assert.equal(tidyLibrary({ proyectos: [{ name: 'Basura', data: { version: 9 } }] }).proyectos.length, 0)
+})
+
+test('una biblioteca de la versión 1 se sigue leyendo', () => {
+  const old = tidyLibrary({ version: 1, materiales: [{ name: 'Rosa', material: { ...materialOf('gradient'), tint: '#ff00aa' } }], packs: [], estilos: [] })
+  assert.equal(old.version, 2)
+  assert.equal(old.materiales.length, 1)
+  assert.deepEqual([old.elementos, old.movimientos, old.proyectos], [[], [], []])
 })

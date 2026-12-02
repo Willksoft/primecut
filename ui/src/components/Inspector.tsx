@@ -719,7 +719,7 @@ export function Inspector() {
           <MoreMenu
             items={[
               ...(chosen.every((c) => c.title || c.inner) ? [{ label: 'Guardar como elemento', run: () => saveElement() }] : []),
-              ...(text && !shape && !graphic ? [{ label: 'Guardar como mi estilo', run: () => notify(`Guardado como «${saveStyle(text)}» en el panel Texto.`) }] : []),
+              ...(text && !shape && !graphic ? [{ label: 'Guardar como mi estilo', run: () => notify(`Guardado como «${saveStyle(text, (first as Clip).blend)}» en el panel Texto.`) }] : []),
               ...(visual && !text && !adjustment ? [{ label: 'Guardar preajuste', run: () => notify(`Guardado como «${savePreset(first as Clip)}».`) }] : []),
               { label: 'Duplicar', run: commands.duplicate },
               { label: 'Eliminar', run: commands.deleteSelection },

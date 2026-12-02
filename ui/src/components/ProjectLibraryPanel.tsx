@@ -1,5 +1,5 @@
 /** Todo lo que traen los proyectos, para ponerlo suelto: fondos, partes de interfaz y textos. */
-import { useState } from 'react'
+import { useMemo } from 'react'
 import { sample, SIDE } from '../media/sample'
 import { drawTitle } from '../media/titles'
 import { CANVAS_BLEND } from '../model/blend'
@@ -7,6 +7,7 @@ import { fullPose } from '../model/channels'
 import { ADJUSTMENT } from '../model/fx'
 import { fxAt, titleAt, trackValue } from '../model/fxanim'
 import { projectLibrary, type ProjectElement, type ProjectText } from '../model/library'
+import { useMyLibrary } from '../myLibrary'
 import { dropText, insertElement, player } from '../store'
 import { TEXT_DRAG } from './Timeline'
 import { Catalog } from './Catalog'
@@ -167,15 +168,17 @@ function TextTile({ text }: { text: ProjectText }) {
 type Entry = { id: string; group: string } & ({ element: ProjectElement } | { text: ProjectText })
 
 export function ProjectLibraryPanel() {
-  // Calcularlo recorre todos los proyectos: se hace una vez, al abrir.
-  const [entries] = useState<Entry[]>(() => {
+  // Calcularlo recorre todos los proyectos: se hace una vez al abrir y otra si cambia lo propio.
+  const mineElements = useMyLibrary((s) => s.elementos)
+  const entries = useMemo<Entry[]>(() => {
     const { elements, texts } = projectLibrary()
     const order = ['Transiciones', 'Fondos', 'Interfaz', 'Textos']
     return [
       ...[...elements].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)).map((element) => ({ id: element.id, group: element.group, element })),
       ...texts.map((text) => ({ id: text.id, group: 'Estilos de texto', text })),
     ]
-  })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mineElements])
   return (
     <>
       <p className="note">Las partes de cada proyecto listo, sueltas. Un clic las pone en el cursor con sus capas, para cambiar textos y colores.</p>

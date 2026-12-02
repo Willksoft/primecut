@@ -1,7 +1,8 @@
 /** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
 import { planButtons, planLaunch, planProduct } from './templates.ts'
 import { planPrism } from './prism.ts'
-import { RECREATIONS } from './instagram/index.ts'
+import { RECREATIONS, fromPrimecut } from './instagram/index.ts'
+import type { MyProject } from './mylibrary.ts'
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
 import { fluid } from './motionplans.ts'
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
@@ -87,4 +88,15 @@ const PROJECTS: ReadyProject[] = [
 ]
 
 /** Todos con desenfoque de movimiento en lo que se desplaza. */
-export const READY: ReadyProject[] = PROJECTS.map((project) => ({ ...project, plan: (photos) => fluid(project.plan(photos)) }))
+const wrap = (project: ReadyProject): ReadyProject => ({ ...project, plan: (photos) => fluid(project.plan(photos)) })
+const BASE: ReadyProject[] = PROJECTS.map(wrap)
+export const READY: ReadyProject[] = [...BASE]
+
+/**
+ * Las plantillas propias (ver mylibrary.ts) pasan a ser proyectos listos, los primeros de la lista. El arreglo es el mismo:
+ * quien ya lo tiene importado ve el cambio (la interfaz se vuelve a pintar al cambiar la biblioteca propia).
+ */
+export function setMyProjects(list: MyProject[]): void {
+  const mine = list.map((p) => wrap(fromPrimecut(p.data, { id: p.id, name: p.name, note: p.note || 'Plantilla propia', poster: p.poster })))
+  READY.splice(0, READY.length, ...mine, ...BASE)
+}

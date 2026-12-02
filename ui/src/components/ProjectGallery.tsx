@@ -5,6 +5,7 @@ import { titleAt } from '../model/fxanim'
 import { fullPose } from '../model/channels'
 import type { MotionPlan } from '../model/motionplans'
 import { READY, type ReadyProject } from '../model/ready'
+import { useMyLibrary } from '../myLibrary'
 import { openReady } from '../store'
 import { clock } from './format'
 
@@ -95,6 +96,8 @@ function Card({ project }: { project: ReadyProject }) {
 }
 
 export function ProjectGallery() {
+  // Las plantillas propias entran y salen de la lista: se repinta cuando cambian.
+  useMyLibrary((s) => s.proyectos)
   return (
     <div className="ready-grid">
       {READY.map((project) => (

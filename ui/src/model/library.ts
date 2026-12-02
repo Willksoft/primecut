@@ -8,6 +8,7 @@ import { ADJUSTMENT } from './fx.ts'
 import type { Keyframe } from './keyframes.ts'
 import { MATERIAL_PRESETS, type MaterialPreset } from './material-presets.ts'
 import type { MotionPlan } from './motionplans.ts'
+import { loose, type MyElement, type MyFinish, type MyMove } from './mylibrary.ts'
 import { READY } from './ready.ts'
 import type { Title } from './title.ts'
 
@@ -73,23 +74,6 @@ const make = (t: Title | undefined) =>
 const full = (t: Title | undefined, ratio: MotionPlan['ratio']) =>
   Boolean(t && (t.graphic?.kind.startsWith('bg-') || (t.shape?.kind === 'rect' && t.shape.width >= WIDTH[ratio] * 0.97 && t.shape.height >= 0.97)))
 
-/** Las capas de un grupo, listas para ponerse en otro sitio. */
-function loose(group: Item[]): Item[] {
-  const start = Math.min(...group.map((i) => i.at))
-  const lanes = [...new Set(group.map((i) => i.lane))].sort((a, b) => a - b)
-  // Solo se conservan los recortes entre capas del propio grupo.
-  const links = new Set(group.map((i) => i.link).filter((l) => l !== undefined))
-  const used = new Set(group.map((i) => i.matte?.link).filter((l) => l !== undefined && links.has(l)))
-  // Sin el recorte de una persona ni lo de ir detrás de ella: eso es del video de cada proyecto.
-  return group.map(({ follow: _, behind: __, cutout: ___, matte, link, ...item }) => ({
-    ...item,
-    at: Math.round((item.at - start) * 1000) / 1000,
-    lane: lanes.indexOf(item.lane) + 1,
-    ...(link !== undefined && used.has(link) ? { link } : {}),
-    ...(matte && used.has(matte.link) ? { matte } : {}),
-  }))
-}
-
 /** El texto de muestra: la primera línea, sin pasarse. */
 const sample = (value: string) => {
   const line = value.split('\n')[0].replace(/\|$/, '').trim()
@@ -103,7 +87,8 @@ const moved = (keys: Keyframe[]) => keys.some((k) => Math.abs(k.x - keys[0].x) >
 
 let known: ProjectLibrary | null = null
 
-export function projectLibrary(): ProjectLibrary {
+/** Lo derivado de los proyectos listos que vienen con la aplicación (los propios, ya guardados como elementos, no se vuelven a recorrer). */
+function derived(): ProjectLibrary {
   if (known) return known
   const elements: ProjectElement[] = []
   const texts: ProjectText[] = []
@@ -122,7 +107,7 @@ export function projectLibrary(): ProjectLibrary {
   // Los materiales de siempre no cuentan como nuevos.
   for (const preset of MATERIAL_PRESETS) if (preset.material) seen.add(`material:${JSON.stringify(preset.material)}`)
 
-  for (const ready of READY) {
+  for (const ready of READY.filter((r) => !r.id.startsWith('mi-'))) {
     const plan = ready.plan([])
     const project = short(ready.name)
     const drawn = plan.items.filter((i) => (i.title || (i.mediaId === ADJUSTMENT && transition(i))) && !guide(i))
@@ -182,6 +167,29 @@ export function projectLibrary(): ProjectLibrary {
   return known
 }
 
+const MINE = 'Mi biblioteca'
+let mineParts: { elementos: MyElement[]; movimientos: MyMove[]; acabados: MyFinish[] } = { elementos: [], movimientos: [], acabados: [] }
+let merged: ProjectLibrary | null = null
+
+/** Lo propio (ver mylibrary.ts): sus elementos, transiciones, movimientos y acabados valen como los de los proyectos, y van primero. */
+export const setMyParts = (parts: { elementos: MyElement[]; movimientos: MyMove[]; acabados: MyFinish[] }): void => {
+  mineParts = parts
+  merged = null
+}
+
+/** Todo lo de los proyectos y lo propio. */
+export function projectLibrary(): ProjectLibrary {
+  if (merged) return merged
+  const base = derived()
+  merged = {
+    elements: [...mineParts.elementos.map((e): ProjectElement => ({ id: e.id, name: e.name, project: MINE, group: e.group, ratio: e.ratio, items: e.items })), ...base.elements],
+    texts: base.texts,
+    finishes: base.finishes,
+    moves: [...mineParts.movimientos.map((m): ProjectMove => ({ id: m.id, name: m.name, project: MINE, keys: m.keys })), ...base.moves],
+  }
+  return merged
+}
+
 let mine: MaterialPreset[] = []
 /** Los materiales propios (ver mylibrary.ts): quien los guarda los pone aquí para que valgan como los demás. */
 export const setMyMaterials = (list: MaterialPreset[]): void => {
@@ -189,5 +197,10 @@ export const setMyMaterials = (list: MaterialPreset[]): void => {
 }
 
 /** Los materiales de siempre, los sacados de los proyectos y los propios. */
-export const allMaterials = (): MaterialPreset[] => [...MATERIAL_PRESETS, ...projectLibrary().finishes, ...mine]
+export const allMaterials = (): MaterialPreset[] => [
+  ...MATERIAL_PRESETS,
+  ...projectLibrary().finishes,
+  ...mineParts.acabados.map((f): MaterialPreset => ({ id: f.id, name: f.name, group: 'Mis acabados', finish: f.finish })),
+  ...mine,
+]
 export const findMaterial = (id: string): MaterialPreset | undefined => allMaterials().find((m) => m.id === id)

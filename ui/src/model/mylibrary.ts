@@ -1,14 +1,20 @@
 /**
  * La biblioteca propia: lo que cada persona (o su IA) guarda para volver a usarlo, sin tocar el código: materiales y
- * degradados con sus colores, estilos de texto y estilos de varios textos (cada texto en su capa). Es un solo
- * archivo JSON: la aplicación lo guarda en su almacén, se exporta e importa, y las IA lo leen y lo escriben con
- * `primecut_biblioteca`. Todo lo que llega de fuera se revisa aquí antes de usarse.
+ * degradados con sus colores, estilos de texto (con su modo de fusión) y de varios textos, elementos (grupos de capas:
+ * fondos, interfaz, textos y transiciones), movimientos, acabados, efectos y proyectos enteros como plantillas. Es un
+ * solo archivo JSON (versión 2; la 1 se sigue leyendo): la aplicación lo guarda en su almacén, se exporta e importa, y
+ * las IA lo leen y lo escriben con `primecut_biblioteca`. Todo lo que llega de fuera se revisa aquí antes de usarse.
  */
 import type { Item } from './connected.ts'
+import { ADJUSTMENT } from './fx.ts'
+import type { Keyframe } from './keyframes.ts'
 import { layer } from './layered.ts'
+import { parseMine, type MyEffect } from './myeffects.ts'
+import { parse, restore, type ProjectFile } from './project.ts'
+import { tidyCurve, type Curve } from './ramp.ts'
 import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
-import type { Title } from './title.ts'
+import { TITLE, type Title } from './title.ts'
 
 export interface MyMaterial {
   id: string
@@ -36,21 +42,84 @@ export interface MyPack {
 export interface MyTextStyle {
   name: string
   style: Omit<Title, 'text'>
+  /** El modo de fusión de la capa con lo de debajo (ver blend.ts): «difference», «overlay», «multiply»… */
+  blend?: string
+}
+
+export type MyElementGroup = 'Fondos' | 'Interfaz' | 'Textos' | 'Transiciones'
+export const ELEMENT_GROUPS: MyElementGroup[] = ['Fondos', 'Interfaz', 'Textos', 'Transiciones']
+export type MyRatio = '16:9' | '9:16' | '4:5'
+
+/** Un grupo de capas (textos, formas, piezas y capas de ajuste) que se pone entero donde se quiera: también las transiciones. */
+export interface MyElement {
+  id: string
+  name: string
+  group: MyElementGroup
+  ratio: MyRatio
+  /** Las capas, con sus instantes desde la primera y sus pistas desde la de abajo (1, 2…). */
+  items: Item[]
+}
+
+/** Un movimiento de entrada: claves desde que empieza la capa, en segundos. */
+export interface MyMove {
+  id: string
+  name: string
+  keys: Keyframe[]
+}
+
+/** Un acabado de color: degradado, relleno de la forma y resplandor. */
+export interface MyFinish {
+  id: string
+  name: string
+  finish: { colors: string[]; paint?: string; glow?: { color: string; size: number; strength: number } }
+}
+
+/** Un proyecto entero como plantilla: solo textos, formas y capas de ajuste (sin tus fotos ni videos). */
+export interface MyProject {
+  id: string
+  name: string
+  note: string
+  /** Segundo que se enseña quieto en la ficha. */
+  poster: number
+  data: ProjectFile
+}
+
+/** Los ajustes de un clip (aspecto, fusión, color, filtro, efectos) guardados para aplicarlos a otros. */
+export interface MyPreset {
+  name: string
+  values: Record<string, unknown>
+}
+
+/** Una curva de velocidad. */
+export interface MyCurve {
+  name: string
+  points: Curve
 }
 
 export interface MyLibrary {
-  version: 1
+  version: 2
   materiales: MyMaterial[]
   packs: MyPack[]
   estilos: MyTextStyle[]
+  elementos: MyElement[]
+  movimientos: MyMove[]
+  acabados: MyFinish[]
+  efectos: MyEffect[]
+  proyectos: MyProject[]
+  preajustes: MyPreset[]
+  curvas: MyCurve[]
 }
 
 export const MY_GROUP = 'Mis materiales'
 export const MY_PACKS = 'Mis estilos de varios textos'
 const MOST = 300
 const MOST_PARTS = 4
+/** Tope de capas de un elemento, de claves de un movimiento y de tamaño de un proyecto guardado. */
+const MOST_ITEMS = 60
+const MOST_KEYS = 24
+const MOST_PROJECT = 3_000_000
 
-export const emptyLibrary = (): MyLibrary => ({ version: 1, materiales: [], packs: [], estilos: [] })
+export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [] })
 
 export const slugOf = (text: string): string =>
   text
@@ -63,7 +132,7 @@ export const slugOf = (text: string): string =>
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const name = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : fallback)
-const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)
+const color = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** Un título de fuera: tiene que parecerlo y llevar colores válidos. */
@@ -78,6 +147,79 @@ function material(v: unknown): Material | null {
   if (!isObject(v) || !MATERIAL_KINDS.some(([kind]) => kind === v.kind)) return null
   for (const key of ['tint', 'tint2', 'tint3'] as const) if (v[key] !== undefined && !color(v[key])) return null
   return JSON.parse(JSON.stringify(v)) as Material
+}
+
+const isSample = (id: unknown): id is string => typeof id === 'string' && /^(muestra|cara):/.test(id)
+const BLENDS = ['multiply', 'screen', 'overlay', 'softlight', 'hardlight', 'lighten', 'darken', 'difference', 'exclusion', 'dodge', 'burn']
+const blend = (v: unknown): string | undefined => (typeof v === 'string' && BLENDS.includes(v) ? v : undefined)
+const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
+const round3 = (v: number) => Math.round(v * 1000) / 1000
+
+/** Lo de una capa que depende de tu equipo o de tu video (recortes, ir detrás de alguien, rutas de fotos) no viaja. */
+function plain(v: Record<string, unknown>): Record<string, unknown> {
+  const { follow: _a, behind: _b, cutout: _c, matte: _d, sfxOf: _e, sound: _f, link: _g, ...rest } = v
+  return JSON.parse(JSON.stringify(rest)) as Record<string, unknown>
+}
+
+/** Una capa de texto, forma, pieza o ajuste de fuera: sin fotos, videos ni sonidos de tu equipo. */
+export function tidyItem(v: unknown): Item | null {
+  if (!isObject(v) || !finite(v.at) || !finite(v.from) || !finite(v.to) || !finite(v.lane)) return null
+  if (v.to <= v.from || v.at < 0 || v.at > 3600 || v.lane < 1 || v.lane > 64) return null
+  const out = plain(v)
+  if (v.mediaId === TITLE) {
+    const t = v.title
+    if (!isObject(t) || typeof t.text !== 'string' || !finite(t.size) || t.size <= 0 || t.size > 2 || !color(t.color)) return null
+    const own = out.title as Record<string, unknown>
+    const shape = isObject(own.shape) ? own.shape : null
+    if (shape && shape.photo !== undefined && !isSample(shape.photo)) delete shape.photo
+    const graphic = isObject(own.graphic) ? own.graphic : null
+    if (graphic) {
+      delete graphic.logo
+      if (Array.isArray(graphic.images)) graphic.images = graphic.images.filter(isSample)
+    }
+  } else if (v.mediaId !== ADJUSTMENT) return null
+  const b = blend(v.blend)
+  if (b) out.blend = b
+  else delete out.blend
+  return { ...out, id: 0, mediaId: v.mediaId, at: round3(v.at), lane: Math.round(v.lane), from: v.from, to: v.to } as unknown as Item
+}
+
+/** Las capas de un grupo, listas para ponerse en otro sitio: instantes desde la primera, pistas desde la de abajo. */
+export function loose(group: Item[]): Item[] {
+  const start = Math.min(...group.map((i) => i.at))
+  const lanes = [...new Set(group.map((i) => i.lane))].sort((a, b) => a - b)
+  // Solo se conservan los recortes entre capas del propio grupo.
+  const links = new Set(group.map((i) => i.link).filter((l) => l !== undefined))
+  const used = new Set(group.map((i) => i.matte?.link).filter((l) => l !== undefined && links.has(l)))
+  // Sin el recorte de una persona ni lo de ir detrás de ella: eso es del video de cada proyecto.
+  return group.map(({ follow: _, behind: __, cutout: ___, matte, link, ...item }) => ({
+    ...item,
+    at: Math.round((item.at - start) * 1000) / 1000,
+    lane: lanes.indexOf(item.lane) + 1,
+    ...(link !== undefined && used.has(link) ? { link } : {}),
+    ...(matte && used.has(matte.link) ? { matte } : {}),
+  }))
+}
+
+function keyframe(k: unknown): Keyframe | null {
+  if (!isObject(k) || !finite(k.at) || k.at < 0 || k.at > 600) return null
+  for (const key of ['x', 'y', 'zoom', 'rotate', 'opacity'] as const) if (!finite(k[key])) return null
+  return JSON.parse(JSON.stringify(k)) as Keyframe
+}
+
+/** Un proyecto de fuera como plantilla: solo lo dibujado (textos, formas, ajustes), nada de tus archivos. */
+function project(v: unknown): ProjectFile | null {
+  try {
+    if (!isObject(v) || JSON.stringify(v).length > MOST_PROJECT) return null
+    const file = parse(JSON.parse(JSON.stringify(v)))
+    const drawn = (c: { media: number }) => c.media < 0
+    const clean: ProjectFile = { ...file, media: [], clips: file.clips.filter(drawn), items: (file.items ?? []).filter(drawn) }
+    if (!clean.clips.length || clean.items!.length > 600) return null
+    restore(clean, [])
+    return clean
+  } catch {
+    return null
+  }
 }
 
 /** Lo que entra por fuera (un archivo, una IA): se queda solo con lo que vale, y con ids que no se repiten. */
@@ -121,7 +263,56 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     if (!made) continue
     seen.add(s.name)
     const { text: _, ...style } = made
-    out.estilos.push({ name: s.name.trim().slice(0, 60), style })
+    const b = blend(s.blend)
+    out.estilos.push({ name: s.name.trim().slice(0, 60), style, ...(b ? { blend: b } : {}) })
+  }
+  const idOf = (raw: Record<string, unknown>, label: string) => unique(`mi-${slugOf(typeof raw.id === 'string' ? raw.id.replace(/^mi-/, '') : label)}`)
+  for (const e of Array.isArray(raw.elementos) ? raw.elementos.slice(0, MOST) : []) {
+    if (!isObject(e) || !Array.isArray(e.items)) continue
+    const items = e.items.slice(0, MOST_ITEMS).map(tidyItem).filter((i): i is Item => i !== null)
+    if (!items.length) continue
+    const label = name(e.name, 'Mi elemento')
+    const group = ELEMENT_GROUPS.find((g) => g === e.group) ?? (items.every((i) => i.mediaId === ADJUSTMENT) || /^Transici[oó]n/.test(label) ? 'Transiciones' : 'Interfaz')
+    const ratio = (['16:9', '9:16', '4:5'] as const).find((r) => r === e.ratio) ?? '16:9'
+    out.elementos.push({ id: idOf(e, label), name: label, group, ratio, items: loose(items).map((i, k) => ({ ...i, id: k + 1 })) })
+  }
+  for (const m of Array.isArray(raw.movimientos) ? raw.movimientos.slice(0, MOST) : []) {
+    if (!isObject(m) || !Array.isArray(m.keys)) continue
+    const keys = m.keys.slice(0, MOST_KEYS).map(keyframe).filter((k): k is Keyframe => k !== null)
+    if (keys.length < 2) continue
+    const label = name(m.name, 'Mi movimiento')
+    out.movimientos.push({ id: idOf(m, label), name: label, keys })
+  }
+  for (const f of Array.isArray(raw.acabados) ? raw.acabados.slice(0, MOST) : []) {
+    const finish = isObject(f) && isObject(f.finish) ? f.finish : null
+    if (!isObject(f) || !finish || !Array.isArray(finish.colors) || !finish.colors.length || finish.colors.length > 4 || !finish.colors.every(color)) continue
+    const glow = isObject(finish.glow) && color(finish.glow.color) && finite(finish.glow.size) && finite(finish.glow.strength) ? { color: finish.glow.color, size: finish.glow.size, strength: finish.glow.strength } : undefined
+    const label = name(f.name, 'Mi acabado')
+    out.acabados.push({ id: idOf(f, label), name: label, finish: { colors: [...finish.colors] as string[], ...(typeof finish.paint === 'string' ? { paint: finish.paint } : {}), ...(glow ? { glow } : {}) } })
+  }
+  const named = new Set<string>()
+  out.efectos = parseMine(raw.efectos)
+    .slice(0, MOST)
+    .filter((e) => (named.has(e.name) ? false : (named.add(e.name), true)))
+  const presetNames = new Set<string>()
+  for (const p of Array.isArray(raw.preajustes) ? raw.preajustes.slice(0, MOST) : []) {
+    if (!isObject(p) || typeof p.name !== 'string' || !p.name.trim() || !isObject(p.values) || presetNames.has(p.name)) continue
+    presetNames.add(p.name)
+    out.preajustes.push({ name: p.name.trim().slice(0, 60), values: plain(p.values) })
+  }
+  const curveNames = new Set<string>()
+  for (const c of Array.isArray(raw.curvas) ? raw.curvas.slice(0, MOST) : []) {
+    if (!isObject(c) || typeof c.name !== 'string' || !c.name.trim() || !Array.isArray(c.points) || curveNames.has(c.name)) continue
+    const points = c.points.filter((p): p is [number, number] => Array.isArray(p) && finite(p[0]) && finite(p[1])).slice(0, 40)
+    if (points.length < 2) continue
+    curveNames.add(c.name)
+    out.curvas.push({ name: c.name.trim().slice(0, 60), points: tidyCurve(points) })
+  }
+  for (const p of Array.isArray(raw.proyectos) ? raw.proyectos.slice(0, 40) : []) {
+    const data = isObject(p) ? project(p.data) : null
+    if (!isObject(p) || !data) continue
+    const label = name(p.name, 'Mi plantilla')
+    out.proyectos.push({ id: idOf(p, label), name: label, note: typeof p.note === 'string' ? p.note.slice(0, 300) : '', poster: finite(p.poster) ? clamp(p.poster, 0, 3600) : 0, data })
   }
   return out
 }
@@ -130,11 +321,58 @@ export function tidyLibrary(raw: unknown): MyLibrary {
 export function mergeLibrary(base: MyLibrary, more: MyLibrary): MyLibrary {
   const by = <T>(list: T[], extra: T[], key: (item: T) => string) => [...new Map([...list, ...extra].map((item) => [key(item), item])).values()]
   return {
-    version: 1,
+    version: 2,
     materiales: by(base.materiales, more.materiales, (m) => m.id),
     packs: by(base.packs, more.packs, (p) => p.id),
     estilos: by(base.estilos, more.estilos, (s) => s.name),
+    elementos: by(base.elementos, more.elementos, (e) => e.id),
+    movimientos: by(base.movimientos, more.movimientos, (m) => m.id),
+    acabados: by(base.acabados, more.acabados, (f) => f.id),
+    efectos: by(base.efectos, more.efectos, (e) => e.name),
+    proyectos: by(base.proyectos, more.proyectos, (p) => p.id),
+    preajustes: by(base.preajustes, more.preajustes, (p) => p.name),
+    curvas: by(base.curvas, more.curvas, (c) => c.name),
   }
+}
+
+/** Cuántas cosas de cada clase trae una biblioteca. */
+export const counts = (lib: MyLibrary) => ({
+  materiales: lib.materiales.length,
+  packs: lib.packs.length,
+  estilos: lib.estilos.length,
+  elementos: lib.elementos.filter((e) => e.group !== 'Transiciones').length,
+  transiciones: lib.elementos.filter((e) => e.group === 'Transiciones').length,
+  movimientos: lib.movimientos.length,
+  acabados: lib.acabados.length,
+  efectos: lib.efectos.length,
+  proyectos: lib.proyectos.length,
+  preajustes: lib.preajustes.length,
+  curvas: lib.curvas.length,
+})
+
+/** Lo que trae una biblioteca, dicho en una frase: «2 materiales, 3 transiciones…». */
+export const describe = (lib: MyLibrary): string => describeCounts(counts(lib))
+
+export function describeCounts(c: ReturnType<typeof counts>): string {
+  const parts: [number, string][] = [
+    [c.materiales, 'materiales'],
+    [c.acabados, 'acabados'],
+    [c.packs, 'estilos de varios textos'],
+    [c.estilos, 'estilos de texto'],
+    [c.elementos, 'elementos'],
+    [c.transiciones, 'transiciones'],
+    [c.movimientos, 'movimientos'],
+    [c.efectos, 'efectos'],
+    [c.proyectos, 'plantillas'],
+    [c.preajustes, 'preajustes'],
+    [c.curvas, 'curvas de velocidad'],
+  ]
+  return (
+    parts
+      .filter(([n]) => n)
+      .map(([n, label]) => `${n} ${label}`)
+      .join(', ') || 'nada'
+  )
 }
 
 /** El material como una ficha del módulo «Materiales». */
@@ -173,4 +411,28 @@ export function packFromItems(label: string, items: Item[]): MyPack | null {
       ...(i.look?.rotate ? { rotate: i.look.rotate } : {}),
     })),
   }
+}
+
+const ratioOf = (r: string): MyRatio => (r === '9:16' || r === '4:5' ? r : '16:9')
+
+/** Un elemento (o una transición) a partir de las capas elegidas del timeline. */
+export function elementFromItems(label: string, group: MyElementGroup, items: Item[], ratio: string): MyElement | null {
+  const kept = items.map((i) => tidyItem(i)).filter((i): i is Item => i !== null)
+  if (!kept.length || kept.length > MOST_ITEMS) return null
+  return { id: `mi-${slugOf(label)}`, name: label, group, ratio: ratioOf(ratio), items: loose(kept).map((i, k) => ({ ...i, id: k + 1 })) }
+}
+
+/** Un movimiento de entrada a partir de las claves de una capa (hasta el primer segundo y medio). */
+export function moveFromItem(label: string, item: Item): MyMove | null {
+  const keys = (item.keys ?? [])
+    .filter((k) => k.at - item.from <= 1.5)
+    .map((k) => keyframe({ ...k, at: Math.round((k.at - item.from) * 1000) / 1000 }))
+    .filter((k): k is Keyframe => k !== null)
+  return keys.length >= 2 ? { id: `mi-${slugOf(label)}`, name: label, keys } : null
+}
+
+/** Un proyecto guardado (ya sin tus archivos) como plantilla. */
+export function projectFromFile(label: string, note: string, file: ProjectFile, poster = 0): MyProject | null {
+  const data = project(file)
+  return data ? { id: `mi-${slugOf(label)}`, name: label, note, poster, data } : null
 }

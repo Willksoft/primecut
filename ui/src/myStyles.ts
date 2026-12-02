@@ -5,6 +5,8 @@ import { type Title } from './model/title'
 export interface MyStyle {
   name: string
   style: Omit<Title, 'text'>
+  /** El modo de fusión con lo de debajo, si el texto lo llevaba (ver model/blend.ts). */
+  blend?: string
 }
 
 function saved(): MyStyle[] {
@@ -24,13 +26,13 @@ function keep(list: MyStyle[]): void {
   useMyStyles.setState({ list })
 }
 
-export function saveStyle(title: Title): string {
+export function saveStyle(title: Title, blend?: string): string {
   const { text: _, ...style } = title
   const { list } = useMyStyles.getState()
   let n = list.length + 1
   while (list.some((s) => s.name === `Mi estilo ${n}`)) n++
   const name = `Mi estilo ${n}`
-  keep([...list, { name, style }])
+  keep([...list, { name, style, ...(blend ? { blend } : {}) }])
   return name
 }
 

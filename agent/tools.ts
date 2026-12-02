@@ -245,7 +245,7 @@ export const TOOLS: Tool[] = [
     name: 'primecut_plantillas',
     description: 'Lista los proyectos listos para usar (plantillas) con su id, formato y duración.',
     properties: {},
-    run: () => core.readyProjects(),
+    run: () => (mine.loadMine(), core.readyProjects()),
   },
   {
     name: 'primecut_nuevo',
@@ -266,6 +266,7 @@ export const TOOLS: Tool[] = [
     properties: { id: string('Id del proyecto listo (ver primecut_plantillas)'), proyecto: project, nombre: string('Nombre'), fotos: list('Fotos propias'), sobrescribir: boolean('Permitir reemplazar') },
     required: ['id', 'proyecto'],
     run: (a) => {
+      mine.loadMine()
       const made = core.fromTemplate(a.id, a.proyecto, { name: a.nombre, photos: a.fotos, overwrite: a.sobrescribir })
       return { ...core.describe(made.session), audiosQueFaltan: made.sinAudio }
     },
@@ -527,27 +528,57 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_biblioteca',
     description:
-      'La biblioteca propia: lo que se guarda para volver a usarlo sin tocar el código. Está en un archivo (Documentos/Prime Cut Pro/Biblioteca propia) y se sincroniza con la aplicación abierta (si tiene Ajustes → Agentes encendido): lo guardado sale en Texto → Estilos o Animados («Mis estilos de varios textos») y en Materiales («Mis materiales»), y en los catálogos y capas de estas herramientas por su id. accion: listar; guardarMaterial {nombre, material: {tipo, diseno, color, color2, color3, …como en una capa}} (cualquier material o degradado con tus colores); guardarEstiloDeTextos {nombre, proyecto, capas: [nombres o números de dos a cuatro capas de texto]} (cada una vuelve a salir en su capa, con su letra, color, animación y momento; sale en «Animados» si alguna se mueve); quitar {id}. Se pide luego con {"material":"mi-…"} o {"estiloDeDosTextos":"mi-…","texto":"…","segundoTexto":"…"}.',
+      'La biblioteca propia: todo lo que se guarda para volver a usarlo sin tocar el código, y que se exporta e importa como UN solo archivo JSON (versión 2). Está en Documentos/Prime Cut Pro/Biblioteca propia y se sincroniza con la aplicación abierta (si tiene Ajustes → Agentes encendido). Qué guarda: materiales y acabados (degradados con tus colores), estilos de texto con su fusión, estilos de varios textos, elementos y TRANSICIONES (grupos de capas: textos, formas, piezas y capas de ajuste con efectos de cámara/brillo/desenfoque), movimientos de entrada, efectos (varios juntos), preajustes de clip, curvas de velocidad y plantillas (proyectos enteros, solo lo dibujado). accion: listar; guardarMaterial {nombre, material: {tipo, diseno, color, color2, color3, …}}; guardarAcabado {nombre, colores: [#rrggbb hasta 4], relleno?, resplandor?: {color, tamano, fuerza}}; guardarEstiloDeTextos {nombre, proyecto, capas: [2 a 4 capas de texto]}; guardarEstiloDeTexto {nombre, proyecto, capa} (con su fusión: sale en «estiloDeProyecto»); guardarElemento {nombre, proyecto, capas, grupo?: Fondos|Interfaz|Textos|Transiciones}; guardarTransicion {nombre, proyecto, capas} (capas de ajuste y velos; se pone con {"elemento": id, "en": segundo}); guardarMovimiento {nombre, proyecto, capa} (sus claves del primer segundo y medio; sale como «trayecto»); guardarEfecto {nombre, proyecto, capa}; guardarPreajuste {nombre, proyecto, capa}; guardarCurva {nombre, puntos: [posición, velocidad, posición, velocidad…] (números seguidos, la posición de 0 a 1)}; guardarPlantilla {nombre, proyecto, nota?} (sale con primecut_plantillas y primecut_desde_plantilla); importar {archivo} (suma la biblioteca de otra persona o IA); exportar {archivo} (deja TODO en un archivo para pasarlo); quitar {id o nombre}. Lo guardado sale en los catálogos (primecut_catalogo «biblioteca», «transiciones», «materiales», «recorridos») y en la aplicación (Texto, Materiales, Animaciones, Proyectos y su biblioteca). Todo lo que entra por fuera se revisa: sin fotos, videos ni rutas de tu equipo.',
     properties: {
-      accion: { type: 'string', enum: ['listar', 'guardarMaterial', 'guardarEstiloDeTextos', 'quitar'] },
+      accion: { type: 'string', enum: ['listar', 'guardarMaterial', 'guardarAcabado', 'guardarEstiloDeTextos', 'guardarEstiloDeTexto', 'guardarElemento', 'guardarTransicion', 'guardarMovimiento', 'guardarEfecto', 'guardarPreajuste', 'guardarCurva', 'guardarPlantilla', 'importar', 'exportar', 'quitar'] },
       nombre: string('Cómo se llama lo que se guarda'),
       material: { type: 'object', description: 'El material: tipo (cristal, liquido, metal, degradado, borde…), diseno, color, color2, color3 y sus números' },
+      colores: { type: 'array', items: { type: 'string' }, description: 'Los colores #rrggbb del acabado (de uno a cuatro)' },
+      relleno: string('El relleno de la forma del acabado (angulo, radial…)'),
+      resplandor: { type: 'object', description: 'Resplandor del acabado: {color, tamano, fuerza}' },
+      puntos: { type: 'array', items: { type: 'number' }, description: 'Puntos de la curva de velocidad como pares seguidos: posición (0 a 1), velocidad, posición, velocidad…' },
+      grupo: { type: 'string', enum: ['Fondos', 'Interfaz', 'Textos', 'Transiciones'], description: 'Dónde sale el elemento en la biblioteca de Proyectos' },
       proyecto: project,
-      capas: { type: 'array', items: { anyOf: [{ type: 'number' }, { type: 'string' }] }, description: 'Las capas de texto del estilo (nombres o números)' },
-      id: string('El id de lo que se quita (mira «listar»)'),
+      capa: string('La capa: su nombre o su número (como en primecut_ver)'),
+      capas: { type: 'array', items: { anyOf: [{ type: 'number' }, { type: 'string' }] }, description: 'Las capas (nombres o números)' },
+      nota: string('Una frase que describe la plantilla'),
+      archivo: string('Ruta del archivo JSON a importar o exportar'),
+      id: string('El id o nombre de lo que se quita (mira «listar»)'),
     },
     required: ['accion'],
     run: (a) => {
-      if (a.accion === 'listar') return mine.listMine()
-      if (a.accion === 'quitar') return mine.removeMine(String(a.id ?? ''))
-      if (a.accion === 'guardarMaterial') return mine.saveMaterial(String(a.nombre ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
-      if (a.accion === 'guardarEstiloDeTextos') {
-        const session = core.load(core.file(a.proyecto))
-        const ordered = core.ordered(session)
-        const items = ((a.capas ?? []) as (number | string)[]).map((which) => (typeof which === 'number' || /^\d+$/.test(String(which)) ? ordered[Number(which) - 1] : session.items.find((i) => i.name === which)) ?? fail(`No encuentro la capa «${which}».`))
-        return mine.savePack(String(a.nombre ?? ''), items)
+      const action = String(a.accion)
+      if (action === 'listar') return mine.listMine()
+      if (action === 'quitar') return mine.removeMine(String(a.id ?? a.nombre ?? ''))
+      if (action === 'guardarMaterial') return mine.saveMaterial(String(a.nombre ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
+      if (action === 'guardarAcabado') {
+        const glow = a.resplandor as { color?: string; tamano?: number; fuerza?: number } | undefined
+        return mine.saveFinish(String(a.nombre ?? ''), {
+          colors: (a.colores ?? []) as string[],
+          ...(a.relleno ? { paint: String(a.relleno) } : {}),
+          ...(glow?.color ? { glow: { color: glow.color, size: glow.tamano ?? 0.03, strength: glow.fuerza ?? 0.6 } } : {}),
+        })
       }
-      return fail('«accion»: listar, guardarMaterial, guardarEstiloDeTextos o quitar.')
+      if (action === 'guardarCurva') {
+        const flat = ((a.puntos ?? []) as number[]).map(Number)
+        return mine.saveCurve(String(a.nombre ?? ''), Array.from({ length: Math.floor(flat.length / 2) }, (_, n): [number, number] => [flat[2 * n], flat[2 * n + 1]]))
+      }
+      if (action === 'importar') return mine.importFile(String(a.archivo ?? fail('Falta «archivo».')))
+      if (action === 'exportar') return mine.exportFile(String(a.archivo ?? fail('Falta «archivo».')))
+      if (action === 'guardarPlantilla') return mine.saveProject(String(a.nombre ?? ''), String(a.nota ?? ''), core.file(a.proyecto))
+      const session = core.load(core.file(a.proyecto))
+      const ordered = core.ordered(session)
+      const pick = (which: number | string): Item => (typeof which === 'number' || /^\d+$/.test(String(which)) ? ordered[Number(which) - 1] : session.items.find((i) => i.name === which)) ?? fail(`No encuentro la capa «${which}».`)
+      const many = () => ((a.capas ?? []) as (number | string)[]).map(pick)
+      const one = () => pick(String(a.capa ?? (a.capas as (number | string)[] | undefined)?.[0] ?? fail('Falta «capa».')))
+      if (action === 'guardarEstiloDeTextos') return mine.savePack(String(a.nombre ?? ''), many())
+      if (action === 'guardarEstiloDeTexto') return mine.saveTextStyle(String(a.nombre ?? ''), one())
+      if (action === 'guardarElemento') return mine.saveElement(String(a.nombre ?? ''), (['Fondos', 'Interfaz', 'Textos', 'Transiciones'].includes(String(a.grupo)) ? a.grupo : 'Interfaz') as 'Interfaz', many(), session.format === 'auto' ? '16:9' : String(session.format))
+      if (action === 'guardarTransicion') return mine.saveElement(String(a.nombre ?? ''), 'Transiciones', many(), session.format === 'auto' ? '16:9' : String(session.format))
+      if (action === 'guardarMovimiento') return mine.saveMove(String(a.nombre ?? ''), one())
+      if (action === 'guardarEfecto') return mine.saveEffect(String(a.nombre ?? ''), one())
+      if (action === 'guardarPreajuste') return mine.savePreset(String(a.nombre ?? ''), one())
+      return fail('«accion» no válida: mira la descripción de la herramienta.')
     },
   },
   {

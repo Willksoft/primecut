@@ -635,9 +635,9 @@ export function TextPanel() {
             <section>
               <h3>Mis estilos</h3>
               <div className="fx-grid">
-                {mine.map(({ name, style }) => (
+                {mine.map(({ name, style, blend }) => (
                   <div key={name} className="mine">
-                    <Tile name={name} drag={textDrag({ style })} onClick={() => commands.applyStyle(style)} paint={(g) => paintTitle(g, preview(style))} />
+                    <Tile name={name} drag={textDrag({ style, ...(blend ? { blend } : {}) })} onClick={() => commands.applyStyle(style)} paint={(g) => paintTitle(g, preview(style))} />
                     <button className="icon" onClick={() => removeStyle(name)} aria-label={`Borrar ${name}`} title="Borrar este estilo">
                       <X size={12} />
                     </button>

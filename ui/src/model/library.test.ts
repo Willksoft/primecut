@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ADJUSTMENT } from './fx.ts'
-import { findMaterial, projectLibrary } from './library.ts'
+import { gap } from './gaps.ts'
+import { allMaterials, findMaterial, projectLibrary } from './library.ts'
+import { layer, text } from './layered.ts'
+import { applyMine } from './minelib.ts'
+import { elementFromItems, emptyLibrary, projectFromFile, tidyLibrary } from './mylibrary.ts'
+import { serialize } from './project.ts'
 import { dressed } from './material-presets.ts'
 import { adaptFor, materialOf } from './material.ts'
 import { READY } from './ready.ts'
@@ -79,3 +84,31 @@ test('las transiciones y los textos con fusión de los reels salen en la bibliot
   assert.ok(blended.every((t) => typeof t.blend === 'string'))
 }
 )
+
+test('lo propio sale en la biblioteca y en Proyectos, y al quitarlo desaparece', () => {
+  const titled = layer('Titular', text('HOLA', 0.5, 0.5, 0.1, '#ffffff'), 0, 3, 1)
+  const mine = tidyLibrary({
+    elementos: [
+      elementFromItems('Mi transición', 'Transiciones', [{ ...titled, name: 'Transición mía: velo' }], '16:9'),
+      elementFromItems('Mi tarjeta', 'Interfaz', [titled], '9:16'),
+    ],
+    movimientos: [{ name: 'Mi entrada', keys: [{ at: 0, x: 0, y: 0.1, zoom: 1, rotate: 0, opacity: 0 }, { at: 0.4, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }] }],
+    acabados: [{ name: 'Mi oro', finish: { colors: ['#f5d76e', '#b8860b'] } }],
+    proyectos: [projectFromFile('Mi plantilla', 'Un titular', serialize([], [gap(3)], [titled], () => undefined) as never, 1)],
+  })
+  try {
+    applyMine(mine)
+    const { elements, moves } = projectLibrary()
+    assert.deepEqual(elements.slice(0, 2).map((e) => [e.id, e.group, e.project]), [['mi-mi-transicion', 'Transiciones', 'Mi biblioteca'], ['mi-mi-tarjeta', 'Interfaz', 'Mi biblioteca']], 'lo propio va primero')
+    assert.equal(moves[0].id, 'mi-mi-entrada')
+    assert.ok(allMaterials().some((m) => m.id === 'mi-mi-oro' && m.finish))
+    assert.equal(READY[0].id, 'mi-mi-plantilla', 'la plantilla propia es la primera de Proyectos')
+    assert.equal(READY[0].plan([]).items.length, 1)
+    // Lo de los proyectos de siempre sigue donde estaba.
+    assert.ok(elements.some((e) => e.project !== 'Mi biblioteca'))
+  } finally {
+    applyMine(emptyLibrary())
+  }
+  assert.ok(!projectLibrary().elements.some((e) => e.id.startsWith('mi-')))
+  assert.ok(!READY.some((r) => r.id.startsWith('mi-')))
+})

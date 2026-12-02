@@ -154,3 +154,4 @@ Todo lo anterior vale también cuando **no hay una persona ni una toma**: un vid
 - Las capas llamadas «Guía: …» no pasan a la biblioteca; las de «Transición …» van a la categoría Transiciones.
 - Tamaños: `tf: 1.5` y ajustar cada texto comparando anchos con el original. El OCR de Windows falla con letras con estilo: transcribe a mano desde las hojas de cuadros.
 - Las personas se omiten y los fondos son degradados de color, no la grabación.
+- Lo que sale de un reel (textos con fusión, transiciones, elementos) se puede guardar también como biblioteca propia (`primecut_biblioteca`: `guardarTransicion`, `guardarElemento`, `guardarEstiloDeTexto`…), sin registrar nada en el código, y pasarlo con `exportar` / `importar`.

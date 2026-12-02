@@ -12,6 +12,8 @@ import { handle } from './mcp.ts'
 import { specOf } from './layers.ts'
 import { setup } from './setup.ts'
 import { group } from '../ui/src/model/compound.ts'
+import { applyMine } from '../ui/src/model/minelib.ts'
+import { emptyLibrary } from '../ui/src/model/mylibrary.ts'
 import { ACCIONES, merge, prepare } from './task.ts'
 import { call, TOOLS } from './tools.ts'
 import * as video from './video.ts'
@@ -1129,5 +1131,82 @@ test('la biblioteca propia guarda materiales y estilos de textos, y se piden por
     assert.throws(() => call('primecut_biblioteca', { accion: 'guardarEstiloDeTextos', nombre: 'Uno', proyecto: file, capas: ['Titular'] }), /al menos dos/)
   } finally {
     delete process.env.PRIMECUT_LIBRARY
+  }
+})
+
+test('la biblioteca propia guarda transiciones, elementos, movimientos, estilos con fusión y plantillas, y se exporta e importa', () => {
+  process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca-2', 'biblioteca.json')
+  try {
+    const file = join(folder, 'fuente.primecut')
+    core.newProject(file, { format: '9:16', seconds: 8 })
+    call('primecut_capas', {
+      proyecto: file,
+      capas: [
+        { tipo: 'ajuste', nombre: 'Transición zoom mío: efecto', en: 2, hasta: 2.6, efectos: [{ efecto: 'a-dolly', fuerza: 0 }], animar: { 'fuerza:a-dolly': [[2, 0], [2.3, 1], [2.6, 0]] } },
+        { tipo: 'forma', nombre: 'Transición zoom mío: velo', forma: 'rect', ancho: 1, alto: 1, x: 0.5, y: 0.5, color: '#ffffff', en: 2, hasta: 2.6, claves: [{ en: 2, opacidad: 0 }, { en: 2.3, opacidad: 0.8 }, { en: 2.6, opacidad: 0 }] },
+        { tipo: 'texto', nombre: 'Gigante', texto: 'MÁS', en: 1, hasta: 4, letra: 0.12, color: '#ffffff', fusion: 'difference', entrada: 'up|word|forward' },
+        { tipo: 'texto', nombre: 'Rótulo', texto: 'rótulo', en: 1.2, hasta: 4, y: 0.62, letra: 0.04, color: '#ff0000', claves: [{ en: 1.2, y: 0.7, opacidad: 0 }, { en: 1.6, y: 0.62, opacidad: 1 }] },
+      ],
+    })
+    // Una transición, un estilo con fusión y un movimiento.
+    const transition: any = call('primecut_biblioteca', { accion: 'guardarTransicion', nombre: 'Zoom mío', proyecto: file, capas: ['Transición zoom mío: efecto', 'Transición zoom mío: velo'] })
+    assert.equal(transition.guardado.elemento, 'mi-zoom-mio')
+    assert.equal(transition.guardado.grupo, 'Transiciones')
+    assert.equal(transition.transiciones.length, 1)
+    const style: any = call('primecut_biblioteca', { accion: 'guardarEstiloDeTexto', nombre: 'Gigante diferencia', proyecto: file, capa: 'Gigante' })
+    assert.equal(style.guardado.fusion, 'difference')
+    const move: any = call('primecut_biblioteca', { accion: 'guardarMovimiento', nombre: 'Sube y aparece', proyecto: file, capa: 'Rótulo' })
+    assert.equal(move.guardado.trayecto, 'mi-sube-y-aparece')
+    const effect: any = call('primecut_biblioteca', { accion: 'guardarEfecto', nombre: 'Mi zoom', proyecto: file, capa: 'Transición zoom mío: efecto' })
+    assert.equal(effect.efectos[0].nombre, 'Mi zoom')
+    call('primecut_biblioteca', { accion: 'guardarPreajuste', nombre: 'Mi toque', proyecto: file, capa: 'Gigante' })
+    call('primecut_biblioteca', { accion: 'guardarAcabado', nombre: 'Mi oro', colores: ['#f5d76e', '#b8860b'] })
+    call('primecut_biblioteca', { accion: 'guardarCurva', nombre: 'Mi rampa', puntos: [0, 1, 0.5, 3, 1, 1] })
+    const template: any = call('primecut_biblioteca', { accion: 'guardarPlantilla', nombre: 'Mi plantilla vertical', proyecto: file, nota: 'Zoom, gigante y rótulo' })
+    assert.equal(template.plantillas.length, 1)
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarAcabado', nombre: 'Malo', colores: ['oro'] }), /#rrggbb/)
+
+    // Salen en los catálogos y se piden por su id en otro proyecto.
+    const catalog: any = call('primecut_catalogo', { que: 'biblioteca' })
+    assert.ok(catalog.elementos.some((e: any) => e.elemento === 'mi-zoom-mio' && e.grupo === 'Transiciones'))
+    assert.ok(catalog.estilosDeTextoPropios.some((t: any) => t.estiloDeProyecto === 'mi-gigante-diferencia' && t.fusion === 'difference'))
+    assert.ok((call('primecut_catalogo', { que: 'recorridos' }) as any).some((r: any) => r.trayecto === 'mi-sube-y-aparece'))
+    assert.ok((call('primecut_catalogo', { que: 'materiales' }) as any).hechos.some((m: any) => m.material === 'mi-mi-oro'))
+    assert.ok((call('primecut_plantillas', {}) as any).some((p: any) => p.id === 'mi-mi-plantilla-vertical'))
+    const other = join(folder, 'destino.primecut')
+    core.newProject(other, { format: '9:16', seconds: 10 })
+    call('primecut_capas', {
+      proyecto: other,
+      capas: [{ elemento: 'mi-zoom-mio', en: 5 }, { estiloDeProyecto: 'mi-gigante-diferencia', texto: 'HOLA', en: 1, hasta: 4 }],
+    })
+    const placed = core.load(other)
+    const adjustment = placed.items.find((i) => i.name === 'Transición zoom mío: efecto')!
+    assert.equal(adjustment.at, 5, 'la transición entra donde se pide')
+    assert.ok(adjustment.effects?.length)
+    assert.equal(placed.items.find((i) => i.title?.text === 'HOLA')!.blend, 'difference', 'el texto conserva su fusión')
+    const made = join(folder, 'desde-mi-plantilla.primecut')
+    call('primecut_desde_plantilla', { id: 'mi-mi-plantilla-vertical', proyecto: made })
+    assert.ok(core.load(made).items.some((i) => i.title?.text === 'MÁS'))
+
+    // Exportar deja un solo archivo; con otra biblioteca vacía, importarlo lo trae todo.
+    const exported = join(folder, 'viaje', 'mi-biblioteca.json')
+    const out: any = call('primecut_biblioteca', { accion: 'exportar', archivo: exported })
+    assert.match(out.contiene, /1 transiciones.*1 movimientos.*1 efectos.*1 plantillas/)
+    const data = JSON.parse(readFileSync(exported, 'utf8'))
+    assert.equal(data.version, 2)
+    assert.ok(!JSON.stringify(data).includes(folder.replace(/\\/g, '\\\\')), 'ninguna ruta de tu equipo viaja')
+    process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca-3', 'biblioteca.json')
+    assert.equal((call('primecut_biblioteca', { accion: 'listar' }) as any).resumen, 'nada')
+    const back: any = call('primecut_biblioteca', { accion: 'importar', archivo: exported })
+    assert.match(back.importado, /1 transiciones/)
+    assert.ok(back.transiciones.some((t: any) => t.elemento === 'mi-zoom-mio'))
+    assert.throws(() => call('primecut_biblioteca', { accion: 'importar', archivo: join(folder, 'fuente.primecut') }), /nada que se pueda usar/)
+    // Se quita por su id o su nombre.
+    const gone: any = call('primecut_biblioteca', { accion: 'quitar', id: 'mi-zoom-mio' })
+    assert.equal(gone.transiciones.length, 0)
+    assert.equal((call('primecut_biblioteca', { accion: 'quitar', id: 'Mi zoom' }) as any).efectos.length, 0)
+  } finally {
+    delete process.env.PRIMECUT_LIBRARY
+    applyMine(emptyLibrary())
   }
 })

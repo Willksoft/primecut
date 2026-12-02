@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 import { tidyCurve, type Curve } from './model/ramp'
 
-interface MyCurve {
+export interface MyCurve {
   name: string
   points: Curve
 }

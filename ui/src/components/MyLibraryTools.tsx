@@ -1,31 +1,57 @@
 /** Mi biblioteca: exportarla a un archivo, importar la de otra persona (o la que dejó una IA) y quitar lo propio. */
-import { Download, Trash2, Upload } from 'lucide-react'
+import { Download, Save, Trash2, Upload } from 'lucide-react'
 import { useRef } from 'react'
-import { addToLibrary, currentLibrary, removeMine, useMyLibrary } from '../myLibrary'
+import { describeCounts } from '../model/mylibrary'
+import { addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
+import { useMyCurves } from '../myCurves'
+import { useMyEffects } from '../myEffects'
+import { usePresets } from '../myPresets'
+import { useMyStyles } from '../myStyles'
 import { platform } from '../platform'
-import { notify } from '../store'
+import { notify, projectData } from '../store'
+
+const KINDS = {
+  packs: 'Estilo de varios textos',
+  materiales: 'Material',
+  acabados: 'Acabado',
+  movimientos: 'Movimiento',
+  proyectos: 'Plantilla',
+} as const
 
 export function MyLibraryTools() {
   const input = useRef<HTMLInputElement>(null)
-  const { materiales, packs } = useMyLibrary()
-  const total = materiales.length + packs.length
+  const mine = useMyLibrary()
+  const styles = useMyStyles((s) => s.list)
+  const effects = useMyEffects((s) => s.list)
+  const presets = usePresets((s) => s.list)
+  const curves = useMyCurves((s) => s.list)
+  const total = Object.values(mine).reduce((sum, list) => sum + list.length, 0) + styles.length + effects.length + presets.length + curves.length
 
   const load = async (file: File | undefined) => {
     if (!file) return
     try {
       const added = addToLibrary(JSON.parse(await file.text()))
-      const count = added.materiales + added.packs + added.estilos
-      notify(count ? `Biblioteca importada: ${added.materiales} materiales, ${added.packs} estilos de varios textos y ${added.estilos} estilos de texto.` : 'El archivo no traía nada que se pudiera usar.', { kind: count ? 'success' : 'error' })
+      const sum = Object.values(added).reduce((a, b) => a + b, 0)
+      notify(sum ? `Biblioteca importada: ${describeCounts(added)}.` : 'El archivo no traía nada que se pueda usar.', { kind: sum ? 'success' : 'info' })
     } catch {
       notify('Ese archivo no es una biblioteca de Prime Cut Pro.', { kind: 'error' })
     }
   }
 
+  const rows = [
+    ...mine.elementos.map((e) => ({ kind: 'elementos' as const, id: e.id, name: e.name, label: e.group === 'Transiciones' ? 'Transición' : `Elemento · ${e.group}` })),
+    ...mine.proyectos.map((p) => ({ kind: 'proyectos' as const, id: p.id, name: p.name, label: KINDS.proyectos })),
+    ...mine.packs.map((p) => ({ kind: 'packs' as const, id: p.id, name: p.name, label: KINDS.packs })),
+    ...mine.movimientos.map((m) => ({ kind: 'movimientos' as const, id: m.id, name: m.name, label: KINDS.movimientos })),
+    ...mine.acabados.map((f) => ({ kind: 'acabados' as const, id: f.id, name: f.name, label: KINDS.acabados })),
+    ...mine.materiales.map((m) => ({ kind: 'materiales' as const, id: m.id, name: m.name, label: KINDS.materiales })),
+  ]
+
   return (
     <details className="my-library">
       <summary>Mi biblioteca{total ? ` · ${total}` : ''}</summary>
       <p className="note">
-        Lo que guardas o te deja una IA: materiales, degradados y estilos de varios textos. Para guardar uno, elige dos o más textos en el timeline y usa clic derecho → «Guardar como mi estilo de textos».
+        Lo que guardas o te deja una IA: materiales, acabados, estilos de texto (con su fusión), elementos, transiciones, movimientos, efectos y plantillas. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos). Exportar e importar usan un solo archivo.
       </p>
       <div className="fx-actions">
         <button
@@ -40,11 +66,23 @@ export function MyLibraryTools() {
         <button className="secondary" onClick={() => input.current?.click()}>
           <Upload size={13} aria-hidden /> Importar
         </button>
+        <button
+          className="secondary"
+          title="Guarda este proyecto (sin tus fotos ni videos) como plantilla en Proyectos"
+          onClick={() => {
+            const saved = saveProject(projectData())
+            notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos.` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+          }}
+        >
+          <Save size={13} aria-hidden /> Plantilla
+        </button>
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.target.files?.[0]).then(() => (e.target.value = ''))} />
       </div>
-      {[...packs.map((p) => ({ kind: 'packs' as const, id: p.id, name: p.name })), ...materiales.map((m) => ({ kind: 'materiales' as const, id: m.id, name: m.name }))].map((x) => (
+      {rows.map((x) => (
         <div key={`${x.kind}-${x.id}`} className="my-library-row">
-          <span>{x.name}</span>
+          <span>
+            {x.name} <small>· {x.label}</small>
+          </span>
           <button className="icon" aria-label={`Quitar ${x.name}`} title="Quitar de mi biblioteca" onClick={() => removeMine(x.kind, x.id)}>
             <Trash2 size={13} aria-hidden />
           </button>

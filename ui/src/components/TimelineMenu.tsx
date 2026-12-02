@@ -5,7 +5,7 @@ import { isGap } from '../model/gaps'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
 import { notify, player, replaceWith, useStore, enterCompound } from '../store'
-import { savePack } from '../myLibrary'
+import { saveElement, saveMove, savePack } from '../myLibrary'
 import { useViewerUi } from '../viewerUi'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
@@ -83,10 +83,32 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
     notify(saved ? `Guardado como «${saved}» en Texto → Estilos (o Animados), categoría «Mis estilos de varios textos».` : 'No se pudo guardar ese estilo.', { kind: saved ? 'success' : 'error' })
   }) }] : []
 
+  // Las capas elegidas (textos, formas, piezas y ajustes) se guardan juntas como un elemento o una transición propios, y la animación de una, como movimiento.
+  const chosen = items.filter((i) => selection.includes(i.id) && (i.mediaId === TITLE || i.mediaId === ADJUSTMENT))
+  const keepEntries: Entry[] = chosen.length
+    ? [
+        { label: chosen.length > 1 ? `Guardar las ${chosen.length} capas como mi elemento` : 'Guardar la capa como mi elemento', run: from(() => {
+          const saved = saveElement(chosen, 'Interfaz', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
+          notify(saved ? `Guardado como «${saved}» en Proyectos → Biblioteca.` : 'No se pudo guardar ese elemento.', { kind: saved ? 'success' : 'error' })
+        }) },
+        { label: 'Guardar como mi transición', run: from(() => {
+          const saved = saveElement(chosen, 'Transiciones', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
+          notify(saved ? `Guardada como «${saved}» en Proyectos → Biblioteca → Transiciones.` : 'No se pudo guardar esa transición.', { kind: saved ? 'success' : 'error' })
+        }) },
+        ...(chosen.length === 1 && (chosen[0].keys?.length ?? 0) >= 2
+          ? [{ label: 'Guardar su movimiento como mío', run: from(() => {
+              const saved = saveMove(chosen[0])
+              notify(saved ? `Guardado como «${saved}» en Animaciones.` : 'Esa capa no tiene un movimiento de entrada que guardar.', { kind: saved ? 'success' : 'error' })
+            }) }]
+          : []),
+      ]
+    : []
+
   const entries: Entry[] = clip
     ? [
         ...viewerEntries,
         ...packEntries,
+        ...keepEntries,
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
