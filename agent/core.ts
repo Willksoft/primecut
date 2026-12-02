@@ -270,7 +270,7 @@ export interface Session {
   rest?: Record<string, unknown>
 }
 
-const projectPath = (file: string) => {
+export const projectPath = (file: string) => {
   const full = resolve(file)
   // Solo se escriben proyectos: así una orden equivocada no pisa otra cosa.
   if (extname(full).toLowerCase() !== '.primecut') fail('El archivo de proyecto tiene que terminar en .primecut.')

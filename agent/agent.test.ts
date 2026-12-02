@@ -14,6 +14,7 @@ import { setup } from './setup.ts'
 import { group } from '../ui/src/model/compound.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import { emptyLibrary } from '../ui/src/model/mylibrary.ts'
+import { crc32, directory, localHeader } from '../ui/src/model/zip.ts'
 import { ACCIONES, merge, prepare } from './task.ts'
 import { call, TOOLS } from './tools.ts'
 import * as video from './video.ts'
@@ -1273,6 +1274,90 @@ test('un efecto nuevo con fórmulas, una curva y una foto propia se piden por su
     assert.match(back.importado, /1 fotos/)
     assert.ok(back.fotos.some((f: any) => f.foto === 'mi-img:casa-roja'))
     assert.equal((call('primecut_biblioteca', { accion: 'quitar', id: 'a-mi-latido-mio' }) as any).efectosNuevos.length, 0)
+  } finally {
+    delete process.env.PRIMECUT_LIBRARY
+    applyMine(emptyLibrary())
+  }
+})
+
+test('una plantilla con video y sonido viaja en un paquete .zip y se monta entera en otra biblioteca', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
+  const library = join(folder, 'paquete-a')
+  process.env.PRIMECUT_LIBRARY = join(library, 'biblioteca.json')
+  try {
+    const clip = join(folder, 'toma-casa.mp4')
+    const sound = join(folder, 'musica-casa.wav')
+    assert.equal(spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'testsrc=s=320x240:d=2:r=10', '-f', 'lavfi', '-i', 'sine=d=2', '-shortest', '-pix_fmt', 'yuv420p', clip]).status, 0)
+    assert.equal(spawnSync(video.tool('ffmpeg'), ['-y', '-f', 'lavfi', '-i', 'sine=frequency=440:d=2', sound]).status, 0)
+    const file = join(folder, 'con-video.primecut')
+    core.newProject(file, { format: '16:9', seconds: 6 })
+    call('primecut_agregar_medio', { proyecto: file, archivo: clip, donde: 'encima', en: 1 })
+    call('primecut_agregar_medio', { proyecto: file, archivo: sound, donde: 'audio', en: 0 })
+    call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Titular', texto: 'MI CASA', en: 0.5, hasta: 5, letra: 0.1, color: '#ffffff' }] })
+
+    const saved: any = call('primecut_biblioteca', { accion: 'guardarPlantilla', nombre: 'Casa con toma', proyecto: file })
+    assert.equal(saved.medios.length, 2, 'el video y el sonido entran en la biblioteca')
+    assert.deepEqual(saved.medios.map((m: any) => m.tipo).sort(), ['audio', 'video'])
+    assert.ok(saved.medios.every((m: any) => m.enElEquipo && m.medio.startsWith('medios/')))
+    const stored = JSON.parse(readFileSync(join(library, 'biblioteca.json'), 'utf8'))
+    assert.ok(stored.proyectos[0].data.media.every((m: string) => /^medios\/[\w.-]+$/.test(m)), 'solo rutas de la biblioteca, ninguna de tu equipo')
+    assert.ok(!JSON.stringify(stored).includes(folder.replace(/\\/g, '\\\\')))
+    // Guardar lo mismo otra vez no repite los archivos.
+    assert.equal((call('primecut_biblioteca', { accion: 'guardarPlantilla', nombre: 'Casa con toma 2', proyecto: file }) as any).medios.length, 2)
+    // Un archivo suelto también se puede guardar.
+    assert.equal((call('primecut_biblioteca', { accion: 'guardarMedio', nombre: 'Toma suelta', archivo: clip }) as any).medios.length, 2, 'el mismo archivo no se copia dos veces')
+    writeFileSync(join(folder, 'notas.txt'), 'hola')
+    assert.throws(() => call('primecut_biblioteca', { accion: 'guardarMedio', nombre: 'Programa', archivo: join(folder, 'notas.txt') }), /no es un video/)
+
+    // El JSON avisa de que no lleva los archivos; el paquete .zip sí.
+    const json: any = call('primecut_biblioteca', { accion: 'exportar', archivo: join(folder, 'paquete', 'solo.json') })
+    assert.match(json.aviso, /2 videos, sonidos o fotos grandes/)
+    const zip: any = call('primecut_biblioteca', { accion: 'exportar', archivo: join(folder, 'paquete', 'mi-biblioteca.zip') })
+    assert.equal(zip.archivos, 3)
+    assert.ok(zip.mb > 0)
+    const listed = spawnSync('tar', ['-tf', join(folder, 'paquete', 'mi-biblioteca.zip')], { encoding: 'utf8' })
+    if (listed.status === 0) assert.equal(listed.stdout.split(/\r?\n/).filter(Boolean).length, 3, 'un programa de zip cualquiera lo abre')
+
+    // En otro equipo (otra carpeta): se importa y trae los archivos; la plantilla se monta con su video y su sonido.
+    const other = join(folder, 'paquete-b')
+    process.env.PRIMECUT_LIBRARY = join(other, 'biblioteca.json')
+    const sinArchivos: any = call('primecut_biblioteca', { accion: 'importar', archivo: join(folder, 'paquete', 'solo.json') })
+    assert.equal(sinArchivos.sinArchivo.length, 2, 'con solo el JSON, dice qué falta')
+    call('primecut_biblioteca', { accion: 'quitar', id: 'mi-casa-con-toma' })
+    const back: any = call('primecut_biblioteca', { accion: 'importar', archivo: join(folder, 'paquete', 'mi-biblioteca.zip') })
+    assert.equal(back.archivosDelPaquete, 2)
+    assert.ok(back.medios.every((m: any) => m.enElEquipo))
+    assert.equal(back.sinArchivo, undefined)
+    const made = join(folder, 'montada.primecut')
+    const mounted: any = call('primecut_desde_plantilla', { id: 'mi-casa-con-toma', proyecto: made })
+    assert.equal(mounted.sinArchivo, undefined)
+    const project = core.load(made)
+    assert.ok(project.items.some((i) => i.title?.text === 'MI CASA'))
+    assert.ok(project.items.some((i) => i.lane > 0 && /\.mp4$/.test(i.mediaId) && existsSync(i.mediaId)), 'el video está en el proyecto y existe en este equipo')
+    assert.ok(project.items.some((i) => i.lane < 0), 'el sonido también')
+
+    // Un paquete con nombres peligrosos no escribe fuera de la carpeta «medios».
+    const evil = join(folder, 'paquete', 'malo.zip')
+    const payload = Buffer.from('x')
+    const names = ['biblioteca.json', '../fuera.mp4', 'medios/../fuera2.mp4', 'medios/ok.mp4', 'medios/programa.exe']
+    const body = Buffer.from(JSON.stringify({ version: 2, medios: [{ id: 'ok', name: 'ok', kind: 'video', file: 'medios/ok.mp4', bytes: 1 }, { id: 'x', name: 'x', kind: 'video', file: 'medios/../fuera.mp4', bytes: 1 }] }))
+    const parts: Buffer[] = []
+    const entries: { name: string; crc: number; size: number; offset: number }[] = []
+    let offset = 0
+    for (const name of names) {
+      const data = name === 'biblioteca.json' ? body : payload
+      const crc = crc32(data)
+      const head = Buffer.from(localHeader(name, crc, data.length))
+      entries.push({ name, crc, size: data.length, offset })
+      parts.push(head, data)
+      offset += head.length + data.length
+    }
+    parts.push(Buffer.from(directory(entries)))
+    writeFileSync(evil, Buffer.concat(parts))
+    const imported: any = call('primecut_biblioteca', { accion: 'importar', archivo: evil })
+    assert.ok(existsSync(join(other, 'medios', 'ok.mp4')), 'lo bueno entra')
+    assert.ok(!existsSync(join(other, 'fuera.mp4')) && !existsSync(join(other, '..', 'fuera.mp4')) && !existsSync(join(other, 'fuera2.mp4')) && !existsSync(join(other, 'medios', 'programa.exe')), 'lo malo no se escribe')
+    assert.ok(!imported.medios.some((m: any) => m.medio.includes('..')))
   } finally {
     delete process.env.PRIMECUT_LIBRARY
     applyMine(emptyLibrary())

@@ -25,6 +25,7 @@ import { useMyCurves } from './myCurves'
 import { useMyEffects } from './myEffects'
 import { useMyElements } from './myElements'
 import { usePresets } from './myPresets'
+import { useMyTemplates } from './myTemplates'
 import { useMyStyles } from './myStyles'
 
 const KEY = 'my-library'
@@ -32,14 +33,14 @@ const KEY = 'my-library'
 /** Lo que guarda este almacén: todo menos lo que ya tiene el suyo (estilos de texto, efectos, preajustes, curvas). */
 export type Stored = Omit<MyLibrary, 'version' | 'estilos' | 'efectos' | 'preajustes' | 'curvas'>
 const none = (): Stored => {
-  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = emptyLibrary()
-  return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = emptyLibrary()
+  return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
 }
 
 function stored(): Stored {
   try {
-    const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
-    return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
+    const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
+    return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
   } catch {
     return none()
   }
@@ -53,8 +54,8 @@ const total = (s: Stored) => Object.values(s).reduce((sum, list) => sum + list.l
 
 function keep(all: Stored): void {
   // Solo lo que guarda este almacén (a veces llega la biblioteca entera, con lo que guardan los demás).
-  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes } = all
-  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = all
+  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
   try {
     if (total(next)) localStorage.setItem(KEY, JSON.stringify({ version: 2, ...next }))
     else localStorage.removeItem(KEY)
@@ -75,7 +76,7 @@ const legacyElements = (): Stored['elementos'] =>
     .filter((e): e is NonNullable<typeof e> => e !== null)
 
 /** Todo junto, como se exporta y como lo lee una IA: cada cosa sale de su almacén («Mis estilos», «Mis efectos», «Mis preajustes», «Mis curvas»). */
-export function currentLibrary(): MyLibrary {
+export function currentLibrary(): MyLibrary & { plantillasPropias?: { name: string; file: unknown }[] } {
   const mine = useMyLibrary.getState()
   return {
     version: 2,
@@ -85,6 +86,8 @@ export function currentLibrary(): MyLibrary {
     efectos: useMyEffects.getState().list,
     preajustes: usePresets.getState().list as MyLibrary['preajustes'],
     curvas: useMyCurves.getState().list,
+    // «Mis plantillas» (con archivos de este equipo): la herramienta de las IA las pasa a la biblioteca con sus videos y sonidos.
+    plantillasPropias: useMyTemplates.getState().list,
   }
 }
 
@@ -134,7 +137,7 @@ export function replaceLibrary(raw: unknown): void {
   setCurves(lib.curvas)
 }
 
-type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos' | 'efectosNuevos' | 'imagenes'
+type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos' | 'efectosNuevos' | 'imagenes' | 'medios'
 export function removeMine(kind: Kind, id: string): void {
   const now = useMyLibrary.getState()
   keep({ ...now, [kind]: (now[kind] as { id: string }[]).filter((x) => x.id !== id) })
@@ -232,6 +235,23 @@ export async function saveProject(file: ProjectFile, bitmapOf: (path: string) =>
   if (!made) return null
   keep({ ...now, imagenes: images, proyectos: [...now.proyectos, made] })
   return made.name
+}
+
+const FOLDER = 'my-library-media'
+/** La carpeta de la biblioteca en este equipo (donde está «medios/»): la dice la herramienta de las IA al sincronizar. */
+export const mediaFolder = (): string => localStorage.getItem(FOLDER) ?? ''
+export function setMediaFolder(path: string): void {
+  if (path) localStorage.setItem(FOLDER, path)
+  else localStorage.removeItem(FOLDER)
+}
+
+/** El proyecto de una plantilla propia con sus videos y sonidos: las rutas «medios/…» pasan a ser las de este equipo. */
+export function templateWithMedia(file: ProjectFile): { file: ProjectFile; problem: string | null } {
+  const folder = mediaFolder().replace(/[\\/]+$/, '')
+  if (!file.media.length) return { file, problem: null }
+  if (!folder) return { file, problem: 'Esta plantilla lleva videos o sonidos de la biblioteca y la aplicación aún no sabe dónde están. Pide a la IA que sincronice la biblioteca (primecut_biblioteca listar) o importa el paquete .zip con ella.' }
+  // En Windows las rutas llevan «\»; «medios/nombre.ext» pasa a «<carpeta>\medios\nombre.ext».
+  return { file: { ...file, media: file.media.map((path) => `${folder}\\${path.split('/').join('\\')}`) }, problem: null }
 }
 
 export { emptyLibrary }

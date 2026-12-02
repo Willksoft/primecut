@@ -2105,6 +2105,17 @@ export async function openReady(name: string, plan: (photos: string[]) => Motion
   }
 }
 
+/** Abre una plantilla propia con sus videos y sonidos (ver myLibrary.ts): un proyecto nuevo con todo lo que traía. */
+export async function openTemplateFile(name: string, file: ProjectFile): Promise<void> {
+  if (get().progress !== null) return
+  try {
+    if ((get().screen === 'home' || !isBlank(get().clips, get().items)) && !(await createProject(name))) return
+    await applyMine(file, [], false)
+  } catch (e) {
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
 /** Una copia de la capa que solo enseña esas partes; el fondo propio se queda en la primera. */
 function onlyParts(item: Item, parts: number[], first: boolean): Item {
   const graphic = item.title!.graphic!

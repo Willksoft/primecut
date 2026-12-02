@@ -3,6 +3,7 @@ import { planButtons, planLaunch, planProduct } from './templates.ts'
 import { planPrism } from './prism.ts'
 import { RECREATIONS, fromPrimecut } from './instagram/index.ts'
 import type { MyProject } from './mylibrary.ts'
+import type { ProjectFile } from './project.ts'
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
 import { fluid } from './motionplans.ts'
 import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.ts'
@@ -49,6 +50,8 @@ export interface ReadyProject {
   /** Segundo que se enseña quieto en la ficha. */
   poster: number
   plan: (photos: string[]) => MotionPlan
+  /** Solo en las plantillas propias con videos o sonidos de la biblioteca: el proyecto entero, que `plan` no puede llevar. */
+  file?: ProjectFile
 }
 
 /** Lo más nuevo, primero. */
@@ -97,6 +100,6 @@ export const READY: ReadyProject[] = [...BASE]
  * quien ya lo tiene importado ve el cambio (la interfaz se vuelve a pintar al cambiar la biblioteca propia).
  */
 export function setMyProjects(list: MyProject[]): void {
-  const mine = list.map((p) => wrap(fromPrimecut(p.data, { id: p.id, name: p.name, note: p.note || 'Plantilla propia', poster: p.poster })))
+  const mine = list.map((p): ReadyProject => ({ ...wrap(fromPrimecut(p.data, { id: p.id, name: p.name, note: p.note || 'Plantilla propia', poster: p.poster })), ...(p.data.media.length ? { file: p.data } : {}) }))
   READY.splice(0, READY.length, ...mine, ...BASE)
 }

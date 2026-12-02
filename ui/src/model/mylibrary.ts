@@ -113,6 +113,22 @@ export interface MyImage {
   data: string
 }
 
+/**
+ * Un video, un sonido o una foto grande que viaja en el paquete (.zip) de la biblioteca, en su carpeta `medios/`. El archivo
+ * vive junto a la biblioteca; las plantillas lo piden por su ruta «medios/nombre.ext».
+ */
+export interface MyMedia {
+  id: string
+  name: string
+  kind: 'video' | 'audio' | 'imagen'
+  /** «medios/nombre.ext», relativa a la carpeta de la biblioteca. */
+  file: string
+  bytes: number
+}
+
+/** La ruta de un medio de la biblioteca: solo esta forma viaja, nunca la de tu equipo. */
+export const MEDIA_PATH = /^medios\/[A-Za-z0-9._-]{1,80}$/
+
 export interface MyLibrary {
   version: 2
   materiales: MyMaterial[]
@@ -127,6 +143,7 @@ export interface MyLibrary {
   curvas: MyCurve[]
   efectosNuevos: MyNewEffect[]
   imagenes: MyImage[]
+  medios: MyMedia[]
 }
 
 export const MY_GROUP = 'Mis materiales'
@@ -142,7 +159,7 @@ const MOST_IMAGES = 16
 const MOST_IMAGES_TOTAL = 6_000_000
 const MOST_PARAMS = 24
 
-export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [] })
+export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [], medios: [] })
 
 export const slugOf = (text: string): string =>
   text
@@ -231,16 +248,57 @@ function keyframe(k: unknown): Keyframe | null {
   return JSON.parse(JSON.stringify(k)) as Keyframe
 }
 
-/** Un proyecto de fuera como plantilla: solo lo dibujado (textos, formas, ajustes), nada de tus archivos. */
+/**
+ * Un proyecto de fuera como plantilla: lo dibujado (textos, formas, piezas, ajustes) y los videos, sonidos y fotos que están
+ * en la carpeta de la biblioteca («medios/…»). Nada de tu equipo: ni rutas, ni recortes de personas, ni fotos sueltas.
+ */
 function project(v: unknown): ProjectFile | null {
   try {
     if (!isObject(v) || JSON.stringify(v).length > MOST_PROJECT) return null
     const file = parse(JSON.parse(JSON.stringify(v)))
-    const drawn = (c: { media: number }) => c.media < 0
-    const clean: ProjectFile = { ...file, media: [], clips: file.clips.filter(drawn), items: (file.items ?? []).filter(drawn) }
-    if (!clean.clips.length || clean.items!.length > 600) return null
-    restore(clean, [])
-    return clean
+    const kept = new Map<number, number>()
+    const media: string[] = []
+    file.media.forEach((path, i) => {
+      if (MEDIA_PATH.test(path) && !kept.has(i)) {
+        kept.set(i, media.length)
+        media.push(path)
+      }
+    })
+    type Saved = Record<string, unknown> & { media: number }
+    const inside = (c: Saved): boolean => {
+      const inner = c.inner as { clips?: Saved[]; items?: Saved[] } | undefined
+      return Boolean(inner && [...(inner.clips ?? []), ...(inner.items ?? [])].some((x) => x.media >= 0 || inside(x)))
+    }
+    const clean = (original: Saved): Saved | null => {
+      if (original.media >= 0 && !kept.has(original.media)) return null
+      if (original.media === -4 && inside(original)) return null
+      // Lo que apunta a archivos de tu equipo (recortes, detrás de una persona, sonido de referencia) no viaja.
+      const { cutout: _a, behind: _b, sound: _c, steady: _d, ...rest } = original
+      const copy: Saved = { ...rest, media: original.media >= 0 ? kept.get(original.media)! : original.media }
+      const t = copy.title as Record<string, unknown> | undefined
+      if (t) {
+        const shape = isObject(t.shape) ? { ...t.shape } : undefined
+        if (shape && shape.photo !== undefined && !isSample(shape.photo)) delete shape.photo
+        const graphic = isObject(t.graphic) ? { ...t.graphic } : undefined
+        if (graphic) {
+          delete graphic.logo
+          if (Array.isArray(graphic.images)) {
+            const all = graphic.images as unknown[]
+            const own = all.filter(isSample)
+            graphic.images = own
+            if (own.length !== all.length) delete graphic.fit
+          }
+        }
+        copy.title = { ...t, ...(shape ? { shape } : {}), ...(graphic ? { graphic } : {}) }
+      }
+      return copy
+    }
+    const clips = (file.clips as unknown as Saved[]).map(clean).filter((c): c is Saved => c !== null)
+    const items = ((file.items ?? []) as unknown as Saved[]).map(clean).filter((c): c is Saved => c !== null)
+    const out = { ...file, media, clips, items } as unknown as ProjectFile
+    if (!out.clips.length || out.items!.length > 600) return null
+    restore(out, media.map(() => null))
+    return out
   } catch {
     return null
   }
@@ -355,6 +413,17 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     imageChars += i.data.length
     out.imagenes.push({ id: free, name: label, data: i.data })
   }
+  const mediaIds = new Set<string>()
+  for (const m of Array.isArray(raw.medios) ? raw.medios.slice(0, 200) : []) {
+    if (!isObject(m) || typeof m.file !== 'string' || !MEDIA_PATH.test(m.file) || !finite(m.bytes) || m.bytes < 0) continue
+    const kind = (['video', 'audio', 'imagen'] as const).find((k) => k === m.kind)
+    if (!kind) continue
+    const label = name(m.name, m.file.slice(7))
+    const id = slugOf(typeof m.id === 'string' ? m.id : label) || 'medio'
+    if (mediaIds.has(id) || out.medios.some((x) => x.file === m.file)) continue
+    mediaIds.add(id)
+    out.medios.push({ id, name: label, kind, file: m.file, bytes: Math.round(m.bytes) })
+  }
   for (const p of Array.isArray(raw.proyectos) ? raw.proyectos.slice(0, 40) : []) {
     const data = isObject(p) ? project(p.data) : null
     if (!isObject(p) || !data) continue
@@ -381,6 +450,7 @@ export function mergeLibrary(base: MyLibrary, more: MyLibrary): MyLibrary {
     curvas: by(base.curvas, more.curvas, (c) => c.name),
     efectosNuevos: by(base.efectosNuevos, more.efectosNuevos, (e) => e.id),
     imagenes: by(base.imagenes, more.imagenes, (i) => i.id),
+    medios: by(base.medios, more.medios, (m) => m.file),
   }
 }
 
@@ -399,6 +469,7 @@ export const counts = (lib: MyLibrary) => ({
   curvas: lib.curvas.length,
   efectosNuevos: lib.efectosNuevos.length,
   imagenes: lib.imagenes.length,
+  medios: lib.medios.length,
 })
 
 /** Lo que trae una biblioteca, dicho en una frase: «2 materiales, 3 transiciones…». */
@@ -419,6 +490,7 @@ export function describeCounts(c: ReturnType<typeof counts>): string {
     [c.curvas, 'curvas de velocidad'],
     [c.efectosNuevos, 'efectos nuevos'],
     [c.imagenes, 'fotos'],
+    [c.medios, 'videos, sonidos y fotos grandes'],
   ]
   return (
     parts

@@ -5,8 +5,8 @@ import { titleAt } from '../model/fxanim'
 import { fullPose } from '../model/channels'
 import type { MotionPlan } from '../model/motionplans'
 import { READY, type ReadyProject } from '../model/ready'
-import { useMyLibrary } from '../myLibrary'
-import { openReady } from '../store'
+import { templateWithMedia, useMyLibrary } from '../myLibrary'
+import { notify, openReady, openTemplateFile } from '../store'
 import { clock } from './format'
 
 const WIDE = 220
@@ -77,7 +77,13 @@ function Card({ project }: { project: ReadyProject }) {
       className="ready-card"
       title={project.note}
       aria-label={`Abrir «${project.name}»`}
-      onClick={() => void openReady(project.name, project.plan)}
+      onClick={() => {
+        if (!project.file) return void openReady(project.name, project.plan)
+        // Con videos o sonidos de la biblioteca se abre el proyecto entero, con las rutas de este equipo.
+        const found = templateWithMedia(project.file)
+        if (found.problem) return void notify(found.problem, { kind: 'error' })
+        void openTemplateFile(project.name, found.file)
+      }}
       onPointerEnter={() => setPlaying(true)}
       onPointerLeave={() => setPlaying(false)}
       onFocus={() => setPlaying(true)}

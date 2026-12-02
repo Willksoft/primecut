@@ -8,7 +8,7 @@ import { viewName } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
 import { platform, type AiOrder } from './platform'
-import { addToLibrary, currentLibrary, replaceLibrary } from './myLibrary'
+import { addToLibrary, currentLibrary, replaceLibrary, setMediaFolder } from './myLibrary'
 import { usePrefs } from './preferences'
 import {
   createProject,
@@ -176,7 +176,12 @@ const ORDERS: Record<string, (order: AiOrder) => unknown> = {
       replaceLibrary(o.datos)
       return { ok: true }
     }
-    return fail('La biblioteca se lee, se suma (sumar) o se sustituye (reemplazar).')
+    // Dónde están en este equipo los videos y sonidos de la biblioteca (lo dice la herramienta de las IA).
+    if (o.accion === 'carpeta') {
+      setMediaFolder(typeof o.datos === 'string' ? o.datos : '')
+      return { ok: true }
+    }
+    return fail('La biblioteca se lee, se suma (sumar), se sustituye (reemplazar) o se le dice dónde están sus archivos (carpeta).')
   },
   deshacer: () => undo(),
   rehacer: () => redo(),

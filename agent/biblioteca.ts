@@ -6,11 +6,14 @@
  * materiales, acabados, estilos de texto (con su fusión) y de varios textos, elementos y transiciones, movimientos,
  * efectos, preajustes, curvas de velocidad y plantillas (proyectos enteros). Se exporta e importa como un solo archivo.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
+import { inflateRawSync } from 'node:zlib'
 import { homedir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { compileFormula } from '../ui/src/model/formula.ts'
+import { crc32, dataStart, directory, localHeader, readDirectory, safeName, type ZipEntry } from '../ui/src/model/zip.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import type { Material } from '../ui/src/model/material.ts'
 import {
@@ -19,6 +22,7 @@ import {
   emptyLibrary,
   materialPreset,
   mergeLibrary,
+  MEDIA_PATH,
   moveFromItem,
   myPackItems,
   packFromItems,
@@ -28,6 +32,7 @@ import {
   type MyElementGroup,
   type MyImage,
   type MyLibrary,
+  type MyMedia,
   type MyPack,
 } from '../ui/src/model/mylibrary.ts'
 import { cleanStack } from '../ui/src/model/myeffects.ts'
@@ -80,10 +85,23 @@ export function sync(): { library: MyLibrary; aplicacion: boolean } {
   const mine = readMine()
   try {
     if (!appOpen()) throw new Error('cerrada')
-    const app = tidyLibrary(live.ask({ orden: 'biblioteca', accion: 'leer' }))
-    const merged = mergeLibrary(app, mine)
+    const asked = live.ask({ orden: 'biblioteca', accion: 'leer' })
+    const app = tidyLibrary(asked)
+    // Las plantillas que la persona guardó en la aplicación («Mis plantillas», con sus archivos de este equipo) pasan a la biblioteca, con sus videos y sonidos.
+    const raw = asked as { plantillasPropias?: { name?: unknown; file?: unknown }[] }
+    let merged = mergeLibrary(app, mine)
+    for (const legacy of Array.isArray(raw?.plantillasPropias) ? raw.plantillasPropias.slice(0, 40) : []) {
+      if (typeof legacy?.name !== 'string' || merged.proyectos.some((p) => p.name === legacy.name)) continue
+      try {
+        merged = absorbProject(merged, legacy.name, 'Plantilla propia', legacy.file).library
+      } catch {
+        // Una plantilla que no se puede guardar no frena a las demás.
+      }
+    }
     // Lo que la persona guardó en la aplicación y lo que dejó una IA en el archivo quedan en los dos sitios.
     live.ask({ orden: 'biblioteca', accion: 'reemplazar', datos: merged })
+    // Dónde están sus videos y sonidos en este equipo: la aplicación los abre desde ahí.
+    live.ask({ orden: 'biblioteca', accion: 'carpeta', datos: dirname(libraryFile()) })
     writeMine(merged)
     applyMine(merged)
     return { library: merged, aplicacion: true }
@@ -118,6 +136,7 @@ const summary = (library: MyLibrary) => ({
   movimientos: library.movimientos.map((m) => ({ trayecto: m.id, nombre: m.name, claves: m.keys.length })),
   efectos: library.efectos.map((e) => ({ nombre: e.name, partes: e.effects.length })),
   efectosNuevos: library.efectosNuevos.map((e) => ({ efecto: `a-${e.id}`, nombre: e.name, numeros: Object.keys(e.params) })),
+  medios: library.medios.map((m) => ({ medio: m.file, nombre: m.name, tipo: m.kind, mb: Math.round(m.bytes / 10000) / 100, enElEquipo: existsSync(mediaPath(m.file)) })),
   fotos: library.imagenes.map((i) => ({ foto: `mi-img:${i.id}`, nombre: i.name, kb: Math.round(i.data.length / 1366) })),
   preajustes: library.preajustes.map((p) => ({ nombre: p.name })),
   curvas: library.curvas.map((c) => ({ nombre: c.name, puntos: c.points.length })),
@@ -288,6 +307,190 @@ export function saveNewEffect(name: string, params: Record<string, string>): unk
   return answer(done, { guardado: { efecto: `a-${id}`, nombre: name.trim() }, uso: `{"efectos":[{"efecto":"a-${id}","fuerza":1}]} en una capa o un ajuste; sale en Efectos → «Mis efectos nuevos» y se exporta como los de fábrica.` })
 }
 
+// ---------- Videos, sonidos y fotos grandes: la carpeta «medios» y el paquete .zip ----------
+
+const MEDIA_KINDS: [MyMedia['kind'], RegExp][] = [
+  ['video', /\.(mp4|mov|mkv|webm|avi|m4v)$/i],
+  ['audio', /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i],
+  ['imagen', /\.(png|jpe?g|webp|gif)$/i],
+]
+const kindOf = (file: string): MyMedia['kind'] | undefined => MEDIA_KINDS.find(([, pattern]) => pattern.test(file))?.[0]
+
+/** Donde viven los videos, sonidos y fotos de la biblioteca: junto al archivo de la biblioteca. */
+export const mediaFolder = (): string => join(dirname(libraryFile()), 'medios')
+
+/** La ruta de un medio de la biblioteca («medios/nombre.ext») en el equipo. */
+export const mediaPath = (file: string): string => join(dirname(libraryFile()), ...file.split('/'))
+
+/** El resumen de un archivo (para no guardar dos veces el mismo): su tamaño y SHA-1, leído por trozos. */
+function fingerprint(path: string): string {
+  const hash = createHash('sha1')
+  const fd = openSync(path, 'r')
+  try {
+    const chunk = Buffer.alloc(1 << 20)
+    for (let n = readSync(fd, chunk, 0, chunk.length, null); n > 0; n = readSync(fd, chunk, 0, chunk.length, null)) hash.update(chunk.subarray(0, n))
+  } finally {
+    closeSync(fd)
+  }
+  return `${statSync(path).size}:${hash.digest('hex')}`
+}
+
+/** Copia un video, sonido o foto a la carpeta «medios» (si ya hay uno idéntico, lo reutiliza) y dice con qué ruta se pide. */
+function addMedia(library: MyLibrary, path: string, name?: string): { library: MyLibrary; file: string } {
+  const full = resolve(path)
+  if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
+  const kind = kindOf(full) ?? fail(`«${basename(full)}» no es un video, sonido ni foto que se pueda guardar (mp4, mov, mkv, webm, mp3, wav, m4a, png, jpg, webp…).`)
+  if (statSync(full).size >= 4_000_000_000) fail('Un archivo de 4 GB o más no cabe en un paquete de biblioteca.')
+  const print = fingerprint(full)
+  mkdirSync(mediaFolder(), { recursive: true })
+  for (const known of library.medios) {
+    const there = mediaPath(known.file)
+    if (existsSync(there) && statSync(there).size === statSync(full).size && fingerprint(there) === print) return { library, file: known.file }
+  }
+  const ext = extname(full).toLowerCase()
+  const base = slugOf(name ?? basename(full, extname(full))) || 'medio'
+  const taken = new Set(library.medios.map((m) => m.file))
+  let file = `medios/${base}${ext}`
+  for (let n = 2; taken.has(file) || existsSync(mediaPath(file)); n++) file = `medios/${base}-${n}${ext}`
+  copyFileSync(full, mediaPath(file))
+  const media: MyMedia = { id: slugOf(basename(file, ext)), name: (name ?? basename(full, extname(full))).trim().slice(0, 60) || 'Medio', kind, file, bytes: statSync(full).size }
+  return { library: { ...library, medios: [...library.medios, media] }, file }
+}
+
+/** Guarda un video, un sonido o una foto grande en la biblioteca: viaja en el paquete .zip y lo pueden pedir las plantillas. */
+export function saveMedia(name: string, file: string): unknown {
+  need(name)
+  let saved = ''
+  const done = update((library) => {
+    const made = addMedia(library, file, name.trim())
+    saved = made.file
+    return made.library
+  })
+  return answer(done, { guardado: { medio: saved, nombre: name.trim() }, uso: 'Lo piden las plantillas que guardes con este archivo en el proyecto (guardarPlantilla); viaja en el paquete .zip (exportar).' })
+}
+
+/** La plantilla propia escrita como un proyecto nuevo, con sus videos y sonidos de la carpeta «medios» (todo lo que tiene viaja). */
+export function projectFromTemplate(id: string, target: string, how: { name?: string; overwrite?: boolean } = {}): { file: string; faltan: string[] } | null {
+  const own = readMine().proyectos.find((p) => p.id === id)
+  if (!own) return null
+  const full = resolve(target)
+  if (existsSync(full) && !how.overwrite) fail(`Ya existe ${full}. Elige otro nombre o pide sobrescribirlo.`)
+  const faltan: string[] = []
+  const data = structuredClone(own.data) as typeof own.data & { name?: string }
+  data.media = data.media.map((path) => {
+    const there = mediaPath(path)
+    if (!existsSync(there)) faltan.push(path)
+    return there
+  })
+  mkdirSync(dirname(full), { recursive: true })
+  writeFileSync(full, JSON.stringify({ ...data, ...(how.name ? { name: how.name } : {}) }))
+  return { file: full, faltan }
+}
+
+/** El mismo contenido que un paquete, sin los archivos grandes: para saber qué falta. */
+const missingMedia = (library: MyLibrary): string[] => library.medios.filter((m) => !existsSync(mediaPath(m.file))).map((m) => m.file)
+
+const PACKAGE = /\.(zip|primecutlib)$/i
+
+/** Escribe el paquete: `biblioteca.json` y, en `medios/`, cada archivo de la biblioteca (por trozos, sin cargarlos enteros). */
+function writePackage(path: string, library: MyLibrary): { archivos: number; bytes: number } {
+  const out = openSync(path, 'w')
+  const entries: { name: string; crc: number; size: number; offset: number }[] = []
+  let offset = 0
+  const put = (bytes: Uint8Array) => {
+    writeSync(out, bytes)
+    offset += bytes.length
+  }
+  try {
+    const jobs: { name: string; read: () => Buffer | null; size: number; crc: number }[] = []
+    const json = Buffer.from(JSON.stringify(library, null, 2))
+    jobs.push({ name: 'biblioteca.json', read: () => json, size: json.length, crc: crc32(json) })
+    for (const m of library.medios) {
+      const there = mediaPath(m.file)
+      if (!existsSync(there)) continue
+      let crc = 0
+      const fd = openSync(there, 'r')
+      try {
+        const chunk = Buffer.alloc(1 << 20)
+        for (let n = readSync(fd, chunk, 0, chunk.length, null); n > 0; n = readSync(fd, chunk, 0, chunk.length, null)) crc = crc32(chunk.subarray(0, n), crc)
+      } finally {
+        closeSync(fd)
+      }
+      jobs.push({ name: m.file, read: () => null, size: statSync(there).size, crc })
+    }
+    for (const job of jobs) {
+      entries.push({ name: job.name, crc: job.crc, size: job.size, offset })
+      put(localHeader(job.name, job.crc, job.size))
+      const whole = job.read()
+      if (whole) put(whole)
+      else {
+        const fd = openSync(mediaPath(job.name), 'r')
+        try {
+          const chunk = Buffer.alloc(1 << 20)
+          for (let n = readSync(fd, chunk, 0, chunk.length, null); n > 0; n = readSync(fd, chunk, 0, chunk.length, null)) put(chunk.subarray(0, n))
+        } finally {
+          closeSync(fd)
+        }
+      }
+      if (offset >= 4_000_000_000) fail('El paquete pasa de 4 GB: guarda menos videos en la biblioteca.')
+    }
+    put(directory(entries))
+  } finally {
+    closeSync(out)
+  }
+  return { archivos: entries.length, bytes: offset }
+}
+
+/** Lee un paquete: devuelve la biblioteca que trae y deja sus archivos en la carpeta «medios». */
+function readPackage(path: string): { raw: unknown; extraidos: number } {
+  const fd = openSync(path, 'r')
+  try {
+    const total = statSync(path).size
+    const at = (offset: number, length: number): Uint8Array => {
+      const buffer = Buffer.alloc(length)
+      readSync(fd, buffer, 0, length, offset)
+      return buffer
+    }
+    const entries = readDirectory(at(Math.max(0, total - 70000), Math.min(total, 70000)), at, total)
+    const entry = entries.find((e) => e.name === 'biblioteca.json') ?? fail('El paquete no trae «biblioteca.json»: no es un paquete de biblioteca de Prime Cut Pro.')
+    const bytesOf = (e: ZipEntry): Buffer => {
+      const start = dataStart(e, at(e.offset, 30))
+      const stored = Buffer.from(at(start, e.stored))
+      const data = e.method === 0 ? stored : e.method === 8 ? inflateRawSync(stored) : fail(`«${e.name}» está comprimido de una forma que no se admite.`)
+      if (crc32(data) !== e.crc) fail(`«${e.name}» está dañado (no coincide su CRC).`)
+      return data
+    }
+    const raw = JSON.parse(bytesOf(entry).toString('utf8')) as unknown
+    mkdirSync(mediaFolder(), { recursive: true })
+    let extracted = 0
+    for (const e of entries) {
+      // Solo archivos planos de «medios/»: así nada se escribe fuera de esa carpeta.
+      if (!MEDIA_PATH.test(e.name) || !safeName(e.name) || !kindOf(e.name)) continue
+      const target = mediaPath(e.name)
+      if (existsSync(target) && statSync(target).size === e.size) continue
+      if (e.method === 0) {
+        const start = dataStart(e, at(e.offset, 30))
+        const output = openSync(target, 'w')
+        try {
+          let crc = 0
+          for (let done = 0; done < e.size; done += 1 << 20) {
+            const chunk = Buffer.from(at(start + done, Math.min(1 << 20, e.size - done)))
+            crc = crc32(chunk, crc)
+            writeSync(output, chunk)
+          }
+          if (crc !== e.crc) fail(`«${e.name}» está dañado (no coincide su CRC).`)
+        } finally {
+          closeSync(output)
+        }
+      } else writeFileSync(target, bytesOf(e))
+      extracted++
+    }
+    return { raw, extraidos: extracted }
+  } finally {
+    closeSync(fd)
+  }
+}
+
 /** Capas de un proyecto (textos, formas, piezas y ajustes) guardadas como un elemento o una transición, para ponerlas enteras con «elemento». */
 export function saveElement(name: string, group: MyElementGroup, items: Item[], ratio: string): unknown {
   need(name)
@@ -345,7 +548,52 @@ export function saveCurve(name: string, points: [number, number][]): unknown {
   return answer(done, { guardado: { curva: styleId(name), nombre: name.trim() }, uso: `{"curvaDeVelocidad":"${styleId(name)}"} en una capa de video; sale en el catálogo «curvasDeVelocidad» y, en la aplicación, en Velocidad → Mis curvas.` })
 }
 
-/** Un proyecto entero como plantilla (solo lo dibujado: textos, formas, piezas y ajustes; sin fotos ni videos). */
+/**
+ * Un proyecto (los datos de un .primecut) como plantilla de la biblioteca: lo dibujado, sus fotos («mi-img:…») y sus videos y
+ * sonidos, que se copian a la carpeta «medios». Con rutas de este equipo: nunca viajan, solo las de la biblioteca.
+ */
+function absorbProject(library: MyLibrary, name: string, note: string, data: unknown): { library: MyLibrary; id: string } {
+  // Las fotos que usan las capas dibujadas pasan a ser fotos de la biblioteca (los videos y sonidos no viajan).
+  const project = data as { media?: string[]; clips?: { title?: Title }[]; items?: { title?: Title }[] }
+  const media = project.media ?? []
+  const swapped = embedPhotos(
+    library,
+    [...(project.clips ?? []), ...(project.items ?? [])].map((c) => c as unknown as Item).map((c) => {
+      const t = c.title
+      if (!t) return c
+      const at = (value: string | undefined) => (value !== undefined && /^\d+$/.test(value) ? media[Number(value)] : value)
+      return { ...c, title: { ...t, ...(t.shape ? { shape: { ...t.shape, photo: at(t.shape.photo) } } : {}), ...(t.graphic ? { graphic: { ...t.graphic, images: t.graphic.images?.map((i) => at(i) ?? i) } } : {}) } }
+    }),
+  )
+  const cut = (project.clips ?? []).length
+  // Los videos, sonidos y fotos que usan las capas viajan en la carpeta «medios» de la biblioteca.
+  let lib = swapped.library
+  const used = new Set<number>()
+  for (const c of [...(project.clips ?? []), ...(project.items ?? [])] as unknown as { media?: number }[]) if (typeof c.media === 'number' && c.media >= 0) used.add(c.media)
+  const localized = media.map((path, n) => {
+    if (!used.has(n)) return ''
+    if (MEDIA_PATH.test(path)) return path
+    try {
+      const made = addMedia(lib, path)
+      lib = made.library
+      return made.file
+    } catch {
+      return ''
+    }
+  })
+  const rewritten = {
+    ...project,
+    media: localized,
+    clips: (project.clips ?? []).map((c, n) => (swapped.items[n]?.title ? { ...c, title: swapped.items[n].title } : c)),
+    items: (project.items ?? []).map((c, n) => (swapped.items[cut + n]?.title ? { ...c, title: swapped.items[cut + n].title } : c)),
+  }
+  const made = projectFromFile(name.trim(), note, rewritten as never)
+  if (!made) fail('Ese proyecto no se puede guardar como plantilla: no tiene capas dibujadas o pasa de 3 MB.')
+  const id = freeId(lib, name)
+  return { library: { ...lib, proyectos: [...lib.proyectos, { ...made!, id }] }, id }
+}
+
+/** Un proyecto entero como plantilla: lo dibujado, sus fotos y sus videos y sonidos (viajan en el paquete .zip). */
 export function saveProject(name: string, note: string, file: string): unknown {
   need(name)
   let data: unknown
@@ -356,57 +604,63 @@ export function saveProject(name: string, note: string, file: string): unknown {
   }
   let id = ''
   const done = update((library) => {
-    // Las fotos que usan las capas dibujadas pasan a ser fotos de la biblioteca (los videos y sonidos no viajan).
-    const project = data as { media?: string[]; clips?: { title?: Title }[]; items?: { title?: Title }[] }
-    const media = project.media ?? []
-    const swapped = embedPhotos(
-      library,
-      [...(project.clips ?? []), ...(project.items ?? [])].map((c) => c as unknown as Item).map((c) => {
-        const t = c.title
-        if (!t) return c
-        const at = (value: string | undefined) => (value !== undefined && /^\d+$/.test(value) ? media[Number(value)] : value)
-        return { ...c, title: { ...t, ...(t.shape ? { shape: { ...t.shape, photo: at(t.shape.photo) } } : {}), ...(t.graphic ? { graphic: { ...t.graphic, images: t.graphic.images?.map((i) => at(i) ?? i) } } : {}) } }
-      }),
-    )
-    const cut = (project.clips ?? []).length
-    const rewritten = {
-      ...project,
-      clips: (project.clips ?? []).map((c, n) => (swapped.items[n]?.title ? { ...c, title: swapped.items[n].title } : c)),
-      items: (project.items ?? []).map((c, n) => (swapped.items[cut + n]?.title ? { ...c, title: swapped.items[cut + n].title } : c)),
-    }
-    const made = projectFromFile(name.trim(), note, rewritten as never)
-    if (!made) fail('Ese proyecto no se puede guardar como plantilla: no tiene capas dibujadas o pasa de 3 MB.')
-    id = freeId(swapped.library, name)
-    return { ...swapped.library, proyectos: [...swapped.library.proyectos, { ...made!, id }] }
+    const made = absorbProject(library, name, note, data)
+    id = made.id
+    return made.library
   })
   return answer(done, { guardado: { plantilla: id, nombre: name.trim() }, uso: `primecut_desde_plantilla con id «${id}»; en la aplicación sale la primera en Proyectos.` })
 }
 
-/** Una biblioteca de otra persona o de otra IA (un archivo JSON): se suma a la propia. */
+/** Una biblioteca de otra persona o de otra IA: un archivo JSON o un paquete .zip (con sus videos, sonidos y fotos). Se suma a la propia. */
 export function importFile(path: string): unknown {
+  const full = resolve(path)
+  if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
   let raw: unknown
+  let extracted = 0
   try {
-    raw = JSON.parse(readFileSync(resolve(path), 'utf8'))
-  } catch {
-    return fail(`No pude leer ${path} como una biblioteca (JSON).`)
+    const head = Buffer.alloc(2)
+    const fd = openSync(full, 'r')
+    try {
+      readSync(fd, head, 0, 2, 0)
+    } finally {
+      closeSync(fd)
+    }
+    if (head.toString('latin1') === 'PK') {
+      const read = readPackage(full)
+      raw = read.raw
+      extracted = read.extraidos
+    } else raw = JSON.parse(readFileSync(full, 'utf8'))
+  } catch (e) {
+    if (e instanceof UsageError) throw e
+    return fail(`No pude leer ${path} como una biblioteca (JSON o paquete .zip): ${(e as Error).message}`)
   }
   const more = tidyLibrary(raw)
   if (describe(more) === 'nada') fail('Ese archivo no trae nada que se pueda usar (¿es una biblioteca de Prime Cut Pro?).')
   const done = update((library) => mergeLibrary(library, more))
-  return answer(done, { importado: describe(more) })
+  const faltan = missingMedia(done.library)
+  return answer(done, {
+    importado: describe(more),
+    ...(extracted ? { archivosDelPaquete: extracted } : {}),
+    ...(faltan.length ? { sinArchivo: faltan, aviso: 'Esos videos, sonidos o fotos no están en este equipo: importa el paquete .zip (no solo el JSON) para traerlos.' } : {}),
+  })
 }
 
-/** Deja toda la biblioteca propia en un archivo, para pasársela a otra persona (o a otra IA). */
+/** Deja toda la biblioteca propia en un archivo, para pasársela a otra persona (o a otra IA): .zip con sus videos y sonidos, o solo el JSON. */
 export function exportFile(path: string): unknown {
   const { library } = sync()
   const full = resolve(path)
   mkdirSync(dirname(full), { recursive: true })
+  if (PACKAGE.test(full)) {
+    const made = writePackage(full, library)
+    return { exportado: full, contiene: describe(library), archivos: made.archivos, mb: Math.round(made.bytes / 10000) / 100, paquete: 'biblioteca.json y medios/ dentro de un .zip: se importa con «importar».', ...(missingMedia(library).length ? { sinArchivo: missingMedia(library) } : {}) }
+  }
   writeFileSync(full, JSON.stringify(library, null, 2))
-  return { exportado: full, contiene: describe(library) }
+  return { exportado: full, contiene: describe(library), ...(library.medios.length ? { aviso: `El JSON no lleva los ${library.medios.length} videos, sonidos o fotos grandes: para que viajen, exporta a un archivo .zip.` } : {}) }
 }
 
 /** Quita lo que tenga ese id (o ese nombre, en estilos, efectos, preajustes y curvas). */
 export function removeMine(id: string): unknown {
+  const before = readMine()
   const done = update((library) => ({
     ...library,
     materiales: library.materiales.filter((m) => m.id !== id),
@@ -420,8 +674,11 @@ export function removeMine(id: string): unknown {
     curvas: library.curvas.filter((c) => c.name !== id),
     proyectos: library.proyectos.filter((p) => p.id !== id),
     efectosNuevos: library.efectosNuevos.filter((e) => e.id !== id && `a-${e.id}` !== id),
+    medios: library.medios.filter((m) => m.id !== id && m.file !== id),
     imagenes: library.imagenes.filter((i) => i.id !== id && `mi-img:${i.id}` !== id),
   }))
+  // Un archivo que ya no tiene ni lista ni plantilla que lo pida se borra de la carpeta «medios».
+  for (const old of before.medios.filter((m) => !done.library.medios.some((x) => x.file === m.file))) rmSync(mediaPath(old.file), { force: true })
   return answer(done, { quitado: id })
 }
 

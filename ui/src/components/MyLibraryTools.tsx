@@ -2,6 +2,7 @@
 import { Download, Save, Trash2, Upload } from 'lucide-react'
 import { useRef } from 'react'
 import { describeCounts } from '../model/mylibrary'
+import { readZip } from '../model/zip'
 import { addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
 import { useMyCurves } from '../myCurves'
 import { useMyEffects } from '../myEffects'
@@ -19,6 +20,7 @@ const KINDS = {
   proyectos: 'Plantilla',
   efectosNuevos: 'Efecto nuevo',
   imagenes: 'Foto',
+  medios: 'Archivo',
 } as const
 
 export function MyLibraryTools() {
@@ -33,7 +35,12 @@ export function MyLibraryTools() {
   const load = async (file: File | undefined) => {
     if (!file) return
     try {
-      const added = addToLibrary(JSON.parse(await file.text()))
+      // Un paquete .zip trae la biblioteca y, aparte, sus videos y sonidos: aquí se lee la biblioteca (los archivos los trae la herramienta de las IA).
+      const zip = /[.](zip|primecutlib)$/i.test(file.name)
+      const found = zip ? readZip(new Uint8Array(await file.arrayBuffer())).find((e) => e.name === 'biblioteca.json') : null
+      if (zip && !found) throw new Error('Sin biblioteca.json')
+      const added = addToLibrary(JSON.parse(found ? new TextDecoder().decode(found.data) : await file.text()))
+      if (zip && added.medios) notify(`El paquete trae ${added.medios} videos, sonidos o fotos grandes: para copiarlos a este equipo, importa el .zip con primecut_biblioteca importar.`, { kind: 'info' })
       const sum = Object.values(added).reduce((a, b) => a + b, 0)
       notify(sum ? `Biblioteca importada: ${describeCounts(added)}.` : 'El archivo no traía nada que se pueda usar.', { kind: sum ? 'success' : 'info' })
     } catch {
@@ -49,6 +56,7 @@ export function MyLibraryTools() {
     ...mine.acabados.map((f) => ({ kind: 'acabados' as const, id: f.id, name: f.name, label: KINDS.acabados })),
     ...mine.efectosNuevos.map((e) => ({ kind: 'efectosNuevos' as const, id: e.id, name: e.name, label: KINDS.efectosNuevos })),
     ...mine.imagenes.map((i) => ({ kind: 'imagenes' as const, id: i.id, name: i.name, label: KINDS.imagenes })),
+    ...mine.medios.map((m) => ({ kind: 'medios' as const, id: m.id, name: m.name, label: `${m.kind === 'video' ? 'Video' : m.kind === 'audio' ? 'Sonido' : 'Foto'} · ${Math.round(m.bytes / 10000) / 100} MB` })),
     ...mine.materiales.map((m) => ({ kind: 'materiales' as const, id: m.id, name: m.name, label: KINDS.materiales })),
   ]
 
@@ -63,7 +71,7 @@ export function MyLibraryTools() {
           className="secondary"
           onClick={async () => {
             const name = await platform.saveText('mi-biblioteca.json', JSON.stringify(currentLibrary(), null, 2))
-            if (name) notify(`Biblioteca guardada en ${name}.`, { kind: 'success' })
+            if (name) notify(`Biblioteca guardada en ${name}.${mine.medios.length ? ` No lleva los ${mine.medios.length} videos, sonidos o fotos grandes: para que viajen, usa primecut_biblioteca exportar con un archivo .zip.` : ''}`, { kind: 'success' })
           }}
         >
           <Download size={13} aria-hidden /> Exportar
@@ -87,7 +95,7 @@ export function MyLibraryTools() {
         >
           <Save size={13} aria-hidden /> Plantilla
         </button>
-        <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+        <input ref={input} type="file" accept="application/json,.json,.zip,.primecutlib" hidden onChange={(e) => void load(e.target.files?.[0]).then(() => (e.target.value = ''))} />
       </div>
       {rows.map((x) => (
         <div key={`${x.kind}-${x.id}`} className="my-library-row">
