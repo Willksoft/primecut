@@ -230,6 +230,7 @@ Todo lo de cada proyecto listo se puede reutilizar (catálogo `que: "biblioteca"
 
 - **Elementos y fondos:** `{"elemento":"prism-ventana","en":2}` pone todas sus capas; luego se cambian con `editar` por su nombre.
 - **Estilos de texto:** `{"estiloDeProyecto":"…","texto":"Hola","en":0,"hasta":3}`.
+- **Estilos de dos textos** (carteles, pósteres, neón…; quietos o con `"animado":true`): `{"estiloDeDosTextos":"neon-berlin","texto":"Roma","segundoTexto":"Tipografía popular","en":0,"hasta":3}`. Salen dos capas, «Nombre: título» y «Nombre: texto», que luego se editan por su nombre. Están en el catálogo `biblioteca`.
 - **Acabados y movimientos:** salen en `materiales` y `recorridos` (grupo «De proyectos») y se usan con `material` y `trayecto`.
 
 **Al recrear un video:** los textos que en el original pasan por detrás de la persona se nombran «Detrás: palabra» (capas normales por ahora; cuando la aplicación recorte a la persona basta pasarlas a «detrás de la persona»). Nombra las capas «Grupo: parte» (`Tarjeta 1: fondo`, `Tarjeta 1: texto`). Así cada grupo entra solo en la biblioteca como elemento. Lo que la aplicación no pueda hacer (un material, una animación, un tipo de partícula) se añade como pieza reutilizable, no pegado a ese video.

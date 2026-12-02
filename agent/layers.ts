@@ -20,6 +20,7 @@ import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, ti
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
 import { graphicTitle, lively, type Graphic } from '../ui/src/model/graphics.ts'
+import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
 import { ICON_NAMES } from '../ui/src/model/icons.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
@@ -306,9 +307,10 @@ export const vocabulary = {
     ...projectLibrary().moves.map((m) => ({ trayecto: m.id, nombre: m.name, grupo: 'De proyectos' })),
   ],
   biblioteca: () => ({
-    uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }.',
+    uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }. Un estilo de dos textos, con { "estiloDeDosTextos": id, "texto": "…", "segundoTexto": "…", "animado": true, "en": 0, "hasta": 3 }: salen dos capas, «Nombre: título» y «Nombre: texto».',
     elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
     textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text })),
+    estilosDeDosTextos: PACKS.map((p) => ({ estiloDeDosTextos: p.id, nombre: p.name, grupo: p.group, muestra: p.parts.map((x) => x.title.text.replace(/\n/g, ' ')) })),
   }),
   animacionesDeLetras: () =>
     ANIMATOR_PRESETS.map((p) => ({
@@ -1034,6 +1036,23 @@ function putElement(s: core.Session, spec: Spec): number {
   return element!.items.length
 }
 
+/** Un estilo de dos textos: dos capas, quietas o animadas, con los textos que se pidan. */
+function putPack(s: core.Session, spec: Spec): number {
+  unknownIn(spec, ['estiloDeDosTextos', 'texto', 'segundoTexto', 'animado', 'en', 'hasta'], 'estilo de dos textos')
+  const pack = PACKS.find((p) => p.id === spec.estiloDeDosTextos) ?? fail(`No existe el estilo de dos textos «${spec.estiloDeDosTextos}». Mira el catálogo «biblioteca».`)
+  const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
+  const end = spec.hasta === undefined ? at + 3.2 : number(spec.hasta, 'hasta')
+  if (end <= at) fail('«hasta» tiene que ser después de «en».')
+  const words = [spec.texto, spec.segundoTexto]
+  packItems(pack, Boolean(spec.animado)).items.forEach((source, i) => {
+    const copy: Item = { ...structuredClone(source), id: nextId(), at: round(at), lane: 1, to: round(end - at) }
+    if (words[i] !== undefined) copy.title = { ...copy.title!, text: word(words[i], i ? 'segundoTexto' : 'texto') }
+    stack(s, copy, undefined)
+    s.items.push(copy)
+  })
+  return 2
+}
+
 /** Una capa nueva, vacía de ajustes, del tipo pedido. */
 function born(s: core.Session, spec: Spec, projectText?: unknown): Item {
   const kind = spec.tipo as Kind
@@ -1142,6 +1161,10 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
       }
       if (spec.elemento !== undefined) {
         count.creadas += putElement(s, spec)
+        return
+      }
+      if (spec.estiloDeDosTextos !== undefined) {
+        count.creadas += putPack(s, spec)
         return
       }
       if (spec.estiloDeProyecto !== undefined && spec.editar === undefined) spec = withProjectText(spec)

@@ -1046,3 +1046,18 @@ test('los ajustes sencillos y la tipografía del editor de texto también se pue
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', ajustes: { entrada: { curva: 'no-existe' } } }] }), /No existe la curva/)
   assert.ok((call('primecut_catalogo', { que: 'curvasDeMovimiento' }) as any))
 })
+
+test('los estilos de dos textos se piden por su nombre y salen como dos capas editables', () => {
+  const file = join(folder, 'dos-textos.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6 })
+  assert.ok((call('primecut_catalogo', { que: 'biblioteca' }) as any).estilosDeDosTextos.some((p: any) => p.estiloDeDosTextos === 'neon-berlin'))
+  call('primecut_capas', { proyecto: file, capas: [{ estiloDeDosTextos: 'neon-berlin', texto: 'Roma', segundoTexto: 'Mi rótulo', animado: true, en: 1, hasta: 4 }] })
+  const saved = core.load(file)
+  const layers = saved.items.filter((i) => i.name?.startsWith('Neón Berlín'))
+  assert.equal(layers.length, 2)
+  assert.deepEqual(layers.map((i) => i.title!.text).sort(), ['Mi rótulo', 'Roma'])
+  assert.ok(layers.every((i) => i.at === 1 && Math.abs(i.to - i.from - 3) < 1e-9 && i.title!.animIn))
+  // Cada capa se edita por su nombre.
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Neón Berlín: título', color: '#ff0000' }] })
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ estiloDeDosTextos: 'no-existe' }] }), /No existe el estilo de dos textos/)
+})
