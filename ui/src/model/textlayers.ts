@@ -57,6 +57,25 @@ export interface At {
   length: number
 }
 
+/** Cómo queda partido un texto en esa unidad, sin medir ni dibujar nada (para pruebas y revisiones). */
+export function structureOfText(text: string, unit: Unit): Structure {
+  const lines = text.split('\n')
+  const of: Structure['of'] = []
+  let words = 0
+  let chars = 0
+  lines.forEach((line, row) => {
+    for (const word of line.split(/\s+/).filter(Boolean)) {
+      const w = words++
+      if (unit === 'char') for (const _ of Array.from(word)) of.push({ line: row, word: w, char: chars++ })
+      else if (unit === 'word') of.push({ line: row, word: w, char: 0 })
+    }
+    if (unit === 'line') of.push({ line: row, word: 0, char: 0 })
+  })
+  if (unit === 'all') of.push({ line: 0, word: 0, char: 0 })
+  const total = text.split(/\s+/).filter(Boolean)
+  return { unit, of, count: { all: 1, line: lines.length, word: total.length, char: total.join('').length } }
+}
+
 /** Los trozos más pequeños en que hay que partir el texto para que todas las animaciones quepan. */
 export function finestUnit(title: Pick<Title, 'animators' | 'animLoop'>, motion: Motion | undefined, loop = loopOf(title.animLoop)): Unit {
   const animators = title.animators ?? []
