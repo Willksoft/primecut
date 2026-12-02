@@ -29,8 +29,8 @@ export default tseslint.config(
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'warn' },
   },
   {
-    // Las pruebas describen el JSON que devuelven las herramientas; ahí `any` sigue permitido hasta tiparlas una a una.
-    files: ['**/*.test.ts', 'agent/live.e2e.ts', 'ui/src/selftest.ts'],
+    // Solo estas tres exploran el JSON que devuelven las herramientas con `any` (unas 160 veces); tiparlo llamada por llamada queda pendiente. Todo lo demás, incluidas las pruebas de la interfaz, va sin `any`.
+    files: ['agent/agent.test.ts', 'agent/robustez.test.ts', 'agent/live.e2e.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 )
