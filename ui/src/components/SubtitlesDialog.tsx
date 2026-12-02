@@ -1,5 +1,6 @@
 import { Download, FileDown, FileUp, Mic } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { allCaptionLooks, CAPTION_GROUPS, captionKind } from '../model/captionlooks'
 import { parseSrt } from '../model/srt'
 import { platform } from '../platform'
 import { notify, saveSubtitles, setSubtitles, subtitles, transcribe, useStore } from '../store'
@@ -62,10 +63,18 @@ export function SubtitlesDialog() {
         <label htmlFor="caption-style">Estilo</label>
         <div>
           <select id="caption-style" value={style} onChange={(e) => setStyle(e.target.value)}>
-            <option value="sub-karaoke">Palabra resaltada</option>
-            <option value="sub-one">Una palabra grande cada vez</option>
-            <option value="sub-build">Las palabras van apareciendo</option>
             <option value="">Frases normales</option>
+            {CAPTION_GROUPS.map((group) => (
+              <optgroup key={group} label={group}>
+                {allCaptionLooks()
+                  .filter((l) => l.group === group)
+                  .map((l) => (
+                    <option key={l.id} value={captionKind(l.id)}>
+                      {l.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
           </select>
         </div>
         {style && (

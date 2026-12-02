@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, User, Video } from 'lucide-react'
+import { ArrowLeftRight, Blend, Captions, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, User, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
@@ -54,6 +54,7 @@ const SECTIONS = [
   ['media', 'Medios', Film],
   ['audio', 'Audio', Music],
   ['text', 'Texto', Type],
+  ['captions', 'Subtítulos', Captions],
   ['transitions', 'Transiciones', ArrowLeftRight],
   ['effects', 'Efectos', Fx],
   ['shapes', 'Formas', Shapes],

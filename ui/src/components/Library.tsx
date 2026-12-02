@@ -14,6 +14,7 @@ import { AnimationsPanel } from './AnimationsPanel'
 import { CamerasPanel } from './CamerasPanel'
 import { SoundGrid } from './SoundGrid'
 import { ProjectsPanel } from './ProjectsPanel'
+import { CaptionsPanel } from './CaptionsPanel'
 import { MEDIA_DRAG } from './Timeline'
 
 const codecName = (codec: string) =>
@@ -76,7 +77,7 @@ function Poster({ media }: { media: Media }) {
   )
 }
 
-const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
+const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
 
 /** El video en gris que deja «Quitar fondo»: «nombre - fondo 0123456789.mp4». */
 const isMatte = (name: string) => / - fondo [0-9a-f]{10}\.(mp4|png)$/i.test(name)
@@ -214,6 +215,7 @@ export function Library() {
       </div>
       {section === 'audio' && <AudioActions />}
       {section === 'text' && <TextPanel />}
+      {section === 'captions' && <CaptionsPanel />}
       {section === 'transitions' && <TransitionsPanel filter={filter} />}
       {section === 'effects' && <EffectsPanel filter={filter} />}
       {section === 'shapes' && <ShapesPanel />}

@@ -19,8 +19,10 @@ const fail = (message: string): never => {
 export const ACCIONES: Record<string, string> = {
   exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio.',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
-  subtitulos: 'Subtítulos automáticos: idioma; con estilo (sub-one, …) van palabra a palabra, y color.',
-  ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt.',
+  subtitulos: 'Subtítulos automáticos: idioma; con estilo (una plantilla de plantillasDeSubtitulos: viral, impacto, caja-oscura, karaoke…) van palabra a palabra; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
+  ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase).',
+  estiloSubtitulos: 'Cambia la plantilla de los subtítulos ya puestos sin volver a escuchar el video: estilo (id de plantillasDeSubtitulos), color, colorTexto, altura. Se conservan texto y tiempos.',
+  plantillasDeSubtitulos: 'Lista las plantillas de subtítulos palabra por palabra (id, nombre, grupo, descripción).',
   leerSubtitulos: 'Devuelve los subtítulos puestos.',
   guardarSubtitulos: 'archivo: dónde escribir el .srt.',
   quitarPalabras: 'Corta por el texto: palabras [números que dio transcribir], muletillas true, pausas segundos; idioma.',
@@ -75,7 +77,8 @@ export function prepare(orders: Order[], project: { file: string; name: string }
       if (!existsSync(file)) fail(`No existe el archivo ${file}.`)
       const lineas = parseSrt(readFileSync(file, 'utf8')).map((c) => ({ de: c.from, a: c.to, texto: c.text }))
       if (!lineas.length) fail('El archivo .srt no tiene subtítulos.')
-      return { accion: order.accion, lineas }
+      const { srt: _, ...rest } = order
+      return { ...rest, lineas }
     }
     if (order.accion === 'guardarSubtitulos') {
       const file = resolve(String(order.archivo ?? fail('Falta «archivo».')))

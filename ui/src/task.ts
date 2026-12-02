@@ -10,6 +10,8 @@ import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
 import { duration, place, type Clip } from './model/timeline'
 import { cutRanges, fillerIndexes, pauses } from './model/words'
+import { allCaptionLooks, CAPTION_POSITIONS } from './model/captionlooks'
+import { captionKindOf, type CaptionStyle } from './model/captions'
 import {
   applyCutout,
   applySound,
@@ -26,6 +28,7 @@ import {
   projectData,
   reduceNoise,
   reframeVertical,
+  restyleSubtitles,
   setSubtitles,
   snap,
   subtitles,
@@ -94,6 +97,15 @@ const optionalSeek = (a: Order) => (a.en === undefined ? player.time : seek(a))
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+/** La plantilla de subtítulos que pide una orden, por su id corto o su tipo. */
+const kindOfCaption = (value: unknown): string => captionKindOf(String(value)) ?? fail(`No hay ninguna plantilla de subtítulos «${String(value)}»: mira plantillasDeSubtitulos.`)
+
+/** Colores y altura que pide una orden de subtítulos. */
+function captionOptions(a: Order): Partial<CaptionStyle> {
+  const place = typeof a.altura === 'number' ? a.altura : CAPTION_POSITIONS.find(([id]) => id === a.altura)?.[2]
+  return { ...(a.color ? { accent: String(a.color) } : {}), ...(a.colorTexto ? { text: String(a.colorTexto) } : {}), ...(place !== undefined ? { y: Math.max(0, Math.min(1, Number(place))) } : {}) }
+}
+
 const hear = async (a: Order) => (await listen(String(a.idioma ?? 'es'))).map((w, i) => ({ palabra: i, de: round(w.from), a: round(w.to), texto: w.text }))
 
 const PRESET_NAMES: Record<string, string> = { youtube: 'youtube', reels: 'reels', cuadrado: 'square', audio: 'audio', sinRecodificar: 'smart', instantaneo: 'instant' }
@@ -137,16 +149,34 @@ const ACTIONS: Record<string, Action> = {
   exportar: { data: 'preajuste, formato, codec, ancho, alto, fps, calidad, nombre, carpeta, tramo, llenar, sinAudio', run: render },
   transcribir: { data: 'idioma', run: async (a) => ({ palabras: await hear(a) }) },
   subtitulos: {
-    data: 'idioma, estilo, color',
+    data: 'idioma, estilo, color, colorTexto, altura',
     run: async (a) => {
-      await transcribe(String(a.idioma ?? 'es'), a.estilo ? String(a.estilo) : '', a.color ? String(a.color) : undefined)
+      const kind = a.estilo ? kindOfCaption(a.estilo) : ''
+      await transcribe(String(a.idioma ?? 'es'), kind, a.color ? String(a.color) : undefined, captionOptions(a))
       return { subtitulos: subtitles().length }
     },
   },
   ponerSubtitulos: {
-    data: 'lineas [{de, a, texto}]',
+    data: 'lineas [{de, a, texto}], estilo, color, colorTexto, altura',
     changes: true,
-    run: (a) => ({ puestos: setSubtitles((a.lineas as Order[]).map((l) => ({ from: Number(l.de), to: Number(l.a), text: String(l.texto) }))) }),
+    run: (a) => {
+      const put = setSubtitles((a.lineas as Order[]).map((l) => ({ from: Number(l.de), to: Number(l.a), text: String(l.texto) })))
+      // Con una plantilla, las frases se reparten por igual entre sus palabras.
+      if (a.estilo) restyleSubtitles(kindOfCaption(a.estilo), captionOptions(a))
+      return { puestos: put }
+    },
+  },
+  estiloSubtitulos: {
+    data: 'estilo (id de plantillasDeSubtitulos), color, colorTexto, altura (arriba, centro, abajo o 0 a 1)',
+    changes: true,
+    run: (a) => {
+      if (!a.estilo) throw new Error('Falta «estilo»: mira el catálogo plantillasDeSubtitulos.')
+      return { cambiados: restyleSubtitles(kindOfCaption(a.estilo), captionOptions(a)) }
+    },
+  },
+  plantillasDeSubtitulos: {
+    data: '',
+    run: () => ({ plantillas: allCaptionLooks().map((l) => ({ id: l.id, nombre: l.name, grupo: l.group, descripcion: l.hint })) }),
   },
   leerSubtitulos: { data: '', run: () => ({ lineas: subtitles().map((c) => ({ de: round(c.from), a: round(c.to), texto: c.text })) }) },
   quitarPalabras: {

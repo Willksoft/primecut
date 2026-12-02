@@ -16,6 +16,8 @@ import { keepTemplates, templatePictures, useMyTemplates } from './myTemplates'
 import { graphicTitle, TAKES_LOGO } from './model/graphics'
 import { frozenAt, isKeyed } from './model/fxanim'
 import { usePrefs } from './preferences'
+import { captionTitle, CAPTION_DEFAULTS, restyleCaptions, timesOf, type CaptionStyle } from './model/captions'
+import { placing } from './model/captionlooks'
 import { assembleWords, cards, type Word } from './model/words'
 import { keying } from './model/chroma'
 import { edgeSteps, newCutout, type Behind } from './model/cutout'
@@ -186,7 +188,7 @@ interface State {
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
-  section: 'media' | 'audio' | 'text' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
+  section: 'media' | 'audio' | 'text' | 'captions' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
   /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
   textTab: 'styles' | 'animations'
   /** Pestaña elegida en el panel derecho. */
@@ -2451,34 +2453,34 @@ export async function listen(language: string): Promise<Word[]> {
   return assembleWords(heard.chunks)
 }
 
-/** Subtítulos en tarjetas cortas que se animan al ritmo de la voz. */
-export function setWordCaptions(words: Word[], style: string, color: string): number {
+/** Subtítulos en tarjetas cortas que se animan al ritmo de la voz, con la plantilla `style` (ver model/captionlooks.ts). */
+export function setWordCaptions(words: Word[], style: string, color: string, look: Partial<CaptionStyle> = {}): number {
   const { clips, items } = get()
   const total = duration(clips)
   const rest = items.filter((i) => !i.title?.subtitle)
   const lane = laneAbove(rest, 0, total)
   const { width, height } = projectCanvas()
-  const groups = cards(words, style === 'sub-one' ? 3 : 4, width < height ? 18 : 26)
+  const portrait = width < height
+  const place = placing(style, portrait)
+  const groups = cards(words, place.most, place.letters)
   const added: Item[] = groups.flatMap((group, i) => {
     const from = Math.max(0, group[0].from - 0.05)
     const to = Math.min(total, groups[i + 1] ? Math.min(groups[i + 1][0].from - 0.05, group.at(-1)!.to + 0.6) : group.at(-1)!.to + 0.4)
     if (to - from < 0.15 || from > total - 0.1) return []
-    const base = graphicTitle(style)
-    const title = {
-      ...base,
-      subtitle: true,
-      text: group.map((w) => w.text).join(' '),
-      y: width < height ? 0.7 : 0.82,
-      graphic: {
-        ...base.graphic!,
-        colors: [color, '#ffffff', '#111312'],
-        second: group.map((w) => `${(w.from - from).toFixed(2)}|${(w.to - from).toFixed(2)}`).join('\n'),
-      },
-    }
+    const title = captionTitle(style, group.map((w) => w.text).join(' '), timesOf(group, from), { ...CAPTION_DEFAULTS, accent: color, ...look }, portrait)
     return [{ ...textClip(title, to - from), at: from, lane }]
   })
   commit(clips, { items: [...rest, ...added], selection: [], time: player.time })
   return added.length
+}
+
+/** Cambia la plantilla de los subtítulos que ya están en el timeline, sin volver a escuchar el video. */
+export function restyleSubtitles(kind: string, look: Partial<CaptionStyle> = {}): number {
+  const { clips, items } = get()
+  const { width, height } = projectCanvas()
+  const done = restyleCaptions(items, kind, { ...CAPTION_DEFAULTS, ...look }, width < height)
+  if (done.changed) commit(clips, { items: done.items, selection: [], time: player.time })
+  return done.changed
 }
 
 /** Un texto leído por una voz de Windows, colocado en el cursor. */
@@ -2661,7 +2663,7 @@ export async function applyMine(file: ProjectFile, texts: string[], swap: boolea
 }
 
 /** El motor escucha el timeline y devuelve las frases. */
-export async function transcribe(language: string, style = '', color = '#c6f432'): Promise<void> {
+export async function transcribe(language: string, style = '', color = '#c6f432', look: Partial<CaptionStyle> = {}): Promise<void> {
   const state = get()
   if (!state.clips.length) return
   player.pause()
@@ -2677,7 +2679,7 @@ export async function transcribe(language: string, style = '', color = '#c6f432'
       Boolean(style),
     )
     dismiss('transcribe')
-    const count = style ? setWordCaptions(assembleWords(heard.chunks), style, color) : setSubtitles(assembleCues(heard.chunks, heard.speech))
+    const count = style ? setWordCaptions(assembleWords(heard.chunks), style, color, look) : setSubtitles(assembleCues(heard.chunks, heard.speech))
     notify(count ? `${count} subtítulos añadidos. Revísalos: pueden tener errores. Ctrl+Z los quita.` : 'No se ha oído ninguna frase.', {
       kind: count ? 'success' : 'info',
     })

@@ -46,7 +46,10 @@ export function assembleWords(chunks: TimedChunk[]): Word[] {
   }
   // En orden y sin pisarse.
   found.sort((a, b) => a.from - b.from)
-  return found.map((w, i) => ({ ...w, to: Math.max(w.from + 0.05, Math.min(w.to, found[i + 1]?.from ?? w.to)) }))
+  // El reconocimiento reparte a veces una pausa entera dentro de la palabra anterior («canal.» durando dos segundos): una palabra
+  // dura lo que su largo pide, y lo que sobra es silencio (así la tarjeta no se queda en pantalla de más).
+  const lasts = (w: Word) => Math.max(0.4, bare(w.text).length * 0.12)
+  return found.map((w, i) => ({ ...w, to: Math.max(w.from + 0.05, Math.min(w.to, found[i + 1]?.from ?? w.to, w.from + lasts(w))) }))
 }
 
 /** Reparte las palabras en tarjetas cortas: corta en las pausas, en los puntos y al llenarse. */

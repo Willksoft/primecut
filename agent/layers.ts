@@ -20,6 +20,7 @@ import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, ti
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
 import { graphicTitle, lively, type Graphic } from '../ui/src/model/graphics.ts'
+import { allCaptionLooks } from '../ui/src/model/captionlooks.ts'
 import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
 import { ICON_NAMES } from '../ui/src/model/icons.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
@@ -355,6 +356,10 @@ export const vocabulary = {
     profundidadDeCampo: CAMERA_PRESETS.filter((p) => p.group === 'Profundidad de campo').map((p) => ({ id: p.id, nombre: p.name, para: p.hint })),
     duracionDeUnMovimiento: `Una capa nueva dura 3 s; pon «hasta» para que el movimiento ocupe lo que quieras (en la aplicación, ${MOVE_SECONDS} s).`,
     propiedades: CAMERA_PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, de: p.min, a: p.max, normal: p.start })),
+  }),
+  plantillasDeSubtitulos: () => ({
+    uso: 'Subtítulos palabra por palabra con una plantilla: primecut_acciones {"accion":"subtitulos","idioma":"es","estilo":"viral","color":"#ffd60a"} (escucha el video), {"accion":"ponerSubtitulos","lineas":[…],"estilo":"caja-oscura"} (con tus frases, las palabras se reparten por igual) o {"accion":"estiloSubtitulos","estilo":"impacto"} (cambia los ya puestos). También valen como pieza: {"tipo":"pieza","pieza":"sub-viral","texto":"Hola mundo","segundoTexto":"0.00|0.40\n0.40|0.90","en":2,"hasta":3} (una línea «desde|hasta» por palabra, en segundos de la capa). Opciones: color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1). Con voz, el reconocimiento puede equivocarse en palabras con tilde, nombres y números: revisa el resultado con primecut_ver_cuadros.',
+    plantillas: allCaptionLooks().map((l) => ({ id: l.id, tipo: `sub-${l.id}`, nombre: l.name, grupo: l.group, descripcion: l.hint })),
   }),
   numerosDeEfecto: () => ({
     uso: 'Para un efecto nuevo (primecut_biblioteca guardarEfectoNuevo): cada número se da con una fórmula en t (segundos desde que empieza) y a (intensidad 0..1), como { "zoom": "1 + 0.3 * a * beat(t, 0.7, 5)", "flash": "0.1 * a" }. Funciones: ' + FORMULA_FUNCTIONS.join(', ') + '. Constantes: pi, tau. Operadores: + - * / % ^ y < > <= >= == != (dan 1 o 0). En reposo cada número vale lo de «reposo»; mira los efectos de fábrica (catálogo «filtros») para ver qué números mueven.',

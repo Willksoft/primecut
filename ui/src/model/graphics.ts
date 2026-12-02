@@ -3,6 +3,7 @@
  * cursor, listas, contadores…). Son capas como los textos: se dibujan en media/graphics.ts
  * y ese mismo dibujo es el que se exporta.
  */
+import { CAPTION_LOOKS, captionKind } from './captionlooks.ts'
 import { CLASSIC, ELEMENTS } from './elements.ts'
 import { BACKGROUND_NAMES, KIT, kitKind, type KitGroup } from './kit.ts'
 import { BACKGROUND2_NAMES } from './background-names.ts'
@@ -126,6 +127,7 @@ const BASE: Kind[] = [
   { kind: 'sub-karaoke', name: 'Palabra resaltada', group: 'Subtítulos', text: 'Cada palabra a su tiempo' },
   { kind: 'sub-one', name: 'Una palabra cada vez', group: 'Subtítulos', text: 'Cada palabra a su tiempo' },
   { kind: 'sub-build', name: 'Van apareciendo', group: 'Subtítulos', text: 'Cada palabra a su tiempo' },
+  ...CAPTION_LOOKS.map(({ id, name }): Kind => ({ kind: captionKind(id), name, group: 'Subtítulos', text: 'Cada palabra a su tiempo' })),
   { kind: 'linear', name: 'Degradado que gira', group: 'Fondos' },
   { kind: 'radial', name: 'Halo', group: 'Fondos' },
   { kind: 'aurora', name: 'Aurora', group: 'Fondos' },

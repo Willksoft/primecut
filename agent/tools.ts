@@ -215,7 +215,7 @@ export const TOOLS: Tool[] = [
     description:
       'Busca en el catálogo de Prime Cut Pro: piezas animadas (por palabras y grupo), grupos, estilos de texto, apps de avisos, filtros y efectos, y sonidos de la biblioteca del usuario. Úsalo antes de añadir nada para no inventar nombres.',
     properties: {
-      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad', 'curvasDeMovimiento', 'propiedadesAnimables', 'numerosDeEfecto', 'recorridos', 'animacionesDeLetras', 'animadores', 'biblioteca', 'camaras'], description: 'Qué listar (por defecto, piezas)' },
+      que: { type: 'string', enum: ['piezas', 'grupos', 'estilos', 'apps', 'filtros', 'sonidos', 'formas', 'animaciones', 'fuentes', 'fotos', 'rellenos', 'curvas', 'materiales', 'transiciones', 'fusiones', 'mascaras', 'animacionesDeClip', 'curvasDeVelocidad', 'curvasDeMovimiento', 'propiedadesAnimables', 'numerosDeEfecto', 'plantillasDeSubtitulos', 'recorridos', 'animacionesDeLetras', 'animadores', 'biblioteca', 'camaras'], description: 'Qué listar (por defecto, piezas)' },
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),

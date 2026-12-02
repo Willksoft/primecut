@@ -69,6 +69,22 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Solo cambia cómo se ve la ventana: ni el proyecto ni lo que exportas cambian, y se recuerda al cerrar la aplicación.', 'Una IA puede cambiarla con la orden «distribucion».'],
       },
       {
+        title: 'Subtítulos y captions palabra por palabra',
+        about: 'El módulo «Subtítulos» (icono de subtítulos, junto a Texto).',
+        steps: [
+          'Abre «Subtítulos»: arriba, «Escribir subtítulos solos» escucha la voz del video y pone cada frase en tarjetas cortas animadas al ritmo de las palabras.',
+          'Elige antes una de las más de 30 plantillas (Redes, Resaltado, Cajas, Cine, Aparecen y Clásicos), el color de realce, el del texto y la altura.',
+          'Si ya hay subtítulos en el timeline, al pulsar otra plantilla se cambian todos a la vez, con los mismos textos y tiempos. Ctrl+Z lo deshace.',
+          '«Importar .srt» trae subtítulos de un archivo (las palabras se reparten por igual en cada frase) y «Guardar .srt» los guarda.',
+          'La primera vez hay que descargar el modelo de voz (148 MB); después funciona sin conexión. Elige el idioma de la voz.',
+        ],
+        tips: [
+          'Escribirlos solos no es perfecto: con el modelo básico pueden fallar las tildes, los nombres propios, los números y las partes con ruido. Revisa los textos y corrígelos eligiendo la tarjeta y editando «Contenido».',
+          'Cada tarjeta marca la palabra que suena con el instante que da el reconocimiento: puede adelantarse o retrasarse una fracción de segundo.',
+          'Tarda alrededor de lo que dura el video o algo menos, y solo trabaja la CPU. Puedes seguir editando mientras tanto.',
+        ],
+      },
+      {
         title: 'Elegir categorías y subcategorías',
         about: 'Cada módulo de la izquierda las elige en desplegables.',
         steps: [

@@ -35,3 +35,17 @@ test('muletillas y pausas se convierten en tramos que quitar', () => {
   const ranges = cutRanges(list, new Set([2, 3, 0]), pauses(list))
   assert.deepEqual(ranges, [[0, 0.4], [0.7, 1], [1.15, 2.85]])
 })
+
+test('una pausa repartida dentro de una palabra no la alarga: dura lo que su largo pide', () => {
+  const chunk = {
+    from: 0,
+    to: 6,
+    srt: '0\n00:00:00,000 --> 00:00:03,000\nHola canal.\n',
+    words: '0\n00:00:00,100 --> 00:00:00,400\nHola\n\n1\n00:00:00,400 --> 00:00:03,500\ncanal\n',
+  }
+  const words = assembleWords([chunk])
+  assert.equal(words.length, 2)
+  // «canal» empieza en 0,4 y el reconocimiento lo estiraba hasta 3,5.
+  assert.ok(words[1].to - words[1].from <= 0.61, `dura ${words[1].to - words[1].from}`)
+  assert.ok(words[1].to - words[1].from >= 0.4)
+})

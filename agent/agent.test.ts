@@ -1440,3 +1440,19 @@ test('un paquete con nombres peligrosos no escribe fuera de «Medios» ni saca p
     delete process.env.PRIMECUT_PROJECTS
   }
 })
+
+test('las plantillas de subtítulos están en el catálogo y valen como pieza con sus tiempos por palabra', () => {
+  const catalog: any = call('primecut_catalogo', { que: 'plantillasDeSubtitulos' })
+  const found = catalog.resultado ?? catalog
+  const list = (found.plantillas ?? found) as { id: string; tipo: string; grupo: string }[]
+  assert.ok(list.length >= 30, `solo ${list.length}`)
+  assert.ok(list.every((p) => p.tipo === `sub-${p.id}`))
+  assert.ok(['Redes', 'Resaltado', 'Cajas', 'Cine', 'Aparecen', 'Clásicos'].every((g) => list.some((p) => p.grupo === g)))
+  const file = join(folder, 'subtitulos.primecut')
+  core.newProject(file, { format: '9:16', seconds: 6 })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'pieza', pieza: 'sub-viral', nombre: 'Frase', texto: 'Hola mundo', segundoTexto: '0.00|0.40\n0.40|0.90', en: 1, hasta: 3 }] })
+  const item = core.load(file).items.find((i) => i.title?.graphic?.kind === 'sub-viral')
+  assert.ok(item, 'la plantilla se puso como pieza')
+  assert.equal(item.title?.text, 'Hola mundo')
+  assert.equal(item.title?.graphic?.second, '0.00|0.40\n0.40|0.90')
+})
