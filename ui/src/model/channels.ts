@@ -9,10 +9,10 @@ import { trackValue } from './fxanim.ts'
 import { poseAt, type Keyframe, type Pose } from './keyframes.ts'
 import { sourceAt, type Clip } from './timeline.ts'
 
-export type Channel = 'x' | 'y' | 'zoom' | 'scaleX' | 'scaleY' | 'rotate' | 'opacity' | 'anchorX' | 'anchorY' | 'z' | 'rotX' | 'rotY' | 'focus' | 'aperture'
+export type Channel = 'x' | 'y' | 'zoom' | 'scaleX' | 'scaleY' | 'rotate' | 'opacity' | 'anchorX' | 'anchorY' | 'z' | 'rotX' | 'rotY' | 'focus' | 'aperture' | 'lens' | 'goalX' | 'goalY' | 'goalZ'
 export type Channels = Partial<Record<Channel, FxTrack>>
 
-export const CHANNELS: Channel[] = ['x', 'y', 'zoom', 'scaleX', 'scaleY', 'rotate', 'opacity', 'anchorX', 'anchorY', 'z', 'rotX', 'rotY', 'focus', 'aperture']
+export const CHANNELS: Channel[] = ['x', 'y', 'zoom', 'scaleX', 'scaleY', 'rotate', 'opacity', 'anchorX', 'anchorY', 'z', 'rotX', 'rotY', 'focus', 'aperture', 'lens', 'goalX', 'goalY', 'goalZ']
 
 /** La postura con todo: además, cuánto se estira a lo ancho y a lo alto y desde dónde crece y gira. */
 export interface FullPose extends Pose {
@@ -27,6 +27,11 @@ export interface FullPose extends Pose {
   rotY: number
   focus: number
   aperture: number
+  /** Solo en una cámara: la lente (mm) y el punto de interés de la de dos nodos. */
+  lens: number
+  goalX: number
+  goalY: number
+  goalZ: number
 }
 
 /** La que tiene en el instante `at` del original. */
@@ -46,6 +51,10 @@ export function fullPose(clip: Clip, at: number): FullPose {
     rotY: look?.rotY ?? 0,
     focus: look?.focus ?? 3,
     aperture: look?.aperture ?? 0,
+    lens: look?.lens ?? 50,
+    goalX: look?.goalX ?? 0,
+    goalY: look?.goalY ?? 0,
+    goalZ: look?.goalZ ?? 0,
   }
   for (const name of CHANNELS) {
     const track = clip.channels?.[name]

@@ -45,6 +45,13 @@ export interface Look {
   /** Solo en una cámara: a qué distancia está lo nítido y cuánto desenfoca lo demás. */
   focus?: number
   aperture?: number
+  /** Solo en una cámara: la lente en milímetros (50 si no se dice). */
+  lens?: number
+  /** 2 = cámara de dos nodos: mira siempre al punto de interés (goalX, goalY, goalZ) en vez de girar. */
+  nodes?: 1 | 2
+  goalX?: number
+  goalY?: number
+  goalZ?: number
   /** Fracción que se quita por la izquierda, arriba, derecha y abajo. */
   crop?: [number, number, number, number]
 }

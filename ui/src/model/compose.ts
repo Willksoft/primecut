@@ -12,6 +12,7 @@ import { isNeutral, type Color } from './color.ts'
 import { ADJUSTMENT, type Applied } from './fx.ts'
 import { byLink, placementAt } from './links.ts'
 import { baked, fullPose, heading, is3D, isPlaced } from './channels.ts'
+import { cameraAt } from './cameras.ts'
 import { NO_CAMERA, placeSolid, type Camera } from './solid3d.ts'
 import { isKeyed } from './fxanim.ts'
 import { hasMotion, type Motion } from './motion.ts'
@@ -328,14 +329,9 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     // Recortada: lo que tape depende de la otra capa.
     ...(clip.title?.cutout ? { plain: false, seeThrough: true } : {}),
   })
-  /** La cámara 3D que manda en ese instante: la de la pista más alta que dure entonces. */
-  const cameras = items.filter((i) => i.cam && !i.hidden)
-  const cameraAt = (time: number): Camera => {
-    const cam = cameras.filter((c) => c.at <= time && time < c.at + length(c)).sort((a, b) => b.lane - a.lane)[0]
-    if (!cam) return NO_CAMERA
-    const p = fullPose(cam, sourceAt(cam, time - cam.at))
-    return { x: p.x, y: p.y, z: p.z, rotX: p.rotX, rotY: p.rotY, focus: p.focus, aperture: p.aperture }
-  }
+  /** La cámara 3D que manda en ese instante: la encendida de la pista más alta que dure entonces (ver cameras.ts). */
+  const cameras = items.filter((i) => i.cam)
+  const cameraNow = (time: number): Camera => (cameras.length ? (cameraAt(cameras, time, canvas.width / canvas.height) ?? NO_CAMERA) : NO_CAMERA)
   /** Su centro en el cuadro (fracciones): el de un texto o una forma, o el del cuadro. */
   const centreOf = (clip: Clip, pose: { x: number; y: number }): [number, number] => {
     const own = clip.title && !clip.title.graphic ? clip.title : null
@@ -350,13 +346,13 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   /** Los números del paso que inclina una capa 3D. */
   const solidOf = (clip: Clip, before: number, start: number) => (offset: number) => {
     const flat = flatPose(clip, before, offset, start)
-    return placeSolid(flat, centreOf(clip, flat), canvas.width / canvas.height, cameraAt(start + before + offset)).params
+    return placeSolid(flat, centreOf(clip, flat), canvas.width / canvas.height, cameraNow(start + before + offset)).params
   }
   /** Dónde va una capa con claves en cada instante; `before`: segundos del clip ya pasados. */
   const placing = (clip: Clip, before: number, start: number) => (offset: number) => {
     const flat = flatPose(clip, before, offset, start)
     // En 3D, la perspectiva cambia dónde queda y cuánto mide.
-    const near = is3D(clip) ? placeSolid(flat, centreOf(clip, flat), canvas.width / canvas.height, cameraAt(start + before + offset)) : null
+    const near = is3D(clip) ? placeSolid(flat, centreOf(clip, flat), canvas.width / canvas.height, cameraNow(start + before + offset)) : null
     const pose = near ? { ...flat, x: flat.x + near.dx, y: flat.y + near.dy, zoom: flat.zoom * near.scale, opacity: near.visible ? flat.opacity : 0 } : flat
     const look: Look = { ...clip.look, x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate }
     // Se crece y se gira sobre un punto: el propio centro en un texto o una forma (no el del cuadro) o
