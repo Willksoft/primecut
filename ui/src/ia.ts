@@ -1,6 +1,6 @@
 /**
  * Las órdenes de una IA sobre la aplicación abierta. Llegan por el canal que abre la aplicación
- * (encendido de fábrica, ver Ajustes → Agentes) y usan las mismas funciones que los botones, así que
+ * (encendido de fábrica, ver Configuración → Agentes) y usan las mismas funciones que los botones, así que
  * todo se ve al momento y se deshace como cualquier cambio.
  */
 

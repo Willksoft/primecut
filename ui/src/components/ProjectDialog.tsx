@@ -1,15 +1,14 @@
-/** La configuración del proyecto abierto: nombre, formato, resolución, fotogramas, logo y archivos. */
+/** La configuración del proyecto abierto (dentro de Configuración): nombre, formato, resolución, fotogramas, logo y archivos. */
 import { Copy, FolderInput, ImagePlus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { RATIOS } from '../model/compose'
 import { TAKES_LOGO } from '../model/graphics'
 import { duration } from '../model/timeline'
 import { collectProject, importProjectLogo, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
 import { clock } from './format'
-import { Sheet } from './Sheet'
 
-export function ProjectDialog() {
+export function ProjectSettings() {
   const projectId = useStore((s) => s.projectId)
   const project = useStore((s) => s.project)
   const format = useStore((s) => s.format)
@@ -18,6 +17,7 @@ export function ProjectDialog() {
   const order = useStore((s) => s.order)
   const media = useStore((s) => s.media)
   const [name, setName] = useState(project ?? '')
+  useEffect(() => setName(project ?? ''), [project])
 
   const fps = useStore((s) => s.fps)
   const resolution = useStore((s) => s.resolution)
@@ -31,20 +31,22 @@ export function ProjectDialog() {
   const pictures = order.filter((m) => media[m]?.info.image && !media[m].info.name.startsWith('Base '))
   const missing = order.filter((m) => media[m]?.info.missing).length
 
+  if (!projectId)
+    return <p className="note">Abre o crea un proyecto para cambiar su nombre, formato, resolución y fotogramas.</p>
+
   return (
-    <Sheet
-      title="Configuración del proyecto"
-      action="Listo"
-      only
-      aside={`${clock(total)} · ${items.length} ${items.length === 1 ? 'capa' : 'capas'}`}
-      onSubmit={() => {
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
         void renameOpenProject(name)
-        useStore.setState({ dialog: null })
       }}
     >
+      <p className="note project-summary">
+        {clock(total)} · {items.length} {items.length === 1 ? 'capa' : 'capas'}
+      </p>
       <div className="fields">
         <label htmlFor="project-title">Nombre</label>
-        <input id="project-title" type="text" maxLength={80} value={name} disabled={!projectId} onChange={(e) => setName(e.target.value)} onBlur={() => void renameOpenProject(name)} />
+        <input id="project-title" type="text" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void renameOpenProject(name)} />
 
         <label htmlFor="project-format">Formato</label>
         <select id="project-format" value={format} onChange={(e) => commands.setFormat(e.target.value as typeof format)}>
@@ -107,6 +109,6 @@ export function ProjectDialog() {
           <Copy size={14} /> Guardar una copia…
         </button>
       </div>
-    </Sheet>
+    </form>
   )
 }

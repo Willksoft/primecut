@@ -9,7 +9,7 @@
 - **No leas ni muestres `.env`.** No empaquetes instaladores salvo que lo pidan.
 - Los textos de la interfaz y los comentarios van en **español**.
 - **No cierres la aplicación abierta de la persona** para compilar: compila a otra carpeta (`dotnet build src/Corte.App -c Release -o <carpeta>`) y úsala con `PRIMECUT_APP`.
-- Convenciones de la interfaz: cada categoría y filtro abre en «Todas»; cada diseño sale **una vez** y color, fondo y acabado van en los ajustes, no en fichas distintas; el control por IA va encendido de fábrica (pestaña «Agentes» en Ajustes); lo animado lleva desenfoque de movimiento y los cambios de pantalla, transición.
+- Convenciones de la interfaz: cada categoría y filtro abre en «Todas» y se elige en un desplegable (`ui/src/components/Dropdown.tsx`, no con fichas); cada diseño sale **una vez** y color, fondo y acabado van en los ajustes, no en fichas distintas; el control por IA va encendido de fábrica (pestaña «Agentes» en Configuración, el botón junto a Inicio, que trae también Proyecto y Mi biblioteca con exportar e importar); lo animado lleva desenfoque de movimiento y los cambios de pantalla, transición.
 - **Todo lo de cada proyecto listo va a la biblioteca** (elementos, fondos, textos, materiales, animaciones y movimientos reutilizables): cada proyecto en capas sueltas con nombre «Grupo: parte» entra solo.
 - Todo lo nuevo de la aplicación va también al agente (`agent/`), a la ayuda y a la skill, para que cualquier IA haga lo mismo que una persona. Las tres copias de la skill (`agent/skills`, `.claude/skills`, `.agents/skills`) tienen que ser idénticas (una prueba lo exige).
 - Mac queda para después: primero Windows.

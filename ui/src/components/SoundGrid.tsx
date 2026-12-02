@@ -5,6 +5,7 @@ import { RATE, SOUNDS } from '../model/sfx'
 import { platform, type LibrarySound } from '../platform'
 import { dropSound, notify, player, type SoundDrag } from '../store'
 import { clock } from './format'
+import { Dropdown, Dropdowns } from './Dropdown'
 import { ListenButton } from './ListenButton'
 import { SOUND_DRAG } from './Timeline'
 
@@ -203,13 +204,14 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
           Actualizar
         </button>
       </div>
-      <div className="chips" role="group" aria-label="Categorías de sonido">
-        {['Todos', ...(projectCount ? [PROJECT] : []), ...groups].map((name) => (
-          <button key={name} className="chip" aria-pressed={kind === name} onClick={() => setKind(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
+      <Dropdowns>
+        <Dropdown
+          label="Categoría"
+          value={kind}
+          onPick={setKind}
+          options={[{ id: 'Todos', label: 'Todos' }, ...(projectCount ? [{ id: PROJECT, label: PROJECT, section: 'Tuyos' }] : []), ...groups.map((name) => ({ id: name, label: name, section: 'Categorías' }))]}
+        />
+      </Dropdowns>
       {mine && <h3 className="panel-title">{PROJECT}</h3>}
       {/* Siempre montada: así sus miniaturas no se vuelven a dibujar al cambiar de categoría. */}
       <div hidden={!mine}>{project}</div>

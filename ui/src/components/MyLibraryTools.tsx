@@ -1,4 +1,4 @@
-/** Mi biblioteca: exportarla a un archivo, importar la de otra persona (o la que dejó una IA) y quitar lo propio. */
+/** Mi biblioteca, dentro de Configuración: exportarla a un archivo, importar la de otra persona (o la que dejó una IA) y quitar lo propio. */
 import { Download, Save, Trash2, Upload } from 'lucide-react'
 import { useRef } from 'react'
 import { describeCounts } from '../model/mylibrary'
@@ -61,42 +61,63 @@ export function MyLibraryTools() {
   ]
 
   return (
-    <details className="my-library">
-      <summary>Mi biblioteca{total ? ` · ${total}` : ''}</summary>
-      <p className="note">
-        Lo que guardas o te deja una IA: materiales, acabados, estilos de texto (con su fusión), elementos, transiciones, movimientos, efectos (también nuevos, hechos con fórmulas), fotos y plantillas. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos). Exportar e importar usan un solo archivo.
-      </p>
-      <div className="fx-actions">
-        <button
-          className="secondary"
-          onClick={async () => {
-            const name = await platform.saveText('mi-biblioteca.json', JSON.stringify(currentLibrary(), null, 2))
-            if (name) notify(`Biblioteca guardada en ${name}.${mine.medios.length ? ` No lleva los ${mine.medios.length} videos, sonidos o fotos grandes: para que viajen, usa primecut_biblioteca exportar con un archivo .zip.` : ''}`, { kind: 'success' })
-          }}
-        >
-          <Download size={13} aria-hidden /> Exportar
-        </button>
-        <button className="secondary" onClick={() => input.current?.click()}>
-          <Upload size={13} aria-hidden /> Importar
-        </button>
-        <button
-          className="secondary"
-          title="Guarda este proyecto (sin tus fotos ni videos) como plantilla en Proyectos"
-          onClick={async () => {
-            // Las fotos del proyecto viajan dentro de la plantilla; los videos y sonidos no.
-            const media = useStore.getState().media
-            const bitmapOf = (path: string) => {
-              const found = Object.entries(media).find(([, m]) => m.info.path === path)
-              return found ? pictures.get(found[0]) : undefined
-            }
-            const saved = await saveProject(projectData(), bitmapOf)
-            notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
-          }}
-        >
-          <Save size={13} aria-hidden /> Plantilla
-        </button>
-        <input ref={input} type="file" accept="application/json,.json,.zip,.primecutlib" hidden onChange={(e) => void load(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+    <>
+      <div className="setting">
+        <div>
+          <strong>Exportar mi biblioteca</strong>
+          <span>
+            Todo lo que guardas o te deja una IA (materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos y plantillas) en un solo archivo.
+          </span>
+        </div>
+        <div className="setting-control">
+          <button
+            className="secondary"
+            onClick={async () => {
+              const name = await platform.saveText('mi-biblioteca.json', JSON.stringify(currentLibrary(), null, 2))
+              if (name) notify(`Biblioteca guardada en ${name}.${mine.medios.length ? ` No lleva los ${mine.medios.length} videos, sonidos o fotos grandes: para que viajen, usa primecut_biblioteca exportar con un archivo .zip.` : ''}`, { kind: 'success' })
+            }}
+          >
+            <Download size={13} aria-hidden /> Exportar
+          </button>
+        </div>
       </div>
+      <div className="setting">
+        <div>
+          <strong>Importar una biblioteca</strong>
+          <span>La de otra persona o la que dejó una IA (.json o paquete .zip). Se suma a la tuya.</span>
+        </div>
+        <div className="setting-control">
+          <button className="secondary" onClick={() => input.current?.click()}>
+            <Upload size={13} aria-hidden /> Importar
+          </button>
+          <input ref={input} type="file" accept="application/json,.json,.zip,.primecutlib" hidden onChange={(e) => void load(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+        </div>
+      </div>
+      <div className="setting">
+        <div>
+          <strong>Guardar este proyecto como plantilla</strong>
+          <span>Sale la primera en Proyectos, con sus fotos (los videos y sonidos no viajan en el JSON).</span>
+        </div>
+        <div className="setting-control">
+          <button
+            className="secondary"
+            onClick={async () => {
+              // Las fotos del proyecto viajan dentro de la plantilla; los videos y sonidos no.
+              const media = useStore.getState().media
+              const bitmapOf = (path: string) => {
+                const found = Object.entries(media).find(([, m]) => m.info.path === path)
+                return found ? pictures.get(found[0]) : undefined
+              }
+              const saved = await saveProject(projectData(), bitmapOf)
+              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+            }}
+          >
+            <Save size={13} aria-hidden /> Guardar plantilla
+          </button>
+        </div>
+      </div>
+      <h3 className="ai-step">Lo que hay en mi biblioteca</h3>
+      {!rows.length && <p className="note">Aún no hay nada. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos).</p>}
       {rows.map((x) => (
         <div key={`${x.kind}-${x.id}`} className="my-library-row">
           <span>
@@ -107,6 +128,6 @@ export function MyLibraryTools() {
           </button>
         </div>
       ))}
-    </details>
+    </>
   )
 }

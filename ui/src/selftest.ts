@@ -150,7 +150,7 @@ async function aiSettings(): Promise<object> {
     for (let i = 0; i < 300 && !done(); i++) await wait(100)
     return done()
   }
-  document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
+  document.querySelector<HTMLButtonElement>('header button[aria-label="Configuración"]')!.click()
   await wait(400)
   button('Agentes')!.click()
   checks['sin Node se ofrece descargarlo'] = (await waitFor(() => page().includes('Descargar ('))) || page().slice(0, 300)
@@ -181,7 +181,7 @@ async function aiIncluded(): Promise<object> {
     for (let i = 0; i < 300 && !done(); i++) await wait(100)
     return done()
   }
-  document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
+  document.querySelector<HTMLButtonElement>('header button[aria-label="Configuración"]')!.click()
   await wait(400)
   button('Agentes')!.click()
   checks['Node viene incluido: no se pide descargar nada'] = (await waitFor(() => page().includes('viene incluido'))) && !page().includes('Descargar (') || page().slice(0, 300)
@@ -233,7 +233,23 @@ export async function selftest(): Promise<void> {
   }
 }
 
-/** Ajustes, ayuda, configuración del proyecto, preguntar antes de guardar y audio de las plantillas. No exporta. */
+/** Elige, en los desplegables de categoría de la biblioteca, la opción con ese nombre (false si no está). */
+async function chooseOption(text: string): Promise<boolean> {
+  for (const drop of document.querySelectorAll<HTMLButtonElement>('.library .dropdown')) {
+    drop.click()
+    await sleep(80)
+    const option = [...document.querySelectorAll<HTMLButtonElement>('.dropdown-list [role="option"]')].find((o) => o.querySelector('span')?.textContent === text)
+    if (option) {
+      option.click()
+      await sleep(80)
+      return true
+    }
+    drop.click()
+  }
+  return false
+}
+
+/** Configuración (proyecto, mi biblioteca, ajustes y ayuda), preguntar antes de guardar y audio de las plantillas. No exporta. */
 async function settingsAndSaving(): Promise<object> {
   const checks: Record<string, boolean | string> = {}
   const button = (text: string, inside = 'body') => [...document.querySelectorAll<HTMLButtonElement>(`${inside} button`)].find((b) => b.textContent?.trim() === text)
@@ -260,7 +276,7 @@ async function settingsAndSaving(): Promise<object> {
       .filter((el) => el.getBoundingClientRect().right > box.right + 1 || (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible'))
       .map((el) => `${el.tagName} «${el.textContent?.trim().slice(0, 30)}»`)
   }
-  press('Ajustes', '.home-bar')
+  press('Configuración', '.home-bar')
   await sleep(500)
   await platform.snap('ajustes-general')
   for (const [tab, name] of [['Guardado', 'ajustes-guardado'], ['Edición', 'ajustes-edicion'], ['Exportación', 'ajustes-exportacion'], ['Ayuda', 'ajustes-ayuda']]) {
@@ -369,11 +385,13 @@ async function settingsAndSaving(): Promise<object> {
 
   checks['el nombre va sobre el visor'] = document.querySelector('.viewer .viewer-title h1')?.textContent === 'Prueba de guardado' && !document.querySelector('.bar h1')
   await platform.snap('visor-con-nombre')
-  document.querySelector<HTMLElement>('[aria-label="Configuración del proyecto"]')!.click()
+  document.querySelector<HTMLElement>('header [aria-label="Configuración"]')!.click()
   await sleep(500)
-  checks['configuración del proyecto sin desbordes'] = spilled('dialog.sheet').join(' | ') || true
+  checks['la configuración abre en el proyecto'] = document.querySelector('dialog.help .settings nav [aria-current="page"]')?.textContent === 'Proyecto' || 'no abrió en Proyecto'
+  checks['configuración del proyecto sin desbordes'] = spilled('dialog.help .settings-page').join(' | ') || true
   await platform.snap('configuracion-proyecto')
   await type('#project-title', 'Nombre nuevo')
+  document.querySelector('#project-title')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
   const pick = async (selector: string, value: string) => {
     const select = document.querySelector<HTMLSelectElement>(selector)!
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value)
@@ -383,11 +401,8 @@ async function settingsAndSaving(): Promise<object> {
   checks['ya no pide duración'] = !document.querySelector('#project-seconds')
   await pick('#project-resolution', '720')
   await pick('#project-fps', '25')
-  press('Listo', 'dialog.sheet')
-  await sleep(40)
-  checks['al cerrar se desvanece'] = document.querySelector('.farewell') !== null && document.querySelector('dialog.sheet') === null
-  await sleep(800)
-  checks['y no deja rastro'] = !document.querySelector('.farewell, .farewell-veil')
+  document.querySelector<HTMLDialogElement>('dialog.help')!.close()
+  await sleep(300)
   const frame = projectCanvas()
   checks['nombre, resolución y fotogramas'] = (state().project === 'Nombre nuevo' && state().fps === 25 && Math.min(frame.width, frame.height) === 720) || `${state().project} ${state().fps} ${frame.width}×${frame.height}`
   const id = state().projectId!
@@ -897,7 +912,7 @@ async function rightPanel(): Promise<object> {
   useStore.setState({ section: 'graphics', selection: [] })
   await sleep(3500)
   await platform.snap('galeria-todo')
-  ;[...document.querySelectorAll<HTMLButtonElement>('.library .chip')].find((c) => c.textContent === 'Luz y cristal')?.click()
+  await chooseOption('Luz y cristal')
   await sleep(5000)
   await platform.snap('galeria-luz')
 
@@ -1031,7 +1046,7 @@ async function rightPanel(): Promise<object> {
   useStore.setState({ selection: [child.id], inspectorTab: 'style' })
   openModule('Materiales')
   await sleep(2500)
-  checks['Materiales abre en «Todo» con sus fichas'] = (shelf().querySelectorAll('button.fx-tile').length >= 20 && shelf().querySelector('.chip[aria-pressed="true"]')?.textContent === 'Todo') || String(shelf().querySelectorAll('button.fx-tile').length)
+  checks['Materiales abre en «Todo» con sus fichas'] = (shelf().querySelectorAll('button.fx-tile').length >= 20 && shelf().querySelector('.dropdown span')?.textContent === 'Todo') || String(shelf().querySelectorAll('button.fx-tile').length)
   await platform.snap('materiales')
   card('Oro')?.click()
   await sleep(700)
@@ -1045,7 +1060,7 @@ async function rightPanel(): Promise<object> {
   useStore.setState({ selection: [child.id] })
   openModule('Animaciones')
   await sleep(2500)
-  checks['Animaciones abre en «Todo»'] = (shelf().querySelector('.chip[aria-pressed="true"]')?.textContent === 'Todo' && [...shelf().querySelectorAll('h3')].length >= 6) || [...shelf().querySelectorAll('h3')].map((h) => h.textContent).join()
+  checks['Animaciones abre en «Todo»'] = (shelf().querySelector('.dropdown span')?.textContent === 'Todo' && [...shelf().querySelectorAll('h3')].length >= 6) || [...shelf().querySelectorAll('h3')].map((h) => h.textContent).join()
   await platform.snap('animaciones')
   card('Entra desde la izquierda')?.click()
   await sleep(700)
@@ -1142,8 +1157,7 @@ async function rightPanel(): Promise<object> {
   useStore.setState({ selection: [] })
   openModule('Gráficos')
   await sleep(900)
-  const chipFromProjects = [...document.querySelectorAll<HTMLButtonElement>('.chip')].find((b) => b.textContent === 'De proyectos')
-  chipFromProjects?.click()
+  await chooseOption('De proyectos')
   await sleep(3500)
   const projectTiles = [...document.querySelectorAll<HTMLButtonElement>('.library button.fx-tile')]
   checks['«De proyectos» enseña sus elementos'] = projectTiles.length > 20 || String(projectTiles.length)
@@ -1301,7 +1315,7 @@ async function promoShots(): Promise<object> {
   const wall = async (name: string, section: ReturnType<typeof state>['section'], chip?: string) => {
     useStore.setState({ section, selection: [], dialog: null, toasts: [] })
     await sleep(900)
-    if (chip) button(chip)?.click()
+    if (chip && !(await chooseOption(chip))) button(chip)?.click()
     await sleep(900)
     document.querySelector('aside.library .fx-tile, aside.library .sound-tile')?.scrollIntoView({ block: section === 'audio' ? 'center' : 'start' })
     // La ruta de la carpeta de la prueba no se enseña.
@@ -2465,7 +2479,7 @@ async function more() {
   commands.setSpeed(new Set([state().clips[0].id]), 1)
   await sleep(400)
 
-  find('Ajustes').click()
+  find('Configuración').click()
   await sleep(200)
   const tab = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.settings nav button')].find((b) => b.textContent === name)!
   tab('Apariencia').click()

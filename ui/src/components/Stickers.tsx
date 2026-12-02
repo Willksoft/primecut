@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { EMOJI_COUNT, EMOJI_GROUPS, ICON_MOVES, ICON_NAMES, ICON_STYLES, iconPaths, searchIcons } from '../model/icons'
 import { stickerTitle } from '../model/graphics'
 import { addGraphic, type TextDrag } from '../store'
+import { Dropdown, Dropdowns } from './Dropdown'
 import { TEXT_DRAG } from './Timeline'
 
 const COLORS = ['#c6f432', '#37e8de', '#0a84ff', '#8b5cf6', '#ff3d81', '#ff7a45', '#ffc247', '#ffffff', '#111312']
@@ -38,31 +39,18 @@ export function Stickers({ kind }: { kind: 'icon' | 'emoji' }) {
           }}
         />
       ) : (
-        <div className="chips" role="group" aria-label={`${EMOJI_COUNT} emojis`}>
-          <button
-            className="chip"
-            aria-pressed={!group}
-            onClick={() => {
-              setGroup('')
+        <Dropdowns>
+          <Dropdown
+            label="Emojis"
+            value={group}
+            title={`${EMOJI_COUNT} emojis`}
+            onPick={(id) => {
+              setGroup(id)
               setPages(1)
             }}
-          >
-            Todos
-          </button>
-          {EMOJI_GROUPS.map((g) => (
-            <button
-              key={g.name}
-              className="chip"
-              aria-pressed={group === g.name}
-              onClick={() => {
-                setGroup(g.name)
-                setPages(1)
-              }}
-            >
-              {g.name}
-            </button>
-          ))}
-        </div>
+            options={[{ id: '', label: 'Todos', note: String(EMOJI_COUNT) }, ...EMOJI_GROUPS.map((g) => ({ id: g.name, label: g.name }))]}
+          />
+        </Dropdowns>
       )}
       <div className="pickers">
         <select value={style} aria-label="Estilo" onChange={(e) => setStyle(e.target.value)}>

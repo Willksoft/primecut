@@ -1,5 +1,5 @@
-import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Settings, Share, SlidersHorizontal, Type, Gem, Bot, Video } from 'lucide-react'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, Bot, Video } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -11,10 +11,9 @@ import { PhotoEditor } from './components/Photos'
 import { Home } from './components/Home'
 import { Splitter } from './components/Splitter'
 import { NameDialog } from './components/NameDialog'
-import { ProjectDialog } from './components/ProjectDialog'
 import { Inspector } from './components/Inspector'
 import { Library } from './components/Library'
-import { SettingsDialog } from './components/SettingsDialog'
+import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { SilenceDialog } from './components/SilenceDialog'
 import { MarkerDialog } from './components/MarkerDialog'
 import { SourceViewer } from './components/SourceViewer'
@@ -66,6 +65,11 @@ const SECTIONS = [
 
 export function App() {
   const help = useRef<HTMLDialogElement>(null)
+  const [settingsPage, setSettingsPage] = useState<SectionId>('project')
+  const openSettings = (page: SectionId) => {
+    setSettingsPage(page)
+    help.current?.showModal()
+  }
   const dialog = useStore((s) => s.dialog)
   const source = useStore((s) => s.source)
   const home = useStore((s) => s.screen === 'home')
@@ -93,10 +97,10 @@ export function App() {
         if (!home && e.dataTransfer.files.length) platform.drop(e.dataTransfer.files)
       }}
     >
-      {home && <Home onSettings={() => help.current?.showModal()} />}
+      {home && <Home onSettings={() => openSettings('general')} />}
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
       <div className="editor" hidden={home}>
-      <Header onHelp={() => help.current?.showModal()} />
+      <Header onSettings={() => openSettings('project')} />
       <main style={sizes}>
         <Library />
         {hasLibrary && <Splitter panel="library" label="Ancho de la biblioteca" />}
@@ -124,14 +128,13 @@ export function App() {
       {dialog === 'marker' && <MarkerDialog />}
       {dialog === 'source' && source && <SourceViewer id={source} />}
       {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
-      {dialog === 'project' && <ProjectDialog />}
 
-      <SettingsDialog dialog={help} />
+      <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
     </div>
   )
 }
 
-function Header({ onHelp }: { onHelp: () => void }) {
+function Header({ onSettings }: { onSettings: () => void }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
@@ -147,7 +150,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
         <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
           <House size={17} />
         </button>
-        <button className="icon" onClick={() => useStore.setState({ dialog: 'project' })} title="Configuración del proyecto" aria-label="Configuración del proyecto">
+        <button className="icon" onClick={onSettings} title="Configuración: proyecto, mi biblioteca, ajustes y ayuda" aria-label="Configuración">
           <SlidersHorizontal size={17} />
         </button>
         <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
@@ -171,9 +174,6 @@ function Header({ onHelp }: { onHelp: () => void }) {
             <Bot size={14} aria-hidden /> Agentes
           </button>
         )}
-        <button className="icon" onClick={onHelp} title="Ajustes y ayuda" aria-label="Ajustes">
-          <Settings size={17} />
-        </button>
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
           <Share size={15} /> Exportar
         </button>

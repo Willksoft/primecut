@@ -23,7 +23,6 @@ import { projectTextStyles } from '../model/textstyles'
 import { MyPackTile, PackTile, ProjectTextTile } from './TextPackTiles'
 import type { MyPack } from '../model/mylibrary'
 import { useMyLibrary } from '../myLibrary'
-import { MyLibraryTools } from './MyLibraryTools'
 import { useEditor } from '../textStudio'
 import { beginChange, markRhythm, player, useStore, type TextDrag } from '../store'
 import { Slider } from './Slider'
@@ -649,7 +648,6 @@ export function TextPanel() {
             </section>
           )}
           <Catalog kind="style" entries={groups} render={(entry) => renderStyle(entry, false)} />
-          <MyLibraryTools />
         </>
       )}
     </>

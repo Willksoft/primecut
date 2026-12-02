@@ -95,8 +95,8 @@ export function Home({ onSettings }: { onSettings: () => void }) {
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
             <FolderOpen size={15} /> Abrir archivo
           </button>
-          <button className="pill" onClick={onSettings} title="Ajustes y ayuda">
-            <Settings size={15} /> Ajustes
+          <button className="pill" onClick={onSettings} title="Configuración y ayuda">
+            <Settings size={15} /> Configuración
           </button>
         </div>
       </header>

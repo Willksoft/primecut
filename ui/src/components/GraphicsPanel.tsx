@@ -16,6 +16,7 @@ import { DESIGNS, PIECES, PRESETS, type Preset } from '../model/presets'
 import { MOTION_PRESET_GROUPS, motionPresets } from '../model/motion-presets'
 import { addGraphic, setPreference, useStore, type TextDrag } from '../store'
 import { ALL, emptyNote, MARKED, RECENT, sections } from './Catalog'
+import { Dropdown, Dropdowns } from './Dropdown'
 import { Stickers } from './Stickers'
 import { MyElementsPanel } from './MyElementsPanel'
 import { ProjectLibraryPanel } from './ProjectLibraryPanel'
@@ -281,33 +282,60 @@ export function GraphicsPanel() {
         <span>Piezas con sonido</span>
         <input type="checkbox" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
       </label>
-      <div className="chips tight cats" role="group" aria-label="Tipo de gráfico">
-        {[ALL, MARKED, RECENT, GROUPS[0], OWN_ONES, FROM_PROJECTS, ...GROUPS.slice(1)].map((name) => (
-          <button key={name || 'todo'} className="chip" aria-pressed={chosen === name} onClick={() => pick(name)}>
-            {name === ALL ? 'Todo' : name === MARKED ? '★ Favoritos' : name === RECENT ? 'Recientes' : name}
-          </button>
-        ))}
-      </div>
-      {!mixed && group === 'Cristal' && (
-        <div className="segmented" role="tablist" aria-label="Tono del cristal">
-          {([['', 'Todos'], ['claro', 'Claro'], ['oscuro', 'Oscuro']] as const).map(([id, name]) => (
-            <button key={name} role="tab" aria-selected={tone === id} aria-pressed={tone === id} onClick={() => setTone(id)}>
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-      {!mixed && group === 'Notificaciones' && (
-        <>
-          <div className="chips tight cats" role="group" aria-label="Estilo de la notificación">
-            {[['', 'Todos'] as [string, string], ...SKINS.filter(([id]) => ['claro', 'oscuro', 'liquido', 'liquido-oscuro'].includes(id))].map(([id, name]) => (
-              <button key={id} className="chip" aria-pressed={noticeSkin === id} onClick={() => setNoticeSkin(id)}>
-                {name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <Dropdowns>
+        <Dropdown
+          label="Tipo"
+          value={chosen}
+          onPick={pick}
+          title="Elige el tipo de pieza, tus favoritos o lo último que usaste"
+          options={[
+            { id: ALL, label: 'Todo' },
+            { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
+            { id: RECENT, label: 'Recientes', section: 'Tuyos' },
+            { id: OWN_ONES, label: OWN_ONES, section: 'Tuyos' },
+            { id: FROM_PROJECTS, label: FROM_PROJECTS, section: 'Tuyos' },
+            ...GROUPS.map((name) => ({ id: name, label: name, section: 'Piezas' })),
+          ]}
+        />
+        {!mixed && group === 'Cristal' && (
+          <Dropdown
+            label="Tono"
+            value={tone}
+            onPick={(id) => setTone(id as typeof tone)}
+            options={[
+              { id: '', label: 'Todos' },
+              { id: 'claro', label: 'Claro' },
+              { id: 'oscuro', label: 'Oscuro' },
+            ]}
+          />
+        )}
+        {!mixed && group === 'Notificaciones' && (
+          <Dropdown
+            label="Estilo"
+            value={noticeSkin}
+            onPick={setNoticeSkin}
+            options={[['', 'Todos'] as [string, string], ...SKINS.filter(([id]) => ['claro', 'oscuro', 'liquido', 'liquido-oscuro'].includes(id))].map(([id, name]) => ({ id, label: name }))}
+          />
+        )}
+        {catalog && (
+          <Dropdown
+            label="Familia"
+            value={family}
+            onPick={(id) => {
+              setFamily(id)
+              setPages(1)
+            }}
+            options={[ANIMATED, EVERYTHING, ...families].map((name) => ({
+              id: name,
+              label: name,
+              note: String(name === ANIMATED ? animatedCount : name === EVERYTHING ? total.toLocaleString('es') : catalog.filter((p) => p.family === name).length),
+            }))}
+          />
+        )}
+        {catalog && elements && family === ANIMATED && (
+          <Dropdown label="Categoría" value={category} onPick={setCategory} options={['Todos', ...CATEGORIES].map((name) => ({ id: name, label: name }))} />
+        )}
+      </Dropdowns>
       {(catalog || chosen === ALL) && (
         <input
           className="finder"
@@ -320,33 +348,6 @@ export function GraphicsPanel() {
             setPages(1)
           }}
         />
-      )}
-      {catalog && (
-        <div className="pickers">
-          <select
-            value={family}
-            aria-label="Familia"
-            onChange={(e) => {
-              setFamily(e.target.value)
-              setPages(1)
-            }}
-          >
-            {[ANIMATED, EVERYTHING, ...families].map((name) => (
-              <option key={name} value={name}>
-                {name} ({name === ANIMATED ? animatedCount : name === EVERYTHING ? total.toLocaleString('es') : catalog.filter((p) => p.family === name).length})
-              </option>
-            ))}
-          </select>
-          {elements && family === ANIMATED && (
-            <select value={category} aria-label="Categoría" onChange={(e) => setCategory(e.target.value)}>
-              {['Todos', ...CATEGORIES].map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
       )}
 
       {mixed ? (

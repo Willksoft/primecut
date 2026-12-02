@@ -51,7 +51,7 @@ En la consola, las listas se separan con `|` y `\n` es un salto de línea. En la
 
 ## Trabajar sobre la aplicación abierta
 
-Viene encendido de fábrica en **Ajustes → Agentes → «Permitir que una IA use esta aplicación»** (la persona lo apaga cuando quiera). Si no está, las órdenes lo dicen: pídeselo, o trabaja sobre un archivo.
+Viene encendido de fábrica en **Configuración → Agentes → «Permitir que una IA use esta aplicación»** (la persona lo apaga cuando quiera). Si no está, las órdenes lo dicen: pídeselo, o trabaja sobre un archivo.
 
 - **Cambiar el montaje:** usa las herramientas de siempre con `"proyecto":"abierto"` (en la consola, `ver abierto`, `capas abierto capas.json`). Ella lo ve al momento y cada llamada es un paso de «Deshacer». Es lo más exacto: prefiérelo a hacer clic. Si ella cambió algo mientras tanto, te dará error: vuelve a leer y repite.
 - **Mirar y manejar la ventana** (`primecut_en_vivo`): `captura` (la ves), `controles` (botones y campos visibles con su nombre y sitio), `pulsar` {nombre, n}, `clic`/`doble`/`derecho` {x, y}, `arrastrar` {x, y, aX, aY}, `rueda` {x, y, cuanto} para lo que no cabe, `escribir` {texto}, `tecla` {texto: «Ctrl+Z», «Space»}. Las coordenadas son puntos de la captura.
@@ -61,7 +61,7 @@ Viene encendido de fábrica en **Ajustes → Agentes → «Permitir que una IA u
 - **Cómo hacerlo:** captura, una acción, captura. No des por hecho que un clic funcionó.
 - Las fichas de la biblioteca se sueltan en el **timeline** (efectos, transiciones, filtros); los materiales, también sobre la figura en el visor.
 - No puedes usar las ventanas de Windows para elegir archivos (la aplicación las bloquea si las abres): para añadir archivos, la orden `importar` {rutas} o `primecut_agregar_medio` con `"proyecto":"abierto"`; para exportar, `primecut_exportar` con `"proyecto":"abierto"`. Tampoco el apartado de la IA ni la ventana minimizada: eso es de la persona.
-- **Si no hay conexión** la persona la prepara en Ajustes → Agentes con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
+- **Si no hay conexión** la persona la prepara en Configuración → Agentes con botones: «Descargar» Node si falta y «Conectar» tu programa. Tú no puedes hacerlo por ella.
 - Es su trabajo en vivo: no borres proyectos, no cambies sus ajustes ni exportes si no te lo pide.
 
 ## Si algo falla
@@ -310,5 +310,5 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 - Oír el audio (sí puedes leer lo que se dice con `transcribir`).
 - Recortar objetos que no son personas del fondo (las personas sí: ver «Personas: quitar el fondo»), objetos 3D con volumen (hay capas en 3D con profundidad y cámara, pero los materiales son un relieve sobre la silueta, no un objeto 3D), o efectos que la aplicación no tiene. Dilo en vez de aproximarlo en silencio. Con acceso al código (`ui/src`) se pueden añadir, y es otra tarea.
 - Grabar con el micrófono, crear sonidos nuevos con ElevenLabs, descargar el modelo de voz y cambiar las preferencias: lo hace la persona.
-- Manejar la ventana si la persona no lo ha encendido en Ajustes → Agentes.
+- Manejar la ventana si la persona no lo ha encendido en Configuración → Agentes.
 - No sobrescribas un proyecto existente sin que lo pidan.

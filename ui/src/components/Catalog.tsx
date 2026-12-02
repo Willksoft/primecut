@@ -1,6 +1,7 @@
 /** Fichas con sus botones de arriba: Todo, favoritos, usados hace poco y cada categoría. */
 import { useState } from 'react'
 import { useFavorites } from '../favorites'
+import { Dropdown, Dropdowns, type Choice } from './Dropdown'
 
 export const ALL = ''
 export const MARKED = '★'
@@ -8,18 +9,16 @@ export const RECENT = '↺'
 
 /** Los botones. `groups` son las categorías, en orden. */
 export function Chips({ groups, value, onPick }: { groups: string[]; value: string; onPick: (group: string) => void }) {
-  const chip = (id: string, label: string, title?: string) => (
-    <button key={id || 'todo'} className="chip" aria-pressed={value === id} title={title} onClick={() => onPick(id)}>
-      {label}
-    </button>
-  )
+  const options: Choice[] = [
+    { id: ALL, label: 'Todo' },
+    { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
+    { id: RECENT, label: 'Recientes', section: 'Tuyos' },
+    ...groups.map((g) => ({ id: g, label: g, section: 'Categorías' })),
+  ]
   return (
-    <div className="chips tight cats" role="group" aria-label="Categorías">
-      {chip(ALL, 'Todo')}
-      {chip(MARKED, '★ Favoritos', 'Los que marcaste con la estrella')}
-      {chip(RECENT, 'Recientes', 'Los últimos que usaste')}
-      {groups.map((g) => chip(g, g))}
-    </div>
+    <Dropdowns>
+      <Dropdown label="Categoría" options={options} value={value} onPick={onPick} title="Elige una categoría, tus favoritos o lo último que usaste" />
+    </Dropdowns>
   )
 }
 

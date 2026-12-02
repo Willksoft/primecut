@@ -5,6 +5,7 @@ import { LOOKS_OF_SHAPE, MOVES, SHAPE_BASICS, shaped, type ShapeEntry } from '..
 import type { Title } from '../model/title'
 import { addShape, type TextDrag } from '../store'
 import { Catalog } from './Catalog'
+import { Dropdown, Dropdowns } from './Dropdown'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
 
@@ -48,13 +49,14 @@ export function ShapesPanel() {
           Animadas ({ANIMATED})
         </button>
       </div>
-      <div className="chips tight cats" role="group" aria-label={animated ? 'Movimiento' : 'Cómo se pinta'}>
-        {(animated ? MOVES : LOOKS_OF_SHAPE).map(([id, name]) => (
-          <button key={id} className="chip" aria-pressed={(animated ? move : look) === id} onClick={() => (animated ? setMove(id) : setLook(id))}>
-            {name}
-          </button>
-        ))}
-      </div>
+      <Dropdowns>
+        <Dropdown
+          label={animated ? 'Movimiento' : 'Cómo se pinta'}
+          value={animated ? move : look}
+          onPick={(id) => (animated ? setMove(id) : setLook(id))}
+          options={(animated ? MOVES : LOOKS_OF_SHAPE).map(([id, name]) => ({ id, label: name }))}
+        />
+      </Dropdowns>
       <Catalog
         key={animated ? 'live' : 'still'}
         kind={animated ? 'shape-live' : 'shape'}

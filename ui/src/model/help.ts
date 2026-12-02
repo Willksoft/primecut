@@ -1,4 +1,4 @@
-/** Los temas de Ajustes → Ayuda. Todo lo que se cuenta es algo que la aplicación hace hoy. */
+/** Los temas de Configuración → Ayuda. Todo lo que se cuenta es algo que la aplicación hace hoy. */
 export interface HelpTopic {
   title: string
   /** Para qué sirve, en una frase. */
@@ -79,7 +79,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'En cada proyecto: cambiar nombre, duplicar o borrar.',
           '«Abrir archivo» abre un .primecut guardado en otro sitio.',
         ],
-        tips: ['Borrar manda el proyecto a la papelera de Windows; tus videos no se tocan.', 'En Ajustes → General puedes abrir directamente el último proyecto.'],
+        tips: ['Borrar manda el proyecto a la papelera de Windows; tus videos no se tocan.', 'En Configuración → General puedes abrir directamente el último proyecto.'],
       },
       {
         title: 'Configuración del proyecto',
@@ -96,7 +96,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Cómo se guarda mi proyecto',
         steps: [
           'De fábrica se guarda solo mientras editas.',
-          'En Ajustes → Guardado puedes elegir «Preguntarme»: al cerrar, ir al inicio, abrir otro o crear uno nuevo pregunta Guardar, No guardar o Cancelar.',
+          'En Configuración → Guardado puedes elegir «Preguntarme»: al cerrar, ir al inicio, abrir otro o crear uno nuevo pregunta Guardar, No guardar o Cancelar.',
           'Preguntando, Ctrl+S guarda; el punto junto al nombre indica que hay cambios sin guardar.',
         ],
         tips: [
@@ -309,7 +309,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto».',
           'Arriba aparece «Agentes»: púlsalo para apagarlo. Lo que haga se deshace con Ctrl+Z.',
         ],
-        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en Ajustes → Agentes o con el botón de arriba.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
+        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en Configuración → Agentes o con el botón de arriba.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
       },
       {
         title: 'Botones animados',
@@ -669,7 +669,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Añadir una pieza animada',
         about: 'Fondos, cristal, notificaciones, mensajes, llamadas, carruseles, datos, mapas y más.',
         steps: ['Abre «Gráficos» y elige una categoría, o usa el buscador.', 'Un clic la pone en el cursor; también se arrastra al timeline.', 'Cambia los textos en «Contenido» y los colores y el tamaño en «Estilo».'],
-        tips: ['Un fondo va debajo de todo; sin videos, queda sobre el fondo negro que trae el proyecto.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Ajustes → Edición.'],
+        tips: ['Un fondo va debajo de todo; sin videos, queda sobre el fondo negro que trae el proyecto.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Configuración → Edición.'],
       },
       {
         title: 'Poner mi logo',
@@ -781,7 +781,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Sonido de las piezas',
         steps: ['Al añadir una pieza entra también su efecto, atado a ella.', 'En la pestaña «Animar» → «Sonido» se escucha, se cambia o se quita.'],
-        tips: ['Se apaga para las siguientes en Ajustes → Edición → «Piezas con sonido».'],
+        tips: ['Se apaga para las siguientes en Configuración → Edición → «Piezas con sonido».'],
       },
     ],
   },
@@ -799,7 +799,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Formatos y preajustes',
         steps: ['Video: MP4, MOV, MKV, WebM, AVI, MXF o GIF.', 'Audio: MP3, M4A, WAV, FLAC u Opus.', 'Preajustes para YouTube, Reels/TikTok, cuadrado y solo audio.'],
-        tips: ['Nunca se sobrescribe un archivo: si el nombre existe, se numera.', 'En Ajustes → Exportación eliges el preajuste y la carpeta de siempre.'],
+        tips: ['Nunca se sobrescribe un archivo: si el nombre existe, se numera.', 'En Configuración → Exportación eliges el preajuste y la carpeta de siempre.'],
       },
       {
         title: 'Exportar un tramo o varios videos',
@@ -854,7 +854,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Un proyecto listo suena distinto o no suena',
-        steps: ['Su audio está en tu carpeta de sonidos, en «Audio original».', 'Ajustes → General → «Abrir carpeta de sonidos».'],
+        steps: ['Su audio está en tu carpeta de sonidos, en «Audio original».', 'Configuración → General → «Abrir carpeta de sonidos».'],
         tips: ['Si falta, suena con efectos de repuesto.'],
       },
       {

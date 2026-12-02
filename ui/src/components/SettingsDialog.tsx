@@ -1,4 +1,4 @@
-import { Bot, CircleHelp, Download, FolderOpen, Keyboard, Monitor, Moon, Palette, RotateCcw, Save, Scissors, SlidersHorizontal, Sun, X } from 'lucide-react'
+import { Bot, CircleHelp, Download, FolderOpen, Keyboard, Library, Monitor, Moon, Palette, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from 'lucide-react'
 import { useEffect, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
@@ -9,6 +9,8 @@ import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
 import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
 import { Help } from './Help'
+import { MyLibraryTools } from './MyLibraryTools'
+import { ProjectSettings } from './ProjectDialog'
 
 const GROUPS = ['Reproducir', 'Cortar', 'Organizar', 'Vista y archivo'] as const
 const THEMES: [Theme, string, typeof Moon][] = [
@@ -18,7 +20,9 @@ const THEMES: [Theme, string, typeof Moon][] = [
 ]
 
 const SECTIONS = [
-  ['general', 'General', SlidersHorizontal],
+  ['project', 'Proyecto', SlidersHorizontal],
+  ['library', 'Mi biblioteca', Library],
+  ['general', 'General', Settings2],
   ['look', 'Apariencia', Palette],
   ['saving', 'Guardado', Save],
   ['editing', 'Edición', Scissors],
@@ -28,7 +32,7 @@ const SECTIONS = [
   ['help', 'Ayuda', CircleHelp],
 ] as const
 
-type SectionId = (typeof SECTIONS)[number][0]
+export type SectionId = (typeof SECTIONS)[number][0]
 
 /** Una opción: su nombre y una línea que la explica, con el control a la derecha. */
 function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -376,18 +380,18 @@ function Ai() {
   )
 }
 
-const PAGES: Record<SectionId, () => ReactNode> = { general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, ai: Ai, help: Help }
+const PAGES: Record<SectionId, () => ReactNode> = { project: ProjectSettings, library: MyLibraryTools, general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, ai: Ai, help: Help }
 
 /** Los ajustes de la aplicación, por apartados. */
-export function SettingsDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
-  const [section, setSection] = useState<SectionId>('general')
+export function SettingsDialog({ dialog, section, onSection }: { dialog: RefObject<HTMLDialogElement | null>; section: SectionId; onSection: (id: SectionId) => void }) {
+  const setSection = onSection
   const Page = PAGES[section]
   const close = () => dialog.current?.close()
 
   return (
-    <dialog ref={dialog} className="help glass" aria-label="Ajustes" onClick={(e) => e.target === dialog.current && close()}>
+    <dialog ref={dialog} className="help glass" aria-label="Configuración" onClick={(e) => e.target === dialog.current && close()}>
       <div className="help-title">
-        <h2>Ajustes</h2>
+        <h2>Configuración</h2>
         <button className="icon" onClick={close} aria-label="Cerrar">
           <X size={16} />
         </button>

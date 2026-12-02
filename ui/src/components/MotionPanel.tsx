@@ -19,6 +19,7 @@ import {
 import { ADJUSTMENT } from '../model/fx'
 import { length, type Clip } from '../model/timeline'
 import { beginChange, player, useStore } from '../store'
+import { Dropdown, Dropdowns } from './Dropdown'
 import { Slider } from './Slider'
 import { Tile } from './Tile'
 
@@ -237,16 +238,9 @@ export function MotionPanel({ clip, ids, start }: { clip: Clip; ids: Set<number>
         </label>
       )}
 
-      <div className="chips" role="group" aria-label="Tipo">
-        <button aria-pressed={!group} onClick={() => setGroup('')}>
-          Todas
-        </button>
-        {groups.map((g) => (
-          <button key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>
-            {g}
-          </button>
-        ))}
-      </div>
+      <Dropdowns>
+        <Dropdown label="Tipo" value={group} onPick={setGroup} options={[{ id: '', label: 'Todas' }, ...groups.map((g) => ({ id: g, label: g }))]} />
+      </Dropdowns>
       <div className="fx-grid">
         {shown.map((kind) => (
           <Tile
