@@ -1,7 +1,7 @@
 /**
  * Mide los subtítulos como los hace la aplicación: voz de Windows con frases conocidas, el mismo reconocimiento
  * (whisper.cpp de FFmpeg), las mismas funciones de unir palabras y frases. Compara texto y tiempos con lo que se dijo.
- * Uso: 1) powershell -File voz-de-prueba.ps1 -Folder <carpeta>	ts   2) node medir.ts <carpeta> <ggml-base.bin>  (con ffmpeg 8+ en el PATH).
+ * Uso: 1) powershell -File voz-de-prueba.ps1 -Folder <carpeta>/tts   2) node medir.ts <carpeta> <ggml-base.bin>  (con ffmpeg 8+ en el PATH).
  * Escribe words.json con las palabras oídas. CHUNK=<s> cambia cuánto se junta en cada trozo (28 como la aplicación).
  */
 import { spawnSync } from 'node:child_process'
