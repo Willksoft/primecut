@@ -1,6 +1,6 @@
 /** Un desplegable para elegir categoría o subcategoría: un solo botón que enseña lo elegido y abre la lista con sus apartados. */
 import { Check, ChevronDown } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 export type Choice = {
@@ -10,6 +10,10 @@ export type Choice = {
   note?: string
   /** Los que comparten apartado salen juntos bajo su título. */
   section?: string
+  /** Una línea que explica la opción, debajo de su nombre. */
+  hint?: string
+  /** Un dibujo pequeño delante del nombre. */
+  art?: ReactNode
 }
 
 type Place = { left: number; top: number; width: number; maxHeight: number; up: boolean }
@@ -21,6 +25,8 @@ export function Dropdown({
   onPick,
   title,
   className,
+  icon,
+  wide,
 }: {
   /** Qué se está eligiendo («Categoría», «Estilo»…): sale pequeño dentro del botón y como nombre accesible. */
   label: string
@@ -29,6 +35,10 @@ export function Dropdown({
   onPick: (id: string) => void
   title?: string
   className?: string
+  /** Solo un icono en el botón (el nombre de lo elegido queda como nombre accesible). */
+  icon?: ReactNode
+  /** Ancho mínimo de la lista. */
+  wide?: number
 }) {
   const [place, setPlace] = useState<Place | null>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -42,7 +52,8 @@ export function Dropdown({
     const above = box.top - 12
     const up = below < 220 && above > below
     const room = up ? above : below
-    setPlace({ left: Math.max(8, Math.min(box.left, window.innerWidth - 8 - Math.max(box.width, 200))), top: up ? box.top - 4 : box.bottom + 4, width: Math.max(box.width, 200), maxHeight: Math.max(160, Math.min(420, room)), up })
+    const width = Math.max(box.width, wide ?? 200)
+    setPlace({ left: Math.max(8, Math.min(box.left, window.innerWidth - 8 - width)), top: up ? box.top - 4 : box.bottom + 4, width, maxHeight: Math.max(160, Math.min(420, room)), up })
   }
   const close = (back = false) => {
     setPlace(null)
@@ -92,7 +103,7 @@ export function Dropdown({
       <button
         ref={button}
         type="button"
-        className={`dropdown ${className ?? ''}`.trim()}
+        className={`dropdown ${icon ? 'dropdown-icon' : ''} ${className ?? ''}`.trim()}
         aria-haspopup="listbox"
         aria-expanded={place !== null}
         aria-controls={place ? listId : undefined}
@@ -106,9 +117,13 @@ export function Dropdown({
           }
         }}
       >
-        <small>{label}</small>
-        <span>{current?.label}</span>
-        <ChevronDown size={14} aria-hidden />
+        {icon ?? (
+          <>
+            <small>{label}</small>
+            <span>{current?.label}</span>
+            <ChevronDown size={14} aria-hidden />
+          </>
+        )}
       </button>
       {place &&
         createPortal(
@@ -136,7 +151,11 @@ export function Dropdown({
                       close(true)
                     }}
                   >
-                    <span>{o.label}</span>
+                    {o.art && <i className="dropdown-art">{o.art}</i>}
+                    <span>
+                      {o.label}
+                      {o.hint && <em>{o.hint}</em>}
+                    </span>
                     {o.note && <small>{o.note}</small>}
                     {o.id === current?.id && <Check size={13} aria-hidden />}
                   </button>

@@ -1,7 +1,7 @@
 /** Tamaños de los paneles elegidos por el usuario (null = el automático). */
 import { create } from 'zustand'
 
-export type Panel = 'library' | 'inspector' | 'timeline'
+export type Panel = 'library' | 'inspector' | 'timeline' | 'viewer'
 
 const saved = (panel: Panel) => {
   const value = Number(localStorage.getItem(`panel-${panel}`))
@@ -12,11 +12,13 @@ export const useLayout = create<Record<Panel, number | null>>()(() => ({
   library: saved('library'),
   inspector: saved('inspector'),
   timeline: saved('timeline'),
+  viewer: saved('viewer'),
 }))
 
 /** Mínimo y máximo, según la ventana: ningún panel puede tapar al resto. */
 export function panelLimits(panel: Panel): [number, number] {
   if (panel === 'timeline') return [110, Math.round(window.innerHeight * 0.68)]
+  if (panel === 'viewer') return [240, Math.round(window.innerWidth * 0.55)]
   return [panel === 'library' ? 170 : 180, Math.round(window.innerWidth * (panel === 'library' ? 0.48 : 0.32))]
 }
 

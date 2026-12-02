@@ -1,4 +1,6 @@
 /** Las preferencias de la aplicación: sus valores y cómo se leen de lo guardado. */
+import { DEFAULT_LAYOUT, isLayout, type LayoutId } from './layouts.ts'
+
 export interface Preferences {
   /** Qué se enseña al abrir la aplicación. */
   startup: 'home' | 'last'
@@ -17,6 +19,8 @@ export interface Preferences {
   aiControl: boolean
   /** La persona ya eligió ella misma: sin esto, lo guardado de antes no cuenta y queda encendido. */
   aiChosen: boolean
+  /** Dónde va cada panel de la ventana. */
+  layout: LayoutId
 }
 
 export const DEFAULTS: Preferences = {
@@ -29,6 +33,7 @@ export const DEFAULTS: Preferences = {
   exportFolder: '',
   aiControl: true,
   aiChosen: false,
+  layout: DEFAULT_LAYOUT,
 }
 
 export const PHOTO_CHOICES = [3, 5, 8, 10]
@@ -55,5 +60,6 @@ export function parsePreferences(raw: string | null): Preferences {
     // Encendido de fábrica (es para los agentes); solo se respeta apagarlo si lo apagó la persona.
     aiControl: data.aiChosen === true && typeof data.aiControl === 'boolean' ? data.aiControl : DEFAULTS.aiControl,
     aiChosen: data.aiChosen === true,
+    layout: isLayout(data.layout) ? data.layout : DEFAULTS.layout,
   }
 }

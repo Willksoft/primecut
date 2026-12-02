@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Blend, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, User, Video } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -13,6 +13,7 @@ import { Splitter } from './components/Splitter'
 import { NameDialog } from './components/NameDialog'
 import { Inspector } from './components/Inspector'
 import { Library } from './components/Library'
+import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { SilenceDialog } from './components/SilenceDialog'
 import { MarkerDialog } from './components/MarkerDialog'
@@ -24,6 +25,7 @@ import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
 import { platform } from './platform'
 import { useLayout } from './layout'
+import { arrange, railOf, type PanelKey } from './model/layouts'
 import { handleKey, useHint } from './shortcuts'
 import { setPref, usePrefs } from './preferences'
 import { useStore } from './store'
@@ -75,13 +77,20 @@ export function App() {
   const home = useStore((s) => s.screen === 'home')
   const library = useLayout((s) => s.library)
   const inspector = useLayout((s) => s.inspector)
+  const viewer = useLayout((s) => s.viewer)
   const hasLibrary = useStore((s) => s.order.length > 0 || s.section !== 'media')
   const hasInspector = useStore((s) => s.selection.length > 0)
+  const layout = usePrefs((s) => s.layout)
+  const rail = railOf(layout)
+  const { flex, items } = arrange(layout, { library: hasLibrary, viewer: true, inspector: hasInspector })
   // Solo los tamaños elegidos; los demás los decide la hoja de estilos.
   const sizes = {
     ...(library ? { '--library': `${library}px` } : {}),
     ...(inspector ? { '--inspector': `${inspector}px` } : {}),
+    ...(viewer ? { '--viewer': `${viewer}px` } : {}),
   } as CSSProperties
+  const panels: Record<PanelKey, ReactNode> = { library: <Library key="library" />, viewer: <Viewer key="viewer" />, inspector: <Inspector key="inspector" /> }
+  const names: Record<PanelKey, string> = { library: 'Ancho de la biblioteca', viewer: 'Ancho del visor', inspector: 'Ancho del inspector' }
 
   useEffect(() => {
     window.addEventListener('keydown', handleKey)
@@ -99,21 +108,23 @@ export function App() {
     >
       {home && <Home onSettings={() => openSettings('general')} />}
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
-      <div className="editor" hidden={home}>
-      <Header onSettings={() => openSettings('project')} />
-      <main style={sizes}>
-        <Library />
-        {hasLibrary && <Splitter panel="library" label="Ancho de la biblioteca" />}
-        <Viewer />
-        {hasInspector && <Splitter panel="inspector" label="Ancho del inspector" />}
-        <Inspector />
-      </main>
-      <Splitter panel="timeline" label="Alto del timeline" />
-      <footer>
-        <CompoundBar />
-        <Toolbar />
-        <Timeline />
-      </footer>
+      <div className="editor" hidden={home} data-layout={layout}>
+        <Header onSettings={() => openSettings('project')} rail={rail !== null} />
+        <div className="workspace">
+          {rail === 'left' && <Sections rail />}
+          <div className="work">
+            <main style={sizes} data-flex={flex}>
+              {items.map((it) => ('panel' in it ? panels[it.panel] : <Splitter key={`splitter-${it.splitter}`} panel={it.splitter} after={it.after} label={names[it.splitter]} />))}
+            </main>
+            <Splitter panel="timeline" label="Alto del timeline" />
+            <footer>
+              <CompoundBar />
+              <Toolbar />
+              <Timeline />
+            </footer>
+          </div>
+          {rail === 'right' && <Sections rail />}
+        </div>
       </div>
 
       <Toaster />
@@ -134,11 +145,25 @@ export function App() {
   )
 }
 
-function Header({ onSettings }: { onSettings: () => void }) {
+/** Los módulos: en fila arriba o, en las distribuciones con barra, en columna al lado. */
+function Sections({ rail = false }: { rail?: boolean }) {
+  const section = useStore((s) => s.section)
+  return (
+    <nav className={rail ? 'sections rail' : 'sections'} aria-label="Añadir">
+      {SECTIONS.map(([id, name, Icon]) => (
+        <button key={id} aria-pressed={section === id} onClick={() => useStore.setState({ section: id })} title={name}>
+          <Icon size={17} aria-hidden />
+          <span>{name}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
-  const section = useStore((s) => s.section)
   const asking = usePrefs((s) => s.saveMode === 'ask')
   const ai = usePrefs((s) => s.aiControl)
   const unsaved = useStore((s) => s.unsaved) && asking
@@ -159,16 +184,10 @@ function Header({ onSettings }: { onSettings: () => void }) {
         <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
           <Save size={17} />
         </button>
-        <nav className="sections" aria-label="Añadir">
-          {SECTIONS.map(([id, name, Icon]) => (
-            <button key={id} aria-pressed={section === id} onClick={() => useStore.setState({ section: id })} title={name}>
-              <Icon size={17} aria-hidden />
-              <span>{name}</span>
-            </button>
-          ))}
-        </nav>
+        {!rail && <Sections />}
       </div>
       <div className="actions">
+        <LayoutMenu />
         {ai && (
           <button className="ai-badge" data-sin-ia onClick={() => setPref('aiControl', false)} title="Una IA puede usar la aplicación. Pulsa para apagarlo." aria-label="Apagar el control por IA">
             <User size={15} aria-hidden /> Agentes

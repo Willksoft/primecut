@@ -5,10 +5,11 @@ import { panelLimits, setPanel, useLayout, type Panel } from '../layout'
  * Borde que se arrastra para cambiar el tamaño de un panel. Con el teclado, las
  * flechas; doble clic vuelve al tamaño original.
  */
-export function Splitter({ panel, label }: { panel: Panel; label: string }) {
+export function Splitter({ panel, label, after }: { panel: Panel; label: string; after?: boolean }) {
   const horizontal = panel === 'timeline'
-  // El inspector y el timeline crecen al arrastrar hacia su lado contrario.
-  const direction = panel === 'library' ? 1 : -1
+  // Un panel a la derecha del borde (o el timeline) crece al arrastrar hacia su lado contrario.
+  const next = panel === 'timeline' ? true : (after ?? panel === 'inspector')
+  const direction = next ? -1 : 1
   const size = useLayout((s) => s[panel])
   const drag = useRef<{ start: number; size: number } | null>(null)
   const element = useRef<HTMLDivElement>(null)
@@ -16,7 +17,7 @@ export function Splitter({ panel, label }: { panel: Panel; label: string }) {
   /** Si aún no se ha tocado, se parte del tamaño que tiene en pantalla. */
   const current = () => {
     if (size !== null) return size
-    const sibling = (panel === 'inspector' ? element.current!.nextElementSibling : element.current!.previousElementSibling) as HTMLElement
+    const sibling = (next ? element.current!.nextElementSibling : element.current!.previousElementSibling) as HTMLElement
     const target = horizontal ? (element.current!.nextElementSibling!.querySelector('.timeline') as HTMLElement) : sibling
     const box = target.getBoundingClientRect()
     return horizontal ? box.height : box.width
