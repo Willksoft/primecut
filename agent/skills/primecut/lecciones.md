@@ -146,3 +146,11 @@ Todo lo anterior vale también cuando **no hay una persona ni una toma**: un vid
 - Si pidió **no usar subagentes**, hazlo tú. Si los usas, **comprueba tú** lo que entregan (se les escaparon el esquema de una herramienta y rutas absolutas).
 - **No exportes** salvo que lo pida, y no publiques ni compartas nada sin que lo pida.
 - Responde en español, corto, con lo hecho, lo no verificado y **una** pregunta si hace falta algo.
+
+## Recrear reels de Instagram sin personas (tools/instagram)
+
+- Cada reel tiene su generador `tools/instagram/<código>.mjs` (usa `lib.mjs`): estilos de texto con letra, color, degradado, fusión y entrada; eventos `txt(...)` con tiempos medidos a 10+ cuadros por segundo; y `transicion(...)` para los cambios de plano (capa de ajuste «Transición X: efecto» más un velo opcional).
+- Se guarda como proyecto listo en `ui/src/model/instagram/<código>.json|.ts` y se registra en `index.ts` (el más nuevo primero). La biblioteca saca de ahí, sola, los textos (con su modo de fusión), las transiciones, los fondos y las animaciones.
+- Las capas llamadas «Guía: …» no pasan a la biblioteca; las de «Transición …» van a la categoría Transiciones.
+- Tamaños: `tf: 1.5` y ajustar cada texto comparando anchos con el original. El OCR de Windows falla con letras con estilo: transcribe a mano desde las hojas de cuadros.
+- Las personas se omiten y los fondos son degradados de color, no la grabación.

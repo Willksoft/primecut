@@ -132,9 +132,9 @@ export function projectLibrary(): ProjectLibrary {
     const groups = new Map<string, Item[]>()
     for (const item of drawn) if (item.name) groups.set(prefix(item), [...(groups.get(prefix(item)) ?? []), item])
     for (const [name, group] of groups) {
-      if (group.length > MOST_LAYERS || (group.length < 2 && !(group[0].title && fancy(group[0].title)))) continue
+      if (group.length > MOST_LAYERS || (group.length < 2 && !group.some(transition) && !(group[0].title && fancy(group[0].title)))) continue
       // Un solo texto o una sola pieza ya salen como texto o en «Gráficos».
-      if (group.length === 1 && !group[0].title?.shape) continue
+      if (group.length === 1 && !group[0].title?.shape && !transition(group[0])) continue
       // Cada transición cuenta aparte: se parecen en sus capas, pero hacen cosas distintas.
       if (!fresh(group.some(transition) ? `transition:${ready.id}:${name}` : `element:${group.map((i) => make(i.title)).sort().join('|')}`)) continue
       const group_: ElementGroup = group.some(transition)

@@ -73,7 +73,7 @@ test('las transiciones y los textos con fusión de los reels salen en la bibliot
   const { elements, texts } = projectLibrary()
   const transitions = elements.filter((e) => e.group === 'Transiciones')
   assert.ok(transitions.length >= 3, `${transitions.length}`)
-  assert.ok(transitions.every((e) => e.items.some((i) => i.mediaId === ADJUSTMENT)))
+  assert.ok(transitions.filter((e) => e.items.some((i) => i.mediaId === ADJUSTMENT)).length >= 3, 'transiciones con capa de ajuste (los fundidos solo llevan un velo)')
   const blended = texts.filter((t) => t.blend)
   assert.ok(blended.length >= 1, 'un texto con fusión')
   assert.ok(blended.every((t) => typeof t.blend === 'string'))
