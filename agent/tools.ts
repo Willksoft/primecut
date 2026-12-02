@@ -40,7 +40,7 @@ const GUIDE = (topic = 'guia') => {
   return readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
 }
 
-const project = string('Ruta del archivo .primecut, o «abierto»: el que la persona tiene en la aplicación (hay que encender Ajustes → IA)')
+const project = string('Ruta del archivo .primecut, o «abierto»: el que la persona tiene en la aplicación (hay que encender Ajustes → Agentes)')
 const layer = number('Número de capa, como lo da primecut_ver (empieza en 1)')
 const INSIDE: Schema = { type: 'string', description: 'Para ver o cambiar lo de DENTRO de un clip compuesto: número o nombre de su capa, o «principal:N»' }
 
@@ -351,7 +351,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_en_vivo',
     description:
-      'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → IA encendido). Órdenes: estado; captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
+      'Maneja la aplicación que la persona tiene abierta (necesita Ajustes → Agentes encendido). Órdenes: estado; captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
     properties: {
       orden: { type: 'string', enum: ['estado', 'captura', 'controles', 'pulsar', 'clic', 'doble', 'derecho', 'arrastrar', 'rueda', 'escribir', 'tecla', 'ir', 'reproducir', 'pausar', 'seleccionar', 'deshacer', 'rehacer', 'guardar', 'proyectos', 'abrir', 'nuevo', 'abrirArchivo', 'importar'] },
       x: number('Punto de la captura'),

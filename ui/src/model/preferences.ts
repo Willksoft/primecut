@@ -15,6 +15,8 @@ export interface Preferences {
   exportFolder: string
   /** Permitir que una IA de este usuario de Windows maneje la aplicación abierta. */
   aiControl: boolean
+  /** La persona ya eligió ella misma: sin esto, lo guardado de antes no cuenta y queda encendido. */
+  aiChosen: boolean
 }
 
 export const DEFAULTS: Preferences = {
@@ -25,7 +27,8 @@ export const DEFAULTS: Preferences = {
   entrances: true,
   exportPreset: 'smart',
   exportFolder: '',
-  aiControl: false,
+  aiControl: true,
+  aiChosen: false,
 }
 
 export const PHOTO_CHOICES = [3, 5, 8, 10]
@@ -49,6 +52,8 @@ export function parsePreferences(raw: string | null): Preferences {
     entrances: typeof data.entrances === 'boolean' ? data.entrances : DEFAULTS.entrances,
     exportPreset: typeof data.exportPreset === 'string' ? data.exportPreset : DEFAULTS.exportPreset,
     exportFolder: typeof data.exportFolder === 'string' ? data.exportFolder : DEFAULTS.exportFolder,
-    aiControl: data.aiControl === true,
+    // Encendido de fábrica (es para los agentes); solo se respeta apagarlo si lo apagó la persona.
+    aiControl: data.aiChosen === true && typeof data.aiControl === 'boolean' ? data.aiControl : DEFAULTS.aiControl,
+    aiChosen: data.aiChosen === true,
   }
 }

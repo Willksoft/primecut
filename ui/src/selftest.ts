@@ -134,7 +134,7 @@ async function aiChannel(): Promise<object> {
 }
 
 /**
- * «ia-ajustes»: Ajustes → IA como lo usaría la persona. La «descarga» es una copia del archivo
+ * «ia-ajustes»: Ajustes → Agentes como lo usaría la persona. La «descarga» es una copia del archivo
  * que diga PRIMECUT_TEST_NODE y los editores son los de una carpeta de prueba junto al informe.
  */
 async function aiSettings(): Promise<object> {
@@ -148,7 +148,7 @@ async function aiSettings(): Promise<object> {
   }
   document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
   await wait(400)
-  button('IA')!.click()
+  button('Agentes')!.click()
   checks['sin Node se ofrece descargarlo'] = (await waitFor(() => page().includes('Descargar ('))) || page().slice(0, 300)
   checks['y todavía no se puede conectar nada'] = !button('Conectar Codex') || 'hay botón'
   await platform.snap('ajustes-ia-sin-node')
@@ -179,7 +179,7 @@ async function aiIncluded(): Promise<object> {
   }
   document.querySelector<HTMLButtonElement>('header button[aria-label="Ajustes"]')!.click()
   await wait(400)
-  button('IA')!.click()
+  button('Agentes')!.click()
   checks['Node viene incluido: no se pide descargar nada'] = (await waitFor(() => page().includes('viene incluido'))) && !page().includes('Descargar (') || page().slice(0, 300)
   document.querySelector<HTMLInputElement>('dialog input[role="switch"]')!.click()
   checks['al encender, se ofrece conectar lo que se ve'] = (await waitFor(() => Boolean(document.querySelector('dialog.confirm')))) || 'no preguntó'

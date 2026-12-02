@@ -1,6 +1,6 @@
 /**
  * Las órdenes de una IA sobre la aplicación abierta. Llegan por el canal que abre la aplicación
- * (apagado de fábrica, ver Ajustes → IA) y usan las mismas funciones que los botones, así que
+ * (encendido de fábrica, ver Ajustes → Agentes) y usan las mismas funciones que los botones, así que
  * todo se ve al momento y se deshace como cualquier cambio.
  */
 
@@ -215,7 +215,7 @@ export function startAi(): void {
         const run = ORDERS[order.orden] ?? fail(`No conozco la orden «${order.orden}».`)
         if (!told) {
           told = true
-          notify('Una IA está usando la aplicación. Lo puedes apagar arriba, en «IA».', { key: 'ia' })
+          notify('Una IA está usando la aplicación. Lo puedes apagar arriba, en «Agentes».', { key: 'ia' })
         }
         platform.aiReply(request, await run(order))
       } catch (e) {

@@ -32,7 +32,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 
 ## La aplicación abierta
 
-Con **Ajustes → IA → «Permitir que una IA use esta aplicación»** encendido (viene apagado), el agente trabaja sobre lo que tienes en pantalla:
+Con **Ajustes → Agentes → «Permitir que una IA use esta aplicación»** encendido (viene encendido de fábrica), el agente trabaja sobre lo que tienes en pantalla:
 
 - `"proyecto": "abierto"` en cualquier herramienta: los cambios se ven al momento y se deshacen.
 - `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos.
@@ -43,7 +43,7 @@ Va por una tubería con nombre que solo abre tu usuario de Windows; no hay puert
 
 `publicar.cmd` deja en `app\agent` la consola y el servidor en un solo archivo (`primecut.mjs`) con las guías, sin el código. El instalador **incluye el Node oficial** (v24.17.0, en `node\`, con su licencia): `publicar.cmd` lo copia del Node que ejecuta el script, comprobando su huella SHA-256 contra la publicada por nodejs.org (y baja una vez la licencia de GitHub a `tools/licencias/`, o usa `PRIMECUT_NODE_LICENSE`). Se actualiza con la aplicación; quien instala no descarga ni actualiza nada y no abre ninguna terminal. El editor de IA lo arranca en segundo plano, sin ventana, cuando lo necesita.
 
-En **Ajustes → IA**, al encender el permiso la aplicación ofrece conectar de una vez los programas que ve en el equipo (Claude Code, Codex, Gemini, Cursor, VS Code, OpenCode, Windsurf, Antigravity, Claude de escritorio), y «Conectar» lo hace uno a uno; deja una copia del archivo anterior. Si falta el Node incluido (un build desde el código o una carpeta portátil), usa el del equipo si es 24 o posterior y, si no, el botón «Descargar» baja el oficial a `%LOCALAPPDATA%\Prime Cut Pro\node`. FFmpeg solo hace falta para analizar videos de ejemplo. Los botones los pulsa la persona: la IA no puede.
+En **Ajustes → Agentes**, al encender el permiso la aplicación ofrece conectar de una vez los programas que ve en el equipo (Claude Code, Codex, Gemini, Cursor, VS Code, OpenCode, Windsurf, Antigravity, Claude de escritorio), y «Conectar» lo hace uno a uno; deja una copia del archivo anterior. Si falta el Node incluido (un build desde el código o una carpeta portátil), usa el del equipo si es 24 o posterior y, si no, el botón «Descargar» baja el oficial a `%LOCALAPPDATA%\Prime Cut Pro\node`. FFmpeg solo hace falta para analizar videos de ejemplo. Los botones los pulsa la persona: la IA no puede.
 
 ## Usarlo dentro de este repositorio
 

@@ -7,7 +7,7 @@ const KEY = 'preferences'
 export const usePrefs = create<Preferences>()(() => parsePreferences(localStorage.getItem(KEY)))
 
 export function setPref<K extends keyof Preferences>(key: K, value: Preferences[K]): void {
-  usePrefs.setState({ [key]: value } as Pick<Preferences, K>)
+  usePrefs.setState({ [key]: value, ...(key === 'aiControl' ? { aiChosen: true } : {}) } as Pick<Preferences, K>)
   localStorage.setItem(KEY, JSON.stringify(usePrefs.getState()))
 }
 

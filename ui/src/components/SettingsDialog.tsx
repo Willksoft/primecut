@@ -24,7 +24,7 @@ const SECTIONS = [
   ['editing', 'Edición', Scissors],
   ['export', 'Exportación', Download],
   ['keys', 'Atajos', Keyboard],
-  ['ai', 'IA', Bot],
+  ['ai', 'Agentes', Bot],
   ['help', 'Ayuda', CircleHelp],
 ] as const
 
@@ -368,7 +368,7 @@ function Ai() {
       </Row>
       <p className="note">
         {on
-          ? 'Encendido. Arriba aparece «IA»: púlsalo para apagarlo cuando quieras. Lo que cambie se deshace con Ctrl+Z.'
+          ? 'Encendido. Arriba aparece «Agentes»: púlsalo para apagarlo cuando quieras. Lo que cambie se deshace con Ctrl+Z.'
           : 'Apagado: la IA solo puede trabajar en archivos, no en tu ventana. Funciona dentro de tu usuario de Windows y no abre nada a la red.'}
       </p>
       <AiSetup key={again} />

@@ -139,7 +139,7 @@ try {
     assert.throws(() => live_('clic', { x: gear.x - 45, y: gear.y }), /solo lo puede tocar la persona/)
     live_('pulsar', { nombre: 'Ajustes' })
     await pause(500)
-    live_('pulsar', { nombre: 'IA' })
+    live_('pulsar', { nombre: 'Agentes' })
     await pause(500)
     const taken = shot('5-ajustes-ia')
     assert.ok(!controls().some((c) => c.nombre.startsWith('Permitir')))

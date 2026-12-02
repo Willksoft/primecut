@@ -275,12 +275,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Que una IA use la aplicación',
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
-          'Abre «Ajustes» → «IA» y enciende «Permitir que una IA use esta aplicación». La aplicación te ofrece conectar tus programas (Claude Code, Codex, Gemini…): pulsa «Conectar» y vuelve a abrirlos.',
+          'Viene encendido: lo ves en «Ajustes» → «Agentes» (ahí lo apagas). La aplicación te ofrece conectar tus programas (Claude Code, Codex, Gemini…): pulsa «Conectar» y vuelve a abrirlos.',
           'Todo lo necesario viene incluido. Si alguna vez falta Node, el botón «Descargar» baja el oficial y lo comprueba.',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto».',
-          'Arriba aparece «IA»: púlsalo para apagarlo. Lo que haga se deshace con Ctrl+Z.',
+          'Arriba aparece «Agentes»: púlsalo para apagarlo. Lo que haga se deshace con Ctrl+Z.',
         ],
-        tips: ['Viene apagado y solo funciona dentro de tu usuario de Windows; no abre nada a la red.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
+        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en Ajustes → Agentes o con el botón de arriba.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
       },
       {
         title: 'Botones animados',

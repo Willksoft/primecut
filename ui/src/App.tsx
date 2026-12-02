@@ -166,7 +166,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
       <div className="actions">
         {ai && (
           <button className="ai-badge" data-sin-ia onClick={() => setPref('aiControl', false)} title="Una IA puede usar la aplicación. Pulsa para apagarlo." aria-label="Apagar el control por IA">
-            <Bot size={14} aria-hidden /> IA
+            <Bot size={14} aria-hidden /> Agentes
           </button>
         )}
         <button className="icon" onClick={onHelp} title="Ajustes y ayuda" aria-label="Ajustes">

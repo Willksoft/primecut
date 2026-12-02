@@ -10,3 +10,11 @@ test('se respeta lo que vale y se descarta lo que no', () => {
   const read = parsePreferences(JSON.stringify({ saveMode: 'ask', startup: 'otro', photoSeconds: 8, textSeconds: 99, entrances: false, exportFolder: 'D:/videos' }))
   assert.deepEqual(read, { ...DEFAULTS, saveMode: 'ask', photoSeconds: 8, entrances: false, exportFolder: 'D:/videos' })
 })
+
+test('el control de los agentes viene encendido y solo se apaga si lo apagó la persona', () => {
+  assert.equal(DEFAULTS.aiControl, true)
+  // Lo que se guardó antes de que viniera encendido no cuenta como una elección.
+  assert.equal(parsePreferences(JSON.stringify({ aiControl: false })).aiControl, true)
+  assert.equal(parsePreferences(JSON.stringify({ aiControl: false, aiChosen: true })).aiControl, false)
+  assert.equal(parsePreferences(JSON.stringify({ aiControl: true, aiChosen: true })).aiControl, true)
+})

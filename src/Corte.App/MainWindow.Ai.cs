@@ -48,7 +48,7 @@ public partial class MainWindow
         return output.Trim();
     }
 
-    /// <summary>Lo que enseña Ajustes → IA: si está Node, FFmpeg y qué editores hay.</summary>
+    /// <summary>Lo que enseña Ajustes → Agentes: si está Node, FFmpeg y qué editores hay.</summary>
     private async Task<object> AiStatusAsync()
     {
         var node = await NodeRuntime.FindAsync();
