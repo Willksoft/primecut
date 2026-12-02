@@ -15,6 +15,7 @@
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
 import { isBlank } from './model/background'
+import { projectLibrary } from './model/library'
 import { PROPS } from './model/props'
 import { applyMaterial } from './media/material'
 import { audioStats } from './media/readers'
@@ -476,7 +477,7 @@ async function rightPanel(): Promise<object> {
   await open('Estilo')
   checks['pieza: colores y posición en Estilo'] = Boolean(panel().querySelector('.swatches')) && seen('Posición y tamaño')
   await open('Animar')
-  checks['pieza: entrada, salida y sonido en Animar'] = seen('Entrada') && seen('Salida') && seen('Mientras está') && seen('Sonido')
+  checks['pieza: entrada, salida y sonido en Animar'] = seen('Entrada') && seen('Salida') && seen('Mientras dura') && seen('Sonido')
   await open('Más')
   checks['pieza: lo avanzado en Más'] = seen('Perspectiva') && seen('Mezcla y opacidad')
 
@@ -1147,7 +1148,9 @@ async function rightPanel(): Promise<object> {
   const projectTiles = [...document.querySelectorAll<HTMLButtonElement>('.library button.fx-tile')]
   checks['«De proyectos» enseña sus elementos'] = projectTiles.length > 20 || String(projectTiles.length)
   const beforeElement = state().items.length
-  projectTiles.find((b) => b.textContent?.startsWith('Ventana'))?.click()
+  // Un elemento con varias capas (la ficha dice «nombre · proyecto»).
+  const wide = new Set(projectLibrary().elements.filter((e) => e.items.length > 3).map((e) => `${e.name} · ${e.project}`))
+  projectTiles.find((b) => wide.has(b.textContent?.trim() ?? ''))?.click()
   await sleep(1800)
   checks['un elemento de un proyecto entra con todas sus capas'] = state().items.length - beforeElement > 3 || String(state().items.length - beforeElement)
   await platform.snap('de-proyectos')
@@ -1637,12 +1640,13 @@ async function editByKeyboard() {
   checks['forma de onda'] = true
 
   // Proyecto: guardar y volver a abrir lo mismo.
+  const hadVideo = state().clips.some((c) => !isBase(c))
   const before = describe(state().clips)
   await saveProject()
   await newProject()
-  checks['proyecto nuevo vacía'] = state().clips.length === 0 && state().order.length === 0
+  checks['proyecto nuevo vacía'] = isBlank(state().clips, state().items) && state().order.length === 0
   await openProject()
-  await until(() => state().clips.length === before.length && state().order.every((id) => state().media[id].peaks), 'abrir el proyecto')
+  await until(() => state().clips.length === before.length && (!hadVideo || state().clips.some((c) => !isBase(c))) && state().order.every((id) => state().media[id].peaks), 'abrir el proyecto')
   checks['guardar y abrir proyecto'] = describe(state().clips).join(' ') === before.join(' ') || describe(state().clips).join(' ')
 
   useStore.setState({ notice: null })
@@ -3181,7 +3185,7 @@ async function home() {
   checks['duplicar proyecto'] = names().includes('Viaje a la costa (copia)')
 
   click('[aria-label="Abrir Viaje a la costa"]')
-  await until(() => state().screen === 'editor' && state().clips.length === 1, 'abrir', 30_000)
+  await until(() => state().screen === 'editor' && state().clips.some((c) => !isBase(c)), 'abrir', 30_000)
   checks['abrir recupera los cortes'] = (describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa') || `${state().project} · ${describe(state().clips).join()}`
 
   await goHome()
