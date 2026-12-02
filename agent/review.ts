@@ -5,6 +5,7 @@
  */
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
+import { clashes, hasSolidLayers, isOn } from '../ui/src/model/cameras.ts'
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { length } from '../ui/src/model/timeline.ts'
 import * as core from './core.ts'
@@ -86,6 +87,14 @@ export function review(file: string): { proyecto: string; segundos: number; apro
       for (let j = i + 1; j < list.length; j++)
         if (list[i].start < list[j].end - EPS && list[j].start < list[i].end - EPS)
           add('nota', `Comparte la pista ${lane} con la capa ${list[i].number} al mismo tiempo.`, 'Si no es a propósito, cámbiale la pista.', list[j].number)
+
+  // Cámaras: dos encendidas a la vez (solo manda una) y una que no tiene qué mover.
+  const called = (item: (typeof layers)[number]) => item.name ?? `capa ${layers.indexOf(item) + 1}`
+  for (const c of clashes(s.items))
+    add('nota', `Las cámaras «${called(c.upper)}» y «${called(c.lower)}» están encendidas a la vez entre ${round(c.from)} y ${round(c.to)} s: solo manda la de la pista más alta («${called(c.upper)}»).`, 'Apaga una con «activa»: false, o haz que no coincidan en el tiempo.', layers.indexOf(c.lower) + 1)
+  const camera = s.items.find(isOn)
+  if (camera && !hasSolidLayers([...s.clips, ...s.items]))
+    add('nota', 'Hay una cámara encendida, pero ninguna capa tiene profundidad ni giro en 3D: no mueve nada.', 'Ponle a alguna capa «profundidad», «inclinacion3D» o «giro3D» con «valores» o «animar»; si no la necesitas, quítala.', layers.indexOf(camera) + 1)
 
   const order: Record<Level, number> = { error: 0, aviso: 1, nota: 2 }
   found.sort((a, b) => order[a.nivel] - order[b.nivel] || (a.capa ?? 0) - (b.capa ?? 0))
