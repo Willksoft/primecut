@@ -276,7 +276,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Clic derecho en el timeline',
-        steps: ['Sobre un clip: cortar, reemplazar, duplicar, copiar, silenciar, separar el audio, congelar, invertir, ocultar, animar, color, velocidad, posición y marcador.', 'En un sitio vacío: pegar, marcador, texto o importar.'],
+        steps: ['Sobre un clip: cambiar el nombre, color de la tarjeta, cortar, reemplazar, duplicar, copiar, silenciar, separar el audio, congelar, invertir, ocultar, animar, color, velocidad, posición y marcador.', 'En un sitio vacío: pegar, marcador, texto o importar.'],
+      },
+      {
+        title: 'Nombres y colores de elementos y pistas',
+        steps: ['Clic derecho sobre un elemento → «Cambiar nombre…» o «Color de la tarjeta» (también arriba del inspector).', 'Clic derecho sobre el nombre de una pista, a la izquierda, para renombrarla o darle color.'],
+        tips: ['El color es solo para organizarte: no cambia el video.'],
       },
       {
         title: 'Pistas: silenciar, ocultar y bloquear',

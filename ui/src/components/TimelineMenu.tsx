@@ -137,7 +137,8 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
           label: 'Cambiar nombre…',
           run: from(() => useStore.setState({ dialog: 'rename', naming: { kind: 'clip', id: clip.id } })),
         },
-        { label: 'Color', run: () => setColoring(true) },
+        // Con su nombre completo: más abajo «Color…» es el color de la imagen.
+        { label: 'Color de la tarjeta', run: () => setColoring(true) },
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
