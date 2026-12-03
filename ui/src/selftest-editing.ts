@@ -304,6 +304,11 @@ export async function extras() {
     document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click()
     await sleep(120)
   }
+  /** Abre una pestaña del panel derecho como lo haría una persona. */
+  const tab = async (label: string) => {
+    document.querySelector<HTMLButtonElement>(`.inspector [role=tab][aria-label="${label}"]`)!.click()
+    await sleep(250)
+  }
   const setSlider = async (id: string, value: number) => {
     const input = document.querySelector<HTMLInputElement>(`#${id}`)!
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, String(value))
@@ -349,12 +354,14 @@ export async function extras() {
 
   useStore.setState({ selection: [music.id] })
   await sleep(200)
+  await tab('Audio')
   checks['el panel ofrece bajar con la voz'] =
     document.querySelector<HTMLInputElement>('.inspector input[role=switch]')?.checked === true
   await setSlider('fadeIn', 1)
   checks['fundido de entrada desde el panel'] = (state().items[0].fadeIn === 1 && at(0.5) < 0.6) || String(at(0.5))
   useStore.setState({ selection: [state().clips[0].id] })
   await sleep(200)
+  await tab('Audio')
   await setSlider('fadeOut', 2)
   checks['fundido de salida en la principal'] = state().clips[0].fadeOut === 2
 
@@ -382,24 +389,24 @@ export async function extras() {
   await click('Silenciar Audio 1')
   checks['silenciar la pista de audio'] = currentSound().extra.length === 0
   await click('Silenciar Audio 1')
-  await click('Silenciar la principal')
+  await click('Silenciar Principal')
   checks['silenciar la principal'] = currentSound().main.every((p) => p.volume === 0)
-  await click('Silenciar la principal')
+  await click('Silenciar Principal')
 
-  await click('Bloquear la principal')
+  await click('Bloquear Principal')
   player.seek(5.0001)
   await sleep(300)
   useStore.setState({ selection: [], notice: null })
   await press('s')
   checks['la principal bloqueada no se corta'] =
     (state().clips.length === 1 && String(state().notice).includes('bloqueada')) || JSON.stringify(state().clips)
-  await click('Bloquear la principal')
+  await click('Bloquear Principal')
 
   await click('Bloquear Audio 1')
   await press('a', { ctrl: true })
   await press('Delete')
   checks['la pista bloqueada no se borra'] = state().items.length === 1 || JSON.stringify(state().items)
-  checks['lo demás sí se borra'] = state().clips.length === 0 || JSON.stringify(state().clips)
+  checks['lo demás sí se borra'] = state().clips.every(isBase) || JSON.stringify(state().clips)
   return { checks }
 }
 
@@ -494,9 +501,11 @@ export async function frame() {
   await commands.freeze()
   await sleep(800)
   const [, still] = state().clips
+  // El fondo por defecto puede añadir su cola al final: se mira lo que es de verdad del montaje.
+  const parts = state().clips.filter((clip) => !isBase(clip))
+  const seconds = parts.reduce((sum, clip) => sum + clip.to - clip.from, 0)
   checks['congelar inserta una foto de 2 s'] =
-    (state().clips.length === 3 && info(still.mediaId).image && Math.abs(player.duration - 12) < 0.05) ||
-    `${state().clips.length} clips, ${player.duration} s`
+    (parts.length === 3 && info(still.mediaId).image && Math.abs(seconds - 12) < 0.05) || `${parts.length} clips, ${seconds} s`
   await see(3)
   expect('la foto congelada se ve', [0.5, 0.5, 'rojo'])
 
@@ -576,6 +585,9 @@ export async function text() {
   await see(1)
   addTitle('lower')
   await sleep(500)
+  // El editor sencillo abre por la animación; para escribir el texto se usa «Avanzado», que tiene su campo.
+  ;[...document.querySelectorAll<HTMLButtonElement>('.editor-switch button')].find((b) => b.textContent === 'Avanzado')!.click()
+  await sleep(300)
   const title = () => state().items.find((i) => i.title && !i.title.subtitle)!
   checks['el título entra en el cursor'] = (title()?.at === 1 && title().lane === 1) || JSON.stringify(state().items)
   await type('#title-text', 'PRIME CUT PRO')
@@ -644,7 +656,7 @@ export async function montage() {
   const drag = async (from: number, to: number) => {
     const timeline = document.querySelector<HTMLCanvasElement>('.timeline canvas')!
     const box = timeline.getBoundingClientRect()
-    const row = document.querySelector('[aria-label="Silenciar la principal"]')!.parentElement!.getBoundingClientRect()
+    const row = document.querySelector('[aria-label="Silenciar Principal"]')!.parentElement!.getBoundingClientRect()
     const send = (type: string, time: number) =>
       timeline.dispatchEvent(
         new PointerEvent(type, {

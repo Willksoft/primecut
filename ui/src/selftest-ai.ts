@@ -75,6 +75,9 @@ export async function aiIncluded(): Promise<object> {
   await wait(400)
   button('Agentes')!.click()
   checks['Node viene incluido: no se pide descargar nada'] = (await waitFor(() => page().includes('viene incluido'))) && !page().includes('Descargar (') || page().slice(0, 300)
+  // El permiso viene encendido de fábrica: se apaga primero para comprobar que al encenderlo se ofrece conectar.
+  setPref('aiControl', false)
+  await wait(200)
   document.querySelector<HTMLInputElement>('dialog input[role="switch"]')!.click()
   checks['al encender, se ofrece conectar lo que se ve'] = (await waitFor(() => Boolean(document.querySelector('dialog.confirm')))) || 'no preguntó'
   button('Conectar')?.click()

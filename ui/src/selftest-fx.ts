@@ -6,7 +6,9 @@ import type { Item } from './model/connected'
 import { BLENDS } from './model/blend'
 import { MOTIONS } from './model/anim'
 import { familyOf, SYSTEM_FONT } from './model/title'
-import { ANIMATED } from './model/animfx'
+import { ANIMATED, PARAMS, REST, type ParamName, type Params } from './model/animfx'
+import { BULK_EFFECTS } from './model/animfx-bulk'
+import { BULK_TRANSITIONS } from './model/ktrans-bulk'
 import { ADJUSTMENT } from './model/fx'
 import { COMBOS, EASES, ENTRANCES } from './model/motion'
 import { FX_DRAG } from './components/Timeline'
@@ -22,7 +24,78 @@ import {
 import { commands } from './commands'
 import { timelineView } from './timelineView'
 
-import { sleep, state, until } from './selftest-shared'
+import { markStep, sleep, state, until } from './selftest-shared'
+
+interface LargeEntry {
+  id: string
+  group: string
+}
+
+/** Los números de PARAMS que mueve un efecto de la lista grande en su recorrido. */
+function effectOperations(at: (t: number, a: number) => Params): Set<ParamName> {
+  const used = new Set<ParamName>()
+  for (let t = 0; t <= 5; t += 0.05) {
+    for (const [name, value] of Object.entries(at(t, 1)) as [ParamName, number | undefined][]) {
+      if (value !== undefined && Math.abs(value - REST[name]) > 1e-6) used.add(name)
+    }
+  }
+  return used
+}
+
+/** Los que mueven los dos lados de una transición grande en su recorrido. */
+function transitionOperations(at: (p: number) => { a: Params; b: Params }): Set<ParamName> {
+  const used = new Set<ParamName>()
+  for (let p = 0; p <= 1; p += 0.02) {
+    const sides = at(p)
+    for (const params of [sides.a, sides.b]) {
+      for (const [name, value] of Object.entries(params) as [ParamName, number | undefined][]) {
+        if (value !== undefined && Math.abs(value - REST[name]) > 1e-6) used.add(name)
+      }
+    }
+  }
+  return used
+}
+
+/** Una muestra determinista: la primera de cada grupo y luego las que más operaciones nuevas cubren. */
+function sampleLarge<T extends LargeEntry>(entries: T[], operations: Map<string, Set<ParamName>>): T[] {
+  const all = new Set<ParamName>()
+  for (const set of operations.values()) for (const name of set) all.add(name)
+  const chosen = new Map<string, T>()
+  for (const entry of entries) if (![...chosen.values()].some((c) => c.group === entry.group)) chosen.set(entry.id, entry)
+  const covered = () => {
+    const done = new Set<ParamName>()
+    for (const entry of chosen.values()) for (const name of operations.get(entry.id) ?? []) done.add(name)
+    return done
+  }
+  for (let missing = [...all].filter((name) => !covered().has(name)); missing.length; missing = [...all].filter((name) => !covered().has(name))) {
+    let best: T | undefined
+    let fresh = 0
+    for (const entry of entries) {
+      if (chosen.has(entry.id)) continue
+      const count = [...(operations.get(entry.id) ?? [])].filter((name) => missing.includes(name)).length
+      if (count > fresh) {
+        best = entry
+        fresh = count
+      }
+    }
+    if (!best) break
+    chosen.set(best.id, best)
+  }
+  return entries.filter((entry) => chosen.has(entry.id))
+}
+
+/** Lo que se queda sin muestrear: operaciones y grupos de una lista grande. */
+function uncovered<T extends LargeEntry>(entries: T[], operations: Map<string, Set<ParamName>>, sample: T[]) {
+  const all = new Set<ParamName>()
+  for (const set of operations.values()) for (const name of set) all.add(name)
+  const covered = new Set<ParamName>()
+  for (const entry of sample) for (const name of operations.get(entry.id) ?? []) covered.add(name)
+  const groups = new Set(sample.map((entry) => entry.group))
+  return {
+    operations: PARAMS.filter((name) => all.has(name) && !covered.has(name)),
+    groups: [...new Set(entries.map((entry) => entry.group))].filter((group) => !groups.has(group)),
+  }
+}
 
 /** Dos fotos: paneles, zoom y todos los efectos, filtros y transiciones. */
 export async function fx() {
@@ -30,13 +103,43 @@ export async function fx() {
   await until(() => state().clips.length === 3, 'que entren al timeline')
   await sleep(1000)
   const [a, b, movie] = state().order
+  // Las listas grandes se muestrean por operaciones: antes se exportaban cientos de variantes y no cabía.
+  const largeEffects = BULK_EFFECTS.map(([group, id, name, at]) => ({ id: `a-x-${id}`, group, name, operations: effectOperations(at) }))
+  const effectOperationsById = new Map(largeEffects.map((effect) => [effect.id, effect.operations]))
+  const largeEffectSample = sampleLarge(largeEffects, effectOperationsById)
+  const largeEffectIds = new Set(largeEffects.map((effect) => effect.id))
+  const largeTransitions = BULK_TRANSITIONS.map(({ id, group, name, at }) => ({ id, group, name, operations: transitionOperations(at) }))
+  const transitionOperationsById = new Map(largeTransitions.map((transition) => [transition.id, transition.operations]))
+  const largeTransitionSample = sampleLarge(largeTransitions, transitionOperationsById)
+  const largeTransitionIds = new Set(largeTransitions.map((transition) => transition.id))
+  const missingEffects = uncovered(largeEffects, effectOperationsById, largeEffectSample)
+  const missingTransitions = uncovered(largeTransitions, transitionOperationsById, largeTransitionSample)
+  const missing = [
+    ...missingEffects.operations.map((name) => `efecto ${name}`),
+    ...missingTransitions.operations.map((name) => `transición ${name}`),
+    ...missingEffects.groups.map((group) => `grupo de efectos ${group}`),
+    ...missingTransitions.groups.map((group) => `grupo de transiciones ${group}`),
+  ]
+  checks['las muestras de las listas grandes cubren todas sus operaciones'] = missing.length === 0 || missing.join(', ')
   const still = (media: string, extra: Partial<Clip> = {}): Clip => ({ ...newClip(media, 3600), from: 0, to: 1, ...extra })
   const press = async (selector: string) => {
     document.querySelector<HTMLElement>(selector)!.click()
     await sleep(250)
   }
-  const tile = (name: string) =>
-    [...document.querySelectorAll<HTMLButtonElement>('.library .fx-tile')].find((e) => e.textContent === name)!
+  /** Escribe en el buscador del módulo, como lo haría una persona, para no depender de la página. */
+  const search = async (text: string) => {
+    const input = document.querySelector<HTMLInputElement>('.library input[type=search]')!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await sleep(300)
+  }
+  const tile = async (name: string) => {
+    const found = () => [...document.querySelectorAll<HTMLButtonElement>('.library .fx-tile')].find((e) => e.textContent === name)
+    if (!found()) await search(name)
+    const ready = found()
+    if (!ready) throw new Error(`No aparece la ficha «${name}»`)
+    return ready
+  }
   const section = (name: string) => press(`.sections button[title="${name}"]`)
 
   // ---- los paneles ponen cosas ----
@@ -44,22 +147,25 @@ export async function fx() {
   player.seek(1)
   await sleep(400)
   await section('Transiciones')
-  tile('Círculo abre').click()
+  ;(await tile('Círculo abre')).click()
   await sleep(500)
   checks['una transición desde el panel'] = state().clips[1].transition?.id === 'circleopen' || JSON.stringify(state().clips)
   await platform.shot('transiciones')
   await section('Efectos')
-  tile('Viñeta').click()
+  ;(await tile('Viñeta')).click()
   await sleep(300)
-  tile('Grano').click()
+  ;(await tile('Grano')).click()
   await sleep(300)
-  tile('Vibración').click()
+  ;(await tile('Vibración')).click()
   await sleep(500)
   const chosen = () => [...state().clips].find((c) => c.effects?.length)
-  checks['efectos combinados desde el panel'] = chosen()?.effects?.map((e) => e.id).join() === 'vignette,grain,shake' || JSON.stringify(state().clips.map((c) => c.effects))
+  // «Viñeta» puede ser el efecto fijo o su versión animada; los tres tienen que quedar puestos igual.
+  const combined = chosen()?.effects?.map((e) => e.id).join() ?? ''
+  checks['efectos combinados desde el panel'] =
+    ['vignette,grain,shake', 'a-vignette,grain,shake'].includes(combined) || JSON.stringify(state().clips.map((c) => c.effects))
   await platform.shot('efectos')
   await section('LUTs')
-  tile('Cine').click()
+  ;(await tile('Cine')).click()
   await sleep(500)
   checks['un filtro desde el panel'] = state().clips.some((c) => c.filter?.id === 'cine')
   await platform.shot('filtros')
@@ -69,14 +175,17 @@ export async function fx() {
   setScale(0.85)
   await sleep(600)
   await section('Texto')
-  tile('Neón').click()
+  ;(await tile('Neón')).click()
   await sleep(800)
   checks['un estilo de texto desde el panel'] = state().items.some((i) => i.title?.glow)
   await platform.shot('texto')
   const tab = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.library [role=tab]')].find((e) => e.textContent === name)!
-  tab('Animaciones').click()
+  tab('Animados').click()
   await sleep(600)
-  tile('Máquina de escribir').click()
+  // Las animaciones de texto están en «Movimientos», dentro de la pestaña «Animados».
+  ;[...document.querySelectorAll<HTMLButtonElement>('.library button')].find((b) => b.textContent === 'Movimientos')!.click()
+  await sleep(600)
+  ;(await tile('Máquina de escribir')).click()
   await sleep(2500)
   checks['más de mil animaciones'] = MOTIONS.length >= 1000 || `${MOTIONS.length}`
   checks['una animación desde el panel, en el texto elegido'] =
@@ -101,9 +210,9 @@ export async function fx() {
   checks['escala de la interfaz'] = `${window.innerWidth}×${window.innerHeight} de ${screen.width}×${screen.height}`
   // Arrastrar una ficha de texto: qué se lleva y, con un arrastre de verdad, dónde cae.
   const data = new DataTransfer()
-  tile('Amarillo').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
+  ;(await tile('Amarillo')).dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
   const payload = data.getData(TEXT_DRAG)
-  checks['la ficha de texto se puede arrastrar'] = (tile('Amarillo').draggable && payload.includes('#ffd60a')) || payload
+  checks['la ficha de texto se puede arrastrar'] = ((await tile('Amarillo')).draggable && payload.includes('#ffd60a')) || payload
   const texts = state().items.length
   for (const kind of ['dragEnter', 'dragOver', 'drop'] as const) {
     await platform.dragAt(kind, ruler.left + timelineView.x(0.4), ruler.top + 40, TEXT_DRAG, payload)
@@ -126,7 +235,7 @@ export async function fx() {
   useStore.setState({ selection: [state().clips[0].id] })
   await sleep(500)
   const tabs = [...document.querySelectorAll('.inspector [role=tab]')].map((e) => e.getAttribute('aria-label'))
-  checks['pestañas del panel derecho'] = tabs.join() === 'Ajustes,Animar,Color,Velocidad' || tabs.join()
+  checks['pestañas del panel derecho'] = tabs.join() === 'Básico,Color,Animar,Más' || tabs.join()
   checks['importar es solo el icono'] = document.querySelector('[aria-label="Importar"]')?.textContent === ''
   checks['invertir está en la barra'] = [...document.querySelectorAll('.toolbar button')].some((e) => e.getAttribute('aria-label')?.startsWith('Invertir'))
   await platform.shot('panel')
@@ -134,23 +243,31 @@ export async function fx() {
     ;[...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find((e) => e.textContent!.trim() === text)!.click()
     await sleep(300)
   }
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Básico"]')!.click()
+  // La curva de velocidad está en la pestaña «Más».
+  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Más"]')!.click()
   await sleep(300)
   await click('Héroe')
   const curved = state().clips[0]
   checks['un preajuste de curva cambia la duración'] = (curved.curve?.length === 5 && Math.abs(player.duration - 6) > 0.3) || `${player.duration}`
+  // Los apartados recuerdan si se dejaron plegados: se abre el de la curva antes de usar el ratón.
+  for (const title of document.querySelectorAll<HTMLButtonElement>('.inspector .section-title[aria-expanded="false"]'))
+    if (title.textContent?.startsWith('Curva')) title.click()
+  await sleep(300)
   const plot = document.querySelector<SVGSVGElement>('.curve > svg')!
   plot.scrollIntoView({ block: 'center' })
   await sleep(200)
   const box = plot.getBoundingClientRect()
   const points = () => state().clips[0].curve!.length
-  plot.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: box.left + box.width * 0.15, clientY: box.top + box.height * 0.3 }))
+  // Lejos de los puntos y de los rombos de curvatura, como haría una persona sobre el fondo.
+  plot.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: box.left + box.width * 0.2, clientY: box.top + box.height * 0.5 }))
   await sleep(300)
   checks['doble clic añade un punto a la curva'] = points() === 6 || `${points()}`
-  const dot = plot.querySelectorAll('circle')[1].getBoundingClientRect()
+  const dot = plot.querySelector<SVGCircleElement>('circle[aria-label="Punto 2 de la curva"]')!.getBoundingClientRect()
   const before = state().clips[0].curve![1][1]
   await platform.mouse('mousePressed', dot.left + dot.width / 2, dot.top + dot.height / 2)
+  await sleep(100)
   await platform.mouse('mouseMoved', dot.left + dot.width / 2, dot.top - 20)
+  await sleep(100)
   await platform.mouse('mouseReleased', dot.left + dot.width / 2, dot.top - 20)
   await sleep(300)
   checks['arrastrar un punto cambia su velocidad'] = state().clips[0].curve![1][1] > before * 1.2 || `${before} → ${state().clips[0].curve![1][1]}`
@@ -212,7 +329,10 @@ export async function fx() {
 
   await section('Efectos')
   await sleep(600)
-  const first = tile('Temblor').querySelector('canvas')!
+  const first = (await tile('Temblor')).querySelector('canvas')!
+  // Solo se anima lo que está a la vista: se lleva la ficha al centro como haría una persona.
+  first.scrollIntoView({ block: 'center' })
+  await sleep(400)
   const pixels = () => first.getContext('2d')!.getImageData(0, 0, 128, 128).data.reduce((sum, v, i) => sum + (i % 97 === 0 ? v : 0), 0)
   const one = pixels()
   await sleep(500)
@@ -222,7 +342,7 @@ export async function fx() {
   await sleep(600)
   {
     const data = new DataTransfer()
-    tile('Glitch').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
+    ;(await tile('Glitch')).dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
     const canvas = document.querySelector<HTMLCanvasElement>('.timeline canvas')!.getBoundingClientRect()
     for (const kind of ['dragEnter', 'dragOver', 'drop'] as const) {
       await platform.dragAt(kind, canvas.left + timelineView.x(1), canvas.top + 40, FX_DRAG.effect, data.getData(FX_DRAG.effect))
@@ -241,11 +361,11 @@ export async function fx() {
   useStore.setState({ clips: [still(a), still(b)], items: [], selection: [], past: [], future: [] })
   await sleep(600)
   const canvasBox = () => document.querySelector<HTMLCanvasElement>('.timeline canvas')!.getBoundingClientRect()
-  const main = () => canvasBox().top + (document.querySelector('[aria-label="Silenciar la principal"]')!.getBoundingClientRect().top - canvasBox().top) + 8
+  const main = () => canvasBox().top + (document.querySelector('[aria-label="Silenciar Principal"]')!.getBoundingClientRect().top - canvasBox().top) + 8
   const drop = async (panel: string, name: string, time: number) => {
     await section(panel)
     const data = new DataTransfer()
-    tile(name).dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
+    ;(await tile(name)).dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }))
     const type = data.types[0]
     for (const kind of ['dragEnter', 'dragOver', 'drop'] as const) {
       await platform.dragAt(kind, canvasBox().left + timelineView.x(time), main(), type, data.getData(type))
@@ -256,7 +376,8 @@ export async function fx() {
   await drop('Transiciones', 'Fundido', 1.05)
   checks['una transición arrastrada al corte'] = state().clips[1].transition?.id === 'fade' || JSON.stringify(state().clips.map((c) => c.transition))
   await drop('Efectos', 'Negativo', 0.4)
-  checks['un efecto arrastrado a su clip'] = (state().clips[0].effects?.[0].id === 'negative' && !state().clips[1].effects) || JSON.stringify(state().clips.map((c) => c.effects))
+  const droppedEffect = state().clips[0].effects?.[0].id
+  checks['un efecto arrastrado a su clip'] = ((droppedEffect === 'negative' || droppedEffect === 'a-negative') && !state().clips[1].effects) || JSON.stringify(state().clips.map((c) => c.effects))
   await drop('LUTs', 'Noir', 1.6)
   checks['un filtro arrastrado a su clip'] = (state().clips[1].filter?.id === 'noir' && !state().clips[0].filter) || JSON.stringify(state().clips.map((c) => c.filter))
 
@@ -348,7 +469,11 @@ export async function fx() {
   for (const id of ['teal-calido', 'alpes', 'bn-duotono']) add(`lut ${id}`, still(a, { filter: { id, amount: 0.85 } }))
   add('sin nada', still(a))
   // La transición dura 0,8 s alrededor del corte; se mira en el cuadro 9 de sus 24.
-  TRANSITIONS.filter((t, i) => !t.group.startsWith('Mil · ') || i % 40 === 0).forEach(({ id }, i) => add(`transición ${id}`, still(i % 2 ? a : b, { transition: { id, duration: 0.8 } }), -0.1))
+  // Todo lo que ya se recorría, más la muestra de las transiciones grandes; las «Mil · » siguen igual.
+  TRANSITIONS.filter(
+    (t, i) =>
+      (largeTransitionIds.has(t.id) ? largeTransitionSample.some((chosen) => chosen.id === t.id) : !t.group.startsWith('Mil · ') || i % 40 === 0),
+  ).forEach(({ id }, i) => add(`transición ${id}`, still(i % 2 ? a : b, { transition: { id, duration: 0.8 } }), -0.1))
   // Textos animados encima: cada uno en su segundo, mirado al entrar y al salir.
   const moving: Item[] = []
   const animations: [string, Partial<Title>][] = [
@@ -389,8 +514,10 @@ export async function fx() {
     cases.push({ name: 'fusión texto en diferencia', time: at + 0.5 })
     clips.push(still(b))
   }
-  // Efectos animados, uno por uno, a los 0,4 s de su clip.
-  for (const effect of ANIMATED) add(`animado ${effect.id}`, still(a, { effects: [{ id: effect.id, amount: 0.8 }] }), 0.4)
+  // Efectos animados: los de siempre, uno por uno, y la muestra de los grandes.
+  for (const effect of ANIMATED.filter((entry) => !largeEffectIds.has(entry.id)))
+    add(`animado ${effect.id}`, still(a, { effects: [{ id: effect.id, amount: 0.8 }] }), 0.4)
+  for (const effect of largeEffectSample) add(`animado ${effect.id}`, still(a, { effects: [{ id: effect.id, amount: 0.8 }] }), 0.4)
   // Color avanzado.
   const looks: [string, Clip['color']][] = [
     ['ruedas', { shadows: { x: 0.2, y: -0.8, saturation: 0.3 }, highlights: { x: -0.7, y: 0.4, light: -0.2 }, mids: { light: 0.3 } }],
@@ -477,14 +604,20 @@ export async function fx() {
     return values
   }
   const seen: { name: string; time: number; pixels: number[] }[] = []
-  for (const test of cases) {
-    player.seek(test.time)
+  markStep(`los ${cases.length} casos en la vista previa`)
+  for (const [index, test] of cases.entries()) {
+    markStep(`caso ${index + 1}/${cases.length} (${test.name})`)
+    // Un pelín después del instante exacto: si cae justo en un umbral (estrobo, temblor), el cuadro
+    // pintado y el exportado deben ser el mismo y no uno anterior por el redondeo.
+    player.seek(test.time + 0.0001)
     // El video necesita decodificar hasta ese instante.
     await sleep(test.name.startsWith('curva') || test.name.startsWith('video') ? 900 : 120)
     seen.push({ ...test, pixels: grab() })
   }
   useStore.setState({ notice: null })
+  markStep('exportar todos los casos')
   await exportVideo({ ...state().settings, mode: 'full', format: 'mkv', codec: 'h264', quality: 'high', width: 0, height: 0, fps: 0, range: false })
+  markStep('comprobar el aviso de exportar')
   checks['exportar todo junto'] = String(state().notice).includes('exportado') || String(state().notice)
   await platform.shot('aviso')
   checks['el aviso ofrece ver el archivo, sin nombrarlo'] =
