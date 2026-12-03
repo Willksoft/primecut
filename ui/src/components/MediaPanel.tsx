@@ -1,4 +1,4 @@
-import { ArrowDownUp, Brackets, FolderInput, LayoutGrid, List, Music, Plus, Replace, Search, Upload, X } from 'lucide-react'
+import { ArrowDownUp, Brackets, FolderInput, Layers, LayoutGrid, List,Music, Plus, Replace, Search, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
@@ -149,8 +149,8 @@ function Tile({ id, item, active, selected, inUse, list }: { id: string; item: M
             <Plus size={13} />
           </button>
           {!info.audioOnly && (
-            <button disabled={!asset} onClick={() => connectMedia(id)} title="Conectar como B-roll en el cursor (C)" aria-label={`Conectar ${info.name} como B-roll (C)`}>
-              B
+            <button disabled={!asset} onClick={() => connectMedia(id)} title="Poner en una pista, encima de la principal (C)" aria-label={`Poner ${info.name} en una pista, encima de la principal (C)`}>
+              <Layers size={13} />
             </button>
           )}
           <button onClick={() => commands.removeMedia(id)} title="Quitar de la biblioteca" aria-label={`Quitar ${info.name}`}>
