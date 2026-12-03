@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "npm --prefix ui exec -- tsc --noEmit -p ui && tsc --noEmit -p agent",
     "lint": "eslint ui/src agent tools",
-    "test": "npm --prefix ui test && npm --prefix ui run test:components && node --test agent/agent.test.ts agent/robustez.test.ts",
+    "test": "npm --prefix ui test && npm --prefix ui run test:components && node --test agent/agent.test.ts agent/robustez.test.ts agent/remoteSounds.test.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
