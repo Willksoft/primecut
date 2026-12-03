@@ -1,6 +1,11 @@
 /** Las preferencias de la aplicación: sus valores y cómo se leen de lo guardado. */
 import { DEFAULT_LAYOUT, isLayout, type LayoutId } from './layouts.ts'
 
+/** Cómo se ven los archivos del proyecto en «Medios». */
+export type MediaView = 'grid' | 'list'
+/** En qué orden se enseñan los archivos del proyecto. */
+export type MediaSort = 'added' | 'name' | 'duration'
+
 export interface Preferences {
   /** Qué se enseña al abrir la aplicación. */
   startup: 'home' | 'last'
@@ -21,6 +26,10 @@ export interface Preferences {
   aiChosen: boolean
   /** Dónde va cada panel de la ventana. */
   layout: LayoutId
+  /** Cuadrícula o lista en «Medios». */
+  mediaView: MediaView
+  /** El orden de los archivos en «Medios». */
+  mediaOrder: MediaSort
   /** Cada cuántos segundos se guarda solo lo que cambia; 0, en cuanto se deja de tocar. */
   autosaveSeconds: number
 }
@@ -36,6 +45,8 @@ export const DEFAULTS: Preferences = {
   aiControl: true,
   aiChosen: false,
   layout: DEFAULT_LAYOUT,
+  mediaView: 'grid',
+  mediaOrder: 'added',
   autosaveSeconds: 0,
 }
 
@@ -67,6 +78,8 @@ export function parsePreferences(raw: string | null): Preferences {
     aiControl: data.aiChosen === true && typeof data.aiControl === 'boolean' ? data.aiControl : DEFAULTS.aiControl,
     aiChosen: data.aiChosen === true,
     layout: isLayout(data.layout) ? data.layout : DEFAULTS.layout,
+    mediaView: one(data.mediaView, ['grid', 'list'] as const, DEFAULTS.mediaView),
+    mediaOrder: one(data.mediaOrder, ['added', 'name', 'duration'] as const, DEFAULTS.mediaOrder),
     autosaveSeconds: one(data.autosaveSeconds, AUTOSAVE_CHOICES, DEFAULTS.autosaveSeconds),
   }
 }
