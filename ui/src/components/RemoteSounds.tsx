@@ -25,7 +25,8 @@ export interface RemoteController {
   pending: ReadonlySet<string>
   operation: RemoteOperation | null
   download: (id: string) => void
-  downloadAll: (group: string) => void
+  /** Baja exactamente esos ids (los remotos de una categoría que pasan el buscador). */
+  downloadAll: (ids: string[], group: string) => void
   stop: () => void
 }
 
@@ -75,19 +76,29 @@ export function useRemoteSounds(onDownloaded: () => void): RemoteController {
     }
   }, [])
 
+  /** Un solo aviso por tanda: con veinte fallos seguidos no se llena la pantalla de tosts. */
+  const complain = (count: number, reason: string) => {
+    notify(count === 1 ? reason : `No se pudieron descargar ${count} sonidos: ${reason}`, {
+      kind: 'error',
+      key: 'sonidos-remotos',
+    })
+  }
+
+  /** Devuelve si la tanda dejó algo en la biblioteca; una tanda entera fallida detiene «Descargar todo». */
   const send = async (ids: string[]): Promise<boolean> => {
+    if (!ids.length) return true
     try {
       const result = await platform.soundDownload(ids)
       const failed = new Set(result.failed.map((item) => item.id))
-      for (const item of result.failed) notify(item.error, { kind: 'error' })
       const done = ids.filter((id) => !failed.has(id))
+      if (result.failed.length) complain(result.failed.length, result.failed[0].error)
       if (done.length) {
         setSounds((previous) => previous.filter((sound) => !done.includes(sound.id)))
         refreshed.current()
       }
-      return true
+      return done.length > 0
     } catch (e: unknown) {
-      notify(message(e), { kind: 'error' })
+      complain(ids.length, message(e))
       return false
     }
   }
@@ -106,9 +117,8 @@ export function useRemoteSounds(onDownloaded: () => void): RemoteController {
     })()
   }
 
-  const downloadAll = (group: string) => {
+  const downloadAll = (ids: string[], group: string) => {
     if (operation) return
-    const ids = sounds.filter((sound) => sound.group === group).map((sound) => sound.id)
     if (!ids.length) return
     stopRef.current = false
     setOperation({ group, done: 0, total: ids.length })
@@ -155,7 +165,7 @@ export function RemoteCategory({
   pending: ReadonlySet<string>
   operation: RemoteOperation | null
   onDownload: (id: string) => void
-  onDownloadAll: (group: string) => void
+  onDownloadAll: () => void
   onStop: () => void
   onSeeAll: (group: string) => void
   onMore: (group: string) => void
@@ -180,7 +190,7 @@ export function RemoteCategory({
             </button>
           </>
         ) : (
-          <button className="secondary" disabled={busy} onClick={() => onDownloadAll(group)}>
+          <button className="secondary" disabled={busy} onClick={onDownloadAll}>
             Descargar todo ({total} · {megas(bytes)})
           </button>
         )}
