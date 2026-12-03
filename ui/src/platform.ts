@@ -15,6 +15,22 @@ export interface LibrarySound {
   group: string
 }
 
+/** Un sonido del catálogo remoto: se ve sin tenerlo y se baja cuando se pide. */
+export interface RemoteSound {
+  /** La ruta `file` del catálogo, que hace de identificador. */
+  id: string
+  group: string
+  name: string
+  bytes: number
+}
+
+/** Lo que contesta la aplicación al bajar sonidos remotos. */
+export interface SoundDownloadResult {
+  /** Rutas completas de los que ya quedaron en la biblioteca. */
+  paths: string[]
+  failed: { id: string; error: string }[]
+}
+
 export interface MediaDto {
   id: string
   name: string
@@ -346,6 +362,19 @@ export const platform = {
     webview
       ? call<{ folder: string; sounds: LibrarySound[] }>('soundLibrary')
       : Promise.resolve({ folder: '', sounds: [] as LibrarySound[] }),
+  /** Catálogo de sonidos remotos sin descargar; sin catálogo, la lista sale vacía. */
+  remoteSounds: () =>
+    webview
+      ? call<{ sounds: RemoteSound[]; error: string | null }>('soundRemote')
+      : Promise.resolve<{ sounds: RemoteSound[]; error: string | null }>({ sounds: [], error: null }),
+  /** Baja los sonidos pedidos (como mucho 20 por mensaje); los que fallan vienen con su motivo. */
+  soundDownload: (ids: string[]) =>
+    webview
+      ? call<SoundDownloadResult>('soundDownload', { ids })
+      : Promise.resolve<SoundDownloadResult>({
+          paths: [],
+          failed: ids.map((id) => ({ id, error: 'Los sonidos remotos solo se descargan en la aplicación, no en el navegador de vista previa.' })),
+        }),
   /** La clave va al programa, que la guarda cifrada; vacía, la borra. */
   soundData: (path: string) => call<string>('soundData', { path }),
   soundImport: (path: string) => call<MediaDto>('soundImport', { path }),
