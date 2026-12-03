@@ -612,7 +612,7 @@ export function TextPanel({ filter = '', onFilter }: { filter?: string; onFilter
         title="Texto"
         search={filter}
         onSearch={(value) => onFilter?.(value)}
-        searchPlaceholder="Buscar estilos, textos animados y movimientos"
+        searchPlaceholder="Buscar"
         filterOptions={filterChoices(filterGroups)}
         filterValue={chosen}
         onFilter={setChosen}
@@ -629,6 +629,7 @@ export function TextPanel({ filter = '', onFilter }: { filter?: string; onFilter
               <Plus size={14} aria-hidden /> Nuevo
             </button>
             <MenuButton
+              compact
               label="Más"
               icon={<Ellipsis size={14} aria-hidden />}
               title="Más acciones de texto"

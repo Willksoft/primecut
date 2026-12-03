@@ -89,7 +89,7 @@ export interface MenuItem {
 }
 
 /** Un botón que abre un menú con apartados; se maneja con el teclado y se cierra al pulsar fuera. */
-export function MenuButton({ label, items, icon, title }: { label: string; items: MenuItem[]; icon?: ReactNode; title?: string }) {
+export function MenuButton({ label, items, icon, title, compact }: { label: string; items: MenuItem[]; icon?: ReactNode; title?: string; compact?: boolean }) {
   const [place, setPlace] = useState<Place | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -167,7 +167,7 @@ export function MenuButton({ label, items, icon, title }: { label: string; items
       <button
         ref={button}
         type="button"
-        className="dropdown menu-button"
+        className={`dropdown menu-button${compact ? ' compact' : ''}`}
         aria-haspopup="menu"
         aria-expanded={place !== null}
         aria-controls={place ? listId : undefined}
@@ -182,7 +182,7 @@ export function MenuButton({ label, items, icon, title }: { label: string; items
         }}
       >
         {icon}
-        <span>{label}</span>
+        {!compact && <span>{label}</span>}
       </button>
       {place &&
         createPortal(

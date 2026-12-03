@@ -29,6 +29,8 @@
 }
 
 .module-head .module-search {
+  /* El buscador del módulo no se esconde en ventanas estrechas: si no cabe, baja de línea. */
+  display: flex;
   flex: 1 1 96px;
   max-width: none;
   min-width: 0;
@@ -105,6 +107,11 @@
   gap: 5px;
 }
 
+.module-head .menu-button.compact {
+  min-width: 0;
+  padding: 5px 7px;
+}
+
 .menu-list {
   position: fixed;
   z-index: 60;
@@ -127,6 +134,7 @@
 .menu-list [role='menuitem'] {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
   padding: 7px 8px;
