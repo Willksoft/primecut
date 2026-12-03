@@ -48,6 +48,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   lote: ['primecut_lote', []],
   referencia: ['primecut_referencia', ['imagen']],
   biblioteca: ['primecut_biblioteca', ['accion']],
+  sonidos: ['primecut_biblioteca', ['accion']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!

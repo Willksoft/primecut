@@ -117,20 +117,21 @@ node agent/cli.ts abrir C:\Videos\mi-promo.primecut
 |---|---|
 | `PRIMECUT_APP` | Ruta de la aplicación si no está compilada aquí ni instalada |
 | `PRIMECUT_SOUNDS` | Otra carpeta de sonidos |
+| `PRIMECUT_REMOTE_SOUNDS` | Otra ruta para el catálogo de sonidos bajo demanda (`sonidos-remotos.json`) |
 | `FFMPEG`, `FFPROBE` | Rutas de `ffmpeg.exe` y `ffprobe.exe` |
 | `PRIMECUT_PROJECTS`, `PRIMECUT_BRANDS`, `PRIMECUT_RESOURCES` | Otra carpeta de proyectos, de marcas o de recursos descargados |
 | `PRIMECUT_PIPE` | Otro nombre para el canal de la ventana abierta (pruebas) |
 
 ## Sonido de las plantillas
 
-Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para el audio original, en `audios-plantillas` del repositorio.
+Se busca primero en tu biblioteca (`Documentos\Prime Cut Pro\Sonidos`) y, para el audio original, en `audios-plantillas` del repositorio. Con un catálogo `sonidos-remotos.json` los sonidos se ven sin tenerlos y se descargan al pedirlos (`primecut_biblioteca` con `listarSonidos` y `descargarSonidos`; la guía completa es `node agent/cli.ts guia --tema sonidos`).
 
 ## Cómo está hecho
 
 `core.ts` usa el mismo modelo que la aplicación (`ui/src/model`), así que escribe proyectos normales. `layers.ts` traduce la descripción de las capas, `video.ts` analiza referencias con FFmpeg y `render.ts` pide a la aplicación los cuadros (modo `--cuadros`: abre el proyecto fuera de la pantalla, guarda imágenes y se cierra, sin exportar). `tools.ts` define cada orden una vez; `mcp.ts` las ofrece por MCP (stdio) y `cli.ts` como comandos. Las pruebas:
 
 ```powershell
-node --test agent/agent.test.ts agent/robustez.test.ts
+node --test agent/agent.test.ts agent/robustez.test.ts agent/remoteSounds.test.ts
 ```
 
 Hay además una skill para **hacer promos** al estilo de la de Prime Cut: `agent/skills/promo-primecut`.
