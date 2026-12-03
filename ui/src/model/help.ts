@@ -317,7 +317,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
         tips: [
           'En el panel de la derecha se ajustan intensidad, duración y velocidad.',
-          'Hay 366 efectos animados (cámara en mano, impactos, zoom al ritmo, glitch, retro, luz, ondas, espejos, desenfoques, dibujo y ambiente) y 1.432 transiciones propias.',
+          'Hay 339 efectos animados (cámara, impactos, zoom, giros, glitch, retro, luz, ondas, espejos, dibujo y ambiente) y 1.394 transiciones propias.',
           'Con varios efectos puestos y ajustados, «Guardar como efecto mío» los junta en uno que sale en «Mis efectos», arriba del panel Efectos.',
           'La estrella guarda favoritos.',
         ],

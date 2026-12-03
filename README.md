@@ -483,18 +483,19 @@ A/B, sellos, candado en la nube, globo, círculos y cierre de marca. Cada video 
 - **14 LUTs** (categoría *Creativos*), **12 animaciones de texto**, **12 efectos** y **12 transiciones** (grupo
   *Novedades*).
 
-### Tercera tanda: 141 efectos y 144 transiciones
+### Segunda vuelta: 114 efectos y 106 transiciones
 
-141 efectos animados más y 144 transiciones más, pensados como diseños distintos (no variaciones de color):
+114 efectos animados más y 106 transiciones más, cada uno con su propia coreografía: no son familias que solo cambian
+una cantidad, un periodo, una dirección o un color.
 
-- **Efectos** (grupos nuevos): Cámara en mano, Impactos, Zoom al ritmo, Glitch digital, Retro y VHS, Luz y destellos,
-  Ondas y fluido, Espejos y mosaicos, Desenfoques extra, Dibujo y trama y Ambiente. En total la aplicación tiene **366
-  efectos animados**. Estrenan operaciones de sombreador: caleidoscopio, espejo horizontal y vertical, desplazamiento
-  por bloques, posterizado, semitono, contorno, túnel, inclinar, tramado ordenado, tiras verticales y coordenadas
-  polares; valen igual en el visor y en la exportación.
-- **Transiciones** (grupos nuevos): Tiras, Mosaicos, Caleidoscopio, Espejos, Túnel y polares, Ondas, Dibujo, Luces,
-  Glitch y Zoom y giro. En total hay **1.432 transiciones propias** (1.480 con las de FFmpeg), todas empezando y
-  acabando con las dos imágenes en reposo.
+- **Efectos** (repartidos en las categorías): Cámara, Impactos, Zoom, Giros, Glitch, Retro, Luz, Ondas, Espejos,
+  Dibujo y Ambiente. En total la aplicación tiene
+  **339 efectos animados**. Usan las operaciones de sombreador estrenadas antes (caleidoscopio, espejos, bloques,
+  póster, semitono, contorno, túnel, inclinar, tramado, tiras verticales y polares), que valen igual en el visor y en
+  la exportación.
+- **Transiciones** (repartidas en las categorías): Choques, Zoom, Giros, Máscaras, Luces, Texturas, Fluidos, Cine
+  y Especiales. En total hay **1.394 transiciones propias** (1.442 con las de FFmpeg), todas
+  empezando y acabando con las dos imágenes en reposo.
 
 ### Carruseles, productos, cristal, llamadas y motion
 

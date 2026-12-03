@@ -10,19 +10,58 @@ const EFFECT_IDS = BULK_EFFECTS.map(([, id]) => `a-x-${id}`)
 const TRANSITION_IDS = BULK_TRANSITIONS.map((t) => t.id)
 const ALPHA = PARAMS.indexOf('alpha')
 
-/** Muestras donde un gesto ya se nota, para comparar diseños. */
-const TIMES = [0.11, 0.37, 0.83, 1.41, 2.27, 3.73, 4.61]
-const POINTS = [0.08, 0.22, 0.37, 0.51, 0.66, 0.79, 0.93]
+/** Números que no cuentan para la forma: contadores, semillas, periodos y color. */
+const IGNORED = new Set([
+  'seed', 'time', 'bands', 'waves', 'phase', 'ripf', 'ripph', 'vbands', 'density',
+  'hue', 'saturation', 'invert', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB',
+])
+const RESTING = PARAMS.map((name) => REST[name])
+const MANY = 30
+const TIMES = Array.from({ length: MANY }, (_, i) => (i * 6) / (MANY - 1))
+const POINTS = Array.from({ length: MANY }, (_, i) => i / (MANY - 1))
 
-/** Lo máximo razonable de cada número; los contadores y el tono pueden subir más. */
-const LIMITS: Record<string, number> = {
-  zoom: 8, hue: 200, phase: 200, seed: 100, ripph: 200, waves: 100, vbands: 100, bands: 100, ripf: 100, time: 100,
-  particles: 5, density: 2, sx: 4, sy: 4, dx: 3, dy: 3, angle: 40,
+const round = (value: number) => Math.round(value * 1000) / 1000
+
+/**
+ * La forma de un diseño: cada número se normaliza por su máximo (desaparecen la escala
+ * y el color) y se le quita el signo (desaparecen la dirección y el espejo). Dos diseños
+ * con la misma forma son el mismo aunque cambien la cantidad, el periodo o el color.
+ */
+function form(values: number[][]): string {
+  const shape: [string, number[]][] = []
+  for (let i = 0; i < PARAMS.length; i++) {
+    const name = PARAMS[i]
+    if (IGNORED.has(name)) continue
+    const deviation = values.map((sample) => sample[i] - RESTING[i])
+    const top = Math.max(...deviation.map(Math.abs))
+    if (top < 1e-4) continue
+    let normalized = deviation.map((value) => round(value / top))
+    const first = normalized.find((value) => Math.abs(value) > 1e-6)
+    if (first !== undefined && first < 0) normalized = normalized.map((value) => (value === 0 ? 0 : -value))
+    shape.push([name, normalized])
+  }
+  return JSON.stringify(shape)
 }
-const limitOf = (name: string) => LIMITS[name] ?? 8
 
-const effectSignature = (id: string) => JSON.stringify(TIMES.map((t) => paramsAt(id, t, 1)))
-const transitionSignature = (id: string) => JSON.stringify(POINTS.map((p) => sidesAt(id, p)))
+const effectForm = (id: string) => form(TIMES.map((t) => paramsAt(id, t, 1)))
+const transitionForm = (id: string) =>
+  JSON.stringify({ a: form(POINTS.map((p) => sidesAt(id, p).a)), b: form(POINTS.map((p) => sidesAt(id, p).b)) })
+
+/** Quita dígitos y palabras de color para comparar los nombres. */
+const COLORS = new Set([
+  'roja', 'rojo', 'naranja', 'dorada', 'dorado', 'verde', 'cian', 'azul', 'violeta', 'rosa',
+  'blanca', 'blanco', 'negra', 'negro', 'gris', 'calida', 'calido', 'fria', 'frio', 'turquesa',
+  'amarilla', 'amarillo', 'morada', 'morado',
+])
+const plainName = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\d+/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 0 && !COLORS.has(word))
+    .join(' ')
 
 test('hay al menos cien efectos y cien transiciones nuevos, con ids y nombres únicos', () => {
   assert.ok(EFFECT_IDS.length >= 100, `${EFFECT_IDS.length}`)
@@ -35,7 +74,27 @@ test('hay al menos cien efectos y cien transiciones nuevos, con ids y nombres ú
   assert.equal(transitionNames.size, BULK_TRANSITIONS.length)
 })
 
+test('sin dígitos ni colores, ningún nombre nuevo se repite', () => {
+  for (const [label, names] of [
+    ['efecto', BULK_EFFECTS.map(([group, , name]) => `${group}: ${name}`)],
+    ['transición', BULK_TRANSITIONS.map((t) => `${t.group}: ${t.name}`)],
+  ] as const) {
+    const seen = new Map<string, string>()
+    for (const name of names) {
+      const key = plainName(name)
+      const before = seen.get(key)
+      assert.equal(before, undefined, `${label} «${name}» se lee igual que «${before ?? ''}»`)
+      seen.set(key, name)
+    }
+  }
+})
+
 test('cada efecto nuevo cumple el contrato y da números finitos dentro de rango', () => {
+  const LIMITS: Record<string, number> = {
+    zoom: 8, hue: 200, phase: 200, seed: 100, ripph: 200, waves: 100, vbands: 100, bands: 100,
+    ripf: 100, time: 100, particles: 5, density: 2, sx: 4, sy: 4, dx: 3, dy: 3, angle: 40,
+  }
+  const limitOf = (name: string) => LIMITS[name] ?? 8
   for (const id of EFFECT_IDS) {
     const off = paramsAt(id, 0.9, 0)
     assert.ok(isStill(off), `${id} con fuerza 0 no queda quieto`)
@@ -54,18 +113,31 @@ test('cada efecto nuevo cumple el contrato y da números finitos dentro de rango
   }
 })
 
-test('ningún efecto nuevo repite la firma de otro, nuevo o antiguo', () => {
+test('ningún efecto nuevo repite la forma de otro, nuevo o antiguo', () => {
   const fresh = new Map<string, string>()
   for (const id of EFFECT_IDS) {
-    const signature = effectSignature(id)
-    assert.ok(!fresh.has(signature), `${id} se parece demasiado a ${fresh.get(signature)}`)
-    fresh.set(signature, id)
+    const shape = effectForm(id)
+    const before = fresh.get(shape)
+    assert.equal(before, undefined, `${id} se parece demasiado a ${before ?? ''}`)
+    fresh.set(shape, id)
   }
-  const old = new Set(ANIMATED.filter((e) => !EFFECT_IDS.includes(e.id)).map((e) => effectSignature(e.id)))
-  for (const id of EFFECT_IDS) assert.ok(!old.has(effectSignature(id)), `${id} se parece a uno de antes`)
+  const old = new Map<string, string>()
+  for (const effect of ANIMATED) {
+    if (EFFECT_IDS.includes(effect.id)) continue
+    old.set(effectForm(effect.id), effect.id)
+  }
+  for (const id of EFFECT_IDS) {
+    const before = old.get(effectForm(id))
+    assert.equal(before, undefined, `${id} se parece a ${before ?? ''}`)
+  }
 })
 
 test('las transiciones nuevas empiezan y acaban en reposo', () => {
+  const LIMITS: Record<string, number> = {
+    zoom: 8, hue: 200, phase: 200, seed: 100, ripph: 200, waves: 100, vbands: 100, bands: 100,
+    ripf: 100, time: 100, particles: 5, density: 2, sx: 4, sy: 4, dx: 3, dy: 3, angle: 40,
+  }
+  const limitOf = (name: string) => LIMITS[name] ?? 8
   for (const id of TRANSITION_IDS) {
     assert.ok(isOwn(id), `${id} no está en el catálogo`)
     const at0 = sidesAt(id, 0)
@@ -90,19 +162,23 @@ test('las transiciones nuevas empiezan y acaban en reposo', () => {
   }
 })
 
-test('ninguna transición nueva repite la firma de otra, nueva o antigua', () => {
+test('ninguna transición nueva repite la forma de otra, nueva o antigua', () => {
   const fresh = new Map<string, string>()
   for (const id of TRANSITION_IDS) {
-    const signature = transitionSignature(id)
-    assert.ok(!fresh.has(signature), `${id} se parece demasiado a ${fresh.get(signature)}`)
-    fresh.set(signature, id)
+    const shape = transitionForm(id)
+    const before = fresh.get(shape)
+    assert.equal(before, undefined, `${id} se parece demasiado a ${before ?? ''}`)
+    fresh.set(shape, id)
   }
-  const old = new Set(
-    TRANSITIONS.map((t) => t.id)
-      .filter((id) => isOwn(id) && !TRANSITION_IDS.includes(id))
-      .map((id) => transitionSignature(id)),
-  )
-  for (const id of TRANSITION_IDS) assert.ok(!old.has(transitionSignature(id)), `${id} se parece a una de antes`)
+  const old = new Map<string, string>()
+  for (const id of TRANSITIONS.map((t) => t.id)) {
+    if (TRANSITION_IDS.includes(id) || !isOwn(id)) continue
+    old.set(transitionForm(id), id)
+  }
+  for (const id of TRANSITION_IDS) {
+    const before = old.get(transitionForm(id))
+    assert.equal(before, undefined, `${id} se parece a ${before ?? ''}`)
+  }
 })
 
 test('las operaciones nuevas van al final de PARAMS, en su sitio fijo', () => {
