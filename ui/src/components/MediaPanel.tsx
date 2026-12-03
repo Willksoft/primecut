@@ -1,4 +1,4 @@
-import { Brackets, FolderInput, LayoutGrid, List, Music, Plus, Replace, Search, Upload, X } from 'lucide-react'
+import { ArrowDownUp, Brackets, FolderInput, LayoutGrid, List, Music, Plus, Replace, Search, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
@@ -265,6 +265,8 @@ export function MediaPanel() {
         <Dropdown
           label="Orden"
           title="Ordenar los archivos"
+          className="media-sort"
+          icon={<ArrowDownUp size={14} aria-hidden />}
           value={sort}
           onPick={(id) => setPref('mediaOrder', id === 'name' || id === 'duration' ? id : 'added')}
           options={[

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, Captions, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, User, Video } from 'lucide-react'
+import { ArrowLeftRight, Blend, Captions, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, Upload, User, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
@@ -167,7 +167,7 @@ function Sections({ rail = false }: { rail?: boolean }) {
   )
 }
 
-/** Inicio, configuración, importar y guardar: juntos, arriba del todo. */
+/** Inicio, proyecto nuevo, configuración, importar y guardar: juntos, arriba del todo. */
 function FileButtons({ onSettings }: { onSettings: () => void }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const hint = useHint()
@@ -179,11 +179,14 @@ function FileButtons({ onSettings }: { onSettings: () => void }) {
       <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
         <House size={17} />
       </button>
+      <button className="icon" onClick={commands.newProject} title={`Proyecto nuevo${hint('Proyecto nuevo')}`} aria-label="Proyecto nuevo">
+        <FilePlus2 size={17} />
+      </button>
       <button className="icon" onClick={onSettings} title="Configuración: proyecto, mi biblioteca, ajustes y ayuda" aria-label="Configuración">
         <SlidersHorizontal size={17} />
       </button>
       <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
-        <FilePlus2 size={17} />
+        <Upload size={17} />
       </button>
       <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
         <Save size={17} />

@@ -76,6 +76,21 @@
   translate: 0 -50%;
 }
 
+/* El orden va en un botón con su icono: así «Tipo» tiene sitio para su nombre entero. */
+.media-panel .media-toolbar .dropdown.media-sort {
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.media-panel .media-toolbar .dropdown.media-sort svg {
+  position: static;
+  translate: none;
+}
+
 .media-panel .media-view {
   flex: none;
   margin: 0;
