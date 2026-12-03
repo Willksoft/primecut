@@ -1,0 +1,169 @@
+import { BLENDS } from '../ui/src/model/blend.ts'
+import { CHROMA } from '../ui/src/model/chroma.ts'
+import type { Item } from '../ui/src/model/connected.ts'
+import { DEFAULT_TRANSITION, TRANSITIONS } from '../ui/src/model/fx.ts'
+import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, tidyMask, type Mask } from '../ui/src/model/mask.ts'
+import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
+import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
+import type { Look } from '../ui/src/model/timeline.ts'
+import { FONTS, parseWebFont } from '../ui/src/model/title.ts'
+import { mineCurves } from './biblioteca.ts'
+import * as core from './core.ts'
+import { color, COLOR_NAMES, fail, MASK_FIELDS, named, number, record, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
+
+/** Una máscara descrita sobre la que ya hubiera; al cambiar de forma entra con lo que esa necesita. */
+function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {}): Mask {
+  const shape = m.forma !== undefined ? named(MASK_SHAPES, m.forma, 'la máscara').id : m.texto !== undefined ? 'text' : m.puntos !== undefined ? 'free' : (current?.shape ?? MASK.shape)
+  const mask: Mask = { ...MASK, ...start, ...(current?.shape === shape ? {} : startOf(shape)), ...current, shape }
+  if (current && current.shape !== shape) Object.assign(mask, startOf(shape))
+  for (const [name, key] of [['x', 'x'], ['y', 'y'], ['ancho', 'width'], ['alto', 'height'], ['giro', 'turn'], ['difuminado', 'feather'], ['redondez', 'round']] as const)
+    if (m[name] !== undefined) mask[key] = number(m[name], `mascara.${name}`)
+  if (m.invertir !== undefined) mask.invert = Boolean(m.invertir)
+  if (m.texto !== undefined) mask.text = word(m.texto, 'mascara.texto')
+  if (m.fuente !== undefined) {
+    const font = word(m.fuente, 'mascara.fuente')
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    mask.font = font
+  }
+  if (m.puntos !== undefined) {
+    if (!Array.isArray(m.puntos) || m.puntos.length < 3) fail('«mascara.puntos» necesita al menos 3 puntos [x,y] de -0.5 a 0.5.')
+    mask.points = (m.puntos as unknown[]).map((p): [number, number] => {
+      if (!Array.isArray(p) || p.length !== 2) fail('Cada punto de la máscara es [x,y].')
+      return [number((p as unknown[])[0], 'mascara.puntos'), number((p as unknown[])[1], 'mascara.puntos')]
+    })
+  }
+  if (m.suave !== undefined) mask.smooth = Boolean(m.suave)
+  return mask
+}
+
+/** La máscara contada con las mismas palabras. */
+export const maskWords = (m: Mask): Spec => ({
+  forma: m.shape, x: m.x, y: m.y, ancho: m.width, alto: m.height, giro: m.turn, difuminado: m.feather,
+  ...(m.invert ? { invertir: true } : {}),
+  ...(m.shape === 'text' ? { texto: m.text, ...(m.font ? { fuente: m.font } : {}) } : {}),
+  ...(m.shape === 'free' ? { puntos: m.points, ...(m.smooth ? { suave: true } : {}) } : {}),
+  ...(m.more?.length ? { mas: m.more.map(({ mode, ...extra }) => ({ ...maskWords(extra), modo: mode })) } : {}),
+})
+
+
+/** Las partes de un clip que no son su dibujo. Un valor null o vacío quita la suya. */
+export function clipParts(item: Item | core.Session['clips'][number], spec: Spec): void {
+  if (spec.fusion !== undefined) {
+    if (!spec.fusion) delete item.blend
+    else item.blend = named(BLENDS, spec.fusion, 'la fusión').id
+  }
+  if (spec.mascara !== undefined) {
+    if (!spec.mascara) delete item.mask
+    else {
+      const m = spec.mascara as Spec
+      unknownIn(m, [...MASK_FIELDS, 'mas'], 'mascara')
+      const mask = maskFrom(m, item.mask)
+      if (m.mas !== undefined) {
+        if (!Array.isArray(m.mas) || m.mas.length > MAX_MORE) fail(`«mascara.mas» es una lista de hasta ${MAX_MORE} máscaras.`)
+        const more = (m.mas as Spec[]).map((extra) => {
+          unknownIn(extra, [...MASK_FIELDS, 'modo'], 'mascara.mas')
+          const mode = extra.modo === undefined ? 'add' : (named(MASK_MODES, extra.modo, 'el modo de máscara').id)
+          return { ...maskFrom(extra, undefined, { width: 0.4, height: 0.4, feather: 0 }), mode }
+        })
+        if (more.length) mask.more = more
+        else delete mask.more
+      }
+      item.mask = tidyMask(mask)
+    }
+  }
+  if (spec.croma !== undefined) {
+    if (!spec.croma) delete item.chroma
+    else {
+      const k = spec.croma as Spec
+      unknownIn(k, ['color', 'tolerancia', 'suavidad', 'reflejo'], 'croma')
+      const chroma = { ...CHROMA, ...item.chroma }
+      if (k.color !== undefined) chroma.color = color(k.color, 'croma.color')
+      if (k.tolerancia !== undefined) chroma.tolerance = within(k.tolerancia, 'croma.tolerancia', 0, 100)
+      if (k.suavidad !== undefined) chroma.smooth = within(k.suavidad, 'croma.suavidad', 0, 100)
+      if (k.reflejo !== undefined) chroma.spill = within(k.reflejo, 'croma.reflejo', 0, 100)
+      item.chroma = chroma
+    }
+  }
+  if (spec.sinFondo !== undefined) {
+    // El análisis lo hace la aplicación (primecut_quitar_fondo); aquí solo se ajusta o se descarta.
+    if (!spec.sinFondo) delete item.cutout
+    else {
+      const current = item.cutout ?? fail('Ese clip no tiene el fondo analizado: primero usa primecut_quitar_fondo con la acción «quitar» (o «analizar»).')
+      const k: Spec = typeof spec.sinFondo === 'object' ? (spec.sinFondo as Spec) : {}
+      unknownIn(k, ['activo', 'contraer', 'suavizar', 'plumado', 'halo'], 'sinFondo')
+      // `true` lo pone; un objeto sin «activo» deja como estaba si se ve recortado.
+      const cutout = { ...current, on: k.activo === undefined ? (typeof spec.sinFondo === 'object' ? current.on : true) : Boolean(k.activo) }
+      if (k.contraer !== undefined) cutout.grow = within(k.contraer, 'sinFondo.contraer', -100, 100)
+      if (k.suavizar !== undefined) cutout.soft = within(k.suavizar, 'sinFondo.suavizar', 0, 100)
+      if (k.plumado !== undefined) cutout.feather = within(k.plumado, 'sinFondo.plumado', 0, 100)
+      if (k.halo !== undefined) cutout.halo = within(k.halo, 'sinFondo.halo', 0, 100)
+      item.cutout = cutout
+    }
+  }
+  if (spec.correccion !== undefined) {
+    if (!spec.correccion) delete item.color
+    else {
+      const grading = record(spec.correccion, 'correccion')
+      unknownIn(grading, Object.keys(COLOR_NAMES), 'correccion')
+      const grade: Record<string, number> = { ...(item.color as object) }
+      for (const [name, key] of Object.entries(COLOR_NAMES)) if (grading[name] !== undefined) grade[key] = within(grading[name], `correccion.${name}`, -1, 1)
+      item.color = grade
+    }
+  }
+  if (spec.recorte !== undefined || spec.rellenar !== undefined) {
+    const look: Look = { ...item.look }
+    if (spec.recorte !== undefined) {
+      if (!spec.recorte) delete look.crop
+      else if (!Array.isArray(spec.recorte) || spec.recorte.length !== 4) fail('«recorte» es [izquierda, arriba, derecha, abajo], de 0 a 1.')
+      else look.crop = spec.recorte.map((v: unknown) => within(v, 'recorte', 0, 0.95)) as [number, number, number, number]
+    }
+    if (spec.rellenar !== undefined) look.fill = spec.rellenar ? true : undefined
+    item.look = look
+  }
+  if (spec.velocidad !== undefined) {
+    item.speed = within(spec.velocidad, 'velocidad', MIN_SPEED, MAX_SPEED)
+    delete item.curve
+  }
+  if (spec.curvaDeVelocidad !== undefined) {
+    if (!spec.curvaDeVelocidad) delete item.curve
+    else item.curve = named([...SPEED_CURVES, ...mineCurves()], spec.curvaDeVelocidad, 'la curva').points.map((point) => [...point] as [number, number])
+  }
+  if (spec.fundidoEntrada !== undefined) item.fadeIn = Math.max(0, number(spec.fundidoEntrada, 'fundidoEntrada'))
+  if (spec.fundidoSalida !== undefined) item.fadeOut = Math.max(0, number(spec.fundidoSalida, 'fundidoSalida'))
+  if (spec.animacion !== undefined) {
+    if (!spec.animacion) delete item.motion
+    else {
+      const slots = record(spec.animacion, 'animacion')
+      unknownIn(slots, ['entrada', 'salida', 'durante', 'desenfoqueDeMovimiento'], 'animacion')
+      const motion: Motion = { ...item.motion }
+      for (const slot of ['in', 'out', 'combo'] as Slot[]) {
+        const value = slots[SLOT_NAMES[slot]]
+        if (value === undefined) continue
+        if (!value) {
+          delete motion[slot]
+          continue
+        }
+        const given: Spec = typeof value === 'string' ? { animacion: value } : record(value, `animacion.${SLOT_NAMES[slot]}`)
+        unknownIn(given, ['animacion', 'segundos', 'cantidad'], `animacion.${SLOT_NAMES[slot]}`)
+        motion[slot] = {
+          ...DEFAULT_MOVE[slot],
+          id: named(movesOf(slot), given.animacion, 'la animación de clip').id,
+          ...(given.segundos !== undefined ? { duration: number(given.segundos, 'segundos') } : {}),
+          ...(given.cantidad !== undefined ? { amount: within(given.cantidad, 'cantidad', 0, 1) } : {}),
+        }
+      }
+      if (slots.desenfoqueDeMovimiento !== undefined) motion.blur = slots.desenfoqueDeMovimiento ? true : undefined
+      item.motion = motion
+    }
+  }
+}
+
+export function transitionOf(item: core.Session['clips'][number], value: unknown): void {
+  if (!value) return void delete item.transition
+  const given: Spec = typeof value === 'string' ? { tipo: value } : (value as Spec)
+  unknownIn(given, ['tipo', 'segundos'], 'transicion')
+  item.transition = {
+    id: named(TRANSITIONS, given.tipo, 'la transición').id,
+    duration: given.segundos === undefined ? DEFAULT_TRANSITION : within(given.segundos, 'transicion.segundos', 0.2, 3),
+  }
+}
