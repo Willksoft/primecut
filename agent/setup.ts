@@ -35,6 +35,8 @@ interface Target {
   entry?: object
   toml?: boolean
   note?: string
+  /** Una orden de terminal que hace lo mismo, si el programa la tiene. */
+  order?: string
 }
 
 const standard = { command: NODE, args: ARGS }
@@ -46,7 +48,7 @@ const TARGETS: Record<string, Target> = {
     seen: () => [home('.claude.json'), home('.claude')],
     key: 'mcpServers',
     entry: standard,
-    note: `También vale: claude mcp add --scope user primecut -- "${NODE}" ${ARGS.map((a) => `"${a}"`).join(' ')}`,
+    order: `claude mcp add --scope user primecut -- "${NODE}" ${ARGS.map((a) => `"${a}"`).join(' ')}`,
   },
   'claude-desktop': { name: 'Claude (escritorio)', file: () => roaming('Claude', 'claude_desktop_config.json'), seen: () => [roaming('Claude')], key: 'mcpServers', entry: standard },
   codex: { name: 'Codex', file: () => home('.codex', 'config.toml'), seen: () => [home('.codex')], toml: true },
@@ -67,8 +69,81 @@ const TARGETS: Record<string, Target> = {
 
 export const EDITORS = Object.keys(TARGETS)
 
+/** El nombre que se elige para cualquier otro cliente MCP. */
+export const OTHER_EDITOR = 'otro'
+
 const SECTION = '[mcp_servers.primecut]'
 const toml = () => `${SECTION}\ncommand = "${NODE}"\nargs = [${ARGS.map((a) => `"${a}"`).join(', ')}]\n`
+const json = (target: Target) => JSON.stringify({ [target.key!]: { primecut: target.entry } }, null, 2)
+
+export interface EditorConfig {
+  nombre: string
+  /** En qué archivo se pega (o una frase si el cliente lo guarda de otra forma). */
+  archivo: string
+  formato: 'json' | 'toml'
+  bloque: string
+  /** La orden de terminal que hace lo mismo; vacía si el programa no tiene. */
+  orden: string
+  nota: string
+}
+
+/** Lo que la aplicación enseña en «MCP (copiar y pegar)»: sin escribir nada. */
+export function editorConfig(editor: string): EditorConfig {
+  if (editor === OTHER_EDITOR)
+    return {
+      nombre: 'Otro (cualquier cliente MCP)',
+      archivo: 'La configuración MCP de tu cliente',
+      formato: 'json',
+      bloque: JSON.stringify({ mcpServers: { primecut: standard } }, null, 2),
+      orden: '',
+      nota: 'El servidor se llama «primecut». Si tu cliente usa TOML, el bloque equivalente es el de Codex.',
+    }
+  const target = TARGETS[editor]
+  if (!target) throw new UsageError(`Editor desconocido «${editor}». Disponibles: ${[...EDITORS, OTHER_EDITOR].join(', ')}.`)
+  return {
+    nombre: target.name,
+    archivo: target.file(),
+    formato: target.toml ? 'toml' : 'json',
+    bloque: target.toml ? toml() : json(target),
+    orden: target.order ?? '',
+    nota: target.note ?? '',
+  }
+}
+
+const SKILLS = join(dirname(OWN), 'skills')
+
+interface GuideFile {
+  nombre: string
+  /** null cuando el texto se escribe aquí (las instrucciones de arranque). */
+  archivo: string | null
+}
+
+const GUIDES: Record<string, GuideFile> = {
+  instrucciones: { nombre: 'Instrucciones de arranque', archivo: null },
+  primecut: { nombre: 'Skill «primecut»', archivo: join(SKILLS, 'primecut', 'SKILL.md') },
+  estandares: { nombre: 'Estándares de calidad', archivo: join(SKILLS, 'primecut', 'estandares.md') },
+  lecciones: { nombre: 'Lecciones', archivo: join(SKILLS, 'primecut', 'lecciones.md') },
+  'promo-primecut': { nombre: 'Skill «promo-primecut»', archivo: join(SKILLS, 'promo-primecut', 'SKILL.md') },
+}
+
+/** Los nombres cerrados que acepta `config --guia`: nada de rutas libres. */
+export const GUIDE_NAMES = Object.keys(GUIDES)
+
+const instructions = () =>
+  [
+    'Eres un agente que ayuda con Prime Cut Pro, un editor de video para Windows. Montas proyectos .primecut, miras cómo quedan y, solo si te lo piden, exportas el video.',
+    `Para trabajar usa el servidor MCP «primecut» o la consola (${COMMAND}). La consola empieza por «ayuda»: ${COMMAND} ayuda.`,
+    'Antes de empezar, lee primecut_guia y llama a primecut_diagnostico para comprobar Node, FFmpeg y la aplicación. Con la aplicación abierta, usa «abierto» como proyecto; si no, trabaja sobre el archivo.',
+    'No exportes ni borres proyectos sin que la persona te lo pida. Lo que hagas se puede deshacer con Ctrl+Z.',
+  ].join('\n\n')
+
+/** El texto de una guía para pegar en el agente. Este no escribe en ningún archivo. */
+export function guide(name: string): { nombre: string; texto: string } {
+  const found = GUIDES[name]
+  if (!found) throw new UsageError(`Guía desconocida «${name}». Disponibles: ${GUIDE_NAMES.join(', ')}.`)
+  const texto = found.archivo ? readFileSync(found.archivo, 'utf8').replace(/^\uFEFF/, '') : instructions()
+  return { nombre: found.nombre, texto }
+}
 
 const textOf = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : '')
 
@@ -110,9 +185,10 @@ export function setup(editor: string, write: boolean): string {
   const target = TARGETS[editor]
   if (!target) throw new UsageError(`Editor desconocido «${editor}». Disponibles: ${EDITORS.join(', ')}.`)
   const file = target.file()
-  const snippet = target.toml ? toml() : JSON.stringify({ [target.key!]: { primecut: target.entry } }, null, 2)
+  const snippet = target.toml ? toml() : json(target)
   const note = target.note ? `\n${target.note}` : ''
-  if (!write) return `Añade esto a ${file}:\n\n${snippet}\n${note}\nPara que lo escriba yo: ${COMMAND} config ${editor} --escribir`
+  const order = target.order ? `\nTambién vale: ${target.order}` : ''
+  if (!write) return `Añade esto a ${file}:\n\n${snippet}\n${note}${order}\nPara que lo escriba yo: ${COMMAND} config ${editor} --escribir`
 
   const before = textOf(file)
   let after: string

@@ -1,13 +1,14 @@
 import { Bot, CircleHelp, Download, FolderOpen, Keyboard, Library, Monitor, Moon, Palette, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from 'lucide-react'
-import { useEffect, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
 import { AUTOSAVE_CHOICES, PHOTO_CHOICES, TEXT_CHOICES } from '../model/preferences'
-import { hosted, platform, type AiStatus } from '../platform'
+import { hosted, platform } from '../platform'
 import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
-import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
+import { ask, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
+import { AiSetup } from './AiSetup'
 import { Help } from './Help'
 import { MyLibraryTools } from './MyLibraryTools'
 import { ProjectSettings } from './ProjectDialog'
@@ -281,114 +282,9 @@ function Keys() {
   )
 }
 
-/** Node y los editores: se preparan con botones, sin abrir una terminal. */
-function AiSetup() {
-  const [status, setStatus] = useState<AiStatus | null>(null)
-  const [busy, setBusy] = useState('')
-  const [all, setAll] = useState(false)
-  const failed = (e: unknown) => notify((e as Error).message, { kind: 'error' })
-  const read = () => platform.aiStatus().then(setStatus, failed)
-  useEffect(() => void read(), [])
-
-  if (!status) return <p className="note">{hosted ? 'Mirando qué hay en tu equipo…' : 'Esto solo funciona en la aplicación.'}</p>
-  if (!status.available) return <p className="note">Esta instalación no trae la parte para IA.</p>
-
-  const download = () => {
-    setBusy('node')
-    platform
-      .aiNodeDownload()
-      .then(setStatus, failed)
-      .finally(() => setBusy(''))
-  }
-  const connect = (id: string) => {
-    setBusy(id)
-    platform
-      .aiConnect(id)
-      .then(() => notify('Conectada. Cierra y vuelve a abrir tu IA para que vea Prime Cut Pro.', { kind: 'success' }), failed)
-      .then(read)
-      .finally(() => setBusy(''))
-  }
-  // Las que se ven en el equipo; las demás, si se piden.
-  const editors = status.editors ?? []
-  const seen = editors.filter((e) => e.instalado || e.conectado)
-  const shown = all || !seen.length ? editors : seen
-
-  return (
-    <>
-      <h3 className="ai-step">1. Lo que hace falta</h3>
-      <Row
-        title="Node"
-        hint={
-          status.node
-            ? `Listo (${status.node.version})${status.node.included ? ': viene incluido con Prime Cut Pro y se actualiza con él.' : '.'}`
-            : `Falta. Se descarga de nodejs.org la versión oficial ${status.nodeVersion}, se comprueba y queda dentro de Prime Cut Pro: no instala nada más en el equipo.`
-        }
-      >
-        {status.node ? (
-          <span className="ai-ok">Listo</span>
-        ) : (
-          <button className="primary" disabled={busy !== ''} onClick={download}>
-            {busy === 'node' ? 'Descargando…' : `Descargar (${status.nodeMegabytes} MB)`}
-          </button>
-        )}
-      </Row>
-      <Row title="FFmpeg" hint={status.ffmpeg ? 'Listo.' : 'No lo encuentro. Solo hace falta para que la IA analice videos de ejemplo.'}>
-        <span className={status.ffmpeg ? 'ai-ok' : 'ai-missing'}>{status.ffmpeg ? 'Listo' : 'Falta'}</span>
-      </Row>
-
-      <h3 className="ai-step">2. Conecta tu IA</h3>
-      {!status.node && <p className="note">Cuando Node esté listo, aquí aparecen tus programas.</p>}
-      {shown.map((editor) => (
-        <Row
-          key={editor.id}
-          title={editor.nombre}
-          hint={editor.conectado ? 'Conectada: ya puede montar videos en Prime Cut Pro.' : editor.instalado ? 'La veo en tu equipo.' : 'No la veo instalada.'}
-        >
-          <button className={editor.conectado ? 'secondary' : 'primary'} disabled={busy !== ''} aria-label={`Conectar ${editor.nombre}`} onClick={() => connect(editor.id)}>
-            {busy === editor.id ? 'Conectando…' : editor.conectado ? 'Volver a conectar' : 'Conectar'}
-          </button>
-        </Row>
-      ))}
-      {seen.length > 0 && seen.length < editors.length && (
-        <button className="secondary ai-more" onClick={() => setAll(!all)}>
-          {all ? 'Ver solo las de mi equipo' : `Ver las ${editors.length}`}
-        </button>
-      )}
-      {status.node && <p className="note">Conectar escribe en la configuración de ese programa y deja una copia de como estaba.</p>}
-    </>
-  )
-}
-
-/** `data-sin-ia`: lo de aquí lo toca la persona; la IA que maneja la aplicación no puede. */
+/** Configuración → Agentes usa el mismo componente que la ventana «Agentes». */
 function Ai() {
-  const on = usePrefs((s) => s.aiControl)
-  const [again, setAgain] = useState(0)
-  /** Al encender, se ofrece conectar de una vez las que se ven en el equipo y aún no lo están. */
-  const turn = async (value: boolean) => {
-    setPref('aiControl', value)
-    if (!value) return
-    const found = await platform.aiStatus().catch(() => null)
-    const todo = found?.node ? (found.editors ?? []).filter((e) => e.instalado && !e.conectado) : []
-    if (!todo.length) return
-    const names = todo.map((e) => e.nombre).join(', ')
-    if (!(await ask({ title: '¿Conectar tus programas de IA?', text: `He encontrado ${names}. Escribo su configuración para que vean Prime Cut Pro; dejo una copia de la anterior y tendrás que cerrarlos y abrirlos de nuevo.`, action: 'Conectar' }))) return
-    for (const editor of todo) await platform.aiConnect(editor.id).catch((e) => notify(`${editor.nombre}: ${(e as Error).message}`, { kind: 'error' }))
-    notify('Listo: tus programas de IA ya conocen Prime Cut Pro. Ciérralos y ábrelos de nuevo.', { kind: 'success' })
-    setAgain((n) => n + 1)
-  }
-  return (
-    <div data-sin-ia>
-      <Row title="Permitir que una IA use esta aplicación" hint="Claude Code, Codex, Gemini u otra de tu equipo podrá ver la ventana, hacer clic, arrastrar y cambiar el proyecto abierto.">
-        <Switch label="Permitir que una IA use esta aplicación" checked={on} onChange={(v) => void turn(v)} />
-      </Row>
-      <p className="note">
-        {on
-          ? 'Encendido. Arriba aparece «Agentes»: púlsalo para apagarlo cuando quieras. Lo que cambie se deshace con Ctrl+Z.'
-          : 'Apagado: la IA solo puede trabajar en archivos, no en tu ventana. Funciona dentro de tu usuario de Windows y no abre nada a la red.'}
-      </p>
-      <AiSetup key={again} />
-    </div>
-  )
+  return <AiSetup />
 }
 
 const PAGES: Record<SectionId, () => ReactNode> = { project: ProjectSettings, library: MyLibraryTools, general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, ai: Ai, help: Help }

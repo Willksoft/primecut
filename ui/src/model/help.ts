@@ -359,12 +359,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Que una IA use la aplicación',
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
-          'Viene encendido: lo ves en «Ajustes» → «Agentes» (ahí lo apagas). La aplicación te ofrece conectar tus programas (Claude Code, Codex, Gemini…): pulsa «Conectar» y vuelve a abrirlos.',
-          'Todo lo necesario viene incluido. Si alguna vez falta Node, el botón «Descargar» baja el oficial y lo comprueba.',
-          'Pídele, por ejemplo: «recrea este video en el proyecto abierto».',
-          'Arriba aparece «Agentes»: púlsalo para apagarlo. Lo que haga se deshace con Ctrl+Z.',
+          'Arriba, a la derecha, está «Agentes»: ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
+          'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
+          'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
+          'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
         ],
-        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en Configuración → Agentes o con el botón de arriba.', 'No puede usar las ventanas de elegir archivos, descargar Node ni conectar programas: eso lo haces tú.'],
+        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en la ventana «Agentes» o en Configuración → Agentes.', 'La IA no puede tocar la ventana «Agentes»: conectar programas, descargar Node o cambiar el permiso lo haces tú.'],
       },
       {
         title: 'Botones animados',

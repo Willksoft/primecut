@@ -1,6 +1,7 @@
-import { ArrowLeftRight, Blend, Captions, Download, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, SlidersHorizontal, Type, Gem, Upload, User, Video } from 'lucide-react'
+import { ArrowLeftRight, Blend, Captions, Download, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, SlidersHorizontal, Type, Gem, Upload, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
+import { AgentsBadge, AgentsDialog } from './components/AgentsDialog'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ExportDialog } from './components/ExportDialog'
@@ -27,7 +28,7 @@ import { platform } from './platform'
 import { useLayout } from './layout'
 import { arrange, railOf, type PanelKey } from './model/layouts'
 import { handleKey, useHint } from './shortcuts'
-import { setPref, usePrefs } from './preferences'
+import { usePrefs } from './preferences'
 import { useStore } from './store'
 import { isBlank } from './model/background'
 
@@ -68,11 +69,13 @@ const SECTIONS = [
 
 export function App() {
   const help = useRef<HTMLDialogElement>(null)
+  const agents = useRef<HTMLDialogElement>(null)
   const [settingsPage, setSettingsPage] = useState<SectionId>('project')
   const openSettings = (page: SectionId) => {
     setSettingsPage(page)
     help.current?.showModal()
   }
+  const openAgents = () => agents.current?.showModal()
   const dialog = useStore((s) => s.dialog)
   const source = useStore((s) => s.source)
   const home = useStore((s) => s.screen === 'home')
@@ -112,7 +115,7 @@ export function App() {
       <div className="editor" hidden={home} data-layout={layout}>
         {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
         <div className="shell">
-        <Header onSettings={() => openSettings('project')} rail={rail !== null} />
+        <Header onSettings={() => openSettings('project')} onAgents={openAgents} rail={rail !== null} />
         <div className="workspace" style={sizes} data-aside={aside ?? undefined}>
           {aside && !asideAfter && panels[aside]}
           {aside && !asideAfter && <Splitter panel={aside} after={false} label={names[aside]} />}
@@ -148,6 +151,7 @@ export function App() {
       {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
 
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
+      <AgentsDialog dialog={agents} />
     </div>
   )
 }
@@ -207,11 +211,10 @@ function Rail({ onSettings }: { onSettings: () => void }) {
   )
 }
 
-function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
+function Header({ onSettings, onAgents, rail }: { onSettings: () => void; onAgents: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
-  const ai = usePrefs((s) => s.aiControl)
 
   return (
     <header className="bar">
@@ -221,11 +224,7 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
       </div>
       <div className="actions">
         <LayoutMenu />
-        {ai && (
-          <button className="ai-badge" data-sin-ia onClick={() => setPref('aiControl', false)} title="Una IA puede usar la aplicación. Pulsa para apagarlo." aria-label="Apagar el control por IA">
-            <User size={15} aria-hidden /> Agentes
-          </button>
-        )}
+        <AgentsBadge onOpen={onAgents} />
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
           <Download size={15} /> Exportar
         </button>

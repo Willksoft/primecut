@@ -36,7 +36,7 @@ El método completo y el formato de las capas están en `primecut_guia` (la skil
 
 ## La aplicación abierta
 
-Con **Configuración → Agentes → «Permitir que una IA use esta aplicación»** encendido (viene encendido de fábrica), el agente trabaja sobre lo que tienes en pantalla:
+Con **Configuración → Agentes → «Permitir que una IA use esta aplicación»** encendido (viene encendido de fábrica), el agente trabaja sobre lo que tienes en pantalla. El botón **«Agentes»** de arriba abre la misma conexión en una ventana: el permiso, Node y los programas, la configuración MCP para copiar y pegar, y las guías y skills para pegarle al agente. Su punto es verde con el permiso encendido y gris con él apagado:
 
 - `"proyecto": "abierto"` en cualquier herramienta: los cambios se ven al momento y se deshacen.
 - `primecut_en_vivo` (consola: `vivo`): ver la ventana, botones, clic, arrastrar, rueda, teclado, reproducir, proyectos. `estado` dice la `vistaCamara` (cámara activa, frontal, izquierda…) y el `fondoVisor` («negro» o «cuadricula»); se cambia con `pulsar` {nombre: «Fondo negro»} o {nombre: «Transparencia (cuadrícula)»} (solo es de la vista: no cambia el proyecto ni la exportación).
@@ -89,7 +89,20 @@ Muestra lo que hay que añadir a la configuración general de un editor:
 node agent/cli.ts config gemini
 ```
 
-Con `--escribir` lo añade por ti y deja una copia del archivo anterior. Editores: `claude-code`, `claude-desktop`, `gemini`, `codex`, `opencode`, `cursor`, `vscode`, `windsurf`, `antigravity`.
+Con `--escribir` lo añade por ti y deja una copia del archivo anterior. Editores: `claude-code`, `claude-desktop`, `gemini`, `codex`, `opencode`, `cursor`, `vscode`, `windsurf` y `antigravity`.
+
+Con `--datos` lo devuelve como JSON (`{nombre, archivo, formato, bloque, orden, nota}`) sin escribir nada; es lo que usa la ventana «Agentes». Con `otro` da el bloque genérico de cualquier cliente MCP:
+
+```powershell
+node agent/cli.ts config codex --datos
+node agent/cli.ts config otro --datos
+```
+
+Las guías y skills también se leen por su nombre, sin rutas libres (`instrucciones`, `primecut`, `estandares`, `lecciones`, `promo-primecut`):
+
+```powershell
+node agent/cli.ts config --guia instrucciones
+```
 
 Para que el agente tenga además las instrucciones, copia `agent/skills/primecut` a su carpeta de skills (por ejemplo `~/.claude/skills/`).
 

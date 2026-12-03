@@ -414,6 +414,12 @@ public partial class MainWindow : Window
                 case "aiConnect":
                     result = await AiConnectAsync(root.GetProperty("editor").GetString()!);
                     break;
+                case "aiConfig":
+                    result = await AiConfigAsync(root.GetProperty("editor").GetString()!);
+                    break;
+                case "aiGuide":
+                    result = await AiGuideAsync(root.GetProperty("name").GetString()!);
+                    break;
                 case "aiReply":
                     AiAnswered(root);
                     return;
