@@ -1,0 +1,315 @@
+import { tail } from '../ui/src/model/background.ts'
+import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
+import { VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
+import { ADJUSTMENT } from '../ui/src/model/fx.ts'
+import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
+import { kitKind } from '../ui/src/model/kit.ts'
+import { projectLibrary } from '../ui/src/model/library.ts'
+import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
+import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
+import { length, newClip, nextId } from '../ui/src/model/timeline.ts'
+import { FONTS, parseWebFont, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
+import { loadMine, minePack, mineText, myPackItems } from './biblioteca.ts'
+import * as core from './core.ts'
+import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
+import { dress } from './layers-dress.ts'
+import { transitionOf } from './layers-parts.ts'
+import { iconParts } from './layers-vocabulary.ts'
+
+/** Encima de todo lo que coincida con ella en el tiempo (o debajo, si es de sonido). */
+export function stack(s: core.Session, item: Item, wanted: number | undefined): void {
+  const audio = item.lane < 0
+  const from = item.at
+  const to = item.at + length(item)
+  const busy = s.items.filter((i) => i !== item && (i.lane < 0) === audio && overlaps(i, from, to))
+  if (wanted !== undefined) {
+    if (audio ? wanted >= 0 || wanted < -VIDEO_LANES.length : !VIDEO_LANES.includes(wanted)) fail(`La pista ${wanted} no vale para esta capa.`)
+    if (busy.some((i) => i.lane === wanted)) fail(`La pista ${wanted} ya está ocupada entre ${round(from)} y ${round(to)} s.`)
+    item.lane = wanted
+    return
+  }
+  const lane = Math.max(0, ...busy.map((i) => Math.abs(i.lane))) + 1
+  if (lane > VIDEO_LANES.length)
+    fail(`No caben más de ${VIDEO_LANES.length} capas a la vez (entre ${round(from)} y ${round(to)} s). Haz que cada escena termine justo donde empieza la siguiente.`)
+  item.lane = audio ? -lane : lane
+}
+
+const FRAMES: Record<string, { width: number; height: number }> = Object.fromEntries(Object.entries(core.SIZES).map(([id, [width, height]]) => [id, { width, height }]))
+
+/** Pone o quita a quién sigue una capa y cuál le sirve de recorte. */
+function linkUp(s: core.Session, item: Item, spec: Spec): void {
+  const linkOf = (ref: unknown): Item => {
+    const other = find(s, ref)
+    if (other === item) fail('Una capa no puede enlazarse consigo misma.')
+    other.link ??= freshLink(s.items)
+    return other
+  }
+  if (spec.sigue && spec.desenfoqueDeClaves === undefined) item.motionBlur = true
+  if (spec.sigue !== undefined) {
+    if (!spec.sigue) delete item.follow
+    else {
+      const other = linkOf(spec.sigue)
+      if (wouldLoop(item, other, byLink(s.items))) fail('Eso cerraría un círculo: esas capas ya se siguen entre sí.')
+      // Cómo está la otra al empezar esta: desde ahí se miden sus movimientos.
+      const time = Math.max(other.at, Math.min(other.at + length(other), item.at))
+      const at = placementAt(other, other.at, time, byLink(s.items), FRAMES[s.format] ?? FRAMES['16:9'])
+      item.follow = { link: other.link!, x: round(at.x), y: round(at.y), zoom: round(at.zoom), rotate: round(at.rotate) }
+    }
+  }
+  if (spec.detras !== undefined) {
+    // Detrás de la persona recortada: de toda la que haya debajo (true) o de una capa concreta.
+    if (!spec.detras) delete item.behind
+    else if (spec.detras === true) item.behind = {}
+    else {
+      const other = linkOf(spec.detras)
+      if (!other.cutout) fail('Esa capa no tiene el fondo quitado: primero primecut_quitar_fondo sobre ella.')
+      item.behind = { link: other.link! }
+    }
+  }
+  if (spec.mascaraDeCapa !== undefined) {
+    if (!spec.mascaraDeCapa) delete item.matte
+    else {
+      const given: Spec = typeof spec.mascaraDeCapa === 'object' && spec.mascaraDeCapa !== null ? (spec.mascaraDeCapa as Spec) : { capa: spec.mascaraDeCapa }
+      unknownIn(given, ['capa', 'invertir'], 'mascaraDeCapa')
+      const other = linkOf(given.capa)
+      if (!other.title) fail('El recorte tiene que ser una forma, un texto o una pieza.')
+      item.matte = { link: other.link!, ...(given.invertir ? { invert: true } : {}) }
+    }
+  }
+}
+
+/** Cambia o quita un clip de la pista principal. */
+function editMain(s: core.Session, clip: core.Session['clips'][number], spec: Spec): void {
+  if (spec.quitar) {
+    if (s.clips.length === 1) fail('La pista principal no puede quedarse vacía.')
+    s.clips = s.clips.filter((c) => c !== clip)
+    return
+  }
+  const { principal: _, desde, segundos, transicion, ...rest } = spec
+  const allowed = ['nombre', 'volumen', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
+  unknownIn(rest, allowed, 'principal')
+  if (desde !== undefined) {
+    const span = clip.to - clip.from
+    clip.from = Math.max(0, number(desde, 'desde'))
+    clip.to = round(clip.from + span)
+  }
+  // Como una capa más, pero siempre empieza donde le toca: «en» no se usa.
+  const at = s.clips.slice(0, s.clips.indexOf(clip)).reduce((sum, c) => sum + length(c), 0)
+  const item = { ...clip, at: round(at), lane: 1 } as Item
+  dress(s, item, rest)
+  const { at: __, lane: ___, ...changed } = item
+  Object.assign(clip, changed)
+  for (const key of Object.keys(clip) as (keyof typeof clip)[]) if (!(key in changed)) delete clip[key]
+  if (segundos !== undefined) {
+    clip.to = round(clip.from + number(segundos, 'segundos') * (clip.speed ?? 1))
+    if (clip.canvas !== undefined) clip.canvas = clip.to
+  }
+  if (transicion !== undefined) {
+    if (s.clips.indexOf(clip) === 0 && transicion) fail('El primer clip no tiene de dónde venir: la transición va en el segundo o los siguientes.')
+    transitionOf(clip, transicion)
+  }
+}
+
+/**
+ * Crea, cambia y quita capas de una vez. Las nuevas se apilan en el orden en que se dan: primero lo
+ * de debajo. Si algo falla no se cambia nada.
+ */
+export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boolean } = {}): { creadas: number; cambiadas: number; quitadas: number } {
+  if (!Array.isArray(specs) || !specs.length) fail('Pasa en «capas» una lista con al menos una capa.')
+  // Los materiales y estilos propios valen como los de la aplicación.
+  loadMine()
+  if (how.replace) s.items = []
+  // Los números se miran antes de tocar nada: al cambiar el orden dejarían de valer.
+  const targets = specs.map((spec) => (spec.editar === undefined ? undefined : find(s, spec.editar)))
+  const mains = specs.map((spec) => {
+    if (spec.principal === undefined) return undefined
+    return s.clips[number(spec.principal, 'principal') - 1] ?? fail(`No hay clip ${spec.principal} en la pista principal: hay ${s.clips.length}.`)
+  })
+  const count = { creadas: 0, cambiadas: 0, quitadas: 0 }
+  const joins: [item: Item, spec: Spec, n: number][] = []
+  specs.forEach((spec, i) => {
+    try {
+      const main = mains[i]
+      if (main) {
+        editMain(s, main, spec)
+        if (spec.quitar) count.quitadas++
+        else count.cambiadas++
+        return
+      }
+      if (spec.elemento !== undefined) {
+        count.creadas += putElement(s, spec)
+        return
+      }
+      if (spec.estiloDeDosTextos !== undefined) {
+        count.creadas += putPack(s, spec)
+        return
+      }
+      if (spec.estiloDeProyecto !== undefined && spec.editar === undefined) spec = withProjectText(spec)
+      const existing = targets[i]
+      if (existing && spec.quitar) {
+        s.items = s.items.filter((x) => x !== existing && !(existing.link !== undefined && x.sfxOf === existing.link))
+        count.quitadas++
+        return
+      }
+      const { estiloDeProyecto, ...asked } = spec
+      spec = asked
+      const item = existing ?? born(s, spec, estiloDeProyecto)
+      const { tipo, editar: _, quitar: __, pista, pieza, archivo, estilo, desde, sigue, mascaraDeCapa, detras, ...rest } = spec
+      if (sigue !== undefined || mascaraDeCapa !== undefined || detras !== undefined) {
+        const allowed = KEYS[kindOf(s, item)]
+        if (detras !== undefined && !allowed.includes('detras')) fail('Esa capa no puede ir detrás de una persona.')
+        if (sigue !== undefined && !allowed.includes('sigue')) fail('Esa capa no puede seguir a otra.')
+        if (mascaraDeCapa !== undefined && !allowed.includes('mascaraDeCapa')) fail('Solo formas, textos y piezas se recortan con otra capa.')
+        joins.push([item, spec, i])
+      }
+      if (existing && tipo !== undefined && tipo !== kindOf(s, existing)) fail(`Esa capa es «${kindOf(s, existing)}»; no se puede convertir en «${tipo}».`)
+      if (existing && desde !== undefined) {
+        const span = item.to - item.from
+        item.from = Math.max(0, number(desde, 'desde'))
+        item.to = round(item.from + span)
+      }
+      if (kindOf(s, item) === 'pieza') {
+        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, ...other } = rest
+        // La letra de todos los textos de la pieza (como en un texto: del catálogo, `web:` de Google Fonts o `sys:`). Vacío = la de la pieza.
+        if (fuente !== undefined) {
+          const font = word(fuente, 'fuente')
+          if (font && !font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, font: font || undefined } }
+        }
+        if (icono !== undefined || ladoDelIcono !== undefined || movimientoDelIcono !== undefined || cada !== undefined)
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, ...iconParts(item.title!.graphic!.kind, { icono, ladoDelIcono, movimientoDelIcono, cada }) } }
+        if (diseno !== undefined) {
+          const offered = kitKind(item.title!.graphic!.kind)?.styles
+          if (offered && !offered.some(([id]) => id === diseno)) fail(`Esa pieza no tiene el diseño «${diseno}». Son: ${offered.map(([id]) => id).join(', ')}.`)
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, style: optWord(diseno || undefined, 'diseno') } }
+        }
+        const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images: fotos, logo, logoColor: colorLogo, app }
+        core.applyChange(s, item, Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
+        dress(s, item, other)
+      } else dress(s, item, rest)
+      if (!existing) {
+        stack(s, item, optNumber(pista, 'pista'))
+        s.items.push(item)
+        count.creadas++
+      } else {
+        if (pista !== undefined || spec.en !== undefined || spec.hasta !== undefined || spec.segundos !== undefined) {
+          const others = s.items.filter((x) => x !== item && x.lane === (pista ?? item.lane) && overlaps(x, item.at, item.at + length(item)))
+          if (pista !== undefined || others.length) stack(s, item, optNumber(pista, 'pista'))
+        }
+        count.cambiadas++
+      }
+    } catch (e) {
+      if (e instanceof core.UsageError) fail(`Capa ${i + 1} de la lista${spec.nombre ? ` («${spec.nombre}»)` : ''}: ${e.message}`)
+      throw e
+    }
+  })
+  for (const [item, spec, i] of joins) {
+    try {
+      linkUp(s, item, spec)
+    } catch (e) {
+      if (e instanceof core.UsageError) fail(`Capa ${i + 1} de la lista: ${e.message}`)
+      throw e
+    }
+  }
+  const end = Math.max(0, ...s.items.filter((x) => x.lane > 0).map((x) => x.at + length(x)))
+  core.fitTo(s, end)
+  return count
+}
+
+/** El estilo de texto de un proyecto como una capa de texto. */
+export function withProjectText(spec: Spec): Spec {
+  const found = projectLibrary().texts.find((t) => t.id === spec.estiloDeProyecto) ?? mineText(String(spec.estiloDeProyecto)) ?? fail(`No existe el texto «${spec.estiloDeProyecto}». Mira el catálogo «biblioteca».`)
+  // Con su modo de fusión, si el texto lo llevaba en su proyecto.
+  return { tipo: 'texto', texto: found!.title.text, ...(found!.blend ? { fusion: found!.blend } : {}), ...spec }
+}
+
+/** Las capas de un elemento de la biblioteca, desde «en», por encima de lo que coincida. */
+export function putElement(s: core.Session, spec: Spec): number {
+  unknownIn(spec, ['elemento', 'en'], 'elemento')
+  const element = projectLibrary().elements.find((e) => e.id === spec.elemento) ?? fail(`No existe el elemento «${spec.elemento}». Mira el catálogo «biblioteca».`)
+  const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
+  const links = new Map<number, number>()
+  const link = (old: number) => links.get(old) ?? (links.set(old, Math.max(0, ...s.items.map((x) => x.link ?? 0)) + links.size + 1), links.get(old)!)
+  for (const source of [...element!.items].sort((a, b) => a.lane - b.lane)) {
+    const copy: Item = { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 }
+    if (source.link !== undefined) copy.link = link(source.link)
+    if (source.matte) copy.matte = { ...source.matte, link: link(source.matte.link) }
+    stack(s, copy, undefined)
+    s.items.push(copy)
+  }
+  return element!.items.length
+}
+
+/** Un estilo de dos textos: dos capas, quietas o animadas, con los textos que se pidan. */
+export function putPack(s: core.Session, spec: Spec): number {
+  unknownIn(spec, ['estiloDeDosTextos', 'texto', 'segundoTexto', 'animado', 'en', 'hasta'], 'estilo de dos textos')
+  const own = minePack(String(spec.estiloDeDosTextos))
+  const pack = own ? undefined : (PACKS.find((p) => p.id === spec.estiloDeDosTextos) ?? fail(`No existe el estilo de dos textos «${spec.estiloDeDosTextos}». Mira el catálogo «biblioteca».`))
+  const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
+  const end = spec.hasta === undefined ? at + 3.2 : number(spec.hasta, 'hasta')
+  if (end <= at) fail('«hasta» tiene que ser después de «en».')
+  const words = [spec.texto, spec.segundoTexto]
+  ;(own ? myPackItems(own).items : packItems(pack!, Boolean(spec.animado)).items).forEach((source, i) => {
+    // Un estilo propio conserva cuándo entra cada texto y cuánto dura; los de la aplicación ocupan todo el tramo.
+    const copy: Item = own ? { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 } : { ...structuredClone(source), id: nextId(), at: round(at), lane: 1, to: round(end - at) }
+    if (words[i] !== undefined) copy.title = { ...copy.title!, text: word(words[i], i ? 'segundoTexto' : 'texto') }
+    stack(s, copy, undefined)
+    s.items.push(copy)
+  })
+  return 2
+}
+
+/** Una capa nueva, vacía de ajustes, del tipo pedido. */
+export function born(s: core.Session, spec: Spec, projectText?: unknown): Item {
+  const kind = spec.tipo as Kind
+  if (!KEYS[kind]) fail(`Di el «tipo» de la capa: ${Object.keys(KEYS).join(', ')}.`)
+  const blank = (title: Title): Item => ({ ...newClip(TITLE, 3600), from: 0, to: 3, muted: true, title, at: 0, lane: 1 })
+  const bare = (text: string): Title => ({ text, x: 0.5, y: 0.5, size: 0.06, color: '#ffffff', box: false, bold: false, align: 'center', flat: true })
+  if (kind === 'forma') return blank({ ...bare(''), shape: { kind: 'rect', width: 0.3, height: 0.2, corner: 0 } })
+  if (kind === 'texto') {
+    if (!spec.texto) fail('A una capa de texto le falta «texto».')
+    const theirs = projectLibrary().texts.find((t) => t.id === projectText)
+    if (theirs) return blank({ ...structuredClone(theirs.title), text: word(spec.texto, 'texto') })
+    if (!spec.estilo) return blank(bare(word(spec.texto, 'texto')))
+    if (!STYLES.some((x) => x.id === spec.estilo)) fail(`No existe el estilo «${spec.estilo}».`)
+    return blank(styled(word(spec.estilo, 'estilo'), word(spec.texto, 'texto')))
+  }
+  if (kind === 'pieza') {
+    core.pieceInfo(word(spec.pieza, 'pieza'))
+    return blank(lively(graphicTitle(word(spec.pieza, 'pieza'), 'own')))
+  }
+  if (kind === 'ajuste') return { ...newClip(ADJUSTMENT, 3600), from: 0, to: 3, at: 0, lane: 1 }
+  const path = core.file(word(spec.archivo, 'archivo'))
+  const from = spec.desde === undefined ? 0 : Math.max(0, number(spec.desde, 'desde'))
+  const own = kind === 'foto' ? undefined : core.audioSeconds(path)
+  const most = own ? Math.max(0.05, own - from) : 3
+  remember(s, path)
+  return { ...newClip(path, 3600), from, to: round(from + most), at: 0, lane: kind === 'sonido' ? -1 : 1, muted: false, volume: 1, ...(kind === 'sonido' ? { duck: false } : {}) }
+}
+
+/**
+ * Lo de dentro de un compuesto como si fuera un proyecto: se mira o se cambia igual y `close` lo
+ * devuelve a su sitio. `ref`: número o nombre de la capa, o «principal:N».
+ */
+export function insideOf(s: core.Session, ref: unknown): { session: core.Session; close: () => void } {
+  const text = String(ref).trim()
+  const main = /^principal:\s*(\d+)$/.exec(text)
+  const compound = main ? s.clips[Number(main[1]) - 1] : find(s, /^\d+$/.test(text) ? Number(text) : text)
+  if (!compound?.inner) fail(`«${text}» no es un clip compuesto. En primecut_ver salen marcados con «compuesto».`)
+  // Hecho solo de capas necesita un fondo debajo; no se guarda dentro.
+  const blank = tail(1)
+  const inside = opened(compound!, blank)
+  const session: core.Session = { ...s, clips: inside.clips.map((c) => ({ ...c })), items: inside.items.map((i) => ({ ...i })), markers: [], tracks: {} }
+  return {
+    session,
+    close: () => {
+      const next = closed(compound!, session.clips, session.items)
+      if (next === compound) return
+      const placed = putCompound(s.clips, s.items, next)
+      s.clips = placed.clips
+      s.items = placed.items
+      // Las fotos o sonidos que se pusieran dentro entran en la biblioteca del proyecto.
+      s.media = [...new Set([...s.media, ...session.media])]
+    },
+  }
+}
