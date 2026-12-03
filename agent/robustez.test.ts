@@ -83,13 +83,14 @@ const JUNK: unknown[] = ['', 'x'.repeat(300), '../..', '{"a":', 0, -1, Number.Na
 /** Con la aplicación en marcha estas abrirían una ventana o tardarían: solo se prueban con un proyecto que no existe. */
 const NEEDS_APP = new Set(['primecut_abrir', 'primecut_exportar', 'primecut_ver_cuadros', 'primecut_comparar', 'primecut_fidelidad', 'primecut_acciones', 'primecut_lote', 'primecut_en_vivo'])
 
-const filler = (schema: Record<string, any>): unknown => (schema.type === 'number' ? 1 : schema.type === 'boolean' ? true : schema.type === 'array' ? [] : schema.enum ? schema.enum[0] : 'x')
+const filler = (schema: Record<string, unknown>): unknown =>
+  schema.type === 'number' ? 1 : schema.type === 'boolean' ? true : schema.type === 'array' ? [] : Array.isArray(schema.enum) ? schema.enum[0] : 'x'
 
 test('ninguna orden se rompe por dentro con datos basura', { timeout: 280_000 }, () => {
   process.chdir(folder)
   mkdirSync(join(folder, 'proyectos'), { recursive: true })
   const bad: string[] = []
-  const attempt = (name: string, args: Record<string, unknown>) => {
+  const attempt = (name: string, args: unknown) => {
     try {
       call(name, args)
     } catch (e) {
@@ -114,7 +115,7 @@ test('ninguna orden se rompe por dentro con datos basura', { timeout: 280_000 },
     if (!('proyecto' in tool.properties)) delete base.proyecto
     attempt(tool.name, base)
     attempt(tool.name, {})
-    attempt(tool.name, 'basura' as any)
+    attempt(tool.name, 'basura')
     // «primecut_en_vivo» abre una conexión por llamada (más de un segundo cada una): con las de «orden» basta.
     const entries = Object.entries(tool.properties).filter(([key]) => tool.name !== 'primecut_en_vivo' || key === 'orden')
     for (const [key, schema] of entries) {
@@ -137,7 +138,7 @@ test('lo que necesita la aplicación lo dice en vez de romperse', () => {
     ['primecut_en_vivo', { orden: 'estado' }],
     ['primecut_ver', { proyecto: 'abierto' }],
   ] as const)
-    assert.throws(() => call(name, args as any), (e: Error) => e instanceof core.UsageError && /Prime Cut Pro|aplicación|Agentes/.test(e.message), name)
+    assert.throws(() => call(name, args), (e: Error) => e instanceof core.UsageError && /Prime Cut Pro|aplicación|Agentes/.test(e.message), name)
 })
 
 test('probar comprueba una lista de capas sin guardar nada', () => {
@@ -145,7 +146,7 @@ test('probar comprueba una lista de capas sin guardar nada', () => {
   core.newProject(file, { format: '9:16', seconds: 4, overwrite: true })
   const capas = [{ tipo: 'texto', nombre: 'Titular', texto: 'Hola', en: 0, hasta: 3, x: 0.5, y: 0.5 }]
   const before = core.load(file).items.length
-  const trial: any = call('primecut_capas', { proyecto: file, capas, probar: true })
+  const trial = call('primecut_capas', { proyecto: file, capas, probar: true }) as { probado: boolean }
   assert.equal(trial.probado, true)
   assert.equal(core.load(file).items.length, before, 'no se guardó')
   // Una lista mala se rechaza igual que al aplicarla.
@@ -154,8 +155,32 @@ test('probar comprueba una lista de capas sin guardar nada', () => {
   assert.equal(core.load(file).items.length, before + 1)
 })
 
+/** Un mensaje que un cliente puede mandar, incluido lo que no es un objeto de datos. */
+interface RpcMessage {
+  jsonrpc?: string
+  id?: string | number | null
+  method?: string
+  params?: Record<string, unknown> | null
+}
+
+/** Lo que estas pruebas leen de las respuestas JSON-RPC del servidor. */
+interface ListedTool {
+  name: string
+  description: string
+  inputSchema: {
+    type: string
+    properties: Record<string, { type?: unknown; description?: unknown; enum?: unknown }>
+    required: string[]
+  }
+}
+
+interface RpcReply {
+  result: { isError?: boolean; content: { text: string }[]; tools: ListedTool[] }
+  error: { code: number }
+}
+
 test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca se cae', () => {
-  const answer = (message: any) => handle(message) as any
+  const answer = (message: RpcMessage) => handle(message as Parameters<typeof handle>[0]) as RpcReply
   for (const params of [undefined, null, {}, { name: 'primecut_ver' }, { name: 'nada', arguments: {} }, { name: 'primecut_ver', arguments: 'basura' }, { name: 'primecut_ver', arguments: [1] }, { name: 7, arguments: {} }]) {
     const reply = answer({ jsonrpc: '2.0', id: 1, method: 'tools/call', params })
     assert.equal(reply.result.isError, true, JSON.stringify(params))
@@ -170,19 +195,22 @@ test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca 
     assert.ok(tool.description.length > 20, tool.name)
     assert.equal(tool.inputSchema.type, 'object')
     for (const key of tool.inputSchema.required) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
-    for (const [key, schema] of Object.entries<any>(tool.inputSchema.properties)) assert.ok(schema.type && (schema.description || schema.enum || ['proyecto'].includes(key) || key.length), `${tool.name}.${key}`)
+    for (const [key, schema] of Object.entries(tool.inputSchema.properties)) assert.ok(schema.type && (schema.description || schema.enum || ['proyecto'].includes(key) || key.length), `${tool.name}.${key}`)
   }
 })
 
 test('la consola lista todas las órdenes y la referencia las incluye', () => {
   const help = spawnSync(process.execPath, [join(here, 'agent', 'cli.ts'), 'ayuda'], { encoding: 'utf8' }).stdout
-  const reference: string = (call('primecut_guia', { tema: 'herramientas' }) as any).herramientas
+  const reference: string = (call('primecut_guia', { tema: 'herramientas' }) as { herramientas: string }).herramientas
   for (const tool of TOOLS) {
     assert.ok(help.includes(tool.description.slice(0, 40)), `la consola no lista ${tool.name}`)
     assert.ok(reference.includes(`## ${tool.name}`), `la referencia no tiene ${tool.name}`)
   }
-  assert.ok((call('primecut_guia', { tema: 'problemas' }) as any).problemas.includes('primecut_diagnostico'))
-  const doctor: any = call('primecut_diagnostico', {})
+  assert.ok((call('primecut_guia', { tema: 'problemas' }) as { problemas: string }).problemas.includes('primecut_diagnostico'))
+  const doctor = call('primecut_diagnostico', {}) as {
+    todoBien: boolean
+    comprobaciones: { que?: string; detalle?: unknown; ok?: boolean; arreglo?: string }[]
+  }
   assert.equal(typeof doctor.todoBien, 'boolean')
-  assert.ok(doctor.comprobaciones.every((c: any) => c.que && c.detalle !== undefined && (c.ok || c.arreglo)))
+  assert.ok(doctor.comprobaciones.every((c) => c.que && c.detalle !== undefined && (c.ok || c.arreglo)))
 })
