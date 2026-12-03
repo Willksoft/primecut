@@ -36,7 +36,7 @@ Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
 .\publicar.cmd
 ```
 
-**Instalado:** en la sección *Releases* del repositorio (privado) están los instaladores. La versión 1.2.1 trae todo: los ajustes
+**Instalado:** en la sección *Releases* del repositorio (privado) están los instaladores. La versión 1.3.0 trae todo: los ajustes
 nuevos, la ayuda, los agentes y el control por IA con Node incluido, y todos tus sonidos y los de las plantillas.
 
 ### Instalador

@@ -1400,7 +1400,8 @@ function sample(name: string, paint: (x: number, y: number) => [number, number, 
 }
 const glow = (dark: [number, number, number], hot: [number, number, number], k: number): [number, number, number] => dark.map((d, c) => d + (hot[c] - d) * k) as [number, number, number]
 
-test('una imagen de referencia se convierte en paleta, degradado y colores de texto', () => {
+test('una imagen de referencia se convierte en paleta, degradado y colores de texto', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
   const bottom = sample('brillo-abajo', (x, y) => glow([7, 6, 15], [255, 80, 200], Math.exp(-(((x - 0.5) / 0.35) ** 2) - ((((y - 1.1) / 0.3)) ** 2))))
   const found = call('primecut_referencia', { imagen: bottom }) as ReferenciaResultado
   assert.equal(found.oscura, true)
@@ -1416,7 +1417,8 @@ test('una imagen de referencia se convierte en paleta, degradado y colores de te
   assert.throws(() => call('primecut_referencia', { imagen: join(folder, 'no-existe.png') }), /No existe/)
 })
 
-test('la biblioteca propia guarda materiales y estilos de textos, y se piden por su id', () => {
+test('la biblioteca propia guarda materiales y estilos de textos, y se piden por su id', (t) => {
+  if (spawnSync(video.tool('ffmpeg'), ['-version']).status !== 0) return t.skip('sin FFmpeg')
   process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca', 'biblioteca.json')
   try {
     const image = sample('para-guardar', (x, y) => glow([7, 6, 15], [60, 220, 255], Math.exp(-(((x - 0.5) / 0.4) ** 2) - ((((y - 1.1) / 0.3)) ** 2))))
