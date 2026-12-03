@@ -187,8 +187,29 @@ const localSound = (group: string, index: number, name = `Sonido ${index}`): Lib
   group,
 })
 
-const localSection = (element: HTMLElement, group: string) =>
-  element.querySelector<HTMLElement>(`section[aria-label="${group}"]`)
+async function openMenu(element: HTMLElement): Promise<void> {
+  const button = element.querySelector<HTMLButtonElement>('.menu-button')
+  expect(button).toBeTruthy()
+  await act(async () => button!.click())
+  await settle()
+}
+
+async function menuItem(text: string): Promise<HTMLButtonElement> {
+  const item = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((one) => one.textContent?.includes(text))
+  expect(item).toBeTruthy()
+  return item!
+}
+
+async function chooseFilter(element: HTMLElement, option: string): Promise<void> {
+  const button = element.querySelector<HTMLButtonElement>('.filter-button')
+  expect(button).toBeTruthy()
+  await act(async () => button!.click())
+  await settle(2)
+  const choice = [...document.querySelectorAll<HTMLButtonElement>('.dropdown-list [role="option"]')].find((one) => one.querySelector('span')?.textContent === option)
+  expect(choice).toBeTruthy()
+  await act(async () => choice!.click())
+  await settle(2)
+}
 
 describe('SoundGrid importar carpeta', () => {
   test('copia la carpeta, refresca la biblioteca y avisa con el resumen', async () => {
@@ -196,9 +217,9 @@ describe('SoundGrid importar carpeta', () => {
 
     const element = await render()
     await settle()
-    const button = contains(element, 'Importar carpeta')
-    expect(button).toBeTruthy()
-    await act(async () => button!.click())
+    await openMenu(element)
+    const button = await menuItem('Importar carpeta')
+    await act(async () => button.click())
     await settle()
 
     expect(addFolder).toHaveBeenCalledTimes(1)
@@ -210,7 +231,7 @@ describe('SoundGrid importar carpeta', () => {
 })
 
 describe('SoundGrid local paginado', () => {
-  test('5.000 sonidos en 90 categorías dibujan 15 categorías y 12 por categoría', async () => {
+  test('5.000 sonidos se dibujan de 100 en 100 con un solo paginador', async () => {
     const sounds: LibrarySound[] = []
     for (let category = 1; category <= 90 && sounds.length < 5000; category++) {
       const group = `Categoría ${String(category).padStart(2, '0')}`
@@ -222,36 +243,29 @@ describe('SoundGrid local paginado', () => {
     await settle()
 
     const sections = [...element.querySelectorAll('section')]
-    expect(sections.length).toBe(15)
-    for (const section of sections) {
-      expect(section.querySelectorAll('.sound-tile').length).toBeLessThanOrEqual(12)
-    }
-    expect(contains(element, 'Ver más categorías')).toBeTruthy()
+    expect(sections.length).toBeLessThanOrEqual(2)
+    expect(element.querySelectorAll('.sound-tile').length).toBe(100)
+    expect(element.textContent).toContain('Página 1 de 51')
+    expect(contains(element, 'Ver más categorías')).toBeUndefined()
   })
 
-  test('«Ver los N» elige la categoría y «Ver más» pagina de 100 en 100', async () => {
+  test('al cambiar de categoría vuelve a la página 1 y el paginador sigue la secuencia', async () => {
     const sounds = Array.from({ length: 150 }, (_, i) => localSound('Cat Grande', i + 1))
     vi.mocked(platform.soundLibrary).mockResolvedValue({ folder: '', sounds })
 
     const element = await render()
     await settle()
-
-    const first = localSection(element, 'Cat Grande')!
-    expect(first.querySelectorAll('.sound-tile').length).toBe(12)
-    const seeAll = [...first.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Ver los 150')
-    expect(seeAll).toBeTruthy()
-    await act(async () => seeAll!.click())
-    await settle()
-
-    expect(element.querySelectorAll('section').length).toBe(1)
     expect(element.querySelectorAll('.sound-tile').length).toBe(100)
+    expect(element.textContent).toContain('Página 1 de 2')
 
-    const more = exact(element, 'Ver más')
-    expect(more).toBeTruthy()
-    await act(async () => more!.click())
+    await act(async () => exact(element, 'Siguiente ›')!.click())
     await settle()
-    expect(element.querySelectorAll('.sound-tile').length).toBe(150)
-    expect(exact(element, 'Ver más')).toBeUndefined()
+    expect(element.querySelectorAll('.sound-tile').length).toBe(72)
+    expect(element.textContent).toContain('Página 2 de 2')
+
+    await chooseFilter(element, 'Cat Grande')
+    expect(element.querySelectorAll('.sound-tile').length).toBe(100)
+    expect(element.textContent).toContain('Página 1 de 2')
   })
 
   test('el buscador encuentra uno que no estaba dibujado', async () => {

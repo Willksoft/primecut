@@ -1,4 +1,4 @@
-import { ArrowDownUp, Brackets, FolderInput, Layers, LayoutGrid, List,Music, Plus, Replace, Search, Upload, X } from 'lucide-react'
+import { ArrowDownUp, Brackets, FolderInput, Layers, LayoutGrid, List,Music, Plus, Replace, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
@@ -7,6 +7,8 @@ import { setPref, usePrefs } from '../preferences'
 import { collectProject, connectMedia, player, relocate, useStore, type Media } from '../store'
 import { clock } from './format'
 import { Dropdown } from './Dropdown'
+import { ModuleHeader } from './ModuleHeader'
+import { Pager, TILE_PAGE, usePager } from './Pager'
 import { ListenButton } from './ListenButton'
 import { MEDIA_DRAG } from './Timeline'
 
@@ -198,6 +200,7 @@ export function MediaPanel() {
   const sort = usePrefs((s) => s.mediaOrder)
   const [filter, setFilter] = useState('')
   const [type, setType] = useState<MediaType>('all')
+  const top = useRef<HTMLDivElement>(null)
 
   const all = useMemo(() => order.filter((id) => !isMatte(media[id]?.info.name ?? '')), [order, media])
   const wanted = filter.trim().toLowerCase()
@@ -232,36 +235,36 @@ export function MediaPanel() {
   }, [clips, items])
 
   const filtering = wanted !== '' || type !== 'all'
+  const pager = usePager(shown.length, TILE_PAGE, `${filter}|${type}|${sort}`, top)
 
   return (
     <div className="media-panel">
-      <div className="media-head">
-        <h2>
-          Medios <span className="media-count" aria-label={`${all.length} archivos`}>{all.length}</span>
-        </h2>
-        <label className="search">
-          <Search size={13} />
-          <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar" aria-label="Buscar medios" />
-        </label>
-      </div>
+      <ModuleHeader
+        title="Medios"
+        count={all.length}
+        search={filter}
+        onSearch={setFilter}
+        searchPlaceholder="Buscar medios"
+        searchLabel="Buscar medios"
+        filterOptions={[
+          { id: 'all', label: 'Todos' },
+          { id: 'video', label: 'Videos' },
+          { id: 'audio', label: 'Audios' },
+          { id: 'image', label: 'Fotos' },
+        ]}
+        filterValue={type}
+        onFilter={(id) => setType(id === 'video' || id === 'audio' || id === 'image' ? id : 'all')}
+        allValue="all"
+        filterTitle="Filtrar por tipo de archivo"
+        action={
+          <button className="primary media-import" onClick={commands.importVideos} title="Importar videos, audios y fotos" aria-label="Importar">
+            <Upload size={14} aria-hidden />
+            <span>Importar</span>
+          </button>
+        }
+      />
 
       <div className="media-toolbar">
-        <button className="primary media-import" onClick={commands.importVideos} title="Importar videos, audios y fotos" aria-label="Importar">
-          <Upload size={14} aria-hidden />
-          <span>Importar</span>
-        </button>
-        <Dropdown
-          label="Tipo"
-          title="Filtrar por tipo de archivo"
-          value={type}
-          onPick={(id) => setType(id === 'video' || id === 'audio' || id === 'image' ? id : 'all')}
-          options={[
-            { id: 'all', label: 'Todos' },
-            { id: 'video', label: 'Videos' },
-            { id: 'audio', label: 'Audios' },
-            { id: 'image', label: 'Fotos' },
-          ]}
-        />
         <Dropdown
           label="Orden"
           title="Ordenar los archivos"
@@ -293,34 +296,39 @@ export function MediaPanel() {
         </button>
       </div>
 
-      {filtering && shown.length === 0 ? (
-        <div className="media-empty">
-          <p>No hay medios que coincidan con el filtro.</p>
-          <button
-            className="secondary"
-            onClick={() => {
-              setFilter('')
-              setType('all')
-            }}
-          >
-            Quitar filtros
-          </button>
-        </div>
-      ) : (
-        <ul className={view === 'list' ? 'media-list' : 'media-grid'}>
-          {shown.map((id) => (
-            <Tile key={id} id={id} item={media[id]} active={active === id} selected={selected} inUse={used.has(id)} list={view === 'list'} />
-          ))}
-          {(view === 'grid' || !all.length) && (
-            <li className="media-drop">
-              <button onClick={commands.importVideos} title="Importar o arrastra aquí" aria-label="Importar o arrastra aquí">
-                <Upload size={17} aria-hidden />
-                Importar o arrastra aquí
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
+      <div ref={top}>
+        {filtering && shown.length === 0 ? (
+          <div className="media-empty">
+            <p>No hay medios que coincidan con el filtro.</p>
+            <button
+              className="secondary"
+              onClick={() => {
+                setFilter('')
+                setType('all')
+              }}
+            >
+              Quitar filtros
+            </button>
+          </div>
+        ) : (
+          <>
+            <ul className={view === 'list' ? 'media-list' : 'media-grid'}>
+              {shown.slice(pager.from, pager.to).map((id) => (
+                <Tile key={id} id={id} item={media[id]} active={active === id} selected={selected} inUse={used.has(id)} list={view === 'list'} />
+              ))}
+              {(view === 'grid' || !all.length) && (
+                <li className="media-drop">
+                  <button onClick={commands.importVideos} title="Importar o arrastra aquí" aria-label="Importar o arrastra aquí">
+                    <Upload size={17} aria-hidden />
+                    Importar o arrastra aquí
+                  </button>
+                </li>
+              )}
+            </ul>
+            <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+          </>
+        )}
+      </div>
     </div>
   )
 }

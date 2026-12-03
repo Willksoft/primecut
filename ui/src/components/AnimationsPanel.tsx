@@ -14,7 +14,8 @@ import { PATH_PRESETS } from '../model/path-presets'
 import { MOVES, shaped } from '../model/shapes'
 import { styled, type Title } from '../model/title'
 import { dropText, notify, player, useStore, type TextDrag } from '../store'
-import { Catalog } from './Catalog'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
+import { ModuleHeader } from './ModuleHeader'
 import { paintMove } from './MotionPanel'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
@@ -102,9 +103,12 @@ function paint(g: CanvasRenderingContext2D, item: Entry, leaving: boolean, t: nu
   g.drawImage(drawTitle(title, SIZE, moment), 0, 0)
 }
 
-export function AnimationsPanel() {
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const [leaving, setLeaving] = useState(false)
   const [entries] = useState(everything)
+  const [chosenGroup, setChosenGroup] = useState(ALL)
   const selection = useStore((s) => s.selection)
   const items = useStore((s) => s.items)
   const clips = useStore((s) => s.clips)
@@ -147,24 +151,41 @@ export function AnimationsPanel() {
   }
 
   const what = chosen.length === 1 ? 'la capa elegida' : `las ${chosen.length} capas elegidas`
+  const wanted = plain(filter.trim())
+  const shown = entries.filter((item) => !wanted || plain(`${item.name} ${item.group}`).includes(wanted))
   return (
     <>
+      <ModuleHeader
+        title="Animaciones"
+        count={shown.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${entries.length.toLocaleString('es')} animaciones`}
+        filterOptions={filterChoices(groupNames(entries))}
+        filterValue={chosenGroup}
+        onFilter={setChosenGroup}
+        action={
+          <div className="segmented" role="tablist" aria-label="Cuándo">
+            <button role="tab" aria-selected={!leaving} aria-pressed={!leaving} onClick={() => setLeaving(false)}>
+              Al entrar
+            </button>
+            <button role="tab" aria-selected={leaving} aria-pressed={leaving} onClick={() => setLeaving(true)}>
+              Al salir
+            </button>
+          </div>
+        }
+      />
       <p className="note">
         {chosen.length
-          ? `Clic: se aplica a ${what}. Las de texto valen para textos y, enteras, para formas y piezas; las de formas, solo para formas.`
-          : 'Elige una capa para animarla. Las de texto y formas, sin nada elegido, crean una nueva.'}
+          ? `Clic: se aplica a ${what}.`
+          : 'Elige una capa para animarla; sin nada elegido, las de texto y formas crean una.'}
       </p>
-      <div className="segmented" role="tablist" aria-label="Cuándo">
-        <button role="tab" aria-selected={!leaving} aria-pressed={!leaving} onClick={() => setLeaving(false)}>
-          Al entrar
-        </button>
-        <button role="tab" aria-selected={leaving} aria-pressed={leaving} onClick={() => setLeaving(true)}>
-          Al salir
-        </button>
-      </div>
       <Catalog
         kind="animation"
-        entries={entries}
+        entries={shown}
+        chosen={chosenGroup}
+        onChosen={setChosenGroup}
+        resetKey={`${filter}|${leaving ? 'out' : 'in'}`}
         render={(item) => (
           <Tile key={item.id} name={item.name} fav={['animation', item.id]} loop drag={dragOf(item, leaving)} onClick={() => apply(item)} paint={(g, seconds) => paint(g, item, leaving, seconds)} />
         )}

@@ -117,7 +117,7 @@ export async function fx() {
   await sleep(200)
   checks['ancho útil de la ventana'] = window.innerWidth > screen.width * 1.1 || `${window.innerWidth} de ${screen.width}`
   await section('Audio')
-  checks['el panel de audio'] = document.querySelector('.library .fx-actions button') !== null
+  checks['el panel de audio'] = document.querySelector('.library .module-head .menu-button') !== null
   await section('Medios')
 
   // ---- panel derecho, curvas, color y capas ----

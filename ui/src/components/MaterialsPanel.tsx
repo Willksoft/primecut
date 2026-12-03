@@ -8,7 +8,8 @@ import { allMaterials } from '../model/library'
 import { dressed, materialLayer, type MaterialPreset } from '../model/material-presets'
 import { styled, type Title } from '../model/title'
 import { dropText, player, useStore } from '../store'
-import { Catalog } from './Catalog'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
+import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { MATERIAL_DRAG } from './Timeline'
 
@@ -124,14 +125,19 @@ function paint(g: CanvasRenderingContext2D, preset: MaterialPreset, time: number
   if (material) g.drawImage(applyMaterial(silhouette, material, time), 0, 0)
 }
 
-export function MaterialsPanel() {
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const [create, setCreate] = useState<'shape' | 'text'>('shape')
+  const [chosen, setChosen] = useState(ALL)
   // Los de siempre y los sacados de los proyectos.
   const mine = useMyLibrary((s) => s.materiales)
   const materials = useMemo(allMaterials, [mine])
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)
   const selected = items.filter((i) => selection.includes(i.id) && i.title && !i.title.graphic)
+  const wanted = plain(filter.trim())
+  const entries = materials.filter((preset) => !wanted || plain(`${preset.name} ${preset.group}`).includes(wanted))
 
   const apply = (preset: MaterialPreset) => {
     if (selected.length) return commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), preset.id)
@@ -141,10 +147,20 @@ export function MaterialsPanel() {
 
   return (
     <>
+      <ModuleHeader
+        title="Materiales"
+        count={entries.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${materials.length} materiales`}
+        filterOptions={filterChoices(groupNames(materials))}
+        filterValue={chosen}
+        onFilter={setChosen}
+      />
       <p className="note">
         {selected.length
           ? `Clic: se aplica a ${selected.length === 1 ? 'la capa elegida' : `las ${selected.length} capas elegidas`}.`
-          : 'Arrastra un material sobre un texto o una forma (en el visor o en el timeline), o elígelos y haz clic. Sin nada elegido, el clic crea uno nuevo.'}
+          : 'Arrastra uno sobre un texto o una forma, o elige y haz clic. Sin nada elegido, crea una capa.'}
       </p>
       {selected.length ? (
         <button className="secondary" onClick={() => commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), '')}>
@@ -162,7 +178,10 @@ export function MaterialsPanel() {
       )}
       <Catalog
         kind="material"
-        entries={materials}
+        entries={entries}
+        chosen={chosen}
+        onChosen={setChosen}
+        resetKey={filter}
         render={(preset) => (
           <Tile key={preset.id} name={preset.name} fav={['material', preset.id]} animate rest={0.6} drag={[MATERIAL_DRAG, preset.id]} onClick={() => apply(preset)} paint={(g, t) => paint(g, preset, t * 2)} />
         )}

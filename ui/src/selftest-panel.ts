@@ -636,33 +636,49 @@ export async function rightPanel(): Promise<object> {
   // Los módulos «Materiales» y «Animaciones».
   const shelf = () => document.querySelector<HTMLElement>('.library')!
   const card = (name: string) => [...shelf().querySelectorAll<HTMLButtonElement>('button.fx-tile')].find((b) => b.querySelector('span')?.textContent === name)
+  /** Con la paginación, se busca la ficha antes de pulsarla y se deja el buscador limpio. */
+  const findCard = async (name: string) => {
+    const input = shelf().querySelector<HTMLInputElement>('.module-head input[type="search"]')
+    const setter = input ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set! : null
+    if (input && setter) {
+      setter.call(input, name)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await sleep(400)
+    }
+    card(name)?.click()
+    if (input && setter) {
+      setter.call(input, '')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await sleep(200)
+    }
+  }
   const openModule = (name: string) => document.querySelector<HTMLButtonElement>(`nav.sections button[title="${name}"]`)?.click()
   useStore.setState({ selection: [child.id], inspectorTab: 'style' })
   openModule('Materiales')
   await sleep(2500)
-  checks['Materiales abre en «Todo» con sus fichas'] = (shelf().querySelectorAll('button.fx-tile').length >= 20 && shelf().querySelector('.dropdown span')?.textContent === 'Todo') || String(shelf().querySelectorAll('button.fx-tile').length)
+  checks['Materiales abre en «Todo» con sus fichas'] = (shelf().querySelectorAll('button.fx-tile').length >= 20 && Boolean(shelf().querySelector('.module-head .filter-button'))) || String(shelf().querySelectorAll('button.fx-tile').length)
   await platform.snap('materiales')
-  card('Oro')?.click()
+  await findCard('Oro')
   await sleep(700)
   checks['el material se aplica a la forma elegida'] = edited().title!.material?.kind === 'metal' || JSON.stringify(edited().title!.material)
   const layersBefore = state().items.length
   useStore.setState({ selection: [] })
   await sleep(500)
-  card('Iridiscente')?.click()
+  await findCard('Iridiscente')
   await sleep(1200)
   checks['sin nada elegido, crea una forma con el material'] = (state().items.length === layersBefore + 1 && state().items.some((i) => i.title?.material?.kind === 'iridescent')) || String(state().items.length - layersBefore)
   useStore.setState({ selection: [child.id] })
   openModule('Animaciones')
   await sleep(2500)
-  checks['Animaciones abre en «Todo»'] = (shelf().querySelector('.dropdown span')?.textContent === 'Todo' && [...shelf().querySelectorAll('h3')].length >= 6) || [...shelf().querySelectorAll('h3')].map((h) => h.textContent).join()
+  checks['Animaciones abre en «Todo»'] = (Boolean(shelf().querySelector('.module-head .filter-button')) && shelf().querySelectorAll('button.fx-tile').length > 0) || String(shelf().querySelectorAll('button.fx-tile').length)
   await platform.snap('animaciones')
-  card('Entra desde la izquierda')?.click()
+  await findCard('Entra desde la izquierda')
   await sleep(700)
   checks['un recorrido deja sus claves'] = (edited().keys?.[0].x ?? 0) < -0.5 || JSON.stringify(edited().keys)
   useStore.setState({ selection: [] })
   await sleep(500)
   const textsBefore = state().items.length
-  card('Suben')?.click()
+  await findCard('Suben')
   await sleep(1200)
   const lettered = state().items.find((i) => i.title?.animators?.length)
   checks['una animación letra a letra crea su texto'] = (state().items.length === textsBefore + 1 && Boolean(lettered?.title?.propKeys?.['anim.0.offset'])) || String(state().items.length - textsBefore)

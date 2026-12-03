@@ -1,9 +1,9 @@
-import { Brackets, Plus, Replace, Search, X } from 'lucide-react'
+import { Brackets, Plus, Replace, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { player, relocate, useStore } from '../store'
 import { clock } from './format'
-import { AudioActions, EffectsPanel, LutsPanel, TextPanel, TransitionsPanel } from './Panels'
+import { EffectsPanel, LutsPanel, TextPanel, TransitionsPanel } from './Panels'
 import { previewAsset } from '../media/preview'
 import { ListenButton } from './ListenButton'
 import { GraphicsPanel } from './GraphicsPanel'
@@ -32,7 +32,6 @@ export function Library() {
   useEffect(() => setFilter(''), [section])
 
   const audio = section === 'audio'
-  const searchable = audio || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
   const wanted = filter.trim().toLowerCase()
   const visible = order.filter(
     // Los recortes de «Quitar fondo» son del clip que los usa: no salen en la biblioteca.
@@ -139,28 +138,18 @@ export function Library() {
         <MediaPanel />
       ) : (
         <>
-          <div className="library-head">
-            <h2>{TITLES[section]}</h2>
-            {searchable && (
-              <label className="search">
-                <Search size={13} />
-                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar" aria-label={audio ? 'Buscar sonidos' : `Buscar en ${TITLES[section]}`} />
-              </label>
-            )}
-          </div>
-          {audio && <AudioActions />}
-          {section === 'text' && <TextPanel />}
-          {section === 'captions' && <CaptionsPanel />}
-          {section === 'transitions' && <TransitionsPanel filter={filter} />}
-          {section === 'effects' && <EffectsPanel filter={filter} />}
-          {section === 'shapes' && <ShapesPanel />}
-          {section === 'materials' && <MaterialsPanel />}
-          {section === 'animations' && <AnimationsPanel />}
-          {section === 'cameras' && <CamerasPanel filter={filter} />}
-          {section === 'graphics' && <GraphicsPanel />}
-          {section === 'filters' && <LutsPanel filter={filter} />}
-          {section === 'templates' && <ProjectsPanel />}
-          {audio ? <SoundGrid filter={filter} project={list} projectCount={visible.length} /> : list}
+          {section === 'text' && <TextPanel filter={filter} onFilter={setFilter} />}
+          {section === 'captions' && <CaptionsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'transitions' && <TransitionsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'effects' && <EffectsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'shapes' && <ShapesPanel filter={filter} onFilter={setFilter} />}
+          {section === 'materials' && <MaterialsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'animations' && <AnimationsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'cameras' && <CamerasPanel filter={filter} onFilter={setFilter} />}
+          {section === 'graphics' && <GraphicsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'filters' && <LutsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'templates' && <ProjectsPanel filter={filter} onFilter={setFilter} />}
+          {audio && <SoundGrid filter={filter} onFilter={setFilter} project={list} projectCount={visible.length} />}
         </>
       )}
     </aside>

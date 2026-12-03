@@ -8,6 +8,7 @@ import { READY, type ReadyProject } from '../model/ready'
 import { templateWithMedia, useMyLibrary } from '../myLibrary'
 import { notify, openReady, openTemplateFile } from '../store'
 import { clock } from './format'
+import { Pager, TILE_PAGE, usePager } from './Pager'
 
 const WIDE = 220
 
@@ -101,14 +102,26 @@ function Card({ project }: { project: ReadyProject }) {
   )
 }
 
-export function ProjectGallery() {
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export function ProjectGallery({ search = '' }: { search?: string }) {
   // Las plantillas propias entran y salen de la lista: se repinta cuando cambian.
   useMyLibrary((s) => s.proyectos)
+  const wanted = plain(search.trim())
+  const list = READY.filter((project) => !wanted || plain(`${project.name} ${project.note}`).includes(wanted))
+  const top = useRef<HTMLDivElement>(null)
+  const pager = usePager(list.length, TILE_PAGE, search, top)
   return (
-    <div className="ready-grid">
-      {READY.map((project) => (
-        <Card key={project.id} project={project} />
-      ))}
-    </div>
+    <>
+      <div ref={top}>
+        <div className="ready-grid">
+          {list.slice(pager.from, pager.to).map((project) => (
+            <Card key={project.id} project={project} />
+          ))}
+        </div>
+        {!list.length && <p className="note">No hay ningún proyecto que se llame así.</p>}
+        <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      </div>
+    </>
   )
 }

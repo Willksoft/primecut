@@ -4,8 +4,9 @@ import { drawShape } from '../media/shapes'
 import { LOOKS_OF_SHAPE, MOVES, SHAPE_BASICS, shaped, type ShapeEntry } from '../model/shapes'
 import type { Title } from '../model/title'
 import { addShape, type TextDrag } from '../store'
-import { Catalog } from './Catalog'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { Dropdown, Dropdowns } from './Dropdown'
+import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
 
@@ -30,25 +31,40 @@ const LIVELY = (() => {
 const STILL = SHAPE_BASICS.reduce((sum, s) => sum + LOOKS_OF_SHAPE.length - (s.open ? 1 : 0), 0)
 const ANIMATED = LIVELY.length * MOVES.length
 
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
 /** Formas: con un clic se pone una en el cursor; también se arrastran al timeline. */
-export function ShapesPanel() {
+export function ShapesPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const [animated, setAnimated] = useState(false)
   const [look, setLook] = useState('relleno')
   const [move, setMove] = useState('gira')
+  const [chosen, setChosen] = useState(ALL)
+  const all = animated ? LIVELY : SHAPE_BASICS
+  const wanted = plain(filter.trim())
+  const entries = all.filter((shape) => !wanted || plain(`${shape.name} ${shape.group}`).includes(wanted))
 
   return (
     <>
-      <p className="note">
-        {STILL + ANIMATED} formas. Haz clic o arrastra una al timeline y muévela sobre el video.
-      </p>
-      <div className="segmented" role="tablist" aria-label="Formas">
-        <button role="tab" aria-selected={!animated} aria-pressed={!animated} onClick={() => setAnimated(false)}>
-          Quietas ({STILL})
-        </button>
-        <button role="tab" aria-selected={animated} aria-pressed={animated} onClick={() => setAnimated(true)}>
-          Animadas ({ANIMATED})
-        </button>
-      </div>
+      <ModuleHeader
+        title="Formas"
+        count={STILL + ANIMATED}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${STILL + ANIMATED} formas`}
+        filterOptions={filterChoices(groupNames(all))}
+        filterValue={chosen}
+        onFilter={setChosen}
+        action={
+          <div className="segmented" role="tablist" aria-label="Formas">
+            <button role="tab" aria-selected={!animated} aria-pressed={!animated} onClick={() => setAnimated(false)}>
+              Quietas ({STILL})
+            </button>
+            <button role="tab" aria-selected={animated} aria-pressed={animated} onClick={() => setAnimated(true)}>
+              Animadas ({ANIMATED})
+            </button>
+          </div>
+        }
+      />
       <Dropdowns>
         <Dropdown
           label={animated ? 'Movimiento' : 'Cómo se pinta'}
@@ -60,7 +76,10 @@ export function ShapesPanel() {
       <Catalog
         key={animated ? 'live' : 'still'}
         kind={animated ? 'shape-live' : 'shape'}
-        entries={(animated ? LIVELY : SHAPE_BASICS).map((s) => ({ ...s, id: s.kind }))}
+        entries={entries.map((s) => ({ ...s, id: s.kind }))}
+        chosen={chosen}
+        onChosen={setChosen}
+        resetKey={`${filter}|${animated ? 'live' : 'still'}`}
         render={({ kind, name }) => {
           const style = animated ? 'relleno' : look
           const anim = animated ? move : undefined

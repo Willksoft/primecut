@@ -167,10 +167,10 @@ function TextTile({ text }: { text: ProjectText }) {
 
 type Entry = { id: string; group: string } & ({ element: ProjectElement } | { text: ProjectText })
 
-export function ProjectLibraryPanel() {
+export function ProjectLibraryPanel({ search = '' }: { search?: string }) {
   // Calcularlo recorre todos los proyectos: se hace una vez al abrir y otra si cambia lo propio.
   const mineElements = useMyLibrary((s) => s.elementos)
-  const entries = useMemo<Entry[]>(() => {
+  const all = useMemo<Entry[]>(() => {
     const { elements, texts } = projectLibrary()
     const order = ['Transiciones', 'Fondos', 'Interfaz', 'Textos']
     return [
@@ -179,12 +179,17 @@ export function ProjectLibraryPanel() {
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mineElements])
+  const wanted = search.trim().toLowerCase()
+  const entries = wanted
+    ? all.filter((entry) => ('element' in entry ? entry.element.name : entry.text.name).toLowerCase().includes(wanted) || entry.group.toLowerCase().includes(wanted))
+    : all
   return (
     <>
       <p className="note">Las partes de cada proyecto listo, sueltas. Un clic las pone en el cursor con sus capas, para cambiar textos y colores.</p>
       <Catalog
         kind="project-element"
         entries={entries}
+        resetKey={search}
         render={(entry) => ('element' in entry ? <ElementTile key={entry.id} element={entry.element} /> : <TextTile key={entry.id} text={entry.text} />)}
       />
     </>

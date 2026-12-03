@@ -196,7 +196,7 @@ export async function promoShots(): Promise<object> {
   await wall('p-efectos', 'effects')
   await wall('p-luts', 'filters')
   await wall('p-formas', 'shapes')
-  await wall('p-textos', 'text', 'Animaciones')
+  await wall('p-textos', 'text', 'Animados')
   // Los efectos de sonido, con la carpeta nueva elegida.
   await wall('p-sonidos', 'audio', 'Premium naranja')
   setPanel('timeline', 405)

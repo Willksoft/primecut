@@ -2,12 +2,14 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { previewBuffer } from '../media/preview'
 import { RATE, SOUNDS } from '../model/sfx'
-import { platform, type LibrarySound, type SoundFolderResult } from '../platform'
+import { platform, type LibrarySound, type RemoteSound, type SoundFolderResult } from '../platform'
 import { dropSound, notify, player, type SoundDrag } from '../store'
 import { clock } from './format'
-import { Dropdown, Dropdowns } from './Dropdown'
+import { ModuleHeader } from './ModuleHeader'
+import { pageGroups, Pager, SOUND_PAGE, usePager } from './Pager'
+import { AudioActions } from './Panels'
+import { peso, useRemoteSounds } from './RemoteSounds'
 import { ListenButton } from './ListenButton'
-import { PAGE, PER_GROUP, RemoteCategory, useRemoteSounds } from './RemoteSounds'
 import { SOUND_DRAG } from './Timeline'
 
 interface Entry {
@@ -22,8 +24,6 @@ interface Entry {
 const ORDER = ['Botones e interfaz', 'Transiciones', 'Impactos', 'Brillos', 'Texturas', 'Digital y glitch', 'Por revisar', 'Premium naranja', 'Premium verde', 'SFX nocturno', 'SND Industrial', 'SND Piano', 'SND Sine', 'Mis sonidos', 'Música', 'Golpes', 'Interfaz', 'Reales', 'Ambientes', 'Cine y tecnología', 'Divertidos']
 const PROJECT = 'En este proyecto'
 const OWN = 'Básicos'
-/** Con «Todos» no se dibujan todas las categorías de golpe. */
-const GROUP_STEP = 15
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -178,19 +178,19 @@ function Tile({ entry }: { entry: Entry }) {
   )
 }
 
-/** Todos los sonidos en un sitio: por categorías, con el buscador de arriba. */
-export function SoundGrid({ filter, project, projectCount }: { filter: string; project: ReactNode; projectCount: number }) {
+/** Cuánto ocupa una categoría remota, corto. */
+const megas = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+
+type Row = { key: string; group: string; local?: Entry; remote?: RemoteSound }
+
+/** Todos los sonidos en una sola secuencia: por categorías, locales y remotos, con un paginador. */
+export function SoundGrid({ filter, onFilter, project, projectCount }: { filter: string; onFilter?: (value: string) => void; project: ReactNode; projectCount: number }) {
   const [kind, setKind] = useState('Todos')
   const [library, setLibrary] = useState<Entry[]>([])
   const [folder, setFolder] = useState('')
-  /** Cuántos locales enseña cada categoría al paginar (solo cuando hay una elegida). */
-  const [localPages, setLocalPages] = useState<Record<string, number>>({})
-  /** Cuántos remotos enseña cada categoría al paginar (solo cuando hay una elegida). */
-  const [remotePages, setRemotePages] = useState<Record<string, number>>({})
-  /** Cuántas categorías se dibujan con «Todos» (de 15 en 15). */
-  const [groupLimit, setGroupLimit] = useState(GROUP_STEP)
   /** Mientras se copia una carpeta entera. */
   const [importingFolder, setImportingFolder] = useState(false)
+  const top = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(
     () =>
@@ -204,141 +204,144 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
 
   const remote = useRemoteSounds(refresh)
 
-  // Al cambiar el texto o la categoría se vuelve a la primera tanda.
-  useEffect(() => {
-    setGroupLimit(GROUP_STEP)
-    setLocalPages({})
-    setRemotePages({})
-  }, [filter, kind])
-
   const all = [...library, ...basics]
   const place = (group: string) => (ORDER.includes(group) ? ORDER.indexOf(group) : group === OWN ? ORDER.length + 1 : ORDER.length)
   const remoteGroups = [...new Set(remote.sounds.map((sound) => sound.group))]
   const groups = [...new Set([...all.map((e) => e.group), ...remoteGroups])].sort((a, b) => place(a) - place(b))
   const wanted = plain(filter.trim())
-  const found = all.filter((e) => plain(`${e.name} ${e.group}`).includes(wanted))
-  const remoteFound = remote.sounds.filter((sound) => plain(`${sound.name} ${sound.group}`).includes(wanted))
-  const shown = groups.filter(
-    (group) => (kind === 'Todos' || kind === group) && (found.some((e) => e.group === group) || remoteFound.some((sound) => sound.group === group)),
-  )
-  // Con «Todos» se enseñan las primeras categorías con resultados; en una, solo esa.
-  const visibleGroups = kind === 'Todos' ? shown.slice(0, groupLimit) : shown
+  const localFound = all.filter((e) => (kind === 'Todos' || kind === e.group) && plain(`${e.name} ${e.group}`).includes(wanted))
+  const remoteFound = remote.sounds.filter((sound) => (kind === 'Todos' || kind === sound.group) && plain(`${sound.name} ${sound.group}`).includes(wanted))
+  const shownGroups = kind === 'Todos' ? groups : groups.filter((group) => group === kind)
+  const sequence: Row[] = shownGroups.flatMap((group) => [
+    ...localFound.filter((entry) => entry.group === group).map((entry): Row => ({ key: entry.key, group, local: entry })),
+    ...remoteFound.filter((sound) => sound.group === group).map((sound): Row => ({ key: `remote:${sound.id}`, group, remote: sound })),
+  ])
+  const sequenceGroups: [string, Row[]][] = shownGroups.map((group) => [group, sequence.filter((row) => row.group === group)])
+  const pager = usePager(sequence.length, SOUND_PAGE, `${filter}|${kind}`, top)
+  const page = pageGroups(sequenceGroups, pager.from, pager.to)
   const mine = (kind === 'Todos' || kind === PROJECT) && projectCount > 0
+  const count = sequence.length + (mine ? projectCount : 0)
 
   return (
     <>
-      <div className="fx-actions">
-        <button
-          className="secondary"
-          onClick={() => void platform
-              .soundAdd()
-              .then((n) => {
-                if (n) void refresh()
-              })
-              .catch((e) => notify((e as Error).message, { kind: 'error' }))}
-        >
-          Añadir a mi biblioteca…
-        </button>
-        <button
-          className="secondary"
-          disabled={importingFolder}
-          onClick={() => {
-            setImportingFolder(true)
-            void platform
-              .soundAddFolder()
-              .then((result) => {
-                if (!result) return
-                void refresh()
-                notify(folderSummary(result))
-              })
-              .catch((e) => notify((e as Error).message, { kind: 'error' }))
-              .finally(() => setImportingFolder(false))
-          }}
-        >
-          {importingFolder ? 'Importando…' : 'Importar carpeta…'}
-        </button>
-        <button className="secondary" onClick={() => platform.openSounds()}>
-          Abrir carpeta
-        </button>
-        <button className="secondary" onClick={() => void refresh()}>
-          Actualizar
-        </button>
-      </div>
-      <Dropdowns>
-        <Dropdown
-          label="Categoría"
-          value={kind}
-          onPick={setKind}
-          options={[{ id: 'Todos', label: 'Todos' }, ...(projectCount ? [{ id: PROJECT, label: PROJECT, section: 'Tuyos' }] : []), ...groups.map((name) => ({ id: name, label: name, section: 'Categorías' }))]}
-        />
-      </Dropdowns>
+      <ModuleHeader
+        title="Audio"
+        count={count}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder="Buscar sonidos"
+        searchLabel="Buscar sonidos"
+        filterOptions={[
+          { id: 'Todos', label: 'Todos' },
+          ...(projectCount ? [{ id: PROJECT, label: PROJECT, section: 'Tuyos' }] : []),
+          ...groups.map((name) => ({ id: name, label: name, section: 'Categorías' })),
+        ]}
+        filterValue={kind}
+        allValue="Todos"
+        onFilter={setKind}
+        action={
+          <AudioActions
+            onRefresh={() => void refresh()}
+            onAddToLibrary={() =>
+              void platform
+                .soundAdd()
+                .then((n) => {
+                  if (n) void refresh()
+                })
+                .catch((e) => notify((e as Error).message, { kind: 'error' }))
+            }
+            importingFolder={importingFolder}
+            onImportFolder={() => {
+              setImportingFolder(true)
+              void platform
+                .soundAddFolder()
+                .then((result) => {
+                  if (!result) return
+                  void refresh()
+                  notify(folderSummary(result))
+                })
+                .catch((e) => notify((e as Error).message, { kind: 'error' }))
+                .finally(() => setImportingFolder(false))
+            }}
+            onOpenFolder={() => platform.openSounds()}
+          />
+        }
+      />
+      <div ref={top}>
       {remote.error && <p className="note">{remote.error}</p>}
-      {mine && <h3 className="panel-title">{PROJECT}</h3>}
-      {/* Siempre montada: así sus miniaturas no se vuelven a dibujar al cambiar de categoría. */}
-      <div hidden={!mine}>{project}</div>
-      {visibleGroups.map((group) => {
-        const local = found.filter((e) => e.group === group)
+      {mine && (
+        <>
+          <h3 className="panel-title">{PROJECT}</h3>
+          {/* Siempre montada: así sus miniaturas no se vuelven a dibujar al cambiar de categoría. */}
+          <div hidden={kind !== 'Todos' && kind !== PROJECT}>{project}</div>
+        </>
+      )}
+      {page.map(([group, rows]) => {
+        const local = rows.flatMap((row) => (row.local ? [row.local] : []))
+        const remotes = rows.flatMap((row) => (row.remote ? [row.remote] : []))
         const remoteHere = remoteFound.filter((sound) => sound.group === group)
         const bytes = remoteHere.reduce((total, sound) => total + sound.bytes, 0)
-        // «Básicos» sigue como siempre (son de la aplicación); el resto, con «Todos» enseña un aperitivo
-        // por categoría y, en una categoría, se pagina de 100 en 100.
-        const localLimit = group === OWN ? local.length : kind === 'Todos' ? PER_GROUP : (localPages[group] ?? PAGE)
-        const visibleLocal = local.slice(0, localLimit)
-        const remoteLimit = kind === 'Todos' ? PER_GROUP : (remotePages[group] ?? PAGE)
-        const visibleRemote = remoteHere.slice(0, remoteLimit)
-        const moreLocal = () => {
-          if (kind === 'Todos') {
-            setKind(group)
-            return
-          }
-          setLocalPages((previous) => ({ ...previous, [group]: (previous[group] ?? PAGE) + PAGE }))
-        }
+        const busy = remote.operation !== null
+        const mineOperation = remote.operation?.group === group
         return (
           <section key={group} aria-label={group}>
             <h3 className="panel-title">{group}</h3>
-            {visibleLocal.length > 0 && (
-              <>
-                <ul>
-                  {visibleLocal.map((e) => (
-                    <Tile key={e.key} entry={e} />
-                  ))}
-                </ul>
-                {local.length > visibleLocal.length && (
-                  <button className="secondary remote-more" onClick={moreLocal}>
-                    {kind === 'Todos' ? `Ver los ${local.length}` : 'Ver más'}
+            {remoteHere.length > 0 && (
+              <div className="remote-head">
+                <span className="remote-count">
+                  {remoteHere.length} {remoteHere.length === 1 ? 'sonido remoto' : 'sonidos remotos'} · {peso(bytes)}
+                </span>
+                {mineOperation && remote.operation ? (
+                  <>
+                    <progress value={remote.operation.done} max={remote.operation.total} aria-label="Avance de la descarga" />
+                    <span className="remote-progress">
+                      Descargando… {remote.operation.done} de {remote.operation.total}
+                    </span>
+                    <button className="secondary" onClick={remote.stop}>
+                      Detener
+                    </button>
+                  </>
+                ) : (
+                  <button className="secondary" disabled={busy} onClick={() => remote.downloadAll(remoteHere.map((sound) => sound.id), group)}>
+                    Descargar todo ({remoteHere.length} · {megas(bytes)})
                   </button>
                 )}
-              </>
+              </div>
             )}
-            {visibleRemote.length > 0 && (
-              <RemoteCategory
-                group={group}
-                sounds={visibleRemote}
-                total={remoteHere.length}
-                bytes={bytes}
-                all={kind === 'Todos'}
-                pending={remote.pending}
-                operation={remote.operation}
-                onDownload={remote.download}
-                onDownloadAll={() => remote.downloadAll(remoteHere.map((sound) => sound.id), group)}
-                onStop={remote.stop}
-                onSeeAll={setKind}
-                onMore={(name) => setRemotePages((previous) => ({ ...previous, [name]: (previous[name] ?? PAGE) + PAGE }))}
-              />
+            {local.length > 0 && (
+              <ul>
+                {local.map((entry) => (
+                  <Tile key={entry.key} entry={entry} />
+                ))}
+              </ul>
+            )}
+            {remotes.length > 0 && (
+              <ul className="remote-list">
+                {remotes.map((sound) => (
+                  <li key={sound.id} className="sound-tile remote-sound" title={`${sound.name} · ${group}`}>
+                    <span className="name">{sound.name}</span>
+                    <span className="detail">{peso(sound.bytes)}</span>
+                    {remote.pending.has(sound.id) ? (
+                      <span className="remote-working">Descargando…</span>
+                    ) : (
+                      <button className="secondary" onClick={() => remote.download(sound.id)} aria-label={`Descargar ${sound.name}`}>
+                        Descargar
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         )
       })}
-      {kind === 'Todos' && shown.length > visibleGroups.length && (
-        <button className="secondary" onClick={() => setGroupLimit((previous) => previous + GROUP_STEP)}>
-          Ver más categorías
-        </button>
-      )}
-      {!shown.length && !mine && <p className="note">No hay ningún sonido que se llame así.</p>}
+      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      {!sequence.length && !mine && <p className="note">No hay ningún sonido que se llame así.</p>}
+      </div>
       {folder && (
         <p className="path">
-          Tus sonidos están en {folder}; cada carpeta es una categoría. De Pixabay se bajan a mano (sus términos no permiten
-          hacerlo en masa) y se añaden aquí. Los SND son de snd.dev.
+          Tus sonidos están en {folder}; cada carpeta es una categoría. De Pixabay se bajan a mano (sus términos no permiten hacerlo en masa) y
+          se añaden aquí. Los SND son de snd.dev.
         </p>
       )}
     </>
