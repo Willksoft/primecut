@@ -4,7 +4,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/fx.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report" "$report".{mkv,mp4} "$report".*.png
 # Dos imágenes con detalle y colores distintos.
 [[ -f "$media/fotoA.png" ]] || ffmpeg -v error -nostdin -y -f lavfi -i "testsrc2=s=640x360:d=1" -frames:v 1 "$media/fotoA.png"

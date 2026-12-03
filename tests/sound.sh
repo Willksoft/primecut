@@ -4,7 +4,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/sound.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -rf "$report" "$report.mp4" "$media/generados"
 make() { ffmpeg -v error -nostdin -y "$@"; }
 tone() { make -f lavfi -i "color=gray:s=640x360:r=30:d=8" -f lavfi -i "sine=frequency=$2:sample_rate=48000:duration=8" -af "volume=$3" -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 30 -c:a aac "$1"; }

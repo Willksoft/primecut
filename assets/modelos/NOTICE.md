@@ -24,7 +24,7 @@ por eso **no** se usan).
 
 ## Filtro guiado y mezcla entre cuadros
 
-Implementación propia en `src/Corte.Engine/MattePixels.cs`. El filtro guiado es el de He, Sun y Tang
+Implementación propia en `src/PrimeCut.Engine/MattePixels.cs`. El filtro guiado es el de He, Sun y Tang
 («Guided Image Filtering», ECCV 2010 / TPAMI 2013); aquí solo se usa su idea, sin código de terceros.
 
 ## Lo que se evaluó y no se incluye

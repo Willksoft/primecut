@@ -29,16 +29,16 @@ import { GUTTER, timelineView as view } from '../timelineView'
 import { TimelineScroll } from './TimelineScroll'
 import { clock } from './format'
 
-export const MEDIA_DRAG = 'application/x-corte-media'
-export const TEXT_DRAG = 'application/x-corte-text'
-export const SOUND_DRAG = 'application/x-corte-sound'
-export const MATERIAL_DRAG = 'application/x-corte-material'
+export const MEDIA_DRAG = 'application/x-primecut-media'
+export const TEXT_DRAG = 'application/x-primecut-text'
+export const SOUND_DRAG = 'application/x-primecut-sound'
+export const MATERIAL_DRAG = 'application/x-primecut-material'
 /** Un tipo por clase: mientras se arrastra solo se ve el tipo, no el contenido. */
 export const FX_DRAG: Record<FxKind, string> = {
-  transition: 'application/x-corte-transition',
-  effect: 'application/x-corte-effect',
-  filter: 'application/x-corte-filter',
-  camera: 'application/x-corte-camera',
+  transition: 'application/x-primecut-transition',
+  effect: 'application/x-primecut-effect',
+  filter: 'application/x-primecut-filter',
+  camera: 'application/x-primecut-camera',
 }
 const fxKind = (types: readonly string[]) => (Object.keys(FX_DRAG) as FxKind[]).find((k) => types.includes(FX_DRAG[k]))
 

@@ -5,7 +5,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/speech.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report"
 if [[ ! -f "$media/charla.mp4" ]]; then
   MEDIA="$(cygpath -w "$media")" powershell -NoProfile -Command '

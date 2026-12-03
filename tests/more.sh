@@ -3,7 +3,7 @@
 # Uso: tests/more.sh <carpeta de trabajo, con a.mp4 y b.mp4 de tests/frame.sh>
 media="$1"
 root="$(dirname "$0")/.."
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 run() {
   local report="$media/$1.json"
   rm -f "$report" "$report".{mp4,mov,mkv,webm}

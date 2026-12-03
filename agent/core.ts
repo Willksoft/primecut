@@ -777,7 +777,7 @@ export function appCommands(): [string, string[]][] {
   const through = (library: string): [string, string[]] => [existsSync(dotnet) ? dotnet : 'dotnet', [library]]
   const own = process.env.PRIMECUT_APP
   if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : [own, []])
-  const built = join(ROOT, 'src', 'Corte.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
+  const built = join(ROOT, 'src', 'PrimeCut.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
   if (existsSync(built)) found.push(through(built))
   // Cuando esto viaja con la aplicación, la tiene al lado.
   const beside = join(ROOT, 'Prime Cut Pro.exe')

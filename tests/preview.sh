@@ -3,7 +3,7 @@
 # Antes: npm run build (en ui/) y dotnet build -c Release.
 # Uso: tests/preview.sh <carpeta con los videos de make-media.sh>
 media="$1"
-app="$(dirname "$0")/../src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"
+app="$(dirname "$0")/../src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"
 report="$media/preview.json"
 run() { # nombre cortes videos...
   local name="$1" cuts="$2"

@@ -79,7 +79,7 @@ offset_x, offset_y = (big - width * scale) / 2, (big - height * scale) / 2
 ImageDraw.Draw(image).polygon([(offset_x + x * scale, offset_y + y * scale) for x, y in shape], fill=(255, 255, 255, 255))
 
 image = image.resize((SIZE, SIZE), Image.LANCZOS)
-target = ROOT / 'src' / 'Corte.App' / 'Corte.ico'
+target = ROOT / 'src' / 'PrimeCut.App' / 'PrimeCut.ico'
 image.save(target, sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
 image.resize((256, 256), Image.LANCZOS).save(ROOT / 'assets' / 'icono.png')
 print(target)

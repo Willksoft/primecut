@@ -139,8 +139,8 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 │  │ Dibujo de piezas · modelo del proyecto        │◄───────┼── agent/ (consola y MCP)
 │  └───────────────▲───────────────────────────────┘        │      usa el mismo modelo
 │                  │ mensajes JSON                          │
-│  Corte.App: archivos, proyectos, sonidos, voz             │
-│  Corte.Engine: análisis, plan y exportación               │
+│  PrimeCut.App: archivos, proyectos, sonidos, voz             │
+│  PrimeCut.Engine: análisis, plan y exportación               │
 └──────────────────┼────────────────────────────────────────┘
                    ▼
           FFmpeg / FFprobe (procesos aparte)

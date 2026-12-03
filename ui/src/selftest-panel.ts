@@ -750,7 +750,7 @@ export async function rightPanel(): Promise<object> {
   const dragStage = document.querySelector<HTMLCanvasElement>('.stage canvas')!
   const dragBox = dragStage.getBoundingClientRect()
   const dragData = new DataTransfer()
-  dragData.setData('application/x-corte-material', 'orbe-plata')
+  dragData.setData('application/x-primecut-material', 'orbe-plata')
   useStore.setState({ selection: [] })
   dragStage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dragData, clientX: dragBox.left + dragBox.width / 2, clientY: dragBox.top + dragBox.height / 2 }))
   await sleep(900)
