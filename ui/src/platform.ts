@@ -31,6 +31,14 @@ export interface SoundDownloadResult {
   failed: { id: string; error: string }[]
 }
 
+/** Lo que contesta la aplicación al importar una carpeta de sonidos. */
+export interface SoundFolderResult {
+  added: number
+  skipped: number
+  failed: number
+  categories: number
+}
+
 export interface MediaDto {
   id: string
   name: string
@@ -380,6 +388,9 @@ export const platform = {
   soundImport: (path: string) => call<MediaDto>('soundImport', { path }),
   /** Elegir audios del equipo y copiarlos a la biblioteca; dice cuántos. */
   soundAdd: () => (webview ? call<number>('soundAdd') : Promise.resolve(0)),
+  /** Elegir una carpeta y copiar todos sus audios (también los de subcarpetas); null si se cancela. */
+  soundAddFolder: () =>
+    webview ? call<SoundFolderResult | null>('soundAddFolder') : Promise.resolve<SoundFolderResult | null>(null),
   openSounds: () => webview?.postMessage({ id: 0, type: 'openSounds' }),
   /** Guarda un sonido (.wav) o una imagen (.png) hechos aquí, en base64. */
   generate: (name: string, extension: '.wav' | '.png', data: string) => (webview ? call<MediaDto>('generate', { name, extension, data }) : madeHere(name, extension, data)),

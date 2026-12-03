@@ -190,6 +190,25 @@ const localSound = (group: string, index: number, name = `Sonido ${index}`): Lib
 const localSection = (element: HTMLElement, group: string) =>
   element.querySelector<HTMLElement>(`section[aria-label="${group}"]`)
 
+describe('SoundGrid importar carpeta', () => {
+  test('copia la carpeta, refresca la biblioteca y avisa con el resumen', async () => {
+    const addFolder = vi.spyOn(platform, 'soundAddFolder').mockResolvedValue({ added: 2, skipped: 1, failed: 0, categories: 1 })
+
+    const element = await render()
+    await settle()
+    const button = contains(element, 'Importar carpeta')
+    expect(button).toBeTruthy()
+    await act(async () => button!.click())
+    await settle()
+
+    expect(addFolder).toHaveBeenCalledTimes(1)
+    expect(platform.soundLibrary).toHaveBeenCalledTimes(2)
+    const toasts = useStore.getState().toasts
+    expect(toasts.length).toBe(1)
+    expect(toasts[0].text).toBe('Se añadieron 2 sonidos en 1 categoría; 1 ya estaba.')
+  })
+})
+
 describe('SoundGrid local paginado', () => {
   test('5.000 sonidos en 90 categorías dibujan 15 categorías y 12 por categoría', async () => {
     const sounds: LibrarySound[] = []

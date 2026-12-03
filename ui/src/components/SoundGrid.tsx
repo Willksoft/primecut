@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { previewBuffer } from '../media/preview'
 import { RATE, SOUNDS } from '../model/sfx'
-import { platform, type LibrarySound } from '../platform'
+import { platform, type LibrarySound, type SoundFolderResult } from '../platform'
 import { dropSound, notify, player, type SoundDrag } from '../store'
 import { clock } from './format'
 import { Dropdown, Dropdowns } from './Dropdown'
@@ -26,6 +26,19 @@ const OWN = 'Básicos'
 const GROUP_STEP = 15
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** Una frase con lo que pasó al importar una carpeta de sonidos. */
+function folderSummary(result: SoundFolderResult): string {
+  const categories = `${result.categories} ${result.categories === 1 ? 'categoría' : 'categorías'}`
+  if (result.added === 0 && result.skipped === 0 && result.failed === 0) return 'No se encontró ningún audio en esa carpeta.'
+  const base = result.added > 0
+    ? `Se añadieron ${result.added} ${result.added === 1 ? 'sonido' : 'sonidos'} en ${categories}`
+    : `No había sonidos nuevos en ${categories}`
+  const extra: string[] = []
+  if (result.skipped) extra.push(`${result.skipped} ya ${result.skipped === 1 ? 'estaba' : 'estaban'}`)
+  if (result.failed) extra.push(`${result.failed} no se ${result.failed === 1 ? 'pudo' : 'pudieron'} copiar`)
+  return `${base}${extra.length ? `; ${extra.join(' y ')}` : ''}.`
+}
 
 const fromFile = (sound: LibrarySound): Entry => ({
   key: sound.path,
@@ -176,6 +189,8 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
   const [remotePages, setRemotePages] = useState<Record<string, number>>({})
   /** Cuántas categorías se dibujan con «Todos» (de 15 en 15). */
   const [groupLimit, setGroupLimit] = useState(GROUP_STEP)
+  /** Mientras se copia una carpeta entera. */
+  const [importingFolder, setImportingFolder] = useState(false)
 
   const refresh = useCallback(
     () =>
@@ -223,6 +238,24 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
               .catch((e) => notify((e as Error).message, { kind: 'error' }))}
         >
           Añadir a mi biblioteca…
+        </button>
+        <button
+          className="secondary"
+          disabled={importingFolder}
+          onClick={() => {
+            setImportingFolder(true)
+            void platform
+              .soundAddFolder()
+              .then((result) => {
+                if (!result) return
+                void refresh()
+                notify(folderSummary(result))
+              })
+              .catch((e) => notify((e as Error).message, { kind: 'error' }))
+              .finally(() => setImportingFolder(false))
+          }}
+        >
+          {importingFolder ? 'Importando…' : 'Importar carpeta…'}
         </button>
         <button className="secondary" onClick={() => platform.openSounds()}>
           Abrir carpeta
