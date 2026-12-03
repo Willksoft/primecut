@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { compose } from './compose.ts'
 import { soundTracks } from './connected.ts'
 import { restore, serialize } from './project.ts'
-import { CURVES, rampOf, sourceAtTime, speedAtPosition, steps, subCurve, timeAt, type Curve } from './ramp.ts'
+import { bendProgress, bendThrough, CURVES, rampOf, sourceAtTime, speedAtPosition, steps, subCurve, tidyCurve, timeAt, type Curve } from './ramp.ts'
 import { duration, length, newClip, offsetOf, sourceAt, split, type Clip } from './timeline.ts'
 
 const near = (a: number, b: number, slack = 0.02) => assert.ok(Math.abs(a - b) < slack, `${a} ≠ ${b}`)
@@ -55,3 +55,36 @@ test('la imagen lleva la curva y el proyecto la guarda', () => {
   const [back] = restore(serialize(['a'], [clip], [], () => 'C:/a.mp4'), ['m1']).clips
   assert.deepEqual(back.curve, clip.curve)
 })
+
+test('un tramo doblado cambia de golpe al principio o al final, y la curvatura se conserva', () => {
+  const early: Curve = [[0, 10, 1], [1, 1]]
+  const late: Curve = [[0, 1, -1], [1, 10]]
+  assert.ok(speedAtPosition(early, 0.2) < 2, 'el latigazo cae enseguida')
+  assert.ok(speedAtPosition(late, 0.8) < 2, 'el despegue aguanta')
+  near(speedAtPosition(early, 0), 10)
+  near(speedAtPosition(late, 1), 10)
+  assert.deepEqual(tidyCurve(early), early)
+  assert.deepEqual(tidyCurve([[0, 1, 5], [1, 2, 0]]), [[0, 1, 1], [1, 2]])
+  // Guardar y abrir el proyecto no pierde la curvatura.
+  const [back] = restore(serialize(['a'], [curved(early)], [], () => 'C:/a.mp4'), ['m1']).clips
+  assert.deepEqual(back.curve, early)
+})
+
+test('la curvatura que se pide a mitad de tramo es la que sale', () => {
+  for (const progress of [0.05, 0.25, 0.75, 0.95]) near(bendProgress(0.5, bendThrough(progress)), progress)
+  assert.equal(bendThrough(0.5), 0)
+})
+
+test('al dividir un tramo doblado, las mitades siguen su forma', () => {
+  const curve: Curve = [[0, 10, 1], [1, 1]]
+  for (const [from, to] of [[0, 0.3], [0.3, 1]]) {
+    const half = subCurve(curve, from, to)
+    for (const t of [0, 0.15, 0.5, 0.85, 1]) {
+      const real = speedAtPosition(curve, from + (to - from) * t)
+      assert.ok(Math.abs(Math.log(speedAtPosition(half, t) / real)) < 0.12, `${from}-${to} en ${t}`)
+    }
+  }
+  // Un tramo que queda entero conserva su asa.
+  assert.equal(subCurve([[0, 1], [0.5, 10, -1], [1, 1]], 0.5, 1)[0][2], -1)
+})
+

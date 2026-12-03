@@ -4,7 +4,7 @@ import type { Item } from '../ui/src/model/connected.ts'
 import { DEFAULT_TRANSITION, TRANSITIONS } from '../ui/src/model/fx.ts'
 import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, tidyMask, type Mask } from '../ui/src/model/mask.ts'
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
-import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED } from '../ui/src/model/ramp.ts'
+import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED, type Point } from '../ui/src/model/ramp.ts'
 import type { Look } from '../ui/src/model/timeline.ts'
 import { FONTS, parseWebFont } from '../ui/src/model/title.ts'
 import { mineCurves } from './biblioteca.ts'
@@ -126,7 +126,7 @@ export function clipParts(item: Item | core.Session['clips'][number], spec: Spec
   }
   if (spec.curvaDeVelocidad !== undefined) {
     if (!spec.curvaDeVelocidad) delete item.curve
-    else item.curve = named([...SPEED_CURVES, ...mineCurves()], spec.curvaDeVelocidad, 'la curva').points.map((point) => [...point] as [number, number])
+    else item.curve = named([...SPEED_CURVES, ...mineCurves()], spec.curvaDeVelocidad, 'la curva').points.map((point) => [...point] as Point)
   }
   if (spec.fundidoEntrada !== undefined) item.fadeIn = Math.max(0, number(spec.fundidoEntrada, 'fundidoEntrada'))
   if (spec.fundidoSalida !== undefined) item.fadeOut = Math.max(0, number(spec.fundidoSalida, 'fundidoSalida'))

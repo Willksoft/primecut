@@ -301,7 +301,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Velocidad, congelar e invertir',
         steps: [
           'En la pestaña «Básico», de 0,25× a 4×.',
-          'En «Más» → «Curva de velocidad»: nueve preajustes y puntos que se arrastran.',
+          'En «Más» → «Curva de velocidad»: trece preajustes y puntos que se arrastran.',
+          'El rombo de cada tramo lo dobla: cambio de golpe al principio o disparo al final. Doble clic en el rombo lo deja suave.',
+          '«Latigazo y frenazo», «Valle», «Doble golpe» y «Despegue» son rampas bruscas de edición de reels.',
           '«Congelar» inserta 2 segundos con el cuadro del cursor; «Invertir» crea un video al revés.',
         ],
         tips: ['Con una curva muy brusca puede notarse algún salto en el sonido.'],

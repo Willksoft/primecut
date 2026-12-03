@@ -13,6 +13,7 @@ import { homedir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { compileFormula } from '../ui/src/model/formula.ts'
+import type { Curve } from '../ui/src/model/ramp.ts'
 import { crc32, dataStart, directory, localHeader, readDirectory, safeName, type ZipEntry } from '../ui/src/model/zip.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import type { Material } from '../ui/src/model/material.ts'
@@ -540,8 +541,8 @@ export function savePreset(name: string, item: Item): unknown {
   return answer(done, { guardado: { preajuste: name.trim() } })
 }
 
-/** Una curva de velocidad: puntos [posición 0..1, velocidad]. */
-export function saveCurve(name: string, points: [number, number][]): unknown {
+/** Una curva de velocidad: puntos [posición 0..1, velocidad, curvatura del tramo -1..1 (opcional)]. */
+export function saveCurve(name: string, points: Curve): unknown {
   need(name)
   const done = update((library) => ({ ...library, curvas: [...library.curvas.filter((c) => c.name !== name.trim()), { name: name.trim(), points }] }))
   if (!done.library.curvas.some((c) => c.name === name.trim())) fail('La curva necesita al menos dos puntos [posición, velocidad].')
@@ -688,7 +689,7 @@ export function minePack(id: string): MyPack | undefined {
 }
 
 /** Las curvas de velocidad propias, con el id con el que se piden («mi-nombre») como las de siempre. */
-export const mineCurves = (): { id: string; name: string; points: [number, number][] }[] => readMine().curvas.map((c) => ({ id: styleId(c.name), name: c.name, points: c.points }))
+export const mineCurves = (): { id: string; name: string; points: Curve }[] => readMine().curvas.map((c) => ({ id: styleId(c.name), name: c.name, points: c.points }))
 
 /** Un estilo de texto propio, como una capa de texto de muestra (con su fusión). */
 export function mineText(id: string): { title: Title; blend?: string } | undefined {

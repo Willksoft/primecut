@@ -45,6 +45,18 @@
   outline: none;
 }
 
+.curve > svg rect.bend {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+  cursor: ns-resize;
+}
+
+.curve > svg rect.bend:focus-visible {
+  stroke: var(--text);
+  outline: none;
+}
+
 .curve-presets {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -13,7 +13,7 @@ import { parseMine, type MyEffect } from './myeffects.ts'
 import { parse, restore, type ProjectFile } from './project.ts'
 import { PARAMS } from './animfx.ts'
 import { compileFormula } from './formula.ts'
-import { tidyCurve, type Curve } from './ramp.ts'
+import { tidyCurve, type Curve, type Point } from './ramp.ts'
 import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
 import { TITLE, type Title } from './title.ts'
@@ -385,7 +385,7 @@ export function tidyLibrary(raw: unknown): MyLibrary {
   const curveNames = new Set<string>()
   for (const c of Array.isArray(raw.curvas) ? raw.curvas.slice(0, MOST) : []) {
     if (!isObject(c) || typeof c.name !== 'string' || !c.name.trim() || !Array.isArray(c.points) || curveNames.has(c.name)) continue
-    const points = c.points.filter((p): p is [number, number] => Array.isArray(p) && finite(p[0]) && finite(p[1])).slice(0, 40)
+    const points = c.points.filter((p): p is Point => Array.isArray(p) && finite(p[0]) && finite(p[1])).slice(0, 40)
     if (points.length < 2) continue
     curveNames.add(c.name)
     out.curvas.push({ name: c.name.trim().slice(0, 60), points: tidyCurve(points) })

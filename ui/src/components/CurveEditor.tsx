@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import { CURVES, MAX_SPEED, MIN_SPEED, speedAtPosition, tidyCurve, type Curve } from '../model/ramp'
+import { bendProgress, bendThrough, CURVES, MAX_SPEED, MIN_SPEED, point as makePoint, speedAtPosition, tidyCurve, type Curve } from '../model/ramp'
 import { useMyCurves, removeCurve, saveCurve } from '../myCurves'
 
 const WIDTH = 240
@@ -12,7 +12,7 @@ const down = (speed: number) => HEIGHT / 2 - (Math.log10(speed) * (HEIGHT / 2 - 
 const position = (x: number) => (x - PAD) / (WIDTH - PAD * 2)
 const speed = (y: number) => 10 ** ((HEIGHT / 2 - y) / (HEIGHT / 2 - PAD))
 
-const path = (curve: Curve, points = 80) =>
+const path = (curve: Curve, points = 120) =>
   Array.from({ length: points + 1 }, (_, i) => {
     const p = i / points
     return `${i ? 'L' : 'M'}${across(p).toFixed(1)},${down(speedAtPosition(curve, p)).toFixed(1)}`
@@ -20,15 +20,35 @@ const path = (curve: Curve, points = 80) =>
 
 const label = (value: number) => `${Math.round(value * 100) / 100}×`
 
+/** Los tramos que se pueden doblar: con sitio para el asa y con velocidades distintas en sus puntas. */
+const bendable = (curve: Curve) =>
+  curve.slice(0, -1).flatMap(([p, s], i) => {
+    const [next, to] = curve[i + 1]
+    if (next - p < 0.08 || Math.abs(Math.log10(to / s)) < 0.12) return []
+    const middle = (p + next) / 2
+    return [{ index: i, x: across(middle), y: down(speedAtPosition(curve, middle)), speed: speedAtPosition(curve, middle) }]
+  })
+
+/** La curva con el tramo `index` doblado para que en su mitad vaya a `value`. */
+function bendTo(curve: Curve, index: number, value: number): Curve {
+  const [, from] = curve[index]
+  const [, to] = curve[index + 1]
+  const progress = Math.log(value / from) / Math.log(to / from)
+  const bend = bendThrough(Math.max(0, Math.min(1, progress)))
+  return curve.map((p, i) => (i === index ? makePoint(p[0], p[1], bend) : p))
+}
+
 /**
  * Curva de velocidad: los puntos se arrastran, doble clic en el fondo añade uno y doble
- * clic (o botón derecho) en un punto lo quita.
+ * clic (o botón derecho) en un punto lo quita. El rombo de cada tramo lo dobla.
  */
 export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onChange: (curve: Curve | undefined) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   /** Mientras se arrastra, la curva solo cambia aquí; el timeline, al soltar. */
   const [draft, setDraft] = useState<Curve | null>(null)
   const dragging = useRef(-1)
+  /** El tramo que se está doblando por su rombo. */
+  const bending = useRef(-1)
   const mine = useMyCurves((s) => s.list)
   const shown = draft ?? curve ?? [[0, 1], [1, 1]]
 
@@ -38,6 +58,10 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
   }
 
   const move = (e: PointerEvent) => {
+    if (bending.current >= 0) {
+      setDraft(bendTo(draft ?? shown, bending.current, speed(where(e)[1])))
+      return
+    }
     const index = dragging.current
     if (index < 0) return
     const [x, y] = where(e)
@@ -48,12 +72,13 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
     const raw = Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed(y)))
     // Cerca de 1× se queda justo en 1×.
     const s = Math.abs(raw - 1) < 0.08 ? 1 : Math.round(raw * 100) / 100
-    setDraft(list.map((point, i) => (i === index ? [p, s] : point)))
+    setDraft(list.map((point, i) => (i === index ? makePoint(p, s, point[2]) : point)))
   }
 
   const release = () => {
-    if (dragging.current < 0) return
+    if (dragging.current < 0 && bending.current < 0) return
     dragging.current = -1
+    bending.current = -1
     if (draft) onChange(draft)
     setDraft(null)
   }
@@ -93,6 +118,49 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
           </g>
         ))}
         <path d={path(shown)} />
+        {bendable(shown).map((handle) => (
+          <rect
+            key={`bend-${handle.index}`}
+            className="bend"
+            x={handle.x - 3.5}
+            y={handle.y - 3.5}
+            width={7}
+            height={7}
+            transform={`rotate(45 ${handle.x} ${handle.y})`}
+            tabIndex={0}
+            role="slider"
+            aria-label={`Curvatura del tramo ${handle.index + 1}`}
+            aria-valuemin={-1}
+            aria-valuemax={1}
+            aria-valuenow={shown[handle.index][2] ?? 0}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              e.stopPropagation()
+              svg.current!.setPointerCapture(e.pointerId)
+              bending.current = handle.index
+              setDraft(shown)
+            }}
+            onDoubleClick={(e) => {
+              // Doble clic en el rombo: el tramo vuelve a ser suave.
+              e.stopPropagation()
+              onChange(shown.map((p, i) => (i === handle.index ? makePoint(p[0], p[1]) : p)))
+            }}
+            onKeyDown={(e) => {
+              const step = e.key === 'ArrowUp' ? 0.05 : e.key === 'ArrowDown' ? -0.05 : 0
+              if (!step) return
+              e.preventDefault()
+              e.stopPropagation()
+              // Se mueve el avance a mitad del tramo, hacia arriba o hacia abajo en la gráfica.
+              const [, from] = shown[handle.index]
+              const [, to] = shown[handle.index + 1]
+              const now = bendProgress(0.5, shown[handle.index][2])
+              const bend = bendThrough(now + (to > from ? step : -step) * (Math.abs(now - 0.5) < 0.05 ? 2 : 1))
+              onChange(shown.map((p, i) => (i === handle.index ? makePoint(p[0], p[1], bend) : p)))
+            }}
+          >
+            <title>Arrastra para doblar el tramo · doble clic lo deja suave</title>
+          </rect>
+        ))}
         {shown.map(([p, s], i) => (
           <circle
             key={i}
@@ -124,7 +192,7 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
             onKeyDown={(e) => {
               const step = e.key === 'ArrowUp' ? 1.15 : e.key === 'ArrowDown' ? 1 / 1.15 : 0
               if (e.key === 'Delete') remove(i)
-              else if (step) onChange(tidyCurve(shown.map((point, n) => (n === i ? [point[0], point[1] * step] : point))))
+              else if (step) onChange(tidyCurve(shown.map((point, n) => (n === i ? makePoint(point[0], point[1] * step, point[2]) : point))))
               else return
               e.preventDefault()
               e.stopPropagation()
@@ -134,8 +202,12 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
           </circle>
         ))}
       </svg>
-      {draft && <p className="note">{label(draft[Math.max(0, dragging.current)]?.[1] ?? 1)}</p>}
-      <p className="note">Arrastra los puntos · doble clic añade o quita</p>
+      {draft && (
+        <p className="note">
+          {bending.current >= 0 ? `A mitad del tramo: ${label(speedAtPosition(draft, (draft[bending.current][0] + draft[bending.current + 1][0]) / 2))}` : label(draft[Math.max(0, dragging.current)]?.[1] ?? 1)}
+        </p>
+      )}
+      <p className="note">Arrastra los puntos y los rombos · doble clic añade o quita</p>
       <div className="curve-presets">
         <button aria-pressed={!curve} onClick={() => onChange(undefined)}>
           <svg viewBox="0 0 40 24" aria-hidden>
@@ -157,8 +229,8 @@ export function CurveEditor({ curve, onChange }: { curve: Curve | undefined; onC
           >
             <svg viewBox="0 0 40 24" aria-hidden>
               <path
-                d={Array.from({ length: 25 }, (_, i) => {
-                  const p = i / 24
+                d={Array.from({ length: 33 }, (_, i) => {
+                  const p = i / 32
                   return `${i ? 'L' : 'M'}${2 + p * 36},${(12 - Math.log10(speedAtPosition(preset.points, p)) * 10).toFixed(1)}`
                 }).join('')}
               />

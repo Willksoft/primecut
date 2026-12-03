@@ -1,10 +1,16 @@
 /**
  * Curvas de velocidad. La curva va por puntos [posición, velocidad]: la posición es la
- * parte del trozo del original (de 0 a 1) y entre puntos la velocidad cambia suave.
+ * parte del trozo del original (de 0 a 1) y entre puntos la velocidad cambia suave, o
+ * doblada si el punto lleva un tercer número (como las asas de un editor de gráficos).
  * De ella sale una tabla que convierte instantes del original en tiempo y al revés.
  */
 
-export type Curve = [position: number, speed: number][]
+/**
+ * `bend` dobla el tramo que empieza en el punto: de -1 a 1; sin él, el tramo es suave.
+ * Positivo cambia de golpe al principio y se asienta; negativo aguanta y se dispara al final.
+ */
+export type Point = [position: number, speed: number, bend?: number]
+export type Curve = Point[]
 
 export const MIN_SPEED = 0.1
 export const MAX_SPEED = 10
@@ -19,9 +25,37 @@ export const CURVES: { id: string; name: string; points: Curve }[] = [
   { id: 'slowmid', name: 'Lento en medio', points: [[0, 1], [0.35, 0.4], [0.65, 0.4], [1, 1]] },
   { id: 'speedup', name: 'Acelerar', points: [[0, 0.5], [1, 3]] },
   { id: 'slowdown', name: 'Frenar', points: [[0, 3], [1, 0.5]] },
+  { id: 'whipstop', name: 'Latigazo y frenazo', points: [[0, 10, 1], [0.5, 1, -0.85], [1, 0.1]] },
+  { id: 'valley', name: 'Valle', points: [[0, 10, 0.85], [0.56, 0.35, -0.75], [1, 4]] },
+  { id: 'doublehit', name: 'Doble golpe', points: [[0, 10, 0.9], [0.34, 1], [0.37, 7, 0.9], [0.72, 1, -0.85], [1, 0.1]] },
+  { id: 'takeoff', name: 'Despegue', points: [[0, 1, -0.65], [1, 10]] },
 ]
 
 export const limitSpeed = (speed: number) => Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed))
+
+/** Cuánto aprieta la curvatura: con 1 o -1 la potencia llega a 8. */
+const STRENGTH = 7
+
+/** El avance de un tramo (de 0 a 1): suave sin curvatura; si la tiene, una potencia hacia un extremo. */
+export function bendProgress(t: number, bend = 0): number {
+  // Sin curvatura arranca y llega sin tirones.
+  if (!bend) return t * t * (3 - 2 * t)
+  const power = 1 + Math.min(1, Math.abs(bend)) * STRENGTH
+  return bend > 0 ? 1 - (1 - t) ** power : t ** power
+}
+
+/** La curvatura con la que un tramo lleva `progress` (de 0 a 1) justo en su mitad; 0 si queda casi suave. */
+export function bendThrough(progress: number): number {
+  const p = Math.max(0.5 ** (1 + STRENGTH), Math.min(1 - 0.5 ** (1 + STRENGTH), progress))
+  if (Math.abs(p - 0.5) < 0.04) return 0
+  const power = Math.log(p > 0.5 ? 1 - p : p) / Math.log(0.5)
+  const bend = Math.round(Math.min(1, (power - 1) / STRENGTH) * 100) / 100
+  return p > 0.5 ? bend : -bend
+}
+
+/** Un punto con su curvatura, o sin el tercer número si el tramo es suave. */
+export const point = (position: number, speed: number, bend?: number): Point =>
+  bend ? [position, speed, bend] : [position, speed]
 
 /** Velocidad en una posición. Se interpola en logaritmo: de 1× a 4× pasa por 2× a la mitad. */
 export function speedAtPosition(curve: Curve, position: number): number {
@@ -31,8 +65,7 @@ export function speedAtPosition(curve: Curve, position: number): number {
     if (position > p1) continue
     const [p0, s0] = curve[i - 1]
     const t = p1 === p0 ? 1 : (position - p0) / (p1 - p0)
-    // Arranca y llega sin tirones.
-    const eased = t * t * (3 - 2 * t)
+    const eased = bendProgress(t, curve[i - 1][2])
     return Math.exp(Math.log(limitSpeed(s0)) * (1 - eased) + Math.log(limitSpeed(s1)) * eased)
   }
   return limitSpeed(curve.at(-1)![1])
@@ -41,10 +74,10 @@ export function speedAtPosition(curve: Curve, position: number): number {
 /** Deja una curva ordenada, con extremos en 0 y 1 y sin puntos pegados. */
 export function tidyCurve(curve: Curve): Curve {
   const sorted = curve
-    .map(([p, s]) => [Math.max(0, Math.min(1, p)), limitSpeed(s)] as [number, number])
+    .map(([p, s, b]) => point(Math.max(0, Math.min(1, p)), limitSpeed(s), Number.isFinite(b) ? Math.max(-1, Math.min(1, b!)) : 0))
     .sort((a, b) => a[0] - b[0])
   const out: Curve = []
-  for (const point of sorted) if (!out.length || point[0] - out.at(-1)![0] > 0.005) out.push(point)
+  for (const next of sorted) if (!out.length || next[0] - out.at(-1)![0] > 0.005) out.push(next)
   if (!out.length) return [[0, 1], [1, 1]]
   if (out[0][0] > 0) out.unshift([0, out[0][1]])
   if (out.at(-1)![0] < 1) out.push([1, out.at(-1)![1]])
@@ -55,16 +88,23 @@ export function tidyCurve(curve: Curve): Curve {
 export function subCurve(curve: Curve, from: number, to: number): Curve {
   const width = to - from
   if (width <= 0) return curve
-  const at = (p: number) => [(p - from) / width, Math.round(speedAtPosition(curve, p) * 1000) / 1000] as [number, number]
+  const at = (p: number, bend?: number) => point((p - from) / width, Math.round(speedAtPosition(curve, p) * 1000) / 1000, bend)
   const inside = curve.map(([p]) => p).filter((p) => p > from && p < to)
   const marks = [from, ...inside, to]
-  const points = marks.map(at)
-  // El tramo suave que queda cortado se muestrea: con solo sus puntas cambiaría de forma.
+  const points: Curve = []
+  // El tramo que queda entero conserva su curvatura; el cortado se muestrea, porque con solo sus puntas cambiaría de forma.
   for (let i = 0; i + 1 < marks.length; i++) {
     const [a, b] = [marks[i], marks[i + 1]]
-    const whole = curve.some(([p], n) => Math.abs(p - a) < 1e-9 && Math.abs((curve[n + 1]?.[0] ?? 2) - b) < 1e-9)
-    if (!whole) for (const t of [0.25, 0.5, 0.75]) points.push(at(a + (b - a) * t))
+    const index = curve.findIndex(([p], n) => Math.abs(p - a) < 1e-9 && Math.abs((curve[n + 1]?.[0] ?? 2) - b) < 1e-9)
+    if (index >= 0) points.push(at(a, curve[index][2]))
+    else {
+      // Un tramo doblado cambia mucho cerca de sus puntas: lleva más muestras.
+      const bent = curve.some(([p, , bend], n) => bend && p <= a + 1e-9 && (curve[n + 1]?.[0] ?? 2) >= b - 1e-9)
+      for (const t of bent ? [0, 0.05, 0.1, 0.18, 0.28, 0.4, 0.5, 0.6, 0.72, 0.82, 0.9, 0.95] : [0, 0.25, 0.5, 0.75])
+        points.push(at(a + (b - a) * t))
+    }
   }
+  points.push(at(to))
   return tidyCurve(points)
 }
 
