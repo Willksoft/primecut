@@ -29,8 +29,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* El buscador ocupa todo lo que deja libre el nombre. */
 .media-panel .search {
-  flex: none;
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin-left: 4px;
 }
 
 /* La barra de herramientas, en una fila. */
