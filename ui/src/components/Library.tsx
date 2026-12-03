@@ -1,8 +1,7 @@
-import { Brackets, Music, Plus, Replace, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Brackets, Plus, Replace, Search, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { commands } from '../commands'
-import { onThumbnail, thumbnails } from '../media/shared'
-import { collectProject, connectMedia, player, relocate, useStore, type Media } from '../store'
+import { player, relocate, useStore } from '../store'
 import { clock } from './format'
 import { AudioActions, EffectsPanel, LutsPanel, TextPanel, TransitionsPanel } from './Panels'
 import { previewAsset } from '../media/preview'
@@ -16,71 +15,9 @@ import { SoundGrid } from './SoundGrid'
 import { ProjectsPanel } from './ProjectsPanel'
 import { CaptionsPanel } from './CaptionsPanel'
 import { MEDIA_DRAG } from './Timeline'
-
-const codecName = (codec: string) =>
-  ({ h264: 'H.264', avc1: 'H.264', hevc: 'HEVC', hvc1: 'HEVC', vp9: 'VP9', av1: 'AV1', mp4a: 'AAC' })[codec] ??
-  codec.toUpperCase()
-
-/**
- * Miniatura que se puede "ojear": al pasar el ratón por encima recorre el video
- * sin abrirlo, como el navegador de Final Cut.
- */
-function Poster({ media }: { media: Media }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const [hover, setHover] = useState<number | null>(null)
-  const { asset, peaks, info } = media
-
-  useEffect(() => {
-    const canvas = ref.current!
-    const g = canvas.getContext('2d')!
-    const draw = () => {
-      if (asset && (asset.media.videoConfig || asset.image)) {
-        const bitmap = thumbnails.get(asset, (hover ?? 0) * asset.media.duration)
-        if (!bitmap) return
-        const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height)
-        const w = bitmap.width * scale
-        const h = bitmap.height * scale
-        g.drawImage(bitmap, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h)
-      } else if (info.audioOnly && peaks) {
-        g.fillStyle = '#14301f'
-        g.fillRect(0, 0, canvas.width, canvas.height)
-        g.fillStyle = '#6fdc9a'
-        for (let x = 0; x < canvas.width; x += 3) {
-          const from = Math.floor((x / canvas.width) * peaks.length)
-          const to = Math.floor(((x + 3) / canvas.width) * peaks.length)
-          let peak = 0
-          for (let i = from; i < to; i++) if (peaks[i] > peak) peak = peaks[i]
-          const bar = Math.max(1, (peak / 255) * canvas.height * 0.8)
-          g.fillRect(x, (canvas.height - bar) / 2, 2, bar)
-        }
-      }
-    }
-    draw()
-    return onThumbnail(draw)
-  }, [asset, peaks, hover, info.audioOnly])
-
-  return (
-    <div
-      className="poster"
-      onPointerMove={(e) => {
-        const box = e.currentTarget.getBoundingClientRect()
-        // En 24 pasos: suficiente para ojear sin decodificar de más.
-        setHover(Math.round(((e.clientX - box.left) / box.width) * 24) / 24)
-      }}
-      onPointerLeave={() => setHover(null)}
-    >
-      <canvas ref={ref} width={256} height={144} aria-hidden />
-      {info.audioOnly && <Music size={14} className="kind" />}
-      {hover !== null && !info.audioOnly && !info.image && <i style={{ left: `${hover * 100}%` }} />}
-      <b>{info.missing ? '?' : info.image ? 'Foto' : clock(info.duration)}</b>
-    </div>
-  )
-}
+import { codecName, isMatte, MediaPanel, Poster } from './MediaPanel'
 
 const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Proyectos' }
-
-/** El video en gris que deja «Quitar fondo»: «nombre - fondo 0123456789.mp4». */
-const isMatte = (name: string) => / - fondo [0-9a-f]{10}\.(mp4|png)$/i.test(name)
 
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
@@ -95,16 +32,16 @@ export function Library() {
   useEffect(() => setFilter(''), [section])
 
   if (!order.length && section === 'media') return null
-  const files = section === 'media' || section === 'audio'
-  const searchable = files || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
+  const audio = section === 'audio'
+  const searchable = audio || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
   const wanted = filter.trim().toLowerCase()
   const visible = order.filter(
     // Los recortes de «Quitar fondo» son del clip que los usa: no salen en la biblioteca.
-    (id) => !isMatte(media[id].info.name) && media[id].info.name.toLowerCase().includes(wanted) && (section === 'media' || media[id].info.audioOnly),
+    (id) => audio && !isMatte(media[id].info.name) && media[id].info.name.toLowerCase().includes(wanted) && media[id].info.audioOnly,
   )
 
   const list = (
-    <ul hidden={!files}>
+    <ul hidden={!audio}>
       {visible.map((id) => {
         const item = media[id]
         const { info, asset, error } = item
@@ -187,11 +124,6 @@ export function Library() {
               >
                 <Plus size={13} />
               </button>
-              {!info.audioOnly && (
-                <button disabled={!asset} onClick={() => connectMedia(id)} title="Conectar como B-roll en el cursor (C)">
-                  B
-                </button>
-              )}
               <button onClick={() => commands.removeMedia(id)} title="Quitar de la biblioteca" aria-label={`Quitar ${info.name}`}>
                 <X size={13} />
               </button>
@@ -204,33 +136,34 @@ export function Library() {
 
   return (
     <aside className="library" aria-label={TITLES[section]}>
-      <div className="library-head">
-        <h2>{TITLES[section]}</h2>
-        {searchable && (
-          <label className="search">
-            <Search size={13} />
-            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar" aria-label={section === 'audio' ? 'Buscar sonidos' : files ? 'Buscar medios' : `Buscar en ${TITLES[section]}`} />
-          </label>
-        )}
-      </div>
-      {section === 'audio' && <AudioActions />}
-      {section === 'text' && <TextPanel />}
-      {section === 'captions' && <CaptionsPanel />}
-      {section === 'transitions' && <TransitionsPanel filter={filter} />}
-      {section === 'effects' && <EffectsPanel filter={filter} />}
-      {section === 'shapes' && <ShapesPanel />}
-      {section === 'materials' && <MaterialsPanel />}
-      {section === 'animations' && <AnimationsPanel />}
-      {section === 'cameras' && <CamerasPanel filter={filter} />}
-      {section === 'graphics' && <GraphicsPanel />}
-      {section === 'filters' && <LutsPanel filter={filter} />}
-      {section === 'templates' && <ProjectsPanel />}
-      {section === 'media' && visible.length > 0 && (
-        <button className="secondary" onClick={() => void collectProject()} title="Copia el proyecto y todos sus archivos a una carpeta">
-          Reunir proyecto en una carpeta…
-        </button>
+      {section === 'media' ? (
+        <MediaPanel />
+      ) : (
+        <>
+          <div className="library-head">
+            <h2>{TITLES[section]}</h2>
+            {searchable && (
+              <label className="search">
+                <Search size={13} />
+                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar" aria-label={audio ? 'Buscar sonidos' : `Buscar en ${TITLES[section]}`} />
+              </label>
+            )}
+          </div>
+          {audio && <AudioActions />}
+          {section === 'text' && <TextPanel />}
+          {section === 'captions' && <CaptionsPanel />}
+          {section === 'transitions' && <TransitionsPanel filter={filter} />}
+          {section === 'effects' && <EffectsPanel filter={filter} />}
+          {section === 'shapes' && <ShapesPanel />}
+          {section === 'materials' && <MaterialsPanel />}
+          {section === 'animations' && <AnimationsPanel />}
+          {section === 'cameras' && <CamerasPanel filter={filter} />}
+          {section === 'graphics' && <GraphicsPanel />}
+          {section === 'filters' && <LutsPanel filter={filter} />}
+          {section === 'templates' && <ProjectsPanel />}
+          {audio ? <SoundGrid filter={filter} project={list} projectCount={visible.length} /> : list}
+        </>
       )}
-      {section === 'audio' ? <SoundGrid filter={filter} project={list} projectCount={visible.length} /> : list}
     </aside>
   )
 }

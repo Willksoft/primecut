@@ -1,0 +1,297 @@
+/* ---------- Panel de medios ---------- */
+
+.media-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container-type: inline-size;
+}
+
+/* Cabecera: el nombre, cuántos archivos hay y el buscador. */
+.media-panel .media-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.media-panel .media-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.media-panel .media-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-panel .search {
+  flex: none;
+}
+
+/* La barra de herramientas, en una fila. */
+.media-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.media-panel .media-import {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.media-panel .media-toolbar .dropdown {
+  position: relative;
+  flex: 1 1 82px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 3px 20px 3px 7px;
+  text-align: left;
+}
+
+.media-panel .media-toolbar .dropdown small {
+  font-size: 9.5px;
+  line-height: 1.1;
+}
+
+.media-panel .media-toolbar .dropdown span {
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.media-panel .media-toolbar .dropdown svg {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  translate: 0 -50%;
+}
+
+.media-panel .media-view {
+  flex: none;
+  margin: 0;
+  padding: 3px;
+}
+
+.media-panel .view-button {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.media-panel .view-button:not(:disabled):hover {
+  background: var(--raised);
+}
+
+.media-panel .view-button[aria-pressed='true'] {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
+  color: light-dark(#0058b0, #6cb6ff);
+}
+
+.media-panel .media-collect {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.media-panel .media-collect:hover {
+  color: var(--text);
+}
+
+/* Cuadrícula: miniaturas 16:9 que ocupan todo el ancho del panel. */
+.media-panel .media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px 10px;
+  list-style: none;
+}
+
+.media-panel .media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+}
+
+.media-panel .media-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 10px;
+  cursor: grab;
+}
+
+.media-panel .media-item:hover {
+  background: light-dark(rgb(0 0 0 / 0.035), rgb(255 255 255 / 0.045));
+}
+
+.media-panel .media-item.active {
+  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.22));
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.media-shot {
+  position: relative;
+  min-width: 0;
+}
+
+.media-shot .poster {
+  border-radius: 8px;
+}
+
+.media-shot .poster b {
+  font-size: 10px;
+}
+
+.media-panel .media-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.media-panel .media-name {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.media-panel .media-data {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-panel .media-duration {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-panel .media-use {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  z-index: 2;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Las acciones, encima de la miniatura, al pasar el ratón o con el foco. */
+.media-shot .tile-actions {
+  top: 5px;
+  right: 5px;
+}
+
+.media-shot .tile-actions button {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+}
+
+.media-panel .media-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Vista de lista: miniatura, textos y la duración a la derecha. */
+.media-panel .media-list .media-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.media-panel .media-list .media-shot {
+  flex: none;
+  width: 132px;
+}
+
+.media-panel .media-list .media-lines {
+  flex: 1;
+}
+
+.media-panel .media-list .poster b {
+  display: none;
+}
+
+/* La última casilla de la cuadrícula: importar o soltar archivos. */
+.media-panel .media-drop {
+  display: flex;
+  padding: 0;
+  cursor: default;
+}
+
+.media-panel .media-drop button {
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 110px;
+  padding: 10px;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.media-panel .media-drop button:hover {
+  border-color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* No hay resultados. */
+.media-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 24px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.media-empty p {
+  font-size: 12px;
+}
+
+/* En paneles muy estrechos, «Importar» se queda en su icono (el nombre sigue en title y aria-label). */
+@container (max-width: 300px) {
+  .media-panel .media-import {
+    padding: 6px 8px;
+  }
+
+  .media-panel .media-import span {
+    display: none;
+  }
+}
