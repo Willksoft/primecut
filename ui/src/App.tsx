@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Blend, Captions, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, Share, SlidersHorizontal, Type, Gem, Upload, User, Video } from 'lucide-react'
+import { ArrowLeftRight, Blend, Captions, Download, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, SlidersHorizontal, Type, Gem, Upload, User, Video } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { CompoundBar } from './components/CompoundBar'
@@ -79,11 +79,11 @@ export function App() {
   const library = useLayout((s) => s.library)
   const inspector = useLayout((s) => s.inspector)
   const viewer = useLayout((s) => s.viewer)
-  const hasLibrary = useStore((s) => s.order.length > 0 || s.section !== 'media')
   const hasInspector = useStore((s) => s.selection.length > 0)
   const layout = usePrefs((s) => s.layout)
   const rail = railOf(layout)
-  const { flex, aside, asideAfter, items } = arrange(layout, { library: hasLibrary, viewer: true, inspector: hasInspector })
+  // La biblioteca está siempre: un proyecto sin archivos (solo textos o piezas) también necesita «Medios» para importar.
+  const { flex, aside, asideAfter, items } = arrange(layout, { library: true, viewer: true, inspector: hasInspector })
   // Solo los tamaños elegidos; los demás los decide la hoja de estilos.
   const sizes = {
     ...(library ? { '--library': `${library}px` } : {}),
@@ -227,7 +227,7 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
           </button>
         )}
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
-          <Share size={15} /> Exportar
+          <Download size={15} /> Exportar
         </button>
       </div>
     </header>

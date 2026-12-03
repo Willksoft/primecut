@@ -311,7 +311,7 @@ export function MediaPanel() {
           {shown.map((id) => (
             <Tile key={id} id={id} item={media[id]} active={active === id} selected={selected} inUse={used.has(id)} list={view === 'list'} />
           ))}
-          {view === 'grid' && (
+          {(view === 'grid' || !all.length) && (
             <li className="media-drop">
               <button onClick={commands.importVideos} title="Importar o arrastra aquí" aria-label="Importar o arrastra aquí">
                 <Upload size={17} aria-hidden />

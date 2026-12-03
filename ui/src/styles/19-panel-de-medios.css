@@ -29,7 +29,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* El buscador ocupa todo lo que deja libre el nombre. */
+/* En todos los módulos, el buscador ocupa lo que deja libre el nombre. */
+.library-head .search,
 .media-panel .search {
   flex: 1;
   min-width: 0;

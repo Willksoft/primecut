@@ -31,7 +31,6 @@ export function Library() {
   // Lo escrito para un panel no sirve en otro.
   useEffect(() => setFilter(''), [section])
 
-  if (!order.length && section === 'media') return null
   const audio = section === 'audio'
   const searchable = audio || section === 'transitions' || section === 'effects' || section === 'cameras' || section === 'filters'
   const wanted = filter.trim().toLowerCase()
