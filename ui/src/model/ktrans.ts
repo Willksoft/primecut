@@ -6,6 +6,7 @@ import { pack, type Params } from './animfx.ts'
 import { TRANSITIONS } from './fx.ts'
 import { MORE, type Own } from './ktrans-more.ts'
 import { THOUSAND } from './ktrans-mil.ts'
+import { BULK_TRANSITIONS } from './ktrans-bulk.ts'
 import { easeOf } from './motion.ts'
 
 const own = (group: string, id: string, name: string, at: Own['at']): Own => ({ group, id: `k-${id}`, name, at })
@@ -132,6 +133,7 @@ OWN.push(
 )
 
 OWN.push(...THOUSAND)
+OWN.push(...BULK_TRANSITIONS)
 
 const byId = new Map(OWN.map((t) => [t.id, t]))
 /** `k-algo~ritmo`: la transición y cómo reparte el tiempo. */

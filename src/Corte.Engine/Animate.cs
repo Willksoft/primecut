@@ -10,7 +10,7 @@ namespace Corte.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 76;
+    public const int Count = 89;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
@@ -19,7 +19,9 @@ public static class Animate
         Alpha = 31, Cx = 32, Cy = 33, Edge = 34, Blur = 35, Sx = 36, Sy = 37,
         Fish = 38, Bulge = 39, Swirl = 40, ZoomBlur = 41, SpinBlur = 42, DragBlur = 43, DragAngle = 44, Chroma = 45,
         ZoneKind = 46, ZoneBlur = 47, ZoneFade = 48, ZoneX = 49, ZoneY = 50, ZoneAngle = 51, ZoneSize = 52, ZoneSoft = 53, ZoneInvert = 54,
-        Rx = 55, Ry = 56, Persp = 57, Cyl = 58, CylTurn = 59, Sph = 60, SphTurn = 61, Mon = 62, M0 = 63, Rip = 72, RipF = 73, RipPh = 74, BendY = 75;
+        Rx = 55, Ry = 56, Persp = 57, Cyl = 58, CylTurn = 59, Sph = 60, SphTurn = 61, Mon = 62, M0 = 63, Rip = 72, RipF = 73, RipPh = 74, BendY = 75,
+        Kaleido = 76, MirrorX = 77, MirrorY = 78, Blocks = 79, Poster = 80, Halftone = 81, Contour = 82,
+        Tunnel = 83, Skew = 84, Dither = 85, VSlice = 86, VBands = 87, Polar = 88;
 
     /// <summary>Número entre 0 y 1 a partir de dos enteros; idéntico en el sombreador.</summary>
     private static float Hash(int a, int b)
@@ -210,6 +212,75 @@ public static class Animate
                     var xs = (u - p[Cx] * w) / h;
                     v -= p[BendY] * xs * xs * h;
                 }
+                if (p[Kaleido] > 0)
+                {
+                    // Caleidoscopio: el ángulo se pliega en un sector y se repite con espejo.
+                    var seg = 6.2831853f / (2f + MathF.Floor(p[Kaleido] * 10f + 0.5f));
+                    float ox = p[Cx] * w, oy = p[Cy] * h;
+                    float lx = u - ox, ly = v - oy;
+                    var ang = MathF.Atan2(ly, lx);
+                    ang -= seg * MathF.Floor(ang / seg);
+                    if (ang > seg * 0.5f) ang = seg - ang;
+                    var rad = MathF.Sqrt(lx * lx + ly * ly);
+                    u = ox + MathF.Cos(ang) * rad;
+                    v = oy + MathF.Sin(ang) * rad;
+                }
+                if (p[MirrorX] > 0)
+                {
+                    var ox = p[Cx] * w;
+                    var amount = Math.Clamp(p[MirrorX], 0, 1);
+                    u = u + (ox - MathF.Abs(u - ox) - u) * amount;
+                }
+                if (p[MirrorY] > 0)
+                {
+                    var oy = p[Cy] * h;
+                    var amount = Math.Clamp(p[MirrorY], 0, 1);
+                    v = v + (oy - MathF.Abs(v - oy) - v) * amount;
+                }
+                if (p[Blocks] > 0)
+                {
+                    // Bloques: cada celda se corre un poco, siempre igual (hash determinista).
+                    var cell = Math.Max(2f, MathF.Floor(h * (0.02f + 0.18f * p[Blocks]) + 0.5f));
+                    var bx = Floor(u / cell);
+                    var by = Floor(v / cell);
+                    var shift = cell * Math.Min(1f, p[Blocks] * 2f);
+                    u += (Hash(bx, by) - 0.5f) * shift;
+                    v += (Hash(bx + 17, by + 31) - 0.5f) * shift;
+                }
+                if (p[Tunnel] != 0)
+                {
+                    // Túnel: el centro se estira y las orillas se comprimen.
+                    float ox = p[Cx] * w, oy = p[Cy] * h;
+                    float lx = u - ox, ly = v - oy;
+                    var ring = MathF.Sqrt(lx * lx + ly * ly) / h;
+                    var pull = 1f + p[Tunnel] * (1f / (ring + 0.35f) - 1f) * 0.5f;
+                    u = ox + lx * pull;
+                    v = oy + ly * pull;
+                }
+                if (p[Skew] != 0)
+                {
+                    // Inclinar: cada fila se corre a los lados.
+                    u += p[Skew] * (v - p[Cy] * h);
+                }
+                if (p[VSlice] > 0)
+                {
+                    // Tiras verticales descolocadas (como las franjas horizontales de Slice).
+                    var vb = Math.Max(1, Floor(p[VBands] + 0.5f));
+                    var band = Floor(u / w * vb);
+                    var seed = Floor(p[Seed] + 0.5f);
+                    if (Hash(band, seed) > 0.6f) v += (Hash(band, seed + 1) * 2f - 1f) * p[VSlice] * h;
+                }
+                if (p[Polar] > 0)
+                {
+                    // Polares: el ángulo pasa a ser la horizontal y el radio la vertical.
+                    float ox = p[Cx] * w, oy = p[Cy] * h;
+                    float lx = (u - ox) / h, ly = (v - oy) / h;
+                    var pa = MathF.Atan2(ly, lx) / 6.2831853f + 0.5f;
+                    var pr = MathF.Sqrt(lx * lx + ly * ly);
+                    var amount = Math.Clamp(p[Polar], 0, 1);
+                    u = u + (ox + pa * w - u) * amount;
+                    v = v + (oy + pr * h - v) * amount;
+                }
                 var du = u - p[Cx] * w - p[Dx] * w;
                 var dv = v - p[Cy] * h - p[Dy] * h;
                 var su = (du * cos + dv * sin) / (zoom * Math.Max(0.001f, p[Sx])) + p[Cx] * w;
@@ -295,6 +366,60 @@ public static class Animate
                     g += (1 - 2 * g) * p[Invert];
                     b += (1 - 2 * b) * p[Invert];
                 }
+                if (p[Poster] > 0)
+                {
+                    // Póster: los canales se cuantizan en pocos escalones.
+                    var levels = 2f + MathF.Floor(p[Poster] * 22f + 0.5f);
+                    r = Math.Clamp(MathF.Floor(r * levels) / (levels - 1f), 0, 1);
+                    g = Math.Clamp(MathF.Floor(g * levels) / (levels - 1f), 0, 1);
+                    b = Math.Clamp(MathF.Floor(b * levels) / (levels - 1f), 0, 1);
+                }
+                if (p[Halftone] > 0)
+                {
+                    // Semitono: puntos girados 45° cuyo tamaño sale de la luz del píxel.
+                    var cell = Math.Max(2f, MathF.Floor(h * (0.01f + 0.12f * p[Halftone]) + 0.5f));
+                    var gx = u * 0.70710678f + v * 0.70710678f;
+                    var gy = -u * 0.70710678f + v * 0.70710678f;
+                    var fx = (gx - MathF.Floor(gx / cell) * cell) / cell - 0.5f;
+                    var fy = (gy - MathF.Floor(gy / cell) * cell) / cell - 0.5f;
+                    var dot = MathF.Sqrt(fx * fx + fy * fy);
+                    var lum = 0.299f * r + 0.587f * g + 0.114f * b;
+                    var radius = 0.5f * MathF.Sqrt(Math.Clamp(lum, 0, 1));
+                    var ink = 1f - Smoothstep(radius, radius + 0.08f, dot);
+                    var weight = Math.Clamp(p[Halftone] * 3f, 0, 1);
+                    r += (ink - r) * weight;
+                    g += (ink - g) * weight;
+                    b += (ink - b) * weight;
+                }
+                if (p[Contour] > 0)
+                {
+                    // Contorno: blancos donde la luz cambia de un píxel al de al lado.
+                    Take(sharp, third, whole, p, su - 2f, sv, zw, width, height, out var lr, out var lg, out var lb, out _);
+                    Take(sharp, third, whole, p, su + 2f, sv, zw, width, height, out var rr, out var rg, out var rb, out _);
+                    Take(sharp, third, whole, p, su, sv - 2f, zw, width, height, out var ur, out var ug, out var ub, out _);
+                    Take(sharp, third, whole, p, su, sv + 2f, zw, width, height, out var dr, out var dg, out var db, out _);
+                    var lm = 0.299f * lr + 0.587f * lg + 0.114f * lb;
+                    var rm = 0.299f * rr + 0.587f * rg + 0.114f * rb;
+                    var um = 0.299f * ur + 0.587f * ug + 0.114f * ub;
+                    var dm = 0.299f * dr + 0.587f * dg + 0.114f * db;
+                    var edge = Math.Clamp((MathF.Abs(rm - lm) + MathF.Abs(dm - um)) * 2.5f, 0, 1) * Math.Clamp(p[Contour], 0, 1);
+                    r += (1 - r) * edge;
+                    g += (1 - g) * edge;
+                    b += (1 - b) * edge;
+                }
+                if (p[Dither] > 0)
+                {
+                    // Tramado ordenado 4×4: el patrón decide si el píxel queda claro u oscuro.
+                    var bx = x % 4;
+                    var by = y % 4;
+                    var pattern = (bx * 4 + by * 2 + bx * by) % 16 / 16f;
+                    var lum = 0.299f * r + 0.587f * g + 0.114f * b;
+                    var on = lum >= pattern ? 1f : 0f;
+                    var weight = Math.Clamp(p[Dither], 0, 1);
+                    r += (on - r) * weight;
+                    g += (on - g) * weight;
+                    b += (on - b) * weight;
+                }
                 if (p[Leak] > 0)
                 {
                     var lx = (x + 0.5f) / w - p[LeakX];
@@ -351,6 +476,13 @@ public static class Animate
         });
 
         static byte Byte(float v) => (byte)(Math.Clamp(v, 0, 1) * 255f + 0.5f);
+    }
+
+    /// <summary>La misma curva que smoothstep del sombreador.</summary>
+    private static float Smoothstep(float from, float to, float value)
+    {
+        var t = Math.Clamp((value - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     /// <summary>Cuánto actúa la zona en ese píxel; 1 en todo si no hay zona (igual que en el sombreador).</summary>
