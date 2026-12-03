@@ -38,9 +38,40 @@ const check = async (name: string, work: () => unknown) => {
   console.log(results.at(-1)![1] === true ? '✔' : '✖', name, results.at(-1)![1] === true ? '' : results.at(-1)![1])
 }
 
-const live_ = (orden: string, more: Record<string, unknown> = {}) => call('primecut_en_vivo', { orden, ...more }) as any
+/** Lo que estas pruebas leen de las respuestas de la ventana abierta. */
+interface Control {
+  nombre: string
+  x: number
+  y: number
+  tipo: string
+}
+
+interface LiveResult {
+  proyecto?: string
+  pantalla?: string
+  cursor?: number
+  capasElegidas?: unknown[]
+  reproduciendo?: boolean
+  avisos?: string[]
+  controles?: Control[]
+  imagenes?: string[]
+  ancho?: number
+  alto?: number
+}
+
+interface Capture extends LiveResult {
+  imagenes: string[]
+  ancho: number
+  alto: number
+}
+
+interface ProjectEntry {
+  nombre?: string
+}
+
+const live_ = (orden: string, more: Record<string, unknown> = {}): LiveResult => call('primecut_en_vivo', { orden, ...more }) as LiveResult
 const shot = (name: string) => {
-  const taken = live_('captura')
+  const taken = live_('captura') as Capture
   copyFileSync(taken.imagenes[0], join(folder, `${name}.jpg`))
   return taken
 }
@@ -51,7 +82,7 @@ interface OpenProject {
 }
 const project = (): OpenProject => live.ask<{ datos: OpenProject }>({ orden: 'estado' }).datos
 const items = () => project().items ?? []
-const controls = () => live_('controles').controles as { nombre: string; x: number; y: number; tipo: string }[]
+const controls = () => live_('controles').controles ?? []
 const control = (name: string) => controls().find((c) => c.nombre === name) ?? assert.fail(`no se ve «${name}»`)
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
@@ -74,11 +105,11 @@ try {
         { tipo: 'forma', nombre: 'Caja', en: 0, hasta: 3, forma: 'rect', ancho: 0.8, alto: 0.3, color: '#5b2cff' },
         { tipo: 'texto', nombre: 'Título', en: 0, hasta: 3, texto: 'Hecho por la IA', letra: 0.09 },
       ],
-    }) as any
+    }) as { capas: number }
     assert.equal(done.capas, 2)
     await pause(800)
-    assert.deepEqual(items().map((i: any) => i.name).sort(), ['Caja', 'Título'])
-    assert.equal((call('primecut_ver', { proyecto: 'abierto' }) as any).capas.length, 2)
+    assert.deepEqual(items().map((i) => i.name).sort(), ['Caja', 'Título'])
+    assert.equal((call('primecut_ver', { proyecto: 'abierto' }) as { capas: unknown[] }).capas.length, 2)
   })
   await check('deshacer y rehacer', async () => {
     live_('deshacer')
@@ -91,7 +122,7 @@ try {
     live_('seleccionar', { capas: ['Título'] })
     const state = live_('estado')
     assert.equal(state.cursor, 1.5)
-    assert.equal(state.capasElegidas.length, 1)
+    assert.equal(state.capasElegidas?.length, 1)
   })
   await check('captura con un punto por punto de la página', () => {
     const taken = shot('1-montado')
@@ -185,9 +216,9 @@ try {
   await check('la IA no puede abrir ventanas de Windows', async () => {
     live_('pulsar', { nombre: 'Importar' })
     await pause(900)
-    assert.match(live_('estado').avisos.join(' '), /no puede usar ventanas de Windows/)
+    assert.match((live_('estado').avisos ?? []).join(' '), /no puede usar ventanas de Windows/)
   })
-  await check('lista de proyectos', () => assert.ok((live_('proyectos') as any[]).some((p) => p.nombre === 'Prueba de la IA')))
+  await check('lista de proyectos', () => assert.ok((call('primecut_en_vivo', { orden: 'proyectos' }) as ProjectEntry[]).some((p) => p.nombre === 'Prueba de la IA')))
   await check('abrir otro proyecto desde un archivo', async () => {
     const other = join(folder, 'otro.primecut')
     call('primecut_nuevo', { proyecto: other, formato: '9:16', segundos: 4, sobrescribir: true })
