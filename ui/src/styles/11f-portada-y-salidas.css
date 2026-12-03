@@ -1,0 +1,222 @@
+/* El eslogan junto al nombre, en la portada. */
+.home-bar .slogan {
+  margin-left: 10px;
+  font-size: 0.72em;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.settings nav button {
+  display: flex;
+  flex: none;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.settings nav button:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+}
+
+.settings nav button[aria-current='page'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.settings-page {
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 8px 22px 20px;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting strong {
+  display: block;
+  font-weight: 500;
+}
+
+.setting span {
+  display: block;
+  max-width: 46ch;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.setting > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.setting-control {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.setting-control button {
+  white-space: nowrap;
+}
+
+.setting-control .segmented {
+  margin: 0;
+}
+
+.setting-control .segmented button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 14px;
+}
+
+.setting-control select {
+  max-width: 100%;
+}
+
+/* Con tres salidas, en una fila. */
+.confirm-buttons:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.setting select {
+  padding: 6px 10px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.1));
+  border-radius: 8px;
+  background: light-dark(#ffffff, #1c1c22);
+  color: var(--text);
+}
+
+.settings-page > .note {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.settings-page .appearance {
+  padding-top: 8px;
+}
+
+.help-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.help-search input {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--text);
+  outline: none;
+}
+
+.help-search:focus-within {
+  border-color: var(--accent);
+}
+
+.help-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.help-categories button {
+  white-space: nowrap;
+}
+
+.help-topics details > p,
+.help-topics ul {
+  max-width: 68ch;
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.help-topics details > p {
+  color: var(--text);
+}
+
+.help-topics ul {
+  padding: 8px 12px 8px 28px;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.help-topics h3 {
+  margin: 14px 0 4px;
+}
+
+.help-topics details {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.help-topics details[open] > :not(summary) {
+  animation: rise-in 200ms ease-out;
+}
+
+.help-topics summary {
+  padding: 9px 0;
+  cursor: pointer;
+}
+
+.help-topics ol {
+  max-width: 68ch;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.home-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.unsaved {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}

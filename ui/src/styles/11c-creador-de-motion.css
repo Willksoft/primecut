@@ -1,0 +1,130 @@
+/* Creador de motion. */
+.motion-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.motion-start {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  text-align: left;
+}
+
+.motion-start span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) 1fr;
+  gap: 16px;
+  align-items: start;
+  min-height: 52vh;
+}
+
+.builder-look {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.builder-scenes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.scene {
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.scene[data-open] {
+  outline: 1.5px solid var(--accent);
+}
+
+.scene-head {
+  display: grid;
+  grid-template-columns: 54px 1fr repeat(4, auto);
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px 4px 4px;
+}
+
+.scene-head .fx-tile {
+  content-visibility: visible;
+  padding: 0;
+}
+
+.scene-head .fx-tile canvas {
+  width: 54px;
+  height: 54px;
+}
+
+.scene-head .fx-tile span {
+  display: none;
+}
+
+.scene-name {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  background: none;
+  text-align: left;
+}
+
+.scene-name span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene-edit {
+  display: grid;
+  gap: 6px;
+  padding: 4px 10px 10px;
+}
+
+/* Cortar por el texto. */
+.transcript {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  line-height: 1.7;
+}
+
+.transcript button {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: none;
+  font-size: 13.5px;
+}
+
+.transcript button:hover {
+  background: var(--raised);
+}
+
+.transcript button[aria-pressed='true'] {
+  background: rgb(255 69 58 / 0.22);
+  color: #ff6961;
+  text-decoration: line-through;
+}
+
+.template-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 6px 6px 10px;
+}
+

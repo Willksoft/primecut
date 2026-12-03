@@ -10,7 +10,12 @@
 @import './styles/08-inspector-al-estilo-de-final-cut.css';
 @import './styles/09-ruedas-de-color.css';
 @import './styles/10-curva-de-velocidad.css';
-@import './styles/11-animaciones-sin-keyframes.css';
+@import './styles/11a-mascaras-y-graficos.css';
+@import './styles/11b-panel-derecho.css';
+@import './styles/11c-creador-de-motion.css';
+@import './styles/11d-piezas-y-fotos.css';
+@import './styles/11e-proyectos-y-partes.css';
+@import './styles/11f-portada-y-salidas.css';
 @import './styles/12-entradas-y-salidas-suaves.css';
 @import './styles/13-panel-derecho.css';
 @import './styles/14-propiedades-anadidas-a-una-capa.css';

@@ -1,0 +1,248 @@
+/* Proyectos listos: fichas con su propia imagen. */
+.ready-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px 10px;
+}
+
+.home-list .ready-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.ready-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+
+.ready-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+  outline: 1.5px solid transparent;
+  transition: outline-color 140ms ease;
+}
+
+.ready-card:hover .ready-view,
+.ready-card:focus-visible .ready-view {
+  outline-color: var(--accent);
+}
+
+.ready-view canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.ready-view b {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 11px;
+}
+
+.ready-card strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ready-card small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ready-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* Construir desde cero. */
+.path-editor svg {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--raised);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.path-editor polyline,
+.path-editor polygon {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.path-editor circle {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.save-element {
+  margin-bottom: 8px;
+}
+
+.my-element {
+  position: relative;
+}
+
+.my-element > .icon {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+}
+
+/* Las partes de una pieza. */
+.part-list {
+  display: grid;
+  gap: 4px;
+  max-height: 340px;
+  margin: 8px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.part-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.part-list li[data-off] > canvas,
+.part-list li[data-off] > span {
+  opacity: 0.4;
+}
+
+.part-list canvas {
+  flex: none;
+  border-radius: 5px;
+  background: repeating-conic-gradient(#8a8a92 0 25%, #6c6c74 0 50%) 0 0 / 10px 10px;
+}
+
+.part-list span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-list input[type='color'] {
+  flex: none;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.part-list .icon {
+  flex: none;
+  padding: 3px;
+}
+
+.parts > input[type='text'] {
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+/* Marcar picos y ritmo desde la barra. */
+.audio-marks {
+  position: relative;
+  display: inline-flex;
+}
+
+.audio-marks-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.audio-marks-menu button {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: none;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.audio-marks-menu button:hover,
+.audio-marks-menu button:focus-visible {
+  background: rgb(127 127 127 / 0.18);
+}
+
+.audio-marks-menu small,
+.audio-marks-menu p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.audio-marks-menu p {
+  margin: 4px 9px 2px;
+}
+
+/* El interruptor «Piezas con sonido», en una línea propia. */
+.library .row.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* El nombre de la aplicación, en extranegrita. */
+.home-bar h1 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
