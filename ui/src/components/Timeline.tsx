@@ -12,11 +12,12 @@ import { cameraRuns } from '../model/cameras'
 import { ADJUSTMENT, ALL_EFFECTS, DEFAULT_TRANSITION, FILTERS, nameOf } from '../model/fx'
 import { everyClip, innerDuration } from '../model/compound'
 import { moveName } from '../model/motion'
+import { tagColor } from '../model/tags'
 import { shapeName } from '../model/shapes'
 import { graphicKind } from '../model/graphics'
 import { useLayout } from '../layout'
 import { combine, fades, pointsEnvelope, withPoint, type Envelope } from '../model/audio'
-import { dropToPrimary, flush, follow, itemEdges, liftToLane, limits, MAX_LANES, moveItem, setItemEdge, type Item } from '../model/connected'
+import { dropToPrimary, flush, follow, itemEdges, liftToLane, limits, MAX_LANES, moveItem, namedTrack, setItemEdge, type Item } from '../model/connected'
 import { windows } from '../model/compose'
 import { isBase, isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
 import { avoiding } from '../model/locks'
@@ -103,7 +104,7 @@ function TrackButtons() {
   // En todas, también las vacías: así se puede silenciar u ocultar antes de poner algo.
   const used = [0, ...rows.lanes]
   return used.map((lane) => {
-    const name = lane === 0 ? 'la principal' : lane > 0 ? `B-roll ${lane}` : `Audio ${-lane}`
+    const name = namedTrack(tracks, lane)
     const { muted, locked, hidden } = tracks[lane] ?? {}
     return (
       <div
@@ -434,16 +435,14 @@ export function Timeline() {
         const name = isBase(clip)
           ? clip.name ?? (clip.canvas === 0 ? 'Cola negra' : 'Fondo negro')
           : clip.inner
-          ? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
+          ? clip.name ?? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
           : clip.cam
           ? `${clip.name ?? 'Cámara'} · ${cameraState}`
           : layer
           ? clip.name ?? `Capa de ajuste: ${applied.join(', ') || 'vacía'}`
           : clip.title
             ? clip.name ?? (clip.title.graphic ? graphicKind(clip.title.graphic.kind).name + (clip.title.graphic.only?.length ? ` · parte ${clip.title.graphic.only[0] + 1}` : '') : clip.title.shape ? shapeName(clip.title.shape.kind) : clip.title.text.replace(/\s+/g, ' '))
-            : info?.missing
-              ? `Falta: ${info.name}`
-              : (info?.name ?? '')
+            : clip.name ?? (info?.missing ? `Falta: ${info.name}` : (info?.name ?? ''))
         const speed = clip.curve ? ' · curva' : edit.speedOf(clip) === 1 ? '' : ` · ${edit.speedOf(clip)}×`
         const sound = clip.title || layer || isBase(clip) ? '' : clip.muted ? ' · silencio' : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
         const badge = speed + sound
@@ -527,9 +526,23 @@ export function Timeline() {
       // Fondo de cada pista, con una pista de uso en las vacías.
       g.fillStyle = ink.track
       g.fillRect(GUTTER, rows.main, width - GUTTER, MAIN)
+      const mainTint = tagColor(state.tracks[0]?.color)
+      if (mainTint) {
+        g.globalAlpha = 0.16
+        g.fillStyle = mainTint
+        g.fillRect(GUTTER, rows.main, width - GUTTER, MAIN)
+        g.globalAlpha = 1
+      }
       for (const lane of rows.lanes) {
         g.fillStyle = ink.free
         g.fillRect(GUTTER, rows.top(lane), width - GUTTER, rowHeight(lane))
+        const tint = tagColor(state.tracks[lane]?.color)
+        if (tint) {
+          g.globalAlpha = 0.16
+          g.fillStyle = tint
+          g.fillRect(GUTTER, rows.top(lane), width - GUTTER, rowHeight(lane))
+          g.globalAlpha = 1
+        }
         if (list.length && (lane === 1 || lane === -1) && !connected.some((i) => Math.sign(i.lane) === Math.sign(lane))) {
           g.fillStyle = ink.hint
           g.fillText(
@@ -549,7 +562,13 @@ export function Timeline() {
         // Un hueco no es un elemento: se ve el fondo de la pista. El fondo por defecto tampoco se dibuja:
         // está ahí para poder colocar cosas, pero no se ve en el timeline.
         if (isGap(clip) || isBase(clip)) continue
-        box(clip, left, right, rows.main, MAIN, isBase(clip) ? { fill: '#101216', line: '#363a45' } : { fill: '#223a5e', line: '#3d5a86' }, selected.has(clip.id), () => {
+        const tint = tagColor(clip.tag)
+        const colors = isBase(clip)
+          ? { fill: '#101216', line: '#363a45' }
+          : tint
+            ? { fill: tint, line: tint }
+            : { fill: '#223a5e', line: '#3d5a86' }
+        box(clip, left, right, rows.main, MAIN, colors, selected.has(clip.id), () => {
           if (clip.inner) {
             // Se enseña la primera imagen que lleve dentro.
             const shownInside = everyClip([...clip.inner.clips, ...clip.inner.items]).find((c) => state.media[c.mediaId]?.asset)
@@ -602,7 +621,7 @@ export function Timeline() {
         const top = rows.top(item.lane)
         const size = rowHeight(item.lane)
         const video = item.lane > 0
-        const colors = item.cam
+        const baseColors = item.cam
           ? { fill: '#1d4a5c', line: '#3a93b0', wave: '#8fd6e8' }
           : item.mediaId === ADJUSTMENT
           ? { fill: '#7a2f5c', line: '#c0528f', wave: '#f0a6cd' }
@@ -613,6 +632,9 @@ export function Timeline() {
           : media?.info.audioOnly
             ? { fill: '#1f5c3b', line: '#2f8556', wave: '#6fdc9a' }
             : { fill: '#1c5160', line: '#2c7688', wave: '#67cbe0' }
+        // El color propio de la tarjeta manda; la forma de onda se queda como estaba.
+        const tint = tagColor(item.tag)
+        const colors = tint ? { ...baseColors, fill: tint, line: tint } : baseColors
         // Hilo que lo une a la principal.
         g.fillStyle = colors.line
         if (video) g.fillRect(Math.round(left) + 3, top + size, 1, rows.main - top - size)
@@ -772,11 +794,11 @@ export function Timeline() {
         g.fillStyle = ink.label
         g.fillText(text, 18, top + size / 2)
       }
-      label('Principal', ink.main, rows.main, MAIN)
+      label(namedTrack(state.tracks, 0), tagColor(state.tracks[0]?.color) ?? ink.main, rows.main, MAIN)
       for (const lane of rows.lanes) {
-        const name = lane > 0 ? (lane > 1 ? `B-roll ${lane}` : 'B-roll') : `Audio ${-lane}`
+        const name = namedTrack(state.tracks, lane)
         // La separación entre pistas ayuda a saber dónde soltar.
-        label(name, lane > 0 ? ink.videoLabel : ink.audioLabel, rows.top(lane), rowHeight(lane))
+        label(name, tagColor(state.tracks[lane]?.color) ?? (lane > 0 ? ink.videoLabel : ink.audioLabel), rows.top(lane), rowHeight(lane))
       }
 
       if (!list.length) {
@@ -886,7 +908,12 @@ export function Timeline() {
       e.offsetY < RULER ? useStore.getState().markers.find((m) => Math.abs(view.x(m.at) - e.offsetX) < 7) : undefined
     const contextMenu = (e: MouseEvent) => {
       e.preventDefault()
-      if (e.offsetX < GUTTER) return
+      // Sobre la columna de la izquierda se abre el menú de la pista.
+      if (e.offsetX < GUTTER) {
+        const lane = grid().laneAt(e.offsetY)
+        setMenu({ x: e.clientX, y: e.clientY, time: player.time, clipId: null, lane })
+        return
+      }
       const found = hit(e.offsetX, e.offsetY)
       if (found?.locked) return notify('Esa pista está bloqueada. Quita el candado para editarla.', { key: 'locked' })
       const id = found?.clip.id ?? null
@@ -1130,7 +1157,7 @@ export function Timeline() {
         player.seek(view.time(e.offsetX))
       } else if (finished.kind === 'move') {
         if (finished.lane !== 0) {
-          // De la principal a una pista: B-roll arriba o solo su sonido abajo.
+          // De la principal a una pista: video arriba o solo su sonido abajo.
           const result = avoiding(state.tracks, state.items, (list) =>
             liftToLane(state.clips, list, finished.id, finished.at, finished.lane, state.magnet),
           )
@@ -1179,7 +1206,7 @@ export function Timeline() {
       else view.pan(e.deltaX || e.deltaY)
     }
 
-    // Arrastrar desde la biblioteca: encima = B-roll, en medio = principal, debajo = audio.
+    // Arrastrar desde la biblioteca: encima = una pista, en medio = principal, debajo = audio.
     const dragOver = (e: DragEvent) => {
       const types = e.dataTransfer?.types ?? []
       // Un material se enseña como un texto: sobre la capa que vestirá o donde creará una.

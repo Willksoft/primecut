@@ -64,6 +64,8 @@ export interface Clip {
   id: number
   /** Nombre puesto a la capa: es lo que enseña el timeline. */
   name?: string
+  /** Color de tarjeta en el timeline (ver tags.ts); no cambia el video. */
+  tag?: string
   /** Propiedades añadidas a un video o una foto, y las que cambian con el tiempo (ver fxanim.ts). */
   fx?: LayerFx
   fxKeys?: FxKeys

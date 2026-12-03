@@ -97,7 +97,7 @@ El engranaje (arriba a la derecha, o **Ajustes** en el inicio):
 
 1. **Importar** (`Ctrl+O` o arrastrar). Los videos y las fotos entran en la pista principal, en orden.
 2. **Cortar:** `S` divide, `Q` y `W` recortan hasta el cursor, `Supr` borra y cierra el hueco.
-3. **B-roll:** elige un video en la biblioteca y pulsa `C`, usa el botón **B-roll** o arrástralo a la pista de arriba.
+3. **Poner en una pista:** elige un video en la biblioteca y pulsa `C`, usa el botón **Pista** o arrástralo a una pista de encima de la principal.
    La imagen tapa a la principal; la voz de la principal sigue sonando.
 4. **Música y efectos:** en **Audio**, *Añadir música o sonido*, o arrastra un audio a las pistas de abajo.
 5. **Pistas:** arrastra un clip arriba o abajo para cambiarlo de pista; arrastrarlo a la pista libre crea una nueva.
@@ -161,7 +161,7 @@ colores normales.
 ### Copiar y pistas
 
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y `Ctrl+D` valen en cualquier pista. Lo de la principal se pega en el corte más cercano;
-  B-roll y música, en el cursor, en una pista libre.
+  las pistas de encima y la música, en el cursor, en una pista libre.
 - Junto al nombre de cada pista: **silenciar** (solo el sonido; la imagen se sigue viendo) y **bloquear** (no se puede
   cambiar ni mover lo que tiene). El estado se guarda con el proyecto.
 
@@ -713,7 +713,7 @@ la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg 
 
 ## Límites
 
-- Hasta 64 pistas de B-roll y 64 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
+- Hasta 64 pistas de video y 64 de audio. Las de **arriba tapan** a las de abajo; la principal va en medio y las de
   audio no cambian la imagen. Una **capa de efectos** actúa sobre todo lo que tenga **debajo**, no sobre lo de encima.
 - Con huecos en la pista principal hay que exportar recodificando.
 - Textos, color, transiciones, efectos, LUTs, capas, curvas de velocidad y fusión obligan a exportar
@@ -785,7 +785,7 @@ cd ui && npm test && npm run build && cd .. && node --test agent/agent.test.ts &
 
 ```bash
 bash tests/edit.sh <carpeta>       # edición con teclado
-bash tests/tracks-app.sh <carpeta> # B-roll y música
+bash tests/tracks-app.sh <carpeta> # pistas y música
 bash tests/tools.sh <carpeta>      # imán, huecos, separar audio, fotograma
 bash tests/home.sh <carpeta>       # pantalla de inicio y proyectos
 bash tests/extras.sh <carpeta>     # fundidos, música que baja, copiar y pistas

@@ -140,7 +140,9 @@ Que un video salga como nuestras plantillas depende de tiempos, entradas y compo
 Con una lista grande, mándala primero con `"probar": true`: se aplica en memoria y te dice si vale o qué capa falla, sin guardar nada. Una lista con un error no cambia el proyecto (se aplica entera o no se aplica).
 
 
-Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nombre`, `pista`, `opacidad`, `claves`, `curva`, `efectos`, `filtro`.
+Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nombre`, `colorTarjeta`, `pista`, `opacidad`, `claves`, `curva`, `efectos`, `filtro`.
+
+- **Color de tarjeta:** `colorTarjeta` pinta la tarjeta en el timeline (no cambia el video): `rojo`, `naranja`, `amarillo`, `verde`, `turquesa`, `azul`, `morado` o `rosa`; vacío o `sin color` la deja como siempre. Se lee igual al mirar una capa.
 
 | tipo | Además |
 |---|---|

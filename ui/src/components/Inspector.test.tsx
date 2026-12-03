@@ -36,6 +36,8 @@ const clean = (html: string) =>
     .replace(/id="[^"]*:id:[^"]*"/g, 'id=":id:"')
     // La muestra de la animación avanza sola con el reloj: su momento no es parte de lo que se comprueba.
     .replace(/(<input[^>]*aria-label="Momento de la muestra")[^>]*>(<output>)[^<]*(<\/output>)/g, '$1>$2momento$3')
+    // Reproducir y Pausar dependen de si la muestra estaba en marcha al hacer la foto.
+    .replace(/<button class="studio-play">[\s\S]*?<\/button>/g, '<button class="studio-play">Reproducir</button>')
 
 function mediaDto(over: Partial<MediaDto>): MediaDto {
   return {

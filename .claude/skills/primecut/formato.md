@@ -23,7 +23,7 @@ Un proyecto es un **archivo JSON**. Lo normal es **no escribirlo a mano**: `prim
 - `format`: `auto`, `16:9`, `9:16`, `1:1` o `4:5`. `fps` y `resolution` (lado corto) son opcionales (sin ellos, automáticos). `duration` es la duración del proyecto: la escriben las órdenes y la aplicación; no hace falta tocarla.
 - `clips`: la **pista principal**, en orden, uno detrás de otro.
 - `items`: las capas de encima (**pistas conectadas**): textos, formas, piezas, fotos, videos, sonidos y capas de ajuste.
-- `tracks`: pistas silenciadas, bloqueadas u ocultas. `markers`: marcas con nombre (en la aplicación salen como capítulos al exportar). `marks`: entrada y salida marcadas por archivo.
+- `tracks`: pistas silenciadas, bloqueadas u ocultas, y su `name` y `color` propios (si no, «Principal», «Pista 1», «Audio 1»…). `markers`: marcas con nombre (en la aplicación salen como capítulos al exportar). `marks`: entrada y salida marcadas por archivo.
 
 ## El fondo por defecto
 
@@ -45,7 +45,7 @@ Campos habituales (todos opcionales salvo los primeros):
 
 - `media`, `from`, `to`: de qué archivo y qué trozo, en **segundos del original**. En una capa dibujada, `from: 0` y `to` = lo que dura.
 - Solo en `items`: `at` = **segundo del timeline** en que empieza; `lane` = la pista (1 es la primera de encima; más alto, más arriba y más tapa).
-- `volume`, `muted`, `speed`, `fadeIn`, `fadeOut`, `opacity`, `blend` (modo de fusión), `name`.
+- `volume`, `muted`, `speed`, `fadeIn`, `fadeOut`, `opacity`, `blend` (modo de fusión), `name` y `tag` (color de la tarjeta del timeline: `rojo`, `naranja`, `amarillo`, `verde`, `turquesa`, `azul`, `morado` o `rosa`; no cambia el video).
 - `keys`: fotogramas clave `{ "at": segundos desde que empieza la capa, "x", "y", "zoom", "rotate", "opacity" }` (x e y son desplazamientos, no posiciones). `keyEase`: la curva.
 - `motionBlur`: desenfoque de movimiento. `filter`, `effects`, `color`, `chroma` (croma), `mask`, `corners`: lo que se le aplica.
 - Recorte de personas: `cutout` (qué recorte usa y cómo se ajusta su borde) y `behind` (una capa que pasa **por detrás** de la persona recortada).

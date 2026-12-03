@@ -35,12 +35,14 @@ import { changeProp, curveProp, togglePropKey, trackOf, withTrack, type Prop } f
 import { avoiding } from './model/locks'
 import { isBase, isGap, keepPositions, lift, liftRange } from './model/gaps'
 import { isBlank } from './model/background'
+import { tagId } from './model/tags'
+import { ensureCanvas } from './additions'
 import * as edit from './model/timeline'
 import { postcards, type Postcards } from './model/template'
 import { platform } from './platform'
 import { timelineView } from './timelineView'
 import { thumbnails } from './media/shared'
-import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, adopt, appendMedia, ask, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
+import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, adopt, appendMedia, ask, beginChange, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
 
 const state = () => useStore.getState()
 
@@ -174,11 +176,13 @@ export const LAYER_SECONDS = 3
 
 /** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
 export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name' | 'look' | 'channels'>, time = player.time, lane?: number, span?: number): void {
+  // Sin videos se pone antes el lienzo: la capa de efectos también se puede poner.
+  const empty = !state().clips.length
+  if (empty) ensureCanvas()
   const { clips, items, tracks } = state()
-  if (!clips.length) return notify('Primero añade un video a la pista principal.')
   player.pause()
   const total = edit.duration(clips)
-  const at = snapTime(Math.min(time, Math.max(0, total - 0.1)))
+  const at = snapTime(Math.min(empty ? 0 : time, Math.max(0, total - 0.1)))
   const seconds = Math.max(0.5, span ?? Math.min(LAYER_SECONDS, total - at))
   // Encima de todo lo que haya en ese rato, para que le afecte; soltada en una pista libre, ahí.
   const busy = items.filter((i) => i.lane > 0 && i.at < at + seconds - 0.001 && i.at + edit.length(i) > at + 0.001).map((i) => i.lane)
@@ -210,6 +214,7 @@ const aspectOf = () => {
  * Con marcas de entrada y salida puestas, la cámara ocupa ese tramo.
  */
 export function addCamera(preset?: CameraPreset, time?: number, lane?: number): void {
+  if (!state().clips.length) ensureCanvas()
   const { clips, items, markIn, markOut } = state()
   const total = edit.duration(clips)
   const marked = markIn !== null && markOut !== null && markOut - markIn >= 0.5 ? ([markIn, markOut - markIn] as const) : null
@@ -1040,6 +1045,7 @@ export const commands = {
   },
   /** Lo de la principal entra en el corte más cercano; lo conectado, en el cursor. */
   paste: () => {
+    if (!state().clips.length) ensureCanvas()
     const { clips, items, clipboard, tracks } = state()
     if (!clipboard.clips.length && !clipboard.items.length) return
     const index = edit.insertionIndex(clips, player.time)
@@ -1049,7 +1055,6 @@ export const commands = {
     const at = added.length
       ? placed[index].start
       : snapTime(Math.min(player.time, Math.max(0, edit.duration(next) - 0.1)))
-    if (!next.length) return notify('Primero añade un video a la pista principal.')
     const pasted = avoiding(tracks, follow(clips, next, items), (list) => pasteItems(list, clipboard.items, at))
     const time = added.length
       ? placed[index + added.length - 1].end
@@ -1101,16 +1106,38 @@ export const commands = {
   },
   /** El nombre con el que la capa sale en el timeline; vacío, el de siempre. */
   setName: (id: number, name: string) => {
-    const named = <T extends edit.Clip>(c: T): T => (c.id === id ? { ...c, name: name || undefined } : c)
+    const clean = name.trim()
+    const named = <T extends edit.Clip>(c: T): T => (c.id === id ? { ...c, name: clean || undefined } : c)
     useStore.setState({ clips: state().clips.map(named), items: state().items.map(named) })
+  },
+  /** Cambia el nombre como un solo paso de deshacer (el campo del inspector ya agrupa los suyos). */
+  renameClip: (id: number, name: string) => {
+    const current = [...state().clips, ...state().items].find((c) => c.id === id)
+    if ((current?.name ?? '') === name.trim()) return
+    const done = beginChange()
+    commands.setName(id, name)
+    done()
+  },
+  /** Color de la tarjeta de los elementos elegidos; no toca el video. */
+  setTag: (ids: Set<number>, tag: string | undefined) => {
+    const clean = tagId(tag)
+    if ([...state().clips, ...state().items].every((c) => !ids.has(c.id) || c.tag === clean)) return
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id))
+        ? list.map((c) => (ids.has(c.id) ? { ...c, tag: clean } : c))
+        : list
+    const done = beginChange()
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+    done()
   },
   setFormat: (format: Ratio) => useStore.setState({ format }),
 
   /** Pone una transición en el clip elegido o en el corte más cercano al cursor. */
   setTransition: (id: string) => {
+    if (!state().clips.length) ensureCanvas()
     const { clips } = state()
     const target = transitionTarget()
-    if (!target) return notify('Primero añade un video a la pista principal.')
+    if (!target) return notify('Pon el cursor sobre un corte de la pista principal.')
     player.pause()
     const duration = target.clip.transition?.duration ?? DEFAULT_TRANSITION
     // El ritmo elegido se conserva al probar otra.

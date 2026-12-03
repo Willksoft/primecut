@@ -53,7 +53,7 @@ export const shortcuts: Shortcut[] = [
   { keys: ['o'], label: 'Marcar salida', group: 'Cortar', run: commands.markOut },
   { keys: ['alt+x'], label: 'Quitar marcas', group: 'Cortar', run: commands.clearMarks },
   { keys: ['delete', 'backspace'], label: 'Borrar y cerrar hueco', group: 'Cortar', run: commands.deleteSelection },
-  { keys: ['c'], label: 'Conectar (B-roll o música) en el cursor', group: 'Organizar', run: commands.connect },
+  { keys: ['c'], label: 'Conectar (una pista o música) en el cursor', group: 'Organizar', run: commands.connect },
 
   { keys: ['ctrl+a'], label: 'Seleccionar todo', group: 'Organizar', run: commands.selectAll },
   { keys: ['escape'], label: 'Quitar selección', group: 'Organizar', run: commands.deselect },

@@ -80,3 +80,58 @@
   background: var(--accent);
   color: #fff;
 }
+
+/* Colores de tarjeta y de pista */
+.context-menu .tag-dot {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.context-menu .tag-dot.none {
+  border: 1px dashed light-dark(rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.35));
+}
+
+.inspector-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.inspector-identity .inspector-name-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.tag-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2));
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tag-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tag-swatch.none {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}

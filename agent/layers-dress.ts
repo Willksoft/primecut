@@ -11,7 +11,7 @@ import { CAMERA_PROPS, PROPS, propsFor, trackOf } from '../ui/src/model/props.ts
 import { length, type Look } from '../ui/src/model/timeline.ts'
 import type { Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
-import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
+import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
 import { clipParts, maskWords } from './layers-parts.ts'
 import { ANIMATOR_FIELDS, ANIMATOR_NUMBERS, CYCLE_FIELDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES, animatorsOf, textOf, withMotion } from './layers-text.ts'
 import { cameraOf, materialFrom, shapeOf } from './layers-vocabulary.ts'
@@ -25,6 +25,7 @@ export function dress(s: core.Session, item: Item, spec: Spec): void {
   if (spec.transicion !== undefined) fail('Las transiciones van en los clips de la pista principal: usa «principal».')
   clipParts(item, spec)
   if (spec.nombre !== undefined) item.name = word(spec.nombre, 'nombre') || undefined
+  if (spec.colorTarjeta !== undefined) item.tag = tagNamed(spec.colorTarjeta)
   if (spec.en !== undefined) item.at = Math.max(0, round(number(spec.en, 'en')))
   const until = spec.hasta !== undefined ? number(spec.hasta, 'hasta') - item.at : spec.segundos !== undefined ? number(spec.segundos, 'segundos') : undefined
   if (until !== undefined) {
@@ -173,7 +174,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   const start = item.at - item.from
   const back = <T>(from: Record<string, string>, value: T) => Object.entries(from).find(([, v]) => v === value)?.[0]
   const base = title ? { x: title.x, y: title.y } : { x: 0.5, y: 0.5 }
-  const out: Spec = { capa: number_, tipo: kind, nombre: item.name, en: item.at, hasta: round(item.at + length(item)), pista: item.lane, opacidad: item.opacity }
+  const out: Spec = { capa: number_, tipo: kind, nombre: item.name, colorTarjeta: item.tag, en: item.at, hasta: round(item.at + length(item)), pista: item.lane, opacidad: item.opacity }
   if (title) Object.assign(out, { x: title.x, y: title.y, color: title.color })
   if (title?.material) {
     const m = title.material

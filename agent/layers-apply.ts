@@ -86,7 +86,7 @@ function editMain(s: core.Session, clip: core.Session['clips'][number], spec: Sp
     return
   }
   const { principal: _, desde, segundos, transicion, ...rest } = spec
-  const allowed = ['nombre', 'volumen', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
+  const allowed = ['nombre', 'colorTarjeta', 'volumen', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
   unknownIn(rest, allowed, 'principal')
   if (desde !== undefined) {
     const span = clip.to - clip.from

@@ -200,7 +200,7 @@ export async function tracks() {
   await press('c')
   await forward(75)
   await press('w')
-  checks['B-roll con C y W'] = items().join(', ') === 'other 0-2.5 en 2.5 pista 1' || items().join(', ')
+  checks['pista 1 con C y W'] = items().join(', ') === 'other 0-2.5 en 2.5 pista 1' || items().join(', ')
 
   await press('Escape')
   await press('Home')

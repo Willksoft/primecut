@@ -12,14 +12,17 @@ import { tidyBehind, tidyCutout, type Behind, type Cutout } from './cutout.ts'
 import { ADJUSTMENT, type Applied, type Transition } from './fx.ts'
 import { tidyCurve, type Curve } from './ramp.ts'
 import { type Ratio } from './compose.ts'
-import { type Item, type Tracks } from './connected.ts'
+import { tidyTrackState, type Item, type Tracks } from './connected.ts'
 import { isLegacyBase, withBase } from './background.ts'
 import { gap, isGap } from './gaps.ts'
 import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
+import { tagId } from './tags.ts'
 
 interface SavedClip {
   name?: string
+  /** Color de la tarjeta del timeline (ver tags.ts). */
+  tag?: string
   fx?: Clip['fx']
   fxKeys?: Clip['fxKeys']
   channels?: Clip['channels']
@@ -155,6 +158,7 @@ export function serialize(
     ...(c.inner ? { inner: { clips: c.inner.clips.filter(kept).map(saved), items: c.inner.items.filter(kept).map(savedItem) } } : {}),
     ...(c.title ? { title: numbered(c.title) } : {}),
     ...(c.name ? { name: c.name } : {}),
+    ...(tagId(c.tag) ? { tag: c.tag } : {}),
     ...(c.fx ? { fx: c.fx } : {}),
     ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
     ...(c.channels ? { channels: c.channels } : {}),
@@ -281,6 +285,7 @@ export function restore(
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
         ...(c.title ? { title: madeGlass(named(c.title), c.name) } : {}),
         ...(typeof c.name === 'string' && c.name ? { name: c.name } : {}),
+        ...(tagId(c.tag) ? { tag: c.tag } : {}),
         ...(c.fx ? { fx: c.fx } : {}),
         ...(c.fxKeys ? { fxKeys: c.fxKeys } : {}),
         ...(tidyTracks(c.channels, CHANNELS) ? { channels: tidyTracks(c.channels, CHANNELS) } : {}),
@@ -320,7 +325,7 @@ export function restore(
     clips: withBase(file.clips.flatMap(build), items),
     items,
     markers: (file.markers ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) })),
-    tracks: file.tracks ?? {},
+    tracks: tidyTrackState(file.tracks),
     format: file.format ?? 'auto',
     fps: Number(file.fps) > 0 ? Number(file.fps) : 0,
     resolution: Number(file.resolution) > 0 ? Number(file.resolution) : 0,

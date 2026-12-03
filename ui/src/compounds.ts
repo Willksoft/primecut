@@ -71,7 +71,7 @@ export function leaveCompound(): void {
     markers: changed ? follow(level.clips, back.clips, level.markers) : level.markers,
     tracks: level.tracks,
     selection: level.selection,
-    past: changed ? [...level.past, { clips: level.clips, items: level.items, markers: level.markers, selection: level.selection }] : level.past,
+    past: changed ? [...level.past, { clips: level.clips, items: level.items, tracks: level.tracks, markers: level.markers, selection: level.selection }] : level.past,
     future: changed ? [] : level.future,
     markIn: changed ? null : level.markIn,
     markOut: changed ? null : level.markOut,

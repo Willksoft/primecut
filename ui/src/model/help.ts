@@ -202,9 +202,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
-        title: 'Poner un video o una foto encima de otro (B-roll)',
+        title: 'Poner un video o una foto encima de otro (en una pista)',
         steps: [
-          'Elige el archivo en la biblioteca y pulsa C, usa el botón B-roll o arrástralo a la pista de arriba.',
+          'Elige el archivo en la biblioteca y pulsa C, usa el botón Pista o arrástralo a una pista de encima de la principal.',
           'Arrástralo sobre el visor para colocarlo; Alt + rueda lo agranda.',
           'En «Básico» → «Posición y tamaño» hay botones para dejarlo en una esquina.',
         ],
