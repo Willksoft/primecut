@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { previewBuffer } from '../media/preview'
 import { RATE, SOUNDS } from '../model/sfx'
 import { platform, type LibrarySound } from '../platform'
@@ -7,6 +7,7 @@ import { dropSound, notify, player, type SoundDrag } from '../store'
 import { clock } from './format'
 import { Dropdown, Dropdowns } from './Dropdown'
 import { ListenButton } from './ListenButton'
+import { PAGE, PER_GROUP, RemoteCategory, useRemoteSounds } from './RemoteSounds'
 import { SOUND_DRAG } from './Timeline'
 
 interface Entry {
@@ -167,20 +168,30 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
   const [kind, setKind] = useState('Todos')
   const [library, setLibrary] = useState<Entry[]>([])
   const [folder, setFolder] = useState('')
+  /** Cuántos remotos enseña cada categoría al paginar (solo cuando hay una elegida). */
+  const [pages, setPages] = useState<Record<string, number>>({})
 
-  const refresh = () =>
-    platform.soundLibrary().then((found) => {
-      setLibrary(found.sounds.map(fromFile))
-      setFolder(found.folder)
-    })
-  useEffect(() => void refresh(), [])
+  const refresh = useCallback(
+    () =>
+      platform.soundLibrary().then((found) => {
+        setLibrary(found.sounds.map(fromFile))
+        setFolder(found.folder)
+      }),
+    [],
+  )
+  useEffect(() => void refresh(), [refresh])
 
+  const remote = useRemoteSounds(refresh)
   const all = [...library, ...basics]
   const place = (group: string) => (ORDER.includes(group) ? ORDER.indexOf(group) : group === OWN ? ORDER.length + 1 : ORDER.length)
-  const groups = [...new Set(all.map((e) => e.group))].sort((a, b) => place(a) - place(b))
+  const remoteGroups = [...new Set(remote.sounds.map((sound) => sound.group))]
+  const groups = [...new Set([...all.map((e) => e.group), ...remoteGroups])].sort((a, b) => place(a) - place(b))
   const wanted = plain(filter.trim())
   const found = all.filter((e) => plain(`${e.name} ${e.group}`).includes(wanted))
-  const shown = groups.filter((g) => (kind === 'Todos' || kind === g) && found.some((e) => e.group === g))
+  const remoteFound = remote.sounds.filter((sound) => plain(`${sound.name} ${sound.group}`).includes(wanted))
+  const shown = groups.filter(
+    (group) => (kind === 'Todos' || kind === group) && (found.some((e) => e.group === group) || remoteFound.some((sound) => sound.group === group)),
+  )
   const mine = (kind === 'Todos' || kind === PROJECT) && projectCount > 0
 
   return (
@@ -212,21 +223,46 @@ export function SoundGrid({ filter, project, projectCount }: { filter: string; p
           options={[{ id: 'Todos', label: 'Todos' }, ...(projectCount ? [{ id: PROJECT, label: PROJECT, section: 'Tuyos' }] : []), ...groups.map((name) => ({ id: name, label: name, section: 'Categorías' }))]}
         />
       </Dropdowns>
+      {remote.error && <p className="note">{remote.error}</p>}
       {mine && <h3 className="panel-title">{PROJECT}</h3>}
       {/* Siempre montada: así sus miniaturas no se vuelven a dibujar al cambiar de categoría. */}
       <div hidden={!mine}>{project}</div>
-      {shown.map((group) => (
-        <section key={group} aria-label={group}>
-          <h3 className="panel-title">{group}</h3>
-          <ul>
-            {found
-              .filter((e) => e.group === group)
-              .map((e) => (
-                <Tile key={e.key} entry={e} />
-              ))}
-          </ul>
-        </section>
-      ))}
+      {shown.map((group) => {
+        const local = found.filter((e) => e.group === group)
+        const remoteHere = remoteFound.filter((sound) => sound.group === group)
+        const bytes = remoteHere.reduce((total, sound) => total + sound.bytes, 0)
+        // Con «Todos» se enseña un aperitivo por categoría; en una categoría, se pagina de 100 en 100.
+        const limit = kind === 'Todos' ? PER_GROUP : (pages[group] ?? PAGE)
+        const visible = remoteHere.slice(0, limit)
+        return (
+          <section key={group} aria-label={group}>
+            <h3 className="panel-title">{group}</h3>
+            {local.length > 0 && (
+              <ul>
+                {local.map((e) => (
+                  <Tile key={e.key} entry={e} />
+                ))}
+              </ul>
+            )}
+            {visible.length > 0 && (
+              <RemoteCategory
+                group={group}
+                sounds={visible}
+                total={remoteHere.length}
+                bytes={bytes}
+                all={kind === 'Todos'}
+                pending={remote.pending}
+                operation={remote.operation}
+                onDownload={remote.download}
+                onDownloadAll={remote.downloadAll}
+                onStop={remote.stop}
+                onSeeAll={setKind}
+                onMore={(name) => setPages((previous) => ({ ...previous, [name]: (previous[name] ?? PAGE) + PAGE }))}
+              />
+            )}
+          </section>
+        )
+      })}
       {!shown.length && !mine && <p className="note">No hay ningún sonido que se llame así.</p>}
       {folder && (
         <p className="path">
