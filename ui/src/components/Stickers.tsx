@@ -1,53 +1,37 @@
-import { useMemo, useState } from 'react'
-import { EMOJI_COUNT, EMOJI_GROUPS, ICON_MOVES, ICON_NAMES, ICON_STYLES, iconPaths, searchIcons } from '../model/icons'
+import { useMemo, useRef, useState } from 'react'
+import { EMOJI_COUNT, EMOJI_GROUPS, ICON_MOVES, ICON_STYLES, iconPaths, searchIcons } from '../model/icons'
 import { stickerTitle } from '../model/graphics'
 import { addGraphic, type TextDrag } from '../store'
 import { Dropdown, Dropdowns } from './Dropdown'
+import { Pager, TILE_PAGE, usePager } from './Pager'
 import { TEXT_DRAG } from './Timeline'
 
 const COLORS = ['#c6f432', '#37e8de', '#0a84ff', '#8b5cf6', '#ff3d81', '#ff7a45', '#ffc247', '#ffffff', '#111312']
-/** De cuántos en cuántos se enseñan: miles a la vez dejarían el equipo parado. */
-const PAGE = 120
 
 /** Miles de iconos y emojis animados: clic para ponerlos o arrastrarlos al timeline. */
-export function Stickers({ kind }: { kind: 'icon' | 'emoji' }) {
-  const [query, setQuery] = useState('')
+export function Stickers({ kind, query = '' }: { kind: 'icon' | 'emoji'; query?: string }) {
   /** '' = todos los grupos. */
   const [group, setGroup] = useState('')
   const [style, setStyle] = useState(kind === 'icon' ? 'tarjeta' : 'plano')
   const [move, setMove] = useState(kind === 'icon' ? 'draw' : 'pop')
   const [color, setColor] = useState(COLORS[0])
-  const [pages, setPages] = useState(1)
 
   const found = useMemo(
-    () => (kind === 'icon' ? searchIcons(query) : [...new Set(EMOJI_GROUPS.filter((g) => !group || g.name === group).flatMap((g) => g.emojis))]),
+    () => (kind === 'icon' ? searchIcons(query) : [...new Set(EMOJI_GROUPS.filter((g) => !group || g.name === group).flatMap((g) => g.emojis))].filter((emoji) => !query.trim() || emoji.includes(query.trim()))),
     [kind, query, group],
   )
+  const top = useRef<HTMLDivElement>(null)
+  const pager = usePager(found.length, TILE_PAGE, `${kind}|${query}|${group}`, top)
 
   return (
     <>
-      {kind === 'icon' ? (
-        <input
-          className="finder"
-          type="search"
-          value={query}
-          placeholder={`Buscar entre ${ICON_NAMES.length} iconos (casa, corazón…)`}
-          aria-label="Buscar iconos"
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setPages(1)
-          }}
-        />
-      ) : (
+      {kind === 'emoji' && (
         <Dropdowns>
           <Dropdown
             label="Emojis"
             value={group}
             title={`${EMOJI_COUNT} emojis`}
-            onPick={(id) => {
-              setGroup(id)
-              setPages(1)
-            }}
+            onPick={setGroup}
             options={[{ id: '', label: 'Todos', note: String(EMOJI_COUNT) }, ...EMOJI_GROUPS.map((g) => ({ id: g.name, label: g.name }))]}
           />
         </Dropdowns>
@@ -73,8 +57,9 @@ export function Stickers({ kind }: { kind: 'icon' | 'emoji' }) {
           <button key={c} aria-pressed={color === c} aria-label={`Color ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
         ))}
       </div>
+      <div ref={top}>
       <div className="stickers">
-        {found.slice(0, pages * PAGE).map((item) => {
+        {found.slice(pager.from, pager.to).map((item) => {
           const title = () => stickerTitle(kind, item, style, move, color)
           return (
             <button
@@ -102,12 +87,9 @@ export function Stickers({ kind }: { kind: 'icon' | 'emoji' }) {
           )
         })}
       </div>
-      {found.length > pages * PAGE && (
-        <button className="secondary" onClick={() => setPages(pages + 1)}>
-          Mostrar más ({found.length - pages * PAGE})
-        </button>
-      )}
+      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
       {!found.length && <p className="note">No hay ningún icono que se llame así.</p>}
+      </div>
     </>
   )
 }

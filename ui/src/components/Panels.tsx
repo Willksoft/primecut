@@ -1,10 +1,12 @@
-import { AudioLines, Captions, MessageSquare, Mic, Music, Shuffle, VolumeX, X, Plus } from 'lucide-react'
+import { Activity, AudioLines, Captions, Ellipsis, FolderOpen, FolderPlus, MessageSquare, Mic, Music, RefreshCw, Shuffle, VolumeX, X, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, textTargets, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
 import { sample, SIDE } from '../media/sample'
 import { Tile } from './Tile'
-import { Catalog } from './Catalog'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
+import { MenuButton, ModuleHeader, type MenuItem } from './ModuleHeader'
+import { pageGroups, Pager, TILE_PAGE, usePager } from './Pager'
 import { baseOf, isOwn, rhythmOf } from '../model/ktrans'
 import { accentsOf } from '../model/ktrans-mil'
 import { EASES } from '../model/motion'
@@ -41,21 +43,6 @@ const RHYTHMS: [string, string][] = [
   ['', 'Como viene'],
   ...EASES.filter((e) => ['expoout', 'expoin', 'expoinout', 'snap', 'smooth', 'brake', 'speedup', 'back', 'elastic', 'bounce'].includes(e.id)).map((e): [string, string] => [e.id, e.name]),
 ]
-
-/** Fichas repartidas por grupos. */
-function Grid({ entries, render }: { entries: Entry[]; render: (entry: Entry) => React.ReactNode }) {
-  if (!entries.length) return <p className="note">No hay nada que se llame así.</p>
-  return (
-    <>
-      {[...new Set(entries.map((e) => e.group))].map((group) => (
-        <section key={group}>
-          <h3>{group}</h3>
-          <div className="fx-grid">{entries.filter((e) => e.group === group).map(render)}</div>
-        </section>
-      ))}
-    </>
-  )
-}
 
 /** Deslizador que cuenta como un solo paso de deshacer. */
 function Amount({ id, label, text, ...range }: { id: string; label: string; text: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void }) {
@@ -96,14 +83,30 @@ function useTargets() {
   return { ids, chosen: [...clips, ...items].filter((c) => ids.has(c.id)) }
 }
 
-export function TransitionsPanel({ filter = '' }: { filter?: string }) {
+export function TransitionsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const clips = useStore((s) => s.clips)
   useStore((s) => s.selection)
+  const [group, setGroup] = useState(ALL)
   const current = transitionTarget()?.clip
   const chosen = current?.transition
+  // Cada movimiento una vez: su acabado se cambia arriba cuando está puesta.
+  const all = TRANSITIONS.filter((t) => !t.id.startsWith('k-m-') || t.id.endsWith('-limpio')).map((t) =>
+    t.id.startsWith('k-m-') ? { ...t, name: t.name.replace(' · limpio', ''), group: t.group.replace('Mil · ', 'Más · ') } : t,
+  )
+  const entries = matching(all, filter)
 
   return (
     <>
+      <ModuleHeader
+        title="Transiciones"
+        count={entries.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${all.length} transiciones`}
+        filterOptions={filterChoices(groupNames(all))}
+        filterValue={group}
+        onFilter={setGroup}
+      />
       <p className="note">Arrástrala a un corte, o haz clic: entra en el elegido o en el más cercano al cursor.</p>
       {chosen && /^k-m-/.test(chosen.id) && (
         <label className="row switch">
@@ -157,10 +160,10 @@ export function TransitionsPanel({ filter = '' }: { filter?: string }) {
       </div>
       <Catalog
         kind="transition"
-        // Cada movimiento una vez: su acabado se cambia arriba cuando está puesta.
-        entries={matching(TRANSITIONS, filter)
-          .filter((t) => !t.id.startsWith('k-m-') || t.id.endsWith('-limpio'))
-          .map((t) => (t.id.startsWith('k-m-') ? { ...t, name: t.name.replace(' · limpio', ''), group: t.group.replace('Mil · ', 'Más · ') } : t))}
+        entries={entries}
+        chosen={group}
+        onChosen={setGroup}
+        resetKey={filter}
         render={(t) => (
           <Tile
             key={t.id}
@@ -206,14 +209,18 @@ function MyEffects({ pick }: { pick: (mine: MyEffect) => void }) {
   )
 }
 
-export function EffectsPanel({ filter = '' }: { filter?: string }) {
+export function EffectsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   // Los efectos nuevos de la biblioteca propia entran y salen de la lista: se repinta cuando cambian.
   useMyLibrary((st) => st.efectosNuevos)
+  const [group, setGroup] = useState(ALL)
   const clips = useStore((s) => s.clips)
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)
   const live = useStore((s) => s.liveFx)
   const chosen = [...clips, ...items].filter((c) => selection.includes(c.id))
+  // El resplandor fijo ya está arriba, como «Glow»: no se repite.
+  const all = [...ANIMATED_ENTRIES, ...EFFECTS.filter((e) => e.id !== 'glow').map((e) => ({ ...e, group: `Clásicos: ${e.group.toLowerCase()}` }))]
+  const entries = matching(all, filter)
   const applied = chosen[0]?.effects ?? []
   const parts = (id: string) => recipe(id, live).map((part) => ({ id: part, amount: defaultAmount(part) }))
   // Con algo elegido se le pone a eso; sin nada elegido, como capa de ajuste.
@@ -247,10 +254,17 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
 
   return (
     <>
-      <p className="note">
-        Arrástralo sobre un elemento para ponérselo solo a él, o a un hueco libre de arriba para crear una capa de ajuste que afecta a
-        todo lo de debajo. Con un clic va a lo elegido; sin nada elegido, como capa de ajuste.
-      </p>
+      <ModuleHeader
+        title="Efectos"
+        count={entries.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${all.length.toLocaleString('es')} efectos`}
+        filterOptions={filterChoices(groupNames(all))}
+        filterValue={group}
+        onFilter={setGroup}
+      />
+      <p className="note">Arrástralo a un elemento o a un hueco de arriba; con un clic va a lo elegido o crea una capa de ajuste.</p>
       <h3 className="panel-title">Luz fija</h3>
       <div className="fx-grid">
         {light('glow', 'Glow', (g) => {
@@ -295,12 +309,7 @@ export function EffectsPanel({ filter = '' }: { filter?: string }) {
         <span>Los clásicos, en movimiento</span>
         <input type="checkbox" role="switch" checked={live} onChange={() => useStore.setState({ liveFx: !live })} />
       </label>
-      <Catalog
-        kind="effect"
-        // El resplandor fijo ya está arriba, como «Glow»: no se repite.
-        entries={matching([...ANIMATED_ENTRIES, ...EFFECTS.filter((e) => e.id !== 'glow').map((e) => ({ ...e, group: `Clásicos: ${e.group.toLowerCase()}` }))], filter)}
-        render={tile}
-      />
+      <Catalog kind="effect" entries={entries} chosen={group} onChosen={setGroup} resetKey={filter} render={tile} />
       <button className="link" onClick={() => useStore.setState({ section: 'cameras' })} title="Las cámaras para las capas en 3D están en su propio módulo">
         Cámaras 3D: abrir el módulo «Cámaras»
       </button>
@@ -328,12 +337,25 @@ export function LutFinish({ id }: { id: string }) {
   )
 }
 
-export function LutsPanel({ filter = '' }: { filter?: string }) {
+export function LutsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const { ids, chosen } = useTargets()
+  const [group, setGroup] = useState(ALL)
   const applied = chosen[0]?.filter
+  const all = FILTERS.filter((f) => !f.id.includes('+'))
+  const entries = matching(all, filter)
 
   return (
     <>
+      <ModuleHeader
+        title="LUTs"
+        count={entries.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${all.length} LUTs`}
+        filterOptions={filterChoices(groupNames(all))}
+        filterValue={group}
+        onFilter={setGroup}
+      />
       <p className="note">Arrastra uno a un clip, o haz clic para el elegido o el del cursor.</p>
       {applied && (
         <Amount
@@ -353,7 +375,10 @@ export function LutsPanel({ filter = '' }: { filter?: string }) {
       </div>
       <Catalog
         kind="filter"
-        entries={matching(FILTERS, filter).filter((f) => !f.id.includes('+'))}
+        entries={entries}
+        chosen={group}
+        onChosen={setGroup}
+        resetKey={filter}
         render={(f) => (
           <Tile
             key={f.id}
@@ -405,15 +430,13 @@ const KINDS_OF_TIME: [Kind, string][] = [
 const DEMO: Title = { text: 'Texto en\nmarcha', size: 0.17, color: '#ffffff', box: false, bold: true, align: 'center', x: 0.5, y: 0.5, animTime: 1 }
 const LENGTH = 4
 
-function Animations() {
+function Animations({ search, group }: { search: string; group: string }) {
   const items = useStore((s) => s.items)
   useStore((s) => s.selection)
   const [kind, setKind] = useState<Kind>('animIn')
   const [unit, setUnit] = useState<Unit>('char')
   const [order, setOrder] = useState<Order>('forward')
-  const [search, setSearch] = useState('')
   const [all, setAll] = useState(true)
-  const [pages, setPages] = useState(1)
   const ids = textTargets()
   const current = items.find((i) => ids.has(i.id))?.title
   const chosen = kind === 'animLoop' ? current?.animLoop : motionOf(current?.[kind])?.id
@@ -435,9 +458,17 @@ function Animations() {
     />
   )
 
-  const wanted = search.trim().toLowerCase()
-  const pool = all ? everyEffect() : KINDS
-  const shown = pool.filter((k) => `${k.name} ${k.group}`.toLowerCase().includes(wanted))
+  const wanted = plain(search)
+  const looping = kind === 'animLoop'
+  const pool = looping
+    ? LOOPS.map((loop) => ({ id: loop.id, name: loop.name, group: 'Bucles' }))
+    : all
+      ? everyEffect()
+      : KINDS
+  const shown = pool.filter((k) => (group === ALL || k.group === group) && plain(`${k.name} ${k.group}`).includes(wanted))
+  const groups = groupNames(shown).map((name): [string, typeof shown] => [name, shown.filter((k) => k.group === name)])
+  const pager = usePager(shown.length, TILE_PAGE, `${search}|${group}|${kind}|${all}|${unit}|${order}`)
+  const page = pageGroups(groups, pager.from, pager.to)
   const surprise = () => {
     const pool = MOTIONS.filter((m) => m.id !== chosen)
     commands.setAnimation(kind, pool[Math.floor(Math.random() * pool.length)].id)
@@ -457,73 +488,47 @@ function Animations() {
         <button className="secondary" disabled={!current?.[kind]} title={current?.[kind] ? undefined : 'El texto elegido no tiene esta animación'} onClick={() => commands.setAnimation(kind, undefined)}>
           Sin animación
         </button>
-        {kind !== 'animLoop' && (
+        {!looping && (
           <button className="secondary" onClick={surprise}>
             <Shuffle size={13} /> Al azar
           </button>
         )}
       </div>
-      {kind === 'animLoop' ? (
-        <>
-          <input className="finder" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Buscar entre ${LOOPS.length} bucles`} aria-label="Buscar bucle" />
-          <div className="fx-grid">{LOOPS.filter((l) => l.name.toLowerCase().includes(wanted)).map((l) => tile(l.id, l.name))}</div>
-        </>
-      ) : (
-        <>
-          <input
-            className="finder"
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPages(1)
-            }}
-            placeholder={`Buscar entre ${pool.length.toLocaleString('es')} movimientos`}
-            aria-label="Buscar efecto"
-          />
-          <div className="pickers">
-            <select value={unit} onChange={(e) => setUnit(e.target.value as Unit)} aria-label="Qué entra cada vez">
-              {UNITS.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select value={ordersOf(unit).includes(order) ? order : 'forward'} disabled={unit === 'all'} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Orden">
-              {ORDERS.filter(([id]) => ordersOf(unit).includes(id) || unit === 'all').map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={all ? 'all' : 'basic'}
-              aria-label="Cuántas se ven"
-              onChange={(e) => {
-                setAll(e.target.value === 'all')
-                setPages(1)
-              }}
-            >
-              <option value="all">Miles</option>
-              <option value="basic">Básicas</option>
-            </select>
-          </div>
-          {all ? (
-            // De 60 en 60, sin repartir en grupos: son miles.
-            <>
-              <div className="fx-grid">{shown.slice(0, pages * 60).map((k) => tile(motionId(k.id, unit, order), k.name, k.name))}</div>
-              {shown.length > pages * 60 && (
-                <button className="secondary" onClick={() => setPages(pages + 1)}>
-                  Mostrar más ({(shown.length - pages * 60).toLocaleString('es')})
-                </button>
-              )}
-              {!shown.length && <p className="note">No hay nada que se llame así.</p>}
-            </>
-          ) : (
-            <Grid entries={shown} render={(k) => tile(motionId(k.id, unit, order), motionOf(motionId(k.id, unit, order))!.name, k.name)} />
-          )}
-        </>
+      {!looping && (
+        <div className="pickers">
+          <select value={unit} onChange={(e) => setUnit(e.target.value as Unit)} aria-label="Qué entra cada vez">
+            {UNITS.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select value={ordersOf(unit).includes(order) ? order : 'forward'} disabled={unit === 'all'} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Orden">
+            {ORDERS.filter(([id]) => ordersOf(unit).includes(id) || unit === 'all').map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select value={all ? 'all' : 'basic'} aria-label="Cuántas se ven" onChange={(e) => setAll(e.target.value === 'all')}>
+            <option value="all">Miles</option>
+            <option value="basic">Básicas</option>
+          </select>
+        </div>
       )}
+      {!shown.length && <p className="note">No hay nada que se llame así.</p>}
+      {page.map(([name, list]) => (
+        <section key={name || 'todas'}>
+          {name && <h3>{name}</h3>}
+          <div className="fx-grid">
+            {list.map((k) => {
+              const id = looping ? k.id : motionId(k.id, unit, order)
+              return tile(id, k.name, looping || all ? k.name : motionOf(id)?.name ?? k.name)
+            })}
+          </div>
+        </section>
+      ))}
+      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
       {current && (current.animIn || current.animOut) && (
         <Amount
           id="anim-time"
@@ -556,12 +561,13 @@ function renderStyle(entry: StyleEntry, animated: boolean): React.ReactNode {
   )
 }
 
-export function TextPanel() {
+export function TextPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const empty = useStore((s) => s.clips.length === 0)
   const mine = useMyStyles((s) => s.list)
   const tab = useStore((s) => s.textTab)
   const setTab = (textTab: 'styles' | 'animations') => useStore.setState({ textTab })
   const [animatedView, setAnimatedView] = useState<'texts' | 'moves'>('texts')
+  const [chosen, setChosen] = useState(ALL)
   const mineAll = useMyLibrary((s) => s.packs)
   // Calcularlo recorre todos los proyectos: se hace una vez, al abrir.
   const found = useMemo(() => projectTextStyles(), [])
@@ -585,58 +591,87 @@ export function TextPanel() {
     [found, mineAll],
   )
 
+  const wanted = plain(filter.trim())
+  const filteredGroups = groups.filter((entry) => !wanted || plain(`${entry.name} ${entry.group}`).includes(wanted))
+  const filteredMoving = movingGroups.filter((entry) => !wanted || plain(`${entry.name} ${entry.group}`).includes(wanted))
+  const filterGroups =
+    tab === 'styles' ? groupNames(groups) : animatedView === 'texts' ? groupNames(movingGroups) : groupNames(everyEffect())
+  const mineStyles = mine.filter(({ name }) => (!wanted || plain(name).includes(wanted)) && chosen === ALL)
+  const changeTab = (next: 'styles' | 'animations') => {
+    setTab(next)
+    setChosen(ALL)
+  }
+  const changeView = (next: 'texts' | 'moves') => {
+    setAnimatedView(next)
+    setChosen(ALL)
+  }
+
   return (
     <>
-      <button
-        className="studio-create"
-        onClick={() => {
-          useEditor.getState().setMode('studio')
-          commands.addTitle()
-        }}
-        title="Pone un texto nuevo en el cursor y abre el editor para darle estilo y animarlo"
-      >
-        <Plus size={15} aria-hidden /> Crear texto nuevo
-      </button>
+      <ModuleHeader
+        title="Texto"
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder="Buscar estilos, textos animados y movimientos"
+        filterOptions={filterChoices(filterGroups)}
+        filterValue={chosen}
+        onFilter={setChosen}
+        action={
+          <>
+            <button
+              className="primary"
+              onClick={() => {
+                useEditor.getState().setMode('studio')
+                commands.addTitle()
+              }}
+              title="Pone un texto nuevo en el cursor y abre el editor para darle estilo y animarlo"
+            >
+              <Plus size={14} aria-hidden /> Nuevo
+            </button>
+            <MenuButton
+              label="Más"
+              icon={<Ellipsis size={14} aria-hidden />}
+              title="Más acciones de texto"
+              items={[{ id: 'subtitles', label: 'Subtítulos…', icon: <Captions size={14} aria-hidden />, run: commands.showSubtitles, disabled: empty, reason: NEED_VIDEO }]}
+            />
+          </>
+        }
+      />
       <div className="segmented" role="tablist" aria-label="Texto">
-        <button role="tab" aria-selected={tab === 'styles'} aria-pressed={tab === 'styles'} onClick={() => setTab('styles')}>
+        <button role="tab" aria-selected={tab === 'styles'} aria-pressed={tab === 'styles'} onClick={() => changeTab('styles')}>
           Estilos
         </button>
-        <button role="tab" aria-selected={tab === 'animations'} aria-pressed={tab === 'animations'} onClick={() => setTab('animations')}>
+        <button role="tab" aria-selected={tab === 'animations'} aria-pressed={tab === 'animations'} onClick={() => changeTab('animations')}>
           Animados
         </button>
       </div>
       {tab === 'animations' ? (
         <>
           <div className="segmented" role="group" aria-label="Qué animar">
-            <button aria-pressed={animatedView === 'texts'} onClick={() => setAnimatedView('texts')}>
+            <button aria-pressed={animatedView === 'texts'} onClick={() => changeView('texts')}>
               Textos animados
             </button>
-            <button aria-pressed={animatedView === 'moves'} onClick={() => setAnimatedView('moves')}>
+            <button aria-pressed={animatedView === 'moves'} onClick={() => changeView('moves')}>
               Movimientos
             </button>
           </div>
           {animatedView === 'texts' ? (
             <>
-              <p className="note">Textos que ya entran moviéndose. Los de dos textos salen como dos capas: cambia cada uno por separado.</p>
-              <Catalog kind="animated-text" entries={movingGroups} render={(entry) => renderStyle(entry, true)} />
+              <p className="note">Textos que ya entran moviéndose. Los de dos textos salen como dos capas.</p>
+              <Catalog kind="animated-text" entries={filteredMoving} chosen={chosen} onChosen={setChosen} resetKey={filter} render={(entry) => renderStyle(entry, true)} />
             </>
           ) : (
-            <Animations />
+            <Animations search={filter} group={chosen} />
           )}
         </>
       ) : (
         <>
-          <p className="note">Arrástralo al timeline, o haz clic para ponerlo en el cursor. Con un texto elegido, cambia su aspecto.</p>
-          <div className="fx-actions">
-            <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.showSubtitles}>
-              <Captions size={14} /> Subtítulos…
-            </button>
-          </div>
-          {mine.length > 0 && (
+          <p className="note">Arrástralo al timeline, o haz clic para ponerlo en el cursor.</p>
+          {mineStyles.length > 0 && (
             <section>
               <h3>Mis estilos</h3>
               <div className="fx-grid">
-                {mine.map(({ name, style, blend }) => (
+                {mineStyles.map(({ name, style, blend }) => (
                   <div key={name} className="mine">
                     <Tile name={name} drag={textDrag({ style, ...(blend ? { blend } : {}) })} onClick={() => commands.applyStyle(style)} paint={(g) => paintTitle(g, preview(style))} />
                     <button className="icon" onClick={() => removeStyle(name)} aria-label={`Borrar ${name}`} title="Borrar este estilo">
@@ -647,7 +682,7 @@ export function TextPanel() {
               </div>
             </section>
           )}
-          <Catalog kind="style" entries={groups} render={(entry) => renderStyle(entry, false)} />
+          <Catalog kind="style" entries={filteredGroups} chosen={chosen} onChosen={setChosen} resetKey={filter} render={(entry) => renderStyle(entry, false)} />
         </>
       )}
     </>
@@ -655,42 +690,58 @@ export function TextPanel() {
 }
 
 /** Acciones de sonido; los archivos de audio van debajo, en la biblioteca. */
-export function AudioActions() {
+export interface AudioActionsProps {
+  onAddToLibrary?: () => void
+  onImportFolder?: () => void
+  importingFolder?: boolean
+  onOpenFolder?: () => void
+  onRefresh?: () => void
+}
+
+/** Todo lo de audio en un solo menú; fuera solo queda parar la grabación. */
+export function AudioActions({ onAddToLibrary, onImportFolder, importingFolder = false, onOpenFolder, onRefresh }: AudioActionsProps) {
   const empty = useStore((s) => s.clips.length === 0)
   const recording = useStore((s) => s.recording)
+  const noop = () => undefined
+  const items: MenuItem[] = [
+    { group: 'Añadir', id: 'music', label: 'Añadir música o sonido…', icon: <Music size={14} aria-hidden />, run: commands.addMusic, disabled: empty, reason: NEED_VIDEO },
+    { group: 'Añadir', id: 'import', label: 'Importar audio…', icon: <AudioLines size={14} aria-hidden />, run: commands.importVideos },
+    { group: 'Editar el sonido', id: 'voice', label: recording ? 'Parar la grabación' : 'Voz en off', icon: <Mic size={14} aria-hidden />, run: commands.voiceover, disabled: empty, reason: NEED_VIDEO },
+    { group: 'Editar el sonido', id: 'silence', label: 'Quitar silencios…', icon: <VolumeX size={14} aria-hidden />, run: commands.showSilence, disabled: empty, reason: NEED_VIDEO },
+    { group: 'Editar el sonido', id: 'wordcut', label: 'Cortar por el texto…', icon: <Captions size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'wordcut' }), disabled: empty, reason: NEED_VIDEO },
+    { group: 'Editar el sonido', id: 'speak', label: 'Narrar un texto…', icon: <MessageSquare size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'speak' }) },
+    { group: 'Marcar ritmo', id: 'peaks', label: 'Picos (puntos altos)', icon: <Activity size={14} aria-hidden />, run: () => markRhythm('peaks'), disabled: empty, reason: NEED_VIDEO },
+    ...[1, 2, 4, 8].map((beats): MenuItem => ({
+      group: 'Marcar ritmo',
+      id: `beats-${beats}`,
+      label: beats === 1 ? 'Cada golpe' : `Cada ${beats} golpes`,
+      icon: <Activity size={14} aria-hidden />,
+      run: () => markRhythm(beats),
+      disabled: empty,
+      reason: NEED_VIDEO,
+    })),
+    { group: 'Mi biblioteca', id: 'add-library', label: 'Añadir a mi biblioteca…', icon: <FolderPlus size={14} aria-hidden />, run: onAddToLibrary ?? noop, disabled: !onAddToLibrary, reason: 'Solo desde el módulo Audio' },
+    {
+      group: 'Mi biblioteca',
+      id: 'folder',
+      label: importingFolder ? 'Importando carpeta…' : 'Importar carpeta…',
+      icon: <FolderPlus size={14} aria-hidden />,
+      run: onImportFolder ?? noop,
+      disabled: !onImportFolder || importingFolder,
+      reason: importingFolder ? 'Ya se está copiando una carpeta' : 'Solo desde el módulo Audio',
+    },
+    { group: 'Mi biblioteca', id: 'open', label: 'Abrir carpeta', icon: <FolderOpen size={14} aria-hidden />, run: onOpenFolder ?? noop, disabled: !onOpenFolder, reason: 'Solo desde el módulo Audio' },
+    { group: 'Mi biblioteca', id: 'refresh', label: 'Actualizar', icon: <RefreshCw size={14} aria-hidden />, run: onRefresh ?? noop, disabled: !onRefresh, reason: 'Solo desde el módulo Audio' },
+  ]
+
   return (
-    <div className="fx-actions">
-      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.addMusic}>
-        <Music size={14} /> Añadir música o sonido…
-      </button>
-      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.voiceover} aria-pressed={recording}>
-        <Mic size={14} /> {recording ? 'Parar la grabación' : 'Voz en off'}
-      </button>
-      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={commands.showSilence}>
-        <VolumeX size={14} /> Quitar silencios…
-      </button>
-      <button className="secondary" disabled={empty} title={empty ? NEED_VIDEO : undefined} onClick={() => useStore.setState({ dialog: 'wordcut' })}>
-        <Captions size={14} /> Cortar por el texto…
-      </button>
-      <button className="secondary" onClick={() => useStore.setState({ dialog: 'speak' })}>
-        <MessageSquare size={14} /> Narrar un texto…
-      </button>
-      <label className="row switch">
-        <span>Marcar picos o ritmo</span>
-        <select value="" disabled={empty} onChange={(e) => markRhythm(e.target.value === 'peaks' ? 'peaks' : Number(e.target.value))}>
-          <option value="" disabled>
-            Marcar…
-          </option>
-          <option value="peaks">Picos (puntos altos)</option>
-          <option value="1">Cada golpe</option>
-          <option value="2">Cada 2 golpes</option>
-          <option value="4">Cada 4 golpes</option>
-          <option value="8">Cada 8 golpes</option>
-        </select>
-      </label>
-      <button className="secondary" onClick={commands.importVideos}>
-        <AudioLines size={14} /> Importar audio…
-      </button>
-    </div>
+    <>
+      {recording && (
+        <button className="secondary" onClick={commands.voiceover} title="Detener la voz en off y guardarla en el cursor">
+          <Mic size={14} aria-hidden /> Parar la grabación
+        </button>
+      )}
+      <MenuButton label="Acciones" icon={<Ellipsis size={14} aria-hidden />} items={items} title="Añadir, editar y marcar el sonido" />
+    </>
   )
 }

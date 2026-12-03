@@ -1,12 +1,14 @@
 /** Módulo «Cámaras»: tipos, lentes, movimientos y profundidad de campo para las capas en 3D. */
-import { Eye, EyeOff } from 'lucide-react'
+import { Camera as CameraIcon, Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
 import { addCamera, applyCameraPreset, chosenCameras, setCameraOn, stillCameras } from '../commands'
 import { SIDE } from '../media/sample'
 import { CAMERA_PRESETS, MOVE_SECONDS, newCamera, type CameraPreset } from '../model/camera-presets'
 import { cameraPose, cameraRuns, kindName } from '../model/cameras'
 import { NO_CAMERA, placeSolid, STANDARD_LENS, type Camera } from '../model/solid3d'
 import { useStore } from '../store'
-import { Catalog } from './Catalog'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
+import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { FX_DRAG } from './Timeline'
 
@@ -151,8 +153,9 @@ function CameraList() {
   )
 }
 
-export function CamerasPanel({ filter = '' }: { filter?: string }) {
+export function CamerasPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const hasVideo = useStore((s) => s.clips.length > 0)
+  const [group, setGroup] = useState(ALL)
   // Para que el panel se ponga al día al elegir otra cámara.
   useStore((s) => s.selection)
   useStore((s) => s.items)
@@ -163,26 +166,36 @@ export function CamerasPanel({ filter = '' }: { filter?: string }) {
 
   return (
     <>
+      <ModuleHeader
+        title="Cámaras"
+        count={entries.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${CAMERA_PRESETS.length} cámaras`}
+        filterOptions={filterChoices(groupNames(CAMERA_PRESETS))}
+        filterValue={group}
+        onFilter={setGroup}
+        action={
+          <button className="secondary" onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Se pone sobre el lienzo: no hace falta ningún video'}>
+            <CameraIcon size={14} aria-hidden /> Añadir
+          </button>
+        }
+      />
       <p className="note">
         {chosen.length
           ? `Clic en una ficha: se pone a ${chosen.length === 1 ? `«${chosen[0].name ?? 'la cámara elegida'}»` : `las ${chosen.length} cámaras elegidas`}.`
-          : 'Clic en una ficha para crear una cámara, o arrástrala a un hueco libre de arriba del timeline. Los movimientos duran unos segundos desde el cursor; lo demás, todo el proyecto.'}
+          : 'Clic en una ficha para crear una cámara, o arrástrala a un hueco libre de arriba del timeline.'}
       </p>
-      <div className="fx-actions">
-        <button className="secondary" onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Se pone sobre el lienzo: no hace falta ningún video'}>
-          Añadir cámara
-        </button>
-        {chosen.length > 0 && (
-          <>
-            <button className="secondary" onClick={() => setCameraOn(ids, chosen.some((c) => c.hidden))} title="Una cámara apagada se queda en el timeline pero no cuenta">
-              {chosen.some((c) => c.hidden) ? 'Encender' : 'Apagar'}
-            </button>
-            <button className="secondary" onClick={() => stillCameras(ids)} title="Quita los movimientos y deja lo que tenga fijo">
-              Dejar quieta
-            </button>
-          </>
-        )}
-      </div>
+      {chosen.length > 0 && (
+        <div className="fx-actions">
+          <button className="secondary" onClick={() => setCameraOn(ids, chosen.some((c) => c.hidden))} title="Una cámara apagada se queda en el timeline pero no cuenta">
+            {chosen.some((c) => c.hidden) ? 'Encender' : 'Apagar'}
+          </button>
+          <button className="secondary" onClick={() => stillCameras(ids)} title="Quita los movimientos y deja lo que tenga fijo">
+            Dejar quieta
+          </button>
+        </div>
+      )}
       <CameraList />
       <p className="note">
         <strong>Cuál manda:</strong> la cámara encendida de la pista más alta en cada momento (lleva una marca verde en el timeline). Solo mueve las capas con algo en 3D (profundidad o giro); sin ninguna encendida, se ven con la cámara de siempre.
@@ -190,6 +203,9 @@ export function CamerasPanel({ filter = '' }: { filter?: string }) {
       <Catalog
         kind="camera"
         entries={entries}
+        chosen={group}
+        onChosen={setGroup}
+        resetKey={filter}
         render={(preset) => (
           <Tile
             key={preset.id}

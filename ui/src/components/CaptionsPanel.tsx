@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { captionLook, setCaptions, useCaptions } from '../captionsUi'
 import { drawGraphic } from '../media/graphics'
 import { SIDE } from '../media/sample'
-import { allCaptionLooks, CAPTION_GROUPS, CAPTION_POSITIONS, captionKind } from '../model/captionlooks'
+import { allCaptionLooks, CAPTION_POSITIONS, captionKind } from '../model/captionlooks'
 import { captionTitle, evenTimes } from '../model/captions'
 import { parseSrt } from '../model/srt'
 import { hosted, platform } from '../platform'
 import { notify, restyleSubtitles, saveSubtitles, setSubtitles, transcribe, useStore } from '../store'
-import { Dropdown, Dropdowns } from './Dropdown'
+import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
+import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 
 const LANGUAGES: [string, string][] = [
@@ -22,11 +23,13 @@ const LANGUAGES: [string, string][] = [
 
 const SAMPLE = 'Cada palabra a su tiempo'
 
-export function CaptionsPanel() {
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const choice = useCaptions()
   const count = useStore((s) => s.items.filter((i) => i.title?.subtitle).length)
   const hasVideo = useStore((s) => s.clips.length > 0)
-  const [group, setGroup] = useState('')
+  const [group, setGroup] = useState(ALL)
   const [model, setModel] = useState<{ ready: boolean; name: string; megabytes: number } | null>(null)
   const [downloading, setDownloading] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -64,18 +67,31 @@ export function CaptionsPanel() {
     }
   }
 
-  const looks = allCaptionLooks().filter((l) => !group || l.group === group)
-  const groups = group ? [group] : [...CAPTION_GROUPS]
+  const all = allCaptionLooks()
+  const wanted = plain(filter.trim())
+  const looks = all.filter((look) => !wanted || plain(`${look.name} ${look.group} ${look.hint ?? ''}`).includes(wanted))
 
   return (
     <>
+      <ModuleHeader
+        title="Subtítulos"
+        count={count || all.length}
+        search={filter}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={`Buscar entre ${all.length} plantillas`}
+        filterOptions={filterChoices(groupNames(all))}
+        filterValue={group}
+        onFilter={setGroup}
+        action={
+          <button className="primary" disabled={!hasVideo || !model?.ready} onClick={() => void transcribe(choice.language, choice.kind, choice.accent, captionLook(choice))} title={model?.ready ? 'Escucha el video y pone los subtítulos con la plantilla elegida' : 'Falta el modelo de voz'}>
+            <Mic size={14} aria-hidden /> Escribir
+          </button>
+        }
+      />
       <p className="note">
-        {count ? `${count} subtítulos en el timeline: elige una plantilla y se cambian todos.` : 'Elige una plantilla y pulsa «Escribir subtítulos solos»: se escucha la voz del video y salen palabra por palabra.'}
+        {count ? `${count} subtítulos en el timeline: elige una plantilla y se cambian todos.` : 'Elige una plantilla y pulsa «Escribir»: se escucha la voz del video y salen palabra por palabra.'}
       </p>
       <div className="fx-actions">
-        <button className="primary" disabled={!hasVideo || !model?.ready} onClick={() => void transcribe(choice.language, choice.kind, choice.accent, captionLook(choice))} title={model?.ready ? 'Escucha el video y pone los subtítulos con la plantilla elegida' : 'Falta el modelo de voz'}>
-          <Mic size={14} aria-hidden /> Escribir subtítulos solos
-        </button>
         <button className="secondary" onClick={() => file.current?.click()}>
           <FileUp size={14} aria-hidden /> Importar .srt
         </button>
@@ -134,42 +150,35 @@ export function CaptionsPanel() {
         </div>
       </div>
 
-      <Dropdowns>
-        <Dropdown label="Tipo" value={group} onPick={setGroup} options={[{ id: '', label: 'Todas' }, ...CAPTION_GROUPS.map((g) => ({ id: g, label: g, note: String(allCaptionLooks().filter((l) => l.group === g).length) }))]} />
-      </Dropdowns>
-
-      {groups.map((name) => {
-        const own = looks.filter((l) => l.group === name)
-        return own.length ? (
-          <section key={name}>
-            <h3>{name}</h3>
-            <div className="fx-grid">
-              {own.map((look) => {
-                const kind = captionKind(look.id)
-                const title = captionTitle(kind, SAMPLE, evenTimes(SAMPLE, 2.6), { accent: choice.accent, text: choice.text, y: 0.5 }, false)
-                const small = { ...title, graphic: { ...title.graphic!, size: 1.1 } }
-                return (
-                  <Tile
-                    key={look.id}
-                    name={look.name}
-                    hint={look.hint}
-                    fav={['caption', look.id]}
-                    pressed={choice.kind === kind}
-                    loop
-                    rest={1}
-                    onClick={() => pick(kind)}
-                    paint={(g, time) => {
-                      g.fillStyle = '#16161a'
-                      g.fillRect(0, 0, SIDE, SIDE)
-                      drawGraphic(g, small, { width: SIDE, height: SIDE }, (time % 3.6) + 0.1)
-                    }}
-                  />
-                )
-              })}
-            </div>
-          </section>
-        ) : null
-      })}
+      <Catalog
+        kind="caption"
+        entries={looks}
+        chosen={group}
+        onChosen={setGroup}
+        resetKey={filter}
+        render={(look) => {
+          const kind = captionKind(look.id)
+          const title = captionTitle(kind, SAMPLE, evenTimes(SAMPLE, 2.6), { accent: choice.accent, text: choice.text, y: 0.5 }, false)
+          const small = { ...title, graphic: { ...title.graphic!, size: 1.1 } }
+          return (
+            <Tile
+              key={look.id}
+              name={look.name}
+              hint={look.hint}
+              fav={['caption', look.id]}
+              pressed={choice.kind === kind}
+              loop
+              rest={1}
+              onClick={() => pick(kind)}
+              paint={(g, time) => {
+                g.fillStyle = '#16161a'
+                g.fillRect(0, 0, SIDE, SIDE)
+                drawGraphic(g, small, { width: SIDE, height: SIDE }, (time % 3.6) + 0.1)
+              }}
+            />
+          )
+        }}
+      />
     </>
   )
 }

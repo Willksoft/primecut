@@ -49,7 +49,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Cómo está organizada la ventana',
         steps: [
           'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Proyectos). A la derecha de esa fila, el botón de distribuciones, «Agentes» y «Exportar».',
-          'A la izquierda, la biblioteca de lo que hayas elegido arriba. Sus categorías y subcategorías se eligen en desplegables.',
+          'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas se paginan al final.',
           'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
           'Abajo, las herramientas y el timeline con sus pistas.',
@@ -495,7 +495,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Añadir y dar estilo a un texto',
         steps: [
-          'Pulsa Ctrl+T o abre «Texto» y elige un estilo.',
+          'Pulsa Ctrl+T, o abre «Texto» y usa «+ Nuevo» en la cabecera.',
+          'El buscador y el botón de filtros de la cabecera valen para todas las pestañas.',
           'Escribe en «Contenido» y arrástralo sobre el visor.',
           'En «Estilo»: letra, color, contorno, resplandor, caja y espaciado.',
           'Guárdalo como estilo propio si lo vas a repetir.',
@@ -813,7 +814,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
     topics: [
       {
         title: 'Música y efectos',
-        steps: ['Abre «Audio»: los sonidos salen por categorías y con buscador.', 'Escucha con ▶ y añade con +, doble clic o arrastrando.', '«Añadir música o sonido…» importa un archivo suelto.', '«Añadir a mi biblioteca…» guarda tus audios para otras veces.'],
+        steps: ['Abre «Audio»: los sonidos salen por categorías y con buscador.', 'Escucha con ▶ y añade con +, doble clic o arrastrando.', 'En la cabecera, «Acciones» reúne añadir, editar, marcar el ritmo y tu biblioteca.', '«Añadir a mi biblioteca…» guarda tus audios para otras veces.'],
         tips: ['Tu biblioteca es Documentos\\Prime Cut Pro\\Sonidos, una carpeta por categoría.', 'Revisa los derechos de un sonido antes de usarlo en algo comercial.'],
       },
       {

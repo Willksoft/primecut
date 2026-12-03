@@ -7,6 +7,7 @@ import { familyOf, FONTS, SYSTEM_FONT, type Title } from '../model/title'
 import { platform } from '../platform'
 import { TEXT_DRAG } from './Timeline'
 import { ALL, Chips, emptyNote, MARKED, RECENT } from './Catalog'
+import { Pager, TILE_PAGE, usePager } from './Pager'
 import type { TextDrag } from '../store'
 import { styled } from '../model/title'
 
@@ -15,7 +16,6 @@ let installed: Promise<string[]> | null = null
 const systemFonts = () => (installed ??= platform.fonts().catch(() => []))
 
 const APP: CatalogFont[] = FONTS.map((f) => ({ value: f.id, name: f.name, group: 'De la aplicación' }))
-const PAGE = 40
 
 function useFonts() {
   const [system, setSystem] = useState<CatalogFont[]>([])
@@ -107,7 +107,7 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
   const { all, problem, loading, retry } = useFonts()
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState(ALL)
-  const [count, setCount] = useState(PAGE)
+  const top = useRef<HTMLDivElement>(null)
   const marked = useFavorites((s) => s.marked.font)
   const recent = useFavorites((s) => s.recent.font)
 
@@ -121,17 +121,18 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
         ? all
         : all.filter((f) => f.group === group)
   ).filter((f) => f.name.toLowerCase().includes(wanted))
+  const pager = usePager(list.length, TILE_PAGE, `${search}|${group}`, top)
 
   return (
     <div className="fontgrid">
       <input
         type="search"
         value={search}
-        onChange={(e) => (setSearch(e.target.value), setCount(PAGE))}
+        onChange={(e) => setSearch(e.target.value)}
         placeholder={`Buscar entre ${all.length} letras`}
         aria-label="Buscar letra"
       />
-      <Chips groups={groups} value={group} onPick={(g) => (setGroup(g), setCount(PAGE))} />
+      <Chips groups={groups} value={group} onPick={setGroup} />
       {loading && <p className="note">Cargando el catálogo de letras…</p>}
       {problem && (
         <p className="note">
@@ -142,16 +143,14 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
         </p>
       )}
       {!list.length && !loading && <p className="note">{emptyNote(group)}</p>}
-      <div className="font-cards">
-        {list.slice(0, count).map((font) => (
-          <Card key={font.value} font={font} chosen={(value ?? 'inter') === font.value} onPick={onPick} sample={sample} />
-        ))}
+      <div ref={top}>
+        <div className="font-cards">
+          {list.slice(pager.from, pager.to).map((font) => (
+            <Card key={font.value} font={font} chosen={(value ?? 'inter') === font.value} onPick={onPick} sample={sample} />
+          ))}
+        </div>
+        <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
       </div>
-      {list.length > count && (
-        <button className="secondary" onClick={() => setCount(count + PAGE)}>
-          Mostrar más ({list.length - count})
-        </button>
-      )}
     </div>
   )
 }

@@ -1,23 +1,31 @@
-/** Fichas con sus botones de arriba: Todo, favoritos, usados hace poco y cada categoría. */
-import { useState } from 'react'
+/** Fichas con sus filtros y un paginador único para todo el módulo. */
+import { useRef, useState } from 'react'
 import { useFavorites } from '../favorites'
 import { Dropdown, Dropdowns, type Choice } from './Dropdown'
+import { pageGroups, Pager, TILE_PAGE, usePager } from './Pager'
 
 export const ALL = ''
 export const MARKED = '★'
 export const RECENT = '↺'
 
-/** Los botones. `groups` son las categorías, en orden. */
-export function Chips({ groups, value, onPick }: { groups: string[]; value: string; onPick: (group: string) => void }) {
-  const options: Choice[] = [
+/** Las categorías de las fichas, en el orden en que salen. */
+export const groupNames = <T extends { group: string }>(entries: T[]): string[] => [...new Set(entries.map((entry) => entry.group))]
+
+/** Las opciones del botón de filtros: todo, tus favoritos, lo último y cada categoría. */
+export function filterChoices(groups: string[]): Choice[] {
+  return [
     { id: ALL, label: 'Todo' },
     { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
     { id: RECENT, label: 'Recientes', section: 'Tuyos' },
-    ...groups.map((g) => ({ id: g, label: g, section: 'Categorías' })),
+    ...groups.map((group) => ({ id: group, label: group, section: 'Categorías' })),
   ]
+}
+
+/** Los botones. `groups` son las categorías, en orden. */
+export function Chips({ groups, value, onPick }: { groups: string[]; value: string; onPick: (group: string) => void }) {
   return (
     <Dropdowns>
-      <Dropdown label="Categoría" options={options} value={value} onPick={onPick} title="Elige una categoría, tus favoritos o lo último que usaste" />
+      <Dropdown label="Categoría" options={filterChoices(groups)} value={value} onPick={onPick} title="Elige una categoría, tus favoritos o lo último que usaste" />
     </Dropdowns>
   )
 }
@@ -40,51 +48,51 @@ export const emptyNote = (chosen: string) =>
       ? 'Aquí quedan los últimos que uses.'
       : 'No hay nada que se llame así.'
 
-const PAGE = 48
-/** En «Todo», cuántas se asoman de cada categoría. */
-const PEEK = 8
-
 export function Catalog<T extends { id: string; group: string }>({
   kind,
   entries,
   render,
   grid = 'fx-grid',
+  chosen: outerChosen,
+  onChosen,
+  resetKey = '',
 }: {
   kind: string
   entries: T[]
   render: (entry: T) => React.ReactNode
   grid?: string
+  /** Con esto el filtro vive en la cabecera del módulo y aquí no se repiten los botones. */
+  chosen?: string
+  onChosen?: (chosen: string) => void
+  /** Lo que, al cambiar, vuelve a la primera página (el buscador, por ejemplo). */
+  resetKey?: string
 }) {
-  const [chosen, setChosen] = useState(ALL)
+  const [inner, setInner] = useState(ALL)
+  const chosen = outerChosen ?? inner
+  const pick = onChosen ?? setInner
   const marked = useFavorites((s) => s.marked[kind])
   const recent = useFavorites((s) => s.recent[kind])
-  const groups = [...new Set(entries.map((e) => e.group))]
+  const groups = groupNames(entries)
   // Al buscar puede desaparecer la categoría elegida.
   const current = chosen === ALL || chosen === MARKED || chosen === RECENT || groups.includes(chosen) ? chosen : ALL
   const found = sections(entries, current, kind, (e) => e.id, (e) => e.group, marked ?? [], recent ?? [])
-  /** Con miles de fichas se enseñan por tandas: si no, el equipo se traba. */
-  const [more, setMore] = useState<{ at: string; count: number }>({ at: '', count: PAGE })
-  const shown = more.at === current ? more.count : PAGE
-  const everything = current === ALL && entries.length > PAGE * 2
+  const total = found.reduce((sum, [, list]) => sum + list.length, 0)
+  const top = useRef<HTMLDivElement>(null)
+  const pager = usePager(total, TILE_PAGE, `${kind}|${current}|${resetKey}`, top)
 
   return (
     <>
-      <Chips groups={groups} value={current} onPick={setChosen} />
-      {!found.length && <p className="note">{emptyNote(current)}</p>}
-      {found.map(([name, list]) => {
-        const limit = everything ? PEEK : shown
-        return (
-          <section key={name || current}>
+      {outerChosen === undefined && <Chips groups={groups} value={current} onPick={pick} />}
+      <div ref={top}>
+        {!found.length && <p className="note">{emptyNote(current)}</p>}
+        {pageGroups(found, pager.from, pager.to).map(([name, list], index) => (
+          <section key={name || `${current}-${index}`}>
             {name && <h3>{name}</h3>}
-            <div className={grid}>{list.slice(0, limit).map(render)}</div>
-            {list.length > limit && (
-              <button className="secondary" onClick={() => (everything ? setChosen(name) : setMore({ at: current, count: shown + PAGE }))}>
-                {everything ? `Ver las ${list.length}` : `Mostrar más (${list.length - limit})`}
-              </button>
-            )}
+            <div className={grid}>{list.map(render)}</div>
           </section>
-        )
-      })}
+        ))}
+      </div>
+      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
     </>
   )
 }

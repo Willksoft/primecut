@@ -104,7 +104,7 @@ describe('el panel de medios', () => {
       { id: 'd', info: { name: 'Plano - fondo 0123456789.mp4' } },
     ])
     await mount()
-    expect(host!.querySelector('.media-count')?.textContent).toBe('3')
+    expect(host!.querySelector('.module-count')?.textContent).toBe('3')
     expect(names()).toEqual(['Plano.mp4', 'Voz.m4a', 'Retrato.png'])
   })
 
@@ -115,11 +115,11 @@ describe('el panel de medios', () => {
       { id: 'c', info: { name: 'Retrato.png', image: true, width: 4032, height: 3024 } },
     ])
     await mount()
-    await pick('Tipo', 'Audios')
+    await pick('Filtros', 'Audios')
     expect(names()).toEqual(['Voz.m4a'])
-    await pick('Tipo', 'Fotos')
+    await pick('Filtros', 'Fotos')
     expect(names()).toEqual(['Retrato.png'])
-    await pick('Tipo', 'Todos')
+    await pick('Filtros', 'Todos')
     expect(names()).toHaveLength(3)
   })
 

@@ -7,6 +7,7 @@ import { removeTemplate, templatePictures, templateTexts, useMyTemplates } from 
 import { applyMine, saveMyTemplate, useStore } from '../store'
 import { isBlank } from '../model/background'
 import { ProjectGallery } from './ProjectGallery'
+import { ModuleHeader } from './ModuleHeader'
 
 /** Las postales se montan con lo que haya en la biblioteca; sin nada, se pide importar. */
 function postcards(): void {
@@ -29,15 +30,20 @@ function postcards(): void {
   })
 }
 
-export function ProjectsPanel() {
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export function ProjectsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const mine = useMyTemplates((s) => s.list)
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const [swap, setSwap] = useState(true)
+  const wanted = plain(filter.trim())
+  const myProjects = mine.filter((template) => !wanted || plain(template.name).includes(wanted))
 
   return (
     <>
-      <p className="note">Abre uno y quedan todas sus piezas en el timeline para cambiar textos y colores. Pasa el cursor para verlo.</p>
-      <ProjectGallery />
+      <ModuleHeader title="Proyectos" search={filter} onSearch={(value) => onFilter?.(value)} searchPlaceholder="Buscar un proyecto" />
+      <p className="note">Abre uno y quedan todas sus piezas en el timeline. Pasa el cursor para verlo.</p>
+      <ProjectGallery search={filter} />
       <div className="ready-actions">
         <button className="secondary" onClick={postcards} title="13 s con tus videos y fotos: columnas, barras, título que se descifra y cortes al ritmo">
           <Images size={14} /> Postales con mis fotos
@@ -49,14 +55,14 @@ export function ProjectsPanel() {
           <Plus size={14} /> Guardar este montaje
         </button>
       </div>
-      {mine.length > 0 && (
+      {myProjects.length > 0 && (
         <>
           <h3>Mis proyectos base</h3>
           <label className="row switch">
             <span>Con mis videos y fotos</span>
             <input type="checkbox" role="switch" checked={swap} onChange={() => setSwap(!swap)} />
           </label>
-          {mine.map((t) => (
+          {myProjects.map((t) => (
             <div key={t.name} className="scene">
               <div className="template-head">
                 <button className="scene-name" onClick={() => void applyMine(t.file, templateTexts(t.file), swap)}>

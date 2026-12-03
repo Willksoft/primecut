@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFavorites } from '../favorites'
 import { drawGraphic } from '../media/graphics'
 import { SIDE } from '../media/sample'
@@ -17,6 +17,8 @@ import { MOTION_PRESET_GROUPS, motionPresets } from '../model/motion-presets'
 import { addGraphic, setPreference, useStore, type TextDrag } from '../store'
 import { ALL, emptyNote, MARKED, RECENT, sections } from './Catalog'
 import { Dropdown, Dropdowns } from './Dropdown'
+import { ModuleHeader } from './ModuleHeader'
+import { pageGroups, Pager, TILE_PAGE, usePager } from './Pager'
 import { Stickers } from './Stickers'
 import { MyElementsPanel } from './MyElementsPanel'
 import { ProjectLibraryPanel } from './ProjectLibraryPanel'
@@ -90,7 +92,7 @@ const catalogOf = (group: Group): Preset[] | null => (group === 'Elementos' ? DE
 const isKit = (group: Group) => (KIT_GROUPS as string[]).includes(group)
 
 /** Fondos de degradado, elementos, escenas, iconos y emojis animados. */
-export function GraphicsPanel() {
+export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   /** Un grupo, o «Todo», favoritos o recientes. */
   const [chosen, setChosen] = useState<string>(ALL)
   const [category, setCategory] = useState('Todos')
@@ -101,8 +103,7 @@ export function GraphicsPanel() {
   const [tone, setTone] = useState<'' | 'claro' | 'oscuro'>('')
   /** Qué familia de piezas: todas, solo las animadas o una de ellas. */
   const [family, setFamily] = useState(EVERYTHING)
-  const [search, setSearch] = useState('')
-  const [pages, setPages] = useState(1)
+  const search = filter
   const marked = useFavorites((s) => s.marked.graphic)
   const recent = useFavorites((s) => s.recent.graphic)
   const elementSounds = useStore((s) => s.elementSounds)
@@ -143,8 +144,7 @@ export function GraphicsPanel() {
   const pick = (next: string) => {
     setChosen(next)
     setFamily(EVERYTHING)
-    setSearch('')
-    setPages(1)
+    onFilter?.('')
   }
 
   const pieceTile = (preset: Preset, fromElements: boolean) => {
@@ -271,31 +271,54 @@ export function GraphicsPanel() {
         ).sort((a, b) => GROUPS.indexOf(a[0] as Group) - GROUPS.indexOf(b[0] as Group))
       : []
   const list = chosen === MARKED ? (marked ?? []) : chosen === RECENT ? (recent ?? []) : []
+  type Piece = { key: string; group: string; render: () => React.ReactNode }
+  const kindEntries: Piece[] = kinds.map((kind) => ({ key: `k-${kind.kind}`, group: kind.group, render: () => kindTile(kind) }))
+  const pieceEntries: Piece[] = (pieces ? found : []).map((preset) => ({
+    key: `p-${preset.id}`,
+    group: preset.family,
+    render: () => pieceTile(preset, elements && !preset.id.startsWith('m-')),
+  }))
+  const ordered: Piece[] = first ? [...kindEntries, ...pieceEntries] : [...pieceEntries, ...kindEntries]
+  const everyGraphic: Piece[] = all.flatMap(([name, items]) => items.map((kind) => ({ key: kind.kind, group: name, render: () => kindTile(kind) })))
+  const savedGraphics: Piece[] = (chosen === MARKED || chosen === RECENT ? saved(list) : []).flatMap((node, index) => (node ? [{ key: `s-${index}`, group: '', render: () => node }] : []))
+  const current = mixed ? (chosen === ALL ? everyGraphic : savedGraphics) : ordered
+  const top = useRef<HTMLDivElement>(null)
+  const pager = usePager(current.length, TILE_PAGE, `${search}|${chosen}|${family}|${category}|${tone}|${noticeSkin}`, top)
+  const grouped: [string, Piece[]][] = [...new Set(current.map((entry) => entry.group))].map((name) => [name, current.filter((entry) => entry.group === name)])
+  const page = pageGroups(grouped, pager.from, pager.to)
+
+  const searchPlaceholder = chosen === ALL ? 'Buscar en todos los gráficos' : `Buscar entre ${total.toLocaleString('es')} ${elements ? 'elementos' : group === 'Cristal' ? 'piezas de cristal' : `piezas de ${group.toLowerCase()}`}`
 
   return (
     <>
-      <button className="secondary" onClick={() => useStore.setState({ dialog: 'motion' })}>
-        Crear un motion completo…
-      </button>
+      <ModuleHeader
+        title="Gráficos"
+        count={current.length || undefined}
+        search={search}
+        onSearch={(value) => onFilter?.(value)}
+        searchPlaceholder={searchPlaceholder}
+        filterOptions={[
+          { id: ALL, label: 'Todo' },
+          { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
+          { id: RECENT, label: 'Recientes', section: 'Tuyos' },
+          { id: OWN_ONES, label: OWN_ONES, section: 'Tuyos' },
+          { id: FROM_PROJECTS, label: FROM_PROJECTS, section: 'Tuyos' },
+          ...GROUPS.map((name) => ({ id: name, label: name, section: 'Piezas' })),
+        ]}
+        filterValue={chosen}
+        onFilter={pick}
+        filterTitle="Elige el tipo de pieza, tus favoritos o lo último que usaste"
+        action={
+          <button className="secondary" onClick={() => useStore.setState({ dialog: 'motion' })}>
+            Crear motion
+          </button>
+        }
+      />
       <label className="row switch" title="Al añadir una pieza entra también su sonido; se cambia o se quita a la derecha">
         <span>Piezas con sonido</span>
         <input type="checkbox" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
       </label>
       <Dropdowns>
-        <Dropdown
-          label="Tipo"
-          value={chosen}
-          onPick={pick}
-          title="Elige el tipo de pieza, tus favoritos o lo último que usaste"
-          options={[
-            { id: ALL, label: 'Todo' },
-            { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
-            { id: RECENT, label: 'Recientes', section: 'Tuyos' },
-            { id: OWN_ONES, label: OWN_ONES, section: 'Tuyos' },
-            { id: FROM_PROJECTS, label: FROM_PROJECTS, section: 'Tuyos' },
-            ...GROUPS.map((name) => ({ id: name, label: name, section: 'Piezas' })),
-          ]}
-        />
         {!mixed && group === 'Cristal' && (
           <Dropdown
             label="Tono"
@@ -320,10 +343,7 @@ export function GraphicsPanel() {
           <Dropdown
             label="Familia"
             value={family}
-            onPick={(id) => {
-              setFamily(id)
-              setPages(1)
-            }}
+            onPick={setFamily}
             options={[ANIMATED, EVERYTHING, ...families].map((name) => ({
               id: name,
               label: name,
@@ -332,56 +352,26 @@ export function GraphicsPanel() {
           />
         )}
         {catalog && elements && family === ANIMATED && (
-          <Dropdown label="Categoría" value={category} onPick={setCategory} options={['Todos', ...CATEGORIES].map((name) => ({ id: name, label: name }))} />
+          <Dropdown label="Diseño" value={category} onPick={setCategory} options={['Todos', ...CATEGORIES].map((name) => ({ id: name, label: name }))} />
         )}
       </Dropdowns>
-      {(catalog || chosen === ALL) && (
-        <input
-          className="finder"
-          type="search"
-          value={search}
-          placeholder={chosen === ALL ? 'Buscar en todos los gráficos' : `Buscar entre ${total.toLocaleString('es')} ${elements ? 'elementos' : group === 'Cristal' ? 'piezas de cristal' : `piezas de ${group.toLowerCase()}`}`}
-          aria-label="Buscar"
-          onChange={(e) => {
-            setSearch(e.target.value)
-            setPages(1)
-          }}
-        />
-      )}
 
-      {mixed ? (
-        <>
-          {mine && <MyElementsPanel />}
-          {theirs && <ProjectLibraryPanel />}
-          {chosen !== ALL && !mine && !theirs && (list.length ? <div className="fx-grid">{saved(list)}</div> : <p className="note">{emptyNote(chosen)}</p>)}
-          {all.map(([name, entries]) => (
-            <section key={name}>
-              <h3>{name}</h3>
-              <div className="fx-grid">{entries.map(kindTile)}</div>
-            </section>
-          ))}
-        </>
-      ) : (
-        <>
-          {!elements && <p className="note">{NOTES[group]} Colores, fondo y variantes, a la derecha.</p>}
-          {group === 'Iconos' && <Stickers key="icon" kind="icon" />}
-          {group === 'Emojis' && <Stickers key="emoji" kind="emoji" />}
-          {first && <div className="fx-grid">{kinds.map(kindTile)}</div>}
-          {pieces && (
-            <>
-              <div className="fx-grid">{found.slice(0, pages * 60).map((preset) => pieceTile(preset, elements && !preset.id.startsWith('m-')))}</div>
-              {found.length > pages * 60 && (
-                <button className="secondary" onClick={() => setPages(pages + 1)}>
-                  Mostrar más ({(found.length - pages * 60).toLocaleString('es')})
-                </button>
-              )}
-              {!found.length && <p className="note">No hay ninguna pieza que se llame así.</p>}
-            </>
-          )}
-          {pieces && !elements && wanted !== '' && kinds.length > 0 && <p className="note">Animados que coinciden:</p>}
-          {!first && <div className="fx-grid">{kinds.map(kindTile)}</div>}
-        </>
-      )}
+      <div ref={top}>
+      {mine && <MyElementsPanel search={search} />}
+      {theirs && <ProjectLibraryPanel search={search} />}
+      {!mixed && !elements && <p className="note">{NOTES[group]} Colores, fondo y variantes, a la derecha.</p>}
+      {group === 'Iconos' && <Stickers key="icon" kind="icon" query={search} />}
+      {group === 'Emojis' && <Stickers key="emoji" kind="emoji" query={search} />}
+      {chosen !== ALL && !mine && !theirs && !current.length && <p className="note">{emptyNote(chosen)}</p>}
+      {page.map(([name, items]) => (
+        <section key={name || 'todo'}>
+          {name && <h3>{name}</h3>}
+          <div className="fx-grid">{items.map((entry) => entry.render())}</div>
+        </section>
+      ))}
+      {!current.length && !mine && !theirs && <p className="note">No hay nada que se llame así.</p>}
+      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      </div>
     </>
   )
 }
