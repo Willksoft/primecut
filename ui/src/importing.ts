@@ -132,8 +132,7 @@ let intent: 'broll' | 'music' | null = null
 const toConnect = new Set<string>()
 
 export async function importAndConnect(kind: 'broll' | 'music'): Promise<void> {
-  const { clips, activeMedia, media } = get()
-  if (!clips.length) return notify('Primero añade un video a la pista principal.')
+  const { activeMedia, media } = get()
   // Si en la biblioteca ya hay uno elegido de ese tipo, se usa sin abrir el diálogo.
   if (activeMedia && media[activeMedia]?.asset && media[activeMedia].info.audioOnly === (kind === 'music'))
     return connectMedia(activeMedia)

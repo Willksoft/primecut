@@ -32,7 +32,7 @@ import { watchTimeline } from './timelineView'
 import { hosted, platform, type MediaDto, type ProjectSummary } from './platform'
 import { watchQueue } from './exporting'
 import { saveNow, scheduleAutosave } from './projectFiles'
-import { makeRoom } from './additions'
+import { ensureCanvas, makeRoom } from './additions'
 import { wholeTimeline } from './compounds'
 
 export interface Media {
@@ -686,9 +686,10 @@ export function appendMedia(id: string, index = get().clips.length): void {
  */
 export function connectMedia(id: string, at = player.time, audioOnly = false, lane?: number): void {
   const media = get().media[id]
-  const { clips, items } = get()
   if (!media?.asset) return
-  if (!clips.length) return notify('Primero añade un video a la pista principal.')
+  // Con el timeline vacío se pone antes el lienzo: una música o un efecto se pueden colocar sin tener video.
+  if (!get().clips.length) ensureCanvas()
+  const { clips, items } = get()
   const start = snapTime(Math.min(at, Math.max(0, duration(clips) - 0.1)))
   // Una foto no suena: siempre va a las pistas de video.
   const sound = !media.info.image && (audioOnly || media.info.audioOnly)
