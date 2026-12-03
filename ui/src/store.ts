@@ -1,19 +1,12 @@
-import { byName } from './model/photos'
 import { room } from './model/room'
-import { base, isBlank, tail, withBase } from './model/background'
+import { base, tail, withBase } from './model/background'
 import { loadFontsIn } from './media/webfonts'
 import { onArrival } from './media/stored'
 import { prepare } from './media/pictures'
-import { detectBeats, detectPeaks } from './model/beats'
-import { matchColor, tonesOf } from './model/match'
-import { frameAt } from './media/thumbnails'
-import { keepTemplates, templatePictures, useMyTemplates } from './myTemplates'
 import { usePrefs } from './preferences'
-import { closed, everyClip, flatten, hasMain, opened, putCompound } from './model/compound'
+import { everyClip, flatten } from './model/compound'
 import { create } from 'zustand'
-import { demux } from './media/demux'
 import { firstAfter, Player, type Asset } from './media/player'
-import { BlockCache, urlSource, type ByteSource } from './media/source'
 import { viewCamera } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, type Composition, type Ratio, type Size } from './model/compose'
@@ -23,27 +16,24 @@ import { avoiding, respectLocks } from './model/locks'
 import { chooseAngle } from './model/multicam'
 import { align } from './model/sync'
 import { replaced } from './model/trim'
-import { isBase, isGap, tidy } from './model/gaps'
+import { isBase, tidy } from './model/gaps'
 import { PRESETS, type ExportSettings } from './model/export'
-import { restore, type Marker, type ProjectFile } from './model/project'
+import { type Marker } from './model/project'
 import { clipAt, duration, length, newClip, nextId, offsetOf, place, sourceAt, speedOf, type Clip, type Snap } from './model/timeline'
 import { parseQueue, type Queued } from './model/queue'
 import { cropRange } from './model/range'
 import { ADJUSTMENT } from './model/fx'
-import { styled, TITLE } from './model/title'
-import { fromPreset, withAnimator } from './model/animators'
-import { shaped } from './model/shapes'
+import { TITLE } from './model/title'
 import { pictures } from './media/graphics'
 import { forgetTitles } from './media/titles'
 import { forgetThumbnails } from './media/titleThumbnails'
-import { SOUNDS, wav } from './model/sfx'
-import { LIBRARY, MUSIC, REAL, type MotionPlan } from './model/motionplans'
 import { tieSounds } from './model/elementsounds'
-import { timelineView, watchTimeline } from './timelineView'
+import { watchTimeline } from './timelineView'
 import { hosted, platform, type MediaDto, type ProjectSummary } from './platform'
-import { progressFrom, watchQueue } from './exporting'
-import { adopt, currentProject, dropDiscarded, leaveProject, saveNow, scheduleAutosave } from './projectFiles'
-import { addGraphic, blackBase, ensureCanvas, generated, makeRoom } from './additions'
+import { watchQueue } from './exporting'
+import { saveNow, scheduleAutosave } from './projectFiles'
+import { makeRoom } from './additions'
+import { wholeTimeline } from './compounds'
 
 export interface Media {
   info: MediaDto
@@ -366,7 +356,7 @@ function viewed(): { clips: Clip[]; items: Item[]; tracks: Tracks } {
   return { ...cropRange(whole.clips, whole.items, from, from + duration(state.clips)), tracks: whole.tracks }
 }
 
-function updatePlayer(): void {
+export function updatePlayer(): void {
   const { clips } = get()
   player.frameRate = get().fps
   const view = viewed()
@@ -495,9 +485,6 @@ export function redo(): void {
 
 // ---------- Importación ----------
 
-const patch = (id: string, change: Partial<Media>) =>
-  set((s) => (s.media[id] ? { media: { ...s.media, [id]: { ...s.media[id], ...change } } } : s))
-
 let toastId = 0
 
 export function notify(
@@ -547,18 +534,12 @@ export function setPreference(key: 'magnet' | 'snapping' | 'elementSounds', valu
 }
 
 const MUSIC_SECONDS = 15
-/** Una foto entra con estos segundos y se puede alargar hasta el tope. */
-const PHOTO_LIMIT = 3600
 
 const defaultLength = (asset: Asset) => (asset.image ? usePrefs.getState().photoSeconds : asset.media.duration)
 
 /** Aplica la entrada y salida marcadas al revisar el archivo. */
 const marked = (clip: Clip, media: Media): Clip =>
   media.marks && !media.asset?.image ? { ...clip, from: media.marks[0], to: Math.min(media.marks[1], clip.to) } : clip
-
-export function setMarks(id: string, marks: [number, number] | undefined): void {
-  patch(id, { marks })
-}
 
 // ---------- Montaje ----------
 
@@ -727,427 +708,6 @@ export function connectMedia(id: string, at = player.time, audioOnly = false, la
     notify('La música bajará sola cuando haya voz. Se ajusta o se apaga en el panel de la derecha.', { key: 'duck-hint' })
 }
 
-function fileSource(file: File): ByteSource {
-  return { size: file.size, read: (a, b) => file.slice(a, b).arrayBuffer() }
-}
-
-async function openPhoto(info: MediaDto): Promise<Asset> {
-  const blob = info.file ?? (await (await fetch(info.previewUrl!)).blob())
-  const image = await createImageBitmap(blob)
-  const media = {
-    video: [],
-    videoConfig: null,
-    audio: [],
-    audioConfig: null,
-    duration: PHOTO_LIMIT,
-    rotation: 0,
-    width: image.width,
-    height: image.height,
-    frameTimes: [],
-  }
-  return { media, image, cache: new BlockCache({ size: 0, read: async () => new ArrayBuffer(0) }) }
-}
-
-async function openAsset(info: MediaDto): Promise<Asset> {
-  if (info.image) return openPhoto(info)
-  const source = info.file ? fileSource(info.file) : urlSource(info.previewUrl!, info.previewSize)
-  const media = await demux(source)
-  const video = media.videoConfig ? await VideoDecoder.isConfigSupported(media.videoConfig) : null
-  const audio = media.audioConfig ? await AudioDecoder.isConfigSupported(media.audioConfig) : null
-  if ((video && !video.supported) || (audio && !audio.supported))
-    throw new Error('Este equipo no puede decodificar el original.')
-  return { media, cache: new BlockCache(source) }
-}
-
-/** Los que se abren al importar entran al timeline en el orden en que se eligieron. */
-export let loading: Promise<void> = Promise.resolve()
-export const proxyRequested = new Set<string>()
-export const appended = new Set<string>()
-
-function load(id: string): void {
-  loading = loading.then(async () => {
-    const entry = get().media[id]
-    if (!entry || entry.asset || !entry.info.previewUrl) return
-    try {
-      const asset = await openAsset(entry.info)
-      const { info } = entry
-      const audioOnly = !asset.media.videoConfig && !asset.image
-      patch(id, {
-        asset,
-        error: undefined,
-        info: {
-          ...get().media[id].info,
-          audioOnly,
-          duration: asset.media.duration,
-          width: info.width || asset.media.width,
-          height: info.height || asset.media.height,
-          hasAudio: Boolean(asset.media.audioConfig),
-          codec: info.codec || (asset.media.videoConfig ?? asset.media.audioConfig)?.codec.split('.')[0] || 'foto',
-        },
-      })
-      const used = everyClip([...get().clips, ...get().items]).some((c) => c.mediaId === id)
-      if (toConnect.delete(id)) {
-        appended.add(id)
-        connectMedia(id)
-      } else if (!appended.has(id)) {
-        appended.add(id)
-        // Un audio no entra solo: se coloca donde el usuario quiera la música.
-        if (audioOnly)
-          notify(`${info.name} está en la biblioteca. Colócalo con C en el cursor, o arrástralo abajo.`, { key: 'audio-hint' })
-        else appendMedia(id)
-      } else if (used) {
-        updatePlayer()
-        player.refresh() // sus clips esperaban a este video
-      }
-    } catch (e) {
-      if (hosted && !proxyRequested.has(id)) {
-        proxyRequested.add(id)
-        void platform.requestProxy(id)
-      } else {
-        patch(id, { error: (e as Error).message })
-      }
-    }
-  })
-}
-
-function replaceAsset(id: string): void {
-  loading = loading.then(async () => {
-    try {
-      const asset = await openAsset(get().media[id].info)
-      patch(id, { asset })
-      player.refresh()
-    } catch (e) {
-      console.warn('proxy', e)
-    }
-  })
-}
-
-async function loadPeaks(id: string, url: string): Promise<void> {
-  try {
-    const response = await fetch(url)
-    patch(id, { peaks: new Uint8Array(await response.arrayBuffer()) })
-    // Con la forma de onda ya se sabe dónde hay voz.
-    if (get().items.some((i) => i.duck)) updatePlayer()
-  } catch (e) {
-    console.warn('forma de onda', e)
-  }
-}
-
-/** Qué hacer con lo próximo que se importe con los botones "B-roll" o "Música". */
-let intent: 'broll' | 'music' | null = null
-const toConnect = new Set<string>()
-
-export async function importAndConnect(kind: 'broll' | 'music'): Promise<void> {
-  const { clips, activeMedia, media } = get()
-  if (!clips.length) return notify('Primero añade un video a la pista principal.')
-  // Si en la biblioteca ya hay uno elegido de ese tipo, se usa sin abrir el diálogo.
-  if (activeMedia && media[activeMedia]?.asset && media[activeMedia].info.audioOnly === (kind === 'music'))
-    return connectMedia(activeMedia)
-  player.pause()
-  intent = kind
-  try {
-    await platform.import()
-  } finally {
-    if (hosted) intent = null
-  }
-}
-
-export function register(info: MediaDto): void {
-  set((s) => ({ media: { ...s.media, [info.id]: { info } }, order: [...s.order, info.id] }))
-  load(info.id)
-  // Un archivo ya conocido por la aplicación llega con su forma de onda lista.
-  if (info.peaksUrl) void loadPeaks(info.id, info.peaksUrl)
-}
-
-/** Registra un video que la aplicación ya conoce y lo añade (autoprueba). */
-export const addImported = (info: MediaDto) => register(info)
-
-/** Mientras el editor de fotos está abierto: lo importado va a la pieza y no al timeline. */
-let collecting: ((info: MediaDto) => void) | null = null
-
-/** Recoge las fotos que se importen (botón o arrastradas); devuelve cómo dejar de hacerlo. */
-export function collectPhotos(take: (ids: string[]) => void): () => void {
-  let batch: MediaDto[] = []
-  let timer = 0
-  const hand = () => {
-    // Windows entrega la selección en cualquier orden: se ponen por nombre.
-    const ids = byName(batch, (info) => info.name).map((info) => info.id)
-    batch = []
-    take(ids)
-  }
-  const mine = (info: MediaDto) => {
-    batch.push(info)
-    clearTimeout(timer)
-    timer = window.setTimeout(hand, 250)
-  }
-  collecting = mine
-  return () => {
-    clearTimeout(timer)
-    if (batch.length) hand()
-    if (collecting === mine) collecting = null
-  }
-}
-
-platform.listen({
-  imported(info) {
-    if (collecting && info.image) {
-      // Se queda en la biblioteca sin ponerse en el timeline.
-      appended.add(info.id)
-      if (!get().order.includes(info.id)) register(info)
-      collecting(info)
-      return
-    }
-    if (get().order.includes(info.id)) {
-      // Ya estaba: se añade otra vez.
-      return intent ? connectMedia(info.id) : appendMedia(info.id)
-    }
-    if (intent) toConnect.add(info.id)
-    register(info)
-    if (info.preparing !== null) notify(`Preparando la vista previa de ${info.name}; se añadirá al terminar.`)
-  },
-  updated(info) {
-    const entry = get().media[info.id]
-    if (!entry) return
-    // La duración medida en el archivo de vista previa manda sobre la de la cabecera.
-    const duration = entry.asset?.media.duration ?? info.duration
-    patch(info.id, { info: { ...info, duration }, error: info.error ?? undefined })
-    // Llegó un proxy (el original no se podía leer o iba lento): se cambia de archivo.
-    if (info.previewUrl && info.previewUrl !== entry.info.previewUrl) {
-      if (entry.asset) replaceAsset(info.id)
-      else load(info.id)
-    }
-    if (info.peaksUrl && info.peaksUrl !== entry.info.peaksUrl) void loadPeaks(info.id, info.peaksUrl)
-  },
-  progress: (progress) => set((s) => (s.progress === null ? s : { progress: progressFrom + progress * (1 - progressFrom) })),
-  work: (key, value) => set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s)),
-  notice: (text) => notify(text),
-  confirmClose() {
-    void (async () => {
-      if (get().progress !== null) {
-        const yes = await ask({
-          title: '¿Cerrar mientras exporta?',
-          text: 'La exportación en curso se cancelará y el archivo a medias se borrará.',
-          action: 'Cancelar exportación y cerrar',
-          danger: true,
-        })
-        if (!yes) return platform.closeCancelled()
-      }
-      if (!(await leaveProject())) return platform.closeCancelled()
-      await dropDiscarded()
-      platform.closeConfirmed()
-    })()
-  },
-})
-
-// ---------- Biblioteca ----------
-
-/** Lo quita de la biblioteca junto con sus clips (los clips se pueden recuperar con deshacer). */
-export function removeMedia(id: string): void {
-  if (get().nest.length) return notify('Sal del clip compuesto para quitar archivos de la biblioteca.')
-  const { clips, items } = get()
-  if (everyClip([...clips, ...items].flatMap((c) => (c.inner ? [c] : []))).some((c) => c.mediaId === id))
-    return notify('Está dentro de un clip compuesto. Deshazlo primero para quitar este archivo.')
-  const next = clips.filter((c) => c.mediaId !== id)
-  const rest = items.filter((c) => c.mediaId !== id)
-  const used = next.length !== clips.length || rest.length !== items.length
-  // Con algo suyo en una pista bloqueada no se puede quitar.
-  if (used && !commit(next, { items: follow(clips, next, rest) })) return
-  set((s) => ({ order: s.order.filter((m) => m !== id), activeMedia: s.activeMedia === id ? null : s.activeMedia }))
-}
-
-// ---------- Proyecto ----------
-
-/** El timeline entero, con lo que se esté cambiando dentro de un compuesto ya puesto en su sitio. */
-export function wholeTimeline(): { clips: Clip[]; items: Item[]; markers: Marker[]; tracks: Tracks } {
-  const state = get()
-  let { clips, items, markers, tracks } = state
-  for (let i = state.nest.length - 1; i >= 0; i--) {
-    const level = state.nest[i]
-    const compound = [...level.clips, ...level.items].find((c) => c.id === level.compound)
-    const back = compound ? putCompound(level.clips, level.items, closed(compound, clips, items)) : level
-    markers = back.clips === level.clips ? level.markers : follow(level.clips, back.clips, level.markers)
-    ;({ clips, items } = back)
-    tracks = level.tracks
-  }
-  return { clips, items, markers, tracks }
-}
-
-/** Entra en un clip compuesto para editar lo de dentro como un timeline normal. */
-export async function enterCompound(id: number): Promise<void> {
-  const start = get()
-  const compound = [...start.clips, ...start.items].find((c) => c.id === id)
-  if (!compound?.inner || start.progress !== null) return
-  player.pause()
-  // Un compuesto hecho solo de capas necesita algo debajo: una cola negra que no se guarda al volver.
-  const blank: Clip | undefined = hasMain(compound.inner) ? undefined : tail(1)
-  const now = get()
-  const target = [...now.clips, ...now.items].find((c) => c.id === id)
-  if (!target?.inner) return
-  const level: Level = {
-    compound: id,
-    canvas: projectCanvas(),
-    clips: now.clips,
-    items: now.items,
-    markers: now.markers,
-    tracks: now.tracks,
-    selection: now.selection,
-    past: now.past,
-    future: now.future,
-    markIn: now.markIn,
-    markOut: now.markOut,
-    time: player.time,
-  }
-  const inside = opened(target, blank)
-  set({ nest: [...now.nest, level], clips: inside.clips, items: inside.items, markers: [], tracks: {}, selection: [], past: [], future: [], markIn: null, markOut: null, cornerEdit: null, maskEdit: null, penEdit: null, trackBox: null })
-  player.seek(0)
-}
-
-/** Vuelve un nivel afuera con los cambios puestos; allí es un solo paso de deshacer. */
-export function leaveCompound(): void {
-  const state = get()
-  const level = state.nest.at(-1)
-  if (!level) return
-  player.pause()
-  const compound = [...level.clips, ...level.items].find((c) => c.id === level.compound)
-  const next = compound ? closed(compound, state.clips, state.items) : undefined
-  const changed = Boolean(compound && next !== compound)
-  const back = changed ? putCompound(level.clips, level.items, next!) : level
-  if (compound && next === compound && !state.items.length && !state.clips.some((c) => c.canvas === undefined && !isGap(c)))
-    notify('El compuesto se quedaría vacío: se dejó como estaba. Para quitarlo, bórralo aquí fuera.')
-  set({
-    nest: state.nest.slice(0, -1),
-    clips: back.clips,
-    items: back.items,
-    markers: changed ? follow(level.clips, back.clips, level.markers) : level.markers,
-    tracks: level.tracks,
-    selection: level.selection,
-    past: changed ? [...level.past, { clips: level.clips, items: level.items, markers: level.markers, selection: level.selection }] : level.past,
-    future: changed ? [] : level.future,
-    markIn: changed ? null : level.markIn,
-    markOut: changed ? null : level.markOut,
-    cornerEdit: null,
-    maskEdit: null,
-    penEdit: null,
-    trackBox: null,
-  })
-  player.seek(Math.min(level.time, duration(back.clips)))
-}
-
-/** Sale de todos los compuestos (antes de exportar: se exporta el proyecto entero). */
-export function leaveAllCompounds(): void {
-  while (get().nest.length) leaveCompound()
-}
-
-export async function applyMotion(plan: MotionPlan): Promise<void> {
-  if (get().progress !== null) return
-  if (!isBlank(get().clips, get().items) && !(await ask({ title: '¿Montar aquí?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Montar' })))
-    return
-  player.pause()
-  try {
-    // Primero los archivos: si algo falla, el timeline no se toca.
-    const mine = (await platform.soundLibrary()).sounds
-    /** De la biblioteca propia, ya abierto y con su onda; null si no está. */
-    const fromLibrary = async (group: string, name: string): Promise<string | null> => {
-      const found = mine.find((s) => s.group === group && s.name === name)
-      if (!found) return null
-      const made = await platform.soundImport(found.path)
-      if (!get().order.includes(made.id)) await adopt(made)
-      // En un audio que la aplicación ya conoce, la forma de onda llega antes que el archivo abierto: hacen falta los dos.
-      for (let waited = 0; waited < 600; waited++) {
-        const media = get().media[made.id]
-        if (!media || (media.asset && media.peaks)) break
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-      return get().media[made.id]?.asset ? made.id : null
-    }
-    // Con el audio del video de referencia, ese es todo el sonido.
-    const original = plan.original ? await fromLibrary('Audio original', plan.original) : null
-    const ids = new Map<string, string>()
-    /** Señales que alternan varios archivos (teclas). */
-    const variants = new Map<string, string[]>()
-    for (const id of new Set(original && !plan.effects ? [] : plan.sounds.map((s) => s.id))) {
-      const [folder, names] = REAL[id] ?? ['', []]
-      const real: string[] = []
-      for (const name of names) {
-        const made = await fromLibrary(folder, name)
-        if (made) real.push(made)
-      }
-      if (real.length) {
-        ids.set(id, real[0])
-        if (real.length > 1) variants.set(id, real)
-        continue
-      }
-      const [group, name, own] = LIBRARY[id] ?? ['', '', id]
-      let made = group ? await fromLibrary(group, name) : null
-      // En el navegador de prueba no hay dónde guardar sonidos: se monta sin ellos.
-      if (!made && hosted) {
-        const sound = SOUNDS.find((s) => s.id === own)!
-        made = await generated(sound.name, '.wav', () => wav(sound.samples()))
-      }
-      if (made) ids.set(id, made)
-    }
-    const music = plan.music && !original ? await fromLibrary(...MUSIC[plan.music]) : null
-    /** El volumen que deja el pico de cada archivo en el mismo sitio: unos vienen muy altos y otros flojos. */
-    const level = (id: string, target: number) => {
-      const peaks = get().media[id]?.peaks
-      let most = 0
-      for (const v of peaks ?? []) most = Math.max(most, v)
-      return most ? Math.round(Math.min(2, (target * 255) / most) * 100) / 100 : target
-    }
-    blackBase(plan.seconds, plan.ratio)
-    let items: Item[] = plan.items
-    const place = (id: string | undefined, at: number, most: number, extra: Partial<Item>) => {
-      const media = id ? get().media[id] : undefined
-      if (!id || !media?.asset) return
-      const placed = connect(items, id, Math.min(media.asset.media.duration, plan.seconds - at, most), at, true)
-      items = placed.items.map((i) => (i.id === placed.added.id ? { ...i, duck: false, ...extra } : i))
-    }
-    // La música primero, para que quede en la pista de más arriba del audio y por debajo del resto.
-    const own = (music && get().media[music]?.asset?.media.duration) || 0
-    const from = plan.musicAt ?? 0
-    const room = plan.seconds - from
-    if (music && own) {
-      const volume = level(music, 0.22)
-      // Si le falta muy poco, se estira (sin cambiar el tono); si no, se repite hasta el final.
-      if (own >= room * 0.92)
-        place(music, from, room, { volume, fadeIn: 0.3, fadeOut: 1.2, ...(own < room - 0.05 ? { speed: Math.round((own / room) * 1000) / 1000 } : {}) })
-      else
-        for (let at = from; at < plan.seconds - 0.05; at += own)
-          place(music, Math.round(at * 1000) / 1000, own, { volume, ...(at > from ? {} : { fadeIn: 0.3 }), ...(at + own >= plan.seconds - 0.05 ? { fadeOut: 1.2 } : {}) })
-    }
-    // Entero, o a trozos si el montaje acorta la canción (con un fundido mínimo para que no chasquee).
-    if (original && plan.cuts) for (const [from, to, at] of plan.cuts) place(original, at, to - from, { from, to, volume: 1, ...(at ? { fadeIn: 0.03 } : {}), ...(at + to - from < plan.seconds ? { fadeOut: 0.03 } : {}) })
-    else if (original) place(original, 0, plan.seconds, { volume: 1 })
-    // Sobre una canción entera, los efectos van más bajos.
-    const softer = original ? 0.6 : 1
-    for (const cue of original && !plan.effects ? [] : plan.sounds) {
-      const id = ids.get(cue.id)
-      const keys = variants.get(cue.id)
-      if (keys) {
-        // Una pulsación tras otra, a un ritmo que no suene a máquina.
-        let at = cue.at
-        for (let n = 0; at < Math.min(plan.seconds, cue.at + (cue.seconds ?? 0.8)); n++) {
-          const key = keys[(n * 3) % keys.length]
-          place(key, Math.round(at * 1000) / 1000, 1, { volume: level(key, 0.4) })
-          at += 0.085 + (n % 3) * 0.02
-        }
-        continue
-      }
-      // Por debajo del máximo: varios efectos a la vez se suman y saturarían.
-      if (id) place(id, cue.at, cue.seconds ?? plan.seconds, { volume: level(id, 0.55 * softer), ...(cue.seconds ? { fadeOut: 0.2 } : {}) })
-    }
-    useStore.setState({ items, selection: [] })
-    dismiss('duck-hint')
-    player.seek(0)
-    timelineView.fit()
-  } catch (e) {
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
-/** Las fotos de la biblioteca, sin la base negra que pone la aplicación. */
-export const libraryPhotos = (): string[] =>
-  get().order.filter((id) => get().media[id].info.image && !get().media[id].info.name.startsWith('Base ')).slice(0, 12)
 
 // Las letras del catálogo que usa el proyecto se traen en cuanto aparecen.
 useStore.subscribe((state, previous) => {
@@ -1183,234 +743,6 @@ useStore.subscribe((state, previous) => {
 })
 let photoRefresh = 0
 
-/** Pone una forma de 3 s en el cursor, encima de lo que haya. */
-export function addShape(kind: string, look?: string, anim?: string): void {
-  dropText({ shape: shaped(kind, look, anim) }, player.time, 0)
-}
-
-/** Lo que se arrastra desde el panel de texto: un estilo, una animación o una forma. */
-export interface TextDrag {
-  /** Una forma o un gráfico entero, listo para poner. */
-  shape?: NonNullable<Clip['title']>
-  style?: Omit<NonNullable<Clip['title']>, 'text'>
-  animation?: { kind: 'animIn' | 'animOut' | 'animLoop'; id: string }
-  /** Un ajuste de animador de letras (ver animators.ts), para entrar o para salir. */
-  animator?: { preset: string; mode: 'in' | 'out' }
-  /** El modo de fusión que lleva el texto con lo de debajo (ver blend.ts). */
-  blend?: string
-}
-
-/**
- * Suelta un texto del panel en el timeline. Una animación soltada sobre un texto se
- * le pone a ese; en cualquier otro caso se crea uno de 3 s donde se suelta.
- */
-export function dropText({ style, animation, animator, shape, blend }: TextDrag, time: number, lane: number): void {
-  if (shape?.graphic) return void addGraphic(shape, time, lane)
-  // Lo recién puesto enseña sus ajustes, no la pestaña que hubiera.
-  if (!animation && !animator) useStore.setState({ inspectorTab: 'text' })
-  const { clips, items, tracks } = get()
-  if (!clips.length) return void (ensureCanvas() && dropText({ style, animation, animator, shape, blend }, 0, lane))
-  player.pause()
-  const motion = animation ? { [animation.kind]: animation.id } : {}
-  const under = items.find((i) => i.title && !i.title.shape && i.lane === lane && time >= i.at && time < i.at + length(i))
-  if ((animation || animator) && under) {
-    const made = animator && fromPreset(animator.preset, under.from, length(under), animator.mode)
-    const next = items.map((i) => (i.id === under.id ? { ...i, title: made ? withAnimator({ ...i.title!, ...motion }, made) : { ...i.title!, ...motion } } : i))
-    commit(clips, { items: next, selection: [under.id], time: player.time })
-    return
-  }
-  const at = snapTime(Math.min(time, Math.max(0, duration(clips) - 0.1)))
-  const base = shape ?? (style ? { ...style, text: 'Escribe aquí' } : styled('title', 'Escribe aquí'))
-  const placed = avoiding(tracks, items, (list) => {
-    // Encima del video: soltado en la principal o en las de audio, va a la primera libre de arriba.
-    const seconds = usePrefs.getState().textSeconds
-    const result = connect(list, TITLE, seconds, (lane > 0 ? flush(list, lane, at, seconds) : null) ?? at, false, lane > 0 ? lane : undefined)
-    const made = animator && fromPreset(animator.preset, result.added.from, seconds, animator.mode)
-    const added: Item = { ...result.added, muted: true, ...(blend ? { blend } : {}), title: made ? withAnimator({ ...base, ...motion }, made) : { ...base, ...motion } }
-    return { items: result.items.map((i) => (i.id === added.id ? added : i)), added }
-  })
-  if (commit(clips, { items: placed.items, selection: [placed.added.id], time: player.time })) void makeRoom(items)
-}
-
-/** Un texto leído por una voz de Windows, colocado en el cursor. */
-export async function narrate(text: string, voice: string, rate: number): Promise<void> {
-  const at = player.time
-  notify('Creando la voz…', { key: 'narrate' })
-  try {
-    const made = await platform.speak(text, voice, rate)
-    await adopt(made)
-    for (let waited = 0; waited < 600 && !get().media[made.id]?.asset; waited++) await new Promise((resolve) => setTimeout(resolve, 50))
-    const length = get().media[made.id]?.asset?.media.duration
-    if (!length) throw new Error('No se pudo abrir la voz creada.')
-    // Sin nada montado, el fondo por defecto se alarga para que quepa la voz entera.
-    if (isBlank(get().clips, get().items) && length > duration(get().clips)) commit([base(Math.ceil(length))], { items: get().items })
-    const { clips, items } = get()
-    const start = Math.min(at, Math.max(0, duration(clips) - 0.1))
-    const placed = connect(items, made.id, Math.min(length, duration(clips) - start), start, true)
-    dismiss('narrate')
-    commit(clips, { items: placed.items, selection: [placed.added.id], time: start })
-    if (length > duration(clips) - start + 0.2) notify('La voz es más larga que el video: alarga el timeline para oírla entera.')
-  } catch (e) {
-    dismiss('narrate')
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
-const sizeText = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`)
-
-/** El proyecto y todos sus archivos en un solo paquete que se abre en cualquier equipo. */
-export async function packProject(): Promise<void> {
-  if (!hosted) return notify('Empaquetar el proyecto necesita la aplicación de escritorio.')
-  try {
-    if (usePrefs.getState().saveMode === 'auto') await saveNow()
-    const project = currentProject()
-    const info = await platform.packInfo(project)
-    const lost = info.missing.length ? ` Faltan ${info.missing.length} archivos que no se pueden incluir (${info.missing.slice(0, 3).join(', ')}${info.missing.length > 3 ? '…' : ''}).` : ''
-    const yes = await ask({
-      title: '¿Empaquetar el proyecto?',
-      text: `Se crea un solo archivo con el proyecto y sus ${info.files} videos, fotos y sonidos: ocupará unos ${sizeText(info.bytes)}.${lost}`,
-      action: 'Empaquetar',
-    })
-    if (!yes) return
-    notify('Empaquetando el proyecto…', { key: 'pack' })
-    const done = await platform.pack(project, get().project ?? 'Proyecto')
-    dismiss('pack')
-    if (!done) return
-    notify(`Paquete listo (${sizeText(done.bytes)}, ${done.copied} archivos): ${done.file}. En otro equipo, «Abrir archivo» lo abre.`, { kind: 'success' })
-  } catch (e) {
-    dismiss('pack')
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
-/** Copia el proyecto y todos sus archivos a una carpeta. */
-export async function collectProject(): Promise<void> {
-  if (!hosted) return notify('Reunir el proyecto necesita la aplicación de escritorio.')
-  try {
-    if (usePrefs.getState().saveMode === 'auto') await saveNow()
-    const done = await platform.collect(currentProject(), get().project ?? 'Proyecto')
-    if (!done) return
-    const lost = done.missing.length ? ` Faltan ${done.missing.length}: ${done.missing.join(', ')}.` : ''
-    notify(`Proyecto reunido con ${done.copied} archivos en ${done.folder}.${lost}`, { kind: done.missing.length ? 'error' : 'success' })
-  } catch (e) {
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
-/** Pone marcadores en los golpes de la música (la elegida o la más larga). */
-export function markRhythm(every: number | 'peaks' = 1): void {
-  const { clips, items, media, selection, markers } = get()
-  const starts = clips.reduce<number[]>((list, c, i) => [...list, i ? list[i - 1] + length(clips[i - 1]) : 0], [])
-  const sounding = [...items.map((i) => ({ c: i as Clip, at: i.at })), ...clips.map((c, i) => ({ c, at: starts[i] }))].filter(
-    ({ c }) => media[c.mediaId]?.peaks && !c.muted,
-  )
-  const chosen =
-    sounding.find(({ c }) => selection.includes(c.id)) ??
-    sounding.filter(({ c }) => media[c.mediaId].info.audioOnly).sort((a, b) => length(b.c) - length(a.c))[0] ??
-    sounding.sort((a, b) => length(b.c) - length(a.c))[0]
-  if (!chosen) return notify('Hace falta una música en el timeline.', { kind: 'error' })
-  const { c, at } = chosen
-  const offset = media[c.mediaId].info.videoStart
-  const find = every === 'peaks' ? detectPeaks : detectBeats
-  const beats = find(media[c.mediaId].peaks!, c.from + offset, c.to + offset)
-  if (!beats.length)
-    return notify(every === 'peaks' ? 'Ese audio no tiene subidas claras.' : 'No encuentro un ritmo regular en ese audio: prueba «Picos».', { kind: 'error' })
-  const name = every === 'peaks' ? 'Pico' : 'Golpe'
-  const made = beats
-    .filter((_, i) => every === 'peaks' || i % every === 0)
-    .map((beat, i) => ({ id: nextId(), at: at + (beat - offset - c.from) / speedOf(c), name: `${name} ${i + 1}` }))
-  const rest = markers.filter((m) => !/^(Golpe|Pico) /.test(m.name))
-  set((s) => ({ markers: [...rest, ...made].sort((a, b) => a.at - b.at), past: [...s.past, snapshot()], future: [] }))
-  notify(`${made.length} ${name === 'Pico' ? 'picos' : 'golpes'} marcados en la regla. Lo que muevas o recortes se pega a ellos.`, { kind: 'success' })
-}
-
-/** Quita las marcas puestas desde el audio; las que pusiste a mano se quedan. */
-export function clearAudioMarks(): void {
-  const { markers } = get()
-  const rest = markers.filter((m) => !/^(Golpe|Pico) /.test(m.name))
-  if (rest.length !== markers.length) set((s) => ({ markers: rest, past: [...s.past, snapshot()], future: [] }))
-}
-
-/** Iguala el color de esos clips al de otro. */
-export async function matchColorTo(ids: ReadonlySet<number>, referenceId: number): Promise<void> {
-  const { clips, items, media } = get()
-  const all = [...clips, ...items]
-  const tones = async (clip: Clip) => {
-    const asset = media[clip.mediaId]?.asset
-    const frame = asset && (await frameAt(asset, (clip.from + clip.to) / 2))
-    if (!frame) return null
-    const small = new OffscreenCanvas(96, 54).getContext('2d', { willReadFrequently: true })!
-    small.drawImage(frame, 0, 0, 96, 54)
-    if (!asset.image) frame.close()
-    return tonesOf(small.getImageData(0, 0, 96, 54).data)
-  }
-  try {
-    const reference = all.find((c) => c.id === referenceId)
-    const wanted = reference && (await tones(reference))
-    if (!wanted) return notify('No se pudo leer el clip de referencia.', { kind: 'error' })
-    const found = new Map<number, NonNullable<Clip['color']>>()
-    for (const clip of all.filter((c) => ids.has(c.id) && c.id !== referenceId)) {
-      const now = await tones(clip)
-      if (now) found.set(clip.id, { ...clip.color, ...matchColor(now, wanted) })
-    }
-    if (!found.size) return notify('Elige un video o una foto distinto del de referencia.')
-    const apply = <T extends Clip>(list: T[]) => list.map((c) => (found.has(c.id) ? { ...c, color: found.get(c.id) } : c))
-    commit(apply(get().clips), { items: apply(get().items), time: player.time })
-    notify('Color igualado. Afínalo con los deslizadores si hace falta.', { kind: 'success' })
-  } catch (e) {
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
-/** Guarda el montaje actual como plantilla propia. */
-export function saveMyTemplate(wanted: string): void {
-  const { list } = useMyTemplates.getState()
-  let name = wanted.trim() || `Mi plantilla ${list.length + 1}`
-  for (let n = 2; list.some((t) => t.name === name); n++) name = `${wanted.trim() || 'Mi plantilla'} (${n})`
-  if (keepTemplates([...list, { name, file: currentProject() }])) notify(`Plantilla «${name}» guardada.`, { kind: 'success' })
-  else notify('No queda sitio para guardar más plantillas: borra alguna.', { kind: 'error' })
-}
-
-/** Monta una plantilla propia con textos nuevos y, si se pide, los videos y fotos de la biblioteca. */
-export async function applyMine(file: ProjectFile, texts: string[], swap: boolean): Promise<void> {
-  if (!isBlank(get().clips, get().items) && !(await ask({ title: '¿Usar la plantilla?', text: 'Sustituye lo que hay en el timeline. Con Deshacer vuelve.', action: 'Usar' })))
-    return
-  player.pause()
-  try {
-    const pictures = templatePictures(file)
-    const mine = get().order.filter((id) => {
-      const info = get().media[id].info
-      return !info.audioOnly && !info.missing && !info.name.startsWith('Base ')
-    })
-    const replaced = new Map(swap && mine.length ? pictures.map((index, i) => [index, mine[i % mine.length]] as const) : [])
-    const needed = file.media.map((path, i) => (replaced.has(i) ? get().media[replaced.get(i)!].info.path : path))
-    const found = await platform.resolve(needed)
-    const ids: (string | null)[] = []
-    for (const info of found) {
-      if (info) await adopt(info)
-      ids.push(info?.id ?? null)
-    }
-    // Los textos nuevos van en el mismo orden en que se listaron.
-    let next = 0
-    const retitle = <T extends { title?: Clip['title'] }>(list: T[]) =>
-      list.map((c) => (c.title && !c.title.subtitle && c.title.text.trim() ? { ...c, title: { ...c.title, text: texts[next++] ?? c.title.text } } : c))
-    const made = restore({ ...file, clips: retitle(file.clips), items: retitle(file.items ?? []) }, ids)
-    // Un video más corto que el hueco empieza desde el principio.
-    const fit = <T extends Clip>(c: T): T => {
-      const asset = get().media[c.mediaId]?.asset
-      if (!asset || asset.image || c.to <= asset.media.duration + 0.05) return c
-      const long = Math.min(c.to - c.from, asset.media.duration)
-      return { ...c, from: 0, to: long }
-    }
-    commit(made.clips.map(fit), { items: made.items.map(fit), selection: [], time: 0 })
-    set({ markers: made.markers, tracks: made.tracks, format: made.format })
-    const lost = found.filter((f) => !f).length
-    notify(lost ? `Plantilla puesta, pero faltan ${lost} archivos.` : 'Plantilla puesta. Todo se puede retocar.', { kind: lost ? 'error' : 'success' })
-  } catch (e) {
-    notify((e as Error).message, { kind: 'error' })
-  }
-}
-
 /** Lo que se sacó de aquí vive en exporting.ts; se vuelve a exportar para que quien lo pedía siga importándolo de store.ts. */
 export * from './exporting'
 
@@ -1425,6 +757,21 @@ export * from './additions'
 
 /** Los subtítulos viven en subtitles.ts; se vuelven a exportar aquí para que quien los pidió siga importándolos del almacén. */
 export * from './subtitles'
+
+/** Los compuestos viven en compounds.ts; se vuelven a exportar aquí para que quien los pedía siga importándolos del almacén. */
+export * from './compounds'
+
+/** La importación y la biblioteca viven en importing.ts; se vuelven a exportar aquí para que quien las pedía siga importándolas del almacén. */
+export * from './importing'
+
+/** Montar una plantilla de motion graphics vive en motion.ts; se vuelve a exportar aquí para que quien lo pedía siga importándolo del almacén. */
+export * from './motion'
+
+/** Los textos y las formas viven en textAndShapes.ts; se vuelven a exportar aquí para que quien los pedía siga importándolos del almacén. */
+export * from './textAndShapes'
+
+/** Las plantillas propias y el ritmo viven en templatesAndRhythm.ts; se vuelven a exportar aquí para que quien los pedía siga importándolos del almacén. */
+export * from './templatesAndRhythm'
 
 // La cola de exportación se guarda sola: se arranca aquí, con el almacén ya creado.
 watchQueue()
