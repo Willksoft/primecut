@@ -939,6 +939,64 @@ if (p[75] != 0.0) {
   float xs = (u - p[32] * w) / h;
   v = v - p[75] * xs * xs * h;
 }
+if (p[76] > 0.0) {
+  // Caleidoscopio: el ángulo se pliega en un sector y se repite con espejo.
+  float seg = 6.2831853 / (2.0 + floor(p[76] * 10.0 + 0.5));
+  float ox = p[32] * w, oy = p[33] * h;
+  float lx = u - ox, ly = v - oy;
+  float ang = atan(ly, lx);
+  ang = ang - seg * floor(ang / seg);
+  if (ang > seg * 0.5) ang = seg - ang;
+  float rad = sqrt(lx * lx + ly * ly);
+  u = ox + cos(ang) * rad;
+  v = oy + sin(ang) * rad;
+}
+if (p[77] > 0.0) {
+  float ox = p[32] * w;
+  u = mix(u, ox - abs(u - ox), clamp(p[77], 0.0, 1.0));
+}
+if (p[78] > 0.0) {
+  float oy = p[33] * h;
+  v = mix(v, oy - abs(v - oy), clamp(p[78], 0.0, 1.0));
+}
+if (p[79] > 0.0) {
+  // Bloques: cada celda se corre un poco, siempre igual (hash determinista).
+  float side = max(2.0, floor(h * (0.02 + 0.18 * p[79]) + 0.5));
+  int bx = int(floor(u / side)), by = int(floor(v / side));
+  float shift = side * min(1.0, p[79] * 2.0);
+  u += (hash(bx, by) - 0.5) * shift;
+  v += (hash(bx + 17, by + 31) - 0.5) * shift;
+}
+if (p[83] != 0.0) {
+  // Túnel: el centro se estira y las orillas se comprimen.
+  float ox = p[32] * w, oy = p[33] * h;
+  float lx = u - ox, ly = v - oy;
+  float r = sqrt(lx * lx + ly * ly) / h;
+  float pull = 1.0 + p[83] * (1.0 / (r + 0.35) - 1.0) * 0.5;
+  u = ox + lx * pull;
+  v = oy + ly * pull;
+}
+if (p[84] != 0.0) {
+  // Inclinar: cada fila se corre a los lados.
+  u += p[84] * (v - p[33] * h);
+}
+if (p[86] > 0.0) {
+  // Tiras verticales descolocadas (como las franjas horizontales de p[5]).
+  int vb = int(max(1.0, floor(p[87] + 0.5)));
+  int band = int(floor(u / w * float(vb)));
+  int seed = int(floor(p[7] + 0.5));
+  if (hash(band, seed) > 0.6) v += (hash(band, seed + 1) * 2.0 - 1.0) * p[86] * h;
+}
+if (p[88] > 0.0) {
+  // Polares: el ángulo pasa a ser la horizontal y el radio la vertical.
+  float ox = p[32] * w, oy = p[33] * h;
+  float lx = (u - ox) / h, ly = (v - oy) / h;
+  float pa = atan(ly, lx) / 6.2831853 + 0.5;
+  float pr = sqrt(lx * lx + ly * ly);
+  float k = clamp(p[88], 0.0, 1.0);
+  u = mix(u, ox + pa * w, k);
+  v = mix(v, oy + pr * h, k);
+}
 float zoom = max(0.01, p[0]);
 float du = u - p[32] * w - p[1] * w, dv = v - p[33] * h - p[2] * h;
 float co = cos(p[3]), si = sin(p[3]);
@@ -978,6 +1036,39 @@ if (p[15] != 0.0) {
   c = vec3(yy + 0.956 * ii + 0.621 * qq, yy - 0.272 * ii - 0.647 * qq, yy - 1.106 * ii + 1.703 * qq);
 }
 if (p[16] != 0.0) c += (1.0 - 2.0 * c) * p[16];
+if (p[80] > 0.0) {
+  // Póster: los canales se cuantizan en pocos escalones.
+  float levels = 2.0 + floor(p[80] * 22.0 + 0.5);
+  c = clamp(floor(c * levels) / (levels - 1.0), 0.0, 1.0);
+}
+if (p[81] > 0.0) {
+  // Semitono: puntos girados 45° cuyo tamaño sale de la luz del píxel.
+  float cell = max(2.0, floor(h * (0.01 + 0.12 * p[81]) + 0.5));
+  float gx = u * 0.70710678 + v * 0.70710678, gy = -u * 0.70710678 + v * 0.70710678;
+  float fx = (gx - floor(gx / cell) * cell) / cell - 0.5;
+  float fy = (gy - floor(gy / cell) * cell) / cell - 0.5;
+  float d = sqrt(fx * fx + fy * fy);
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  float radius = 0.5 * sqrt(clamp(lum, 0.0, 1.0));
+  float ink = 1.0 - smoothstep(radius, radius + 0.08, d);
+  c = mix(c, vec3(ink), clamp(p[81] * 3.0, 0.0, 1.0));
+}
+if (p[82] > 0.0) {
+  // Contorno: blancos donde la luz cambia de un píxel al de al lado.
+  vec4 lf = take(su - 2.0, sv, zw, zw), rt = take(su + 2.0, sv, zw, zw);
+  vec4 up = take(su, sv - 2.0, zw, zw), dn = take(su, sv + 2.0, zw, zw);
+  float lm = dot(lf.rgb, vec3(0.299, 0.587, 0.114)), rm = dot(rt.rgb, vec3(0.299, 0.587, 0.114));
+  float um = dot(up.rgb, vec3(0.299, 0.587, 0.114)), dm = dot(dn.rgb, vec3(0.299, 0.587, 0.114));
+  float edge = clamp((abs(rm - lm) + abs(dm - um)) * 2.5, 0.0, 1.0) * clamp(p[82], 0.0, 1.0);
+  c = mix(c, vec3(1.0), edge);
+}
+if (p[85] > 0.0) {
+  // Tramado ordenado 4×4: el patrón decide si el píxel queda claro u oscuro.
+  int bx = int(mod(x, 4.0)), by = int(mod(y, 4.0));
+  float pattern = float((bx * 4 + by * 2 + bx * by) % 16) / 16.0;
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(c, vec3(step(pattern, lum)), clamp(p[85], 0.0, 1.0));
+}
 if (p[22] > 0.0) {
   float lx = (x + 0.5) / w - p[23];
   float ly = ((y + 0.5) / h - p[24]) * h / w;

@@ -4,6 +4,7 @@
  * (Animate.cs) aplican esos mismos números con la misma cuenta, así coinciden.
  */
 import { MORE_EFFECTS } from './animfx-more.ts'
+import { BULK_EFFECTS } from './animfx-bulk.ts'
 import { compileFormula, type Formula } from './formula.ts'
 import { fxAt, trackValue } from './fxanim.ts'
 import type { LayerFx } from './layerfx.ts'
@@ -37,6 +38,10 @@ export const PARAMS = [
   'mon', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8',
   // Ondulación radial (alto, frecuencia, fase) y doblar el cuadro (cuánto sube o baja en los lados).
   'rip', 'ripf', 'ripph', 'bendy',
+  // Operaciones nuevas por píxel: caleidoscopio, espejos, bloques, póster, semitono, contorno,
+  // túnel, inclinar, tramado, tiras verticales (con su número) y coordenadas polares.
+  'kaleido', 'mirrorx', 'mirrory', 'blocks', 'poster', 'halftone', 'contour',
+  'tunnel', 'skew', 'dither', 'vslice', 'vbands', 'polar',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]
@@ -156,6 +161,8 @@ export const ANIMATED: Animated[] = [
 
 // Los de animfx-more.ts, con su identificador aparte para no chocar con los de arriba.
 ANIMATED.push(...MORE_EFFECTS.map(([group, id, name, at]) => fx(group, `m-${id}`, name, at)))
+// Los de animfx-bulk.ts: la tercera tanda, con su propio prefijo.
+ANIMATED.push(...BULK_EFFECTS.map(([group, id, name, at]) => fx(group, `x-${id}`, name, at)))
 
 const byId = new Map(ANIMATED.map((e) => [e.id, e]))
 /** El efecto que aplica las propiedades de un video o una foto. Empieza por «a-» como los animados. */
@@ -225,7 +232,12 @@ export const TUNABLE: [ParamName, string][] = [
   ['leak', 'Luz'], ['density', 'Cantidad'], ['blur', 'Desenfoque'],
   ['fish', 'Ojo de pez'], ['bulge', 'Abombado'], ['swirl', 'Remolino'], ['zblur', 'Desenfoque de zoom'], ['spin', 'Desenfoque de giro'],
   ['dblur', 'Desenfoque movido'], ['chroma', 'Aberración de color'], ['mblur', 'Desenfoque de la zona'], ['mfade', 'Desvanecimiento'],
-  ['rip', 'Ondulación'], ['bendy', 'Doblar'], ['rx', 'Inclinación 3D'], ['ry', 'Giro 3D'], ['cyl', 'Radio del cilindro'], ['cylturn', 'Giro del cilindro'], ['sph', 'Radio de la esfera'], ['sphturn', 'Giro de la esfera'],
+  ['rip', 'Ondulación'], ['bendy', 'Doblar'],
+  ['kaleido', 'Caleidoscopio'], ['mirrorx', 'Espejo horizontal'], ['mirrory', 'Espejo vertical'],
+  ['blocks', 'Bloques'], ['poster', 'Póster'], ['halftone', 'Semitono'], ['contour', 'Contorno'],
+  ['tunnel', 'Túnel'], ['skew', 'Inclinar'], ['dither', 'Tramado'], ['vslice', 'Tiras verticales'],
+  ['polar', 'Polares'],
+  ['rx', 'Inclinación 3D'], ['ry', 'Giro 3D'], ['cyl', 'Radio del cilindro'], ['cylturn', 'Giro del cilindro'], ['sph', 'Radio de la esfera'], ['sphturn', 'Giro de la esfera'],
 ]
 
 export type Tuning = Pick<Applied, 'speed' | 'tune' | 'tint' | 'zone'>
@@ -250,7 +262,7 @@ export function zoneOf(id: string): Required<Zone> | null {
 }
 
 /** Los números que tienen un centro: se puede llevar a otro punto del cuadro. */
-const LENSES: ParamName[] = ['fish', 'bulge', 'swirl', 'zblur', 'spin', 'chroma']
+const LENSES: ParamName[] = ['fish', 'bulge', 'swirl', 'zblur', 'spin', 'chroma', 'kaleido', 'tunnel', 'polar']
 
 /** El centro de una lente (o de un desenfoque de zoom o giro) sin zona propia; null si no tiene. */
 export function centreOf(id: string): { x: number; y: number } | null {
@@ -353,7 +365,7 @@ export function paramsAt(id: string, time: number, given: number, own: Tuning & 
 }
 
 /** Solos no cambian nada: solo acompañan a otro número. */
-const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph']
+const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph', 'vbands']
 
 /** Con estos números la imagen no cambia: ese cuadro se puede saltar. */
 export const isStill = (params: number[]) =>

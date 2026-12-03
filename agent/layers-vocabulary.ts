@@ -12,6 +12,8 @@ import type { Item } from '../ui/src/model/connected.ts'
 import { CURVES as MOTION_CURVES } from '../ui/src/model/curves.ts'
 import { FORMULA_FUNCTIONS } from '../ui/src/model/formula.ts'
 import { TRANSITIONS } from '../ui/src/model/fx.ts'
+// Registra las transiciones propias (k-…) en el mismo catálogo que las de FFmpeg.
+import '../ui/src/model/ktrans.ts'
 import { GRADIENTS, ORBS } from '../ui/src/model/gradients.ts'
 import type { Graphic } from '../ui/src/model/graphics.ts'
 import { ICON_NAMES } from '../ui/src/model/icons.ts'

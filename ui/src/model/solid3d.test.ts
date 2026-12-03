@@ -8,6 +8,7 @@ import { newClip } from './timeline.ts'
 import { restore, serialize } from './project.ts'
 import { TITLE } from './title.ts'
 import { ADJUSTMENT } from './fx.ts'
+import { COUNT } from './animfx.ts'
 
 const flat = { z: 0, rotX: 0, rotY: 0 }
 
@@ -53,7 +54,7 @@ test('una capa con profundidad o giro es 3D y trae sus números; la cámara no s
   const layers = tracks.flat()
   assert.equal(layers.filter((l) => l.adjust).length, 0)
   const drawn = layers.find((l) => l.solid)!
-  assert.ok(drawn.keyed && drawn.solid!(0).length === 76)
+  assert.ok(drawn.keyed && drawn.solid!(0).length === COUNT)
   // La cámara se acerca con el tiempo: la capa crece.
   assert.ok(drawn.keyed!(3.5).geometry.width > drawn.keyed!(0).geometry.width)
   assert.equal(fullPose(cam, 4).z, 2)
