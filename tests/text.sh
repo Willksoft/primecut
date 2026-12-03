@@ -4,7 +4,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/text.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report" "$report.mp4" "$report.srt" "$report.primecut"
 [[ -f "$media/a.mp4" ]] || { echo "Ejecuta antes tests/frame.sh para crear a.mp4"; exit 1; }
 DOTNET_NOLOGO=1 timeout 400 "${launch[@]}" --selftest text "$report" "$media/a.mp4" || echo "salida $?"

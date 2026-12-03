@@ -4,7 +4,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/extras.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report" "$report.mp4"
 # Video de 12 s con "voz" (300 Hz) en 2-4, 6-8 y 10-12 s, y música de 1000 Hz.
 [[ -f "$media/voz.mp4" ]] || ffmpeg -v error -nostdin -f lavfi -i "testsrc2=size=640x360:rate=30:duration=12" \

@@ -14,7 +14,7 @@ mocks="$root/biblioteca-mocks"
 work="$(mktemp -d)"
 work="$(cd "$work" && pwd -W 2>/dev/null || pwd)"
 music="$HOME/Documents/Prime Cut Pro/Sonidos/Música/Presentación de producto.mp3"
-app="$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"
+app="$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"
 mkdir -p "$work/mock" "$work/shots/sonidos"
 cp -r "$HOME/Documents/Prime Cut Pro/Sonidos/." "$work/shots/sonidos/"
 

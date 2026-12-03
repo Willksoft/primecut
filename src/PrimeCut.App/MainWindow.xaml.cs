@@ -1,0 +1,792 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Interop;
+using PrimeCut.Engine;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
+
+namespace PrimeCut.App;
+
+public partial class MainWindow : Window
+{
+    private const string VideoFilter =
+        "Video, audio y fotos|*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.gif;*.mp3;*.m4a;*.wav;*.flac;*.aac;*.ogg;*.opus;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.bmp;*.tif;*.tiff;*.svg|Todos los archivos|*.*";
+    private const string ProjectFilter = "Proyecto de Prime Cut Pro|*.primecut";
+    private const string PackFilter = "Paquete de Prime Cut Pro|*.primecutpack";
+    private const string OpenFilter = "Proyecto o paquete de Prime Cut Pro|*.primecut;*.primecutpack";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly MediaServer server = new(Path.Combine(AppContext.BaseDirectory, "ui"));
+    private readonly MediaLibrary library;
+    private readonly ProjectFiles projects;
+    private readonly string[] arguments = Environment.GetCommandLineArgs();
+
+    private CancellationTokenSource? export;
+    private readonly CancellationTokenSource closing = new();
+    private bool closeAfterExport;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        if (Selftest)
+        {
+            // La autoprueba no descarga: copia el Node que le digan y lo guarda junto a su informe.
+            NodeRuntime.TestFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "node");
+            NodeRuntime.TestSource = Environment.GetEnvironmentVariable("PRIMECUT_TEST_NODE");
+        }
+        FitScreen();
+        if (Headless) HideForStills();
+        if (Selftest)
+        {
+            Title = "Prime Cut Pro · PRUEBA AUTOMÁTICA (se cierra sola)";
+        }
+        library = new MediaLibrary(server, Selftest ? SelftestCache() : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : null) { Rasterize = RasterizeSvgAsync };
+        // En la autoprueba los proyectos van junto al informe, no a los Documentos del usuario.
+        projects = new ProjectFiles(Selftest
+            ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
+            // Sacar cuadros o hacer una tarea no añade nada a «Tus proyectos».
+            : Headless ? Path.Combine(StillsFolder(), "_proyecto")
+            : ProjectFiles.DefaultFolder);
+        if (!Selftest && !Headless) projects.MigrateAutosave();
+        // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
+        if (!Headless && (!Selftest || arguments[2] == "ajustes"))
+        {
+            SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
+            SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
+            SoundLibrary.SeedPack(SoundFolder, Path.Combine(AppContext.BaseDirectory, "sonidos-plantillas"));
+        }
+        library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
+        SourceInitialized += (_, _) => TitleBar(dark: true);
+        Closing += ConfirmClose;
+        Closed += (_, _) =>
+        {
+            closing.Cancel();
+            ai?.Dispose();
+            library.Dispose();
+        };
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                await StartAsync();
+            }
+            catch (Exception e)
+            {
+                if (Headless) StillsEnd(e.Message);
+                else MessageBox.Show(this, e.Message, "Prime Cut Pro no pudo iniciar", MessageBoxButton.OK, MessageBoxImage.Error);
+                Close();
+            }
+        };
+    }
+
+    /// <summary><c>--selftest guion informe.json video...</c>: la interfaz se prueba sola y se cierra.</summary>
+    private bool Selftest => arguments.Length > 4 && arguments[1] == "--selftest";
+
+    /// <summary><c>--cuadros pedido.json</c>: guarda como imagen unos segundos de un proyecto y se cierra.</summary>
+    private bool Stills => arguments.Length == 3 && arguments[1] == "--cuadros";
+
+    /// <summary><c>--tarea pedido.json</c>: hace en un proyecto lo que pide un agente y se cierra.</summary>
+    private bool Job => arguments.Length == 3 && arguments[1] == "--tarea";
+
+    /// <summary>Sin nadie delante: fuera de la pantalla y sin abrir ninguna ventana de elegir.</summary>
+    private bool Headless => Stills || Job;
+
+    private JsonDocument? stillsRequest;
+
+    private JsonElement StillsRequest() => (stillsRequest ??= JsonDocument.Parse(File.ReadAllText(arguments[2]))).RootElement;
+
+    private string StillsFolder() => Directory.CreateDirectory(Path.GetFullPath(StillsRequest().GetProperty("out").GetString()!)).FullName;
+
+    /// <summary>Fuera de la pantalla y sin quitar el foco: quien esté usando el equipo no la nota.</summary>
+    private void HideForStills()
+    {
+        Title = Job ? "Prime Cut Pro · trabajando para un agente" : "Prime Cut Pro · sacando cuadros";
+        ShowActivated = false;
+        ShowInTaskbar = false;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        WindowState = WindowState.Normal;
+        Left = -20000;
+        Top = 0;
+        // Si algo se atasca, no se queda abierta para siempre.
+        // Transcribir o exportar tarda mucho más que sacar unas imágenes.
+        var minutes = !Job ? 4 : StillsRequest().TryGetProperty("minutes", out var wanted) ? Math.Clamp(wanted.GetDouble(), 1, 240) : 60;
+        var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(minutes) };
+        limit.Tick += (_, _) =>
+        {
+            limit.Stop();
+            StillsEnd("Tardó demasiado.");
+            Close();
+        };
+        limit.Start();
+    }
+
+    private bool stillsEnded;
+
+    private void StillsEnd(string error)
+    {
+        if (stillsEnded) return;
+        stillsEnded = true;
+        File.WriteAllText(Path.Combine(StillsFolder(), "resultado.json"), JsonSerializer.Serialize(new { ok = error.Length == 0, error }));
+    }
+
+    /// <summary>La autoprueba usa su propia caché, vacía salvo que se pida conservarla.</summary>
+    private static string SelftestCache()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest-cache");
+        if (Environment.GetEnvironmentVariable("PRIMECUT_KEEP_CACHE") is null && Directory.Exists(folder))
+            Directory.Delete(folder, recursive: true);
+        return folder;
+    }
+
+    /// <summary>
+    /// Abre maximizada y, al restaurar, con un tamaño que quepa: si la ventana es más alta
+    /// que la pantalla, la barra de título queda fuera y no se puede minimizar ni cerrar.
+    /// </summary>
+    private void FitScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(1200, area.Width - 80));
+        Height = Math.Max(MinHeight, Math.Min(760, area.Height - 60));
+        Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
+        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
+    }
+
+    private async Task StartAsync()
+    {
+        // La autoprueba usa su propio perfil: no toca las preferencias del usuario (imán, paneles).
+        var data = Selftest
+            ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest")
+            : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "WebView2");
+        // Fuera de la pantalla, Chromium dejaría de pintar si no se le dice lo contrario.
+        var hidden = Headless ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
+        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required" + hidden);
+        await Web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
+
+        var web = Web.CoreWebView2;
+        server.Attach(web);
+        web.Settings.AreDefaultContextMenusEnabled = false;
+        web.Settings.IsStatusBarEnabled = false;
+        web.Settings.IsZoomControlEnabled = false;
+        web.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        // La ventana solo muestra la interfaz propia.
+        web.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith(MediaServer.Origin + "/");
+        web.NewWindowRequested += (_, e) => e.Handled = true;
+        web.WebMessageReceived += async (_, e) => await HandleAsync(e);
+        web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
+        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
+    }
+
+    private (WindowStyle Style, WindowState State)? beforeFullScreen;
+
+    private void FullScreen(bool on)
+    {
+        if (on && beforeFullScreen is null)
+        {
+            beforeFullScreen = (WindowStyle, WindowState);
+            WindowState = WindowState.Normal; // para que al maximizar cubra la barra de tareas
+            WindowStyle = WindowStyle.None;
+            WindowState = WindowState.Maximized;
+        }
+        else if (!on && beforeFullScreen is { } previous)
+        {
+            WindowStyle = previous.Style;
+            WindowState = previous.State;
+            beforeFullScreen = null;
+        }
+    }
+
+    private async Task HandleAsync(CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!e.Source.StartsWith(MediaServer.Origin + "/")) return;
+        using var message = JsonDocument.Parse(e.WebMessageAsJson);
+        var root = message.RootElement;
+        var id = root.GetProperty("id").GetInt32();
+        try
+        {
+            object? result = null;
+            var kind = root.GetProperty("type").GetString()!;
+            if (AiActing && OnlyPeople.Contains(kind))
+            {
+                var why = "La IA no puede usar ventanas de Windows ni cambiar su propia conexión. Para añadir archivos, la orden «importar»; para exportar, las acciones.";
+                Post(new { type = "notice", text = why });
+                throw new InvalidOperationException(why);
+            }
+            switch (kind)
+            {
+                case "import":
+                    var dialog = new OpenFileDialog { Filter = VideoFilter, Multiselect = true };
+                    if (dialog.ShowDialog(this) == true) await ImportAsync(dialog.FileNames);
+                    break;
+                case "drop":
+                    await ImportAsync([.. e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)]);
+                    return;
+                case "proxy":
+                    _ = library.RequestProxyAsync(root.GetProperty("media").GetString()!);
+                    break;
+                case "clearFrames":
+                    ClearFrames();
+                    break;
+                case "frame":
+                    result = root.TryGetProperty("width", out var wide)
+                        ? KeepPicture(root.GetProperty("png"), wide.GetInt32(), root.GetProperty("height").GetInt32())
+                        : KeepFrame(root.GetProperty("png"));
+                    break;
+                case "pickOutput":
+                    result = PickOutput(root);
+                    break;
+                case "export":
+                    result = await ExportAsync(root);
+                    break;
+                case "fonts":
+                    result = InstalledFonts();
+                    break;
+                case "zoom":
+                    Web.ZoomFactor = Math.Clamp(root.GetProperty("factor").GetDouble(), 0.6, 1.5);
+                    break;
+                case "theme":
+                    SetTheme(root.GetProperty("dark").GetBoolean());
+                    break;
+                case "chooseFolder":
+                    var folders = new OpenFolderDialog { InitialDirectory = root.GetProperty("current").GetString() ?? "" };
+                    if (folders.ShowDialog(this) == true) result = folders.FolderName;
+                    break;
+                case "reveal":
+                    var target = root.GetProperty("path").GetString()!;
+                    // Solo se enseñan archivos que existen; el argumento va entre comillas.
+                    if (File.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
+                    return;
+                case "saveText":
+                    result = SaveText(root.GetProperty("name").GetString()!, root.GetProperty("text").GetString()!);
+                    break;
+                case "speechModel":
+                    result = new { ready = SpeechModel.Ready, name = SpeechModel.Name, megabytes = SpeechModel.Megabytes };
+                    break;
+                case "downloadSpeechModel":
+                    await SpeechModel.DownloadAsync(closing.Token);
+                    break;
+                case "transcribe":
+                    result = await TranscribeAsync(root);
+                    break;
+                case "loudness":
+                    result = await LoudnessAsync(root);
+                    break;
+                case "steady":
+                    result = await SteadyAsync(root);
+                    break;
+                case "cutout":
+                    result = await CutoutAsync(root);
+                    break;
+                case "cancelCutout":
+                    cutoutRun?.Cancel();
+                    break;
+                case "cutoutModel":
+                    result = new { ready = Matting.Available };
+                    break;
+                case "track":
+                    result = await TrackAsync(root);
+                    break;
+                case "subject":
+                    result = await SubjectAsync(root);
+                    break;
+                case "soundFx":
+                    result = await SoundFxAsync(root);
+                    break;
+                case "denoise":
+                    result = await DenoiseAsync(root);
+                    break;
+                case "voiceover":
+                    result = await VoiceoverAsync(root);
+                    break;
+                case "generate":
+                    result = await GenerateAsync(root);
+                    break;
+                case "soundLibrary":
+                    result = new { folder = SoundFolder, sounds = SoundLibrary.List(SoundFolder).ToList() };
+                    break;
+                case "soundAdd":
+                    var choose = new OpenFileDialog
+                    {
+                        Multiselect = true,
+                        Title = "Añadir a mi biblioteca de sonidos",
+                        Filter = "Audio|" + string.Join(";", SoundLibrary.Formats.Select(f => "*" + f)),
+                    };
+                    result = choose.ShowDialog(this) == true ? SoundLibrary.Add(SoundFolder, "Mis sonidos", choose.FileNames) : 0;
+                    break;
+                case "soundAddFolder":
+                {
+                    var pickFolder = new OpenFolderDialog { Title = "Importar una carpeta de sonidos" };
+                    result = pickFolder.ShowDialog(this) == true
+                        ? await Task.Run(() => SoundLibrary.AddFolder(SoundFolder, pickFolder.FolderName))
+                        : null;
+                    break;
+                }
+                case "openSounds":
+                    Directory.CreateDirectory(SoundFolder);
+                    System.Diagnostics.Process.Start("explorer.exe", $"\"{SoundFolder}\"");
+                    return;
+                case "soundData":
+                    result = Convert.ToBase64String(await File.ReadAllBytesAsync(SoundLibrary.Inside(SoundFolder, root.GetProperty("path").GetString()!)));
+                    break;
+                case "soundImport":
+                    result = (await library.ImportAsync(SoundLibrary.Inside(SoundFolder, root.GetProperty("path").GetString()!))).ToMessage();
+                    break;
+                case "soundRemote":
+                    result = RemoteSounds.List(SoundFolder);
+                    break;
+                case "soundDownload":
+                {
+                    var requestedIds = root.TryGetProperty("ids", out var idsValue) ? idsValue : default;
+                    result = await RemoteSounds.DownloadAsync(SoundFolder, requestedIds, closing.Token);
+                    break;
+                }
+                case "pickPicture":
+                    result = await PickPictureAsync();
+                    break;
+                case "locate":
+                    result = await LocateAsync(root.GetProperty("path").GetString()!);
+                    break;
+                case "freeze":
+                    result = await FreezeAsync(root);
+                    break;
+                case "voices":
+                    result = (await Narrator.VoicesAsync(closing.Token)).Select(v => new { name = v.Name, language = v.Language });
+                    break;
+                case "speak":
+                {
+                    var words = root.GetProperty("text").GetString()!;
+                    if (words.Length is 0 or > 5000) throw new InvalidOperationException("El texto está vacío o es demasiado largo.");
+                    var spoken = Generated("Narración.wav", DateTime.Now.ToString("HH.mm.ss"), ".wav");
+                    await Narrator.SpeakAsync(words, root.GetProperty("voice").GetString()!, root.GetProperty("rate").GetInt32(), spoken, closing.Token);
+                    result = (await library.ImportAsync(spoken)).ToMessage();
+                    break;
+                }
+                case "collect":
+                    result = await CollectAsync(root);
+                    break;
+                case "packInfo":
+                    result = PackInfo(root);
+                    break;
+                case "pack":
+                    result = await PackAsync(root);
+                    break;
+                case "reverse":
+                    result = await ReverseAsync(root);
+                    break;
+                case "snapshot":
+                    result = await SnapshotAsync(root);
+                    break;
+                case "guardClose":
+                    guardClose = root.GetProperty("value").GetBoolean();
+                    return;
+                case "closeCancelled":
+                    askedToClose = false;
+                    return;
+                case "openFolder":
+                    var folder = root.GetProperty("which").GetString() == "sounds" ? SoundFolder : ProjectFiles.DefaultFolder;
+                    if (!Selftest)
+                    {
+                        Directory.CreateDirectory(folder);
+                        System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
+                    }
+                    return;
+                case "closeConfirmed":
+                    closeAfterExport = true;
+                    if (export is null) Close();
+                    else export.Cancel();
+                    return;
+                case "cancel":
+                    export?.Cancel();
+                    return;
+                case "aiControl":
+                    SetAiControl(root.GetProperty("on").GetBoolean());
+                    break;
+                case "aiStatus":
+                    result = await AiStatusAsync();
+                    break;
+                case "aiNodeDownload":
+                    await NodeRuntime.DownloadAsync(closing.Token);
+                    result = await AiStatusAsync();
+                    break;
+                case "aiConnect":
+                    result = await AiConnectAsync(root.GetProperty("editor").GetString()!);
+                    break;
+                case "aiConfig":
+                    result = await AiConfigAsync(root.GetProperty("editor").GetString()!);
+                    break;
+                case "aiGuide":
+                    result = await AiGuideAsync(root.GetProperty("name").GetString()!);
+                    break;
+                case "aiReply":
+                    AiAnswered(root);
+                    return;
+                case "resolve":
+                    result = await ResolveAsync(root);
+                    break;
+                case "projects":
+                    result = projects.List(server.Add).ToList();
+                    break;
+                case "createProject":
+                    result = projects.Create(root.GetProperty("name").GetString()!);
+                    break;
+                case "openProject":
+                    result = projects.Open(root.GetProperty("project").GetString()!);
+                    break;
+                case "closeProject":
+                    projects.Close();
+                    break;
+                case "autosave":
+                    projects.Save(
+                        root.GetProperty("project"),
+                        root.GetProperty("duration").GetDouble(),
+                        root.GetProperty("thumbnail").GetString());
+                    break;
+                case "renameProject":
+                    projects.Rename(root.GetProperty("project").GetString()!, root.GetProperty("name").GetString()!);
+                    break;
+                case "duplicateProject":
+                    projects.Duplicate(root.GetProperty("project").GetString()!);
+                    break;
+                case "deleteProject":
+                    projects.Delete(root.GetProperty("project").GetString()!);
+                    break;
+                case "importProject":
+                    result = ImportProject();
+                    break;
+                case "startupProject":
+                    result = StartupProject();
+                    break;
+                case "stillsJob" when Stills:
+                    var request = StillsRequest();
+                    var wantedProject = projects.Import(Path.GetFullPath(request.GetProperty("project").GetString()!));
+                    result = new
+                    {
+                        id = wantedProject,
+                        project = projects.Open(wantedProject),
+                        times = request.GetProperty("times").EnumerateArray().Select(t => t.GetDouble()).ToArray(),
+                        width = request.GetProperty("width").GetInt32(),
+                    };
+                    break;
+                case "stillsSave" when Stills:
+                    var picture = root.GetProperty("data").GetString()!;
+                    await File.WriteAllBytesAsync(
+                        Path.Combine(StillsFolder(), $"cuadro-{root.GetProperty("index").GetInt32() + 1:000}.png"),
+                        Convert.FromBase64String(picture[(picture.IndexOf(',') + 1)..]));
+                    break;
+                case "stillsDone" when Stills:
+                    StillsEnd(root.GetProperty("error").GetString() ?? "");
+                    Close();
+                    return;
+                case "taskJob" when Job:
+                    var order = StillsRequest();
+                    var chosen = projects.Import(Path.GetFullPath(order.GetProperty("project").GetString()!));
+                    result = new { id = chosen, project = projects.Open(chosen), actions = order.GetProperty("actions") };
+                    break;
+                case "taskDone" when Job:
+                    stillsEnded = true;
+                    await File.WriteAllTextAsync(Path.Combine(StillsFolder(), "resultado.json"), root.GetProperty("report").GetRawText());
+                    Close();
+                    return;
+                case "saveCopy":
+                    result = SaveCopy(root);
+                    break;
+                case "selftest" when Selftest:
+                    await ImportAsync(arguments[4..]);
+                    result = new { script = arguments[2] };
+                    break;
+                // Ratón de verdad (no un evento inventado por la página), para probar los clics.
+                case "mouse" when Selftest:
+                    var press = JsonSerializer.Serialize(new
+                    {
+                        type = root.GetProperty("kind").GetString(),
+                        x = root.GetProperty("x").GetDouble(),
+                        y = root.GetProperty("y").GetDouble(),
+                        button = "left",
+                        buttons = root.GetProperty("kind").GetString() == "mouseReleased" ? 0 : 1,
+                        clickCount = 1,
+                    });
+                    await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", press);
+                    break;
+                case "drag" when Selftest:
+                    var drag = JsonSerializer.Serialize(new
+                    {
+                        type = root.GetProperty("kind").GetString(),
+                        x = root.GetProperty("x").GetDouble(),
+                        y = root.GetProperty("y").GetDouble(),
+                        data = new
+                        {
+                            items = new[] { new { mimeType = root.GetProperty("mime").GetString(), data = root.GetProperty("payload").GetString() } },
+                            dragOperationsMask = 1,
+                        },
+                    });
+                    await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchDragEvent", drag);
+                    break;
+                // Fija el tamaño y la densidad de la página, para tomar fotos nítidas de la interfaz.
+                case "device" when Selftest:
+                    await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride", JsonSerializer.Serialize(new
+                    {
+                        width = root.GetProperty("width").GetInt32(),
+                        height = root.GetProperty("height").GetInt32(),
+                        deviceScaleFactor = root.GetProperty("scale").GetDouble(),
+                        mobile = false,
+                    }));
+                    break;
+                case "snap" when Selftest:
+                    var wanted = string.Concat(root.GetProperty("name").GetString()!.Where(c => char.IsAsciiLetterOrDigit(c) || c == '-'));
+                    var answer = await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"webp\",\"quality\":82}");
+                    using (var taken = JsonDocument.Parse(answer))
+                        await File.WriteAllBytesAsync(Path.Combine(Path.GetDirectoryName(arguments[3])!, wanted + ".webp"), taken.RootElement.GetProperty("data").GetBytesFromBase64());
+                    break;
+                // Foto de la ventana, para revisar el diseño.
+                case "shot" when Selftest:
+                    var shot = string.Concat(root.GetProperty("name").GetString()!.Where(char.IsAsciiLetter));
+                    await using (var image = File.Create($"{arguments[3]}.{shot}.png"))
+                        await Web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, image);
+                    break;
+                case "report" when Selftest:
+                    await File.WriteAllTextAsync(arguments[3],
+                        JsonSerializer.Serialize(root.GetProperty("report"), new JsonSerializerOptions { WriteIndented = true }));
+                    Close();
+                    return;
+            }
+            Post(new { type = "reply", id, result });
+        }
+        catch (Exception error)
+        {
+            Post(new { type = "reply", id, error = error.Message });
+        }
+    }
+
+    /// <summary>Un SVG lo dibuja la propia interfaz (ui/src/media/svg.ts) y devuelve el PNG.</summary>
+    private async Task<byte[]> RasterizeSvgAsync(string base64)
+    {
+        var request = JsonSerializer.Serialize(new { expression = $"window.__svgToPng('{base64}')", awaitPromise = true, returnByValue = true });
+        var answer = await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", request);
+        using var reply = JsonDocument.Parse(answer);
+        if (reply.RootElement.TryGetProperty("exceptionDetails", out _) || !reply.RootElement.GetProperty("result").TryGetProperty("value", out var png))
+            throw new NotSupportedException("No se pudo dibujar el SVG.");
+        return Convert.FromBase64String(png.GetString()!);
+    }
+
+    /// <summary>Importa en orden y va enviando cada video; los que fallan se avisan juntos.</summary>
+    private async Task ImportAsync(string[] paths)
+    {
+        var failed = new List<string>();
+        var started = new List<(string Path, Task<MediaItem> Item)>();
+        foreach (var path in paths)
+        {
+            if (Path.GetExtension(path).Equals(".primecut", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".primecutpack", StringComparison.OrdinalIgnoreCase))
+                failed.Add($"{Path.GetFileName(path)}: los proyectos se abren con Ctrl+Mayús+O.");
+            else started.Add((path, library.ImportAsync(path)));
+        }
+        foreach (var (path, opening) in started)
+        {
+            try
+            {
+                var item = await opening;
+                Post(new { type = "imported", media = item.ToMessage() });
+            }
+            catch (Exception e) when (IsImportError(e))
+            {
+                failed.Add($"{Path.GetFileName(path)}: {ImportError(e)}");
+            }
+        }
+        if (failed.Count > 0) Post(new { type = "notice", text = string.Join(" · ", failed) });
+    }
+
+    private static bool IsImportError(Exception e) =>
+        e is FFmpegException or IOException or UnauthorizedAccessException or Win32Exception or NotSupportedException or FormatException;
+
+    private static string ImportError(Exception e) =>
+        e is Win32Exception ? "No se encontró FFmpeg en el equipo." : "No es un video, audio o foto que se pueda leer.";
+
+    private async Task<object> TranscribeAsync(JsonElement request)
+    {
+        if (!SpeechModel.Ready) throw new InvalidOperationException("Falta el modelo de voz.");
+        var mix = Mix(request.GetProperty("sound"));
+        var language = request.GetProperty("language").GetString()!;
+        var timed = request.TryGetProperty("words", out var wanted) && wanted.GetBoolean();
+        var work = Directory.CreateTempSubdirectory("primecut-voz-").FullName;
+        try
+        {
+            return await Task.Run(async () =>
+            {
+                var wav = Path.Combine(work, "voz.wav");
+                await AudioRenderer.RenderAsync(mix, Path.Combine(work, "mezcla"), ["-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], closing.Token);
+                var speech = await MediaTools.SpeechAsync(wav, closing.Token);
+                var chunks = new List<object>();
+                foreach (var (from, to) in MediaTools.SpeechChunks(speech))
+                {
+                    // Un poco de aire a cada lado para no comerse la primera sílaba.
+                    var start = Math.Max(0, from - 0.2);
+                    var part = Path.Combine(work, $"trozo{chunks.Count}.wav");
+                    await FFmpeg.RunAsync(
+                        ["-ss", FFmpeg.Seconds(start), "-t", FFmpeg.Seconds(to - start + 0.2), "-i", wav, "-c:a", "pcm_s16le", part], closing.Token);
+                    var srt = await MediaTools.TranscribeAsync(
+                        part, SpeechModel.FilePath, language, Path.ChangeExtension(part, ".srt"), closing.Token);
+                    // Una segunda pasada con el instante de cada trozo.
+                    var words = timed
+                        ? await MediaTools.TranscribeAsync(part, SpeechModel.FilePath, language, Path.ChangeExtension(part, ".words.srt"), closing.Token, words: true)
+                        : "";
+                    chunks.Add(new { from = start, to = to + 0.2, srt, words });
+                }
+                return (object)new { chunks, speech = speech.Select(r => new[] { r.From, r.To }) };
+            });
+        }
+        finally
+        {
+            Directory.Delete(work, recursive: true);
+        }
+    }
+
+    /// <summary>Guarda los textos ya dibujados que llegan de la interfaz.</summary>
+    /// <summary>Un texto ya dibujado: una imagen, o los cuadros de un tramo animado.</summary>
+    private sealed record Drawing(string Path, MediaSummary Summary, double Rate = 0);
+
+    private const string Kept = "kept:";
+
+    /// <summary>Los cuadros animados que van llegando antes de exportar.</summary>
+    private static readonly string FrameFolder = Path.Combine(Path.GetTempPath(), $"PrimeCutPro-cuadros-{Environment.ProcessId}");
+    private static readonly List<MediaSummary> KeptFrames = [];
+    /** Cuántos de los guardados son JPEG ya montados. */
+    private static readonly HashSet<int> KeptPictures = [];
+
+    private static string KeptPath(int number) => Path.Combine(FrameFolder, $"{number}.{(KeptPictures.Contains(number) ? "jpg" : "png")}");
+
+    private static string KeepPicture(JsonElement url, int width, int height)
+    {
+        const string Prefix = "data:image/jpeg;base64,";
+        var text = url.GetString()!;
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal)) throw new InvalidOperationException("Cuadro no válido.");
+        Directory.CreateDirectory(FrameFolder);
+        var number = KeptFrames.Count;
+        KeptPictures.Add(number);
+        File.WriteAllBytes(KeptPath(number), Convert.FromBase64String(text[Prefix.Length..]));
+        KeptFrames.Add(MediaSummary.Image(width, height));
+        return $"{Kept}{number}";
+    }
+
+    private static void ClearFrames()
+    {
+        KeptPictures.Clear();
+        KeptFrames.Clear();
+        if (Directory.Exists(FrameFolder)) Directory.Delete(FrameFolder, recursive: true);
+    }
+
+    private static string KeepFrame(JsonElement url)
+    {
+        var (data, summary) = Png(url);
+        Directory.CreateDirectory(FrameFolder);
+        File.WriteAllBytes(Path.Combine(FrameFolder, $"{KeptFrames.Count}.png"), data);
+        KeptFrames.Add(summary);
+        return $"{Kept}{KeptFrames.Count - 1}";
+    }
+
+    private static (byte[] Data, MediaSummary Summary) Png(JsonElement element)
+    {
+        const string Prefix = "data:image/png;base64,";
+        var url = element.GetString()!;
+        if (!url.StartsWith(Prefix, StringComparison.Ordinal)) throw new InvalidOperationException("Texto no válido.");
+        var png = Convert.FromBase64String(url[Prefix.Length..]);
+        // El ancho y el alto van en la cabecera del PNG.
+        int Read(int at) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at));
+        return (png, MediaSummary.Image(Read(16), Read(20)));
+    }
+
+    private static List<Drawing> Titles(JsonElement request, string folder)
+    {
+        var titles = new List<Drawing>();
+        if (!request.TryGetProperty("titles", out var list) || list.ValueKind != JsonValueKind.Array) return titles;
+        foreach (var element in list.EnumerateArray())
+        {
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                var (png, summary) = Png(element);
+                var path = Path.Combine(folder, $"texto{titles.Count}.png");
+                File.WriteAllBytes(path, png);
+                titles.Add(new Drawing(path, summary));
+                continue;
+            }
+            var sequence = Directory.CreateDirectory(Path.Combine(folder, $"texto{titles.Count}")).FullName;
+            // Cada dibujo distinto: ya guardado aparte o, si llega entero, guardado ahora.
+            var frames = element.GetProperty("frames").EnumerateArray().Select((frame, i) =>
+            {
+                var text = frame.GetString()!;
+                if (text.StartsWith(Kept, StringComparison.Ordinal))
+                {
+                    var number = int.Parse(text[Kept.Length..], System.Globalization.CultureInfo.InvariantCulture);
+                    return (File: KeptPath(number), Summary: KeptFrames[number]);
+                }
+                var (data, summary) = Png(frame);
+                var own = Path.Combine(sequence, $"cuadro{i}.png");
+                File.WriteAllBytes(own, data);
+                return (File: own, Summary: summary);
+            }).ToList();
+            var order = element.GetProperty("order").EnumerateArray().Select(o => o.GetInt32()).ToList();
+            // FFmpeg reconoce la secuencia por la extensión.
+            var extension = Path.GetExtension(frames[0].File);
+            var left = order.GroupBy(i => i).ToDictionary(g => g.Key, g => g.Count());
+            for (var n = 0; n < order.Count; n++)
+            {
+                var source = frames[order[n]].File;
+                var target = Path.Combine(sequence, $"{n:D5}{extension}");
+                // La última vez se mueve en lugar de copiar: así no ocupa el doble en el disco.
+                if (--left[order[n]] == 0) File.Move(source, target);
+                else File.Copy(source, target);
+            }
+            titles.Add(new Drawing(Path.Combine(sequence, "%05d" + extension), frames[0].Summary, element.GetProperty("fps").GetDouble()));
+        }
+        return titles;
+    }
+
+    /// <summary>Las familias de Windows y las que el usuario instaló solo para sí.</summary>
+    private static List<string> InstalledFonts()
+    {
+        var families = System.Windows.Media.Fonts.SystemFontFamilies.ToList();
+        var own = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Fonts");
+        if (Directory.Exists(own)) families.AddRange(System.Windows.Media.Fonts.GetFontFamilies(own + Path.DirectorySeparatorChar));
+        var english = System.Windows.Markup.XmlLanguage.GetLanguage("en-us");
+        return families
+            .Select(f => f.FamilyNames.TryGetValue(english, out var name) ? name : f.FamilyNames.Values.FirstOrDefault())
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    private void ConfirmClose(object? sender, CancelEventArgs e)
+    {
+        // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Stills)
+        {
+            export?.Cancel();
+            return;
+        }
+        e.Cancel = true;
+        askedToClose = true;
+        Post(new { type = "confirmClose" });
+    }
+
+    private void Post(object message) => Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    private void TitleBar(bool dark)
+    {
+        var enabled = dark ? 1 : 0;
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref enabled, sizeof(int));
+    }
+
+    /// <summary>La barra de título y el fondo acompañan al tema de la interfaz.</summary>
+    private void SetTheme(bool dark)
+    {
+        TitleBar(dark);
+        var color = dark ? System.Windows.Media.Color.FromRgb(0x0F, 0x0F, 0x11) : System.Windows.Media.Color.FromRgb(0xF5, 0xF5, 0xF7);
+        Background = new System.Windows.Media.SolidColorBrush(color);
+        Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(color.R, color.G, color.B);
+    }
+}

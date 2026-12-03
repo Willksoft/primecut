@@ -4,7 +4,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/finish.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report" "$report".{mp4,mov,mkv,webm,avi}
 make() { ffmpeg -v error -nostdin -y "$@"; }
 [[ -f "$media/solido.mp4" ]] || make -f lavfi -i "color=0x6080A0:s=640x360:r=30:d=4,format=yuv420p" -c:v libx264 -preset veryfast -g 30 \

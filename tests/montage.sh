@@ -5,7 +5,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/montage.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -f "$report" "$report.mp4" "$report.primecut"
 make() { ffmpeg -v error -nostdin -y "$@"; }
 # Golpes a intervalos irregulares, como una claqueta y frases.

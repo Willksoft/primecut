@@ -6,7 +6,7 @@ de ella** («detrás de la persona»).
 
 ## Cómo trabaja
 
-1. **Se analiza una vez.** `Corte.Engine/Matting.cs` decodifica el video con FFmpeg, pasa cada cuadro por MODNet
+1. **Se analiza una vez.** `PrimeCut.Engine/Matting.cs` decodifica el video con FFmpeg, pasa cada cuadro por MODNet
    (ONNX Runtime en la CPU) y mezcla cada cuadro con sus vecinos (`Reach`, 2 por defecto) para que no parpadee.
 2. **Se afina con el cuadro real.** Un filtro guiado (`MattePixels.cs`, idea de He, Sun y Tang) lleva el recorte, que
    sale a la medida del modelo, a la resolución del video y lo ajusta a los bordes de la imagen (pelo, dedos, tela).

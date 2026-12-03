@@ -3,7 +3,7 @@
 # Uso: tests/verify.sh <carpeta con los videos de make-media.sh>
 set -uo pipefail
 media="$1"
-cli="$(dirname "$0")/../src/Corte.Cli/bin/Release/net10.0/Corte.Cli.dll"
+cli="$(dirname "$0")/../src/PrimeCut.Cli/bin/Release/net10.0/PrimeCut.Cli.dll"
 failed=0
 
 check() { # nombre modo cortes videos...

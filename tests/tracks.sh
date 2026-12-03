@@ -3,7 +3,7 @@
 # Comprueba cada cuadro y cada pitido. Uso: tests/tracks.sh <carpeta con los videos de make-media.sh>
 set -uo pipefail
 media="$1"
-cli="$(dirname "$0")/../src/Corte.Cli/bin/Release/net10.0/Corte.Cli.dll"
+cli="$(dirname "$0")/../src/PrimeCut.Cli/bin/Release/net10.0/PrimeCut.Cli.dll"
 failed=0
 
 # Principal: cfr 2-12 s. B-roll: other 3-5,5 s en el instante 2,5. Música (audio de ntsc) al 50 % desde 5,5 s.

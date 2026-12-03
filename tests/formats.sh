@@ -3,7 +3,7 @@
 # Antes: dotnet build -c Release. Uso: tests/formats.sh <carpeta con los videos de make-media.sh>
 set -uo pipefail
 media="$1"
-cli="$(dirname "$0")/../src/Corte.Cli/bin/Release/net10.0/Corte.Cli.dll"
+cli="$(dirname "$0")/../src/PrimeCut.Cli/bin/Release/net10.0/PrimeCut.Cli.dll"
 failed=0
 # Tres clips de 2 s: MP4 1080p, HEVC en MOV con audio PCM y un vertical girado. Total 6 s.
 inputs=(--in "$media/cfr.mp4" --in "$media/proxy.mov" --in "$media/rotated.mp4")

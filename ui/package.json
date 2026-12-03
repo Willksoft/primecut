@@ -1,5 +1,5 @@
 {
-  "name": "corte-ui",
+  "name": "primecut-ui",
   "version": "1.2.1",
   "scripts": {
     "dev": "vite",

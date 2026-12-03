@@ -5,7 +5,7 @@
 media="$1"
 root="$(dirname "$0")/.."
 report="$media/frame.json"
-if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/Corte.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
+if [[ -n "${APP:-}" ]]; then launch=("$APP"); else launch=(dotnet "$root/src/PrimeCut.App/bin/Release/net10.0-windows/Prime Cut Pro.dll"); fi
 rm -rf "$report" "$report.mp4" "$report.mkv" "$report.mov" "$report.primecut" "$media/generados"
 make() { ffmpeg -v error -nostdin -y "$@"; }
 [[ -f "$media/a.mp4" ]] || make -f lavfi -i "color=red:s=640x360:r=30:d=5" -f lavfi -i "color=lime:s=640x360:r=30:d=5" \

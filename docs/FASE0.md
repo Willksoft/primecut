@@ -61,7 +61,7 @@ Con el PC ocupado compilando se vieron hasta 34 cuadros saltados y algún pitido
 - **GOP abierto o con un solo IDR:** la vista previa se atasca y la exportación recodifica todo. Necesita proxy.
 - Un solo video por proyecto; solo MP4 y MOV; salida solo MP4.
 - Sin guardar proyecto, sin cancelar exportación, sin miniaturas ni forma de onda.
-- Cerrar la ventana mientras exporta puede dejar una carpeta temporal `.corte-*` junto a la salida.
+- Cerrar la ventana mientras exporta puede dejar una carpeta temporal `.primecut-*` junto a la salida.
 
 ## Sin probar
 

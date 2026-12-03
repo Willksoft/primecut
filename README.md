@@ -765,9 +765,9 @@ node agent/cli.ts ayuda
 | Carpeta | Qué hay |
 |---|---|
 | `ui/` | Interfaz (React + TypeScript). `src/model` es el modelo puro; `src/media` dibuja piezas y reproduce |
-| `src/Corte.App/` | La ventana (WPF + WebView2): archivos, proyectos, sonidos, voz |
-| `src/Corte.Engine/` | Análisis y exportación con FFmpeg |
-| `src/Corte.Cli/` | Consola de verificación del motor |
+| `src/PrimeCut.App/` | La ventana (WPF + WebView2): archivos, proyectos, sonidos, voz |
+| `src/PrimeCut.Engine/` | Análisis y exportación con FFmpeg |
+| `src/PrimeCut.Cli/` | Consola de verificación del motor |
 | `agent/` | Consola y servidor MCP para agentes |
 | `audios-plantillas/` | Audio de los proyectos listos |
 | `audios/`, `sonidos-plantillas/` | Tus efectos de sonido y los sonidos que usan las plantillas |

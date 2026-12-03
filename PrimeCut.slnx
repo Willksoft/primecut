@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PrimeCut.App/PrimeCut.App.csproj" />
+    <Project Path="src/PrimeCut.Cli/PrimeCut.Cli.csproj" />
+    <Project Path="src/PrimeCut.Engine/PrimeCut.Engine.csproj" />
+  </Folder>
+</Solution>

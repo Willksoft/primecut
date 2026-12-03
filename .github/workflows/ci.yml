@@ -33,4 +33,4 @@ jobs:
       - name: Interfaz
         run: npm --prefix ui run build
       - name: Aplicación (C#)
-        run: dotnet build src/Corte.App -c Release --nologo
+        run: dotnet build src/PrimeCut.App -c Release --nologo
