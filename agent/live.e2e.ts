@@ -83,7 +83,6 @@ interface OpenProject {
 const project = (): OpenProject => live.ask<{ datos: OpenProject }>({ orden: 'estado' }).datos
 const items = () => project().items ?? []
 const controls = () => live_('controles').controles ?? []
-const control = (name: string) => controls().find((c) => c.nombre === name) ?? assert.fail(`no se ve «${name}»`)
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 try {
@@ -138,13 +137,22 @@ try {
   await check('pulsar un botón por su nombre', async () => {
     live_('pulsar', { nombre: 'Efectos' })
     await pause(1200)
-    assert.ok(controls().some((c) => c.nombre.startsWith('Cámara')), 'no salió el panel de efectos: ' + controls().map((c) => c.nombre).join(' | '))
+    assert.ok(controls().some((c) => c.nombre.startsWith('Buscar en Efectos')), 'no salió el panel de efectos: ' + controls().map((c) => c.nombre).join(' | '))
   })
   await check('desplazar el panel hasta lo que no cabe', async () => {
-    const search = controls().find((c) => c.nombre.startsWith('Buscar en'))!
+    // La categoría se elige en el desplegable de filtros, que ahora está en la cabecera.
+    live_('pulsar', { nombre: 'Filtros' })
+    await pause(400)
     live_('pulsar', { nombre: 'Cámara' })
     await pause(700)
-    for (let i = 0; i < 40 && !controls().some((c) => c.nombre === 'Ojo de pez'); i++) live_('rueda', { x: search.x, y: search.y + 220, cuanto: i < 12 ? 150 : -300 })
+    const search = controls().find((c) => c.nombre.startsWith('Buscar en Efectos'))!
+    // Con la paginación, lo que no cabe se busca o se pasa de página; se busca como una persona.
+    live_('clic', { x: search.x, y: search.y })
+    await pause(200)
+    live_('escribir', { texto: 'Ojo de pez' })
+    await pause(700)
+    // La ficha queda debajo de «Luz fija»: se baja por el panel hasta verla.
+    for (let i = 0; i < 20 && !controls().some((c) => c.nombre === 'Ojo de pez'); i++) live_('rueda', { x: search.x, y: 200, cuanto: 300 })
     shot('2-efectos')
     assert.ok(controls().some((c) => c.nombre === 'Ojo de pez'), controls().map((c) => `${c.nombre} [${c.tipo}]`).join(' | '))
   })
@@ -152,8 +160,8 @@ try {
     const tile = controls().find((c) => c.nombre === 'Ojo de pez')!
     const before = JSON.stringify(project())
     const taken = shot('3-antes-de-arrastrar')
-    // Sobre la capa «Título», que en esta ventana queda en la cuarta fila por abajo del timeline.
-    live_('arrastrar', { x: tile.x, y: tile.y, aX: 236, aY: Math.round(taken.alto * 0.776) })
+    // Sobre la pista principal, que en esta ventana queda a dos tercios de alto del timeline.
+    live_('arrastrar', { x: tile.x, y: tile.y, aX: 236, aY: Math.round(taken.alto * 0.66) })
     await pause(1200)
     shot('4-despues-de-arrastrar')
     assert.notEqual(JSON.stringify(project()), before)
@@ -171,15 +179,14 @@ try {
     assert.equal(live_('estado').reproduciendo, false)
   })
   await check('no puede tocar su propio interruptor', async () => {
-    const badge = control('Apagar el control por IA')
-    assert.throws(() => live_('clic', { x: badge.x, y: badge.y }), /solo lo puede tocar la persona/)
     live_('pulsar', { nombre: 'Configuración' })
     await pause(500)
     live_('pulsar', { nombre: 'Agentes' })
     await pause(500)
     const taken = shot('5-ajustes-ia')
-    assert.ok(!controls().some((c) => c.nombre.startsWith('Permitir')))
-    assert.throws(() => live_('pulsar', { nombre: 'Permitir' }))
+    // El permiso está en un apartado reservado a la persona: no aparece ni se puede pulsar por su nombre.
+    assert.ok(!controls().some((c) => /^(Permitir|Apagar el control)/.test(c.nombre)))
+    assert.throws(() => live_('pulsar', { nombre: 'Permitir que una IA use esta aplicación' }), /No veo ningún control|solo lo puede tocar/)
     assert.ok(taken.ancho > 0)
     live_('pulsar', { nombre: 'Apariencia' })
     await pause(500)

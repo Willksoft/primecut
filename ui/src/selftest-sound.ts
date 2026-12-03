@@ -29,6 +29,11 @@ export async function sound() {
     found!.click()
     await sleep(300)
   }
+  /** Abre la pestaña Audio del panel derecho, donde están «Igualar volumen» y lo demás. */
+  const audioTab = async () => {
+    document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Audio"]')!.click()
+    await sleep(300)
+  }
   await until(() => state().clips.length >= 2, 'que entren al timeline')
   await sleep(800)
   const [quiet, loud, noisy] = state().order
@@ -38,6 +43,7 @@ export async function sound() {
   await sleep(300)
 
   useStore.setState({ notice: null })
+  await audioTab()
   await button('Igualar volumen')
   await until(() => state().notice?.startsWith('Volumen igualado') === true, 'medir', 60_000)
   const [a, b] = state().clips
@@ -49,7 +55,7 @@ export async function sound() {
   await button('Punto de volumen')
   const timeline = document.querySelector<HTMLCanvasElement>('.timeline canvas')!
   const box = timeline.getBoundingClientRect()
-  const row = document.querySelector('[aria-label="Silenciar la principal"]')!.parentElement!.getBoundingClientRect()
+  const row = document.querySelector('[aria-label="Silenciar Principal"]')!.parentElement!.getBoundingClientRect()
   const send = (type: string, time: number, y: number) =>
     timeline.dispatchEvent(
       new PointerEvent(type, { clientX: box.left + timelineView.x(time), clientY: y, button: 0, pointerId: 1, altKey: true, bubbles: true }),

@@ -11,26 +11,50 @@ video = sys.argv[2]
 width, height = report['size']
 COLUMNS, ROWS = 16, 9
 
-# Se decodifica todo una vez: buscar cada instante por separado tarda mucho más.
-raw = subprocess.run(
+frame = width * height * 3
+POINTS = [(int((row + 0.5) * height / ROWS) * width + int((column + 0.5) * width / COLUMNS)) * 3
+          for row in range(ROWS) for column in range(COLUMNS)]
+
+
+def picks(data):
+    values = []
+    for at in POINTS:
+        values.extend(data[at:at + 3])
+    return values
+
+
+# Los cuadros que se van a mirar: el de cada caso y, en curvas y videos, sus tres vecinos a cada lado.
+needed = set()
+for case in report['cases']:
+    around = range(-3, 4) if case['name'].startswith(('curva', 'video')) else (0,)
+    needed.update(max(0, round(case['time'] * 30) + k) for k in around)
+
+# Se decodifica todo una vez (buscar cada instante por separado tarda mucho más), leyendo cuadro a cuadro
+# y guardando solo los puntos que se miran: el video entero en memoria son decenas de gigas.
+decoder = subprocess.Popen(
     # A la medida de la vista previa, si lo exportado es más grande.
     ['ffmpeg', '-v', 'error', '-nostdin', '-i', video, '-vf', f'scale={width}:{height}:flags=accurate_rnd+full_chroma_int',
      '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-sws_flags', 'accurate_rnd+full_chroma_int', '-'],
-    capture_output=True, check=True).stdout
-frame = width * height * 3
-frames = len(raw) // frame
+    stdout=subprocess.PIPE)
+kept = {}
+frames = 0
+last = b''
+while True:
+    data = decoder.stdout.read(frame)
+    if len(data) < frame:
+        break
+    if frames in needed:
+        kept[frames] = picks(data)
+    last = data
+    frames += 1
+if decoder.wait() != 0 or not frames:
+    sys.exit(f'No pude decodificar {video}')
+final = picks(last)
 
 
 def sample(index):
-    offset = min(index, frames - 1) * frame
-    values = []
-    for row in range(ROWS):
-        for column in range(COLUMNS):
-            x = int((column + 0.5) * width / COLUMNS)
-            y = int((row + 0.5) * height / ROWS)
-            at = offset + (y * width + x) * 3
-            values.extend(raw[at:at + 3])
-    return values
+    # Pasado el final se mira el último cuadro.
+    return final if index >= frames else kept[max(0, index)]
 
 
 worst = []
