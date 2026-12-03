@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace Corte.App;
 
@@ -131,6 +132,163 @@ internal static class SoundLibrary
             added++;
         }
         return added;
+    }
+
+    /// <summary>
+    /// Copia a la biblioteca todos los audios de una carpeta y sus subcarpetas, conservando como
+    /// categoría el nombre de la carpeta que contiene cada archivo (sin el número inicial).
+    /// Nunca mueve ni toca el origen, no sigue enlaces y no pisa lo que ya está.
+    /// </summary>
+    public static FolderResult AddFolder(string folder, string source)
+    {
+        var library = Path.GetFullPath(folder);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
+        if (!Directory.Exists(root)) throw new InvalidOperationException("Esa carpeta no existe.");
+        if (Overlaps(library, root))
+            throw new InvalidOperationException("La carpeta elegida está dentro de tu biblioteca de sonidos o la contiene: elige otra.");
+
+        var found = new List<Candidate>();
+        Walk(root, found);
+
+        var categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long needed = 0;
+        foreach (var candidate in found)
+        {
+            categories.Add(candidate.Category);
+            var target = Path.Combine(library, candidate.Category, candidate.Name);
+            if (File.Exists(target) && new FileInfo(target).Length == candidate.Size) continue;
+            needed += candidate.Size;
+        }
+        CheckSpace(library, needed);
+
+        var added = 0;
+        var skipped = 0;
+        var failed = 0;
+        foreach (var candidate in found) CopyOne(library, candidate, ref added, ref skipped, ref failed);
+        return new FolderResult(added, skipped, failed, categories.Count);
+    }
+
+    /// <summary>Lo que se copió (o se saltó) al importar una carpeta de sonidos.</summary>
+    internal readonly record struct FolderResult(int Added, int Skipped, int Failed, int Categories);
+
+    private sealed record Candidate(string Source, string Category, string Name, long Size);
+
+    /// <summary>El nombre de la carpeta sin el número inicial («01 Cinematic Booms» → «Cinematic Booms»).</summary>
+    private static string CleanCategory(string name)
+    {
+        var stripped = Regex.Replace(name, @"^\d+[ .-]+", "").Trim();
+        return stripped.Length == 0 ? name : stripped;
+    }
+
+    /// <summary>Recorre la carpeta sin seguir enlaces simbólicos ni uniones.</summary>
+    private static void Walk(string dir, List<Candidate> found)
+    {
+        FileSystemInfo[] entries;
+        try
+        {
+            entries = new DirectoryInfo(dir).GetFileSystemInfos();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Una carpeta sin permiso no detiene las demás.
+            return;
+        }
+        foreach (var entry in entries)
+        {
+            FileAttributes attributes;
+            try
+            {
+                attributes = entry.Attributes;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+            if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+            if (entry is DirectoryInfo sub)
+            {
+                Walk(sub.FullName, found);
+                continue;
+            }
+            if (entry is not FileInfo file) continue;
+            if (!Formats.Contains(file.Extension, StringComparer.OrdinalIgnoreCase)) continue;
+            long size;
+            try
+            {
+                size = file.Length;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+            var category = CleanCategory(Path.GetFileName(dir));
+            if (category.Length == 0) category = "Sonidos";
+            found.Add(new Candidate(file.FullName, category, file.Name, size));
+        }
+    }
+
+    private static void CheckSpace(string library, long needed)
+    {
+        if (needed <= 0) return;
+        var root = Path.GetPathRoot(Path.GetFullPath(library));
+        if (string.IsNullOrEmpty(root)) return;
+        try
+        {
+            var drive = new DriveInfo(root);
+            if (!drive.IsReady) return;
+            if (needed > drive.AvailableFreeSpace)
+                throw new InvalidOperationException(
+                    $"No hay sitio en el disco para copiar {Megabytes(needed)}: quedan {Megabytes(drive.AvailableFreeSpace)} libres.");
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            // Si no se puede leer el disco, se intenta copiar y se dirá el error real.
+        }
+    }
+
+    private static string Megabytes(long bytes) => $"{bytes / 1024d / 1024d:0.#} MB";
+
+    private static void CopyOne(string library, Candidate candidate, ref int added, ref int skipped, ref int failed)
+    {
+        try
+        {
+            var place = Path.Combine(library, candidate.Category);
+            Directory.CreateDirectory(place);
+            var target = Path.Combine(place, candidate.Name);
+            if (File.Exists(target))
+            {
+                if (new FileInfo(target).Length == candidate.Size)
+                {
+                    skipped++;
+                    return;
+                }
+                var extension = Path.GetExtension(candidate.Name);
+                var stem = Path.GetFileNameWithoutExtension(candidate.Name);
+                for (var n = 2; ; n++)
+                {
+                    target = Path.Combine(place, $"{stem} ({n}){extension}");
+                    if (!File.Exists(target)) break;
+                }
+            }
+            File.Copy(candidate.Source, target);
+            added++;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            failed++;
+        }
+    }
+
+    /// <summary>Si una carpeta está dentro de la otra (o es la misma).</summary>
+    private static bool Overlaps(string a, string b) => IsInside(a, b) || IsInside(b, a);
+
+    private static bool IsInside(string parent, string child)
+    {
+        var one = Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent));
+        var other = Path.TrimEndingDirectorySeparator(Path.GetFullPath(child));
+        if (one.Equals(other, StringComparison.OrdinalIgnoreCase)) return true;
+        var prefix = one.EndsWith(Path.DirectorySeparatorChar) ? one : one + Path.DirectorySeparatorChar;
+        return other.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Solo se leen archivos de la propia biblioteca.</summary>

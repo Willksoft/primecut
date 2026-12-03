@@ -63,6 +63,23 @@ node agent/cli.ts biblioteca descargarSonidos --categoria "Cinematic Booms"
 
 La aplicación ofrece las mismas órdenes por WebView2 (`soundRemote` y `soundDownload`, con como mucho 20 ids por petición) y su interfaz las pinta en la biblioteca de sonidos.
 
+## Importar una carpeta del equipo
+
+Con `importarCarpetaSonidos {carpeta}` se copian a la biblioteca todos los audios de una carpeta y de sus subcarpetas (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`, `.aac`, `.opus`). Nunca se mueve ni se toca el origen.
+
+- La **categoría** es el nombre de la carpeta que contiene directamente cada archivo, también a varios niveles. Los archivos sueltos en la carpeta elegida van a una categoría con el nombre de esa carpeta. Se quita un número inicial seguido de espacio, guion o punto («01 Cinematic Booms» → «Cinematic Booms»); si queda vacío, se deja como estaba. Dos carpetas con la misma categoría se juntan.
+- No se pisa nada: si ya existe el mismo nombre y tamaño en la categoría, se salta (repetir la importación no duplica). Si existe con otro tamaño, se copia como «nombre (2).ext», (3)…
+- No se siguen enlaces simbólicos ni uniones. Si la carpeta elegida está dentro de la biblioteca de sonidos o la contiene, se rechaza.
+- Un archivo que falla (permisos, disco lleno) no detiene los demás. Antes de empezar se comprueba el espacio libre total.
+
+Devuelve `{ added, skipped, failed, categories }`.
+
+```bash
+node agent/cli.ts sonidos importarCarpetaSonidos --carpeta "C:/mis-sonidos"
+```
+
+En la aplicación es el botón «Importar carpeta…» de la biblioteca de sonidos (mensaje `soundAddFolder`).
+
 ## Generar un catálogo
 
 `tools/catalogo-sonidos.mjs` recorre una carpeta con una subcarpeta por categoría y escribe el catálogo con `bytes` y `sha256`:

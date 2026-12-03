@@ -316,6 +316,14 @@ public partial class MainWindow : Window
                     };
                     result = choose.ShowDialog(this) == true ? SoundLibrary.Add(SoundFolder, "Mis sonidos", choose.FileNames) : 0;
                     break;
+                case "soundAddFolder":
+                {
+                    var pickFolder = new OpenFolderDialog { Title = "Importar una carpeta de sonidos" };
+                    result = pickFolder.ShowDialog(this) == true
+                        ? await Task.Run(() => SoundLibrary.AddFolder(SoundFolder, pickFolder.FolderName))
+                        : null;
+                    break;
+                }
                 case "openSounds":
                     Directory.CreateDirectory(SoundFolder);
                     System.Diagnostics.Process.Start("explorer.exe", $"\"{SoundFolder}\"");

@@ -86,7 +86,7 @@ public partial class MainWindow
     /// que cambia sus propios permisos o configuraciones: eso solo lo hace la persona.
     /// </summary>
     private static readonly HashSet<string> OnlyPeople =
-        ["import", "chooseFolder", "saveText", "saveCopy", "soundAdd", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect"];
+        ["import", "chooseFolder", "saveText", "saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect"];
 
     private void SetAiControl(bool on)
     {

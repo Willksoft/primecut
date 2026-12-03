@@ -6,8 +6,8 @@
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
-import { dirname, extname, join } from 'node:path'
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statfsSync, statSync } from 'node:fs'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import * as core from './core.ts'
 import { isLocal } from './fetch.ts'
 
@@ -44,6 +44,14 @@ export interface RemoteList {
 export interface RemoteDownload {
   rutas: string[]
   fallidos: { id: string; error: string }[]
+}
+
+/** Lo que se copió (o se saltó) al importar una carpeta de sonidos. */
+export interface SoundFolderResult {
+  added: number
+  skipped: number
+  failed: number
+  categories: number
 }
 
 type Catalog = { base: string; sounds: RemoteSound[]; error: string | null }
@@ -332,4 +340,149 @@ export function downloadRemote(options: { ids?: string[]; categoria?: string; li
     }
   }
   return { rutas, fallidos }
+}
+
+/** La categoría de una carpeta: sin el número inicial («01 Cinematic Booms» → «Cinematic Booms»). */
+function cleanCategory(name: string): string {
+  const stripped = name.replace(/^\d+[ .-]+/, '').trim()
+  return stripped || name
+}
+
+/** Si `child` está dentro de `parent` (o es el mismo). */
+function inside(parent: string, child: string): boolean {
+  const rel = relative(parent, child)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+interface SoundFile {
+  file: string
+  category: string
+  name: string
+  size: number
+}
+
+/** Los audios de una carpeta y sus subcarpetas, sin seguir enlaces ni uniones. */
+function soundFiles(root: string): SoundFile[] {
+  const found: SoundFile[] = []
+  const stack = [root]
+  while (stack.length) {
+    const dir = stack.pop()!
+    let entries: string[]
+    try {
+      entries = readdirSync(dir)
+    } catch {
+      // Una carpeta sin permiso no detiene las demás.
+      continue
+    }
+    for (const entry of entries) {
+      const full = join(dir, entry)
+      let info: ReturnType<typeof lstatSync>
+      try {
+        info = lstatSync(full)
+      } catch {
+        // Un archivo que no se puede leer se cuenta al copiarlo, no aquí.
+        continue
+      }
+      if (info.isSymbolicLink()) continue
+      if (info.isDirectory()) {
+        stack.push(full)
+        continue
+      }
+      if (!info.isFile()) continue
+      if (!AUDIO.has(extname(entry).toLowerCase())) continue
+      found.push({ file: full, category: cleanCategory(basename(dir)) || 'Sonidos', name: entry, size: info.size })
+    }
+  }
+  return found
+}
+
+const megabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/** Avisa antes de copiar si no cabe: así no se queda a medias por falta de disco. */
+function checkSpace(library: string, needed: number): void {
+  if (needed <= 0) return
+  let available: number
+  try {
+    const stats = statfsSync(library)
+    available = Number(stats.bsize) * Number(stats.bavail)
+  } catch {
+    // Si no se puede leer el disco, se intenta copiar y se dirá el error real.
+    return
+  }
+  if (needed > available)
+    fail(`No hay sitio en el disco para copiar ${megabytes(needed)}: quedan ${megabytes(available)} libres.`)
+}
+
+function copySound(library: string, sound: SoundFile): 'added' | 'skipped' | 'failed' {
+  try {
+    const place = join(library, sound.category)
+    mkdirSync(place, { recursive: true })
+    let target = join(place, sound.name)
+    if (existsSync(target)) {
+      const current = statSync(target)
+      if (current.isFile() && current.size === sound.size) return 'skipped'
+      const extension = extname(sound.name)
+      const stem = sound.name.slice(0, sound.name.length - extension.length)
+      for (let n = 2; ; n++) {
+        target = join(place, `${stem} (${n})${extension}`)
+        if (!existsSync(target)) break
+      }
+    }
+    copyFileSync(sound.file, target, constants.COPYFILE_EXCL)
+    return 'added'
+  } catch {
+    return 'failed'
+  }
+}
+
+/**
+ * Copia a la biblioteca todos los audios de una carpeta y sus subcarpetas, conservando como
+ * categoría el nombre de la carpeta que contiene cada archivo (sin el número inicial).
+ * Nunca mueve ni toca el origen, no sigue enlaces y no pisa lo que ya está.
+ */
+export function importSoundFolder(source: string): SoundFolderResult {
+  const library = core.soundFolder()
+  const root = resolve(source)
+  let isFolder = false
+  try {
+    isFolder = statSync(root).isDirectory()
+  } catch {
+    isFolder = false
+  }
+  if (!existsSync(root) || !isFolder) fail('Esa carpeta no existe.')
+  if (inside(library, root) || inside(root, library))
+    fail('La carpeta elegida está dentro de tu biblioteca de sonidos o la contiene: elige otra.')
+  try {
+    mkdirSync(library, { recursive: true })
+  } catch (e) {
+    fail(`No se pudo preparar la biblioteca de sonidos: ${(e as Error).message}`)
+  }
+
+  const found = soundFiles(root)
+  // Como en Windows, «Cine» y «cine» son la misma carpeta y cuentan una vez.
+  const categories = new Set(found.map((sound) => sound.category.toLowerCase()))
+  let needed = 0
+  for (const sound of found) {
+    const target = join(library, sound.category, sound.name)
+    let same = false
+    try {
+      const current = existsSync(target) ? statSync(target) : null
+      same = current?.isFile() === true && current.size === sound.size
+    } catch {
+      same = false
+    }
+    if (!same) needed += sound.size
+  }
+  checkSpace(library, needed)
+
+  let added = 0
+  let skipped = 0
+  let failed = 0
+  for (const sound of found) {
+    const outcome = copySound(library, sound)
+    if (outcome === 'added') added++
+    else if (outcome === 'skipped') skipped++
+    else failed++
+  }
+  return { added, skipped, failed, categories: categories.size }
 }
