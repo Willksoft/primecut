@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { UsageError } from './core.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
-import { EDITORS, editorStates, setup } from './setup.ts'
+import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
 
 /** Comando de consola → [herramienta, datos que van sin nombre y en este orden]. */
 const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
@@ -66,7 +66,9 @@ function help(): string {
     '',
     ...lines,
     '  mcp\n      Arranca el servidor MCP (lo usan los editores con agentes).',
-    `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${EDITORS.join(', ')}.`,
+    `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${[...EDITORS, OTHER_EDITOR].join(', ')}.`,
+    '  config <editor> --datos\n      Lo mismo en JSON ({nombre, archivo, formato, bloque, orden, nota}), para copiar y pegar.',
+    `  config --guia <nombre>\n      El texto de una guía en JSON: ${GUIDE_NAMES.join(', ')}.`,
     '',
     'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|». En un texto, «\\n» es un salto de línea.',
     '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
@@ -127,7 +129,13 @@ async function main(argv: string[]): Promise<void> {
   if (command === 'config') {
     // Lo que usa la aplicación para pintar Configuración → Agentes.
     if (rest.includes('--estado')) return void console.log(JSON.stringify(editorStates()))
+    // Para la ventana «Agentes»: solo leer, sin escribir en la configuración de nadie.
+    if (rest.includes('--guia')) {
+      const name = rest[rest.indexOf('--guia') + 1] ?? ''
+      return void console.log(JSON.stringify(guide(name)))
+    }
     const editor = rest.find((w) => !w.startsWith('--')) ?? ''
+    if (rest.includes('--datos')) return void console.log(JSON.stringify(editorConfig(editor)))
     return void console.log(setup(editor, rest.includes('--escribir')))
   }
   const found = COMMANDS[command]

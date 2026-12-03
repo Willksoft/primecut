@@ -10,7 +10,7 @@ import { read } from './cli.ts'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
 import { specOf } from './layers.ts'
-import { setup } from './setup.ts'
+import { EDITORS, editorConfig, GUIDE_NAMES, guide, setup } from './setup.ts'
 import { group } from '../ui/src/model/compound.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import { emptyLibrary } from '../ui/src/model/mylibrary.ts'
@@ -574,6 +574,50 @@ test('la configuración de cada editor apunta al servidor y no escribe sin pedir
   assert.match(setup('opencode', false), /"type": "local"/)
   assert.match(setup('vscode', false), /"servers"/)
   assert.throws(() => setup('otro', false), /desconocido/)
+})
+
+test('la ventana «Agentes» puede leer la configuración MCP de cada editor sin escribir', () => {
+  for (const editor of [...EDITORS, 'otro']) {
+    const data = editorConfig(editor)
+    assert.ok(data.nombre, editor)
+    assert.ok(data.archivo, editor)
+    assert.ok(data.bloque.includes('primecut'), editor)
+    assert.ok(data.formato === 'json' || data.formato === 'toml', editor)
+  }
+  const generic = editorConfig('otro')
+  assert.equal(generic.nombre, 'Otro (cualquier cliente MCP)')
+  assert.match(generic.bloque, /mcpServers/)
+  assert.throws(() => editorConfig('no-existe'), /desconocido/)
+  // La consola devuelve lo mismo en JSON, también para el genérico.
+  const cli = join(core.ROOT, 'agent', 'cli.ts')
+  for (const editor of ['codex', 'otro']) {
+    const data = editorConfig(editor)
+    const run = spawnSync(process.execPath, [cli, 'config', editor, '--datos'], { encoding: 'utf8' })
+    assert.equal(run.status, 0, `${editor}: ${run.stderr}`)
+    assert.deepEqual(json<typeof data>(run.stdout), data)
+  }
+})
+
+test('las guías se leen por su nombre cerrado, también desde la consola', () => {
+  for (const name of GUIDE_NAMES) {
+    const data = guide(name)
+    assert.ok(data.texto.length > 100, name)
+  }
+  const boot = guide('instrucciones').texto
+  assert.match(boot, /Prime Cut Pro/)
+  assert.match(boot, /primecut_guia/)
+  assert.match(boot, /primecut_diagnostico/)
+  assert.match(boot, /no exportes/i)
+  assert.throws(() => guide('../README.md'), /desconocida/)
+  const cli = join(core.ROOT, 'agent', 'cli.ts')
+  const run = spawnSync(process.execPath, [cli, 'config', '--guia', 'instrucciones'], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const printed = json<{ nombre: string; texto: string }>(run.stdout)
+  assert.equal(printed.nombre, guide('instrucciones').nombre)
+  assert.equal(printed.texto, boot)
+  const bad = spawnSync(process.execPath, [cli, 'config', '--guia', '../README.md'], { encoding: 'utf8' })
+  assert.equal(bad.status, 1)
+  assert.match(bad.stderr, /Guía desconocida/)
 })
 
 test('conectar un editor escribe su archivo, conserva lo demás y se ve conectado', () => {

@@ -1,0 +1,220 @@
+/* ---------- Ventana «Agentes» ---------- */
+
+/* El punto del botón: verde cuando el control por IA está encendido, gris cuando no. */
+.ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: light-dark(rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.3));
+}
+
+.ai-dot[data-on] {
+  background: #30d158;
+  box-shadow: 0 0 0 2px light-dark(rgb(48 209 88 / 0.18), rgb(48 209 88 / 0.22));
+}
+
+/* La ventana: el mismo cristal que Configuración, con sus apartados. */
+.glass.agentes {
+  width: min(900px, 96vw);
+  height: min(690px, 92vh);
+}
+
+.glass.agentes[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.agentes-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.agentes-body nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.agentes-body nav button {
+  display: flex;
+  flex: none;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.agentes-body nav button:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+}
+
+.agentes-body nav button[aria-current='page'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.agentes-page {
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 8px 22px 22px;
+  animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agentes-page > h3:first-child {
+  margin-top: 4px;
+}
+
+/* Las tarjetas de los programas. */
+.agent-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
+  border-radius: 12px;
+  background: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.045));
+}
+
+.agent-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agent-card .note {
+  margin: 0;
+  font-size: 11px;
+}
+
+.agent-state {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09));
+}
+
+.agent-state.connected {
+  color: #fff;
+  background: #30a14e;
+}
+
+.agent-state.found {
+  color: light-dark(#0058b0, #6cb6ff);
+  background: light-dark(rgb(0 113 227 / 0.14), rgb(10 132 255 / 0.2));
+}
+
+.agent-state.missing {
+  color: var(--muted);
+}
+
+.agent-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+/* MCP: archivo, bloque y orden. */
+.agent-config > .dropdown {
+  margin: 8px 0 14px;
+}
+
+.agent-config h3,
+.agent-guides + h3 {
+  margin-top: 16px;
+}
+
+.agent-path {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.28));
+  color: var(--muted);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.agent-code {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+
+.agent-code pre,
+.agent-guide-text {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.12));
+  border-radius: 9px;
+  background: light-dark(rgb(255 255 255 / 0.55), rgb(0 0 0 / 0.3));
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.agent-code button {
+  justify-self: start;
+}
+
+.agent-steps {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+/* Skills e instrucciones. */
+.agent-guides ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-guide {
+  padding: 10px 12px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
+  border-radius: 10px;
+  background: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.04));
+}
+
+.agent-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agent-guide-head > div {
+  display: flex;
+  gap: 6px;
+}
+
+.agent-guide-text {
+  margin-top: 8px;
+  max-height: 300px;
+}

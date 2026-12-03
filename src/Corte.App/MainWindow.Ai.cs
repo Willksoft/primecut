@@ -70,11 +70,28 @@ public partial class MainWindow
         };
     }
 
+    private static bool ValidEditor(string editor) =>
+        editor.Length > 0 && editor.All(c => char.IsAsciiLetter(c) || c == '-') && !editor.StartsWith('-');
+
     /// <summary>Escribe la configuración de ese editor para que vea la aplicación. Lo pide la persona.</summary>
     private Task<string> AiConnectAsync(string editor) =>
-        editor.All(c => char.IsAsciiLetter(c) || c == '-') && !editor.StartsWith('-')
-            ? AgentAsync("config", editor, "--escribir")
-            : throw new ArgumentException("Editor no válido.");
+        ValidEditor(editor) ? AgentAsync("config", editor, "--escribir") : throw new ArgumentException("Editor no válido.");
+
+    /// <summary>Lo que hay que pegar en el editor, sin escribir nada: para la ventana «Agentes».</summary>
+    private Task<JsonElement> AiConfigAsync(string editor) =>
+        ValidEditor(editor) ? AgentJsonAsync("config", editor, "--datos") : throw new ArgumentException("Editor no válido.");
+
+    /// <summary>Las guías y skills que se le pueden pegar a un agente (lista cerrada).</summary>
+    private static readonly string[] AiGuides = ["instrucciones", "primecut", "estandares", "lecciones", "promo-primecut"];
+
+    private Task<JsonElement> AiGuideAsync(string name) =>
+        AiGuides.Contains(name) ? AgentJsonAsync("config", "--guia", name) : throw new ArgumentException("Guía no válida.");
+
+    private async Task<JsonElement> AgentJsonAsync(params string[] words)
+    {
+        using var parsed = JsonDocument.Parse(await AgentAsync(words));
+        return parsed.RootElement.Clone();
+    }
 
     /// <summary>Hace nada que la IA tocó la ventana: lo que se pida ahora es cosa suya.</summary>
     private DateTime aiTouched = DateTime.MinValue;

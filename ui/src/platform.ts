@@ -190,6 +190,22 @@ export interface AiStatus {
   editors: { id: string; nombre: string; instalado: boolean; conectado: boolean }[] | null
 }
 
+/** Lo que hay que pegar en un editor para que vea el servidor MCP (lo da agent/setup.ts). */
+export interface AiEditorConfig {
+  nombre: string
+  archivo: string
+  formato: 'json' | 'toml'
+  bloque: string
+  orden: string
+  nota: string
+}
+
+/** Una guía o skill que se le puede pegar a un agente. */
+export interface AiGuide {
+  nombre: string
+  texto: string
+}
+
 /** Una orden de la IA que maneja la aplicación (ver ia.ts). */
 export type AiOrder = { orden: string } & Record<string, unknown>
 
@@ -275,6 +291,10 @@ export const platform = {
   aiNodeDownload: () => call<AiStatus>('aiNodeDownload'),
   /** Escribe la configuración de ese editor para que vea la aplicación. */
   aiConnect: (editor: string) => call<string>('aiConnect', { editor }),
+  /** Lo que hay que pegar en ese editor, sin escribir nada. */
+  aiConfig: (editor: string) => call<AiEditorConfig>('aiConfig', { editor }),
+  /** El texto de una guía cerrada («instrucciones», «primecut»…). */
+  aiGuide: (name: string) => call<AiGuide>('aiGuide', { name }),
   /** Enciende o apaga el canal por el que una IA maneja la aplicación. */
   aiControl: (on: boolean) => webview?.postMessage({ id: 0, type: 'aiControl', on }),
   onAi: (handler: (request: number, order: AiOrder) => void) => {
