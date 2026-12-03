@@ -326,6 +326,15 @@ public partial class MainWindow : Window
                 case "soundImport":
                     result = (await library.ImportAsync(SoundLibrary.Inside(SoundFolder, root.GetProperty("path").GetString()!))).ToMessage();
                     break;
+                case "soundRemote":
+                    result = RemoteSounds.List(SoundFolder);
+                    break;
+                case "soundDownload":
+                {
+                    var requestedIds = root.TryGetProperty("ids", out var idsValue) ? idsValue : default;
+                    result = await RemoteSounds.DownloadAsync(SoundFolder, requestedIds, closing.Token);
+                    break;
+                }
                 case "pickPicture":
                     result = await PickPictureAsync();
                     break;
