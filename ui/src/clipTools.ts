@@ -10,6 +10,7 @@ import { ADJUSTMENT } from './model/fx'
 import { platform } from './platform'
 import { adopt } from './projectFiles'
 import { changeClips, connectMedia, currentComposition, dismiss, firstPicture, notify, player, projectCanvas, get, set } from './store'
+import { ensureCanvas } from './additions'
 
 const chosenWithSound = () => {
   const { clips, items, selection, media } = get()
@@ -318,7 +319,9 @@ let recorder: MediaRecorder | null = null
 export async function startVoiceover(
   microphone: () => Promise<MediaStream> = () => navigator.mediaDevices.getUserMedia({ audio: true }),
 ): Promise<void> {
-  if (recorder || !get().clips.length) return
+  if (recorder) return
+  // Sin videos se graba sobre el lienzo.
+  if (!get().clips.length) ensureCanvas()
   let stream: MediaStream
   try {
     stream = await microphone()

@@ -1,10 +1,11 @@
 /**
- * Clips conectados, como en Final Cut: B-roll por encima de la pista principal y
+ * Clips conectados, como en Final Cut: video por encima de la pista principal y
  * música o efectos por debajo. Viven en un instante del timeline y siguen al clip
  * principal que tienen debajo cuando se edita.
  */
 import { combine, duck, DUCK_LEVEL, fades, pointsEnvelope, valueAt, voiceRanges, type Envelope } from './audio.ts'
 import { ADJUSTMENT } from './fx.ts'
+import { tagId } from './tags.ts'
 import { rampOf, sourceAtTime, steps, timeAt, type Ramp } from './ramp.ts'
 import { isGap, lift, moveTo } from './gaps.ts'
 import {
@@ -49,6 +50,10 @@ export interface Track {
   locked?: boolean
   /** No se ve ni se exporta; su sonido sigue. */
   hidden?: boolean
+  /** Nombre propio de la pista; sin él vale «Principal», «Pista 1» o «Audio 1». */
+  name?: string
+  /** Color de la tarjeta de la pista (uno de los de tags.ts). */
+  color?: string
 }
 export type Tracks = Record<number, Track>
 
@@ -57,6 +62,33 @@ export const MAX_LANES = 64
 export const VIDEO_LANES = Array.from({ length: MAX_LANES }, (_, i) => i + 1)
 export const AUDIO_LANES = Array.from({ length: MAX_LANES }, (_, i) => -(i + 1))
 const EPS = 0.0005
+
+/** El nombre de siempre de una pista. */
+export const trackName = (lane: number): string => (lane === 0 ? 'Principal' : lane > 0 ? `Pista ${lane}` : `Audio ${-lane}`)
+
+/** El nombre que se enseña: el propio si lo tiene. */
+export const namedTrack = (tracks: Tracks, lane: number): string => tracks[lane]?.name ?? trackName(lane)
+
+/** Deja solo el estado de pistas que se entiende (lo que llega de un archivo es desconocido). */
+export function tidyTrackState(value: unknown): Tracks {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Tracks = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    const lane = Number(key)
+    if (!Number.isInteger(lane) || Math.abs(lane) > MAX_LANES) continue
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
+    const given = raw as Record<string, unknown>
+    const track: Track = {}
+    if (given.muted === true) track.muted = true
+    if (given.locked === true) track.locked = true
+    if (given.hidden === true) track.hidden = true
+    if (typeof given.name === 'string' && given.name.trim()) track.name = given.name.trim().slice(0, 60)
+    const color = tagId(given.color)
+    if (color) track.color = color
+    if (Object.keys(track).length) out[lane] = track
+  }
+  return out
+}
 
 const end = (item: Item) => item.at + length(item)
 

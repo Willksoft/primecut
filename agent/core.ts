@@ -724,9 +724,10 @@ export function describe(s: Session) {
   let at = 0
   const main = s.clips.map((c) => {
     // El fondo por defecto sale como «fondo»: es negro, no es un archivo y crece con las capas.
+    const named = { ...(c.name ? { nombre: c.name } : {}), ...(c.tag ? { colorTarjeta: c.tag } : {}) }
     const entry = isBase(c)
-      ? { en: round(at), segundos: round(length(c)), fondo: true, archivo: '(fondo negro)' }
-      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)', ...(c.cutout ? { sinFondo: cutoutWords(s, c) } : {}) }
+      ? { en: round(at), segundos: round(length(c)), fondo: true, archivo: '(fondo negro)', ...named }
+      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)', ...named, ...(c.cutout ? { sinFondo: cutoutWords(s, c) } : {}) }
     at += length(c)
     return entry
   })
@@ -741,6 +742,7 @@ export function describe(s: Session) {
       return {
         capa: i + 1,
         ...(item.name ? { nombreDeCapa: item.name } : {}),
+        ...(item.tag ? { colorTarjeta: item.tag } : {}),
         ...(item.inner ? { compuesto: item.inner.clips.length + item.inner.items.length } : {}),
         en: item.at,
         segundos: round(length(item)),

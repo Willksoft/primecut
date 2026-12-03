@@ -118,28 +118,27 @@ export function Toolbar() {
         <Tool tip={`Separar audio${hint('Separar audio')}`} icon={<AudioLines size={15} />} run={commands.detachAudio} disabled={empty} />
         <Tool tip="Invertir el clip (se ve al revés)" icon={<Rewind size={15} />} run={() => void commands.reverse()} disabled={empty} />
         <Tool tip={`Capturar fotograma${hint('Capturar fotograma')}`} icon={<Camera size={15} />} run={commands.snapshot} disabled={empty} />
-        <Tool tip={`Marcador en el cursor${hint('Poner marcador')}`} icon={<Flag size={15} />} run={commands.addMarker} disabled={empty} />
+        <Tool tip={`Marcador en el cursor${hint('Poner marcador')}`} icon={<Flag size={15} />} run={commands.addMarker} />
         <AudioMarks disabled={empty} />
         <span className="separator" />
         <Tool tip={`Deshacer${hint('Deshacer')}`} icon={<Undo2 size={15} />} run={commands.undo} disabled={!canUndo} />
         <Tool tip={`Rehacer${hint('Rehacer')}`} icon={<Redo2 size={15} />} run={commands.redo} disabled={!canRedo} />
         <span className="separator" />
         <Tool tip={`Quitar silencios${hint('Quitar silencios…')}`} icon={<VolumeX size={15} />} run={commands.showSilence} disabled={empty} />
-        <Tool tip="B-roll: video encima de la principal, en el cursor" icon={<Film size={15} />} run={commands.addBroll} disabled={empty} />
+        <Tool tip="Poner en una pista, encima de la principal, en el cursor" icon={<Film size={15} />} run={commands.addBroll} />
         <Tool
           tip={recording ? 'Parar la grabación' : 'Grabar voz en off desde el cursor'}
           icon={recording ? <Square size={15} /> : <Mic size={15} />}
           run={commands.voiceover}
           pressed={recording}
-          disabled={empty}
         />
-        <Tool tip="Subtítulos" icon={<Captions size={15} />} run={commands.showSubtitles} disabled={empty} />
+        <Tool tip="Subtítulos" icon={<Captions size={15} />} run={commands.showSubtitles} />
       </div>
       <div>
-        <ZoomSlider disabled={empty} />
-        <Tool tip={`Alejar${hint('Alejar')}`} icon={<ZoomOut size={15} />} run={() => timelineView.zoom(1 / 1.5)} disabled={empty} />
-        <Tool tip={`Ajustar a la ventana${hint('Ajustar timeline a la ventana')}`} icon={<span className="fit">↔</span>} run={() => timelineView.fit()} disabled={empty} />
-        <Tool tip={`Acercar${hint('Acercar')}`} icon={<ZoomIn size={15} />} run={() => timelineView.zoom(1.5)} disabled={empty} />
+        <ZoomSlider disabled={false} />
+        <Tool tip={`Alejar${hint('Alejar')}`} icon={<ZoomOut size={15} />} run={() => timelineView.zoom(1 / 1.5)} />
+        <Tool tip={`Ajustar a la ventana${hint('Ajustar timeline a la ventana')}`} icon={<span className="fit">↔</span>} run={() => timelineView.fit()} />
+        <Tool tip={`Acercar${hint('Acercar')}`} icon={<ZoomIn size={15} />} run={() => timelineView.zoom(1.5)} />
       </div>
     </div>
   )

@@ -180,7 +180,7 @@ export function useInspector() {
             : connected.lane > 0
               ? photo
                 ? 'Foto o logo'
-                : 'B-roll'
+                : 'Pista'
               : info?.audioOnly
                 ? 'Música o efecto'
                 : 'Audio conectado'
@@ -487,12 +487,6 @@ export function useInspector() {
 
   const information = (
     <Section id="info" title="Información">
-      {single && (
-        <label className="field">
-          <span>Nombre de la capa</span>
-          <input type="text" maxLength={60} value={first.name ?? ''} placeholder="El de siempre" onFocus={start} onChange={(e) => commands.setName(first.id, e.target.value)} onBlur={end} />
-        </label>
-      )}
       {single && <LinkControls id={first.id} />}
       <dl>
         <dt>Duración</dt>

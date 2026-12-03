@@ -10,7 +10,8 @@ import { firstAfter, Player, type Asset } from './media/player'
 import { viewCamera } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, type Composition, type Ratio, type Size } from './model/compose'
-import { AUDIO_LANES, connect, follow, freeLane, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Tracks, flush } from './model/connected'
+import { AUDIO_LANES, connect, follow, freeLane, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
+import { tagId } from './model/tags'
 import { shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
 import { chooseAngle } from './model/multicam'
@@ -73,6 +74,7 @@ const preference = (key: string, usual: boolean) => (localStorage.getItem(key) ?
 export interface Snapshot {
   clips: Clip[]
   items: Item[]
+  tracks: Tracks
   markers: Marker[]
   selection: number[]
 }
@@ -98,7 +100,7 @@ export interface State {
   order: string[]
   /** Pista principal. */
   clips: Clip[]
-  /** Pistas conectadas: B-roll, música, efectos. */
+  /** Pistas conectadas: video encima, música y efectos. */
   items: Item[]
   /** Pistas silenciadas o bloqueadas; la 0 es la principal. */
   tracks: Tracks
@@ -141,7 +143,7 @@ export interface State {
   elementSounds: boolean
   /** Ajuste: lo que se arrastra se pega a los cortes y al cursor. */
   snapping: boolean
-  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | null
+  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | null
   /** La pieza cuyas fotos se están eligiendo. */
   photoItem: number | null
   screen: 'home' | 'editor'
@@ -170,6 +172,8 @@ export interface State {
   project: string | null
   /** Proyecto cuyo nombre se está cambiando. */
   renaming: string | null
+  /** Lo que se está renombrando con el diálogo: un elemento o una pista. */
+  naming: { kind: 'clip'; id: number } | { kind: 'track'; lane: number } | null
   /** Fotogramas por segundo y lado corto del cuadro del proyecto; 0 = automáticos. */
   fps: number
   resolution: number
@@ -193,6 +197,7 @@ export const emptyTimeline = {
   resolution: 0,
   markers: [],
   selection: [],
+  naming: null,
   past: [],
   future: [],
   markIn: null,
@@ -237,6 +242,7 @@ export const useStore = create<State>()(() => ({
   projectId: null,
   project: null,
   renaming: null,
+  naming: null,
   unsaved: false,
 }))
 
@@ -412,9 +418,42 @@ export function snapTime(time: number): number {
 
 // ---------- Historial ----------
 
-export const snapshot = (): Snapshot => ({ clips: get().clips, items: get().items, markers: get().markers, selection: get().selection })
+export const snapshot = (): Snapshot => ({ clips: get().clips, items: get().items, tracks: get().tracks, markers: get().markers, selection: get().selection })
 
 const blocked = () => notify('Esa pista está bloqueada. Quita el candado para editarla.', { key: 'locked' })
+
+/** Cambia el nombre o el color de una pista, con un solo paso de deshacer. */
+function editTrack(lane: number, change: (track: Track) => Track): void {
+  const { tracks } = get()
+  const current = tracks[lane] ?? {}
+  const track = change({ ...current })
+  const same = track.name === current.name && track.color === current.color
+  if (same) return
+  const next = { ...tracks, [lane]: track }
+  if (!track.muted && !track.locked && !track.hidden && !track.name && !track.color) delete next[lane]
+  const before = snapshot()
+  set((s) => ({ tracks: next, past: [...s.past, before], future: [] }))
+}
+
+/** Nombre propio de la pista; vacío, el de siempre («Principal», «Pista 1»…). */
+export function renameTrack(lane: number, name: string): void {
+  editTrack(lane, (track) => {
+    const clean = name.trim().slice(0, 60)
+    if (clean) track.name = clean
+    else delete track.name
+    return track
+  })
+}
+
+/** Color de la pista; sin color, el de siempre. */
+export function setTrackColor(lane: number, color: string | undefined): void {
+  editTrack(lane, (track) => {
+    const clean = tagId(color)
+    if (clean) track.color = clean
+    else delete track.color
+    return track
+  })
+}
 
 /** Estado de una pista entera. Al bloquearla se deja de elegir lo que tiene. */
 export function toggleTrack(lane: number, what: 'muted' | 'locked' | 'hidden'): void {
@@ -562,8 +601,9 @@ export function replaceWith(clipId: number, mediaId: string): void {
 }
 
 export function addMarker(): void {
-  const { clips, markers } = get()
-  if (!clips.length) return
+  // Sin videos se pone antes el lienzo: un marcador también se puede poner.
+  if (!get().clips.length) ensureCanvas()
+  const { markers } = get()
   const at = snapTime(player.time)
   if (markers.some((m) => Math.abs(m.at - at) < 0.05)) return
   const before = snapshot()
@@ -681,7 +721,7 @@ export function appendMedia(id: string, index = get().clips.length): void {
 }
 
 /**
- * Conecta en un instante: un video como B-roll (encima) y un audio como música
+ * Conecta en un instante: un video a una pista (encima) y un audio como música
  * (debajo). `audioOnly` conecta solo el sonido de un video.
  */
 export function connectMedia(id: string, at = player.time, audioOnly = false, lane?: number): void {

@@ -43,6 +43,26 @@ test('los huecos de la pista principal se conservan', () => {
   assert.deepEqual(restored.map((c) => [c.mediaId, c.to]), [['a', 2], ['', 3], ['b', 4]])
 })
 
+test('guardar y abrir conserva el nombre, el color de tarjeta y el de las pistas', () => {
+  const clip = { ...newClip('m1', 3), name: 'Toma buena', tag: 'verde' }
+  const file = roundTrip(serialize(['m1'], [clip], [], (id) => paths[id], { 0: { name: 'Títulos', color: 'azul' }, 1: { color: 'rosa' } }))
+  assert.equal(file.clips[0].name, 'Toma buena')
+  assert.equal(file.clips[0].tag, 'verde')
+  const restored = restore(file, ['x'])
+  assert.equal(restored.clips[0].name, 'Toma buena')
+  assert.equal(restored.clips[0].tag, 'verde')
+  assert.deepEqual(restored.tracks, { 0: { name: 'Títulos', color: 'azul' }, 1: { color: 'rosa' } })
+})
+
+test('un color de tarjeta o de pista que no existe se descarta al abrir', () => {
+  const file = roundTrip(serialize(['m1'], [newClip('m1', 3)], [], (id) => paths[id]))
+  file.clips[0].tag = 'inventado'
+  file.tracks = { 0: { color: 'inventado' }, 1: { color: 'morado' } }
+  const restored = restore(file, ['x'])
+  assert.equal(restored.clips[0].tag, undefined)
+  assert.deepEqual(restored.tracks, { 1: { color: 'morado' } })
+})
+
 test('abre proyectos sin pistas conectadas y rechaza lo que no es un proyecto', () => {
   assert.deepEqual(restore(parse({ version: 1, media: [], clips: [] }), []).items, [])
   for (const bad of [null, {}, { version: 2, media: [], clips: [] }, { version: 1, media: [1], clips: [] }])

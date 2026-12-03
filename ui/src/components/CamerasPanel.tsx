@@ -169,7 +169,7 @@ export function CamerasPanel({ filter = '' }: { filter?: string }) {
           : 'Clic en una ficha para crear una cámara, o arrástrala a un hueco libre de arriba del timeline. Los movimientos duran unos segundos desde el cursor; lo demás, todo el proyecto.'}
       </p>
       <div className="fx-actions">
-        <button className="secondary" disabled={!hasVideo} onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Primero añade un video a la pista principal'}>
+        <button className="secondary" onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Se pone sobre el lienzo: no hace falta ningún video'}>
           Añadir cámara
         </button>
         {chosen.length > 0 && (

@@ -2,7 +2,7 @@
  * Autopruebas dentro de la aplicación con el material de tests/make-media.sh (30 fps).
  *   preview:0:1.5-4.2,1:3-5@0.5   reproduce esos cortes, lee el número de cada cuadro y escucha el audio
  *   edit                          edita dos videos solo con el teclado y exporta
- *   tracks                        B-roll y música con el teclado: previsualiza y exporta
+ *   tracks                        pistas y música con el teclado: previsualiza y exporta
  *   tools                         imán apagado, huecos, separar audio y capturar fotograma
  *   home                          crear, guardar, renombrar, duplicar, abrir y borrar proyectos
  *   extras                        fundidos, música que baja con la voz, copiar/pegar y pistas (tests/extras.sh)

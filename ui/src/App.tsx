@@ -12,6 +12,7 @@ import { PhotoEditor } from './components/Photos'
 import { Home } from './components/Home'
 import { Splitter } from './components/Splitter'
 import { NameDialog } from './components/NameDialog'
+import { RenameDialog } from './components/RenameDialog'
 import { Inspector } from './components/Inspector'
 import { Library } from './components/Library'
 import { LayoutMenu } from './components/LayoutMenu'
@@ -149,6 +150,7 @@ export function App() {
       {dialog === 'marker' && <MarkerDialog />}
       {dialog === 'source' && source && <SourceViewer id={source} />}
       {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
+      {dialog === 'rename' && <RenameDialog />}
 
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
       <AgentsDialog dialog={agents} />

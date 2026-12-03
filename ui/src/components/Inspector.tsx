@@ -8,6 +8,7 @@ import { TextStudio, Touches } from './TextStudio'
 import { MoreMenu } from './MoreMenu'
 import { timecode } from './format'
 import { Montage, TABS } from './InspectorParts'
+import { InspectorIdentity } from './InspectorIdentity'
 
 import { useInspector } from './inspectorModel'
 import { AppliedEffects, GraphicBody, ShapeBody, TextBody, ClipBody, ColorBody, AudioBody, MotionBody, MoreBody } from './InspectorBodies'
@@ -32,6 +33,13 @@ export function Inspector() {
             ]}
           />
         </div>
+        <InspectorIdentity
+          id={single ? first.id : undefined}
+          name={single ? first.name : undefined}
+          tag={chosen.every((c) => c.tag === first.tag) ? first.tag : undefined}
+          automatic={info?.name ?? text?.text ?? 'El de siempre'}
+          ids={ids}
+        />
         {single && (info?.name ?? text?.text) && <p className="name">{info?.name ?? text?.text}</p>}
         {plainText && (
           <div className="editor-switch" role="group" aria-label="Cómo editar el texto">

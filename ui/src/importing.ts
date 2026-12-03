@@ -127,7 +127,7 @@ async function loadPeaks(id: string, url: string): Promise<void> {
   }
 }
 
-/** Qué hacer con lo próximo que se importe con los botones "B-roll" o "Música". */
+/** Qué hacer con lo próximo que se importe con los botones "Pista" o "Música". */
 let intent: 'broll' | 'music' | null = null
 const toConnect = new Set<string>()
 

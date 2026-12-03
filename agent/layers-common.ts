@@ -9,6 +9,7 @@ import type { Slot } from '../ui/src/model/motion.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
 import { propsFor, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
+import { TAGS } from '../ui/src/model/tags.ts'
 import { length } from '../ui/src/model/timeline.ts'
 import * as core from './core.ts'
 
@@ -56,7 +57,7 @@ export const MATERIAL_NUMBERS: Record<string, keyof Material> = {
 /** «recorrido» con nombre → la forma de los tiradores. */
 export const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', curva: 'arc', curva2: 'arc2', ese: 'wave', suave: 'smooth' }
 
-const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
+const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'colorTarjeta', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
 const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
 /** Lo que admite un video o una foto además de sus propiedades. */
 export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar']
@@ -117,6 +118,16 @@ export function handlesOf(value: unknown, points: number): Handle[] {
 }
 
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** El color de tarjeta por su nombre; vacío, «sin color» o «ninguno» lo quitan. */
+export function tagNamed(value: unknown): string | undefined {
+  const text = word(value, 'colorTarjeta')
+  if (!text.trim()) return undefined
+  const said = plain(text.trim())
+  if (said === 'sin color' || said === 'ninguno' || said === 'ninguna') return undefined
+  const found = TAGS.find((tag) => plain(tag.name) === said || tag.id === said)
+  return found ? found.id : fail(`No existe el color de tarjeta «${text}». Son: ${TAGS.map((tag) => tag.name).join(', ')}.`)
+}
 
 export const overlaps = (a: Item, from: number, to: number) => a.at < to - 0.001 && a.at + length(a) > from + 0.001
 

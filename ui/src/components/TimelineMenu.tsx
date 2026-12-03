@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { commands, setCameraOn, stillCameras } from '../commands'
 import { ADJUSTMENT } from '../model/fx'
 import { isGap } from '../model/gaps'
+import { TAGS, tagById } from '../model/tags'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
-import { notify, player, replaceWith, useStore, enterCompound } from '../store'
+import { notify, player, replaceWith, setTrackColor, useStore, enterCompound } from '../store'
 import { saveElement, saveMove, savePack } from '../myLibrary'
 import { useViewerUi } from '../viewerUi'
 
@@ -15,6 +16,8 @@ export interface MenuAt {
   time: number
   /** Sin clip: se pulsó en un sitio vacío. */
   clipId: number | null
+  /** Se abrió sobre el nombre de una pista (la columna de la izquierda). */
+  lane?: number
   /** Se abrió sobre el visor: lleva además lo que se hace con lo elegido allí. */
   viewer?: boolean
 }
@@ -25,9 +28,10 @@ type Entry = { label: string; run: () => void; disabled?: boolean; hint?: string
 export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [replacing, setReplacing] = useState(false)
+  const [coloring, setColoring] = useState(false)
   const [place, setPlace] = useState({ left: at.x, top: at.y })
   const hint = useHint()
-  const { clips, items, media, order, selection, clipboard } = useStore.getState()
+  const { clips, items, tracks, media, order, selection, clipboard } = useStore.getState()
 
   const item = items.find((i) => i.id === at.clipId)
   const clip = item ?? clips.find((c) => c.id === at.clipId && !isGap(c))
@@ -104,11 +108,36 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
       ]
     : []
 
+  // Sobre el nombre de una pista: su nombre y su color.
+  const trackEntries: Entry[] =
+    at.lane === undefined
+      ? []
+      : [
+          {
+            label: 'Cambiar nombre de la pista…',
+            run: from(() => useStore.setState({ dialog: 'rename', naming: { kind: 'track', lane: at.lane! } })),
+          },
+          { label: 'Color de la pista', run: () => setColoring(true) },
+        ]
+
+  // El color de una tarjeta (o de una pista) se aplica a lo elegido.
+  const tagTargets = clip ? (selection.includes(clip.id) ? selection : [clip.id]) : []
+  const currentTag = at.lane === undefined ? clip?.tag : tracks[at.lane]?.color
+  const applyTag = (tag: string | undefined) => {
+    if (at.lane !== undefined) setTrackColor(at.lane, tag)
+    else if (tagTargets.length) commands.setTag(new Set(tagTargets), tag)
+  }
+
   const entries: Entry[] = clip
     ? [
         ...viewerEntries,
         ...packEntries,
         ...keepEntries,
+        {
+          label: 'Cambiar nombre…',
+          run: from(() => useStore.setState({ dialog: 'rename', naming: { kind: 'clip', id: clip.id } })),
+        },
+        { label: 'Color', run: () => setColoring(true) },
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
@@ -136,12 +165,14 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         clip.inner ? { label: 'Deshacer clip compuesto', run: from(commands.uncompound) } : null,
         { label: 'Poner marcador aquí', run: there(commands.addMarker) },
       ]
-    : [
-        { label: 'Pegar aquí', disabled: !pasteable, run: there(commands.paste) },
-        { label: 'Poner marcador aquí', disabled: !clips.length, run: there(commands.addMarker) },
-        { label: 'Añadir texto aquí', disabled: !clips.length, run: there(commands.addTitle) },
-        { label: 'Importar archivos…', run: from(commands.importVideos) },
-      ]
+    : at.lane !== undefined
+      ? trackEntries
+      : [
+          { label: 'Pegar aquí', disabled: !pasteable, run: there(commands.paste) },
+          { label: 'Poner marcador aquí', run: there(commands.addMarker) },
+          { label: 'Añadir texto aquí', run: there(commands.addTitle) },
+          { label: 'Importar archivos…', run: from(commands.importVideos) },
+        ]
 
   // El menú no se sale de la ventana.
   useLayoutEffect(() => {
@@ -151,7 +182,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
       top: Math.max(4, Math.min(at.y, window.innerHeight - box.height - 4)),
     })
     ref.current!.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
-  }, [at, replacing])
+  }, [at, replacing, coloring])
 
   useEffect(() => {
     const outside = (e: Event) => !ref.current?.contains(e.target as Node) && close()
@@ -179,7 +210,23 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
 
   return (
     <div ref={ref} className="context-menu glass" role="menu" style={place} onContextMenu={(e) => e.preventDefault()}>
-      {replacing ? (
+      {coloring ? (
+        <>
+          <button role="menuitem" onClick={() => setColoring(false)}>
+            ← Volver
+          </button>
+          {TAGS.map((tag) => (
+            <button key={tag.id} role="menuitem" aria-pressed={currentTag === tag.id} onClick={from(() => applyTag(tag.id))}>
+              <i className="tag-dot" style={{ background: tag.color }} aria-hidden />
+              <span>{tag.name}</span>
+            </button>
+          ))}
+          <button role="menuitem" aria-pressed={!tagById(currentTag)} onClick={from(() => applyTag(undefined))}>
+            <i className="tag-dot none" aria-hidden />
+            <span>Sin color</span>
+          </button>
+        </>
+      ) : replacing ? (
         <>
           <button role="menuitem" onClick={() => setReplacing(false)}>
             ‹ Volver
