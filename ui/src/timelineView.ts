@@ -134,9 +134,9 @@ class TimelineView {
 
 export const timelineView = new TimelineView()
 
-// El almacén y esto se importan el uno al otro: se suscribe cuando los dos ya están cargados.
-queueMicrotask(() =>
+/** Olvida lo dibujado al cambiar de proyecto o quedarse sin clips. El almacén y esta vista se importan el uno al otro, así que store.ts lo arranca al final, con los dos ya cargados. */
+export function watchTimeline(): void {
   useStore.subscribe((state, previous) => {
     if (state.projectId !== previous.projectId || (previous.clips.length && !state.clips.length)) timelineView.forget()
-  }),
-)
+  })
+}

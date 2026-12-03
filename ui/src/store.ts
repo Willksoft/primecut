@@ -39,7 +39,7 @@ import { forgetThumbnails } from './media/titleThumbnails'
 import { SOUNDS, wav } from './model/sfx'
 import { LIBRARY, MUSIC, REAL, type MotionPlan } from './model/motionplans'
 import { tieSounds } from './model/elementsounds'
-import { timelineView } from './timelineView'
+import { timelineView, watchTimeline } from './timelineView'
 import { hosted, platform, type MediaDto, type ProjectSummary } from './platform'
 import { progressFrom, watchQueue } from './exporting'
 import { adopt, currentProject, dropDiscarded, leaveProject, saveNow, scheduleAutosave } from './projectFiles'
@@ -1428,3 +1428,4 @@ export * from './subtitles'
 
 // La cola de exportación se guarda sola: se arranca aquí, con el almacén ya creado.
 watchQueue()
+watchTimeline()
