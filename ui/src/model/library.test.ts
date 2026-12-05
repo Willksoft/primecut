@@ -9,9 +9,12 @@ import { elementFromItems, emptyLibrary, projectFromFile, tidyLibrary } from './
 import { serialize } from './project.ts'
 import { dressed } from './material-presets.ts'
 import { adaptFor, materialOf } from './material.ts'
-import { READY } from './ready.ts'
+import { loadReady, READY } from './ready.ts'
 import { styled } from './title.ts'
 import { shaped } from './shapes.ts'
+
+// Las recreaciones llegan aparte, como en la aplicación: aquí se esperan antes de mirar READY.
+await loadReady()
 
 test('cada proyecto en capas aporta lo suyo a la biblioteca', () => {
   const { elements, texts, finishes, moves } = projectLibrary()

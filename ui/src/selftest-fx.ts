@@ -24,7 +24,7 @@ import {
 import { commands } from './commands'
 import { timelineView } from './timelineView'
 
-import { markStep, sleep, state, until } from './selftest-shared'
+import { markStep, sleep, state, until, cardTitles, openCards } from './selftest-shared'
 
 interface LargeEntry {
   id: string
@@ -140,7 +140,7 @@ export async function fx() {
     if (!ready) throw new Error(`No aparece la ficha «${name}»`)
     return ready
   }
-  const section = (name: string) => press(`.sections button[title="${name}"]`)
+  const section = (name: string) => press(`.sections button:is([title="${name}"], [aria-label="${name}"])`)
 
   // ---- los paneles ponen cosas ----
   useStore.setState({ clips: [still(a), still(b)], items: [], selection: [], past: [], future: [] })
@@ -234,8 +234,8 @@ export async function fx() {
   await sleep(400)
   useStore.setState({ selection: [state().clips[0].id] })
   await sleep(500)
-  const tabs = [...document.querySelectorAll('.inspector [role=tab]')].map((e) => e.getAttribute('aria-label'))
-  checks['pestañas del panel derecho'] = tabs.join() === 'Básico,Color,Animar,Más' || tabs.join()
+  const absent = ['Transformar', 'Sonido', 'Velocidad', 'Color', 'Animar', 'Información'].filter((title) => !cardTitles().includes(title))
+  checks['tarjetas del panel derecho'] = absent.length === 0 || `faltan ${absent.join()}; hay ${cardTitles().join()}`
   checks['importar es solo el icono'] = document.querySelector('[aria-label="Importar"]')?.textContent === ''
   checks['invertir está en la barra'] = [...document.querySelectorAll('.toolbar button')].some((e) => e.getAttribute('aria-label')?.startsWith('Invertir'))
   await platform.shot('panel')
@@ -243,16 +243,11 @@ export async function fx() {
     ;[...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find((e) => e.textContent!.trim() === text)!.click()
     await sleep(300)
   }
-  // La curva de velocidad está en la pestaña «Más».
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Más"]')!.click()
-  await sleep(300)
+  // La curva de velocidad está en la tarjeta «Velocidad».
+  await openCards('Curva')
   await click('Héroe')
   const curved = state().clips[0]
   checks['un preajuste de curva cambia la duración'] = (curved.curve?.length === 5 && Math.abs(player.duration - 6) > 0.3) || `${player.duration}`
-  // Los apartados recuerdan si se dejaron plegados: se abre el de la curva antes de usar el ratón.
-  for (const title of document.querySelectorAll<HTMLButtonElement>('.inspector .section-title[aria-expanded="false"]'))
-    if (title.textContent?.startsWith('Curva')) title.click()
-  await sleep(300)
   const plot = document.querySelector<SVGSVGElement>('.curve > svg')!
   plot.scrollIntoView({ block: 'center' })
   await sleep(200)
@@ -274,12 +269,7 @@ export async function fx() {
   await platform.shot('curva')
   await click('Ninguna')
 
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Color"]')!.click()
-  await sleep(300)
-  // Los apartados recuerdan si se dejaron plegados: se abren los que se van a usar.
-  for (const title of document.querySelectorAll<HTMLButtonElement>('.inspector .section-title[aria-expanded="false"]'))
-    if (title.textContent?.startsWith('Ruedas')) title.click()
-  await sleep(300)
+  await openCards('Ruedas')
   const disc = document.querySelector<HTMLElement>('[aria-label="Color de sombras"]')!
   disc.scrollIntoView({ block: 'center' })
   await sleep(200)
@@ -294,9 +284,10 @@ export async function fx() {
   checks['la parada RGB dibuja la imagen'] = scope.getContext('2d')!.getImageData(0, 0, scope.width, scope.height).data.some((v, i) => i % 4 === 3 && v > 100)
   await platform.shot('color')
   // ---- animaciones sin keyframes ----
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Animar"]')!.click()
+  useStore.setState({ inspectorTab: 'motion' })
   await sleep(500)
-  checks['la pestaña Animar abre sus controles'] = document.querySelector('.inspector .motion') !== null && state().inspectorTab === 'motion'
+  await openCards()
+  checks['la tarjeta Animar abre sus controles'] = document.querySelector('.inspector .motion') !== null && state().inspectorTab === 'motion'
   const tileIn = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.motion .fx-tile')].find((e) => e.textContent === name)!
   tileIn('Acercar').click()
   await sleep(2200)
@@ -319,8 +310,8 @@ export async function fx() {
   await platform.shot('animar')
   commands.setMotion(new Set([state().clips[0].id]), 'in', undefined)
   await sleep(300)
-  document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Color"]')!.click()
-  await sleep(300)
+  useStore.setState({ inspectorTab: 'color' })
+  await openCards('Ajustar')
   commands.togglePart(new Set([state().clips[0].id]), 'color')
   await sleep(200)
   checks['apagar el color lo quita sin borrarlo'] =

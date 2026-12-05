@@ -131,10 +131,13 @@ public partial class MainWindow
         var settings = request.GetProperty("settings");
         var mode = settings.GetProperty("mode").GetString();
         var format = mode == "full" ? settings.GetProperty("format").GetString()! : "mp4";
+        var transparent = settings.TryGetProperty("transparent", out var seeThrough) && seeThrough.ValueKind == JsonValueKind.True;
         // Lo elegido al empezar; si no se preguntó (hay carpeta fija), se calcula ahora.
         var output = Selftest ? Path.GetFullPath($"{arguments[3]}.{format}") : pickedOutput ?? OutputFor(settings, format, firstPath);
         pickedOutput = null;
         if (output is null) return null;
+        // Una secuencia de PNG es una carpeta: el archivo propuesto pasa a ser su nombre.
+        if (format == "png") output = SequenceFolder(output);
         // Sin audio: una mezcla vacía.
         var audible = settings.GetProperty("audio").GetBoolean();
         var audioKilobits = settings.GetProperty("audioBitrate").GetInt32();
@@ -175,9 +178,10 @@ public partial class MainWindow
                     settings.GetProperty("videoBitrate").GetDouble(),
                     audioKilobits,
                     hasCanvas ? canvas.GetProperty("width").GetInt32() : 0,
-                    hasCanvas ? canvas.GetProperty("height").GetInt32() : 0);
+                    hasCanvas ? canvas.GetProperty("height").GetInt32() : 0,
+                    transparent);
                 var done = await Task.Run(() => Renderer.RenderAsync(clips, render, output, progress, cancel.Token, mix));
-                await AddChaptersAsync(request, output, cancel.Token);
+                if (format != "png") await AddChaptersAsync(request, output, cancel.Token);
                 var detail = done.Encoder is null ? "solo audio" : $"{done.Width}×{done.Height} · {done.Encoder}";
                 return new { name = Path.GetFileName(output), path = output, seconds = done.Elapsed.TotalSeconds, detail };
             }
@@ -237,6 +241,15 @@ public partial class MainWindow
         var path = Path.Combine(folder, $"{name}.{format}");
         for (var n = 1; File.Exists(path); n++) path = Path.Combine(folder, $"{name} ({n}).{format}");
         return path;
+    }
+
+    /// <summary>La carpeta de una secuencia de PNG: el nombre propuesto sin extensión y, si ya existe, numerado.</summary>
+    private static string SequenceFolder(string output)
+    {
+        var folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, Path.GetFileNameWithoutExtension(output));
+        for (var n = 1; Directory.Exists(folder); n++) folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"{Path.GetFileNameWithoutExtension(output)} ({n})");
+        Directory.CreateDirectory(folder);
+        return folder;
     }
 
     private static RenderLayer Rendered(RequestedLayer l) =>

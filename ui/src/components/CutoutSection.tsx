@@ -5,6 +5,7 @@ import { hosted, platform } from '../platform'
 import type { Clip } from '../model/timeline'
 import { applyCutout, beginChange, cancelCutout, useStore } from '../store'
 import { Slider } from './Slider'
+import { ResetButton } from './ResetButton'
 
 const ROWS: [keyof typeof CUTOUT_EDGE, string, number, number][] = [
   ['grow', 'Contraer / expandir', -100, 100],
@@ -118,9 +119,7 @@ export function CutoutSection({ clip }: { clip: Clip }) {
         </div>
       ))}
       {!cutout.on && <p className="note">Con el fondo puesto, el ajuste del borde no se ve. El análisis se conserva por si lo quieres «detrás de la persona».</p>}
-      <button className="link" onClick={() => commands.setCutout(clip.id, CUTOUT_EDGE)}>
-        Volver a los valores de siempre
-      </button>
+      <ResetButton label="Restablecer el borde" onClick={() => commands.setCutout(clip.id, CUTOUT_EDGE)} />
       <button className="link" onClick={() => commands.dropCutout(clip.id)}>
         Descartar el análisis
       </button>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMOJI_COUNT, EMOJI_GROUPS, ICON_NAMES, iconPaths, searchIcons } from './icons.ts'
+import { CURATED_ICONS, EMOJI_COUNT, EMOJI_GROUPS, ICON_NAMES, iconPaths, iconShape, searchIcons } from './icons.ts'
 import { CATEGORIES } from './elements.ts'
 import { graphicClock, graphicTitle, GRAPHICS, stickerTitle } from './graphics.ts'
 
@@ -33,6 +33,19 @@ test('el catálogo de elementos es amplio, sin repetidos y cada uno en su catego
   const typed = quiet(graphicTitle('typewriter'))
   const long = { ...typed, text: 'x'.repeat(200) }
   assert.ok(graphicClock(long, 60) > graphicClock(typed, 60))
+})
+
+test('cada icono de interfaz se puede poner como una forma editable', () => {
+  assert.ok(CURATED_ICONS.length >= 250 && CURATED_ICONS.length <= 320, `${CURATED_ICONS.length}`)
+  for (const name of CURATED_ICONS) {
+    const shape = iconShape(`icon-${name}`)
+    assert.ok(shape, name)
+    assert.equal(shape!.kind, 'free')
+    assert.equal(shape!.fill, false)
+    assert.ok(shape!.contours!.length > 0, name)
+    assert.ok(shape!.stroke! > 0, name)
+  }
+  assert.equal(iconShape('icon-no-existe'), undefined)
 })
 
 test('un icono que aparece solo se queda quieto si se pide', () => {

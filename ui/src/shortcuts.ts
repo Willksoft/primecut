@@ -115,6 +115,8 @@ export function handleKey(e: KeyboardEvent): void {
   if (target?.closest?.('dialog')) return
   if (target?.closest?.('input, select, textarea') && !e.ctrlKey) return
   const pressed = combo(e)
+  // Pegar lo resuelve el evento `paste`: así también entran los SVG copiados de Figma.
+  if (pressed === 'ctrl+v') return
   const shortcut = pressed ? byKey.get(pressed) : undefined
   if (!shortcut) return
   // En la pantalla de inicio solo valen los atajos de proyectos.

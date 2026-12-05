@@ -1,5 +1,5 @@
 /** Módulo «Cámaras»: tipos, lentes, movimientos y profundidad de campo para las capas en 3D. */
-import { Camera as CameraIcon, Eye, EyeOff } from 'lucide-react'
+import { Camera as CameraIcon, Eye, EyeOff } from '../icons'
 import { useState } from 'react'
 import { addCamera, applyCameraPreset, chosenCameras, setCameraOn, stillCameras } from '../commands'
 import { SIDE } from '../media/sample'
@@ -9,6 +9,7 @@ import { NO_CAMERA, placeSolid, STANDARD_LENS, type Camera } from '../model/soli
 import { useStore } from '../store'
 import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
+import { Dock } from './Dock'
 import { Tile } from './Tile'
 import { FX_DRAG } from './Timeline'
 
@@ -175,17 +176,13 @@ export function CamerasPanel({ filter = '', onFilter }: { filter?: string; onFil
         filterOptions={filterChoices(groupNames(CAMERA_PRESETS))}
         filterValue={group}
         onFilter={setGroup}
-        action={
-          <button className="secondary" onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Se pone sobre el lienzo: no hace falta ningún video'}>
-            <CameraIcon size={14} aria-hidden /> Añadir
-          </button>
-        }
+        hint={`${chosen.length ? `Clic en una ficha: se pone a ${chosen.length === 1 ? `«${chosen[0].name ?? 'la cámara elegida'}»` : `las ${chosen.length} cámaras elegidas`}.` : 'Clic en una ficha para crear una cámara, o arrástrala a un hueco libre de arriba del timeline.'} Cuál manda: la cámara encendida de la pista más alta en cada momento (lleva una marca verde en el timeline). Solo mueve las capas con algo en 3D (profundidad o giro); sin ninguna encendida, se ven con la cámara de siempre. Los movimientos se cambian después en la tarjeta «Propiedades» de la cámara; se suman si tocan propiedades distintas y, si no, el nuevo sustituye al anterior.`}
       />
-      <p className="note">
-        {chosen.length
-          ? `Clic en una ficha: se pone a ${chosen.length === 1 ? `«${chosen[0].name ?? 'la cámara elegida'}»` : `las ${chosen.length} cámaras elegidas`}.`
-          : 'Clic en una ficha para crear una cámara, o arrástrala a un hueco libre de arriba del timeline.'}
-      </p>
+      <Dock>
+        <button className="primary" onClick={() => addCamera()} title={hasVideo ? 'Una cámara de un nodo con la lente estándar' : 'Se pone sobre el lienzo: no hace falta ningún video'}>
+          <CameraIcon size={14} aria-hidden /> Añadir cámara
+        </button>
+      </Dock>
       {chosen.length > 0 && (
         <div className="fx-actions">
           <button className="secondary" onClick={() => setCameraOn(ids, chosen.some((c) => c.hidden))} title="Una cámara apagada se queda en el timeline pero no cuenta">
@@ -197,9 +194,6 @@ export function CamerasPanel({ filter = '', onFilter }: { filter?: string; onFil
         </div>
       )}
       <CameraList />
-      <p className="note">
-        <strong>Cuál manda:</strong> la cámara encendida de la pista más alta en cada momento (lleva una marca verde en el timeline). Solo mueve las capas con algo en 3D (profundidad o giro); sin ninguna encendida, se ven con la cámara de siempre.
-      </p>
       <Catalog
         kind="camera"
         entries={entries}
@@ -219,9 +213,6 @@ export function CamerasPanel({ filter = '', onFilter }: { filter?: string; onFil
           />
         )}
       />
-      <p className="note">
-        Los movimientos se pueden cambiar después: elige la cámara y abre «Propiedades» en el inspector (cada valor con sus claves y curvas). Se suman si tocan propiedades distintas; si no, el nuevo sustituye al anterior.
-      </p>
     </>
   )
 }

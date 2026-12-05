@@ -7,7 +7,7 @@ import { byLink } from '../ui/src/model/links.ts'
 import { findMaterial, projectLibrary } from '../ui/src/model/library.ts'
 import { dressed } from '../ui/src/model/material-presets.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
-import { CAMERA_PROPS, PROPS, propsFor, trackOf } from '../ui/src/model/props.ts'
+import { CAMERA_PROPS, PROPS, propsFor, trackOf, withTrack } from '../ui/src/model/props.ts'
 import { length, type Look } from '../ui/src/model/timeline.ts'
 import type { Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
@@ -15,9 +15,28 @@ import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, FX_NAMES, KEYS, ke
 import { clipParts, maskWords } from './layers-parts.ts'
 import { ANIMATOR_FIELDS, ANIMATOR_NUMBERS, CYCLE_FIELDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES, animatorsOf, textOf, withMotion } from './layers-text.ts'
 import { cameraOf, materialFrom, shapeOf } from './layers-vocabulary.ts'
+import { chosenSize } from '../ui/src/model/graphics.ts'
 
-/** Pone en la capa lo que diga la descripción; lo demás se queda como está. */
-export function dress(s: core.Session, item: Item, spec: Spec): void {
+/** Los tamaños fijos que, si la capa los tenía animados, quedarían tapados por esa animación. */
+const SIZED = ['ancho', 'alto', 'esquinas', 'letra']
+
+/** Quita las animaciones que taparían un valor fijo recién puesto y dice cuáles eran. */
+function fixedOverTracks(item: Item, spec: Spec): string[] {
+  const replaced: string[] = []
+  for (const name of SIZED) {
+    if (spec[name] === undefined || (spec.animar as Spec | undefined)?.[name] !== undefined) continue
+    const prop = propsFor(item).find((p) => p.key === name)
+    if (!prop || !trackOf(item, prop)) continue
+    Object.assign(item, withTrack(item, prop, undefined))
+    replaced.push(name)
+  }
+  return replaced.length ? [`«${item.name ?? 'La capa'}» tenía animado ${replaced.join(' y ')}: ahora manda el valor fijo que pusiste (para animarlo, «animar»).`] : []
+}
+
+const outlineOf = (title: Title | undefined) => JSON.stringify([title?.shape?.kind, title?.shape?.contours, title?.shape?.points])
+
+/** Pone en la capa lo que diga la descripción; lo demás se queda como está. Devuelve lo que haya que avisar. */
+export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   const kind = kindOf(s, item)
   const unknown = Object.keys(spec).filter((k) => !KEYS[kind].includes(k))
   if (unknown.length) fail(`Una capa «${kind}» no tiene «${unknown[0]}». Puede llevar: ${KEYS[kind].filter((k) => !['editar', 'quitar'].includes(k)).join(', ')}.`)
@@ -29,7 +48,7 @@ export function dress(s: core.Session, item: Item, spec: Spec): void {
   if (spec.en !== undefined) item.at = Math.max(0, round(number(spec.en, 'en')))
   const until = spec.hasta !== undefined ? number(spec.hasta, 'hasta') - item.at : spec.segundos !== undefined ? number(spec.segundos, 'segundos') : undefined
   if (until !== undefined) {
-    if (!(until > 0.001)) fail('La capa tiene que durar algo: «hasta» va después de «en».')
+    if (!(until > 0.001)) fail('La capa tiene que durar algo: «hasta» es el segundo del video en que acaba (después de «en»); para decir cuánto dura usa «segundos».')
     item.to = round(item.from + until * (item.speed ?? 1))
   }
   if (spec.opacidad !== undefined) item.opacity = Math.max(0, Math.min(1, number(spec.opacidad, 'opacidad')))
@@ -61,7 +80,10 @@ export function dress(s: core.Session, item: Item, spec: Spec): void {
       }
     }
     if (kind === 'forma') {
+      const outline = outlineOf(title)
       title.shape = shapeOf(spec, title.shape, s)
+      // Los cambios de figura animados eran de la figura de antes.
+      if (spec.forma !== undefined && outlineOf(title) !== outline) delete title.pathKeys
       if (spec.borde !== undefined) {
         if (spec.borde) title.outline = color(spec.borde, 'borde')
         else delete title.outline
@@ -79,10 +101,14 @@ export function dress(s: core.Session, item: Item, spec: Spec): void {
     item.look = look
   }
 
+  const notices = fixedOverTracks(item, spec)
+
   const base = item.title ? { x: item.title.x, y: item.title.y } : { x: 0.5, y: 0.5 }
+  // En una foto, un video o un clip de la principal, lo que una clave no diga sale de cómo está puesta la capa.
+  const initial = item.title ? undefined : { x: item.look?.x ?? 0, y: item.look?.y ?? 0, zoom: item.look?.zoom ?? 1, rotate: item.look?.rotate ?? 0, opacity: 1 }
   if (spec.claves !== undefined) {
     const [wide, tall] = core.SIZES[s.format] ?? [1920, 1080]
-    const keys = keysOf(spec.claves, item, base, wide / tall)
+    const keys = keysOf(spec.claves, item, base, wide / tall, initial)
     if (keys) {
       item.keys = keys
       item.keyEase = ease ?? item.keyEase
@@ -164,6 +190,7 @@ export function dress(s: core.Session, item: Item, spec: Spec): void {
   if (kind === 'ajuste') cameraOf(s, item, spec)
   ownProps(item, spec, start, ease)
   if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, start) : undefined }
+  return notices
 }
 
 /** Una capa contada con las mismas palabras con las que se crea. */
@@ -203,7 +230,7 @@ export function specOf(s: core.Session, number_: number): Spec {
       espaciadoPalabras: title.wordSpacing, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
     })
   } else if (title?.graphic) {
-    Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size, fuente: title.graphic.font })
+    Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.code ? { codigo: title.graphic.code } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
   } else if (item.mediaId !== ADJUSTMENT) {
     Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume })
     if (item.look) Object.assign(out, { x: round(0.5 + (item.look.x ?? 0)), y: round(0.5 + (item.look.y ?? 0)), escala: item.look.zoom })

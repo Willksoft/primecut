@@ -33,6 +33,7 @@ import './lists'
 import './agenda'
 import './agents'
 import './speech'
+import './nuevos'
 import './architect'
 import './curtains3'
 import './data2'
@@ -59,7 +60,7 @@ import { BACKGROUNDS2 } from './backgrounds2'
 import { BACKGROUNDS3 } from './backgrounds3'
 import { BACKGROUNDS4 } from './backgrounds4'
 import { BACKGROUNDS } from './backgrounds'
-import { record, type GlassShape } from './kit'
+import { drawGlassMask, record, type GlassShape } from './kit'
 import { through } from './parts'
 import { chooser, collector, parted, scanParts, type Scan } from './pieceparts'
 import { pictures, sized } from './pictures'
@@ -67,6 +68,8 @@ import { alive } from './alive'
 import { backdrop } from './backdrop'
 import { applyPose, type Pose } from '../model/poses'
 import { drawScene, sceneBackground } from './scenes'
+import { PIEZA_PROPIA } from '../model/ownpiece'
+import { dibujarPiezaPropia } from './ownpiece'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
@@ -558,9 +561,9 @@ function element(g: G, title: Title, t: number, size: Size): void {
   }
 }
 
-export function drawGraphic(g: G, title: Title, size: Size, t: number): void {
+export function drawGraphic(g: G, title: Title, size: Size, t: number, duracion = 4): void {
   const graphic = title.graphic!
-  if (!collector && !parted(graphic)) return paintGraphic(g, title, size, t, true)
+  if (!collector && !parted(graphic)) return paintGraphic(g, title, size, t, true, duracion)
   // Por partes: el fondo propio va aparte y la pieza no flota, para que cada capa cuadre con las demás.
   const handler = collector ?? chooser(title, drawGraphic)
   if (graphic.back && !isBackground(graphic.kind)) {
@@ -569,10 +572,42 @@ export function drawGraphic(g: G, title: Title, size: Size, t: number): void {
     g.restore()
   }
   const still: Title = { ...title, graphic: { ...graphic, loop: 'quieto' } }
-  through(g, handler, () => paintGraphic(g, still, size, t, false))
+  through(g, handler, () => paintGraphic(g, still, size, t, false, duracion))
 }
 
-nested.draw = drawGraphic
+/**
+ * Dentro de otra composición (una tarjeta, una pantalla) no hay visor que desenfoque lo que queda
+ * detrás del cristal: se hace aquí, sobre lo que ya está pintado en ese lienzo.
+ */
+function frostBehind(g: G, title: Title, size: Size, t: number): void {
+  if (!title.graphic || !usesGlass(title)) return
+  const amount = frostOf(title.graphic) / 1000
+  if (amount <= 0) return
+  const shapes = glassShapes(title, size, t)
+  if (!shapes.length) return
+  const mask = new OffscreenCanvas(size.width, size.height)
+  drawGlassMask(mask.getContext('2d')!, shapes, size)
+  const board = g.canvas
+  const layer = new OffscreenCanvas(board.width, board.height)
+  const soft = layer.getContext('2d')!
+  const place = g.getTransform()
+  soft.filter = `blur(${(amount * size.height * Math.hypot(place.a, place.b)).toFixed(2)}px) saturate(1.5) brightness(1.04)`
+  soft.drawImage(board, 0, 0)
+  soft.filter = 'none'
+  soft.globalCompositeOperation = 'destination-in'
+  soft.setTransform(place)
+  soft.drawImage(mask, 0, 0)
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.drawImage(layer, 0, 0)
+  g.restore()
+}
+
+nested.draw = (g, title, size, t, duracion) => {
+  frostBehind(g, title, size, t)
+  // Sus siluetas están en las medidas de este lienzo: no deben llegar a la composición de fuera.
+  record(() => drawGraphic(g, title, size, t, duracion))
+}
 
 const glassy = new Map<string, boolean>()
 
@@ -614,7 +649,7 @@ function dots(g: G, { width, height }: Size): void {
   }
 }
 
-function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean): void {
+function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean, duracion: number): void {
   const graphic = title.graphic!
   g.save()
   if (isBackground(graphic.kind)) {
@@ -628,6 +663,12 @@ function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean
   } else {
     // El fondo propio va detrás y fuera de la cámara: así hay profundidad.
     if (behind) backdrop(g, title, size, t)
+    // Una pieza propia se dibuja tal cual la escribe su guion: ni movimiento «vivo» ni brillo.
+    if (graphic.kind === PIEZA_PROPIA) {
+      dibujarPiezaPropia(g, title, size, t, duracion)
+      g.restore()
+      return
+    }
     alive(g, title, size, t, (target) => {
       if (!drawScene(target as G, title, size, t) && !drawElement(target as G, title, size, t)) element(target as G, title, t, size)
     })

@@ -1,4 +1,4 @@
-/* La cabecera común de los módulos, el menú de acciones y la paginación. */
+/* La cabecera común de los módulos, el menú de acciones y la carga al bajar. */
 .module-head {
   margin-bottom: 10px;
 }
@@ -100,6 +100,25 @@
   white-space: nowrap;
 }
 
+/* Unas pestañas en la cabecera ocupan su propia línea y se reparten el ancho, sin salirse del panel. */
+.module-actions:has(> .segmented) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.module-actions > .segmented {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0;
+}
+
+.module-actions > .segmented > button {
+  /* Si el panel es muy estrecho bajan de línea antes que montarse. */
+  min-width: max-content;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+
 /* Menú de acciones con apartados, iconos y entradas apagadas. */
 .menu-button {
   display: inline-flex;
@@ -167,34 +186,38 @@
   cursor: not-allowed;
 }
 
-/* Un paginador solo, al final de cada lista. */
-.pager {
+/* Lo que queda por debajo de cada lista: llega solo al ir bajando. */
+.load-more {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
   justify-content: center;
-  margin: 12px 0 4px;
+  margin: 10px 0 14px;
 }
 
-.pager button {
-  padding: 4px 8px;
-  font-size: 11.5px;
-}
-
-.pager-edge {
-  min-width: 28px;
-  padding: 4px 5px !important;
-  font-size: 14px !important;
-  line-height: 1;
-}
-
-.pager-info {
-  padding: 0 5px;
+.load-more button {
   color: var(--muted);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+/* Una parte que no llegó: se dice en su sitio; un diálogo, por encima del editor. */
+.load-failed {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 14px;
+}
+
+.load-failed-over {
+  position: fixed;
+  z-index: 60;
+  top: 20%;
+  left: 50%;
+  width: min(380px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
 }
 
 /* En la cabecera de Texto el botón de crear es uno más de la fila. */
@@ -204,4 +227,21 @@
   padding: 5px 9px;
   border-radius: 8px;
   font-size: 11.5px;
+}
+
+/* Texto: cuatro pestañas en una columna estrecha, y el título de cada bloque de «Todo». */
+/* Si no caben en una fila, pasan a la siguiente en vez de montarse unas sobre otras. */
+.segmented.text-tabs {
+  flex-wrap: wrap;
+}
+
+.text-tabs button {
+  flex: 1 1 40%;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+.text-block {
+  margin: 18px 0 2px;
+  font-size: 13px;
 }

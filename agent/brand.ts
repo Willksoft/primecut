@@ -6,7 +6,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { basename, extname, join, resolve } from 'node:path'
 import { FONTS } from '../ui/src/model/title.ts'
 import { TAKES_LOGO } from '../ui/src/model/graphics.ts'
+import { aplicarTema, temaDesdeMarca } from '../ui/src/model/interfaz.ts'
 import * as core from './core.ts'
+import { systemFontProblem } from './systemfonts.ts'
 
 const fail = (message: string): never => {
   throw new core.UsageError(message)
@@ -41,7 +43,11 @@ export const read = (name: string): Brand => {
 function check(brand: Brand): Brand {
   if (brand.colores !== undefined && !(Array.isArray(brand.colores) && brand.colores.every(isColor))) fail('«colores» son colores #rrggbb.')
   if (brand.colorTexto !== undefined && !isColor(brand.colorTexto)) fail('«colorTexto» es un color #rrggbb.')
-  if (brand.fuente !== undefined && !/^(sys|web):/.test(brand.fuente) && !FONTS.some((f) => f.id === brand.fuente)) fail(`No existe la fuente «${brand.fuente}»: mira primecut_catalogo, «fuentes».`)
+  if (brand.fuente !== undefined && !/^(sys|web|own):/.test(brand.fuente) && !FONTS.some((f) => f.id === brand.fuente)) fail(`No existe la fuente «${brand.fuente}»: mira primecut_catalogo, «fuentes».`)
+  if (brand.fuente?.startsWith('sys:')) {
+    const problem = systemFontProblem(brand.fuente)
+    if (problem) fail(problem)
+  }
   if (brand.logo !== undefined && brand.logo !== '' && !existsSync(brand.logo)) fail(`No encuentro el logo ${brand.logo}.`)
   return brand
 }
@@ -103,6 +109,13 @@ export function brand(how: { accion?: string; nombre?: string; colores?: string[
         core.applyChange(s, item, { logo: kit.logo })
         changed.logos++
       }
+    }
+    // Si el proyecto tiene tema de interfaz, la marca y el tema son lo mismo.
+    if (s.rest?.interfaz) {
+      const tema = temaDesdeMarca(kit)
+      s.items = aplicarTema(s.items, tema)
+      s.rest = { ...s.rest, interfaz: { tema } }
+      changed.piezas += s.items.filter((item) => item.title?.interfaz).length
     }
     core.save(s)
     return { marca: kit.nombre, cambiado: changed, nota: 'Mira el resultado con primecut_ver_cuadros: las piezas con colores usan la paleta en su orden y los textos, la letra y el color de texto de la marca.' }

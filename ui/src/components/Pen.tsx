@@ -1,5 +1,5 @@
 /** La pluma: los puntos y tiradores de una figura sobre el visor, y sus botones en el panel. */
-import { Diamond } from 'lucide-react'
+import { Diamond } from '../icons'
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
 import { commands, keyMoment } from '../commands'
 import { freed, insertPoint, isFree, pathAt, pathKeyIndex, penOf, removePoint, toggleCurve, type Pen, type PenPoint } from '../model/pen'
@@ -28,8 +28,8 @@ export function PenControls({ clip }: { clip: Clip }) {
   if (!shape) return null
   if (!isFree(shape))
     return freed(shape) ? (
-      <button className="secondary" onClick={() => commands.freeShape(clip.id)}>
-        Convertir en figura editable punto a punto
+      <button className="secondary" onClick={() => commands.freeShape(clip.id)} title="La figura pasa a editarse punto a punto">
+        Convertir a puntos
       </button>
     ) : null
   const at = keyMoment(clip.id, time)
@@ -46,7 +46,7 @@ export function PenControls({ clip }: { clip: Clip }) {
   return (
     <div className="pen-controls">
       <button className="secondary" aria-pressed={editing} onClick={() => useStore.setState({ penEdit: editing ? null : clip.id, penPoint: 0 })}>
-        {editing ? 'Terminar de editar los puntos' : 'Editar los puntos (pluma)'}
+        {editing ? 'Terminar edición' : 'Editar puntos'}
       </button>
       {editing && (
         <>
@@ -84,7 +84,7 @@ export function PenControls({ clip }: { clip: Clip }) {
         </>
       )}
       <button className="secondary" aria-pressed={marked} disabled={at === null} title={at === null ? 'Pon el cursor dentro del clip' : undefined} onClick={() => commands.togglePathKey(clip.id)}>
-        <Diamond size={13} fill={marked ? 'currentColor' : 'none'} /> {marked ? 'Quitar la clave de la figura' : keys.length ? 'Clave de la figura aquí' : 'Animar la figura'}
+        <Diamond size={13} fill={marked ? 'currentColor' : 'none'} /> {marked ? 'Quitar clave' : keys.length ? 'Poner clave' : 'Animar la figura'}
       </button>
       {keys.length > 0 && <p className="note">{keys.length} claves. Muévete en el tiempo y cambia los puntos: la figura se transforma de una a otra.</p>}
     </div>

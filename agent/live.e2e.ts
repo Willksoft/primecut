@@ -146,7 +146,7 @@ try {
     live_('pulsar', { nombre: 'Cámara' })
     await pause(700)
     const search = controls().find((c) => c.nombre.startsWith('Buscar en Efectos'))!
-    // Con la paginación, lo que no cabe se busca o se pasa de página; se busca como una persona.
+    // La lista llega por tramos según se baja; lo que aún no está se busca, como haría una persona.
     live_('clic', { x: search.x, y: search.y })
     await pause(200)
     live_('escribir', { texto: 'Ojo de pez' })

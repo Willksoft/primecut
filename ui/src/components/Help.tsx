@@ -1,5 +1,5 @@
 /** La ayuda: temas por categorías, con buscador y los atajos a mano. */
-import { Search } from 'lucide-react'
+import { Search } from '../icons'
 import { useState } from 'react'
 import { HELP } from '../model/help'
 

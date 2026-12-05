@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { SIDE } from '../media/sample'
 import { drawShape } from '../media/shapes'
+import { search as searchCatalog } from '../model/search'
+import { CURATED_ICONS, ICON_NAMES, iconShape, searchIcons } from '../model/icons'
 import { LOOKS_OF_SHAPE, MOVES, SHAPE_BASICS, shaped, type ShapeEntry } from '../model/shapes'
 import type { Title } from '../model/title'
 import { addShape, type TextDrag } from '../store'
@@ -31,57 +33,69 @@ const LIVELY = (() => {
 const STILL = SHAPE_BASICS.reduce((sum, s) => sum + LOOKS_OF_SHAPE.length - (s.open ? 1 : 0), 0)
 const ANIMATED = LIVELY.length * MOVES.length
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-
 /** Formas: con un clic se pone una en el cursor; también se arrastran al timeline. */
 export function ShapesPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
-  const [animated, setAnimated] = useState(false)
+  const [tab, setTab] = useState<'still' | 'live' | 'icons'>('still')
+  const animated = tab === 'live'
+  const icons = tab === 'icons'
   const [look, setLook] = useState('relleno')
   const [move, setMove] = useState('gira')
   const [chosen, setChosen] = useState(ALL)
-  const all = animated ? LIVELY : SHAPE_BASICS
-  const wanted = plain(filter.trim())
-  const entries = all.filter((shape) => !wanted || plain(`${shape.name} ${shape.group}`).includes(wanted))
+  const iconEntries: ShapeEntry[] = !icons
+    ? []
+    : (filter.trim() ? searchIcons(filter).slice(0, 400) : CURATED_ICONS).flatMap((name) => {
+        const shape = iconShape(`icon-${name}`)
+        return shape ? [{ kind: `icon-${name}`, name, group: 'Iconos', shape }] : []
+      })
+  const all = icons ? iconEntries : animated ? LIVELY : SHAPE_BASICS
+  const entries = icons ? iconEntries : searchCatalog(all, filter, (shape) => `${shape.name} ${shape.group}`).items
+  const go = (next: 'still' | 'live' | 'icons') => {
+    setTab(next)
+    setChosen(ALL)
+  }
 
   return (
     <>
       <ModuleHeader
         title="Formas"
-        count={STILL + ANIMATED}
+        count={STILL + ANIMATED + ICON_NAMES.length}
         search={filter}
         onSearch={(value) => onFilter?.(value)}
-        searchPlaceholder={`Buscar entre ${STILL + ANIMATED} formas`}
+        searchPlaceholder={`Buscar entre ${STILL + ANIMATED + ICON_NAMES.length} formas e iconos`}
         filterOptions={filterChoices(groupNames(all))}
         filterValue={chosen}
         onFilter={setChosen}
-        action={
-          <div className="segmented" role="tablist" aria-label="Formas">
-            <button role="tab" aria-selected={!animated} aria-pressed={!animated} onClick={() => setAnimated(false)}>
-              Quietas ({STILL})
-            </button>
-            <button role="tab" aria-selected={animated} aria-pressed={animated} onClick={() => setAnimated(true)}>
-              Animadas ({ANIMATED})
-            </button>
-          </div>
-        }
       />
-      <Dropdowns>
-        <Dropdown
-          label={animated ? 'Movimiento' : 'Cómo se pinta'}
-          value={animated ? move : look}
-          onPick={(id) => (animated ? setMove(id) : setLook(id))}
-          options={(animated ? MOVES : LOOKS_OF_SHAPE).map(([id, name]) => ({ id, label: name }))}
-        />
-      </Dropdowns>
+      <div className="segmented module-modes" role="tablist" aria-label="Formas">
+        <button role="tab" aria-selected={!animated && !icons} aria-pressed={!animated && !icons} title={`${STILL} formas quietas`} onClick={() => go('still')}>
+          Quietas
+        </button>
+        <button role="tab" aria-selected={animated} aria-pressed={animated} title={`${ANIMATED} formas animadas`} onClick={() => go('live')}>
+          Animadas
+        </button>
+        <button role="tab" aria-selected={icons} aria-pressed={icons} title={`${CURATED_ICONS.length} iconos a mano; el buscador llega a los ${ICON_NAMES.length}`} onClick={() => go('icons')}>
+          Iconos
+        </button>
+      </div>
+      {!icons && (
+        <Dropdowns>
+          <Dropdown
+            label={animated ? 'Movimiento' : 'Cómo se pinta'}
+            value={animated ? move : look}
+            onPick={(id) => (animated ? setMove(id) : setLook(id))}
+            options={(animated ? MOVES : LOOKS_OF_SHAPE).map(([id, name]) => ({ id, label: name }))}
+          />
+        </Dropdowns>
+      )}
       <Catalog
-        key={animated ? 'live' : 'still'}
-        kind={animated ? 'shape-live' : 'shape'}
+        key={icons ? `icons-${filter.trim().toLowerCase()}` : animated ? 'live' : 'still'}
+        kind={icons ? 'icon-shape' : animated ? 'shape-live' : 'shape'}
         entries={entries.map((s) => ({ ...s, id: s.kind }))}
         chosen={chosen}
         onChosen={setChosen}
-        resetKey={`${filter}|${animated ? 'live' : 'still'}`}
+        resetKey={`${filter}|${icons ? 'icons' : animated ? 'live' : 'still'}`}
         render={({ kind, name }) => {
-          const style = animated ? 'relleno' : look
+          const style = icons ? 'contorno' : animated ? 'relleno' : look
           const anim = animated ? move : undefined
           const title = shaped(kind, style, anim)
           const drag: TextDrag = { shape: title }
@@ -93,7 +107,7 @@ export function ShapesPanel({ filter = '', onFilter }: { filter?: string; onFilt
           return (
             <Tile
               key={`${kind}-${style}-${anim}`}
-              fav={[animated ? 'shape-live' : 'shape', kind]}
+              fav={[icons ? 'icon-shape' : animated ? 'shape-live' : 'shape', kind]}
               name={name}
               drag={[TEXT_DRAG, JSON.stringify(drag)]}
               onClick={() => addShape(kind, style, anim)}

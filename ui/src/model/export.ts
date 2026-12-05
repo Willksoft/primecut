@@ -29,6 +29,8 @@ export interface ExportSettings {
   range?: boolean
   /** Guardar los marcadores como capítulos (por defecto, sí). */
   chapters?: boolean
+  /** Fondo transparente: el fondo del proyecto no se pinta y el cuadro lleva alfa. */
+  transparent?: boolean
 }
 
 export const FORMATS: { id: string; label: string; codecs: string[] }[] = [
@@ -39,6 +41,7 @@ export const FORMATS: { id: string; label: string; codecs: string[] }[] = [
   { id: 'avi', label: 'AVI', codecs: ['mpeg4'] },
   { id: 'mxf', label: 'MXF', codecs: ['dnxhr'] },
   { id: 'gif', label: 'GIF animado', codecs: [] },
+  { id: 'png', label: 'Secuencia PNG (carpeta)', codecs: [] },
   { id: 'mp3', label: 'Audio MP3', codecs: [] },
   { id: 'm4a', label: 'Audio M4A (AAC)', codecs: [] },
   { id: 'wav', label: 'Audio WAV', codecs: [] },
@@ -116,9 +119,31 @@ export const PRESETS: Preset[] = [
   },
   { id: 'square', name: 'Cuadrado', hint: '1080×1080, llenando.', settings: { ...base, width: 1080, height: 1080, fill: true } },
   { id: 'audio', name: 'Solo audio', hint: 'MP3.', settings: { ...base, format: 'mp3' } },
+  {
+    id: 'prores-alfa',
+    name: 'ProRes con alfa',
+    hint: 'MOV con fondo transparente, para Premiere, After Effects o Final Cut.',
+    settings: { ...base, format: 'mov', codec: 'prores', transparent: true },
+  },
+  {
+    id: 'webm-alfa',
+    name: 'WebM con alfa',
+    hint: 'VP9 con fondo transparente, para web y navegador.',
+    settings: { ...base, format: 'webm', codec: 'vp9', transparent: true },
+  },
+  {
+    id: 'png-alfa',
+    name: 'PNG con alfa',
+    hint: 'Una carpeta con fotogramas PNG numerados y fondo transparente.',
+    settings: { ...base, format: 'png', codec: 'png', transparent: true },
+  },
 ]
 
 export const isAudioOnly = (format: string) => ['mp3', 'm4a', 'wav', 'flac', 'opus'].includes(format)
+
+/** Combinaciones que guardan el fondo transparente (alfa). */
+export const keepsAlpha = (s: Pick<ExportSettings, 'format' | 'codec'>) =>
+  s.format === 'png' || (s.format === 'mov' && s.codec === 'prores') || (s.format === 'webm' && s.codec === 'vp9')
 
 /** Al cambiar de formato, el códec debe seguir siendo válido. */
 export function withFormat(settings: ExportSettings, format: string): ExportSettings {
@@ -146,7 +171,7 @@ export function estimateBytes(
   source: { width: number; height: number; fps: number; bytesPerSecond: number },
 ): number | null {
   if (settings.mode !== 'full') return source.bytesPerSecond * seconds
-  if (settings.format === 'gif') return null
+  if (settings.format === 'gif' || settings.format === 'png') return null
   const sound = settings.audioBitrate ? settings.audioBitrate / 1000 : null
   if (isAudioOnly(settings.format)) {
     const lossless = settings.format === 'wav' || settings.format === 'flac'

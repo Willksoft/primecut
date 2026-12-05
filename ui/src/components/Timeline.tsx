@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, LockOpen, Volume2, VolumeX } from 'lucide-react'
+import { Eye, EyeOff, Lock, LockOpen, Volume2, VolumeX } from '../icons'
 import { LAYER_FX } from '../model/layerfx'
 import { touchedOf } from '../model/touched'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -23,7 +23,7 @@ import { isBase, isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
 import { avoiding } from '../model/locks'
 import * as edit from '../model/timeline'
 import { roll, slip } from '../model/trim'
-import { appendMedia, commit, connectMedia, currentSound, dropSound, dropText, enterCompound, makeRoom, notify, player, projectCanvas, snap, snapTime, toggleTrack, type Media, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
+import { appendMedia, commit, connectMedia, currentSound, dropSound, dropText, enterCompound, enterGroup, makeRoom, notify, player, projectCanvas, snap, snapTime, toggleTrack, type Media, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
 import { canvasColors, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
 import { TimelineScroll } from './TimelineScroll'
@@ -51,6 +51,8 @@ const OVER = 38
 const SOUND = 28
 const GAP = 3
 const EDGE = 7
+/** A cuántos píxeles de la línea roja se puede agarrar. */
+const HEAD_GRAB = 5
 
 type Drag =
   | { kind: 'scrub' }
@@ -926,10 +928,12 @@ export function Timeline() {
       if (marker) useStore.setState({ dialog: 'marker', marker: marker.id })
     }
 
-    // Doble clic sobre un compuesto: se entra a editar lo de dentro.
+    // Doble clic sobre un compuesto o un grupo: se entra a editar lo de dentro.
     const openCompound = (e: MouseEvent) => {
       const found = hit(e.offsetX, e.offsetY)
-      if (found?.clip.inner && !found.locked) void enterCompound(found.clip.id)
+      if (!found || found.locked) return
+      if (found.clip.inner) void enterCompound(found.clip.id)
+      else if (enterGroup(found.clip.id)) redraw()
     }
 
     /** La cámara cuyo ojo está bajo el puntero: el botón de encenderla y apagarla. */
@@ -945,8 +949,12 @@ export function Timeline() {
       })
     }
 
+    /** ¿Está el puntero sobre la línea roja? */
+    const onHead = (x: number) => Math.abs(x - view.x(player.time)) <= HEAD_GRAB
+
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || e.offsetX < GUTTER) return
+      // En el segundo 0 la línea está pegada a la columna de la izquierda: medio asidero cae encima.
+      if (e.button !== 0 || (e.offsetX < GUTTER && !onHead(e.offsetX))) return
       const marker = markerAt(e)
       if (marker) {
         player.seek(marker.at)
@@ -962,6 +970,15 @@ export function Timeline() {
       ;(document.activeElement as HTMLElement | null)?.blur()
       let found = hit(e.offsetX, e.offsetY)
       const state = useStore.getState()
+      // La línea roja se agarra también sobre las pistas. Justo encima manda ella; a un lado, el borde del clip.
+      const plain = state.tool !== 'blade' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+      if (plain && e.offsetY >= RULER && onHead(e.offsetX) && (!found?.edge || Math.abs(e.offsetX - view.x(player.time)) <= 2)) {
+        player.pause()
+        // Soltar sin arrastrar sigue eligiendo lo que hay debajo.
+        if (found && !found.locked) useStore.setState({ selection: withGroups([found.clip.id]) })
+        drag = { kind: 'scrub' }
+        return redraw()
+      }
       if (found?.locked) {
         notify('Esa pista está bloqueada. Quita el candado para editarla.', { key: 'locked' })
         found = null
@@ -1040,7 +1057,8 @@ export function Timeline() {
         const cutting = useStore.getState().tool === 'blade'
         const under = hit(e.offsetX, e.offsetY)
         const found = under?.locked ? null : under
-        canvas.style.cursor = cutting ? 'crosshair' : found?.edge ? 'ew-resize' : 'default'
+        const head = !cutting && e.offsetY >= RULER && onHead(e.offsetX)
+        canvas.style.cursor = cutting ? 'crosshair' : head ? 'col-resize' : found?.edge ? 'ew-resize' : 'default'
         const next = cutting && found ? magnet(view.time(e.offsetX), 0) : null
         if (next !== blade) {
           blade = next

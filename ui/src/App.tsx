@@ -1,71 +1,63 @@
-import { ArrowLeftRight, Blend, Captions, Download, LayoutTemplate, Shapes, Blocks, Film, FilePlus2, House, Music, Save, SlidersHorizontal, Type, Gem, Upload, Video } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { AgentsBadge, AgentsDialog } from './components/AgentsDialog'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
-import { ExportDialog } from './components/ExportDialog'
-import { MotionBuilder } from './components/MotionBuilder'
-import { WordCutDialog } from './components/WordCutDialog'
-import { SpeakDialog } from './components/SpeakDialog'
-import { PhotoEditor } from './components/Photos'
-import { Home } from './components/Home'
 import { Splitter } from './components/Splitter'
-import { NameDialog } from './components/NameDialog'
-import { RenameDialog } from './components/RenameDialog'
+import { IconRail } from './components/IconRail'
 import { Inspector } from './components/Inspector'
-import { Library } from './components/Library'
+import { Library, prefetchSection } from './components/Library'
+import { LoadGuard } from './components/LoadGuard'
 import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
-import { SilenceDialog } from './components/SilenceDialog'
-import { MarkerDialog } from './components/MarkerDialog'
-import { SourceViewer } from './components/SourceViewer'
-import { SubtitlesDialog } from './components/SubtitlesDialog'
 import { Timeline } from './components/Timeline'
 import { Toaster } from './components/Toaster'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
 import { platform } from './platform'
-import { useLayout } from './layout'
+import { insertLottieFile, isLottieFile } from './lottieLazy'
+import { showLibrary, useLayout, useLibraryPanel } from './layout'
 import { arrange, railOf, type PanelKey } from './model/layouts'
 import { handleKey, useHint } from './shortcuts'
 import { usePrefs } from './preferences'
-import { useStore } from './store'
+import { player, useStore } from './store'
+import { insertSvg, insertSvgFile, isSvgFile, svgFromClipboard } from './svgImport'
 import { isBlank } from './model/background'
+import { useAnimationDialog } from './animationTools'
 
-/** El icono de efectos: las dos letras de siempre. */
-const Fx = () => (
-  <span className="fx-icon" aria-hidden>
-    FX
-  </span>
-)
-
-/** El icono de animaciones: un círculo que avanza dejando su rastro; se mueve al señalarlo. */
-const Motion = () => (
-  <svg className="motion-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-    <g className="trail">
-      <path d="M6.2 7.2a6 6 0 0 0 0 9.6" opacity="0.7" />
-      <path d="M2.4 8.4a4.5 4.5 0 0 0 0 7.2" opacity="0.35" />
-    </g>
-    <circle className="ball" cx="15.5" cy="12" r="6" />
-  </svg>
-)
+// Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
+// portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
+const Home = lazy(() => import('./components/Home').then((m) => ({ default: m.Home })))
+const AnimationDialog = lazy(() => import('./components/AnimationDialog').then((m) => ({ default: m.AnimationDialog })))
+const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })))
+const MotionBuilder = lazy(() => import('./components/MotionBuilder').then((m) => ({ default: m.MotionBuilder })))
+const WordCutDialog = lazy(() => import('./components/WordCutDialog').then((m) => ({ default: m.WordCutDialog })))
+const SpeakDialog = lazy(() => import('./components/SpeakDialog').then((m) => ({ default: m.SpeakDialog })))
+const PhotoEditor = lazy(() => import('./components/Photos').then((m) => ({ default: m.PhotoEditor })))
+const SilenceDialog = lazy(() => import('./components/SilenceDialog').then((m) => ({ default: m.SilenceDialog })))
+const SubtitlesDialog = lazy(() => import('./components/SubtitlesDialog').then((m) => ({ default: m.SubtitlesDialog })))
+const MarkerDialog = lazy(() => import('./components/MarkerDialog').then((m) => ({ default: m.MarkerDialog })))
+const SourceViewer = lazy(() => import('./components/SourceViewer').then((m) => ({ default: m.SourceViewer })))
+const NameDialog = lazy(() => import('./components/NameDialog').then((m) => ({ default: m.NameDialog })))
+const RenameDialog = lazy(() => import('./components/RenameDialog').then((m) => ({ default: m.RenameDialog })))
+const MissingFontsDialog = lazy(() => import('./components/MissingFontsDialog').then((m) => ({ default: m.MissingFontsDialog })))
 
 /** Lo que se puede añadir, junto a los botones de archivo. */
 const SECTIONS = [
-  ['media', 'Medios', Film],
-  ['audio', 'Audio', Music],
+  ['media', 'Medios', MediaStack],
+  ['audio', 'Audio', AudioLines],
   ['text', 'Texto', Type],
   ['captions', 'Subtítulos', Captions],
-  ['transitions', 'Transiciones', ArrowLeftRight],
-  ['effects', 'Efectos', Fx],
+  ['transitions', 'Transiciones', Transition],
+  ['effects', 'Efectos', Sparkles],
   ['shapes', 'Formas', Shapes],
-  ['materials', 'Materiales', Gem],
+  ['materials', 'Materiales', Sphere],
   ['animations', 'Animaciones', Motion],
   ['cameras', 'Cámaras', Video],
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
-  ['templates', 'Proyectos', LayoutTemplate],
+  ['templates', 'Plantillas', Templates],
 ] as const
 
 export function App() {
@@ -78,16 +70,18 @@ export function App() {
   }
   const openAgents = () => agents.current?.showModal()
   const dialog = useStore((s) => s.dialog)
+  const animationMode = useAnimationDialog((s) => s.mode)
   const source = useStore((s) => s.source)
   const home = useStore((s) => s.screen === 'home')
   const library = useLayout((s) => s.library)
+  const closed = useLibraryPanel((s) => s.closed)
   const inspector = useLayout((s) => s.inspector)
   const viewer = useLayout((s) => s.viewer)
   const hasInspector = useStore((s) => s.selection.length > 0)
   const layout = usePrefs((s) => s.layout)
   const rail = railOf(layout)
-  // La biblioteca está siempre: un proyecto sin archivos (solo textos o piezas) también necesita «Medios» para importar.
-  const { flex, aside, asideAfter, items } = arrange(layout, { library: true, viewer: true, inspector: hasInspector })
+  // La biblioteca está siempre, salvo cerrada a mano: un proyecto sin archivos también necesita «Medios» para importar.
+  const { flex, aside, asideAfter, items } = arrange(layout, { library: !closed, viewer: true, inspector: hasInspector })
   // Solo los tamaños elegidos; los demás los decide la hoja de estilos.
   const sizes = {
     ...(library ? { '--library': `${library}px` } : {}),
@@ -102,16 +96,62 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
+  // Pedir otro módulo desde cualquier sitio abre el panel si estaba cerrado.
+  useEffect(
+    () =>
+      useStore.subscribe((now, before) => {
+        if (now.section !== before.section) showLibrary(true)
+      }),
+    [],
+  )
+
+  // Pegar un SVG copiado de Figma (Ctrl+V) lo convierte en capas; lo demás sigue yendo por el atajo.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (useStore.getState().screen === 'home' || target?.closest?.('input, select, textarea, [contenteditable="true"], dialog')) return
+      const data = e.clipboardData
+      if (!data) return
+      const svg = svgFromClipboard(data.getData('text/plain'), data.getData('text/html'))
+      e.preventDefault()
+      if (svg) void insertSvg(svg, { at: player.time, ask: true })
+      else commands.paste()
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
+
   return (
     <div
       className="app"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault()
-        if (!home && e.dataTransfer.files.length) platform.drop(e.dataTransfer.files)
+        if (home || !e.dataTransfer.files.length) return
+        const files = Array.from(e.dataTransfer.files)
+        const svgs = files.filter(isSvgFile)
+        const lotties = files.filter(isLottieFile)
+        const rest = files.filter((file) => !isSvgFile(file) && !isLottieFile(file))
+        for (const file of svgs) void insertSvgFile(file, { at: player.time, ask: true })
+        void (async () => {
+          for (const file of lotties) await insertLottieFile(file, player.time)
+        })()
+        // Lo demás (videos, fotos, sonidos) sigue el camino de siempre.
+        if (rest.length === files.length) platform.drop(e.dataTransfer.files)
+        else if (rest.length) {
+          const moved = new DataTransfer()
+          for (const file of rest) moved.items.add(file)
+          platform.drop(moved.files)
+        }
       }}
     >
-      {home && <Home onSettings={() => openSettings('general')} />}
+      {home && (
+        <LoadGuard resetKey="home">
+          <Suspense fallback={<div className="home" aria-busy />}>
+            <Home onSettings={() => openSettings('general')} />
+          </Suspense>
+        </LoadGuard>
+      )}
       {/* El editor sigue montado (oculto): el visor y el timeline conservan su estado. */}
       <div className="editor" hidden={home} data-layout={layout}>
         {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
@@ -140,17 +180,30 @@ export function App() {
 
       <Toaster />
       <ConfirmDialog />
-      {dialog === 'export' && <ExportDialog />}
-      {dialog === 'motion' && <MotionBuilder />}
-      {dialog === 'wordcut' && <WordCutDialog />}
-      {dialog === 'speak' && <SpeakDialog />}
-      {dialog === 'photos' && <PhotoEditor />}
-      {dialog === 'silence' && <SilenceDialog />}
-      {dialog === 'subtitles' && <SubtitlesDialog />}
-      {dialog === 'marker' && <MarkerDialog />}
-      {dialog === 'source' && source && <SourceViewer id={source} />}
-      {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
-      {dialog === 'rename' && <RenameDialog />}
+      {/* Los diálogos grandes llegan al abrirse, no al arrancar. */}
+      <LoadGuard
+        resetKey={`${dialog ?? ''}|${animationMode ? 'animar' : ''}`}
+        onClose={() => {
+          useStore.setState({ dialog: null })
+          useAnimationDialog.setState({ mode: null })
+        }}
+      >
+      <Suspense fallback={null}>
+        {animationMode && <AnimationDialog />}
+        {dialog === 'export' && <ExportDialog />}
+        {dialog === 'motion' && <MotionBuilder />}
+        {dialog === 'wordcut' && <WordCutDialog />}
+        {dialog === 'speak' && <SpeakDialog />}
+        {dialog === 'photos' && <PhotoEditor />}
+        {dialog === 'silence' && <SilenceDialog />}
+        {dialog === 'subtitles' && <SubtitlesDialog />}
+        {dialog === 'marker' && <MarkerDialog />}
+        {dialog === 'source' && source && <SourceViewer id={source} />}
+        {(dialog === 'newProject' || dialog === 'renameProject') && <NameDialog mode={dialog} />}
+        {dialog === 'rename' && <RenameDialog />}
+        {dialog === 'fonts' && <MissingFontsDialog />}
+      </Suspense>
+      </LoadGuard>
 
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
       <AgentsDialog dialog={agents} />
@@ -161,11 +214,22 @@ export function App() {
 /** Los módulos: en fila arriba o, en las distribuciones con barra, en columna al lado. */
 function Sections({ rail = false }: { rail?: boolean }) {
   const section = useStore((s) => s.section)
+  const closed = useLibraryPanel((s) => s.closed)
   return (
     <nav className={rail ? 'sections rail' : 'sections'} aria-label="Añadir">
       {SECTIONS.map(([id, name, Icon]) => (
-        <button key={id} aria-pressed={section === id} onClick={() => useStore.setState({ section: id })} title={name}>
-          <Icon size={17} aria-hidden />
+        <button
+          key={id}
+          aria-pressed={!closed && section === id}
+          onClick={() => {
+            showLibrary(true)
+            useStore.setState({ section: id })
+          }}
+          onPointerEnter={() => prefetchSection(id)}
+          onFocus={() => prefetchSection(id)}
+          {...(rail ? { 'aria-label': name, 'data-tip': name } : { title: name })}
+        >
+          <Icon size={rail ? 18 : 17} aria-hidden />
           <span>{name}</span>
         </button>
       ))}
@@ -174,7 +238,9 @@ function Sections({ rail = false }: { rail?: boolean }) {
 }
 
 /** Inicio, proyecto nuevo, configuración, importar y guardar: juntos, arriba del todo. */
-function FileButtons({ onSettings }: { onSettings: () => void }) {
+function FileButtons({ onSettings, rail = false }: { onSettings: () => void; rail?: boolean }) {
+  // En la barra vertical el nombre lo enseña ella, al lado y al momento.
+  const tip = (text: string) => (rail ? { 'data-tip': text } : { title: text })
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const hint = useHint()
   const asking = usePrefs((s) => s.saveMode === 'ask')
@@ -182,19 +248,24 @@ function FileButtons({ onSettings }: { onSettings: () => void }) {
   const saveName = asking ? 'Guardar' : 'Guardar una copia'
   return (
     <>
-      <button className="icon" onClick={commands.goHome} title={`Mis proyectos${hint('Pantalla de inicio')}`} aria-label="Mis proyectos">
+      <button className="icon" onClick={commands.goHome} {...tip(`Mis proyectos${hint('Pantalla de inicio')}`)} aria-label="Mis proyectos">
         <House size={17} />
       </button>
-      <button className="icon" onClick={commands.newProject} title={`Proyecto nuevo${hint('Proyecto nuevo')}`} aria-label="Proyecto nuevo">
+      <button className="icon" onClick={commands.newProject} {...tip(`Proyecto nuevo${hint('Proyecto nuevo')}`)} aria-label="Proyecto nuevo">
         <FilePlus2 size={17} />
       </button>
-      <button className="icon" onClick={onSettings} title="Configuración: proyecto, mi biblioteca, ajustes y ayuda" aria-label="Configuración">
+      <button className="icon" onClick={onSettings} {...tip(rail ? 'Configuración' : 'Configuración: proyecto, mi biblioteca, ajustes y ayuda')} aria-label="Configuración">
         <SlidersHorizontal size={17} />
       </button>
-      <button className="icon" onClick={commands.importVideos} title={`Importar${hint('Importar videos')}`} aria-label="Importar">
+      <button
+        className="icon"
+        onClick={() => {
+          showLibrary(true)
+          commands.importVideos()
+        }} {...tip(`Importar${hint('Importar videos')}`)} aria-label="Importar">
         <Upload size={17} />
       </button>
-      <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} title={`${saveName}${hint('Guardar una copia…')}`} aria-label={saveName}>
+      <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} {...tip(`${saveName}${hint('Guardar una copia…')}`)} aria-label={saveName}>
         <Save size={17} />
       </button>
     </>
@@ -204,12 +275,12 @@ function FileButtons({ onSettings }: { onSettings: () => void }) {
 /** La barra vertical a un lado, a toda la altura: los botones de archivo y, debajo, los módulos. */
 function Rail({ onSettings }: { onSettings: () => void }) {
   return (
-    <aside className="rail-bar" aria-label="Módulos">
+    <IconRail label="Módulos">
       <div className="rail-files">
-        <FileButtons onSettings={onSettings} />
+        <FileButtons onSettings={onSettings} rail />
       </div>
       <Sections rail />
-    </aside>
+    </IconRail>
   )
 }
 

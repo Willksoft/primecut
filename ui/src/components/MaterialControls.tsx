@@ -3,7 +3,7 @@
  * tiene su rombo: pone una clave en el cursor y, entre claves, va pasando de una a otra.
  */
 import { backdropOf } from '../model/glass'
-import { Diamond } from 'lucide-react'
+import { Diamond } from '../icons'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { colorAt, colorKeyIndex, keyIndex, removeColorKey, removeFxKey, setColorKey, setFxKey, trackValue } from '../model/fxanim'

@@ -97,6 +97,8 @@ export interface Clip {
   orient?: boolean
   /** Desenfoque de movimiento en lo que mueven sus claves. */
   motionBlur?: boolean
+  /** La estela de toda la capa, de 0 a 6 (1 = la normal). Manda sobre los controles antiguos. */
+  estela?: number
   /** Capa de ajuste que hace de cámara 3D para las capas 3D mientras dura (ver solid3d.ts). */
   cam?: boolean
   /** Pantalla verde o azul (ver chroma.ts). */

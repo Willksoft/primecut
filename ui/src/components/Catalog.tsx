@@ -1,8 +1,8 @@
-/** Fichas con sus filtros y un paginador único para todo el módulo. */
-import { useRef, useState } from 'react'
+/** Fichas con sus filtros; van llegando según se baja por el módulo. */
+import { useState } from 'react'
 import { useFavorites } from '../favorites'
 import { Dropdown, Dropdowns, type Choice } from './Dropdown'
-import { pageGroups, Pager, TILE_PAGE, usePager } from './Pager'
+import { firstOfGroups, LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 
 export const ALL = ''
 export const MARKED = '★'
@@ -77,22 +77,21 @@ export function Catalog<T extends { id: string; group: string }>({
   const current = chosen === ALL || chosen === MARKED || chosen === RECENT || groups.includes(chosen) ? chosen : ALL
   const found = sections(entries, current, kind, (e) => e.id, (e) => e.group, marked ?? [], recent ?? [])
   const total = found.reduce((sum, [, list]) => sum + list.length, 0)
-  const top = useRef<HTMLDivElement>(null)
-  const pager = usePager(total, TILE_PAGE, `${kind}|${current}|${resetKey}`, top)
+  const scroll = useScrollLoad(total, TILE_STEP, `${kind}|${current}|${resetKey}`)
 
   return (
     <>
       {outerChosen === undefined && <Chips groups={groups} value={current} onPick={pick} />}
-      <div ref={top}>
+      <div>
         {!found.length && <p className="note">{emptyNote(current)}</p>}
-        {pageGroups(found, pager.from, pager.to).map(([name, list], index) => (
+        {firstOfGroups(found, scroll.shown).map(([name, list], index) => (
           <section key={name || `${current}-${index}`}>
             {name && <h3>{name}</h3>}
             <div className={grid}>{list.map(render)}</div>
           </section>
         ))}
       </div>
-      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      <LoadMore {...scroll} />
     </>
   )
 }

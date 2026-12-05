@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 
 namespace PrimeCut.Engine;
 
@@ -552,14 +553,43 @@ public static class Animate
         var first = offsets[0];
         var last = offsets[^1];
         var stride = (dx + dy * width) * 4;
+        // Con muchos puntos, los cuatro canales avanzan a la vez (misma cuenta, cuatro de golpe).
+        // Con pocos, la cuenta de siempre: montar el vector costaría más de lo que ahorra.
+        var wide = offsets.Length >= 40;
         Parallel.For(0, height, y =>
         {
             for (var x = 0; x < width; x++)
             {
-                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
                 var here = (y * width + x) * 4;
                 // Lejos de los bordes no hace falta ajustar cada punto a la imagen.
                 var inside = dx == 1 ? x + first >= 0 && x + last < width : y + first >= 0 && y + last < height;
+                if (wide)
+                {
+                    var sum = Vector4.Zero;
+                    if (inside)
+                    {
+                        for (var t = 0; t < offsets.Length; t++)
+                        {
+                            var at = here + offsets[t] * stride;
+                            sum += new Vector4(source[at], source[at + 1], source[at + 2], source[at + 3]) * weights[t];
+                        }
+                    }
+                    else
+                    {
+                        for (var t = 0; t < offsets.Length; t++)
+                        {
+                            var at = (Math.Clamp(y + offsets[t] * dy, 0, height - 1) * width + Math.Clamp(x + offsets[t] * dx, 0, width - 1)) * 4;
+                            sum += new Vector4(source[at], source[at + 1], source[at + 2], source[at + 3]) * weights[t];
+                        }
+                    }
+                    var pixel = sum / total + new Vector4(0.5f);
+                    target[here] = (byte)pixel.X;
+                    target[here + 1] = (byte)pixel.Y;
+                    target[here + 2] = (byte)pixel.Z;
+                    target[here + 3] = (byte)pixel.W;
+                    continue;
+                }
+                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
                 if (inside)
                 {
                     for (var t = 0; t < offsets.Length; t++)
@@ -749,12 +779,29 @@ public static class Animate
         var one = samples > 1 ? new byte[target.Length] : null;
         var sum = samples > 1 ? new float[target.Length] : null;
         var n = 0;
+        // La última colocación: se reutiliza solo si coinciden la posición Y la imagen de entrada.
+        // Un video quieto en su sitio sigue cambiando por dentro: sin mirar la imagen se congelaba.
+        var placed = -1;
+        var shown = new byte[source.Length];
         while (n < frames && await FillAsync(reader.StandardOutput.BaseStream, source, ct))
         {
             var row = Math.Min(n, rows - 1) * samples;
             // En los cuadros en los que la capa no se mueve basta con colocarla una vez.
-            if (samples == 1 || Still(boxes, row, samples)) Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(row * 6, 6).ToArray());
-            else Average(source, sourceWidth, sourceHeight, target, one!, sum!, width, height, boxes, row, samples);
+            if (samples == 1 || Still(boxes, row, samples))
+            {
+                if (placed < 0 || !Same(boxes, placed, row) || !source.AsSpan().SequenceEqual(shown))
+                {
+                    Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(row * 6, 6).ToArray());
+                    // La imagen colocada se guarda cambiando de búfer: la siguiente se lee en el otro, sin copiar.
+                    (source, shown) = (shown, source);
+                    placed = row;
+                }
+            }
+            else
+            {
+                Average(source, sourceWidth, sourceHeight, target, one!, sum!, width, height, boxes, row, samples);
+                placed = -1;
+            }
             await writer.StandardInput.BaseStream.WriteAsync(target, ct);
             n++;
         }
@@ -804,6 +851,14 @@ public static class Animate
         for (var s = 1; s < samples; s++)
             for (var v = 0; v < 6; v++)
                 if (Math.Abs(boxes[(row + s) * 6 + v] - boxes[row * 6 + v]) > 1e-5f) return false;
+        return true;
+    }
+
+    /// <summary>¿Los dos cuadros piden exactamente la misma colocación?</summary>
+    private static bool Same(float[] boxes, int a, int b)
+    {
+        for (var v = 0; v < 6; v++)
+            if (boxes[a * 6 + v] != boxes[b * 6 + v]) return false;
         return true;
     }
 

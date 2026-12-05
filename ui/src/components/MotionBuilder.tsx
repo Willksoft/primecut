@@ -1,5 +1,5 @@
 /** Crear un motion graphics completo sin saber de capas: escenas, textos y listo. */
-import { ArrowDown, ArrowUp, Copy, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Plus, X } from '../icons'
 import { useState } from 'react'
 import { drawGraphic } from '../media/graphics'
 import { graphicClock, graphicTitle } from '../model/graphics'

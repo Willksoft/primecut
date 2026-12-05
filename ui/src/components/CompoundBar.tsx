@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from '../icons'
 import { leaveAllCompounds, leaveCompound, useStore } from '../store'
 
 /** Sobre el timeline mientras se edita dentro de un compuesto: dónde se está y cómo volver. */

@@ -1,5 +1,5 @@
 /** Cortar por el texto: se escucha el video y lo que se tache desaparece del timeline. */
-import { Mic } from 'lucide-react'
+import { Mic } from '../icons'
 import { useEffect, useState } from 'react'
 import { removeRanges, total } from '../model/silence'
 import { cutRanges, fillerIndexes, pauses, type Word } from '../model/words'

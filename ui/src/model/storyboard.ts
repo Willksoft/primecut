@@ -109,7 +109,7 @@ export const STARTS: { id: string; name: string; note: string; board: () => Boar
   {
     id: 'anuncio',
     name: 'Anuncio de aplicación',
-    note: 'Pregunta, fotos en escalera, logo, arrastrar y pedir, elegir, generar y cierre.',
+    note: 'Del primer texto al cierre.',
     board: () => ({
       ratio: '16:9',
       theme: 'lima',
@@ -136,7 +136,7 @@ export const STARTS: { id: string; name: string; note: string; board: () => Boar
   {
     id: 'textos',
     name: 'Solo textos al ritmo',
-    note: 'Frases que entran, empujan, giran y crecen.',
+    note: 'Frases que entran, giran y crecen.',
     board: () => ({
       ratio: '9:16',
       theme: 'violeta',
@@ -158,7 +158,7 @@ export const STARTS: { id: string; name: string; note: string; board: () => Boar
   {
     id: 'producto',
     name: 'Presentar un producto',
-    note: 'Novedad, tu pantalla, funciones que se dividen, cifra y botón.',
+    note: 'Novedad, pantalla, cifra y botón.',
     board: () => ({
       ratio: '16:9',
       theme: 'azul',
@@ -179,7 +179,7 @@ export const STARTS: { id: string; name: string; note: string; board: () => Boar
   {
     id: 'tutorial',
     name: 'Explicar cómo se usa',
-    note: 'Pasos con cursores que hacen clic, arrastran y marcan.',
+    note: 'Pasos con un cursor que hace clic.',
     board: () => ({
       ratio: '16:9',
       theme: 'menta',

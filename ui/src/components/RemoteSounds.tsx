@@ -160,7 +160,7 @@ export function RemoteCategory({
   sounds: RemoteSound[]
   total: number
   bytes: number
-  /** «Todos» elegido: el botón de la categoría la elige en vez de paginar. */
+  /** «Todos» elegido: el botón de la categoría la elige en vez de cargar más. */
   all: boolean
   pending: ReadonlySet<string>
   operation: RemoteOperation | null

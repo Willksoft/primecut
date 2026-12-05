@@ -4,8 +4,23 @@ import { box, circle, fit, flat, glow, line, measure, pair, piece, soft, wordmar
 import { clamp, DRAW, hash, icon, rgba, TAU } from './elements'
 import { counted, curve, expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
-/** Esfera plateada: bandas de luz que se mueven por dentro. */
-export function silver(p: Space, x: number, y: number, r: number, seed = 0): void {
+/** El color `a` mezclado con `z`; ambos en #rrggbb. */
+function mixColor(a: string, z: string, k: number): string {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16)
+  return `#${[1, 3, 5].map((at) => Math.round(part(a, at) + (part(z, at) - part(a, at)) * k).toString(16).padStart(2, '0')).join('')}`
+}
+
+interface SpherePaint {
+  base: [string, string, string]
+  /** Un color de luz por cada mancha. */
+  lights: string[]
+  rim: string
+  shade: number
+  strength: number
+}
+
+/** Esfera: degradado de fondo y manchas de luz que giran por dentro. */
+function sphere(p: Space, x: number, y: number, r: number, seed: number, paint: SpherePaint): void {
   return unit(() => {
     const { g, t } = p
     if (r <= 1) return
@@ -14,27 +29,79 @@ export function silver(p: Space, x: number, y: number, r: number, seed = 0): voi
     g.arc(x, y, r, 0, TAU)
     g.clip()
     const base = g.createLinearGradient(x, y - r, x + r * 0.4, y + r)
-    base.addColorStop(0, '#e9e9e9')
-    base.addColorStop(0.45, '#7d7d7d')
-    base.addColorStop(1, '#2c2c2c')
+    base.addColorStop(0, paint.base[0])
+    base.addColorStop(0.45, paint.base[1])
+    base.addColorStop(1, paint.base[2])
     g.fillStyle = base
     g.fillRect(x - r, y - r, r * 2, r * 2)
-    for (let i = 0; i < 6; i++) {
+    paint.lights.forEach((color, i) => {
       const a = hash(seed + i) * TAU + t * (0.35 + hash(seed + i + 4) * 0.4) * (i % 2 ? 1 : -1)
-      glow(g, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.45, r * (0.5 + hash(seed + i + 9) * 0.35), i % 2 ? '#ffffff' : '#1a1a1a', 0.75)
-    }
+      glow(g, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.45, r * (0.5 + hash(seed + i + 9) * 0.35), color, paint.strength)
+    })
     const shade = g.createRadialGradient(x - r * 0.2, y - r * 0.3, r * 0.3, x, y, r)
     shade.addColorStop(0, 'rgba(0,0,0,0)')
-    shade.addColorStop(1, 'rgba(0,0,0,0.42)')
+    shade.addColorStop(1, `rgba(0,0,0,${paint.shade})`)
     g.fillStyle = shade
     g.fillRect(x - r, y - r, r * 2, r * 2)
     g.restore()
-    circle(g, x, y, r, undefined, 'rgba(255,255,255,0.35)', 1)
+    circle(g, x, y, r, undefined, paint.rim, 1)
+  })
+}
+
+/** Esfera plateada: bandas de luz que se mueven por dentro. */
+export function silver(p: Space, x: number, y: number, r: number, seed = 0): void {
+  sphere(p, x, y, r, seed, {
+    base: ['#e9e9e9', '#7d7d7d', '#2c2c2c'],
+    lights: ['#1a1a1a', '#ffffff', '#1a1a1a', '#ffffff', '#1a1a1a', '#ffffff'],
+    rim: 'rgba(255,255,255,0.35)',
+    shade: 0.42,
+    strength: 0.75,
+  })
+}
+
+/** La esfera sola y centrada: manchas grandes de color que giran despacio. «Tamaño» 1 la deja a media altura. */
+DRAW['nv-orb'] = piece((p) => {
+  const { g, t, b } = p
+  const come = expoOut(phase(t, 0, 0.35))
+  const r = 220 * mixed(0.92, 1, come) * (1 + 0.012 * Math.sin(t * 3.1))
+  g.globalAlpha *= come
+  g.save()
+  g.beginPath()
+  g.arc(0, 0, r, 0, TAU)
+  g.clip()
+  g.rotate(t * 0.42)
+  const base = g.createLinearGradient(-r, -r, r * 0.7, r * 0.7)
+  base.addColorStop(0, b.panel)
+  base.addColorStop(0.35, b.panel)
+  base.addColorStop(0.75, b.accent)
+  base.addColorStop(1, b.accent)
+  g.fillStyle = base
+  g.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3)
+  const drift = (k: number) => Math.sin(t * k) * r * 0.16
+  glow(g, r * 0.62 + drift(1.3), -r * 0.2, r * 0.95, b.accent, 0.95)
+  glow(g, -r * 0.5, -r * 0.55 + drift(0.9), r * 0.9, b.panel, 0.9)
+  glow(g, -r * 0.3 + drift(1.1), r * 0.52, r * 0.82, b.ink, 1)
+  glow(g, -r * 0.3 + drift(1.1), r * 0.52, r * 0.45, b.ink, 0.9)
+  glow(g, r * 0.2, r * 0.78 + drift(1.7), r * 0.55, b.accent, 0.7)
+  g.restore()
+  circle(g, 0, 0, r, undefined, 'rgba(255,255,255,0.6)', 2)
+})
+
+/** Esfera de color: dos colores de degradado que fluyen por dentro. */
+function orb(p: Space, x: number, y: number, r: number, main: string, second: string, seed = 0): void {
+  const light = (color: string) => mixColor(color, '#ffffff', 0.45)
+  sphere(p, x, y, r, seed, {
+    base: [light(main), mixColor(main, '#ffffff', 0.8), second],
+    lights: [main, second, light(main), light(second)],
+    rim: 'rgba(255,255,255,0.42)',
+    shade: 0.26,
+    strength: 0.82,
   })
 }
 
 /** Texto que va apareciendo palabra a palabra, centrado, en hasta varias líneas. */
 function spoken(p: Space, text: string, y: number, size: number, color: string, count: number, max: number): void {
+  if (!text.trim()) return
   const lines = wrap(p, text, size, max)
   let n = 0
   lines.forEach((value, row) => {
@@ -130,11 +197,17 @@ DRAW['se-ask'] = piece((p) => {
 DRAW['se-orb'] = piece((p) => {
   const { g, t, b } = p
   const come = expoOut(phase(t, 0, 0.9))
+  const x = mixed(-190, 0, come)
+  const y = mixed(40, -60, come)
+  const r = mixed(60, 130, come) * (1 + 0.025 * Math.sin(t * 3.1))
+  // El gris de fábrica se queda igual que siempre; con otros colores, la esfera se tiñe.
+  const factory = b.accent === '#9a9a9a' && b.panel === '#1c1c1c'
   // El halo que respira detrás.
-  glow(g, 0, -60, 330, '#8a8a8a', 0.18 * phase(t, 2.6, 1))
-  silver(p, mixed(-190, 0, come), mixed(40, -60, come), mixed(60, 130, come) * (1 + 0.025 * Math.sin(t * 3.1)))
-  const all = b.title.text.split(/\s+/).length
-  spoken(p, b.title.text, 168, 22, rgba(b.ink, 0.92), counted(b, all, () => clamp((t - 1) / 3) * all), 600)
+  glow(g, 0, -60, 330, factory ? '#8a8a8a' : b.accent, 0.18 * phase(t, 2.6, 1))
+  if (factory) silver(p, x, y, r)
+  else orb(p, x, y, r, b.accent, b.panel, 5)
+  const all = b.title.text.trim() ? b.title.text.trim().split(/\s+/).length : 0
+  if (all > 0) spoken(p, b.title.text, 168, 22, rgba(b.ink, 0.92), counted(b, all, () => clamp((t - 1) / 3) * all), 600)
 })
 
 DRAW['se-reply'] = piece((p) => {
@@ -282,14 +355,28 @@ DRAW['se-bubble'] = piece((p) => {
   const { g, t, b } = p
   const text = b.title.text
   const shown = text.slice(0, Math.floor(clamp(t / 1.3) * text.length))
-  const away = expoInOut(phase(t, 1.9, 0.5))
-  const size = mixed(36, 20, away)
-  const w = measure(p, shown || ' ', size) + mixed(60, 36, away)
+  // Con pico es la burbuja grande de la referencia; la redonda de siempre no cambia.
+  const big = (b.title.graphic?.style ?? '').startsWith('pico-')
+  const away = expoInOut(phase(t, big ? 3.4 : 1.9, 0.5))
+  const size = mixed(big ? 48 : 36, big ? 26 : 20, away)
+  const w = measure(p, shown || ' ', size) + mixed(big ? 70 : 60, big ? 44 : 36, away)
   const h = size * 2.3
   const k = overshoot(phase(t, 0, 0.4))
   g.scale(k, k)
   soft(p, 20)
-  box(g, -w / 2, -h / 2, w, h, h * 0.3, b.panel)
+  // Como siempre. Con un pico, la píldora tiene una esquina recta en el lado elegido.
+  const tail = (b.title.graphic?.style ?? 'redonda').replace('pico-', '')
+  const corners: [number, number, number, number] = [h / 2, h / 2, h / 2, h / 2]
+  if (tail === 'arriba-izquierda') corners[0] = 0
+  else if (tail === 'arriba-derecha') corners[1] = 0
+  else if (tail === 'abajo-derecha') corners[2] = 0
+  else if (tail === 'abajo-izquierda') corners[3] = 0
+  if (tail.startsWith('arriba') || tail.startsWith('abajo')) {
+    g.beginPath()
+    g.roundRect(-w / 2, -h / 2, w, h, corners)
+    g.fillStyle = b.panel
+    g.fill()
+  } else box(g, -w / 2, -h / 2, w, h, h * 0.3, b.panel)
   flat(g)
   write(p, shown, 0, 1, size, b.ink)
 })

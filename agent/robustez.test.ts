@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
+import { toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
 import { call, TOOLS } from './tools.ts'
 
@@ -20,11 +21,14 @@ process.env.PRIMECUT_SOUNDS = join(folder, 'sonidos')
 process.env.PRIMECUT_BRANDS = join(folder, 'marcas')
 process.env.PRIMECUT_RESOURCES = join(folder, 'recursos')
 process.env.PRIMECUT_PROJECTS = join(folder, 'proyectos')
+// Las órdenes con basura también guardan en la biblioteca: nunca en la de la persona.
+process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca', 'biblioteca.json')
 // Sin la aplicación a mano ni el canal abierto: lo que necesita la aplicación tiene que decirlo, no romperse.
 process.env.PRIMECUT_PIPE = `PrimeCutPro.NoExiste.${process.pid}`
 after(() => {
   process.chdir(here)
-  rmSync(folder, { recursive: true, force: true })
+  // En Windows un antivirus o un archivo recién cerrado puede tardar en soltarse.
+  rmSync(folder, { recursive: true, force: true, maxRetries: 60, retryDelay: 500 })
 })
 
 const names = TOOLS.map((t) => t.name)
@@ -189,7 +193,9 @@ test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca 
   assert.equal(answer({ jsonrpc: '2.0', id: 2, method: 'no/existe' }).error.code, -32601)
   assert.equal(answer({ jsonrpc: '2.0', method: 'notifications/initialized' }), null)
   const listed = answer({ jsonrpc: '2.0', id: 3, method: 'tools/list' }).result.tools
-  assert.equal(listed.length, TOOLS.length)
+  assert.equal(listed.length, toolsForList(TOOLS).length)
+  assert.equal(toolsForList(TOOLS, true).length, TOOLS.length)
+  assert.ok(listed.some((t) => t.name === 'primecut_mas'))
   // Cada orden tiene descripción y un esquema que un cliente puede usar.
   for (const tool of listed) {
     assert.ok(tool.description.length > 20, tool.name)

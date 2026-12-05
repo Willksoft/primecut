@@ -1,5 +1,5 @@
 /** El botón de la barra que marca en la regla los puntos altos o el ritmo de un audio. */
-import { Activity } from 'lucide-react'
+import { Activity } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { clearAudioMarks, markRhythm } from '../store'
 

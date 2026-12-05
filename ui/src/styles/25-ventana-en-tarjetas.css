@@ -1,0 +1,57 @@
+/* ---------- La ventana en tarjetas: biblioteca, visor, inspector y timeline separados sobre un fondo ---------- */
+
+.editor .workspace {
+  --edge: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.07));
+  padding: 3px;
+  background: light-dark(#dddde3, #0d0d10);
+}
+
+.editor .workspace .library,
+.editor .workspace .inspector,
+.editor .workspace .viewer,
+.editor .workspace .work footer {
+  margin: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+
+.editor .workspace .viewer {
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.editor .workspace .work footer {
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* El borde que se arrastra ocupa el hueco entre dos tarjetas. */
+.editor .workspace .splitter {
+  border-radius: 3px;
+}
+
+/* En un visor estrecho los controles bajan de línea en vez de cortarse en el borde de su tarjeta. */
+.editor .workspace .transport {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.editor .workspace .transport > .time,
+.editor .workspace .transport > .rate {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.editor .workspace .transport > .rate {
+  justify-content: flex-end;
+}
+
+/* Dentro de las tarjetas la barra de desplazamiento es fina y sin flechas. */
+.editor .workspace .library,
+.editor .workspace .inspector,
+.editor .workspace .inspector-body {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}

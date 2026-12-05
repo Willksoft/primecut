@@ -6,8 +6,10 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, extname, join, resolve } from 'node:path'
 import { appCommands, load, seconds, SIZES, UsageError } from './core.ts'
+import { cheatFindings } from './cheat.ts'
+import { framesFromPainter } from './painter.ts'
 import { cropFilter, tile, timesFor, tool, videoInfo, workFolder } from './video.ts'
 
 const fail = (message: string): never => {
@@ -41,6 +43,9 @@ export function frames(project: string, how: { times?: number[]; from?: number; 
   const times = timesFor(seconds(session), { ...how, count: how.count ?? 12 })
   if (times.length > 40) fail('Máximo 40 cuadros de una vez.')
   const [exe, args] = renderer()
+  // Primero se prueba el pintor que sigue abierto (mucho más rápido); si no, se arranca cada vez.
+  const painted = framesFromPainter(exe, args, session.file, { times, width })
+  if (painted) return painted
   const folder = mkdtempSync(join(tmpdir(), 'primecut-ver-'))
   const order = join(folder, 'pedido.json')
   writeFileSync(order, JSON.stringify({ project: session.file, times, width, out: folder }))
@@ -49,7 +54,9 @@ export function frames(project: string, how: { times?: number[]; from?: number; 
   const result = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : null
   if (run.error || !result?.ok) {
     rmSync(folder, { recursive: true, force: true })
-    fail(`No se pudieron sacar los cuadros: ${result?.error || run.error?.message || 'la aplicación se cerró sin avisar'}`)
+    const stuck = (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT'
+    const why = stuck ? `la aplicación no respondió (${exe}). Mira primecut_diagnostico y que PRIMECUT_APP apunte a una aplicación que abra con doble clic` : run.error?.message
+    fail(`No se pudieron sacar los cuadros: ${result?.error || why || 'la aplicación se cerró sin avisar'}`)
   }
   const files = times.map((_, i) => join(folder, `cuadro-${String(i + 1).padStart(3, '0')}.png`))
   const missing = files.find((f) => !existsSync(f))
@@ -88,12 +95,13 @@ export function projectSheet(project: string, how: { times?: number[]; from?: nu
 /** El original a la izquierda y el proyecto a la derecha, en los mismos segundos. */
 export function compare(project: string, video: string, how: { times?: number[]; from?: number; to?: number; count?: number; crop?: string; width?: number } = {}) {
   const session = load(project)
+  const posiblesRecortes = cheatFindings(project, video, session)
   const info = videoInfo(video)
   const [w, h] = SIZES[session.format] ?? [1080, 1920]
   const width = Math.max(120, Math.min(480, Math.round(how.width ?? 240)))
   const height = Math.round((width * h) / w / 2) * 2
   // Solo hasta donde llegan los dos.
-  const most = Math.min(seconds(session), info.segundos)
+  const most = Math.min(seconds(session), info.segundosDeImagen)
   const wanted = timesFor(most, { ...how, count: how.count ?? 9 })
   const made = frames(project, { times: wanted }, width * 2)
   try {
@@ -108,9 +116,16 @@ export function compare(project: string, video: string, how: { times?: number[];
       const input = ['-ss', String(at), '-i', info.archivo, '-i', file, '-frames:v', '1', '-filter_complex']
       if (!ffmpeg([...input, graph(true), target]) && !ffmpeg([...input, graph(false), target])) fail(`No pude comparar el segundo ${at}.`)
     })
-    const target = join(workFolder(info.archivo), `comparacion-${made.times[0].toFixed(2)}-${made.times.at(-1)!.toFixed(2)}.jpg`)
+    // Con el nombre del proyecto: dos montajes del mismo video no se pisan la hoja.
+    const own = basename(session.file, extname(session.file)).replace(/[^\w.-]+/g, '_')
+    const target = join(workFolder(info.archivo), `comparacion-${own}-${made.times[0].toFixed(2)}-${made.times.at(-1)!.toFixed(2)}.jpg`)
     tile(numbered, made.files.length, Math.min(3, made.files.length), target)
-    return { imagenes: [target], segundos: made.times, nota: 'En cada pareja, el original está a la izquierda y tu proyecto a la derecha.' }
+    return {
+      imagenes: [target],
+      segundos: made.times,
+      ...(posiblesRecortes.length ? { posiblesRecortes, aviso: 'Hay fotos que parecen recortes del propio video de referencia: no son editables. Reconstruye esos elementos con capas del catálogo.' } : {}),
+      nota: 'En cada pareja, el original está a la izquierda y tu proyecto a la derecha.',
+    }
   } finally {
     rmSync(made.folder, { recursive: true, force: true })
   }

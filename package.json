@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "npm --prefix ui exec -- tsc --noEmit -p ui && tsc --noEmit -p agent",
     "lint": "eslint ui/src agent tools",
-    "test": "npm --prefix ui test && npm --prefix ui run test:components && node --test agent/agent.test.ts agent/robustez.test.ts agent/remoteSounds.test.ts agent/soundFolder.test.ts",
+    "test": "npm --prefix ui test && npm --prefix ui run test:components && node --test agent/agent.test.ts agent/robustez.test.ts agent/remoteSounds.test.ts agent/soundFolder.test.ts agent/tools-extra.test.ts agent/tools-svg.test.ts agent/estudiar.test.ts agent/tools-animar.test.ts agent/frenos.test.ts agent/recreaciones.test.ts agent/tools-lottie.test.ts agent/textos.test.ts agent/composicion.test.ts agent/recrear-piezas.test.ts agent/pendiente.test.ts agent/borrador.test.ts agent/borrador-esferas.test.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {

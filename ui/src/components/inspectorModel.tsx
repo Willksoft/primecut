@@ -5,10 +5,11 @@ import { everyClip } from '../model/compound'
 import { FollowSection } from './MotionTools'
 import { MaskSection } from './MaskSection'
 import { Keyframes } from './Keyframes'
+import { MotionBlurControl } from './MotionBlurControl'
 import { Properties } from './Properties'
 import { TextAnimators } from './TextAnimators'
 import { slotsOf } from '../model/animslots'
-import { RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { Activity, Blend, Crosshair, Diamond, Droplet, Info, Motion, Pencil, RotateCcw, SlidersHorizontal, Square, Type, Volume2, VolumeX, X } from '../icons'
 import { useRef } from 'react'
 import { commands } from '../commands'
 import { DUCK_LEVEL } from '../model/audio'
@@ -29,6 +30,7 @@ import { MotionPanel } from './MotionPanel'
 import { timecode } from './format'
 import { Slider } from './Slider'
 import { SPEEDS, Section, type Tab } from './InspectorParts'
+import { layerBlur } from '../model/blur'
 
 /** Todo lo que el inspector calcula de lo elegido: lo que hay, sus ajustes y las funciones que usan sus pestañas. */
 export function useInspector() {
@@ -40,7 +42,6 @@ export function useInspector() {
   const presets = usePresets((s) => s.list)
   const finish = useRef<(() => void) | null>(null)
   const penEdit = useStore((s) => s.penEdit)
-  const wanted = useStore((s) => s.inspectorTab)
   const editorMode = useEditor((s) => s.mode)
   const setEditorMode = useEditor((s) => s.setMode)
   const setWanted = (inspectorTab: Tab) => useStore.setState({ inspectorTab })
@@ -96,11 +97,6 @@ export function useInspector() {
         ...(visual && single ? (['motion'] as const) : []),
         'more',
       ]
-  // La pestaña elegida se mantiene al cambiar de clip. «Velocidad» está en la primera.
-  const asked = wanted === 'speed' ? (visual ? 'video' : 'audio') : wanted === 'info' ? 'more' : wanted
-  const tab = tabs.includes(asked as Tab) ? (asked as Tab) : tabs[0]
-  const opening = tab === tabs[0]
-
   const end = () => {
     finish.current?.()
     finish.current = null
@@ -131,10 +127,10 @@ export function useInspector() {
     </div>
   )
 
-  const toggle = (label: string, checked: boolean, onChange: () => void) => (
-    <label className="row switch">
+  const toggle = (label: string, checked: boolean, onChange: () => void, disabled = false) => (
+    <label className="row switch" title={disabled ? 'Esta letra no trae esa variante' : undefined}>
       <span>{label}</span>
-      <input type="checkbox" role="switch" checked={checked} onChange={onChange} />
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={onChange} />
     </label>
   )
 
@@ -156,10 +152,9 @@ export function useInspector() {
 
   const toggleDuck = () => commit(main, { items: items.map((i) => (ids.has(i.id) ? { ...i, duck: !ducking } : i)) })
 
+  /** Qué es lo elegido; arriba va su nombre y esto al lado. */
   const kind =
-    chosen.length === 1 && first.name
-      ? first.name
-      : chosen.length > 1
+    chosen.length > 1
       ? `${chosen.length} clips`
       : first.inner
         ? 'Clip compuesto'
@@ -184,17 +179,22 @@ export function useInspector() {
               : info?.audioOnly
                 ? 'Música o efecto'
                 : 'Audio conectado'
+  // De un texto no se repite aquí lo escrito (ya se ve en el visor y en su campo): solo el nombre que se le haya puesto.
+  const name = (single ? (first.name ?? info?.name) : undefined) || kind
 
   /** La máscara de un texto, una forma o una pieza (las de video y foto van con su croma). */
   const maskSection = single && !adjustment && (
-    <Section id="mask" title="Máscara">
+    <Section id="mask" ask="more" title="Máscara" icon={Square} used={Boolean(first.mask)}>
       <MaskSection key={first.id} clip={first as Clip} />
     </Section>
   )
 
   /** Fusión y opacidad: valen para cualquier capa. */
   const blendSection = (
-    <Section id="blend" title="Mezcla y opacidad">
+    <Section id="blend" ask="more" title="Mezcla y opacidad" icon={Blend} used={Boolean(first.blend) || (first.opacity ?? 1) !== 1}>
+      {slider('opacity', 'Opacidad', `${Math.round((first.opacity ?? 1) * 100)} %`, 0, 100, 1, Math.round((first.opacity ?? 1) * 100), (v) =>
+        commands.setOpacity(ids, v / 100),
+      )}
       {!adjustment && (
         <label className="row switch">
           <span>Modo de fusión</span>
@@ -211,9 +211,6 @@ export function useInspector() {
             ))}
           </select>
         </label>
-      )}
-      {slider('opacity', 'Opacidad', `${Math.round((first.opacity ?? 1) * 100)} %`, 0, 100, 1, Math.round((first.opacity ?? 1) * 100), (v) =>
-        commands.setOpacity(ids, v / 100),
       )}
     </Section>
   )
@@ -368,7 +365,7 @@ export function useInspector() {
     const filled = figure.fill !== false
     return (
       <>
-        <Section id="shape-look" title="Color y borde" initially>
+        <Section id="shape-look" ask="style" title="Color y borde" icon={Droplet} initially keywords="figura relleno degradado sombra esquinas grosor foto">
           <label className="row switch">
             <span>Figura</span>
             <select value={figure.kind} onChange={(e) => set({ kind: e.target.value })}>
@@ -441,15 +438,19 @@ export function useInspector() {
           {toggle('Sombra', !text!.flat, () => replaceTitle({ flat: text!.flat ? undefined : true }))}
         </Section>
         {figure.kind === 'custom' || figure.kind === 'free' ? (
-          <Section id="shape-points" title="Puntos" initially>
+          <Section id="shape-points" ask="style" title="Puntos y pluma" icon={Pencil} initially>
             {layer && <PenControls clip={layer} />}
             {/* El dibujo rápido no sabe de tiradores ni de claves: con ellos manda la pluma sobre el visor. */}
             {!figure.handles && !text!.pathKeys && penEdit !== layer?.id && <PathEditor shape={figure} start={start} end={end} change={set} />}
           </Section>
         ) : (
-          layer && <PenControls clip={layer} />
+          layer && (
+            <Section id="shape-pen" ask="style" title="Pluma y trazado" icon={Pencil}>
+              <PenControls clip={layer} />
+            </Section>
+          )
         )}
-        <Section id="shape-size" title="Posición y tamaño" initially>
+        <Section id="shape-size" ask="style" title="Posición y tamaño" icon={Crosshair} initially keywords="ancho alto horizontal vertical giro inclinación">
           {percent('shape-width', 'Ancho', 2, 200, figure.width * 100, (v) => set({ width: v / 100 }))}
           {percent('shape-height', 'Alto', 1, 120, figure.height * 100, (v) => set({ height: v / 100 }))}
           {percent('shape-x', 'Horizontal', 0, 100, text!.x * 100, (v) => commands.setTitle(ids, { x: v / 100 }))}
@@ -467,7 +468,6 @@ export function useInspector() {
 
   const speedButtons = (
     <>
-      <h3 className="panel-title">Velocidad{first.curve ? ' · curva' : speedOf(first) === 1 ? '' : ` · ${speedOf(first)}×`}</h3>
       <div className="segmented speeds" role="group" aria-label="Velocidad">
         {SPEEDS.map((speed) => (
           <button key={speed} aria-pressed={!first.curve && speedOf(first) === speed} onClick={() => commands.setSpeed(ids, speed)}>
@@ -486,7 +486,7 @@ export function useInspector() {
   )
 
   const information = (
-    <Section id="info" title="Información">
+    <Section id="info" ask="info more" title="Información" icon={Info} keywords="duración tamaño códec archivo enlace">
       {single && <LinkControls id={first.id} />}
       <dl>
         <dt>Duración</dt>
@@ -530,24 +530,43 @@ export function useInspector() {
     </Section>
   )
 
-  /** Lo que se mueve, igual para todo. */
+  /** Lo que se mueve, igual para todo: una tarjeta por cosa. */
   const motionPanel = slots.clipMotion && <MotionPanel key={first.id} clip={first as Clip} ids={ids} start={connected ? connected.at : (place(main).find((p) => p.clip.id === first.id)?.start ?? 0)} />
   // Una capa de efectos no se coloca ni se rota, pero sí abre, cierra o mueve toda la imagen de debajo.
-  const movement =
-    single &&
-    (adjustment ? (
-      motionPanel
-    ) : (
-      <>
-        <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
-        <Properties key={`props-${first.id}`} clip={first as Clip} />
-        {slots.animators && <TextAnimators key={`letters-${first.id}`} clip={first as Clip} block={slots.asBlock} />}
-        {connected && <FollowSection key={`follow-${first.id}`} clip={first as Clip} />}
-        {motionPanel}
-      </>
-    ))
+  const movement = single && (
+    <>
+      {motionPanel && (
+        <Section id="motion-presets" ask="motion" title="Animar" icon={Motion} initially used={Boolean(first.motion)} keywords="animación entrada salida mientras dura intensidad">
+          {motionPanel}
+        </Section>
+      )}
+      <Section id="motion-blur" ask="motion" title="Desenfoque de movimiento" icon={Activity} used={Boolean(layerBlur(first as Clip))} keywords="estela obturador">
+        <MotionBlurControl key={`blur-${first.id}`} clip={first as Clip} ids={ids} />
+      </Section>
+      {!adjustment && (
+        <>
+          <Section id="motion-keys" ask="motion" title="Fotogramas clave" icon={Diamond} used={Boolean(first.keys?.length)} keywords="recorrido curva posición escala rotación">
+            <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
+          </Section>
+          <Section id="motion-props" ask="motion" title="Propiedades, cada una con su curva" icon={SlidersHorizontal}>
+            <Properties key={`props-${first.id}`} clip={first as Clip} />
+          </Section>
+          {slots.animators && (
+            <Section id="motion-letters" ask="motion" title={slots.asBlock ? 'Animadores del bloque' : 'Animadores de letras'} icon={Type}>
+              <TextAnimators key={`letters-${first.id}`} clip={first as Clip} block={slots.asBlock} />
+            </Section>
+          )}
+          {connected && (
+            <Section id="motion-follow" ask="motion" title="Seguimiento de movimiento" icon={Crosshair} used={Boolean(first.follow)} keywords="seguir un objeto">
+              <FollowSection key={`follow-${first.id}`} clip={first as Clip} />
+            </Section>
+          )}
+        </>
+      )}
+    </>
+  )
 
-  return { main, items, selection, media, scope, presets, finish, penEdit, wanted, editorMode, setEditorMode, setWanted, chosen, first, ids, muted, volume, connected, entry, hasAudio, info, photo, visual, timed, text, adjustment, slots, look, crop, shortest, longestFade, music, ducking, level, on, shape, graphic, single, camera, plainText, studio, tabs, asked, tab, opening, end, start, slider, toggle, fade, framing, replaceTitle, toggleDuck, kind, maskSection, blendSection, zoneControls, effectControls, saveMine, shapeControls, transformed, cropped, speedButtons, volumeRow, muteButton, information, motionPanel, movement }
+  return { main, items, selection, media, scope, presets, finish, penEdit, editorMode, setEditorMode, chosen, first, ids, muted, volume, connected, entry, hasAudio, info, photo, visual, timed, text, adjustment, slots, look, crop, shortest, longestFade, music, ducking, level, on, shape, graphic, single, camera, plainText, studio, tabs, end, start, slider, toggle, fade, framing, replaceTitle, toggleDuck, kind, name, setWanted, maskSection, blendSection, zoneControls, effectControls, saveMine, shapeControls, transformed, cropped, speedButtons, volumeRow, muteButton, information, movement }
 }
 
 type Ctx = NonNullable<ReturnType<typeof useInspector>>

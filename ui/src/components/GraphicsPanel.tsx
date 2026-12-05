@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useFavorites } from '../favorites'
 import { drawGraphic } from '../media/graphics'
 import { SIDE } from '../media/sample'
@@ -11,28 +11,35 @@ import { ARCHITECT_DARK } from '../model/kit-architect'
 import { LAUNCH_DARK } from '../model/kit-launches'
 import { SKINS } from '../model/apps'
 import { EMOJI_COUNT, ICON_NAMES } from '../model/icons'
-import { graphicClock, graphicKind, graphicTitle, GRAPHICS, hasGlass, presetTitle, TAKES_PHOTOS, type Kind } from '../model/graphics'
+import { graphicClock, graphicKind, graphicTitle, GRAPHICS, hasGlass, presetTitle, TAKES_PHOTOS, type Kind, type UseGroup } from '../model/graphics'
 import { DESIGNS, PIECES, PRESETS, type Preset } from '../model/presets'
 import { MOTION_PRESET_GROUPS, motionPresets } from '../model/motion-presets'
+import { matches as searchMatches, search as searchCatalog } from '../model/search'
 import { addGraphic, setPreference, useStore, type TextDrag } from '../store'
 import { ALL, emptyNote, MARKED, RECENT, sections } from './Catalog'
 import { Dropdown, Dropdowns } from './Dropdown'
 import { ModuleHeader } from './ModuleHeader'
-import { pageGroups, Pager, TILE_PAGE, usePager } from './Pager'
+import { Dock } from './Dock'
+import { firstOfGroups, LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 import { Stickers } from './Stickers'
 import { MyElementsPanel } from './MyElementsPanel'
 import { ProjectLibraryPanel } from './ProjectLibraryPanel'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
+import { ThemePanel } from './ThemePanel'
 
-type Group = Kind['group']
-const GROUPS: Group[] = [...KIT_GROUPS.slice(0, 6), 'Fondos', ...KIT_GROUPS.slice(6), 'Elementos', 'Escenas', 'Iconos', 'Emojis']
+type Group = Kind['group'] | UseGroup
+/** Los grupos que salieron de repartir «Nuevos» por uso: van primero. */
+const USE_GROUPS: Group[] = ['Promo', 'Agentes', 'Aplicaciones', 'Escaparate']
+const GROUPS: Group[] = [...USE_GROUPS, ...KIT_GROUPS.filter((g) => g !== 'Nuevos'), 'Fondos', 'Elementos', 'Escenas', 'Iconos', 'Emojis']
+/** La marca de lo último: un filtro que sale primero y no cambia el grupo de cada pieza. */
+const NUEVO = 'Nuevo'
 /** Los fondos que llegaron con el último video: salen también en «Nuevos». */
 const NEW_BACKGROUNDS = ['bg-warmcool', 'bg-flames', 'bg-watercolor', 'bg-gridlines', 'bg-bloom', 'bg-squircles', 'bg-silk', 'bg-grainshadow', 'bg-nube', 'bg-nubeclara', 'bg-papel']
 const ANIMATED = 'Animados'
 /** Lo que arma cada uno. */
 const OWN_ONES = 'Mis elementos'
-const FROM_PROJECTS = 'De proyectos'
+const FROM_PROJECTS = 'De plantillas'
 /** Las animadas y todas las listas juntas. */
 const EVERYTHING = 'Todas'
 
@@ -56,8 +63,12 @@ function taking(list: Preset[]): Preset[] {
   return made
 }
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const NOTES: Partial<Record<Group, string>> = {
-  Nuevos: 'Las piezas de tus videos, lo último delante: música con amigos, muestrario, la promo del guion y el logo animado, escritorio, crear tu web, preguntas sin fin, buenos días, las postales de Suiza, la promo de Prime Cut Pro, los cuatro lanzamientos, arquitecto, motor de voz y agentes.',
+const NOTES: Partial<Record<Group | typeof NUEVO, string>> = {
+  Nuevo: 'Lo último que llegó, repartido por uso pero reunido aquí para encontrarlo antes. Se queda como marca: cada pieza vive en su grupo.',
+  Promo: 'Piezas de anuncios y promociones: aperturas, recorridos por la aplicación y cierres con marca.',
+  Agentes: 'Escenas de agentes, asistentes y motores de voz: órbitas, esferas, flujos y cierres.',
+  Aplicaciones: 'Pantallas de aplicaciones: inicio, formularios, avisos, ajustes y páginas que se publican.',
+  Escaparate: 'Trabajos y muestras: muros, palabras gigantes y presentaciones de estudio.',
   Pantallas: 'Escenas completas como las de un anuncio: escribe tus textos y elige tus fotos a la derecha.',
   Textos: 'Textos que entran, salen, empujan y rebotan. Cada línea que escribas es un paso.',
   Clics: 'Cursores que viajan, hacen clic, arrastran y seleccionan. Ponlos encima de lo que quieras señalar.',
@@ -88,14 +99,19 @@ const NOTES: Partial<Record<Group, string>> = {
  * Solo hay listas de lo que de verdad se dibuja distinto. Lo que cambia un color, un fondo,
  * un acabado o un texto es un ajuste de la pieza.
  */
-const catalogOf = (group: Group): Preset[] | null => (group === 'Elementos' ? DESIGNS : null)
-const isKit = (group: Group) => (KIT_GROUPS as string[]).includes(group)
+const catalogOf = (group: string): Preset[] | null => (group === 'Elementos' ? DESIGNS : null)
+const isKit = (group: Group) => (KIT_GROUPS as string[]).includes(group) || USE_GROUPS.includes(group)
+/** Lo del último video: su marca, aunque viva en un grupo de uso. */
+const isNew = (kind: string, nuevo?: boolean) => Boolean(nuevo) || NEW_BACKGROUNDS.includes(kind)
+/** El grupo con el que se ofrece: el de uso si lo tiene, si no el de siempre. */
+const effective = (g: Kind) => g.useGroup ?? g.group
 
 /** Fondos de degradado, elementos, escenas, iconos y emojis animados. */
 export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   /** Un grupo, o «Todo», favoritos o recientes. */
   const [chosen, setChosen] = useState<string>(ALL)
   const [category, setCategory] = useState('Todos')
+  const [showTheme, setShowTheme] = useState(false)
   const accent = ACCENTS[0][0]
   const theme = THEMES[0].id
   /** Estilo de las notificaciones y, en Cristal, claro u oscuro. */
@@ -110,7 +126,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const mine = chosen === OWN_ONES
   const theirs = chosen === FROM_PROJECTS
   const mixed = mine || theirs || chosen === ALL || chosen === MARKED || chosen === RECENT
-  const group = (mixed ? 'Motion' : chosen) as Group
+  const group: Group | typeof NUEVO = mixed ? 'Motion' : (chosen as Group | typeof NUEVO)
   const elements = !mixed && group === 'Elementos'
   const library = useStore((s) => s.order.filter((id) => s.media[id].info.image && !s.media[id].info.name.startsWith('Base ')).slice(0, 12).join('|'))
   const wanted = plain(search.trim())
@@ -122,23 +138,22 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const kinds = GRAPHICS.filter(
     (g) =>
       !mixed &&
-      (g.group === group || (group === 'Nuevos' && NEW_BACKGROUNDS.includes(g.kind))) && group !== 'Iconos' && group !== 'Emojis' && (!pieces || family === EVERYTHING || (!elements && wanted !== '')) &&
-      plain(g.name).includes(wanted) &&
+      (group === NUEVO ? isNew(g.kind, g.nuevo) : effective(g) === group) &&
+      group !== 'Iconos' && group !== 'Emojis' && (!pieces || family === EVERYTHING || (!elements && wanted !== '')) &&
+      searchMatches(`${g.name} ${effective(g)}`, search) &&
       (!elements || wanted !== '' || category === 'Todos' || g.category === category),
   )
-  // En «Nuevos», las piezas delante y sus fondos al final.
-  if (group === 'Nuevos') kinds.sort((a, b) => Number(a.group === 'Fondos') - Number(b.group === 'Fondos'))
   const found =
     pieces && catalog
       ? wanted
-        ? catalog.filter((p) => plain(`${p.name} ${p.family}`).includes(wanted))
+        ? searchCatalog(catalog, search, (p) => `${p.name} ${p.family} ${p.kind}`).items
         : family === EVERYTHING
           ? taking(catalog)
           : catalog.filter((p) => p.family === family)
       : []
     /** En «Todas», las animadas van delante. */
   const first = family === EVERYTHING && wanted === ''
-  const animatedCount = GRAPHICS.filter((g) => g.group === group).length
+  const animatedCount = GRAPHICS.filter((g) => (group === NUEVO ? isNew(g.kind, g.nuevo) : effective(g) === group)).length
   const total = animatedCount + (catalog?.length ?? 0)
 
   const pick = (next: string) => {
@@ -183,9 +198,11 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
     )
   }
 
-  const kindTile = ({ kind, name, zoom, group: own }: Kind) => {
+  const kindTile = ({ kind, name, zoom, group, useGroup, nuevo }: Kind) => {
+    const own = useGroup ?? group
     const ownKit = isKit(own)
     const ownElements = own === 'Elementos'
+    const last = isNew(kind, nuevo)
     const made = graphicTitle(kind, 'own')
     const toneStyle = own === 'Cristal' && tone === 'oscuro' ? { style: 'osc' } : own === 'Notificaciones' && noticeSkin ? { style: noticeSkin } : null
     const title = toneStyle
@@ -196,9 +213,9 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
           ? { ...made, graphic: { ...made.graphic!, colors: [accent, '#ffffff', '#111312'] } }
           : made
     const drag: TextDrag = { shape: title }
-    const full = own === 'Fondos' || own === 'Pantallas' || own === 'Cortinas' || own === 'Mapas' || own === 'Nuevos'
+    const full = own === 'Fondos' || own === 'Pantallas' || own === 'Cortinas' || own === 'Mapas' || last
     // Las nuevas se enseñan sobre el color para el que están hechas: papel, noche o la nube.
-    const scene = own !== 'Nuevos' ? null : SPEECH_DARK.includes(kind) || ARCHITECT_DARK.includes(kind) || LAUNCH_DARK.includes(kind) || kind.startsWith('pc-') ? (kind === 'ar-connect' ? 'nube' : 'noche') : (AGENT_BACKDROP[kind] ?? 'papel')
+    const scene = !last ? null : SPEECH_DARK.includes(kind) || ARCHITECT_DARK.includes(kind) || LAUNCH_DARK.includes(kind) || kind.startsWith('pc-') ? (kind === 'ar-connect' ? 'nube' : 'noche') : (AGENT_BACKDROP[kind] ?? 'papel')
     // En la miniatura, centrado y a un tamaño que quepa.
     const small = {
       ...title,
@@ -261,18 +278,18 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const all =
     chosen === ALL
       ? sections(
-          GRAPHICS.filter((g) => GROUPS.includes(g.group) && g.group !== 'Iconos' && g.group !== 'Emojis' && plain(`${g.name} ${g.group}`).includes(wanted)),
+          GRAPHICS.filter((g) => (GROUPS.includes(effective(g)) || isNew(g.kind, g.nuevo)) && effective(g) !== 'Iconos' && effective(g) !== 'Emojis' && searchMatches(`${g.name} ${effective(g)}`, search)),
           ALL,
           'graphic',
           (g) => g.kind,
-          (g) => g.group,
+          (g) => (isNew(g.kind, g.nuevo) ? NUEVO : effective(g)),
           [],
           [],
-        ).sort((a, b) => GROUPS.indexOf(a[0] as Group) - GROUPS.indexOf(b[0] as Group))
+        ).sort((a, b) => [NUEVO, ...GROUPS].indexOf(a[0] as Group) - [NUEVO, ...GROUPS].indexOf(b[0] as Group))
       : []
   const list = chosen === MARKED ? (marked ?? []) : chosen === RECENT ? (recent ?? []) : []
   type Piece = { key: string; group: string; render: () => React.ReactNode }
-  const kindEntries: Piece[] = kinds.map((kind) => ({ key: `k-${kind.kind}`, group: kind.group, render: () => kindTile(kind) }))
+  const kindEntries: Piece[] = kinds.map((kind) => ({ key: `k-${kind.kind}`, group: effective(kind), render: () => kindTile(kind) }))
   const pieceEntries: Piece[] = (pieces ? found : []).map((preset) => ({
     key: `p-${preset.id}`,
     group: preset.family,
@@ -282,10 +299,9 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const everyGraphic: Piece[] = all.flatMap(([name, items]) => items.map((kind) => ({ key: kind.kind, group: name, render: () => kindTile(kind) })))
   const savedGraphics: Piece[] = (chosen === MARKED || chosen === RECENT ? saved(list) : []).flatMap((node, index) => (node ? [{ key: `s-${index}`, group: '', render: () => node }] : []))
   const current = mixed ? (chosen === ALL ? everyGraphic : savedGraphics) : ordered
-  const top = useRef<HTMLDivElement>(null)
-  const pager = usePager(current.length, TILE_PAGE, `${search}|${chosen}|${family}|${category}|${tone}|${noticeSkin}`, top)
+  const scroll = useScrollLoad(current.length, TILE_STEP, `${search}|${chosen}|${family}|${category}|${tone}|${noticeSkin}`)
   const grouped: [string, Piece[]][] = [...new Set(current.map((entry) => entry.group))].map((name) => [name, current.filter((entry) => entry.group === name)])
-  const page = pageGroups(grouped, pager.from, pager.to)
+  const page = firstOfGroups(grouped, scroll.shown)
 
   const searchPlaceholder = chosen === ALL ? 'Buscar en todos los gráficos' : `Buscar entre ${total.toLocaleString('es')} ${elements ? 'elementos' : group === 'Cristal' ? 'piezas de cristal' : `piezas de ${group.toLowerCase()}`}`
 
@@ -299,6 +315,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
         searchPlaceholder={searchPlaceholder}
         filterOptions={[
           { id: ALL, label: 'Todo' },
+          { id: NUEVO, label: 'Nuevo', section: 'Lo último' },
           { id: MARKED, label: '★ Favoritos', section: 'Tuyos' },
           { id: RECENT, label: 'Recientes', section: 'Tuyos' },
           { id: OWN_ONES, label: OWN_ONES, section: 'Tuyos' },
@@ -308,12 +325,16 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
         filterValue={chosen}
         onFilter={pick}
         filterTitle="Elige el tipo de pieza, tus favoritos o lo último que usaste"
-        action={
-          <button className="secondary" onClick={() => useStore.setState({ dialog: 'motion' })}>
-            Crear motion
-          </button>
-        }
       />
+      <Dock>
+        <button className="primary" onClick={() => useStore.setState({ dialog: 'motion' })}>
+          Crear motion
+        </button>
+      </Dock>
+      <button className="secondary" title="Tema del proyecto y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
+        {showTheme ? 'Volver a las piezas' : 'Tema e interfaz'}
+      </button>
+      {showTheme && <ThemePanel />}
       <label className="row switch" title="Al añadir una pieza entra también su sonido; se cambia o se quita a la derecha">
         <span>Piezas con sonido</span>
         <input type="checkbox" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
@@ -356,7 +377,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
         )}
       </Dropdowns>
 
-      <div ref={top}>
+      <div>
       {mine && <MyElementsPanel search={search} />}
       {theirs && <ProjectLibraryPanel search={search} />}
       {!mixed && !elements && <p className="note">{NOTES[group]} Colores, fondo y variantes, a la derecha.</p>}
@@ -370,7 +391,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
         </section>
       ))}
       {!current.length && !mine && !theirs && <p className="note">No hay nada que se llame así.</p>}
-      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      <LoadMore {...scroll} />
       </div>
     </>
   )

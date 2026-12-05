@@ -1,7 +1,7 @@
 /** La prueba de configuración, guardado y recuperación. Parte de la autoprueba de la aplicación (selftest.ts, que las llama). */
 import { platform } from './platform'
 import { resetPrefs, setPref, usePrefs } from './preferences'
-import { READY } from './model/ready'
+import { loadReady, READY } from './model/ready'
 import type {} from './model/connected'
 import {
   hasChanges,
@@ -16,6 +16,7 @@ import {
 import { sleep, state, until } from './selftest-shared'
 
 export async function settingsAndSaving(): Promise<object> {
+  await loadReady()
   const checks: Record<string, boolean | string> = {}
   const button = (text: string, inside = 'body') => [...document.querySelectorAll<HTMLButtonElement>(`${inside} button`)].find((b) => b.textContent?.trim() === text)
   const press = (text: string, inside?: string) => button(text, inside)!.click()

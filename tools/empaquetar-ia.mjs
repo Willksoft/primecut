@@ -8,7 +8,7 @@
 // oficial 24.17.0: se comprueba su huella. La licencia completa de Node va con él: se toma de
 // PRIMECUT_NODE_LICENSE, de tools/licencias/Node-LICENSE.txt o se baja de GitHub (y se guarda ahí).
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -43,7 +43,7 @@ for (const skill of ['primecut', 'promo-primecut'])
   cpSync(join(root, 'agent', 'skills', skill, 'SKILL.md'), join(out, 'skills', skill, 'SKILL.md'))
 // Las guías de uso también viajan (la skill y primecut_guia las piden por su nombre): estándares de calidad, lecciones (prompt maestro y
 // errores ya cometidos), formato del archivo y qué hacer si algo falla. «ampliar» y «desarrollo» son para quien tiene el código: no van.
-export const GUIDES = ['estandares.md', 'lecciones.md', 'formato.md', 'problemas.md', 'sonidos.md']
+export const GUIDES = readdirSync(join(root, 'agent', 'skills', 'primecut')).filter((f) => f.endsWith('.md') && !['SKILL.md', 'ampliar.md', 'desarrollo.md'].includes(f))
 for (const guide of GUIDES) cpSync(join(root, 'agent', 'skills', 'primecut', guide), join(out, 'skills', 'primecut', guide))
 // La ayuda para identificar tipografías (necesita Python con Pillow y numpy; es opcional).
 mkdirSync(join(out, 'utilidades'), { recursive: true })

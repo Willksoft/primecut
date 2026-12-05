@@ -2,7 +2,8 @@
  * Letras del catálogo libre (Fontsource: las de Google Fonts y más, todas de uso comercial).
  * Cada una se baja la primera vez que se ve o se usa y queda guardada en el equipo.
  */
-import { parseWebFont, webFontId } from '../model/title'
+import { OWN_FONT, parseWebFont, webFontId, webWeightsIn } from '../model/title'
+import { loadOwnFont } from './ownfonts'
 import { arrived, stored } from './stored'
 
 const LIST = 'https://api.fontsource.org/v1/fonts'
@@ -13,6 +14,9 @@ export interface CatalogFont {
   value: string
   name: string
   group: string
+  /** En las instaladas: los pesos y la cursiva que trae de verdad. */
+  weights?: number[]
+  italic?: boolean
 }
 
 const GROUPS: Record<string, string> = {
@@ -61,14 +65,14 @@ export function fontCatalog(): Promise<CatalogFont[]> {
 }
 
 const loading = new Map<string, Promise<void>>()
-function face(id: string, subset: string, weight: number, as: number): Promise<void> {
-  const key = `${id}:${subset}:${weight}:${as}`
+function face(id: string, subset: string, weight: number, as: number, style: 'normal' | 'italic' = 'normal'): Promise<void> {
+  const key = `${id}:${subset}:${weight}:${as}:${style}`
   let made = loading.get(key)
   if (!made) {
-    made = stored(`${FILES}/${id}@latest/${subset}-${weight}-normal.woff2`, 'la letra')
+    made = stored(`${FILES}/${id}@latest/${subset}-${weight}-${style}.woff2`, 'la letra')
       .then((r) => r.arrayBuffer())
       .then(async (bytes) => {
-        const font = new FontFace(`wf-${id}`, bytes, { weight: String(as) })
+        const font = new FontFace(`wf-${id}`, bytes, { weight: String(as), style })
         document.fonts.add(await font.load())
         arrived()
       })
@@ -83,14 +87,29 @@ function face(id: string, subset: string, weight: number, as: number): Promise<v
 
 /** Deja lista una letra para dibujar. `sample`: solo la normal, para la miniatura. */
 export async function loadFont(value: string | undefined, sample = false): Promise<void> {
+  // Letra propia: su archivo vive en la biblioteca o dentro del proyecto.
+  if (value?.startsWith(OWN_FONT)) return loadOwnFont(value)
   const f = parseWebFont(value)
   if (!f) return
   await face(f.id, f.subset, f.regular, 400)
   if (!sample && f.bold !== f.regular) await face(f.id, f.subset, f.bold, 700)
+  if (!f.italics) return
+  await face(f.id, f.subset, f.regular, 400, 'italic')
+  if (!sample && f.bold !== f.regular) await face(f.id, f.subset, f.bold, 700, 'italic')
 }
 
-/** Antes de dibujar para exportar: todas las que aparezcan en `data`. */
+/** Un grosor concreto de una letra del catálogo, registrado como tal. */
+async function loadWeight(value: string, weight: number): Promise<void> {
+  const f = parseWebFont(value)
+  if (!f) return
+  const styles = f.italics ? (['normal', 'italic'] as const) : (['normal'] as const)
+  // Si la familia no trae ese grosor, se queda con la normal o la negrita, que ya están: no es un fallo.
+  await Promise.all(styles.map((style) => face(f.id, f.subset, weight, weight, style).catch(() => {})))
+}
+
+/** Antes de dibujar para exportar: todas las que aparezcan en `data`, con los grosores que pidan sus textos. */
 export async function loadFontsIn(data: unknown): Promise<void> {
-  const found = JSON.stringify(data)?.match(/web:[^"\\]+/g) ?? []
-  await Promise.all([...new Set(found)].map((value) => loadFont(value)))
+  const found = JSON.stringify(data)?.match(/(?:web|own):[^"\\]+/g) ?? []
+  const weights = [...webWeightsIn(data)].flatMap(([value, wanted]) => [...wanted].map((weight) => loadWeight(value, weight)))
+  await Promise.all([...[...new Set(found)].map((value) => loadFont(value)), ...weights])
 }

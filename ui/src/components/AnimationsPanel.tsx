@@ -1,5 +1,5 @@
 /** Módulo «Animaciones»: las de cualquier capa, las de texto, las de letras, las de formas y los recorridos. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { commands } from '../commands'
 import { SIDE } from '../media/sample'
 import { drawShape } from '../media/shapes'
@@ -12,8 +12,10 @@ import { COMBOS, DEFAULT_MOVE, ENTRANCES, type Move } from '../model/motion'
 import { projectLibrary } from '../model/library'
 import { PATH_PRESETS } from '../model/path-presets'
 import { MOVES, shaped } from '../model/shapes'
+import { search as searchCatalog } from '../model/search'
 import { styled, type Title } from '../model/title'
 import { dropText, notify, player, useStore, type TextDrag } from '../store'
+import { useReady } from '../useReady'
 import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
 import { paintMove } from './MotionPanel'
@@ -43,7 +45,7 @@ const ENTRIES: Entry[] = [
 ]
 
 /** Los de siempre y los movimientos sacados de los proyectos. */
-const everything = (): Entry[] => [...ENTRIES, ...projectLibrary().moves.map((m) => entry('project', 'De proyectos', m.id, m.name))]
+const everything = (): Entry[] => [...ENTRIES, ...projectLibrary().moves.map((m) => entry('project', 'De plantillas', m.id, m.name))]
 
 /** Lo que se arrastra al timeline: las de texto, sobre un texto o para crear uno. */
 function dragOf(item: Entry, leaving: boolean): [string, string] | undefined {
@@ -103,11 +105,11 @@ function paint(g: CanvasRenderingContext2D, item: Entry, leaving: boolean, t: nu
   g.drawImage(drawTitle(title, SIZE, moment), 0, 0)
 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-
 export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const [leaving, setLeaving] = useState(false)
-  const [entries] = useState(everything)
+  // Se rehace cuando llegan las recreaciones: traen movimientos propios.
+  const ready = useReady()
+  const entries = useMemo(everything, [ready])
   const [chosenGroup, setChosenGroup] = useState(ALL)
   const selection = useStore((s) => s.selection)
   const items = useStore((s) => s.items)
@@ -151,8 +153,7 @@ export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; on
   }
 
   const what = chosen.length === 1 ? 'la capa elegida' : `las ${chosen.length} capas elegidas`
-  const wanted = plain(filter.trim())
-  const shown = entries.filter((item) => !wanted || plain(`${item.name} ${item.group}`).includes(wanted))
+  const shown = searchCatalog(entries, filter, (item) => `${item.name} ${item.group}`).items
   return (
     <>
       <ModuleHeader
@@ -164,22 +165,16 @@ export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; on
         filterOptions={filterChoices(groupNames(entries))}
         filterValue={chosenGroup}
         onFilter={setChosenGroup}
-        action={
-          <div className="segmented" role="tablist" aria-label="Cuándo">
-            <button role="tab" aria-selected={!leaving} aria-pressed={!leaving} onClick={() => setLeaving(false)}>
-              Al entrar
-            </button>
-            <button role="tab" aria-selected={leaving} aria-pressed={leaving} onClick={() => setLeaving(true)}>
-              Al salir
-            </button>
-          </div>
-        }
+        hint={`${chosen.length ? `Clic: se aplica a ${what}.` : 'Elige una capa para animarla; sin nada elegido, las de texto y formas crean una.'} Ajustes, velocidad y orden: en la tarjeta «Animar» de la capa.`}
       />
-      <p className="note">
-        {chosen.length
-          ? `Clic: se aplica a ${what}.`
-          : 'Elige una capa para animarla; sin nada elegido, las de texto y formas crean una.'}
-      </p>
+      <div className="segmented module-modes" role="tablist" aria-label="Cuándo">
+        <button role="tab" aria-selected={!leaving} aria-pressed={!leaving} onClick={() => setLeaving(false)}>
+          Al entrar
+        </button>
+        <button role="tab" aria-selected={leaving} aria-pressed={leaving} onClick={() => setLeaving(true)}>
+          Al salir
+        </button>
+      </div>
       <Catalog
         kind="animation"
         entries={shown}
@@ -190,7 +185,6 @@ export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; on
           <Tile key={item.id} name={item.name} fav={['animation', item.id]} loop drag={dragOf(item, leaving)} onClick={() => apply(item)} paint={(g, seconds) => paint(g, item, leaving, seconds)} />
         )}
       />
-      <p className="note">Ajustes, velocidad y orden: en la pestaña «Animar» de la capa.</p>
     </>
   )
 }

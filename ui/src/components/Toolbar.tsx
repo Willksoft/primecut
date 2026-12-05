@@ -22,7 +22,7 @@ import {
   VolumeX,
   ZoomIn,
   ZoomOut,
-} from 'lucide-react'
+} from '../icons'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { useHint } from '../shortcuts'

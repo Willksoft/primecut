@@ -214,3 +214,42 @@
     display: none;
   }
 }
+
+/* El tema de la interfaz: los colores van de dos en dos, cada uno con su nombre al lado. */
+.theme-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.theme-panel .note {
+  margin: 0;
+}
+
+.theme-panel > .fx-grid {
+  align-self: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+
+.theme-panel .fields {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.theme-panel .fields > label:has(input[type='color']) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.theme-settings {
+  align-self: start;
+  min-width: 0;
+}
+
+.fields > label:has(+ .theme-settings) {
+  align-self: start;
+}

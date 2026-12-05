@@ -1,5 +1,5 @@
 /** El botón de distribuciones: un menú con un dibujo de cómo queda cada una. */
-import { LayoutPanelLeft } from 'lucide-react'
+import { LayoutPanelLeft } from '../icons'
 import { LAYOUTS, type LayoutId } from '../model/layouts'
 import { setPref, usePrefs } from '../preferences'
 import { Dropdown } from './Dropdown'

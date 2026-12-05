@@ -61,7 +61,7 @@ export interface Title {
   outline2?: string
   /** Franja detrás de cada línea, y su forma. */
   mark?: string
-  markShape?: 'block' | 'half' | 'under' | 'pill' | 'strike'
+  markShape?: 'block' | 'half' | 'under' | 'pill' | 'strike' | 'speed' | 'select'
   /** Animaciones: ver anim.ts. */
   animIn?: string
   animOut?: string
@@ -120,6 +120,8 @@ export interface Title {
   materialColors?: Partial<Record<MaterialColor, ColorTrack>>
   /** Los subtítulos se importan y exportan como SRT. */
   subtitle?: boolean
+  /** Capa de un componente de interfaz: qué parte es y qué papel del tema pinta (ver interfaz.ts). */
+  interfaz?: { componente: string; parte: string; papel: string; radio?: boolean; pintado?: string; letra?: string; esquina?: number }
 }
 
 export interface Cutout {
@@ -158,26 +160,68 @@ export const WEB_FONT = 'web:'
 
 export interface WebFont {
   id: string
+  /** La familia tiene cursiva propia y hay que traerla (se marca con una «i» tras los pesos). */
+  italics?: boolean
   subset: string
   regular: number
   bold: number
   name: string
 }
 
-export const webFontId = (f: WebFont) => `${WEB_FONT}${f.id}:${f.subset}:${f.regular}-${f.bold}:${f.name}`
+export const webFontId = (f: WebFont) => `${WEB_FONT}${f.id}:${f.subset}:${f.regular}-${f.bold}${f.italics ? 'i' : ''}:${f.name}`
+
+/**
+ * Los grosores sueltos que piden las letras del catálogo en `data` (el «peso» de cada texto): además de la
+ * normal y la negrita hay que traer esos, o el navegador dibuja el texto con la normal o la negrita.
+ */
+export function webWeightsIn(data: unknown, found = new Map<string, Set<number>>()): Map<string, Set<number>> {
+  if (!data || typeof data !== 'object') return found
+  const { font, weight } = data as { font?: unknown; weight?: unknown }
+  if (typeof font === 'string' && font.startsWith(WEB_FONT) && typeof weight === 'number') {
+    const wanted = Math.max(100, Math.min(900, Math.round(weight / 100) * 100))
+    // La normal y la negrita ya se traen con la letra, registradas como 400 y 700.
+    if (wanted !== 400 && wanted !== 700) found.set(font, (found.get(font) ?? new Set<number>()).add(wanted))
+  }
+  for (const value of Object.values(data)) webWeightsIn(value, found)
+  return found
+}
 
 export function parseWebFont(font: string | undefined): WebFont | null {
   if (!font?.startsWith(WEB_FONT)) return null
   const [id = '', subset = 'latin', weights = '400-400', ...name] = font.slice(WEB_FONT.length).split(':')
   // El identificador acaba en una dirección y en el nombre de la familia: solo lo que cabe ahí.
   if (!/^[a-z0-9-]+$/.test(id) || !/^[a-z0-9-]+$/.test(subset)) return null
-  const [regular, bold] = weights.split('-').map(Number)
-  return { id, subset, regular: regular || 400, bold: bold || regular || 400, name: name.join(':') || id }
+  const italics = weights.endsWith('i')
+  const [regular, bold] = (italics ? weights.slice(0, -1) : weights).split('-').map(Number)
+  return { id, subset, regular: regular || 400, bold: bold || regular || 400, name: name.join(':') || id, ...(italics ? { italics } : {}) }
+}
+
+/**
+ * Letra importada por la persona: "own:identificador:peso:Nombre". El archivo vive en su
+ * biblioteca y también viaja dentro del proyecto (ver ownfonts.ts).
+ */
+export const OWN_FONT = 'own:'
+
+export interface OwnFont {
+  id: string
+  name: string
+  weight: number
+}
+
+export const ownFontId = (f: OwnFont) => `${OWN_FONT}${f.id}:${f.weight}:${f.name}`
+
+export function parseOwnFont(font: string | undefined): OwnFont | null {
+  if (!font?.startsWith(OWN_FONT)) return null
+  const [id = '', weight = '400', ...name] = font.slice(OWN_FONT.length).split(':')
+  if (!/^[a-z0-9-]+$/.test(id)) return null
+  return { id, weight: Number(weight) || 400, name: name.join(':') || id }
 }
 
 export const familyOf = (title: Title): string => {
   const web = parseWebFont(title.font)
   if (web) return `"wf-${web.id}", "Segoe UI", sans-serif`
+  const own = parseOwnFont(title.font)
+  if (own) return `"own-${own.id}", "Segoe UI", sans-serif`
   const family = title.font?.startsWith(SYSTEM_FONT)
     ? // Las comillas del nombre romperían la lista de familias.
       `"${title.font.slice(SYSTEM_FONT.length).replace(/["\\]/g, '')}"`
@@ -186,7 +230,9 @@ export const familyOf = (title: Title): string => {
 }
 
 export const fontName = (font: string | undefined): string =>
-  parseWebFont(font)?.name ?? (font?.startsWith(SYSTEM_FONT) ? font.slice(SYSTEM_FONT.length) : (FONTS.find((f) => f.id === font) ?? FONTS[0]).name)
+  parseWebFont(font)?.name ??
+  parseOwnFont(font)?.name ??
+  (font?.startsWith(SYSTEM_FONT) ? font.slice(SYSTEM_FONT.length) : (FONTS.find((f) => f.id === font) ?? FONTS[0]).name)
 
 /** Identificador que usan los clips de texto en lugar de un archivo. */
 export const TITLE = 'title'

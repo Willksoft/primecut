@@ -1,10 +1,11 @@
-import { Pipette } from 'lucide-react'
+import { Pipette } from '../icons'
 import { useRef } from 'react'
 import { commands } from '../commands'
 import { CHROMA, type Chroma } from '../model/chroma'
 import type { Clip } from '../model/timeline'
 import { beginChange } from '../store'
 import { Slider } from './Slider'
+import { ResetButton } from './ResetButton'
 
 const ROWS: [keyof Omit<Chroma, 'color'>, string][] = [
   ['tolerance', 'Tolerancia'],
@@ -60,9 +61,7 @@ export function ChromaSection({ clip }: { clip: Clip }) {
       ) : (
         <p className="note">Para videos grabados sobre fondo verde o azul. Pon debajo (en la principal) lo que quieras ver detrás.</p>
       )}
-      <button className="link" hidden={!chroma} onClick={() => commands.setChroma(clip.id, CHROMA)}>
-        Volver a los valores de siempre
-      </button>
+      <ResetButton label="Restablecer el croma" hidden={!chroma} onClick={() => commands.setChroma(clip.id, CHROMA)} />
     </div>
   )
 }

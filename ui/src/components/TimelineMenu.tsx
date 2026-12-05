@@ -5,9 +5,13 @@ import { isGap } from '../model/gaps'
 import { TAGS, tagById } from '../model/tags'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
-import { notify, player, replaceWith, setTrackColor, useStore, enterCompound } from '../store'
+import { notify, player, replaceWith, setTrackColor, useStore, enterCompound, enterGroup, withGroups } from '../store'
 import { saveElement, saveMove, savePack } from '../myLibrary'
+import { GESTOS } from '../model/interfaz-gestos'
+import { ponerGesto } from '../interfazUi'
 import { useViewerUi } from '../viewerUi'
+import { useAnimationDialog } from '../animationTools'
+import { saveLottie } from '../lottieLazy'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
 export interface MenuAt {
@@ -22,13 +26,14 @@ export interface MenuAt {
   viewer?: boolean
 }
 
-type Entry = { label: string; run: () => void; disabled?: boolean; hint?: string; danger?: boolean } | null
+type Entry = { label: string; run: () => void; disabled?: boolean; hint?: string; danger?: boolean } | 'colores' | null
 
 /** El menú del clic derecho sobre el timeline. */
 export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [replacing, setReplacing] = useState(false)
   const [coloring, setColoring] = useState(false)
+  const [gesturing, setGesturing] = useState(false)
   const [place, setPlace] = useState({ left: at.x, top: at.y })
   const hint = useHint()
   const { clips, items, tracks, media, order, selection, clipboard } = useStore.getState()
@@ -59,6 +64,16 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
   const hide = () =>
     useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
   const camera = Boolean(item?.cam)
+  /** Se entró en el grupo de esta capa: lo del grupo actúa solo sobre ella. */
+  const inside = Boolean(clip?.group) && clip!.group === useStore.getState().openGroup
+  const oneGroup = Boolean(clip?.group) && selection.every((id) => [...clips, ...items].find((c) => c.id === id)?.group === clip!.group)
+  /** Fuera del grupo, lo del grupo actúa sobre todas sus capas, aunque solo una esté elegida. */
+  const onGroup = (work: () => void) =>
+    from(() => {
+      const now = useStore.getState().selection
+      if (!inside) useStore.setState({ selection: withGroups(now.includes(clip!.id) ? now : [clip!.id]) })
+      work()
+    })
 
   // Sobre el visor, lo primero es lo que se hace con el propio elemento: escribirlo, distorsionarlo y dejarlo como estaba.
   const onText = Boolean(item?.title && !item.title.shape && !item.title.graphic)
@@ -93,12 +108,15 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
     ? [
         { label: chosen.length > 1 ? `Guardar las ${chosen.length} capas como mi elemento` : 'Guardar la capa como mi elemento', run: from(() => {
           const saved = saveElement(chosen, 'Interfaz', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
-          notify(saved ? `Guardado como «${saved}» en Proyectos → Biblioteca.` : 'No se pudo guardar ese elemento.', { kind: saved ? 'success' : 'error' })
+          notify(saved ? `Guardado como «${saved}» en Gráficos → De plantillas.` : 'No se pudo guardar ese elemento.', { kind: saved ? 'success' : 'error' })
         }) },
         { label: 'Guardar como mi transición', run: from(() => {
           const saved = saveElement(chosen, 'Transiciones', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
-          notify(saved ? `Guardada como «${saved}» en Proyectos → Biblioteca → Transiciones.` : 'No se pudo guardar esa transición.', { kind: saved ? 'success' : 'error' })
+          notify(saved ? `Guardada como «${saved}» en Gráficos → De plantillas → Transiciones.` : 'No se pudo guardar esa transición.', { kind: saved ? 'success' : 'error' })
         }) },
+        ...(chosen.length
+          ? [{ label: 'Guardar como Lottie…', run: from(() => void saveLottie({ only: new Set(chosen.map((item) => item.id)) })) }]
+          : []),
         ...(chosen.length === 1 && (chosen[0].keys?.length ?? 0) >= 2
           ? [{ label: 'Guardar su movimiento como mío', run: from(() => {
               const saved = saveMove(chosen[0])
@@ -128,8 +146,19 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
     else if (tagTargets.length) commands.setTag(new Set(tagTargets), tag)
   }
 
+  const animationEntries: Entry[] =
+    selection.length > 1
+      ? [
+          { label: 'Organizar capas…', run: from(() => useAnimationDialog.getState().open('organizar')) },
+          { label: 'Animar esto…', run: from(() => useAnimationDialog.getState().open('intencion')) },
+          { label: 'Transición entre estados…', run: from(() => useAnimationDialog.getState().open('estados')) },
+          null,
+        ]
+      : []
+
   const entries: Entry[] = clip
     ? [
+        ...animationEntries,
         ...viewerEntries,
         ...packEntries,
         ...keepEntries,
@@ -137,8 +166,8 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
           label: 'Cambiar nombre…',
           run: from(() => useStore.setState({ dialog: 'rename', naming: { kind: 'clip', id: clip.id } })),
         },
-        // Con su nombre completo: más abajo «Color…» es el color de la imagen.
-        { label: 'Color de la tarjeta', run: () => setColoring(true) },
+        // El color de la tarjeta se elige de un toque; más abajo «Color…» es el color de la imagen.
+        'colores',
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
@@ -154,14 +183,16 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         camera ? { label: 'Dejar la cámara quieta', run: from(() => stillCameras(new Set(selection.includes(item!.id) ? selection : [item!.id]))) } : null,
         camera ? { label: 'Propiedades de la cámara…', run: open('video') } : null,
         item && item.lane > 0 && !camera ? { label: item.hidden ? 'Mostrar' : 'Ocultar', run: from(hide) } : null,
+        visual && !camera ? { label: 'Gesto de interfaz…', run: () => setGesturing(true) } : null,
         visual && !camera ? { label: 'Animar…', run: open('motion') } : null,
         visual && !title && !camera ? { label: 'Color…', run: open('color') } : null,
         video ? { label: 'Velocidad…', run: open('speed') } : null,
         // En un texto, una forma o una pieza la posición y el tamaño están en «Estilo»; en un video, en «Básico».
         visual && !layer ? { label: 'Posición y tamaño…', run: open(title ? 'style' : 'video') } : null,
-        selection.length > 1 ? { label: 'Agrupar', run: from(commands.group) } : null,
-        clip.group ? { label: 'Desagrupar', run: from(commands.ungroup) } : null,
-        selection.length > 1 ? { label: 'Crear clip compuesto', run: from(commands.compound) } : null,
+        selection.length > 1 && !oneGroup ? { label: 'Agrupar', run: from(commands.group) } : null,
+        clip.group && !inside ? { label: 'Editar solo esta capa', hint: 'Doble clic', run: from(() => void enterGroup(clip.id)) } : null,
+        clip.group ? { label: inside ? 'Sacar esta capa del grupo' : 'Desagrupar', run: onGroup(commands.ungroup) } : null,
+        selection.length > 1 || (clip.group && !inside) ? { label: 'Crear clip compuesto', run: clip.group ? onGroup(commands.compound) : from(commands.compound) } : null,
         clip.inner ? { label: 'Editar dentro', hint: 'Doble clic', run: from(() => void enterCompound(clip.id)) } : null,
         clip.inner ? { label: 'Deshacer clip compuesto', run: from(commands.uncompound) } : null,
         { label: 'Poner marcador aquí', run: there(commands.addMarker) },
@@ -183,7 +214,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
       top: Math.max(4, Math.min(at.y, window.innerHeight - box.height - 4)),
     })
     ref.current!.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
-  }, [at, replacing, coloring])
+  }, [at, replacing, coloring, gesturing])
 
   useEffect(() => {
     const outside = (e: Event) => !ref.current?.contains(e.target as Node) && close()
@@ -211,7 +242,18 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
 
   return (
     <div ref={ref} className="context-menu glass" role="menu" style={place} onContextMenu={(e) => e.preventDefault()}>
-      {coloring ? (
+      {gesturing ? (
+        <>
+          <button role="menuitem" onClick={() => setGesturing(false)}>
+            ← Volver
+          </button>
+          {GESTOS.map((gesture) => (
+            <button key={gesture.id} role="menuitem" title={gesture.nota} onClick={from(() => ponerGesto(gesture.id, selection.includes(clip!.id) ? selection : [clip!.id]))}>
+              <span>{gesture.nombre}</span>
+            </button>
+          ))}
+        </>
+      ) : coloring ? (
         <>
           <button role="menuitem" onClick={() => setColoring(false)}>
             ← Volver
@@ -240,15 +282,26 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
           {!others.length && <p>Importa primero el archivo que debe ocupar su sitio.</p>}
         </>
       ) : (
-        entries.map(
-          (entry) =>
-            entry && (
-              <button key={entry.label} role="menuitem" disabled={entry.disabled} data-danger={entry.danger || undefined} onClick={entry.run}>
-                <span>{entry.label}</span>
-                {entry.hint && <kbd>{entry.hint.replace(/[()]/g, '').trim()}</kbd>}
-              </button>
-            ),
-        )
+        entries.map((entry) => {
+          if (!entry) return null
+          if (entry === 'colores')
+            return (
+              <div key="colores" className="tag-row" role="group" aria-label="Color de la tarjeta">
+                {TAGS.map((tag) => (
+                  <button key={tag.id} role="menuitemradio" aria-checked={currentTag === tag.id} aria-label={tag.name} title={tag.name} style={{ background: tag.color }} onClick={from(() => applyTag(tag.id))} />
+                ))}
+                <button role="menuitemradio" className="none" aria-checked={!tagById(currentTag)} aria-label="Sin color" title="Sin color" onClick={from(() => applyTag(undefined))}>
+                  ×
+                </button>
+              </div>
+            )
+          return (
+            <button key={entry.label} role="menuitem" disabled={entry.disabled} data-danger={entry.danger || undefined} onClick={entry.run}>
+              <span>{entry.label}</span>
+              {entry.hint && <kbd>{entry.hint.replace(/[()]/g, '').trim()}</kbd>}
+            </button>
+          )
+        })
       )}
     </div>
   )

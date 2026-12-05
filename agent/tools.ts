@@ -2,10 +2,15 @@
  * Las órdenes, una sola vez: el servidor MCP las ofrece como herramientas y la consola como
  * comandos. Cada una recibe un objeto con sus datos y devuelve algo que se puede escribir en JSON.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as core from './core.ts'
+import { followUp, protect } from './pendiente.ts'
+import { fail, str, num, optStr, optNum, optBool, optStrings, optNumbers, optOneOf, optNumOrStr, optObjects, objects_, mixedOrObjects, optRecord, string, number, boolean, list, numbers, objects, project, layerRefs, INSIDE, edit, type Args, type Schema, type Tool } from './toolkit.ts'
+import { layerRef } from './lenient.ts'
+export type { Args, Tool } from './toolkit.ts'
 import * as mine from './biblioteca.ts'
+import * as letras from './tools-letras.ts'
 import { analyze } from './reference.ts'
 import { applyLayers, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
@@ -22,95 +27,50 @@ import { bring } from './fetch.ts'
 import { fidelity } from './fidelity.ts'
 import { versions } from './history.ts'
 import { review } from './review.ts'
+import { measure } from './measure.ts'
+import { crearPieza } from './ownpiece.ts'
+import { follow } from './track.ts'
+import { muestra } from './sample.ts'
 import { compare, projectSheet } from './render.ts'
+import { summarize } from './summary.ts'
 import { removeBackground } from './cutout.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
+import { compactCatalog } from './catalog-compact.ts'
+import { search as searchCatalog } from '../ui/src/model/search.ts'
+import { reference as referenceList, referenceOf as referenceDetail } from './tool-guide.ts'
+import { TOOLS_INTERFAZ } from './tools-interfaz.ts'
+import { TOOLS_SVG } from './tools-svg.ts'
+import { gateTool } from './mcp-compact.ts'
+import { TOOLS_ESTUDIAR } from './tools-estudiar.ts'
+import { TOOLS_ANIMAR } from './tools-animar.ts'
+import { TOOLS_LOTTIE } from './tools-lottie.ts'
 
-const fail = (message: string): never => {
-  throw new core.UsageError(message)
-}
-
-/** Lo que llega de fuera (MCP o consola): tidy() lo deja con el tipo de su esquema, pero el compilador no lo sabe; cada dato se estrecha con un lector explícito. */
-export type Args = Record<string, unknown>
-
-type Schema = Record<string, unknown>
-export interface Tool {
-  name: string
-  description: string
-  properties: Record<string, Schema>
-  required?: string[]
-  run: (args: Args) => unknown
-}
-
-/** Lectores de un dato de fuera: dan su tipo o paran con un mensaje claro (nunca un `any`). */
-const str = (value: unknown, name: string): string => (typeof value === 'string' ? value : fail(value === undefined ? `Falta «${name}».` : `«${name}» tiene que ser texto.`))
-const num = (value: unknown, name: string): number => (typeof value === 'number' && Number.isFinite(value) ? value : fail(value === undefined ? `Falta «${name}».` : `«${name}» tiene que ser un número.`))
-const optStr = (value: unknown, name: string): string | undefined => (value === undefined ? undefined : str(value, name))
-const optNum = (value: unknown, name: string): number | undefined => (value === undefined ? undefined : num(value, name))
-const optBool = (value: unknown, name: string): boolean | undefined => (value === undefined ? undefined : typeof value === 'boolean' ? value : fail(`«${name}» tiene que ser sí o no.`))
-const optStrings = (value: unknown, name: string): string[] | undefined => (value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'string') ? value : fail(`«${name}» tiene que ser una lista de textos.`))
-const optNumbers = (value: unknown, name: string): number[] | undefined => (value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'number') ? value : fail(`«${name}» tiene que ser una lista de números.`))
-const optOneOf = <T extends string>(value: unknown, allowed: readonly T[], name: string): T | undefined =>
-  value === undefined ? undefined : allowed.find((x) => x === value) ?? fail(`«${name}» es uno de: ${allowed.join(', ')}.`)
-const optNumOrStr = (value: unknown, name: string): number | string | undefined => (value === undefined ? undefined : typeof value === 'number' || typeof value === 'string' ? value : fail(`«${name}» tiene que ser un número o un nombre.`))
-/** Capas o acciones por número o nombre. */
-/** Una lista de objetos (capas, acciones, efectos): cada uno se estrecha después, donde se usa. */
-const optObjects = (value: unknown, name: string): Record<string, unknown>[] | undefined =>
-  value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'object' && v !== null && !Array.isArray(v)) ? (value as Record<string, unknown>[]) : fail(`«${name}» tiene que ser una lista de objetos.`)
-const objects_ = (value: unknown, name: string): Record<string, unknown>[] => optObjects(value, name) ?? fail(`Falta «${name}».`)
-const mixedOrObjects = (value: unknown, name: string): (string | Record<string, unknown>)[] | undefined =>
-  value === undefined ? undefined : Array.isArray(value) && value.every((v) => typeof v === 'string' || (typeof v === 'object' && v !== null && !Array.isArray(v))) ? value : fail(`«${name}» tiene que ser una lista de nombres u objetos.`)
-
-const string = (description: string) => ({ type: 'string', description })
-const number = (description: string) => ({ type: 'number', description })
-const boolean = (description: string) => ({ type: 'boolean', description })
-const list = (description: string) => ({ type: 'array', items: { type: 'string' }, description })
-const numbers = (description: string) => ({ type: 'array', items: { type: 'number' }, description })
-const objects = (description: string) => ({ type: 'array', items: { type: 'object' }, description })
-
-const source = string('Ruta del video de referencia')
+const source = { ...string('Ruta del video de referencia'), aliases: ['referencia'] }
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
 
-const GUIDE_FILES: Record<string, string> = { guia: 'SKILL.md', estandares: 'estandares.md', ampliar: 'ampliar.md', problemas: 'problemas.md', lecciones: 'lecciones.md', formato: 'formato.md', desarrollo: 'desarrollo.md', sonidos: 'sonidos.md' }
+const SKILL_FOLDER = join(core.ROOT, 'agent', 'skills', 'primecut')
 
-/** La referencia de todas las órdenes, escrita a partir de las propias órdenes: no puede quedarse atrás. */
-export function reference(): string {
-  const type = (schema: Schema): string => {
-    const items = schema.items as Schema | undefined
-    const base = schema.type === 'array' ? `lista de ${(items?.anyOf as Schema[] | undefined)?.map((a) => a.type).join(' o ') ?? items?.type ?? 'texto'}` : String(schema.type)
-    return schema.enum ? `${base}: ${(schema.enum as string[]).join(' | ')}` : base
-  }
-  return [
-    '# Todas las órdenes de Prime Cut Pro',
-    '',
-    `Hay ${TOOLS.length}. Los datos no distinguen mayúsculas ni acentos, y los números escritos como texto se entienden. Lo marcado con * es obligatorio. «proyecto» admite la ruta de un .primecut o «abierto» (el que la persona tiene en la aplicación).`,
-    '',
-    ...TOOLS.flatMap((t) => [
-      `## ${t.name}`,
-      '',
-      t.description,
-      '',
-      ...(Object.keys(t.properties).length
-        ? Object.entries(t.properties).map(([key, schema]) => `- \`${key}\`${t.required?.includes(key) ? '*' : ''} (${type(schema)})${schema.description ? `: ${schema.description}` : ''}`)
-        : ['- Sin datos.']),
-      '',
-    ]),
-  ].join('\n')
+/** Cada «.md» de la carpeta es un tema; «guia» es la skill entera. */
+const GUIDE_FILES: Record<string, string> = {
+  guia: 'SKILL.md',
+  ...Object.fromEntries((existsSync(SKILL_FOLDER) ? readdirSync(SKILL_FOLDER) : []).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').map((f) => [f.slice(0, -3), f])),
 }
 
-const GUIDE = (topic = 'guia') => {
-  if (topic === 'herramientas') return reference()
-  if (topic === 'piezas') return core.piecesGuide()
-  const file = join(core.ROOT, 'agent', 'skills', 'primecut', GUIDE_FILES[topic] ?? GUIDE_FILES.guia)
+/** La lista corta: una línea por orden. El detalle (datos y tipos), solo cuando se pide esa orden. */
+export const reference = (): string => referenceList(TOOLS)
+
+/** El detalle de una orden, escrito a partir de la propia orden: no puede quedarse atrás. */
+export const referenceOf = (name: string): string => referenceDetail(TOOLS, name)
+
+const GUIDE = (topic = 'guia', herramienta?: string, piezas?: string) => {
+  if (topic === 'herramientas') return herramienta ? referenceOf(herramienta) : reference()
+  if (topic === 'piezas') return core.piecesGuide(piezas)
+  const file = join(SKILL_FOLDER, GUIDE_FILES[topic] ?? `${topic}.md`)
   // «ampliar» y «desarrollo» son para quien tiene el código: la aplicación instalada no los trae.
-  if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro.`)
+  if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro. Se buscó en ${file}.`)
   return readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
 }
-
-const project = string('Ruta del archivo .primecut, o «abierto»: el que la persona tiene en la aplicación (hay que encender Configuración → Agentes)')
-const layer = number('Número de capa, como lo da primecut_ver (empieza en 1)')
-const INSIDE: Schema = { type: 'string', description: 'Para ver o cambiar lo de DENTRO de un clip compuesto: número o nombre de su capa, o «principal:N»' }
 
 const CHANGE: Record<string, Schema> = {
   en: number('Segundo en que entra'),
@@ -128,6 +88,7 @@ const CHANGE: Record<string, Schema> = {
   logo: string('Ruta de tu logo (SVG, PNG, WebP, AVIF, JPG); vacío lo quita'),
   colorLogo: string('Pintar el logo de este color #rrggbb; vacío lo deja como es'),
   app: string('App de un aviso (ver primecut_catalogo con apps)'),
+  codigo: string('El guion de una pieza propia (ver primecut_guia, tema «crear»); vacío lo quita'),
   opacidad: number('0 a 1'),
   filtro: string('Nombre de un filtro o LUT; vacío lo quita'),
   efectos: {
@@ -136,6 +97,7 @@ const CHANGE: Record<string, Schema> = {
     description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja, x, y, angulo, desde, suavidad, invertir, desvanecer } }',
   },
   volumen: number('0 a 2'),
+  estela: number('Desenfoque de movimiento de toda la capa: 0 sin él, 1 normal, hasta 6 (estelas largas). Vale para claves, animaciones y piezas'),
 }
 
 /** Los nombres en español pasan a los del núcleo. */
@@ -143,25 +105,28 @@ const change = (a: Args): core.Change => {
   const out: core.Change = {
     at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), lane: optNum(a.pista, 'pista'), text: optStr(a.texto, 'texto'), second: optStr(a.segundoTexto, 'segundoTexto'), colors: optStrings(a.colores, 'colores'), x: optNum(a.x, 'x'), y: optNum(a.y, 'y'),
     size: optNum(a.tamano, 'tamano'), speed: optNum(a.velocidad, 'velocidad'), value: optNum(a.valor, 'valor'), images: optStrings(a.fotos, 'fotos'), logo: optStr(a.logo, 'logo'), logoColor: optStr(a.colorLogo, 'colorLogo'), app: optStr(a.app, 'app'),
-    opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'),
+    opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'), code: optStr(a.codigo, 'codigo'),
+    estela: optNum(a.estela, 'estela'),
   }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
-}
-
-const edit = <T>(path: string, work: (s: core.Session) => T): T & { proyecto: ReturnType<typeof core.describe> } => {
-  const s = core.load(path)
-  const result = work(s)
-  core.save(s)
-  return { ...(result as T), proyecto: core.describe(s) }
 }
 
 export const TOOLS: Tool[] = [
   {
     name: 'primecut_guia',
     description:
-      'LÉELA PRIMERO si te piden recrear un video o montar uno desde cero: el método paso a paso, las unidades y cómo se describe una capa. Para que el resultado tenga la calidad de las plantillas lee también el tema «estandares» (tiempos, entradas, composición y revisión con números), el tema «lecciones» (un prompt maestro y los errores que ya se cometieron: dónde va el texto respecto a la persona, cómo medir colores y tipografías, exportar sin quedarse sin disco ni esperar una hora) y, si tienes el código, «ampliar».',
-    properties: { tema: { type: 'string', enum: ['guia', 'estandares', 'lecciones', 'piezas', 'formato', 'problemas', 'herramientas', 'sonidos', 'ampliar', 'desarrollo'], description: 'Qué leer: guia (por defecto), estandares, lecciones (prompt maestro y errores que ya se cometieron), piezas (el catálogo de motion graphics por grupos), formato (cómo es un archivo .primecut), problemas (qué hacer cuando algo falla), herramientas (todas las órdenes y sus datos), sonidos (la biblioteca de sonidos bajo demanda y su catálogo), y con el código: ampliar y desarrollo' } },
-    run: (a) => ({ [optStr(a.tema, 'tema') ?? 'guia']: GUIDE(optStr(a.tema, 'tema') ?? 'guia') }),
+      'Al empezar un video de motion graphics lee SOLO el tema «recrear»: el recorrido exacto (analizar → medir → muestrario → capas por escena → seguir → comparar → revisar), las unidades, las trampas y lo que está prohibido. Los demás temas son de consulta: «estandares» (tiempos y composición), «lecciones» (errores reales, cuando algo sale raro), «piezas» y «formato». «herramientas» da una línea por orden y su detalle solo con herramienta: nombre.',
+    properties: {
+      tema: { type: 'string', enum: [...new Set([...Object.keys(GUIDE_FILES), 'piezas', 'herramientas', 'ampliar', 'desarrollo'])], description: 'Qué leer: recrear (empieza por aquí si vas a recrear), crear (si falta una pieza y hay que dibujarla con un guion), guia (método general), estandares, lecciones, piezas (índice por familias; con «grupo» o «buscar», solo esa familia), formato, problemas, herramientas (lista corta o detalle con «herramienta»), sonidos y, con el código, ampliar y desarrollo' },
+      herramienta: string('Con tema «herramientas»: el nombre de la orden cuyo detalle quieres (p. ej. primecut_capas)'),
+      grupo: string('Con tema «piezas»: una familia del índice (p. ej. Cristal)'),
+      buscar: string('Con tema «piezas»: palabras del tipo, nombre o familia (p. ej. orbe)'),
+    },
+    run: (a) => {
+      const topic = optStr(a.tema, 'tema') ?? 'guia'
+      const family = optStr(a.grupo, 'grupo') ?? optStr(a.buscar, 'buscar')
+      return { [topic]: GUIDE(topic, optStr(a.herramienta, 'herramienta'), family) }
+    },
   },
   {
     name: 'primecut_analizar_video',
@@ -185,23 +150,70 @@ export const TOOLS: Tool[] = [
     run: (a) => video.sheet(str(a.video, 'video'), { from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'), times: optNumbers(a.segundos, 'segundos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho'), columns: optNum(a.columnas, 'columnas') }),
   },
   {
+    name: 'primecut_medir',
+    description: 'Mide lo que se distingue del fondo en un segundo de la referencia (video o imagen): para cada elemento, centro x e y, ancho y alto en fracción del ALTO, color medio y dominante, esquinas estimadas y si parece círculo, tarjeta, línea o texto. Devuelve también una hoja con las cajas numeradas. Sin dependencias: píxeles con FFmpeg.',
+    properties: {
+      referencia: string('Ruta del video o de la imagen de referencia'),
+      video: source,
+      en: number('Segundo del video (0 por defecto)'),
+      recorte: crop,
+      areaMinima: number('Parte mínima del cuadro que ocupa un elemento (0,0003 por defecto)'),
+      maximo: number('Cuántos elementos devolver (30 por defecto; máximo 60)'),
+    },
+    run: (a) => {
+      const reference = optStr(a.referencia, 'referencia') ?? optStr(a.video, 'video') ?? fail('Falta «referencia»: di la ruta del video o de la imagen.')
+      return measure(reference, { en: optNum(a.en, 'en'), recorte: optStr(a.recorte, 'recorte'), areaMinima: optNum(a.areaMinima, 'areaMinima'), maximo: optNum(a.maximo, 'maximo') })
+    },
+  },
+  {
+    name: 'primecut_seguir',
+    description: 'Sigue un elemento de un video cuadro a cuadro (coincidencia de plantilla a varias escalas, sin dependencias) y devuelve claves listas para pegar en una capa (en, x, y, escala, opacidad), simplificadas donde la interpolación lineal ya explica el movimiento. Avisa desde qué segundo lo pierde.',
+    properties: {
+      video: source,
+      desde: number('Segundo inicial (0 por defecto)'),
+      hasta: number('Segundo final (el del video por defecto)'),
+      recuadro: { type: 'object', description: 'El elemento al empezar, como en una capa: { x, y, ancho, alto } (x e y centro, 0 a 1; ancho y alto en fracción del ALTO)' },
+      errorMaximo: number('Error que se permite al simplificar las claves (0,005 por defecto)'),
+      escalas: numbers('Escalas a probar, p. ej. 0.7 y 1.5 (por defecto 0,7 a 1,5)'),
+      busqueda: number('Parte del ancho donde buscar alrededor de la posición anterior (0,18 por defecto)'),
+    },
+    required: ['video', 'recuadro'],
+    run: (a) => {
+      const given = a.recuadro
+      if (given === undefined || typeof given !== 'object' || given === null || Array.isArray(given)) fail('«recuadro» tiene que ser un objeto {x, y, ancho, alto}.')
+      const box = given as Record<string, unknown>
+      return follow(str(a.video, 'video'), {
+        desde: optNum(a.desde, 'desde'),
+        hasta: optNum(a.hasta, 'hasta'),
+        recuadro: { x: optNum(box.x, 'recuadro.x'), y: optNum(box.y, 'recuadro.y'), ancho: optNum(box.ancho, 'recuadro.ancho'), alto: optNum(box.alto, 'recuadro.alto') },
+        errorMaximo: optNum(a.errorMaximo, 'errorMaximo'),
+        escalas: optNumbers(a.escalas, 'escalas'),
+        busqueda: optNum(a.busqueda, 'busqueda'),
+      })
+    },
+  },
+  {
     name: 'primecut_color',
     description: 'El color exacto de uno o varios puntos del video de referencia en un segundo.',
-    properties: { video: source, en: number('Segundo'), puntos: list('Puntos «x,y» de 0 a 1'), recorte: crop },
+    properties: { video: source, en: { ...number('Segundo'), aliases: ['segundo'] }, puntos: list('Puntos «x,y» de 0 a 1'), recorte: crop },
     required: ['video', 'en', 'puntos'],
-    run: (a) => video.colorsAt(str(a.video, 'video'), num(a.en, 'en'), optStrings(a.puntos, 'puntos') ?? fail('Falta «puntos».'), optStr(a.recorte, 'recorte')),
+    run: (a) => {
+      // También vale cada punto como pareja [x, y].
+      const points = Array.isArray(a.puntos) ? a.puntos.map((p) => (Array.isArray(p) ? p.join(',') : p)) : a.puntos
+      return video.colorsAt(str(a.video, 'video'), num(a.en, 'en'), optStrings(points, 'puntos') ?? fail('Falta «puntos».'), optStr(a.recorte, 'recorte'))
+    },
   },
   {
     name: 'primecut_audio_del_video',
     description: 'Guarda el audio del video de referencia en un archivo, para ponerlo como capa de sonido. El audio ajeno es para uso propio.',
-    properties: { video: source, destino: string('Dónde guardarlo (.m4a), junto al proyecto') },
+    properties: { video: source, destino: { ...string('Dónde guardarlo (.m4a), junto al proyecto'), aliases: ['salida', 'rutaSalida'] } },
     required: ['video', 'destino'],
     run: (a) => video.extractAudio(str(a.video, 'video'), str(a.destino, 'destino')),
   },
   {
     name: 'primecut_capas',
     description:
-      'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con materiales (metal, cristal), fotogramas clave, propiedades, colores que cambian, máscaras, croma, fusión, color, velocidad y transiciones. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo).',
+      'Crea, cambia y quita muchas capas de una vez, con todas sus propiedades: formas, textos, fotos, videos, sonidos, piezas y capas de ajuste, con materiales (metal, cristal), fotogramas clave, propiedades, colores que cambian, máscaras, croma, fusión, color, velocidad y transiciones. Ver el formato en primecut_guia. Las nuevas se apilan en el orden dado (primero lo de debajo); el orden también se dice con «encima»/«debajo» y, si una pista está ocupada o no vale, la capa va sola a la libre cercana y se avisa.',
     properties: { proyecto: project, capas: objects('Lista de capas; «editar»: número o nombre para cambiar una que ya está'), reemplazar: boolean('Quitar antes todas las capas'), dentro: INSIDE, probar: boolean('Solo comprobar: aplica la lista y dice si valdría o qué falla, pero NO guarda nada. Úsalo con listas grandes antes de aplicarlas') },
     required: ['proyecto', 'capas'],
     run: (a) => {
@@ -217,23 +229,23 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_ajustes',
     description: 'Cambia el nombre, el formato, la duración, la resolución o los fotogramas por segundo de un proyecto.',
-    properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene'), marcadores: objects('Lista de { en, nombre }; sustituye a los que haya') },
+    properties: { proyecto: project, nombre: string('Nombre'), formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'] }, segundos: number('Duración'), fps: number('24, 25, 30, 50 o 60; 0 = como los videos'), resolucion: number('720, 1080, 1440 o 2160; 0 = como viene'), desenfoque: number('Desenfoque de movimiento de todo el proyecto: 0 a 2 (1 = como siempre)'), marcadores: objects('Lista de { en, nombre }; sustituye a los que haya') },
     required: ['proyecto'],
-    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.settings(s, { name: optStr(a.nombre, 'nombre'), format: optStr(a.formato, 'formato'), seconds: optNum(a.segundos, 'segundos'), fps: optNum(a.fps, 'fps'), resolution: optNum(a.resolucion, 'resolucion'), markers: optObjects(a.marcadores, 'marcadores') }), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.settings(s, { name: optStr(a.nombre, 'nombre'), format: optStr(a.formato, 'formato'), seconds: optNum(a.segundos, 'segundos'), fps: optNum(a.fps, 'fps'), resolution: optNum(a.resolucion, 'resolucion'), blur: optNum(a.desenfoque, 'desenfoque'), markers: optObjects(a.marcadores, 'marcadores') }), {})),
   },
   {
     name: 'primecut_ver_cuadros',
     description: 'MIRA cómo queda el proyecto: la aplicación pinta los segundos pedidos (sin exportar el video) y devuelve una hoja de imágenes.',
-    properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), ancho: number('Ancho de cada cuadro (300)') },
+    properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (9)'), ancho: number('Ancho de cada cuadro (260)') },
     required: ['proyecto'],
-    run: (a) => projectSheet(str(a.proyecto, 'proyecto'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), width: optNum(a.ancho, 'ancho') }),
+    run: (a) => projectSheet(str(a.proyecto, 'proyecto'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos') ?? 9, width: optNum(a.ancho, 'ancho') ?? 260 }),
   },
   {
     name: 'primecut_comparar',
     description: 'Pone el video original y tu proyecto lado a lado en los mismos segundos, para ver las diferencias y corregirlas.',
-    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántas parejas (9)'), recorte: crop, ancho: number('Ancho de cada lado (240)') },
+    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántas parejas (6)'), recorte: crop, ancho: number('Ancho de cada lado (220)') },
     required: ['proyecto', 'video'],
-    run: (a) => compare(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho') }),
+    run: (a) => compare(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos') ?? 6, crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho') ?? 220 }),
   },
   {
     name: 'primecut_catalogo',
@@ -244,21 +256,60 @@ export const TOOLS: Tool[] = [
       buscar: string('Palabras a buscar'),
       grupo: string('Solo un grupo de piezas, p. ej. Cristal o Notificaciones'),
       limite: number('Máximo de resultados (60)'),
+      completo: boolean('Devolver todo sin recortar (por defecto, compacto: menos de 6.000 caracteres y dice cuántos faltan)'),
     },
     run: (a) => {
       const limit = optNum(a.limite, 'limite') ?? 60
       const what = optStr(a.que, 'que') ?? 'piezas'
+      const answer = (value: unknown) => (optBool(a.completo, 'completo') ? value : compactCatalog(value))
+      if (what === 'fuentes') {
+        // No se vuelcan cientos de nombres: se dice cuántas hay, se busca y se recorta.
+        const all = vocabulary.fuentes() as { fuente: string; nombre: string; grupo?: string }[]
+        const wanted = (optStr(a.buscar, 'buscar') ?? '').trim().toLowerCase()
+        const matched = wanted ? all.filter((f) => `${f.fuente} ${f.nombre} ${f.grupo ?? ''}`.toLowerCase().includes(wanted)) : all
+        const shown = matched.slice(0, limit)
+        return answer({
+          total: all.length,
+          mostradas: shown.length,
+          fuentes: shown,
+          ...(wanted ? { buscar: wanted } : {}),
+          uso: 'sys:Nombre es una instalada; web:familia:latin:400-700:Nombre, de Google Fonts; own:…, una importada. «pesos» y «cursiva» son los que trae de verdad.',
+        })
+      }
       if (what in vocabulary) {
         const found = (vocabulary as Record<string, () => unknown>)[what]()
-        if (!optStr(a.buscar, 'buscar') || !Array.isArray(found)) return found
-        return found.filter((entry) => JSON.stringify(entry).toLowerCase().includes(String(optStr(a.buscar, 'buscar')).toLowerCase())).slice(0, limit)
+        const buscar = optStr(a.buscar, 'buscar')
+        if (buscar === undefined || !Array.isArray(found)) return answer(found)
+        const text = (entry: unknown) => (typeof entry === 'string' ? entry : JSON.stringify(entry))
+        return answer(searchCatalog(found, buscar, text).items.slice(0, limit))
       }
-      if (optStr(a.que, 'que') === 'grupos') return core.groups()
-      if (optStr(a.que, 'que') === 'estilos') return core.textStyles()
-      if (optStr(a.que, 'que') === 'apps') return core.notificationApps()
-      if (optStr(a.que, 'que') === 'filtros') return (mine.loadMine(), core.looks(optStr(a.buscar, 'buscar') ?? '', limit))
-      if (optStr(a.que, 'que') === 'sonidos') return core.sounds().filter((s) => !optStr(a.buscar, 'buscar') || `${s.carpeta} ${s.nombre}`.toLowerCase().includes(String(optStr(a.buscar, 'buscar')).toLowerCase())).slice(0, limit)
-      return core.catalog(optStr(a.buscar, 'buscar') ?? '', optStr(a.grupo, 'grupo') ?? '', limit)
+      if (optStr(a.que, 'que') === 'grupos') return answer(core.groups())
+      if (optStr(a.que, 'que') === 'estilos') return answer(core.textStyles())
+      if (optStr(a.que, 'que') === 'apps') return answer(core.notificationApps())
+      if (optStr(a.que, 'que') === 'filtros') return answer((mine.loadMine(), core.looks(optStr(a.buscar, 'buscar') ?? '', limit)))
+      if (optStr(a.que, 'que') === 'sonidos') return answer(core.sounds().filter((s) => !optStr(a.buscar, 'buscar') || `${s.carpeta} ${s.nombre}`.toLowerCase().includes(String(optStr(a.buscar, 'buscar')).toLowerCase())).slice(0, limit))
+      return answer(core.catalog(optStr(a.buscar, 'buscar') ?? '', optStr(a.grupo, 'grupo') ?? '', limit))
+    },
+  },
+  {
+    name: 'primecut_muestrario',
+    description: 'Una sola hoja con hasta 12 piezas dibujadas por la aplicación (sin ventana) sobre un fondo elegible y con su id debajo. Elige por la vista, no por el nombre. Con «buscar» toma las piezas del catálogo que coincidan.',
+    properties: {
+      piezas: { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'object' }] }, description: 'Hasta 12 piezas: el tipo, o { tipo, colores, texto, diseno }' },
+      buscar: string('O una palabra del catálogo (p. ej. orbe, esfera, burbuja)'),
+      fondo: string('Color #rrggbb o negro, blanco, gris, azul o claro (por defecto, casi negro)'),
+      formato: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'], description: 'Formato de la hoja (16:9)', aliases: ['format'] },
+      columnas: number('Cuántas por fila (3)'),
+    },
+    run: (a) => {
+      if (a.piezas !== undefined && !Array.isArray(a.piezas)) fail('«piezas» tiene que ser una lista.')
+      return muestra({
+        piezas: a.piezas as unknown[] | undefined,
+        buscar: optStr(a.buscar, 'buscar'),
+        fondo: optStr(a.fondo, 'fondo'),
+        formato: optStr(a.formato, 'formato'),
+        columnas: optNum(a.columnas, 'columnas'),
+      })
     },
   },
   {
@@ -270,7 +321,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_plantillas',
-    description: 'Lista los proyectos listos para usar (plantillas) con su id, formato y duración.',
+    description: 'Lista las plantillas listas para usar (módulo «Plantillas») con su id, formato y duración.',
     properties: {},
     run: () => (mine.loadMine(), core.readyProjects()),
   },
@@ -290,7 +341,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_desde_plantilla',
     description: 'Crea un proyecto a partir de uno listo, con todas sus piezas y su audio si está en la biblioteca.',
-    properties: { id: string('Id del proyecto listo (ver primecut_plantillas)'), proyecto: project, nombre: string('Nombre'), fotos: list('Fotos propias'), sobrescribir: boolean('Permitir reemplazar') },
+    properties: { id: string('Id de la plantilla (ver primecut_plantillas)'), proyecto: project, nombre: string('Nombre'), fotos: list('Fotos propias'), sobrescribir: boolean('Permitir reemplazar') },
     required: ['id', 'proyecto'],
     run: (a) => {
       mine.loadMine()
@@ -302,15 +353,19 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_ver',
-    description: 'Resume un proyecto: pista principal, capas numeradas con sus textos y archivos que faltan. Con «capa», todos los detalles de esa capa.',
-    properties: { proyecto: project, capa: layer, dentro: INSIDE },
+    description:
+      'Resume un proyecto sin llenar el contexto: pista principal, número de capas por tipo y una fila corta por capa (tiempos, pista y qué es). Con «capa» (o «capas», varias de una vez), todos sus detalles; con «desde»/«hasta», solo el tramo. Para ver el dibujo, primecut_ver_cuadros.',
+    properties: { proyecto: project, capa: layerRef, capas: layerRefs, dentro: INSIDE, desde: number('Solo las capas que se ven desde este segundo'), hasta: number('Solo las capas que se ven hasta este segundo') },
     required: ['proyecto'],
     run: (a) => {
       const s = core.load(str(a.proyecto, 'proyecto'))
       const at = optStr(a.dentro, 'dentro') === undefined ? s : insideOf(s, optStr(a.dentro, 'dentro')).session
-      const wanted = optNum(a.capa, 'capa')
-      if (wanted !== undefined) return specOf(at, wanted)
-      const seen = core.describe(at)
+      const detail = (what: number | string) => specOf(at, core.layerNumber(at, what))
+      const several = Array.isArray(a.capas) ? a.capas.map((x) => optNumOrStr(x, 'capas')!) : optStrings(a.capas, 'capas')
+      if (several?.length) return { capas: several.map(detail) }
+      const wanted = optNumOrStr(a.capa, 'capa')
+      if (wanted !== undefined) return detail(wanted)
+      const seen = summarize(at, { desde: optNum(a.desde, 'desde'), hasta: optNum(a.hasta, 'hasta') })
       // Dentro de un compuesto la principal puede ser solo el fondo que se pone para mirar.
       return optStr(a.dentro, 'dentro') === undefined ? seen : { ...seen, dentroDe: String(optStr(a.dentro, 'dentro')), principal: seen.principal.filter((c) => !('fondo' in c)) }
     },
@@ -347,16 +402,71 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_cambiar',
     description: 'Cambia una capa: tiempos, textos, colores, posición, logo, fotos, filtro o efectos.',
-    properties: { proyecto: project, capa: layer, ...CHANGE },
+    properties: { proyecto: project, capa: layerRef, ...CHANGE },
     required: ['proyecto', 'capa'],
-    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.updateLayer(s, num(a.capa, 'capa'), change(a)), {})),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.updateLayer(s, core.layerNumber(s, optNumOrStr(a.capa, 'capa') ?? fail('Falta «capa».')), change(a)), {})),
+  },
+  {
+    name: 'primecut_crear_pieza',
+    description:
+      'Crea una pieza propia: un guion en JavaScript que dibuja el cuadro y se guarda dentro del proyecto. Úsala solo si el catálogo y el muestrario no tienen lo que hace falta. Antes de guardar ejecuta el guion con un lienzo simulado en varios segundos y devuelve errores con línea y columna, los pasos que usa, los ajustes que declara (nombre, tipo, valor, rango u opciones) y avisos (no dibujó nada, se sale del cuadro, no declara ajustes). Con «ajustes»: {nombre: valor} fija los controles sin reescribir el código. Con «ver» devuelve además la hoja de cuadros de la aplicación; con «guardarComo» deja la pieza en la biblioteca. Para cambiar una que ya existe: {proyecto, editar: capa, codigo} o {proyecto, editar: capa, ajustes}. La guía completa está en primecut_guia, tema «crear».',
+    properties: {
+      proyecto: project,
+      nombre: string('Nombre de la capa'),
+      codigo: string('El guion completo; también puede venir en «archivo» (.js)'),
+      archivo: string('Ruta de un archivo .js con el guion'),
+      editar: number('Número de capa, como lo da primecut_ver, para cambiar su guion en vez de crear otra'),
+      texto: string('Texto principal (variable «texto»)'),
+      segundoTexto: string('Segundo texto (variable «segundo»)'),
+      colores: list('Colores #rrggbb (variable «colores»; el primero es «color»)'),
+      valor: number('Número de la capa (variable «valor»)'),
+      fotos: list('Rutas de fotos: el guion las pide con foto(i, x, y, w, h, radio)'),
+      en: number('Segundo en que entra'),
+      hasta: number('Segundo en que termina'),
+      x: number('Centro horizontal, 0 a 1 (0,5 no desplaza)'),
+      y: number('Centro vertical, 0 a 1 (0,5 no desplaza)'),
+      tamano: number('Escala de la pieza (1 = como viene)'),
+      detras: boolean('Ponerla detrás de la persona recortada'),
+      ver: numbers('Segundos que quieres ver dibujados por la aplicación'),
+      guardarComo: string('Nombre para guardarla también en la biblioteca propia'),
+      ajustes: { type: 'object', description: 'Valores de los controles de la pieza: {nombre del ajuste: valor}. También sirve con «editar» sin mandar el código.' },
+      pista: number('Pista de la capa, como en primecut_capas'),
+      estela: number('Desenfoque de movimiento: 0 sin él, 1 normal, hasta 6 (estelas largas). Las piezas propias traen 3'),
+      claves: { type: 'array', items: { type: 'object' }, description: 'Fotogramas clave de la capa, como en primecut_capas: [{en, x, y, escala, giro, opacidad}] en segundos del video' },
+    },
+    required: ['proyecto'],
+    run: (a) =>
+      crearPieza({
+        proyecto: str(a.proyecto, 'proyecto'),
+        nombre: optStr(a.nombre, 'nombre'),
+        codigo: optStr(a.codigo, 'codigo'),
+        archivo: optStr(a.archivo, 'archivo'),
+        editar: optNum(a.editar, 'editar'),
+        texto: optStr(a.texto, 'texto'),
+        segundoTexto: optStr(a.segundoTexto, 'segundoTexto'),
+        colores: optStrings(a.colores, 'colores'),
+        valor: optNum(a.valor, 'valor'),
+        fotos: optStrings(a.fotos, 'fotos'),
+        en: optNum(a.en, 'en'),
+        hasta: optNum(a.hasta, 'hasta'),
+        x: optNum(a.x, 'x'),
+        y: optNum(a.y, 'y'),
+        tamano: optNum(a.tamano, 'tamano'),
+        detras: optBool(a.detras, 'detras'),
+        ver: optNumbers(a.ver, 'ver'),
+        guardarComo: optStr(a.guardarComo, 'guardarComo'),
+        ajustes: optRecord(a.ajustes, 'ajustes'),
+        pista: optNum(a.pista, 'pista'),
+        claves: optObjects(a.claves, 'claves'),
+        estela: optNum(a.estela, 'estela'),
+      }),
   },
   {
     name: 'primecut_quitar',
-    description: 'Quita una capa (y el sonido atado a ella).',
-    properties: { proyecto: project, capa: layer },
-    required: ['proyecto', 'capa'],
-    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => (core.removeLayer(s, num(a.capa, 'capa')), {})),
+    description: 'Quita capas (y el sonido atado a ellas), por número o por nombre. Varias de una vez con «capas»: así no se descuadra la numeración.',
+    properties: { proyecto: project, capa: layerRef, capas: layerRefs },
+    required: ['proyecto'],
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => ({ quitadas: core.removeLayers(s, [...(a.capa === undefined ? [] : [optNumOrStr(a.capa, 'capa')!]), ...(optStrings(Array.isArray(a.capas) ? a.capas.map(String) : a.capas, 'capas') ?? [])]) })),
   },
   {
     name: 'primecut_logo',
@@ -383,7 +493,7 @@ export const TOOLS: Tool[] = [
     name: 'primecut_paquete',
     description:
       'Un proyecto ENTERO en un solo archivo, para abrirlo en cualquier equipo: un .primecutpack (un .zip normal) con proyecto.primecut y la carpeta Medios con los videos, sonidos y fotos que usa; las rutas del proyecto pasan a ser «Medios/…», sin nada de tu equipo. accion: info {proyecto} (cuántos archivos y cuánto ocuparía); exportar {proyecto, archivo} (crea el paquete; el proyecto es la ruta .primecut, no «abierto»: sácala de primecut_proyectos y pídele a la persona que lo tenga guardado); importar {archivo} (saca los archivos a Documentos/Prime Cut Pro/Paquetes y deja el proyecto en «Tus proyectos», con la ruta lista para editarlo). Solo se sacan el proyecto y archivos sueltos de Medios, nunca nada ejecutable. Pasa de 4 GB solo desde la aplicación («Exportar empaquetado»), no desde aquí. La persona lo hace también con Configuración → Proyecto → «Exportar empaquetado», y lo abre con «Abrir archivo».',
-    properties: { accion: { type: 'string', enum: ['info', 'exportar', 'importar'] }, proyecto: string('Ruta del .primecut'), archivo: string('El paquete: .primecutpack (o .zip)') },
+    properties: { accion: { type: 'string', enum: ['info', 'exportar', 'importar'] }, proyecto: string('Ruta del .primecut'), archivo: { ...string('El paquete: .primecutpack (o .zip)'), aliases: ['salida', 'destino'] } },
     required: ['accion'],
     run: (a) => {
       if (str(a.accion, 'accion') === 'importar') return paquete.unpack(String(optStr(a.archivo, 'archivo') ?? ''))
@@ -436,16 +546,17 @@ export const TOOLS: Tool[] = [
     description: 'Exporta el video del proyecto a un archivo. Hazlo solo cuando la persona lo pida. Nunca sobrescribe: si el nombre existe, lo numera.',
     properties: {
       proyecto: project,
-      carpeta: string('Dónde guardarlo (por defecto, «exportado» junto al proyecto)'),
+      carpeta: { ...string('Dónde guardarlo (por defecto, «exportado» junto al proyecto)'), aliases: ['destino', 'salida'] },
       nombre: string('Nombre del archivo, sin extensión'),
-      preajuste: string('youtube, reels, cuadrado, audio, sinRecodificar o instantaneo'),
-      formato: string('mp4, mov, mkv, webm, avi, mxf, gif, mp3, m4a, wav, flac u opus'),
+      preajuste: string('youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa o pngAlfa'),
+      formato: string('mp4, mov, mkv, webm, avi, mxf, gif, png (secuencia), mp3, m4a, wav, flac u opus'),
       calidad: string('alta, media o ligera'),
       ancho: number('Píxeles'),
       alto: number('Píxeles'),
       fps: number('Cuadros por segundo'),
       desde: number('Segundo inicial, para sacar un tramo'),
       hasta: number('Segundo final del tramo'),
+      transparente: boolean('Fondo transparente (ProRes 4444, WebM VP9 o secuencia PNG)'),
       minutos: number('Tiempo máximo (60)'),
     },
     required: ['proyecto'],
@@ -482,10 +593,10 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_revisar',
     description:
-      'REVISA el proyecto sin dibujarlo y te da una lista de problemas con su arreglo: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación. Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
-    properties: { proyecto: project },
+      'REVISA el proyecto y te da una lista de problemas con su arreglo. Con «referencia» dibuja el proyecto y lo compara con el video (cerca de un minuto): textos que faltan, no se leen o van a destiempo; tamaños, sitios, huecos y fondos distintos, con sus medidas. Repítela tras corregir (hasta cuatro vueltas; mientras no apruebe, las demás órdenes te lo recuerdan). Además: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación y fotos que son un recorte del video de referencia (con «referencia»). Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
+    properties: { proyecto: project, referencia: { ...string('Ruta del video de referencia: comprueba sus textos y que ninguna foto sea un recorte de él'), aliases: ['video'] }, textos: boolean('Con referencia, comparar los textos (sí por defecto)'), composicion: boolean('Con referencia, comparar tamaños, sitios y fondos (sí por defecto)') },
     required: ['proyecto'],
-    run: (a) => review(str(a.proyecto, 'proyecto')),
+    run: (a) => review(str(a.proyecto, 'proyecto'), { referencia: optStr(a.referencia, 'referencia'), textos: optBool(a.textos, 'textos'), composicion: optBool(a.composicion, 'composicion') }),
   },
   {
     name: 'primecut_fidelidad',
@@ -513,7 +624,7 @@ export const TOOLS: Tool[] = [
     name: 'primecut_traer',
     description:
       'Descarga a una carpeta una foto, logo, video, sonido, fuente o tabla desde una dirección directa de internet (https), y te da su ruta para usarla en las capas. Solo medios: rechaza programas, páginas web y direcciones del propio equipo o de su red. Trae solo lo que la persona pidió o permitió y que se pueda usar; di de dónde lo sacaste. Va a «Recursos» junto a los proyectos si no dices otra carpeta; nunca pisa un archivo.',
-    properties: { url: string('Dirección directa del archivo (https://…)'), nombre: string('Cómo llamarlo, sin extensión'), carpeta: string('Dónde guardarlo') },
+    properties: { url: string('Dirección directa del archivo (https://…)'), nombre: string('Cómo llamarlo, sin extensión'), carpeta: { ...string('Dónde guardarlo'), aliases: ['destino'] } },
     required: ['url'],
     run: (a) => bring(str(a.url, 'url'), { nombre: optStr(a.nombre, 'nombre'), carpeta: optStr(a.carpeta, 'carpeta') }),
   },
@@ -547,7 +658,7 @@ export const TOOLS: Tool[] = [
     properties: {
       proyectos: list('Rutas de los proyectos'),
       carpeta: string('O una carpeta con proyectos'),
-      destino: string('Dónde dejar los videos (por defecto, «exportado» junto a cada proyecto)'),
+      destino: { ...string('Dónde dejar los videos (por defecto, «exportado» junto a cada proyecto)'), aliases: ['salida'] },
       preajuste: string('youtube, reels, cuadrado, audio, sinRecodificar o instantaneo'),
       formato: string('mp4, mov, mkv, webm, avi, mxf, gif, mp3, m4a, wav, flac u opus'),
       calidad: string('alta, media o ligera'),
@@ -594,9 +705,9 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_biblioteca',
     description:
-      'La biblioteca propia: todo lo que se guarda para volver a usarlo sin tocar el código, y que se exporta e importa como UN solo archivo JSON (versión 2). Está en Documentos/Prime Cut Pro/Biblioteca propia y se sincroniza con la aplicación abierta (si tiene Configuración → Agentes encendido). Qué guarda: materiales y acabados (degradados con tus colores), estilos de texto con su fusión, estilos de varios textos, elementos y TRANSICIONES (grupos de capas: textos, formas, piezas y capas de ajuste con efectos de cámara/brillo/desenfoque), movimientos de entrada, efectos (varios juntos), preajustes de clip, curvas de velocidad y plantillas (proyectos enteros: lo dibujado, sus fotos y sus videos y sonidos, que viajan en el paquete .zip). accion: listar; guardarMaterial {nombre, material: {tipo, diseno, color, color2, color3, …}}; guardarAcabado {nombre, colores: [#rrggbb hasta 4], relleno?, resplandor?: {color, tamano, fuerza}}; guardarEstiloDeTextos {nombre, proyecto, capas: [2 a 4 capas de texto]}; guardarEstiloDeTexto {nombre, proyecto, capa} (con su fusión: sale en «estiloDeProyecto»); guardarElemento {nombre, proyecto, capas, grupo?: Fondos|Interfaz|Textos|Transiciones}; guardarTransicion {nombre, proyecto, capas} (capas de ajuste y velos; se pone con {"elemento": id, "en": segundo}); guardarMovimiento {nombre, proyecto, capa} (sus claves del primer segundo y medio; sale como «trayecto»); guardarEfecto {nombre, proyecto, capa}; guardarPreajuste {nombre, proyecto, capa}; guardarCurva {nombre, puntos: [posición, velocidad, posición, velocidad…] (números seguidos, la posición de 0 a 1), curvatura?: [un número de -1 a 1 por punto]} (se pide con {"curvaDeVelocidad":"mi-…"}); guardarEfectoNuevo {nombre, parametros: {zoom: "1 + 0.3 * a * beat(t, 0.7, 5)", flash: "…"}} (un EFECTO NUEVO sin código: cada número del efecto con su fórmula en t y a; funciones sin cos tan abs sign floor ceil round sqrt exp log fract saw tri min max pow atan2 step clamp mix si hash beat; vale en la vista previa y en la exportación como los de fábrica, se pone con {"efectos":[{"efecto":"a-mi-…"}]}); guardarImagen {nombre, archivo} (una foto tuya que viaja dentro de la biblioteca y se pide con {"foto":"mi-img:…"}; las plantillas y elementos que guardas la llevan solas); guardarPlantilla {nombre, proyecto, nota?} (sale con primecut_plantillas y primecut_desde_plantilla); guardarMedio {nombre, archivo} (un video, sonido o foto grande: se copia a la carpeta «medios» de la biblioteca; guardarPlantilla ya copia solo los que use el proyecto, y desde_plantilla los trae); importar {archivo} (suma la biblioteca de otra persona o IA: un .json o un paquete .zip con sus videos y sonidos); exportar {archivo} (deja TODO para pasarlo: con extensión .zip o .primecutlib sale un paquete con biblioteca.json y medios/ con los videos, sonidos y fotos; con .json, solo la biblioteca); quitar {id o nombre}. Sonidos bajo demanda: un catálogo «sonidos-remotos.json» dice qué sonidos hay sin tenerlos; listarSonidos {buscar?, categoria?, limite?} devuelve los que faltan y las categorías con cuántos y su peso, y descargarSonidos {ids?, categoria?} baja esos ids (el «file» del catálogo) o una categoría entera a la biblioteca normal de sonidos; el catálogo se busca en PRIMECUT_REMOTE_SOUNDS o en la carpeta de sonidos y solo se aceptan https (o http en localhost/127.0.0.1), nombres seguros y tamaño y sha256 comprobados; un sonido ya descargado no se vuelve a bajar; importarCarpetaSonidos {carpeta} copia a la biblioteca los audios de una carpeta y sus subcarpetas, una categoría por carpeta (sin el número inicial), sin pisar lo que ya está. Lo guardado sale en los catálogos (primecut_catalogo «biblioteca», «transiciones», «materiales», «recorridos») y en la aplicación (Texto, Materiales, Animaciones, Proyectos y su biblioteca). Todo lo que entra por fuera se revisa: sin fotos, videos ni rutas de tu equipo.',
+      'La biblioteca propia: todo lo que se guarda para volver a usarlo sin tocar el código, y que se exporta e importa como UN solo archivo JSON (versión 2). Está en Documentos/Prime Cut Pro/Biblioteca propia y se sincroniza con la aplicación abierta (si tiene Configuración → Agentes encendido). Qué guarda: materiales y acabados (degradados con tus colores), estilos de texto con su fusión, estilos de varios textos, elementos y TRANSICIONES (grupos de capas: textos, formas, piezas y capas de ajuste con efectos de cámara/brillo/desenfoque), movimientos de entrada, efectos (varios juntos), preajustes de clip, curvas de velocidad y plantillas (proyectos enteros: lo dibujado, sus fotos y sus videos y sonidos, que viajan en el paquete .zip). accion: listar; importarLetra {archivo} (una letra .ttf/.otf/.woff/.woff2 a tu biblioteca; devuelve su «fuente»); guardarMaterial {nombre, material: {tipo, diseno, color, color2, color3, …}}; guardarAcabado {nombre, colores: [#rrggbb hasta 4], relleno?, resplandor?: {color, tamano, fuerza}}; guardarEstiloDeTextos {nombre, proyecto, capas: [2 a 4 capas de texto]}; guardarEstiloDeTexto {nombre, proyecto, capa} (con su fusión: sale en «estiloDeProyecto»); guardarElemento {nombre, proyecto, capas, grupo?: Fondos|Interfaz|Textos|Transiciones}; guardarTransicion {nombre, proyecto, capas} (capas de ajuste y velos; se pone con {"elemento": id, "en": segundo}); guardarMovimiento {nombre, proyecto, capa} (sus claves del primer segundo y medio; sale como «trayecto»); guardarEfecto {nombre, proyecto, capa}; guardarPreajuste {nombre, proyecto, capa}; guardarCurva {nombre, puntos: [posición, velocidad, posición, velocidad…] (números seguidos, la posición de 0 a 1), curvatura?: [un número de -1 a 1 por punto]} (se pide con {"curvaDeVelocidad":"mi-…"}); guardarEfectoNuevo {nombre, parametros: {zoom: "1 + 0.3 * a * beat(t, 0.7, 5)", flash: "…"}} (un EFECTO NUEVO sin código: cada número del efecto con su fórmula en t y a; funciones sin cos tan abs sign floor ceil round sqrt exp log fract saw tri min max pow atan2 step clamp mix si hash beat; vale en la vista previa y en la exportación como los de fábrica, se pone con {"efectos":[{"efecto":"a-mi-…"}]}); guardarImagen {nombre, archivo} (una foto tuya que viaja dentro de la biblioteca y se pide con {"foto":"mi-img:…"}; las plantillas y elementos que guardas la llevan solas); guardarPlantilla {nombre, proyecto, nota?} (sale con primecut_plantillas y primecut_desde_plantilla); guardarMedio {nombre, archivo} (un video, sonido o foto grande: se copia a la carpeta «medios» de la biblioteca; guardarPlantilla ya copia solo los que use el proyecto, y desde_plantilla los trae); importar {archivo} (suma la biblioteca de otra persona o IA: un .json o un paquete .zip con sus videos y sonidos); exportar {archivo} (deja TODO para pasarlo: con extensión .zip o .primecutlib sale un paquete con biblioteca.json y medios/ con los videos, sonidos y fotos; con .json, solo la biblioteca); quitar {id o nombre}. Sonidos bajo demanda: un catálogo «sonidos-remotos.json» dice qué sonidos hay sin tenerlos; listarSonidos {buscar?, categoria?, limite?} devuelve los que faltan y las categorías con cuántos y su peso, y descargarSonidos {ids?, categoria?} baja esos ids (el «file» del catálogo) o una categoría entera a la biblioteca normal de sonidos; el catálogo se busca en PRIMECUT_REMOTE_SOUNDS o en la carpeta de sonidos y solo se aceptan https (o http en localhost/127.0.0.1), nombres seguros y tamaño y sha256 comprobados; un sonido ya descargado no se vuelve a bajar; importarCarpetaSonidos {carpeta} copia a la biblioteca los audios de una carpeta y sus subcarpetas, una categoría por carpeta (sin el número inicial), sin pisar lo que ya está. Lo guardado sale en los catálogos (primecut_catalogo «biblioteca», «transiciones», «materiales», «recorridos») y en la aplicación (Texto, Materiales, Animaciones, Plantillas y Gráficos → De plantillas). Todo lo que entra por fuera se revisa: sin fotos, videos ni rutas de tu equipo.',
     properties: {
-      accion: { type: 'string', enum: ['listar', 'guardarMaterial', 'guardarAcabado', 'guardarEstiloDeTextos', 'guardarEstiloDeTexto', 'guardarElemento', 'guardarTransicion', 'guardarMovimiento', 'guardarEfecto', 'guardarPreajuste', 'guardarCurva', 'guardarEfectoNuevo', 'guardarImagen', 'guardarMedio', 'guardarPlantilla', 'importar', 'exportar', 'quitar', 'listarSonidos', 'descargarSonidos', 'importarCarpetaSonidos'] },
+      accion: { type: 'string', enum: ['listar', 'importarLetra', 'guardarMaterial', 'guardarAcabado', 'guardarEstiloDeTextos', 'guardarEstiloDeTexto', 'guardarElemento', 'guardarTransicion', 'guardarMovimiento', 'guardarEfecto', 'guardarPreajuste', 'guardarCurva', 'guardarEfectoNuevo', 'guardarImagen', 'guardarMedio', 'guardarPlantilla', 'importar', 'exportar', 'quitar', 'listarSonidos', 'descargarSonidos', 'importarCarpetaSonidos'] },
       nombre: string('Cómo se llama lo que se guarda'),
       material: { type: 'object', description: 'El material: tipo (cristal, liquido, metal, degradado, borde…), diseno, color, color2, color3 y sus números' },
       colores: { type: 'array', items: { type: 'string' }, description: 'Los colores #rrggbb del acabado (de uno a cuatro)' },
@@ -605,12 +716,12 @@ export const TOOLS: Tool[] = [
       resplandor: { type: 'object', description: 'Resplandor del acabado: {color, tamano, fuerza}' },
       puntos: { type: 'array', items: { type: 'number' }, description: 'Puntos de la curva de velocidad como pares seguidos: posición (0 a 1), velocidad, posición, velocidad…' },
       curvatura: { type: 'array', items: { type: 'number' }, description: 'Opcional, un número por punto: cuánto se dobla el tramo que empieza ahí (-1 a 1; 0 suave, positivo cambia de golpe al principio, negativo se dispara al final)' },
-      grupo: { type: 'string', enum: ['Fondos', 'Interfaz', 'Textos', 'Transiciones'], description: 'Dónde sale el elemento en la biblioteca de Proyectos' },
+      grupo: { type: 'string', enum: ['Fondos', 'Interfaz', 'Textos', 'Transiciones'], description: 'Dónde sale el elemento en Gráficos → De plantillas' },
       proyecto: project,
       capa: string('La capa: su nombre o su número (como en primecut_ver)'),
       capas: { type: 'array', items: { anyOf: [{ type: 'number' }, { type: 'string' }] }, description: 'Las capas (nombres o números)' },
       nota: string('Una frase que describe la plantilla'),
-      archivo: string('Ruta del archivo JSON a importar o exportar'),
+      archivo: { ...string('Ruta del archivo JSON a importar o exportar, o de la letra que se importa'), aliases: ['salida'] },
       id: string('El id o nombre de lo que se quita (mira «listar»)'),
       buscar: string('En los sonidos bajo demanda, texto a buscar en el grupo o el nombre'),
       categoria: string('En los sonidos bajo demanda, solo una categoría (su nombre exacto, como sale en «listarSonidos»)'),
@@ -631,6 +742,10 @@ export const TOOLS: Tool[] = [
         return remoteSounds.importSoundFolder(String(optStr(a.carpeta, 'carpeta') ?? fail('Falta «carpeta»: di qué carpeta del equipo importar.')))
       }
       if (action === 'listar') return mine.listMine()
+      if (action === 'importarLetra') {
+        const file = core.file(String(optStr(a.archivo, 'archivo') ?? fail('Falta «archivo»: la ruta de la letra.')))
+        return { ...letras.importFont(file), uso: 'Pon ese «fuente» en una capa de texto o en «fuente» de una pieza. Sale en primecut_catalogo con que "fuentes".' }
+      }
       if (action === 'quitar') return mine.removeMine(String(optStr(a.id, 'id') ?? optStr(a.nombre, 'nombre') ?? ''))
       if (action === 'guardarMaterial') return mine.saveMaterial(String(optStr(a.nombre, 'nombre') ?? ''), materialFrom(a.material, undefined) ?? fail('Falta «material».'))
       if (action === 'guardarAcabado') {
@@ -698,6 +813,15 @@ export const TOOLS: Tool[] = [
     required: ['proyecto'],
     run: (a) => core.openInApp(str(a.proyecto, 'proyecto')),
   },
+  ...TOOLS_INTERFAZ,
+  ...TOOLS_SVG,
+  ...TOOLS_ESTUDIAR,
+  ...TOOLS_ANIMAR,
+  ...TOOLS_LOTTIE,
+  gateTool(
+    () => TOOLS,
+    (name, args) => call(name, args),
+  ),
 ]
 
 /** Comprueba lo básico de lo que llega antes de ejecutar. */
@@ -722,8 +846,12 @@ export function call(name: string, args: unknown = {}): unknown {
       throw new core.UsageError(`«${tool.name}» falló por dentro: ${(e as Error).message}. Revisa los datos que mandaste; si son correctos, es un fallo de Prime Cut Pro: cuéntaselo a la persona.`)
     }
   }
-  if (typeof given.proyecto !== 'string' || given.proyecto.trim().toLowerCase() !== live.OPEN) return guarded(() => tool.run(given))
+  const run = (data: typeof given) => {
+    protect(tool.name, data)
+    return followUp(tool.name, data, tool.run(data))
+  }
+  if (typeof given.proyecto !== 'string' || given.proyecto.trim().toLowerCase() !== live.OPEN) return guarded(() => run(given))
   if (NOT_OPEN[tool.name]) throw new core.UsageError(NOT_OPEN[tool.name])
   if (tool.name === 'primecut_ajustes' && given.nombre !== undefined) throw new core.UsageError('El nombre del proyecto abierto se lo cambia la persona.')
-  return guarded(() => live.onOpen((file) => tool.run({ ...given, proyecto: file })))
+  return guarded(() => live.onOpen((file) => run({ ...given, proyecto: file })))
 }

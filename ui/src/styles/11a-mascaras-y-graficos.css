@@ -96,6 +96,23 @@
   gap: 6px;
 }
 
+.mask-shapes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 4px 7px;
+}
+
+.mask-shapes button span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .mask-shapes button[aria-pressed='true'],
 .section-body button.secondary[aria-pressed='true'] {
   outline: 2px solid var(--accent);
@@ -122,6 +139,28 @@
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 60%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Puntos de los ajustes de una pieza propia. */
+.own-adjust-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.own-adjust-handles button {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: #ffd60a;
   box-shadow: 0 1px 6px rgb(0 0 0 / 60%);
   cursor: grab;
   pointer-events: auto;

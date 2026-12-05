@@ -1,5 +1,5 @@
 /** Mi biblioteca, dentro de Configuración: exportarla a un archivo, importar la de otra persona (o la que dejó una IA) y quitar lo propio. */
-import { Download, Save, Trash2, Upload } from 'lucide-react'
+import { Download, Save, Trash2, Upload } from '../icons'
 import { useRef } from 'react'
 import { describeCounts } from '../model/mylibrary'
 import { readZip } from '../model/zip'
@@ -87,7 +87,7 @@ export function MyLibraryTools() {
       <div className="setting">
         <div>
           <strong>Guardar este proyecto como plantilla</strong>
-          <span>Sale la primera en Proyectos, con sus fotos (los videos y sonidos no viajan en el JSON).</span>
+          <span>Sale la primera en Plantillas, con sus fotos (los videos y sonidos no viajan en el JSON).</span>
         </div>
         <div className="setting-control">
           <button
@@ -100,7 +100,7 @@ export function MyLibraryTools() {
                 return found ? pictures.get(found[0]) : undefined
               }
               const saved = await saveProject(projectData(), bitmapOf)
-              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Proyectos (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Plantillas (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
             }}
           >
             <Save size={13} aria-hidden /> Guardar plantilla

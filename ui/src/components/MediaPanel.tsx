@@ -1,4 +1,4 @@
-import { ArrowDownUp, Brackets, FolderInput, Layers, LayoutGrid, List,Music, Plus, Replace, Upload, X } from 'lucide-react'
+import { ArrowDownUp, Brackets, FileJson, FolderInput, Layers, LayoutGrid, List, Music, Plus, Replace, Upload, X } from '../icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
@@ -8,9 +8,12 @@ import { collectProject, connectMedia, player, relocate, useStore, type Media } 
 import { clock } from './format'
 import { Dropdown } from './Dropdown'
 import { ModuleHeader } from './ModuleHeader'
-import { Pager, TILE_PAGE, usePager } from './Pager'
+import { Dock } from './Dock'
+import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 import { ListenButton } from './ListenButton'
 import { MEDIA_DRAG } from './Timeline'
+import { pickSvg } from '../svgImport'
+import { pickLottie } from '../lottieLazy'
 
 const codecNames: Record<string, string> = { h264: 'H.264', avc1: 'H.264', hevc: 'HEVC', hvc1: 'HEVC', vp9: 'VP9', av1: 'AV1', mp4a: 'AAC' }
 
@@ -200,7 +203,6 @@ export function MediaPanel() {
   const sort = usePrefs((s) => s.mediaOrder)
   const [filter, setFilter] = useState('')
   const [type, setType] = useState<MediaType>('all')
-  const top = useRef<HTMLDivElement>(null)
 
   const all = useMemo(() => order.filter((id) => !isMatte(media[id]?.info.name ?? '')), [order, media])
   const wanted = filter.trim().toLowerCase()
@@ -235,7 +237,7 @@ export function MediaPanel() {
   }, [clips, items])
 
   const filtering = wanted !== '' || type !== 'all'
-  const pager = usePager(shown.length, TILE_PAGE, `${filter}|${type}|${sort}`, top)
+  const scroll = useScrollLoad(shown.length, TILE_STEP, `${filter}|${type}|${sort}`)
 
   return (
     <div className="media-panel">
@@ -256,13 +258,21 @@ export function MediaPanel() {
         onFilter={(id) => setType(id === 'video' || id === 'audio' || id === 'image' ? id : 'all')}
         allValue="all"
         filterTitle="Filtrar por tipo de archivo"
-        action={
-          <button className="primary media-import" onClick={commands.importVideos} title="Importar videos, audios y fotos" aria-label="Importar">
-            <Upload size={14} aria-hidden />
-            <span>Importar</span>
-          </button>
-        }
       />
+      <Dock>
+      <button className="media-import" onClick={() => pickSvg(player.time)} title="Importar un SVG de Figma como capas editables" aria-label="Importar SVG">
+        <Layers size={14} aria-hidden />
+        <span>SVG</span>
+      </button>
+      <button className="media-import" onClick={() => void pickLottie(player.time)} title="Importar un Lottie (.json o .lottie) como capas editables" aria-label="Importar Lottie">
+        <FileJson size={14} aria-hidden />
+        <span>Lottie</span>
+      </button>
+      <button className="primary media-import" onClick={commands.importVideos} title="Importar videos, audios y fotos" aria-label="Importar">
+        <Upload size={14} aria-hidden />
+        <span>Importar</span>
+      </button>
+      </Dock>
 
       <div className="media-toolbar">
         <Dropdown
@@ -296,7 +306,7 @@ export function MediaPanel() {
         </button>
       </div>
 
-      <div ref={top}>
+      <div>
         {filtering && shown.length === 0 ? (
           <div className="media-empty">
             <p>No hay medios que coincidan con el filtro.</p>
@@ -313,7 +323,7 @@ export function MediaPanel() {
         ) : (
           <>
             <ul className={view === 'list' ? 'media-list' : 'media-grid'}>
-              {shown.slice(pager.from, pager.to).map((id) => (
+              {shown.slice(0, scroll.shown).map((id) => (
                 <Tile key={id} id={id} item={media[id]} active={active === id} selected={selected} inUse={used.has(id)} list={view === 'list'} />
               ))}
               {(view === 'grid' || !all.length) && (
@@ -325,7 +335,7 @@ export function MediaPanel() {
                 </li>
               )}
             </ul>
-            <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+            <LoadMore {...scroll} />
           </>
         )}
       </div>

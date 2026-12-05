@@ -16,24 +16,33 @@ const rgba = (hex: string, alpha: number) => {
   return `rgba(${part(1)}, ${part(3)}, ${part(5)}, ${alpha})`
 }
 
-/** Los puntos de una figura libre van de -0,5 a 0,5 de su caja. */
-export function customPath(path: Path2D, shape: Shape, w: number, h: number): void {
-  const points = (shape.points?.length ? shape.points : [[-0.5, 0.3], [0, -0.3], [0.5, 0.3]]).map(([x, y]) => [x * w, y * h] as const)
-  const closed = Boolean(shape.closed) && points.length > 2
+/** Un subtrazado de los puntos a las órdenes del lienzo. */
+function contourPath(
+  path: Path2D,
+  pointsRaw: [number, number][],
+  handles: ([number, number, number, number] | null)[] | undefined,
+  closedRaw: boolean,
+  smooth: boolean | undefined,
+  w: number,
+  h: number,
+): void {
+  const points = pointsRaw.map(([x, y]) => [x * w, y * h] as const)
+  const closed = closedRaw && points.length > 2
   const n = points.length
+  if (!n) return
   path.moveTo(points[0][0], points[0][1])
   const last = closed ? n : n - 1
   for (let i = 0; i < last; i++) {
     const a = points[i]
     const b = points[(i + 1) % n]
     // Con tiradores puestos con la pluma, mandan ellos.
-    const out = shape.handles?.[i]
-    const into = shape.handles?.[(i + 1) % n]
+    const out = handles?.[i]
+    const into = handles?.[(i + 1) % n]
     if (out || into) {
       path.bezierCurveTo(a[0] + (out?.[2] ?? 0) * w, a[1] + (out?.[3] ?? 0) * h, b[0] + (into?.[0] ?? 0) * w, b[1] + (into?.[1] ?? 0) * h, b[0], b[1])
       continue
     }
-    if (!shape.smooth) {
+    if (!smooth) {
       path.lineTo(b[0], b[1])
       continue
     }
@@ -43,6 +52,15 @@ export function customPath(path: Path2D, shape: Shape, w: number, h: number): vo
     path.bezierCurveTo(a[0] + (b[0] - before[0]) / 6, a[1] + (b[1] - before[1]) / 6, b[0] - (after[0] - a[0]) / 6, b[1] - (after[1] - a[1]) / 6, b[0], b[1])
   }
   if (closed) path.closePath()
+}
+
+/** Los puntos de una figura libre van de -0,5 a 0,5 de su caja; puede tener varios subtrazados. */
+export function customPath(path: Path2D, shape: Shape, w: number, h: number): void {
+  if (shape.contours?.length) {
+    for (const contour of shape.contours) contourPath(path, contour.points, contour.handles, contour.closed, shape.smooth, w, h)
+    return
+  }
+  contourPath(path, shape.points?.length ? shape.points : [[-0.5, 0.3], [0, -0.3], [0.5, 0.3]], shape.handles, Boolean(shape.closed), shape.smooth, w, h)
 }
 
 /** Largo aproximado de la figura libre, para dibujarla de un trazo. */
@@ -73,7 +91,7 @@ export function fillPaint(g: G, path: Path2D, shape: Shape, color: string, w: nu
     if (third) fill.addColorStop(0.5, third)
     fill.addColorStop(1, second)
     g.fillStyle = fill
-    g.fill(path)
+    g.fill(path, shape.fillRule ?? 'nonzero')
     return
   }
   if (shape.paint === 'radial') {
@@ -82,7 +100,7 @@ export function fillPaint(g: G, path: Path2D, shape: Shape, color: string, w: nu
     if (third) fill.addColorStop(0.55, third)
     fill.addColorStop(1, second)
     g.fillStyle = fill
-    g.fill(path)
+    g.fill(path, shape.fillRule ?? 'nonzero')
     return
   }
   if (shape.paint === 'cristal') {
@@ -91,7 +109,7 @@ export function fillPaint(g: G, path: Path2D, shape: Shape, color: string, w: nu
     body.addColorStop(0.5, rgba(color, 0.16))
     body.addColorStop(1, rgba(color, 0.3))
     g.fillStyle = body
-    g.fill(path)
+    g.fill(path, shape.fillRule ?? 'nonzero')
     g.shadowColor = 'transparent'
     const edge = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2)
     edge.addColorStop(0, 'rgba(255,255,255,0.95)')
@@ -104,7 +122,7 @@ export function fillPaint(g: G, path: Path2D, shape: Shape, color: string, w: nu
   }
   // Esfera y mármol: primero la base, y dentro de la silueta las luces.
   g.fillStyle = color
-  g.fill(path)
+  g.fill(path, shape.fillRule ?? 'nonzero')
   g.save()
   g.shadowColor = 'transparent'
   g.clip(path)

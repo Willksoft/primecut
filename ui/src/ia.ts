@@ -8,6 +8,7 @@ import { viewName } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
 import { platform, type AiOrder } from './platform'
+import { loadReady } from './model/ready'
 import { addToLibrary, currentLibrary, replaceLibrary, setMediaFolder } from './myLibrary'
 import { usePrefs, setPref } from './preferences'
 import { isLayout, LAYOUTS } from './model/layouts'
@@ -247,6 +248,8 @@ export function startAi(): void {
       try {
         if (!usePrefs.getState().aiControl) fail('La persona tiene apagado el control por IA.')
         const run = ORDERS[order.orden] ?? fail(`No conozco la orden «${order.orden}».`)
+        // Sus órdenes pueden nombrar cosas sacadas de las recreaciones: se esperan. Si no llegan, se sigue sin ellas.
+        await loadReady().catch(() => undefined)
         if (!told) {
           told = true
           notify('Una IA está usando la aplicación. Lo puedes apagar arriba, en «Agentes».', { key: 'ia' })

@@ -7,11 +7,13 @@ import { applyMaterial, refracted } from '../media/material'
 import { allMaterials } from '../model/library'
 import { dressed, materialLayer, type MaterialPreset } from '../model/material-presets'
 import { styled, type Title } from '../model/title'
+import { useReady } from '../useReady'
 import { dropText, player, useStore } from '../store'
 import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { MATERIAL_DRAG } from './Timeline'
+import { ThemePanel } from './ThemePanel'
 
 const DARK = '#1b1b1d'
 
@@ -130,9 +132,11 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu,
 export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const [create, setCreate] = useState<'shape' | 'text'>('shape')
   const [chosen, setChosen] = useState(ALL)
+  const [showTheme, setShowTheme] = useState(false)
   // Los de siempre y los sacados de los proyectos.
   const mine = useMyLibrary((s) => s.materiales)
-  const materials = useMemo(allMaterials, [mine])
+  const ready = useReady()
+  const materials = useMemo(allMaterials, [mine, ready])
   const items = useStore((s) => s.items)
   const selection = useStore((s) => s.selection)
   const selected = items.filter((i) => selection.includes(i.id) && i.title && !i.title.graphic)
@@ -156,12 +160,14 @@ export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onF
         filterOptions={filterChoices(groupNames(materials))}
         filterValue={chosen}
         onFilter={setChosen}
+        hint={`${selected.length ? `Clic: se aplica a ${selected.length === 1 ? 'la capa elegida' : `las ${selected.length} capas elegidas`}.` : 'Arrastra uno sobre un texto o una forma, o elige y haz clic. Sin nada elegido, crea una capa.'} Colores, relieve, reflejos y animación: en las tarjetas de la capa, a la derecha. Las piezas de cristal y «Luz y cristal» están en Gráficos.`}
       />
-      <p className="note">
-        {selected.length
-          ? `Clic: se aplica a ${selected.length === 1 ? 'la capa elegida' : `las ${selected.length} capas elegidas`}.`
-          : 'Arrastra uno sobre un texto o una forma, o elige y haz clic. Sin nada elegido, crea una capa.'}
-      </p>
+      <button className="secondary" title="Tema del proyecto y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
+        {showTheme ? 'Volver a los materiales' : 'Tema e interfaz'}
+      </button>
+      {showTheme && <ThemePanel />}
+      {!showTheme && (
+        <>
       {selected.length ? (
         <button className="secondary" onClick={() => commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), '')}>
           Quitar el material
@@ -186,7 +192,8 @@ export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onF
           <Tile key={preset.id} name={preset.name} fav={['material', preset.id]} animate rest={0.6} drag={[MATERIAL_DRAG, preset.id]} onClick={() => apply(preset)} paint={(g, t) => paint(g, preset, t * 2)} />
         )}
       />
-      <p className="note">Colores, relieve, reflejos y animación: en la pestaña «Estilo» de la capa. Las piezas de cristal y «Luz y cristal» están en Gráficos.</p>
+        </>
+      )}
     </>
   )
 }

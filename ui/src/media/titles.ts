@@ -155,6 +155,54 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
   })
 }
 
+/** Rayas de velocidad detrás de un trozo: afiladas hacia fuera, más largas por la izquierda. */
+function speedLines(g: OffscreenCanvasRenderingContext2D, color: string, x: number, y: number, wide: number, pixels: number): void {
+  const clear = `${color.slice(0, 7)}00`
+  // [altura, de dónde sale, hasta dónde llega, grosor], en altos de letra desde el borde del texto.
+  const streaks: [number, number, number, number][] = [
+    [-0.27, -0.95, 0.5, 0.032],
+    [-0.08, -0.62, 0.9, 0.02],
+    [0.13, -1.15, 0.7, 0.042],
+    [0.29, -0.7, 1.1, 0.024],
+  ]
+  const alpha = g.globalAlpha
+  for (const [dy, from, reach, thick] of streaks) {
+    const start = x + from * pixels
+    const end = start + reach * pixels
+    const left = g.createLinearGradient(start, 0, end, 0)
+    left.addColorStop(0, clear)
+    left.addColorStop(1, color)
+    g.fillStyle = left
+    g.fillRect(start, y + dy * pixels, end - start, thick * pixels)
+    const tail = x + wide - 0.2 * pixels
+    const far = tail + (0.35 - from * 0.25) * pixels
+    const right = g.createLinearGradient(tail, 0, far, 0)
+    right.addColorStop(0, color)
+    right.addColorStop(1, clear)
+    g.globalAlpha = alpha * 0.7
+    g.fillStyle = right
+    g.fillRect(tail, y + (dy + 0.06) * pixels, far - tail, thick * pixels * 0.8)
+    g.globalAlpha = alpha
+  }
+}
+
+/** El marco de «texto seleccionado»: un rectángulo fino con un punto en cada esquina. */
+function selectionBox(g: OffscreenCanvasRenderingContext2D, color: string, x: number, y: number, wide: number, pixels: number): void {
+  const left = x - pixels * 0.28
+  const right = x + wide + pixels * 0.28
+  const top = y - pixels * 0.7
+  const bottom = y + pixels * 0.68
+  g.strokeStyle = color
+  g.lineWidth = Math.max(1, pixels * 0.035)
+  g.strokeRect(left, top, right - left, bottom - top)
+  g.fillStyle = color
+  for (const [cx, cy] of [[left, top], [right, top], [left, bottom], [right, bottom]]) {
+    g.beginPath()
+    g.arc(cx, cy, pixels * 0.085, 0, Math.PI * 2)
+    g.fill()
+  }
+}
+
 /** Los trozos de una pieza con todo su estilo: caja aparte, resplandor, sombra, contorno y relleno. */
 function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['runs'], pixels: number): void {
   const spacing = g.wordSpacing
@@ -172,7 +220,11 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
     g.shadowOffsetY = offset
   }
   g.shadowColor = 'transparent'
-  if (title.mark) {
+  if (title.mark && title.markShape === 'speed') {
+    write((text, x, y) => speedLines(g, title.mark!, x, y, g.measureText(text).width, pixels))
+  } else if (title.mark && title.markShape === 'select') {
+    write((text, x, y) => selectionBox(g, title.mark!, x, y, g.measureText(text).width, pixels))
+  } else if (title.mark) {
     // La franja va detrás de cada trozo, a su ancho.
     g.fillStyle = title.mark
     write((text, x, y) => {
@@ -466,6 +518,34 @@ function filtered(canvas: OffscreenCanvas, fx: LayerFx | undefined): OffscreenCa
   return out
 }
 
+/**
+ * La letra de un texto y dónde cae su bloque en un cuadro de ese tamaño; deja la letra puesta en `g`. Lo usan el
+ * dibujo y la escritura sobre el visor, que así caen en el mismo sitio.
+ */
+export function textBlock(g: OffscreenCanvasRenderingContext2D, title: Title, size: Size) {
+  // El texto no crece sin límite en cuadros verticales: manda el lado corto.
+  const pixels = Math.max(8, title.size * Math.min(size.height, size.width * 1.2))
+  const weight = title.weight ? Math.max(100, Math.min(900, Math.round(title.weight / 100) * 100)) : title.bold ? 700 : 500
+  g.font = `${title.italic ? 'italic ' : ''}${weight} ${pixels}px ${familyOf(title)}`
+  g.textBaseline = 'middle'
+  g.textAlign = 'left'
+  g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
+  g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
+  const limit = size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9))
+  const text = cased(title)
+  const wrapped = text.split(/\r?\n/).flatMap((paragraph) => wrap(g, paragraph, limit).map((line, i, all) => ({ line, last: i === all.length - 1 })))
+  const texts = wrapped.map((w) => w.line)
+  const step = pixels * (title.leading ?? 1.25)
+  const widths = texts.map((t) => g.measureText(t).width)
+  const width = Math.max(...widths, 1)
+  const height = step * texts.length
+  const pad = pixels * 0.4
+  // El bloque nunca se sale del cuadro.
+  const left = Math.min(Math.max(pad, title.x * size.width - width / 2), Math.max(pad, size.width - width - pad))
+  const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
+  return { pixels, weight, limit, wrapped, texts, step, widths, width, height, pad, left, top }
+}
+
 function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.graphic) {
     // Un fondo es suave: se dibuja a la mitad y se estira, igual en la vista previa y al exportar.
@@ -485,25 +565,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
     drawShape(g, title, size, moment?.time, moment?.length)
     return canvas
   }
-  // El texto no crece sin límite en cuadros verticales: manda el lado corto.
-  const pixels = Math.max(8, title.size * Math.min(size.height, size.width * 1.2))
-  g.font = `${title.italic ? 'italic ' : ''}${title.weight ? Math.max(100, Math.min(900, Math.round(title.weight / 100) * 100)) : title.bold ? 700 : 500} ${pixels}px ${familyOf(title)}`
-  g.textBaseline = 'middle'
-  g.textAlign = 'left'
-  g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
-  g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
-  const limit = size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9))
-  const text = cased(title)
-  const wrapped = text.split(/\r?\n/).flatMap((paragraph) => wrap(g, paragraph, limit).map((line, i, all) => ({ line, last: i === all.length - 1 })))
-  const texts = wrapped.map((w) => w.line)
-  const step = pixels * (title.leading ?? 1.25)
-  const widths = texts.map((t) => g.measureText(t).width)
-  const width = Math.max(...widths, 1)
-  const height = step * texts.length
-  const pad = pixels * 0.4
-  // El bloque nunca se sale del cuadro.
-  const left = Math.min(Math.max(pad, title.x * size.width - width / 2), Math.max(pad, size.width - width - pad))
-  const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
+  const { pixels, wrapped, texts, step, widths, width, height, pad, left, top } = textBlock(g, title, size)
   const share = title.align === 'left' || title.align === 'justify' ? 0 : title.align === 'right' ? 1 : 0.5
   const layout: Layout = {
     lines: texts.map((text, i) => {

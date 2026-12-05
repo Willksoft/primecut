@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { loadReady } from './ready.ts'
 import { LATEST_PROJECT, movesOf, projectTextStyles, stillOf } from './textstyles.ts'
+
+// Los estilos salen de READY, que carga las recreaciones aparte: se esperan antes de mirarlos.
+await loadReady()
 
 test('los estilos del último video salen primero, quietos y con su movimiento', () => {
   const { still, animated, latest } = projectTextStyles()

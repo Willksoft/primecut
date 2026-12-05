@@ -150,7 +150,7 @@ const answer = (done: { library: MyLibrary; aplicacion: boolean }, extra: Record
   ...summary(done.library),
   archivo: libraryFile(),
   enLaAplicacion: done.aplicacion
-    ? 'Sincronizada: ya sale en la aplicación (Texto, Materiales, Proyectos y su biblioteca, Animaciones).'
+    ? 'Sincronizada: ya sale en la aplicación (Texto, Materiales, Plantillas, Gráficos → De plantillas y Animaciones).'
     : 'Guardada en el archivo. La aplicación la recibe la próxima vez que una IA la use abierta (o con Texto → Mi biblioteca → Importar).',
 })
 
@@ -609,7 +609,7 @@ export function saveProject(name: string, note: string, file: string): unknown {
     id = made.id
     return made.library
   })
-  return answer(done, { guardado: { plantilla: id, nombre: name.trim() }, uso: `primecut_desde_plantilla con id «${id}»; en la aplicación sale la primera en Proyectos.` })
+  return answer(done, { guardado: { plantilla: id, nombre: name.trim() }, uso: `primecut_desde_plantilla con id «${id}»; en la aplicación sale la primera en Plantillas.` })
 }
 
 /** Una biblioteca de otra persona o de otra IA: un archivo JSON o un paquete .zip (con sus videos, sonidos y fotos). Se suma a la propia. */

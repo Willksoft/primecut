@@ -87,9 +87,9 @@ export const BUTTON_KIT: KitKind[] = group([
   ['btn-liquid', 'Relleno que sube', 'Join now', { every: 3.2, colors: ['#c6f432', '#14161a', '#ffffff'] }],
   ['btn-click', 'Botón con clic', 'Click here', { every: 2.4, colors: ['#2f6bff', '#6fb0ff', '#ffffff'] }],
   ['btn-download', 'Descarga que termina', 'Download', { second: 'Done', hint: 'Texto al terminar', every: 3.6, colors: ['#15161c', '#35d07f', '#ffffff'] }],
-  ['btn-switch', 'Interruptor', 'Dark mode', { every: 1.8, colors: ['#35d07f', '#2a2c34', '#ffffff'] }],
+  ['btn-switch', 'Botón interruptor', 'Dark mode', { every: 1.8, colors: ['#35d07f', '#2a2c34', '#ffffff'] }],
   [
-    'btn-round', 'Botones redondos', '',
+    'btn-round', 'Botones redondos de acción', '',
     { second: l('heart|Like', 'send|Share', 'bell|Alerts', 'zap|Boost'), hint: 'Una por línea: icono|texto (sin texto, solo el icono)', every: 1.2, colors: ['#6a5cff', '#ff6ab0', '#ffffff'] },
   ],
 ])

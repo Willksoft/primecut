@@ -129,7 +129,7 @@ export const DESIGNS: Preset[] = (() => {
 export const PIECES: { kind: string; name: string; zoom: number; settle?: number }[] = [
   { kind: 'seal', name: 'Sello', zoom: 2.3, settle: 1 },
   { kind: 'pillbtn', name: 'Botón', zoom: 2, settle: 1 },
-  { kind: 'ribbon', name: 'Cinta', zoom: 1.4, settle: 1.2 },
+  { kind: 'ribbon', name: 'Cinta de premio', zoom: 1.4, settle: 1.2 },
   { kind: 'lowerthird', name: 'Rótulo', zoom: 1.3, settle: 1.4 },
   { kind: 'balloon', name: 'Globo', zoom: 1.6, settle: 1 },
   { kind: 'label', name: 'Etiqueta', zoom: 2.1, settle: 1 },

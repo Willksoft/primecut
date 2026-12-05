@@ -1,0 +1,67 @@
+/* ---------- Ventanas bajas (portátiles de 1366 × 768): que al crear un texto se vea entero lo de escribir ---------- */
+
+@media (max-height: 800px) {
+  .inspector .inspector-top {
+    gap: 5px;
+    padding-block: 6px 5px;
+  }
+
+  .inspector .inspector-search {
+    height: 28px;
+  }
+
+  .inspector .inspector-top .editor-switch button {
+    padding-block: 3px;
+  }
+
+  .inspector .inspector-body {
+    gap: 6px;
+  }
+
+  .inspector .section > header {
+    min-height: 30px;
+  }
+
+  .inspector .section[data-card='studio-write'] > .section-body {
+    gap: 5px;
+  }
+
+  .inspector .inspector-body > .text-studio {
+    gap: 6px;
+    padding-top: 0;
+  }
+
+  .inspector .text-studio .studio-transport button {
+    height: 24px;
+    border-radius: 8px;
+  }
+
+  .inspector .text-studio .studio-write {
+    gap: 5px;
+  }
+
+  .inspector .text-studio .studio-write textarea {
+    height: 34px;
+    min-height: 34px;
+    padding-block: 6px;
+  }
+
+  .inspector .text-studio .studio-letter .fonts > button.current {
+    height: 30px;
+    padding-block: 0;
+    font-size: 15px;
+  }
+
+  .inspector .text-studio .studio-letter input[type='color'] {
+    height: 30px;
+    padding: 3px;
+  }
+
+  .inspector .text-studio .studio-write .studio-segmented {
+    padding: 2px;
+  }
+
+  .inspector .text-studio .studio-write .studio-segmented button {
+    padding-block: 4px;
+  }
+}

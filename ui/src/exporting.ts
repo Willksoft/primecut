@@ -15,7 +15,7 @@ import { pictureTrack } from './model/connected'
 import { isPlaced } from './model/channels'
 import { anyHidden, shown } from './model/shown'
 import { isBase, isGap } from './model/gaps'
-import { type ExportSettings } from './model/export'
+import { keepsAlpha, type ExportSettings } from './model/export'
 import { duration, nextId, speedOf, type Clip } from './model/timeline'
 import { drawFrost, drawTitle, titleFrames, titlePng, fontsReady } from './media/titles'
 import { movesBetween } from './model/anim'
@@ -28,6 +28,7 @@ import { tableOf } from './model/luts'
 import { COUNT, isAnimated, paramsAt } from './model/animfx'
 import { isOwn, sidesAt } from './model/ktrans'
 import { BLUR_SAMPLES, blurTimes, motionParams, SMEAR_SAMPLES, smearTimes } from './model/motion'
+import { blurSamples } from './model/blur'
 import { timeAt } from './model/ramp'
 import { blendOf, mixes } from './model/blend'
 import { TITLE } from './model/title'
@@ -91,6 +92,19 @@ export function exportProblem(state: State): string | null {
   return null
 }
 
+/**
+ * Lo que no puede conservar el fondo transparente: las transiciones y los modos de fusión
+ * mezclan con el negro; el cristal y las capas de efectos trabajan sobre una copia opaca.
+ */
+export function transparencyProblem(state: State): string | null {
+  const seen = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)]
+  if (windows(state.clips).length) return 'Las transiciones no conservan el fondo transparente. Quítalas o exporta sin transparencia.'
+  if (seen.some((c) => blendOf(c.blend))) return 'Los modos de fusión no conservan el fondo transparente. Cámbialos a normal o exporta sin transparencia.'
+  if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Las capas de efectos no conservan el fondo transparente. Quítalas o exporta sin transparencia.'
+  if (seen.some((c) => c.title?.graphic && usesGlass(c.title))) return 'El cristal no conserva el fondo transparente. Cámbialo por un relleno normal o exporta sin transparencia.'
+  return null
+}
+
 /** Hace falta montar la imagen capa a capa (imagen sobre imagen, encuadres, fotos…). */
 function needsComposing(segments: Segment[], media: Record<string, Media>): boolean {
   return segments.some(
@@ -146,23 +160,27 @@ function toExport(
       return motionParams(l.move!, t, l.moveLength ?? 0, [g.x, g.y])
     }
     const frames = Math.ceil(seconds * fps) + 1
-    if (!l.move.blur) return { move: track(frames, (n) => at((l.moveAt ?? 0) + n / fps)) }
+    const amount = l.moveBlur ?? (l.move.blur ? 1 : 0)
+    if (amount <= 0) return { move: track(frames, (n) => at((l.moveAt ?? 0) + n / fps)) }
     // Con desenfoque van varios instantes por cuadro, seguidos.
-    const times = Array.from({ length: frames }, (_, n) => blurTimes((l.moveAt ?? 0) + n / fps)).flat()
-    return { move: { ...track(times.length, (n) => at(times[n])), samples: BLUR_SAMPLES } }
+    const count = blurSamples(amount, BLUR_SAMPLES)
+    const times = Array.from({ length: frames }, (_, n) => blurTimes((l.moveAt ?? 0) + n / fps, amount, count)).flat()
+    return { move: { ...track(times.length, (n) => at(times[n])), samples: count } }
   }
   /** Dónde va en cada cuadro una capa con fotogramas clave. */
   const boxes = (l: Layer, seconds: number) => {
     if (!l.keyed) return {}
     const frames = Math.ceil(seconds * fps) + 1
     // Con desenfoque van varios instantes por cuadro, seguidos.
-    const times = Array.from({ length: frames }, (_, n) => (l.smear ? smearTimes(n / fps) : [n / fps])).flat()
+    const amount = l.smearAmount ?? 1
+    const count = l.smear ? blurSamples(amount, SMEAR_SAMPLES) : 1
+    const times = Array.from({ length: frames }, (_, n) => (l.smear ? smearTimes(n / fps, count, amount) : [n / fps])).flat()
     const values = new Float32Array(times.length * 6)
     times.forEach((t, i) => {
       const { geometry: g, opacity } = l.keyed!(t)
       values.set([g.x, g.y, g.width, g.height, (g.rotate * Math.PI) / 180, opacity], i * 6)
     })
-    return { boxes: base64(new Uint8Array(values.buffer)), ...(l.smear ? { boxSamples: SMEAR_SAMPLES } : {}) }
+    return { boxes: base64(new Uint8Array(values.buffer)), ...(l.smear && count > 1 ? { boxSamples: count } : {}) }
   }
   const chromaOf = (l: Layer) => {
     if (!l.chroma) return {}
@@ -347,8 +365,20 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
     state = { ...state, ...part }
     sound = currentSound(heard.clips, heard.items)
     const canvas = projectCanvas()
-    composition = compose(part.clips, part.items, canvas, sizeOf(state.media, canvas))
+    composition = compose(part.clips, part.items, canvas, sizeOf(state.media, canvas), null, state.blur)
     segments = composition.segments
+  }
+  if (settings.transparent && settings.mode !== 'full') {
+    notify('El fondo transparente necesita «Recodificar»: cambia el método.')
+    return null
+  }
+  if (settings.transparent && !keepsAlpha(settings)) {
+    notify('Ese formato no guarda transparencia. Usa ProRes 4444 (.mov), WebM VP9 o una secuencia de PNG.')
+    return null
+  }
+  if (settings.transparent && transparencyProblem(state)) {
+    notify(transparencyProblem(state)!)
+    return null
   }
   if (settings.mode !== 'full') {
     const problem = exportProblem(state)
@@ -400,7 +430,9 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
 const MANY_GRAPHICS = 3
 
 function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
-  if (settings.mode !== 'full' || /^(mp3|m4a|wav|flac|opus)$/.test(settings.format) || settings.format === 'gif') return undefined
+  // Con transparencia manda el motor: él conserva el alfa de los textos y las formas.
+  if (settings.transparent) return undefined
+  if (settings.mode !== 'full' || /^(mp3|m4a|wav|flac|opus)$/.test(settings.format) || settings.format === 'gif' || settings.format === 'png') return undefined
   const used = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)]
   const stills = (c: Clip) => isGap(c) || c.title || c.mediaId === ADJUSTMENT || Boolean(state.media[c.mediaId]?.info.image)
   const moving = (c: Clip) => !stills(c) && Boolean(state.media[c.mediaId]) && !state.media[c.mediaId].info.audioOnly
@@ -584,7 +616,8 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     // Solo con el fondo por defecto no hay ningún archivo de dónde sacar la medida: se le pone debajo un negro.
     let picture = job.picture
     let made: string | null = null
-    if (!picture.some(usesFile)) {
+    // Con fondo transparente no se pone ningún negro debajo: taparía el alfa.
+    if (!picture.some(usesFile) && !job.settings.transparent) {
       const format = get().format
       const known = new Set(get().order)
       made = await blackMedia(format === '9:16' || format === '4:5' ? format : '16:9')

@@ -10,7 +10,6 @@ import { keyNear, removeKey, SAME, setKey, type Bezier, type Pose } from './mode
 import { byLink, freshLink, placementAt, wouldLoop } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
 import { maskAt, MASK, MAX_MORE, startOf, tidyCorners, tidyMask, withMask, type Mask, type MaskMode, type MaskShape } from './model/mask'
-import { animationTime } from './model/anim'
 import { valueAt, withPoint } from './model/audio'
 import { isNeutral, type Color } from './model/color'
 import { cellLook, isDefault, windows, type Ratio, type SplitLayout } from './model/compose'
@@ -18,6 +17,7 @@ import { tidyCurve, type Curve } from './model/ramp'
 import { ADJUSTMENT, defaultAmount, DEFAULT_TRANSITION, recipe, type Applied } from './model/fx'
 import { type Look } from './myPresets'
 import { hasMotion, type Move, type Slot } from './model/motion'
+import { MOST_LAYER_BLUR } from './model/blur'
 import { restyled, type Title } from './model/title'
 import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, type Item, connect, MAX_LANES } from './model/connected'
 import { fullPose, hasChannels } from './model/channels'
@@ -43,6 +43,7 @@ import { platform } from './platform'
 import { timelineView } from './timelineView'
 import { thumbnails } from './media/shared'
 import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, adopt, appendMedia, ask, beginChange, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
+import { showPart } from './textPlayback'
 
 const state = () => useStore.getState()
 
@@ -304,24 +305,6 @@ export function textTargets(): Set<number> {
   return new Set((chosen.length ? chosen : under.slice(0, 1)).map((i) => i.id))
 }
 
-let showing = 0
-
-/** Reproduce el trozo del texto donde se ve su animación y se para. */
-function show(item: Item, kind: 'animIn' | 'animOut' | 'animLoop'): void {
-  const span = animationTime(item.title!, edit.length(item))
-  const [from, seconds] =
-    kind === 'animIn'
-      ? [item.at, span + 0.6]
-      : kind === 'animOut'
-        ? [item.at + edit.length(item) - span - 0.5, span + 0.5]
-        : [item.at, Math.min(2.5, edit.length(item))]
-  window.clearTimeout(showing)
-  player.seek(Math.max(0, from))
-  void player.play().then(() => {
-    showing = window.setTimeout(() => player.pause(), seconds * 1000)
-  })
-}
-
 /** El clip al que se entra: el elegido o el del corte más cercano al cursor. */
 export function transitionTarget(): edit.Placed | undefined {
   const { clips, selection } = state()
@@ -411,6 +394,39 @@ function step(id: number, change: Partial<edit.Clip>): void {
   const { clips, items } = state()
   const apply = <T extends edit.Clip>(list: T[]) => (list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
   commit(apply(clips), { items: apply(items), time: player.time })
+}
+
+/** Cambia una letra en todas las capas que la usan (también dentro de compuestos). Devuelve cuántas. */
+export function replaceFontEverywhere(from: string, to: string): number {
+  const key = from.trim().toLowerCase()
+  if (!key || !to.trim()) return 0
+  let changed = 0
+  const swapTitle = (title: Title | undefined): Title | undefined => {
+    if (!title) return title
+    const plain = title.font?.trim().toLowerCase() === key
+    const piece = title.graphic?.font?.trim().toLowerCase() === key
+    if (!plain && !piece) return title
+    changed++
+    return {
+      ...title,
+      ...(plain ? { font: to } : {}),
+      ...(piece && title.graphic ? { graphic: { ...title.graphic, font: to } } : {}),
+    }
+  }
+  const swapClip = <T extends edit.Clip>(clip: T): T => {
+    const title = swapTitle(clip.title)
+    const mask = clip.mask?.font?.trim().toLowerCase() === key ? { ...clip.mask, font: to } : clip.mask
+    const inner = clip.inner ? { clips: clip.inner.clips.map(swapClip), items: clip.inner.items.map(swapClip) } : undefined
+    if (title === clip.title && mask === clip.mask && !inner) return clip
+    if (mask !== clip.mask) changed++
+    return { ...clip, ...(title ? { title } : {}), ...(mask !== clip.mask ? { mask } : {}), ...(inner ? { inner } : {}) }
+  }
+  const { clips, items } = state()
+  const nextClips = clips.map(swapClip)
+  const nextItems = items.map(swapClip)
+  if (!changed) return 0
+  commit(nextClips, { items: nextItems, time: player.time })
+  return changed
 }
 
 export const commands = {
@@ -730,6 +746,12 @@ export const commands = {
   },
   setOrient: (id: number, on: boolean) => step(id, { orient: on || undefined }),
   setKeyBlur: (id: number, on: boolean) => step(id, { motionBlur: on || undefined }),
+  /** La estela de una capa: el control único del desenfoque de movimiento. */
+  setEstela: (ids: Set<number>, value: number | undefined) =>
+    change(ids, (c) => {
+      const { estela: _, ...rest } = c
+      return (value === undefined ? rest : { ...rest, estela: Math.max(0, Math.min(MOST_LAYER_BLUR, value)) }) as typeof c
+    }),
   /** Que una capa siga a otra desde como está ahora, o que deje de hacerlo. */
   setFollow: (id: number, targetId: number | null) => {
     const { items } = state()
@@ -1072,7 +1094,7 @@ export const commands = {
     const added = [...next.filter((c) => !clips.includes(c)), ...result.added]
     if (!commit(next, { items: result.items, selection: added.map((c) => c.id), time: player.time })) return
     void makeRoom(items)
-    if (result.added.some((i) => i.lane < 0 && i.at >= edit.duration(next)))
+    if (result.added.some((i) => i.lane < 0 && i.at >= edit.duration(state().clips)))
       notify('La copia del sonido queda después del final del video: ahí no se oirá.')
   },
 
@@ -1363,7 +1385,7 @@ export const commands = {
     player.pause()
     change(targets, (c) => (c.title ? { ...c, title: { ...c.title, [kind]: id } } : c))
     const item = state().items.find((i) => targets.has(i.id))
-    if (id && item) show(item, kind)
+    if (id && item) showPart(item, item.at, kind === 'animIn' ? 'in' : kind === 'animOut' ? 'out' : 'loop')
   },
   /** Segundos de entrada y salida; sin añadir pasos al historial. */
   setAnimationTime: (ids: Set<number>, animTime: number) =>

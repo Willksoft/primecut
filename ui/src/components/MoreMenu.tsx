@@ -1,5 +1,5 @@
 /** El menú de tres puntos de la cabecera del panel: lo que se usa de vez en cuando. */
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 
 export function MoreMenu({ items }: { items: { label: string; run: () => void }[] }) {

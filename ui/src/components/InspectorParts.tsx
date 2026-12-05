@@ -1,6 +1,6 @@
-/** Piezas del inspector que no dependen de lo elegido: las secciones plegables, las constantes y el bloque de montaje. */
-import { AudioLines, ChevronRight, Ellipsis, Eye, EyeOff, Palette, RotateCcw, SlidersHorizontal, Type, Wand2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+/** Piezas del inspector que no dependen de lo elegido: las tarjetas plegables, sus pestañas, las constantes y el bloque de montaje. */
+import { ChevronDown, Eye, EyeOff, RotateCcw, type Type } from '../icons'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { useStore } from '../store'
 
@@ -23,22 +23,23 @@ export const COLORS: [key: 'exposure' | 'contrast' | 'saturation' | 'temperature
   ['hue', 'Tono'],
 ]
 
-export type Tab = 'text' | 'style' | 'video' | 'color' | 'audio' | 'motion' | 'more'
-/** Las mismas pestañas siempre en el mismo orden: qué lleva, cómo se ve, cómo se mueve y lo demás. */
-export const TABS: Record<Tab, [name: string, icon: typeof Type]> = {
-  text: ['Contenido', Type],
-  style: ['Estilo', Palette],
-  video: ['Básico', SlidersHorizontal],
-  color: ['Color', Palette],
-  audio: ['Audio', AudioLines],
-  motion: ['Animar', Wand2],
-  more: ['Más', Ellipsis],
-}
+/** Los temas del panel. Con `inspectorTab` se pide uno desde fuera y el panel baja hasta su tarjeta. */
+export type Tab = 'text' | 'style' | 'video' | 'color' | 'audio' | 'motion' | 'more' | 'speed' | 'info'
 
-/** Apartado plegable, con botón para apagarlo y para dejarlo como estaba. */
+/** Lo escrito en «Buscar un ajuste…»: mientras haya algo, todas las tarjetas se abren para poder mirar dentro. */
+export const InspectorSearch = createContext('')
+
+/**
+ * Una tarjeta del panel: icono, título, lo que se haga desde la cabecera y el contenido plegable, con botón para
+ * apagarlo y para dejarlo como estaba. Lo de dentro no se monta hasta que se abre la primera vez.
+ */
 export function Section({
   id,
   title,
+  icon: Icon,
+  ask,
+  extra,
+  keywords,
   initially = false,
   on,
   onToggle,
@@ -48,6 +49,13 @@ export function Section({
 }: {
   id: string
   title: string
+  icon?: typeof Type
+  /** Con qué temas se llega aquí (separados por espacios); el primero es el de la tarjeta. */
+  ask?: string
+  /** Lo que va en la cabecera, a la derecha del título. */
+  extra?: ReactNode
+  /** Palabras que el buscador debe encontrar aunque estén en otra pestaña de la tarjeta. */
+  keywords?: string
   initially?: boolean
   /** Si lo del apartado se aplica; sin `onToggle` no se puede apagar. */
   on?: boolean
@@ -59,18 +67,23 @@ export function Section({
   children: ReactNode
 }) {
   const key = `inspector-${id}`
+  const searching = useContext(InspectorSearch) !== ''
   const [open, setOpen] = useState(() => (localStorage.getItem(key) ?? String(initially)) === 'true')
+  const shown = open || searching
+  const [seen, setSeen] = useState(shown)
+  if (shown && !seen) setSeen(true)
   const toggle = () => {
     localStorage.setItem(key, String(!open))
     setOpen(!open)
   }
   return (
-    <section className="section" data-off={on === false || undefined} data-changed={Boolean(onReset || used) || undefined}>
+    <section className="section" data-card={id} data-ask={ask} data-keywords={keywords} data-off={on === false || undefined} data-changed={Boolean(onReset || used) || undefined}>
       <header>
-        <button className="section-title" aria-expanded={open} onClick={toggle}>
-          <ChevronRight size={13} aria-hidden />
+        <button className="section-title" aria-expanded={shown} onClick={toggle}>
+          {Icon && <Icon size={15} aria-hidden />}
           <span>{title}</span>
         </button>
+        {extra}
         {onReset && (
           <button className="icon" onClick={onReset} aria-label={`Restablecer ${title.toLowerCase()}`} title="Restablecer">
             <RotateCcw size={13} />
@@ -84,14 +97,61 @@ export function Section({
             aria-label={`Aplicar ${title.toLowerCase()}`}
             title={on === false ? 'Apagado: clic para aplicarlo' : 'Apagar sin perder los valores'}
           >
-            {on === false ? <EyeOff size={13} /> : <Eye size={13} />}
+            {on === false ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
         )}
+        {/* El título ya se maneja con el teclado: la flecha es solo para el ratón. */}
+        <button className="section-chevron" tabIndex={-1} aria-hidden onClick={toggle}>
+          <ChevronDown size={14} />
+        </button>
       </header>
-      <div className="section-body" hidden={!open}>
-        {children}
+      <div className="section-body" hidden={!shown}>
+        {seen && children}
       </div>
     </section>
+  )
+}
+
+/** Las pestañas de dentro de una tarjeta, subrayadas. La elegida se recuerda. */
+export function CardTabs({
+  id,
+  label,
+  pages,
+  jump,
+}: {
+  id: string
+  label: string
+  pages: [id: string, name: string, render: () => ReactNode, used?: boolean][]
+  /** Salta a esa pestaña cuando lo segundo cambia a algo nuevo (poner un LUT lleva a «LUT»). */
+  jump?: [page: string, when: string | undefined]
+}) {
+  const key = `inspector-page-${id}`
+  const [chosen, setChosen] = useState(() => localStorage.getItem(key) ?? '')
+  const [last, setLast] = useState(jump?.[1])
+  if (jump && jump[1] !== last) {
+    setLast(jump[1])
+    if (jump[1]) setChosen(jump[0])
+  }
+  const page = pages.find(([name]) => name === chosen) ?? pages[0]
+  const pick = (next: string) => {
+    localStorage.setItem(key, next)
+    setChosen(next)
+  }
+  return (
+    <>
+      {pages.length > 1 && (
+        <div className="card-tabs" role="tablist" aria-label={label}>
+          {pages.map(([name, text, , used]) => (
+            <button key={name} role="tab" aria-selected={page[0] === name} data-used={used || undefined} onClick={() => pick(name)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="card-page" role="tabpanel">
+        {page[2]()}
+      </div>
+    </>
   )
 }
 

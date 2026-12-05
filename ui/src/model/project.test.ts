@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { gap } from './gaps.ts'
 import { parse, restore, serialize } from './project.ts'
 import { newClip } from './timeline.ts'
+import { TITLE } from './title.ts'
 
 const paths: Record<string, string> = { m1: 'C:/a.mp4', m2: 'C:/b.mp4', m3: 'C:/c.mp3' }
 const roundTrip = (value: unknown) => parse(JSON.parse(JSON.stringify(value)))
@@ -67,4 +68,30 @@ test('abre proyectos sin pistas conectadas y rechaza lo que no es un proyecto', 
   assert.deepEqual(restore(parse({ version: 1, media: [], clips: [] }), []).items, [])
   for (const bad of [null, {}, { version: 2, media: [], clips: [] }, { version: 1, media: [1], clips: [] }])
     assert.throws(() => parse(bad))
+})
+
+test('los ajustes de una pieza viajan con el proyecto y lo que no vale se limpia', () => {
+  const clip = {
+    ...newClip(TITLE, 4),
+    muted: true,
+    title: {
+      text: 'Pieza',
+      size: 0.1,
+      color: '#ffffff',
+      box: false,
+      bold: false,
+      align: 'center' as const,
+      x: 0.5,
+      y: 0.5,
+      graphic: {
+        kind: 'propia',
+        code: 'circulo(0, 0, 100, color)',
+        ajustes: { Radio: 120, Punto: { x: 0.2, y: 0.8 }, Malo: Number.NaN },
+      },
+    },
+  }
+  const file = roundTrip(serialize([], [clip], [], () => undefined))
+  assert.deepEqual(file.clips[0].title?.graphic?.ajustes, { Radio: 120, Punto: { x: 0.2, y: 0.8 } })
+  const restored = restore(file, [])
+  assert.deepEqual(restored.clips[0].title?.graphic?.ajustes, { Radio: 120, Punto: { x: 0.2, y: 0.8 } })
 })

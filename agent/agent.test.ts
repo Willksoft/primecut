@@ -9,15 +9,19 @@ import { fileURLToPath } from 'node:url'
 import { read } from './cli.ts'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
+import { toolsForList } from './mcp-compact.ts'
 import { specOf } from './layers.ts'
 import { EDITORS, editorConfig, GUIDE_NAMES, guide, setup } from './setup.ts'
 import { group } from '../ui/src/model/compound.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import { emptyLibrary } from '../ui/src/model/mylibrary.ts'
+import { probarPieza } from '../ui/src/model/ownpiece.ts'
 import { crc32, directory, localHeader } from '../ui/src/model/zip.ts'
 import { ACCIONES, merge, prepare } from './task.ts'
 import { call, TOOLS } from './tools.ts'
 import * as video from './video.ts'
+// Las pruebas de las herramientas nuevas (medir, seguir, muestrario, catálogo compacto, anti-trampa).
+import './tools-extra.test.ts'
 
 // ---------- Lo que devuelven las herramientas (JSON que las pruebas exploran) ----------
 
@@ -195,6 +199,7 @@ interface PiezaResultado {
 
 interface Guia {
   guia: string
+  crear: string
   estandares: string
   lecciones: string
   ampliar: string
@@ -300,7 +305,7 @@ const montada = (args: Record<string, unknown>): { sinArchivo?: unknown } => cal
 const folder = mkdtempSync(join(tmpdir(), 'primecut-agente-'))
 const library = join(folder, 'sonidos')
 process.env.PRIMECUT_SOUNDS = library
-after(() => rmSync(folder, { recursive: true, force: true }))
+after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 60, retryDelay: 500 }))
 
 const logo = join(folder, 'logo.svg')
 writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>')
@@ -366,7 +371,7 @@ test('una plantilla se monta entera y avisa del audio que falta', () => {
   // El audio original va en el repositorio, aunque tu biblioteca esté vacía.
   assert.deepEqual(made.sinAudio, [])
   assert.ok(core.load(made.session.file).media.some((m) => m.includes('audios-plantillas')))
-  assert.throws(() => core.fromTemplate('nada', join(folder, 'n.primecut')), /No existe el proyecto listo/)
+  assert.throws(() => core.fromTemplate('nada', join(folder, 'n.primecut')), /No existe la plantilla/)
   // Todas las plantillas se pueden montar.
   for (const ready of core.readyProjects()) core.fromTemplate(ready.id, join(folder, `p-${ready.id}.primecut`))
 })
@@ -647,7 +652,10 @@ test('el protocolo MCP: presentación, lista de herramientas y errores', () => {
   assert.equal(hello.result!.protocolVersion, '2024-11-05')
   assert.equal(handle({ method: 'notifications/initialized' }), null)
   const listed = handle({ id: 2, method: 'tools/list' }) as McpAnswer
-  assert.equal(listed.result!.tools!.length, TOOLS.length)
+  // Por defecto va el perfil compacto (con la puerta); la lista completa se pide con --todas.
+  assert.equal(listed.result!.tools!.length, toolsForList(TOOLS).length)
+  assert.equal(toolsForList(TOOLS, true).length, TOOLS.length)
+  assert.match(JSON.stringify(listed.result!.tools), /primecut_mas/)
   const bad = handle({ id: 3, method: 'tools/call', params: { name: 'primecut_pieza', arguments: { tipo: 'x' } } }) as McpAnswer
   assert.equal(bad.result!.isError, true)
   assert.equal((handle({ id: 4, method: 'otro' }) as McpAnswer).error!.code, -32601)
@@ -821,7 +829,7 @@ test('animadores por unidad, entrada y salida atadas, bucle sin parar y todo con
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', entrada: { efecto: 'no-existe' } }] }), /No existe la animación/)
   const guide = call('primecut_catalogo', { que: 'animadores' }) as AnimadoresCatalogo
   assert.ok(guide.numeros.includes('escalaX') && guide.unidades.includes('todo') && guide.ondas.includes('respira'))
-  const vocabulary = call('primecut_catalogo', { que: 'animaciones' }) as AnimacionesCatalogo
+  const vocabulary = call('primecut_catalogo', { que: 'animaciones', completo: true }) as AnimacionesCatalogo
   assert.ok(vocabulary.efectos.length > 200 && vocabulary.efectos.some((e) => e.editableConNumeros) && vocabulary.efectos.some((e) => !e.editableConNumeros))
 })
 
@@ -854,11 +862,11 @@ test('lo de dentro de un compuesto se ve y se cambia sin deshacerlo', () => {
 test('la biblioteca de los proyectos se ve y se usa', () => {
   const file = join(folder, 'biblioteca.primecut')
   core.newProject(file, { format: '16:9', seconds: 5 })
-  const library = call('primecut_catalogo', { que: 'biblioteca' }) as BibliotecaCatalogo
+  const library = call('primecut_catalogo', { que: 'biblioteca', completo: true }) as BibliotecaCatalogo
   assert.ok(library.elementos.length > 40 && library.textos.length > 30)
   const element = library.elementos.find((e) => e.capas > 2)!
   const style = library.textos[0]
-  const move = (call('primecut_catalogo', { que: 'recorridos' }) as Recorrido[]).find((m) => m.grupo === 'De proyectos')!
+  const move = (call('primecut_catalogo', { que: 'recorridos', completo: true }) as Recorrido[]).find((m) => m.grupo === 'De plantillas')!
   call('primecut_capas', {
     proyecto: file,
     capas: [{ elemento: element.elemento, en: 1 }, { estiloDeProyecto: style.estiloDeProyecto, texto: 'Mío', en: 0, hasta: 2, trayecto: move.trayecto }],
@@ -914,7 +922,7 @@ test('capas 3D y cámara: se crean, se leen igual y la cámara no es una capa de
 })
 
 test('cámaras: el catálogo lista tipos, lentes, movimientos y profundidad de campo con su id', () => {
-  const list = call('primecut_catalogo', { que: 'camaras' }) as CamarasCatalogo
+  const list = call('primecut_catalogo', { que: 'camaras', completo: true }) as CamarasCatalogo
   assert.deepEqual(list.tipos.map((t) => t.id), ['un-nodo', 'dos-nodos'])
   assert.deepEqual(list.lentes.map((l) => l.lente), [24, 35, 50, 85, 135])
   for (const id of ['dolly-acercar', 'travelling-derecha', 'orbita-derecha', 'grua-arriba', 'vertigo-clasico', 'mano-suave', 'rack-cerca-a-lejos', 'paneo-derecha']) assert.ok(list.movimientos.some((m) => m.id === id), id)
@@ -1050,7 +1058,12 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const skill = root('agent/skills/primecut/SKILL.md')
   assert.equal(root('.claude/skills/primecut/SKILL.md'), skill)
   assert.equal(root('.agents/skills/primecut/SKILL.md'), skill)
-  for (const guide of ['estandares.md', 'ampliar.md', 'problemas.md', 'lecciones.md', 'formato.md', 'desarrollo.md']) for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
+  // Todas las guías (también las nuevas) van idénticas en las tres copias, y cada una es corta.
+  const guides = readdirSync(join(core.ROOT, 'agent/skills/primecut')).filter((f) => f.endsWith('.md'))
+  for (const guide of guides) {
+    for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
+    assert.ok(root(`agent/skills/primecut/${guide}`).length < 8000, `${guide} pasa de 8.000 caracteres`)
+  }
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)
   assert.equal(root('.agents/skills/primecut/ampliar.md'), grow)
@@ -1062,6 +1075,7 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   assert.match((call('primecut_guia', { tema: 'estandares' }) as Guia).estandares, /Estándares de motion graphics/)
   assert.match((call('primecut_guia', { tema: 'lecciones' }) as Guia).lecciones, /Prompt maestro[\s\S]*detrás de la persona|Prompt maestro/)
   assert.match((call('primecut_guia', { tema: 'ampliar' }) as Guia).ampliar, /Crear en la aplicación lo que no existe/)
+  assert.match((call('primecut_guia', { tema: 'crear' }) as Guia).crear, /Crear una pieza propia con código/)
   const promo = root('agent/skills/promo-primecut/SKILL.md')
   assert.equal(root('.claude/skills/promo-primecut/SKILL.md'), promo)
   assert.equal(root('.agents/skills/promo-primecut/SKILL.md'), promo)
@@ -1073,13 +1087,15 @@ test('la skill y las configuraciones del repositorio están al día', () => {
 })
 
 test('las guías que viajan con la aplicación instalada están en el empaquetado, y las de código no', () => {
-  const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8')
-  const files = [...tools.split('const GUIDE_FILES')[1].split('}')[0].matchAll(/: '([a-z]+\.md)'/g)].map((m) => m[1])
+  const folder = new URL('./skills/primecut/', import.meta.url)
+  const files = readdirSync(folder).filter((f) => f.endsWith('.md') && f !== 'SKILL.md')
   const packed = readFileSync(new URL('../tools/empaquetar-ia.mjs', import.meta.url), 'utf8')
-  const shipped = [...packed.match(/const GUIDES = \[([^\]]*)\]/)![1].matchAll(/'([a-z]+\.md)'/g)].map((m) => m[1])
-  // Todo lo que la guía ofrece y no es para quien tiene el código tiene que viajar (antes «problemas» no viajaba).
-  for (const file of files.filter((f) => !['SKILL.md', 'ampliar.md', 'desarrollo.md'].includes(f))) assert.ok(shipped.includes(file), `${file} no se empaqueta`)
-  for (const file of ['ampliar.md', 'desarrollo.md']) assert.ok(!shipped.includes(file), `${file} es interno`)
+  // Viaja todo lo de la carpeta menos lo que es para quien tiene el código (antes «problemas» no viajaba).
+  const line = packed.match(/const GUIDES = readdirSync\(.*\)\.filter\(.*!\[([^\]]*)\]\.includes/)
+  assert.ok(line, 'el empaquetado descubre las guías')
+  assert.deepEqual([...line[1].matchAll(/'([a-z]+\.md|SKILL\.md)'/g)].map((m) => m[1]).sort(), ['SKILL.md', 'ampliar.md', 'desarrollo.md'])
+  // Cada guía de la carpeta es un tema que responde.
+  for (const file of files) assert.ok((call('primecut_guia', { tema: file.slice(0, -3) }) as Record<string, string>)[file.slice(0, -3)].length > 100, file)
   // Las guías generadas y las nuevas responden.
   assert.match((call('primecut_guia', { tema: 'piezas' }) as Guia).piezas, /tx-swarm/)
   assert.match((call('primecut_guia', { tema: 'formato' }) as Guia).formato, /"media": -1|`-1`/)
@@ -1376,7 +1392,7 @@ test('los ajustes sencillos y la tipografía del editor de texto también se pue
 test('los estilos de dos textos se piden por su nombre y salen como dos capas editables', () => {
   const file = join(folder, 'dos-textos.primecut')
   core.newProject(file, { format: '16:9', seconds: 6 })
-  assert.ok((call('primecut_catalogo', { que: 'biblioteca' }) as BibliotecaCatalogo).estilosDeDosTextos.some((p) => p.estiloDeDosTextos === 'neon-berlin'))
+  assert.ok((call('primecut_catalogo', { que: 'biblioteca', completo: true }) as BibliotecaCatalogo).estilosDeDosTextos.some((p) => p.estiloDeDosTextos === 'neon-berlin'))
   call('primecut_capas', { proyecto: file, capas: [{ estiloDeDosTextos: 'neon-berlin', texto: 'Roma', segundoTexto: 'Mi rótulo', animado: true, en: 1, hasta: 4 }] })
   const saved = core.load(file)
   const layers = saved.items.filter((i) => i.name?.startsWith('Neón Berlín'))
@@ -1429,7 +1445,7 @@ test('la biblioteca propia guarda materiales y estilos de textos, y se piden por
     assert.equal(named.enLaAplicacion.startsWith('Guardada en el archivo'), true)
     assert.ok(named.materiales.some((m) => m.material === 'mi-cristal-rosa'))
     // Sale en el catálogo y se aplica a una capa.
-    assert.ok((call('primecut_catalogo', { que: 'materiales' }) as MaterialesCatalogo).hechos.some((m) => m.material === 'mi-cristal-rosa'))
+    assert.ok((call('primecut_catalogo', { que: 'materiales', completo: true }) as MaterialesCatalogo).hechos.some((m) => m.material === 'mi-cristal-rosa'))
     const file = join(folder, 'propia.primecut')
     core.newProject(file, { format: '16:9', seconds: 6 })
     call('primecut_capas', {
@@ -1451,7 +1467,7 @@ test('la biblioteca propia guarda materiales y estilos de textos, y se piden por
     assert.deepEqual(placed.map((i) => i.title!.text).sort(), ['ADIÓS', 'amigos'])
     assert.deepEqual(placed.map((i) => i.at).sort(), [2, 2.5])
     assert.ok(placed.every((i) => i.title!.material === undefined || i.title!.material.kind === 'glass'))
-    assert.ok((call('primecut_catalogo', { que: 'biblioteca' }) as BibliotecaCatalogo).estilosPropios.some((p) => p.estiloDeDosTextos === 'mi-mi-cartel'))
+    assert.ok((call('primecut_catalogo', { que: 'biblioteca', completo: true }) as BibliotecaCatalogo).estilosPropios.some((p) => p.estiloDeDosTextos === 'mi-mi-cartel'))
     const gone = biblioteca({ accion: 'quitar', id: 'mi-mi-cartel' })
     assert.ok(!gone.estilosDeTextos.some((p) => p.estiloDeDosTextos === 'mi-mi-cartel'))
     assert.throws(() => biblioteca({ accion: 'guardarEstiloDeTextos', nombre: 'Uno', proyecto: file, capas: ['Titular'] }), /al menos dos/)
@@ -1493,12 +1509,12 @@ test('la biblioteca propia guarda transiciones, elementos, movimientos, estilos 
     assert.throws(() => biblioteca({ accion: 'guardarAcabado', nombre: 'Malo', colores: ['oro'] }), /#rrggbb/)
 
     // Salen en los catálogos y se piden por su id en otro proyecto.
-    const catalog = call('primecut_catalogo', { que: 'biblioteca' }) as BibliotecaCatalogo
+    const catalog = call('primecut_catalogo', { que: 'biblioteca', completo: true }) as BibliotecaCatalogo
     assert.ok(catalog.elementos.some((e) => e.elemento === 'mi-zoom-mio' && e.grupo === 'Transiciones'))
     assert.ok(catalog.estilosDeTextoPropios.some((t) => t.estiloDeProyecto === 'mi-gigante-diferencia' && t.fusion === 'difference'))
-    assert.ok((call('primecut_catalogo', { que: 'recorridos' }) as Recorrido[]).some((r) => r.trayecto === 'mi-sube-y-aparece'))
-    assert.ok((call('primecut_catalogo', { que: 'materiales' }) as MaterialesCatalogo).hechos.some((m) => m.material === 'mi-mi-oro'))
-    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad' }) as Curva[]).some((c) => c.curva === 'mi-mi-rampa'))
+    assert.ok((call('primecut_catalogo', { que: 'recorridos', completo: true }) as Recorrido[]).some((r) => r.trayecto === 'mi-sube-y-aparece'))
+    assert.ok((call('primecut_catalogo', { que: 'materiales', completo: true }) as MaterialesCatalogo).hechos.some((m) => m.material === 'mi-mi-oro'))
+    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad', completo: true }) as Curva[]).some((c) => c.curva === 'mi-mi-rampa'))
     assert.ok((call('primecut_plantillas', {}) as Plantilla[]).some((p) => p.id === 'mi-mi-plantilla-vertical'))
     const other = join(folder, 'destino.primecut')
     core.newProject(other, { format: '9:16', seconds: 10 })
@@ -1571,7 +1587,7 @@ test('un efecto nuevo con fórmulas, una curva y una foto propia se piden por su
 
     // Una curva guardada se pide por su id.
     biblioteca({ accion: 'guardarCurva', nombre: 'Rampa', puntos: [0, 1, 0.5, 3, 1, 1] })
-    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad' }) as Curva[]).some((c) => c.curva === 'mi-rampa'))
+    assert.ok((call('primecut_catalogo', { que: 'curvasDeVelocidad', completo: true }) as Curva[]).some((c) => c.curva === 'mi-rampa'))
 
     // Una foto de tu equipo en un elemento o en una plantilla pasa a ser una foto de la biblioteca.
     const other = join(folder, 'foto-de-mi-equipo.primecut')
@@ -1780,4 +1796,108 @@ test('las plantillas de subtítulos están en el catálogo y valen como pieza co
   assert.ok(item, 'la plantilla se puso como pieza')
   assert.equal(item.title?.text, 'Hola mundo')
   assert.equal(item.title?.graphic?.second, '0.00|0.40\n0.40|0.90')
+})
+
+
+test('los ejemplos de la guía «crear» se ejecutan y la pieza propia se crea, se lee y se edita', () => {
+  // El texto está partido en «crear» y «crear-ejemplos»: los ejemplos siguen siendo los mismos.
+  const guide = [readFileSync(join(core.ROOT, 'agent/skills/primecut/crear.md'), 'utf8'), readFileSync(join(core.ROOT, 'agent/skills/primecut/crear-ejemplos.md'), 'utf8')].join('\n')
+  const examples = [...guide.matchAll(/```js\r?\n([\s\S]*?)```/g)].map((m) => m[1])
+  assert.ok(examples.length >= 3, `solo ${examples.length} ejemplos`)
+  for (const example of examples) {
+    const result = probarPieza(example, { ancho: 1778, alto: 1000, colores: ['#3b4bff', '#7b2cff', '#0aa3ff'], texto: 'Hola mundo', segundo: 'Subtítulo', valor: 7 })
+    assert.equal(result.ok, true, result.error?.mensaje)
+    assert.ok(result.dibujos > 0)
+  }
+  const file = join(folder, 'propia.primecut')
+  core.newProject(file, { format: '9:16', seconds: 4, overwrite: true })
+  const made = call('primecut_crear_pieza', { proyecto: file, nombre: 'Propia', codigo: 'circulo(W * 0.5, H * 0.5, 120, color)', texto: 'Hola', en: 0.5, hasta: 2.5 }) as { capa: number; pasos: number; avisos: string[] }
+  assert.equal(made.capa, 1)
+  assert.ok(made.pasos > 0)
+  const session = core.load(file)
+  const item = session.items.find((i) => i.title?.graphic?.kind === 'propia')
+  assert.ok(item)
+  assert.equal(item.title?.graphic?.code, 'circulo(W * 0.5, H * 0.5, 120, color)')
+  const spec = specOf(session, 1) as { codigo?: string }
+  assert.equal(spec.codigo, 'circulo(W * 0.5, H * 0.5, 120, color)')
+  call('primecut_cambiar', { proyecto: file, capa: 1, codigo: 'caja(100, 100, 200, 90, 12, color)' })
+  assert.equal(core.load(file).items[0].title?.graphic?.code, 'caja(100, 100, 200, 90, 12, color)')
+  assert.throws(() => call('primecut_cambiar', { proyecto: file, capa: 1, codigo: 'this.x' }), /línea 1/)
+  const beforeLibrary = process.env.PRIMECUT_LIBRARY
+  process.env.PRIMECUT_LIBRARY = join(folder, 'biblioteca-propia.json')
+  try {
+    const saved = call('primecut_crear_pieza', { proyecto: file, editar: 1, codigo: 'circulo(10, 10, 5, color)', guardarComo: 'Mi pieza propia' }) as { guardado?: { guardado?: { elemento?: string } } }
+    assert.ok(saved.guardado?.guardado?.elemento)
+  } finally {
+    if (beforeLibrary === undefined) delete process.env.PRIMECUT_LIBRARY
+    else process.env.PRIMECUT_LIBRARY = beforeLibrary
+  }
+  // El paquete y el proyecto llevan el código; al abrir se sigue usando.
+  assert.match(readFileSync(file, 'utf8'), /circulo\(10, 10, 5, color\)/)
+})
+
+test('crear_pieza devuelve sus ajustes y los fija sin reescribir el código', () => {
+  const file = join(folder, 'ajustes-pieza.primecut')
+  core.newProject(file, { format: '9:16', seconds: 4, overwrite: true })
+  const codigo = `const r = ajuste('Radio', 100, 10, 300, 5)\nconst c = ajusteColor('Color', '#ff0000')\ncirculo(W * 0.5, H * 0.5, r, c)`
+  const made = call('primecut_crear_pieza', { proyecto: file, codigo, ajustes: { Radio: 220, Color: '#00ff00' } }) as { capa: number; ajustes: { nombre: string; tipo: string; valor: unknown; minimo?: number; maximo?: number }[]; avisos: string[] }
+  assert.equal(made.capa, 1)
+  assert.deepEqual(made.ajustes.map((a) => [a.nombre, a.tipo]), [['Radio', 'numero'], ['Color', 'color']])
+  assert.equal(made.ajustes[0].valor, 220)
+  assert.equal(made.ajustes[0].minimo, 10)
+  assert.equal(made.ajustes[0].maximo, 300)
+  assert.equal(made.avisos.length, 0)
+  assert.deepEqual(core.load(file).items[0].title?.graphic?.ajustes, { Radio: 220, Color: '#00ff00' })
+  // Con «editar» y solo ajustes no hace falta mandar el código.
+  const editado = call('primecut_crear_pieza', { proyecto: file, editar: 1, ajustes: { Radio: 80 } }) as { ajustes: { nombre: string; valor: unknown }[] }
+  assert.equal(editado.ajustes.find((a) => a.nombre === 'Radio')?.valor, 80)
+  const item = core.load(file).items[0]
+  assert.equal(item.title?.graphic?.code, codigo)
+  assert.deepEqual(item.title?.graphic?.ajustes, { Radio: 80, Color: '#00ff00' })
+
+  const autoFile = join(folder, 'ajustes-auto.primecut')
+  core.newProject(autoFile, { format: '16:9', seconds: 4, overwrite: true })
+  const auto = call('primecut_crear_pieza', { proyecto: autoFile, codigo: 'const r = 20\ncirculo(0, 0, r, color)' }) as { ajustes: { nombre: string; automatico?: boolean }[]; avisos: string[] }
+  assert.equal(auto.ajustes[0].nombre, 'R')
+  assert.equal(auto.ajustes[0].automatico, true)
+  assert.match(auto.avisos.join(' '), /no podrá cambiarlo fácilmente/)
+  const conValor = call('primecut_crear_pieza', { proyecto: autoFile, editar: 1, ajustes: { R: 60 } }) as { ajustes: { nombre: string; valor: unknown }[] }
+  assert.equal(conValor.ajustes[0].valor, 60)
+  assert.match(core.load(autoFile).items[0].title?.graphic?.code ?? '', /const r = 60/)
+})
+
+test('crear_pieza revisa el guion con lo que la capa ya tiene', () => {
+  const file = join(folder, 'contexto-pieza.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4, overwrite: true })
+  call('primecut_crear_pieza', { proyecto: file, codigo: 'circulo(0, 0, 10, color)', texto: 'Hola', colores: ['#112233', '#445566', '#778899'] })
+  // Al editar solo el código, colores[2] y el texto siguen siendo los de la capa.
+  const codigo = `const tinte = ajusteColor('Tinte', colores[2])
+const frase = ajusteTexto('Frase', texto)
+const d = g.createLinearGradient(0, 0, W, 0)
+d.addColorStop(0, colores[2])
+d.addColorStop(1, tinte)
+circulo(0, 0, 10, d)
+escribir(frase, 10, 10, 20, tinte)`
+  const editado = call('primecut_crear_pieza', { proyecto: file, editar: 1, codigo }) as { ajustes: { nombre: string; valor: unknown }[] }
+  assert.deepEqual(editado.ajustes.map((a) => a.valor), ['#778899', 'Hola'])
+})
+
+test('crear_pieza admite pista, claves y String, y si la pista está ocupada la pone sola al lado', () => {
+  const file = join(folder, 'pista-pieza.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4, overwrite: true })
+  const codigo = 'escribir(String(Number("40") + 2), 100, 100, 40, color)'
+  call('primecut_crear_pieza', { proyecto: file, codigo, pista: 3, claves: [{ en: 0, x: 0.2 }, { en: 2, x: 0.8 }] })
+  const puesta = core.load(file).items[0]
+  assert.equal(puesta.lane, 3)
+  assert.equal(puesta.keys?.length, 2)
+  const movida = call('primecut_crear_pieza', { proyecto: file, editar: 1, pista: 5, claves: [{ en: 0, y: 0.3 }, { en: 1, y: 0.6 }, { en: 3, y: 0.4 }] }) as { capa: number }
+  assert.equal(movida.capa, 1)
+  assert.equal(core.load(file).items[0].lane, 5)
+  assert.equal(core.load(file).items[0].keys?.length, 3)
+  const otra = call('primecut_crear_pieza', { proyecto: file, codigo, pista: 5 }) as { aviso?: string }
+  assert.match(otra.aviso ?? '', /pista 5 estaba ocupada/)
+  assert.deepEqual(core.load(file).items.map((i) => i.lane), [5, 6])
+  call('primecut_crear_pieza', { proyecto: file, editar: 2, estela: 4 })
+  assert.equal(core.load(file).items[0].title?.graphic?.shutter, 4)
+  assert.throws(() => call('primecut_crear_pieza', { proyecto: file, editar: 2, estela: 9 }), /«estela» va de 0/)
 })

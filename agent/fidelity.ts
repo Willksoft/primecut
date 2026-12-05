@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { load, seconds, SIZES, UsageError } from './core.ts'
+import { cheatFindings } from './cheat.ts'
 import { frames } from './render.ts'
 import { cropFilter, timesFor, tool, videoInfo } from './video.ts'
 
@@ -36,11 +37,12 @@ export function verdict(ssim: number): string {
 
 export function fidelity(project: string, video: string, how: { times?: number[]; from?: number; to?: number; count?: number; crop?: string } = {}) {
   const session = load(project)
+  const posiblesRecortes = cheatFindings(project, video, session)
   const info = videoInfo(video)
   const [w, h] = SIZES[session.format] ?? [1080, 1920]
   const width = 360
   const height = Math.round((width * h) / w / 2) * 2
-  const most = Math.min(seconds(session), info.segundos)
+  const most = Math.min(seconds(session), info.segundosDeImagen)
   const wanted = timesFor(most, { ...how, count: how.count ?? 12 })
   const made = frames(project, { times: wanted }, width)
   try {
@@ -63,6 +65,7 @@ export function fidelity(project: string, video: string, how: { times?: number[]
       veredicto: verdict(average),
       peoresSegundos: worst.map((r) => r.segundo),
       porSegundo: rows.map((r) => ({ segundo: r.segundo, ssim: round(r.ssim), psnr: round(r.psnr, 1) })),
+      ...(posiblesRecortes.length ? { posiblesRecortes, aviso: 'Hay fotos que parecen recortes del propio video de referencia: no son editables. Reconstruye esos elementos con capas del catálogo.' } : {}),
       nota: 'Compara con tamaño reducido. Si el original lleva fotos o videos que tú no tienes, esos segundos bajan aunque el montaje esté bien: míralos con primecut_comparar antes de «corregirlos».',
     }
   } finally {

@@ -3,7 +3,7 @@
  * palabras, las líneas o el bloque entero, y puede ir por un selector, atado a la entrada o a la salida, o
  * repetirse sin parar. Todos sus números se pueden animar con fotogramas clave.
  */
-import { ChevronDown, ChevronUp, Copy, Diamond, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, Diamond, X } from '../icons'
 import { useRef, useSyncExternalStore } from 'react'
 import { commands, keyMoment } from '../commands'
 import {

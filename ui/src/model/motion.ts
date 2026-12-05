@@ -14,6 +14,8 @@ export interface Move {
   ease: string
   /** Entrada o salida a golpes: en estos segundos del clip avanza un paso (sustituye a duración y comportamiento). */
   beats?: number[]
+  /** Segundos que espera antes de empezar, para escalonar varias capas. */
+  delay?: number
 }
 
 export interface Motion {
@@ -27,19 +29,20 @@ export interface Motion {
 
 /** Instantes que se promedian en cada cuadro, repartidos en lo que dura el "obturador". */
 export const BLUR_SAMPLES = 6
-export const blurTimes = (time: number): number[] =>
-  Array.from({ length: BLUR_SAMPLES }, (_, i) => Math.max(0, time + (i / (BLUR_SAMPLES - 1) - 0.5) / 45))
+export const blurTimes = (time: number, amount = 1, count = BLUR_SAMPLES): number[] =>
+  Array.from({ length: Math.max(1, count) }, (_, i) => Math.max(0, time + (i / Math.max(1, count - 1) - 0.5) * Math.max(0, amount) / 45))
 
 /** Los de los fotogramas clave: más, porque un movimiento rápido recorre mucho en un cuadro. */
 export const SMEAR_SAMPLES = 12
-export const smearTimes = (time: number, count = SMEAR_SAMPLES): number[] =>
-  Array.from({ length: count }, (_, i) => Math.max(0, time + (i / (count - 1) - 0.5) / 45))
+export const smearTimes = (time: number, count = SMEAR_SAMPLES, amount = 1): number[] =>
+  Array.from({ length: Math.max(1, count) }, (_, i) => Math.max(0, time + (i / Math.max(1, count - 1) - 0.5) * Math.max(0, amount) / 45))
 
 /**
  * Cuántas veces pintar una capa que recorre `pixels` en un cuadro: lo lento no necesita tantas, y
  * lo que apenas se mueve (menos de punto y medio) se pinta una sola vez.
  */
-export const smearCount = (pixels: number): number => (pixels < 1.5 ? 1 : Math.max(3, Math.min(SMEAR_SAMPLES, Math.ceil(pixels / 4))))
+export const smearCount = (pixels: number, amount = 1): number =>
+  amount <= 0 || pixels < 1.5 ? 1 : Math.max(3, Math.min(SMEAR_SAMPLES, Math.ceil((pixels / 4) * Math.min(3, amount))))
 
 export type Slot = 'in' | 'out' | 'combo'
 
@@ -272,19 +275,21 @@ export function motionParams(motion: Motion, time: number, length: number, cente
   if (entrance) {
     const move = motion.in!
     const span = Math.max(0.05, Math.min(move.duration, length))
+    const delay = Math.max(0, move.delay ?? 0)
     if (move.beats?.length) {
       const done = stepped(move.beats, time)
       if (done < 1) merge(result, entrance.at(1 - done, move.amount))
-    } else if (time < span) merge(result, entrance.at(1 - easeOf(move.ease)(Math.max(0, time / span)), move.amount))
+    } else if (time >= delay && time < span + delay) merge(result, entrance.at(1 - easeOf(move.ease)(Math.max(0, (time - delay) / span)), move.amount))
   }
   const exit = motion.out && find('out', motion.out.id)
   if (exit) {
     const move = motion.out!
     const span = Math.max(0.05, Math.min(move.duration, length))
+    const delay = Math.max(0, move.delay ?? 0)
     if (move.beats?.length) {
       const done = stepped(move.beats, time)
       if (done > 0) merge(result, exit.at(done, move.amount))
-    } else if (time > length - span) merge(result, exit.at(easeOf(move.ease)(Math.min(1, (time - (length - span)) / span)), move.amount))
+    } else if (time > length - span - delay) merge(result, exit.at(easeOf(move.ease)(Math.min(1, (time - (length - span - delay)) / span)), move.amount))
   }
   const combo = motion.combo && find('combo', motion.combo.id)
   if (combo) {

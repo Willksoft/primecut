@@ -1,7 +1,7 @@
 import { PartsControls } from './PartsControls'
 import type { ReactNode } from 'react'
 import { commands } from '../commands'
-import { graphicKind, GRAPHICS, isBackground, PALETTES, TAKES_LOGO, USES_IMAGES, type Graphic } from '../model/graphics'
+import { chosenSize, graphicKind, GRAPHICS, isBackground, withSize, PALETTES, TAKES_LOGO, USES_IMAGES, type Graphic } from '../model/graphics'
 import { ICON_MOVES, ICON_STYLES } from '../model/icons'
 import { BUTTON_MOVES, buttonMove, buttonSign } from '../model/kit-buttons'
 import { MAP_STYLES, MAP_THEMES } from '../model/kit-maps'
@@ -18,6 +18,9 @@ import { BURSTS, POINTERS } from '../media/stage'
 import { LOOKS } from '../model/looks'
 import type { Title } from '../model/title'
 import { beginChange } from '../store'
+import { OwnCode } from './OwnCode'
+import { OwnAjustes } from './OwnAjustes'
+import { EJEMPLO_PIEZA, nombresDelGuion, PIEZA_PROPIA } from '../model/ownpiece'
 
 type SliderRow = (id: string, label: string, shown: string, min: number, max: number, step: number, value: number, apply: (value: number) => void) => ReactNode
 
@@ -66,6 +69,7 @@ const SECOND: Record<string, string> = {
   timeline: 'Descripción y, debajo, fecha|texto (con * delante sale como etiqueta)',
   pair: 'La segunda pieza',
   brand: 'Lema',
+  propia: 'Segundo texto',
 }
 /** No llevan texto. */
 const MUTE = ['cursor', 'icon', 'emoji', 'clock', 'code', 'swoosh', 'border', 'rule']
@@ -89,13 +93,25 @@ function contentOf(graphic: Graphic) {
   const photos = USES_IMAGES.includes(graphic.kind)
   const app = graphic.kind.startsWith('nt-')
   const icon = Boolean(kit?.icon)
-  return { background, start, kit, motion, text, second, value, photos, app, icon }
+  const own = graphic.kind === PIEZA_PROPIA
+  const all = { background, start, kit, motion, text, second, value, photos, app, icon, own }
+  if (!own) return all
+  // Una pieza propia solo pide lo que su guion lee: un campo que no cambia nada confunde.
+  const reads = nombresDelGuion(graphic.code?.trim() ? graphic.code : EJEMPLO_PIEZA)
+  return {
+    ...all,
+    text: reads.has('texto') || reads.has('lineas'),
+    second: reads.has('segundo') ? second : undefined,
+    value: reads.has('valor') ? (['Número', 1_000_000_000] as const) : undefined,
+    photos: reads.has('foto'),
+  }
 }
 
 /** Si la pieza tiene algo que enseñar en «Contenido». */
 export function hasContent(graphic: Graphic): boolean {
   const c = contentOf(graphic)
-  return c.text || Boolean(c.second) || Boolean(c.value) || c.photos || c.app || c.icon || TAKES_LOGO.has(graphic.kind)
+  // La pieza propia siempre tiene contenido: sus ajustes y su código.
+  return c.own || c.text || Boolean(c.second) || Boolean(c.value) || c.photos || c.app || c.icon || TAKES_LOGO.has(graphic.kind)
 }
 
 export type PiecePart = 'content' | 'style' | 'motion' | 'more'
@@ -143,6 +159,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
   if (part === 'content')
     return (
       <div className="section-body">
+        {graphic.kind === PIEZA_PROPIA && <OwnAjustes title={title} ids={ids} slider={slider} />}
         {text && (
           <label className="field">
             <span>{graphic.kind.startsWith('tx-') ? 'Texto (cada línea es un paso)' : kit && kit.text === '' ? 'Título (opcional)' : 'Texto'}</span>
@@ -166,11 +183,17 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
             <input type="number" min={0} max={value[1]} value={graphic.value ?? 0} onChange={(e) => set({ value: Number(e.target.value) })} />
           </label>
         )}
-        {graphic.kind.startsWith('nt-') && <AppChoices value={graphic.app ?? kit?.app ?? ''} onPick={(app) => set({ app })} />}
+        {(graphic.kind.startsWith('nt-') || graphic.kind === 'nv-appicon') && <AppChoices value={graphic.app ?? kit?.app ?? ''} onPick={(app) => set({ app })} />}
         {kit?.icon && <IconChoices value={graphic.icon ?? kit.icon} removable={Boolean(sign)} onPick={(icon) => set({ icon })} />}
         {sign && (graphic.icon ?? kit?.icon) !== 'none' &&
           choose('Lado del icono', graphic.iconSide ?? sign[1], [['izquierda', 'Antes del texto'], ['derecha', 'Después del texto']], (side) => set({ iconSide: side as Graphic['iconSide'] }))}
         {photos && ids.size === 1 && <PiecePhotos key={[...ids][0]} title={title} id={[...ids][0]} set={set} />}
+        {graphic.kind === PIEZA_PROPIA && (
+          <details className="fine">
+            <summary>Código (avanzado)</summary>
+            <OwnCode title={title} ids={ids} />
+          </details>
+        )}
       </div>
     )
 
@@ -191,12 +214,6 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
         {slider('graphic-speed', 'Velocidad', `${(graphic.speed ?? 1).toFixed(2)}×`, 0, 400, 5, Math.round((graphic.speed ?? 1) * 100), (v) => live({ speed: v / 100 }))}
         {kit?.every !== undefined &&
           slider('kit-every', 'Cambia cada', `${(graphic.interval ?? kit.every).toFixed(1)} s`, 2, 80, 1, Math.round((graphic.interval ?? kit.every) * 10), (v) => live({ interval: v / 10 }))}
-        {!background && (
-          <label className="row switch">
-            <span>Desenfoque de movimiento</span>
-            <input type="checkbox" role="switch" checked={graphic.blur !== false} onChange={() => set({ blur: graphic.blur === false ? undefined : false })} />
-          </label>
-        )}
       </div>
     )
 
@@ -232,7 +249,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
       {background && choose('Textura', graphic.style === 'puntos' ? 'puntos' : '', [['', 'Lisa'], ['puntos', 'Trama de puntos']], (style) => set({ style: style || undefined }))}
       {icons
         ? choose('Estilo', graphic.style ?? 'plano', ICON_STYLES.map((s) => [s.id, s.name] as const), (style) => set({ style }))
-        : choose('Tipo', graphic.kind, GRAPHICS.filter((g) => g.group === graphicKind(graphic.kind).group).map((g) => [g.kind, g.name] as const), (kind) => set({ kind }))}
+        : choose('Tipo', graphic.kind, GRAPHICS.filter((g) => g.group === graphicKind(graphic.kind).group).map((g) => [g.kind, g.name] as const), (kind) => set({ kind, ...(kind === PIEZA_PROPIA ? { code: graphic.code ?? EJEMPLO_PIEZA } : {}) }))}
       {!background && !icons && kit !== undefined && (
         <div className="row switch">
           <span>Letra</span>
@@ -266,7 +283,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
       {!background && (
         <>
           <h3 className="panel-title">Posición y tamaño</h3>
-          {slider('graphic-size', 'Tamaño', `${Math.round((graphic.size ?? 1) * 100)} %`, 20, 400, 5, Math.round((graphic.size ?? 1) * 100), (v) => live({ size: v / 100 }))}
+          {slider('graphic-size', 'Tamaño', `${Math.round(chosenSize(graphic) * 100)} %`, 20, 400, 5, Math.round(chosenSize(graphic) * 100), (v) => live(withSize(graphic, v / 100)))}
           {slider('graphic-x', 'Horizontal', `${Math.round(title.x * 100)} %`, 0, 100, 1, Math.round(title.x * 100), (v) => commands.setTitle(ids, { x: v / 100 }))}
           {slider('graphic-y', 'Vertical', `${Math.round(title.y * 100)} %`, 0, 100, 1, Math.round(title.y * 100), (v) => commands.setTitle(ids, { y: v / 100 }))}
         </>

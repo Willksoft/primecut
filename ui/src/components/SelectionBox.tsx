@@ -4,7 +4,7 @@
  * círculo de arriba gira, un doble clic escribe el texto allí mismo y una barrita da las opciones más usadas.
  * Arrastrar el cuerpo lo mueve (eso lo hace el propio visor).
  */
-import { Copy, Ellipsis, Grid2x2, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, Grid2x2, Pencil, RotateCcw, Trash2 } from '../icons'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { commands, poseNow } from '../commands'
 import { layerBox, type LayerBox } from '../media/hittest'
@@ -13,6 +13,7 @@ import type { Clip } from '../model/timeline'
 import { beginChange, player, projectCanvas, useStore } from '../store'
 import { useViewerUi } from '../viewerUi'
 import { TimelineMenu } from './TimelineMenu'
+import { chosenSize, withSize } from '../model/graphics'
 
 const round = (v: number, least: number, most: number) => Math.round(Math.min(most, Math.max(least, v)) * 1000) / 1000
 const degrees = (radians: number) => (radians * 180) / Math.PI
@@ -85,7 +86,8 @@ export function SelectionBox() {
   }, [id, key])
 
   // Sin una sola capa elegida (o con varias) no hay caja, pero el menú de clic derecho sigue valiendo.
-  if (!clip || !box || !rect)
+  // Mientras se escribe no hay caja ni barrita: la pone la propia escritura (ViewerWriting).
+  if (!clip || !box || !rect || editing === clip.id)
     return (
       <div ref={root} className="sel-layer">
         {menu && <TimelineMenu key={`${menu.x}-${menu.y}`} at={menu} close={() => useViewerUi.getState().openMenu(null)} />}
@@ -150,7 +152,7 @@ export function SelectionBox() {
         } else {
           const factor = Math.hypot(e.clientX - c.x, e.clientY - c.y) / start.distance
           if (snap.keys?.length || snap.channels?.zoom) commands.setKeyValue(snap.id, { zoom: round(pose.zoom * factor, 0.05, 5) })
-          else if (title.graphic) commands.setTitle(ids, { graphic: { ...title.graphic, size: round((title.graphic.size ?? 1) * factor, 0.2, 4) } })
+          else if (title.graphic) commands.setTitle(ids, { graphic: withSize(title.graphic, round(chosenSize(title.graphic) * factor, 0.2, 4)) })
           else if (title.shape)
             commands.setTitle(ids, { shape: { ...title.shape, width: round(title.shape.width * factor, 0.02, 2), height: round(title.shape.height * factor, 0.005, 1.2) } })
           else commands.setTitle(ids, { size: round(title.size * factor, 0.02, 0.4) })
@@ -184,68 +186,31 @@ export function SelectionBox() {
           <RotateCcw size={10} aria-hidden />
         </i>
       </div>
-      {!editing && (
-        <div className="sel-bar glass" style={{ left: px.left, top: below ? px.top + px.height / 2 + 14 : Math.max(4, px.top - px.height / 2 - 58) }} role="toolbar" aria-label="Opciones del elemento elegido">
-          {text && (
-            <button title="Escribir el texto aquí (doble clic)" aria-label="Editar el texto" onClick={() => useViewerUi.getState().edit(clip.id)}>
-              <Pencil size={14} aria-hidden />
-            </button>
-          )}
-          <button title="Duplicar" aria-label="Duplicar" onClick={() => commands.duplicate()}>
-            <Copy size={14} aria-hidden />
+      <div className="sel-bar glass" style={{ left: px.left, top: below ? px.top + px.height / 2 + 14 : Math.max(4, px.top - px.height / 2 - 58) }} role="toolbar" aria-label="Opciones del elemento elegido">
+        {text && (
+          <button title="Escribir el texto aquí (doble clic)" aria-label="Editar el texto" onClick={() => useViewerUi.getState().edit(clip.id)}>
+            <Pencil size={14} aria-hidden />
           </button>
-          <button
-            title="Distorsionar: mueve cada esquina por separado"
-            aria-label="Distorsionar"
-            aria-pressed={useStore.getState().cornerEdit === clip.id}
-            onClick={() => useStore.setState({ cornerEdit: useStore.getState().cornerEdit === clip.id ? null : clip.id })}
-          >
-            <Grid2x2 size={14} aria-hidden />
-          </button>
-          <button title="Eliminar" aria-label="Eliminar" onClick={() => commands.deleteSelection()}>
-            <Trash2 size={14} aria-hidden />
-          </button>
-          <button title="Más opciones" aria-label="Más opciones" onClick={open}>
-            <Ellipsis size={14} aria-hidden />
-          </button>
-        </div>
-      )}
-      {editing === clip.id && <Writing clip={clip} left={px.left} top={px.top} width={px.width} height={px.height} />}
+        )}
+        <button title="Duplicar" aria-label="Duplicar" onClick={() => commands.duplicate()}>
+          <Copy size={14} aria-hidden />
+        </button>
+        <button
+          title="Distorsionar: mueve cada esquina por separado"
+          aria-label="Distorsionar"
+          aria-pressed={useStore.getState().cornerEdit === clip.id}
+          onClick={() => useStore.setState({ cornerEdit: useStore.getState().cornerEdit === clip.id ? null : clip.id })}
+        >
+          <Grid2x2 size={14} aria-hidden />
+        </button>
+        <button title="Eliminar" aria-label="Eliminar" onClick={() => commands.deleteSelection()}>
+          <Trash2 size={14} aria-hidden />
+        </button>
+        <button title="Más opciones" aria-label="Más opciones" onClick={open}>
+          <Ellipsis size={14} aria-hidden />
+        </button>
+      </div>
       {menu && <TimelineMenu key={`${menu.x}-${menu.y}`} at={menu} close={() => useViewerUi.getState().openMenu(null)} />}
     </div>
-  )
-}
-
-/** El texto escrito sobre el visor: cada letra se ve cambiar en el video. */
-function Writing({ clip, left, top, width, height }: { clip: Clip; left: number; top: number; width: number; height: number }) {
-  const area = useRef<HTMLTextAreaElement>(null)
-  const finish = useRef<(() => void) | null>(null)
-  useEffect(() => {
-    area.current?.focus()
-    area.current?.select()
-    return () => finish.current?.()
-  }, [])
-  const done = () => {
-    finish.current?.()
-    finish.current = null
-    useViewerUi.getState().edit(null)
-  }
-  return (
-    <textarea
-      ref={area}
-      className="sel-write"
-      aria-label="Escribe el texto"
-      value={clip.title!.text}
-      style={{ left: left - width / 2, top: top + height / 2 + 8, minWidth: Math.max(width, 220) }}
-      onChange={(e) => {
-        finish.current ??= beginChange()
-        commands.setTitle(new Set([clip.id]), { text: e.target.value })
-      }}
-      onBlur={done}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) done()
-      }}
-    />
   )
 }

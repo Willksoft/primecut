@@ -581,7 +581,7 @@ export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRendering
       if (shape.paint) fillPaint(g, path, shape, title.color, shape.width * unit, shape.height * unit, t)
       else {
         g.fillStyle = fill
-        g.fill(path)
+        g.fill(path, shape.fillRule ?? 'nonzero')
       }
       // La sombra ya está puesta: el borde no la repite.
       g.shadowColor = 'transparent'

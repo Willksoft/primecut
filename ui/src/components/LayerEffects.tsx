@@ -3,7 +3,7 @@
  * color tiene su rombo (una clave en el cursor) y cada propiedad, animaciones de un clic.
  * Los textos, formas y piezas admiten todas; los videos y las fotos, las de luz, color y desenfoque.
  */
-import { Diamond, Plus, X } from 'lucide-react'
+import { Diamond, Plus, X } from '../icons'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
 import {

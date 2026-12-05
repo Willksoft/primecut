@@ -9,7 +9,7 @@ import type { Keyframe } from './keyframes.ts'
 import { MATERIAL_PRESETS, type MaterialPreset } from './material-presets.ts'
 import type { MotionPlan } from './motionplans.ts'
 import { loose, type MyElement, type MyFinish, type MyMove } from './mylibrary.ts'
-import { READY } from './ready.ts'
+import { READY, readyVersion } from './ready.ts'
 import type { Title } from './title.ts'
 
 export type ElementGroup = 'Fondos' | 'Interfaz' | 'Textos' | 'Transiciones'
@@ -69,7 +69,7 @@ const fancy = (t: Title) => Boolean(t.material || t.gradient || t.fx || t.animat
 
 /** Cómo está hecha una capa, sin su sitio ni lo que dice: para no repetir lo que es igual. */
 const make = (t: Title | undefined) =>
-  !t ? 'ajuste' : [t.graphic?.kind ?? t.shape?.kind ?? 'text', t.color, t.shape?.color2 ?? '', t.shape?.paint ?? '', t.material?.design ?? t.material?.kind ?? '', t.gradient?.join('') ?? '', t.font ?? '', t.fx?.glow?.color ?? ''].join(',')
+  !t ? 'ajuste' : [t.graphic?.code ?? t.graphic?.kind ?? t.shape?.kind ?? 'text', t.color, t.shape?.color2 ?? '', t.shape?.paint ?? '', t.material?.design ?? t.material?.kind ?? '', t.gradient?.join('') ?? '', t.font ?? '', t.fx?.glow?.color ?? ''].join(',')
 
 const full = (t: Title | undefined, ratio: MotionPlan['ratio']) =>
   Boolean(t && (t.graphic?.kind.startsWith('bg-') || (t.shape?.kind === 'rect' && t.shape.width >= WIDTH[ratio] * 0.97 && t.shape.height >= 0.97)))
@@ -86,10 +86,13 @@ const rough = (color: string) => [1, 3, 5].map((i) => Math.round(parseInt(color.
 const moved = (keys: Keyframe[]) => keys.some((k) => Math.abs(k.x - keys[0].x) > 0.02 || Math.abs(k.y - keys[0].y) > 0.02 || Math.abs(k.zoom - keys[0].zoom) > 0.08 || Math.abs(k.rotate - keys[0].rotate) > 4)
 
 let known: ProjectLibrary | null = null
+/** Con qué versión de READY se calculó: las recreaciones llegan después y hay que rehacerlo. */
+let knownAt = -1
 
 /** Lo derivado de los proyectos listos que vienen con la aplicación (los propios, ya guardados como elementos, no se vuelven a recorrer). */
 function derived(): ProjectLibrary {
-  if (known) return known
+  if (known && knownAt === readyVersion()) return known
+  knownAt = readyVersion()
   const elements: ProjectElement[] = []
   const texts: ProjectText[] = []
   const finishes: MaterialPreset[] = []
@@ -118,8 +121,8 @@ function derived(): ProjectLibrary {
     for (const item of drawn) if (item.name) groups.set(prefix(item), [...(groups.get(prefix(item)) ?? []), item])
     for (const [name, group] of groups) {
       if (group.length > MOST_LAYERS || (group.length < 2 && !group.some(transition) && !(group[0].title && fancy(group[0].title)))) continue
-      // Un solo texto o una sola pieza ya salen como texto o en «Gráficos».
-      if (group.length === 1 && !group[0].title?.shape && !transition(group[0])) continue
+      // Un solo texto o una sola pieza del catálogo ya salen como texto o en «Gráficos»; una pieza propia no está en él.
+      if (group.length === 1 && !group[0].title?.shape && !group[0].title?.graphic?.code && !transition(group[0])) continue
       // Cada transición cuenta aparte: se parecen en sus capas, pero hacen cosas distintas.
       if (!fresh(group.some(transition) ? `transition:${ready.id}:${name}` : `element:${group.map((i) => make(i.title)).sort().join('|')}`)) continue
       const group_: ElementGroup = group.some(transition)
@@ -143,7 +146,7 @@ function derived(): ProjectLibrary {
           texts.push({ id: id(ready.id, 'texto', prefix(item)), name: label, project, title: { ...t, text: sample(t.text), x: 0.5, y: 0.5, align: 'center' }, ...(item.blend ? { blend: item.blend } : {}) })
       }
       // Materiales usados tal cual.
-      if (t.material && fresh(`material:${JSON.stringify(t.material)}`)) finishes.push({ id: id(ready.id, 'material', prefix(item)), name: label, group: 'De proyectos', material: { ...t.material } })
+      if (t.material && fresh(`material:${JSON.stringify(t.material)}`)) finishes.push({ id: id(ready.id, 'material', prefix(item)), name: label, group: 'De plantillas', material: { ...t.material } })
       // Acabados de color: degradados, rellenos y resplandores.
       const colors = t.shape ? [t.color, ...(t.shape.color2 ? [t.shape.color2, ...(t.shape.color3 ? [t.shape.color3] : [])] : [])] : (t.gradient ?? [t.color])
       const glow = t.fx?.glow
@@ -152,7 +155,7 @@ function derived(): ProjectLibrary {
         finishes.push({
           id: id(ready.id, 'acabado', prefix(item)),
           name: label,
-          group: 'De proyectos',
+          group: 'De plantillas',
           finish: { colors, ...(t.shape?.paint ? { paint: t.shape.paint } : {}), ...(glow ? { glow } : {}) },
         })
       // Movimientos de entrada: lo que hace en su primer segundo y poco.
@@ -170,6 +173,7 @@ function derived(): ProjectLibrary {
 const MINE = 'Mi biblioteca'
 let mineParts: { elementos: MyElement[]; movimientos: MyMove[]; acabados: MyFinish[] } = { elementos: [], movimientos: [], acabados: [] }
 let merged: ProjectLibrary | null = null
+let mergedFrom: ProjectLibrary | null = null
 
 /** Lo propio (ver mylibrary.ts): sus elementos, transiciones, movimientos y acabados valen como los de los proyectos, y van primero. */
 export const setMyParts = (parts: { elementos: MyElement[]; movimientos: MyMove[]; acabados: MyFinish[] }): void => {
@@ -179,8 +183,9 @@ export const setMyParts = (parts: { elementos: MyElement[]; movimientos: MyMove[
 
 /** Todo lo de los proyectos y lo propio. */
 export function projectLibrary(): ProjectLibrary {
-  if (merged) return merged
   const base = derived()
+  if (merged && mergedFrom === base) return merged
+  mergedFrom = base
   merged = {
     elements: [...mineParts.elementos.map((e): ProjectElement => ({ id: e.id, name: e.name, project: MINE, group: e.group, ratio: e.ratio, items: e.items })), ...base.elements],
     texts: base.texts,

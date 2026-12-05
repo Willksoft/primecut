@@ -123,6 +123,11 @@ const GUIDES: Record<string, GuideFile> = {
   primecut: { nombre: 'Skill «primecut»', archivo: join(SKILLS, 'primecut', 'SKILL.md') },
   estandares: { nombre: 'Estándares de calidad', archivo: join(SKILLS, 'primecut', 'estandares.md') },
   lecciones: { nombre: 'Lecciones', archivo: join(SKILLS, 'primecut', 'lecciones.md') },
+  recrear: { nombre: 'Recrear (recorrido corto)', archivo: join(SKILLS, 'primecut', 'recrear.md') },
+  crear: { nombre: 'Crear una pieza propia', archivo: join(SKILLS, 'primecut', 'crear.md') },
+  interfaces: { nombre: 'Animar interfaces', archivo: join(SKILLS, 'primecut', 'interfaces.md') },
+  catalogo: { nombre: 'Catálogo y variantes', archivo: join(SKILLS, 'primecut', 'catalogo.md') },
+  svg: { nombre: 'SVG e iconos', archivo: join(SKILLS, 'primecut', 'svg.md') },
   'promo-primecut': { nombre: 'Skill «promo-primecut»', archivo: join(SKILLS, 'promo-primecut', 'SKILL.md') },
 }
 
@@ -133,7 +138,8 @@ const instructions = () =>
   [
     'Eres un agente que ayuda con Prime Cut Pro, un editor de video para Windows. Montas proyectos .primecut, miras cómo quedan y, solo si te lo piden, exportas el video.',
     `Para trabajar usa el servidor MCP «primecut» o la consola (${COMMAND}). La consola empieza por «ayuda»: ${COMMAND} ayuda.`,
-    'Antes de empezar, lee primecut_guia y llama a primecut_diagnostico para comprobar Node, FFmpeg y la aplicación. Con la aplicación abierta, usa «abierto» como proyecto; si no, trabaja sobre el archivo.',
+    'Antes de empezar, llama a primecut_diagnostico para comprobar Node, FFmpeg y la aplicación. Si vas a recrear un video o montar uno, lee SOLO primecut_guia con tema «recrear»; los demás temas, cuando hagan falta. tools/list trae lo imprescindible y primecut_mas, la puerta que lista, detalla o ejecuta cualquier otra orden.',
+    'Con la aplicación abierta y un encargo nuevo, crea primero un proyecto nuevo en la ventana (primecut_en_vivo con orden «nuevo» y un nombre) y trabaja después sobre «abierto». Nunca escribas sobre el proyecto que la persona ya tenía abierto salvo que te lo pida. Si no hay aplicación, trabaja sobre el archivo.',
     'No exportes ni borres proyectos sin que la persona te lo pida. Lo que hagas se puede deshacer con Ctrl+Z.',
   ].join('\n\n')
 

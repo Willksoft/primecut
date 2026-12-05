@@ -17,6 +17,8 @@ import { tidyCurve, type Curve, type Point } from './ramp.ts'
 import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
 import { TITLE, type Title } from './title.ts'
+import { PIEZA_PROPIA, validarPieza } from './ownpiece.ts'
+import { sanearAjustes } from './ownpiece-adjust.ts'
 
 export interface MyMaterial {
   id: string
@@ -217,6 +219,15 @@ export function tidyItem(v: unknown): Item | null {
     if (graphic) {
       delete graphic.logo
       if (Array.isArray(graphic.images)) graphic.images = graphic.images.filter(isSample)
+      // El guion de una pieza propia se revisa al importar: lo que no pase la lista blanca no entra.
+      if (graphic.code !== undefined) {
+        if (typeof graphic.code !== 'string' || graphic.kind !== PIEZA_PROPIA || validarPieza(graphic.code)) delete graphic.code
+      }
+      if (graphic.kind === PIEZA_PROPIA && graphic.ajustes !== undefined) {
+        const ajustes = sanearAjustes(graphic.ajustes)
+        if (Object.keys(ajustes).length) graphic.ajustes = ajustes
+        else delete graphic.ajustes
+      } else if (graphic.kind !== PIEZA_PROPIA) delete graphic.ajustes
     }
   } else if (v.mediaId !== ADJUSTMENT) return null
   const b = blend(v.blend)

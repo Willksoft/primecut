@@ -1,5 +1,5 @@
-/** «Proyectos»: los listos para usar, las postales con tus fotos y los que guardes tú. */
-import { Images, Plus, Trash2, Wand2 } from 'lucide-react'
+/** «Plantillas»: las listas para usar, las postales con tus fotos y las que guardes tú. */
+import { Images, Plus, Trash2, Wand2 } from '../icons'
 import { useState } from 'react'
 import { commands } from '../commands'
 import type { Material } from '../model/template'
@@ -41,8 +41,7 @@ export function ProjectsPanel({ filter = '', onFilter }: { filter?: string; onFi
 
   return (
     <>
-      <ModuleHeader title="Proyectos" search={filter} onSearch={(value) => onFilter?.(value)} searchPlaceholder="Buscar un proyecto" />
-      <p className="note">Abre uno y quedan todas sus piezas en el timeline. Pasa el cursor para verlo.</p>
+      <ModuleHeader title="Plantillas" search={filter} onSearch={(value) => onFilter?.(value)} searchPlaceholder="Buscar una plantilla" hint="Abre una y quedan todas sus piezas en el timeline. Pasa el cursor para verla." />
       <ProjectGallery search={filter} />
       <div className="ready-actions">
         <button className="secondary" onClick={postcards} title="13 s con tus videos y fotos: columnas, barras, título que se descifra y cortes al ritmo">
@@ -57,7 +56,7 @@ export function ProjectsPanel({ filter = '', onFilter }: { filter?: string; onFi
       </div>
       {myProjects.length > 0 && (
         <>
-          <h3>Mis proyectos base</h3>
+          <h3>Mis plantillas</h3>
           <label className="row switch">
             <span>Con mis videos y fotos</span>
             <input type="checkbox" role="switch" checked={swap} onChange={() => setSwap(!swap)} />

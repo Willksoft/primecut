@@ -1,4 +1,4 @@
-import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus, Video } from 'lucide-react'
+import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus, Video } from '../icons'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
 import { hasChannels, is3D } from '../model/channels'
@@ -8,15 +8,20 @@ import { ViewWireframe } from './ViewWireframe'
 import { isBlank } from '../model/background'
 import { CornerHandles } from './CornerHandles'
 import { SelectionBox } from './SelectionBox'
+import { ViewerWriting } from './ViewerWriting'
 import { useViewerUi } from '../viewerUi'
 import { MaskHandles } from './MaskHandles'
 import { PathHandles } from './PathHandles'
+import { OwnAdjustHandles } from './OwnAdjustHandles'
 import { PenHandles } from './Pen'
 import { TrackBox } from './MotionTools'
 import { RATIOS, type Ratio } from '../model/compose'
-import { duration, length, place, type Clip } from '../model/timeline'
-import { beginChange, currentComposition, player, projectCanvas, useStore } from '../store'
-import { drawnAt } from '../media/hittest'
+import { duration, type Clip } from '../model/timeline'
+import { beginChange, player, projectCanvas, useStore, enterCompound, enterGroup } from '../store'
+import { drawnAt, layerBox } from '../media/hittest'
+import { withGroups } from '../groups'
+import { areaBetween, boxAt, inArea, layersNow, moveSelected, selectedVisible, toggleSelected } from '../viewerSelect'
+import { MultiSelection } from './MultiSelection'
 import { MATERIAL_DRAG } from './Timeline'
 import { usePrefs } from '../preferences'
 import { setBackdrop, useBackdrop, type Backdrop } from '../viewBackdrop'
@@ -25,6 +30,7 @@ import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '
 import { frames } from './format'
 import { Logo } from './Logo'
 import { Scope } from './Scope'
+import { chosenSize, withSize } from '../model/graphics'
 
 export function Viewer() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -76,8 +82,11 @@ export function Viewer() {
             // Sobre un texto, escribirlo allí mismo; en cualquier otro sitio, pantalla completa.
             const hit = hitAt(e)
             const target = hit !== null ? useStore.getState().items.find((i) => i.id === hit) : undefined
-            if (target?.title && !target.title.shape && !target.title.graphic) useViewerUi.getState().edit(target.id)
-            else commands.fullScreen()
+            // En un grupo, el doble clic entra en él; un texto además se puede escribir ya.
+            const entered = target ? enterGroup(target.id) : false
+            if (target && isPlainText(target.id)) useViewerUi.getState().edit(target.id)
+            else if (target?.inner) void enterCompound(target.id)
+            else if (!entered) commands.fullScreen()
           }}
           onContextMenu={(e) => {
             // El clic derecho sobre un elemento elegido da sus opciones.
@@ -97,10 +106,13 @@ export function Viewer() {
             } as CSSProperties
           }
         />
+        <MultiSelection />
         <SelectionBox />
+        <ViewerWriting />
         <CornerHandles />
         <MaskHandles />
         <PathHandles />
+        <OwnAdjustHandles />
         <PenHandles />
         <TrackBox />
         {empty && (
@@ -121,30 +133,66 @@ export function Viewer() {
   )
 }
 
-/** El clip elegido que se está viendo ahora mismo. */
 /** El texto, la forma o la pieza que hay bajo el puntero (su identificador), si hay alguno. */
 function hitAt(e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }): number | null {
   const box = e.currentTarget.getBoundingClientRect()
-  return drawnAt((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, projectCanvas())
+  const x = (e.clientX - box.left) / box.width
+  const y = (e.clientY - box.top) / box.height
+  return drawnAt(x, y, projectCanvas()) ?? insideChosenText(x, y, box)
 }
 
-function selectedVisible(): Clip | undefined {
-  const { clips, items, selection } = useStore.getState()
-  const time = player.time
-  const main = place(clips).find((p) => time >= p.start - 0.002 && time < p.end)?.clip
-  const over = items.filter((i) => i.lane > 0 && time >= i.at - 0.002 && time < i.at + length(i))
-  // Lo de dentro de un compuesto lleva un identificador negativo que dice de cuál es.
-  const visible = new Set(currentComposition().tracks.flat().map((l) => (l.clipId < 0 ? Math.floor(-l.clipId / 10_000) : l.clipId)))
-  return [...over, ...(main ? [main] : [])].find((c) => selection.includes(c.id) && visible.has(c.id))
+/** Entre dos líneas o entre letras no hay nada pintado: con un texto elegido, pulsar dentro de su caja sigue siendo él. */
+function insideChosenText(x: number, y: number, canvas: DOMRect): number | null {
+  const { selection } = useStore.getState()
+  if (selection.length !== 1 || !isPlainText(selection[0])) return null
+  const found = layerBox(selection[0], projectCanvas())
+  if (!found) return null
+  const angle = (-found.rotate * Math.PI) / 180
+  const dx = (x - found.x) * canvas.width
+  const dy = (y - found.y) * canvas.height
+  const across = dx * Math.cos(angle) - dy * Math.sin(angle)
+  const down = dx * Math.sin(angle) + dy * Math.cos(angle)
+  return Math.abs(across) <= (found.width * canvas.width) / 2 && Math.abs(down) <= (found.height * canvas.height) / 2 ? selection[0] : null
+}
+
+/** ¿Es un texto de los que se escriben? Las formas y las piezas no. */
+function isPlainText(id: number): boolean {
+  const title = useStore.getState().items.find((i) => i.id === id)?.title
+  return Boolean(title && !title.shape && !title.graphic)
+}
+
+/** Lo que se está arrastrando sobre el visor. */
+interface Drag {
+  x: number
+  y: number
+  lastX: number
+  lastY: number
+  clips: Clip[]
+  pan: boolean
+  moved: boolean
+  hit: number | null
+  again: boolean
+  only: number | null
+  more: boolean
+  wrote: boolean
+  marquee: { from: { x: number; y: number }; base: number[]; layers: ReturnType<typeof layersNow> | null } | null
+  finish?: () => void
+}
+
+/** El punto del puntero, en fracciones del cuadro. */
+function pointIn(e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) {
+  const box = e.currentTarget.getBoundingClientRect()
+  return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height }
 }
 
 /**
  * La rueda acerca el visor para mirar de cerca, y entonces arrastrar mueve la vista.
  * Con un clip elegido, arrastrar lo mueve en el cuadro y Alt + rueda lo agranda: eso
  * sí cambia el video. Un clic sin arrastrar sigue siendo reproducir o pausar.
+ * Con Mayús o Ctrl se suman capas; un recuadro arrastrado elige las que toque.
  */
 function useFraming() {
-  const drag = useRef<{ x: number; y: number; clip?: Clip; pan: boolean; moved: boolean; hit: number | null; finish?: () => void } | null>(null)
+  const drag = useRef<Drag | null>(null)
   const wheel = useRef<{ finish: () => void; timer: number } | null>(null)
 
   return {
@@ -153,19 +201,55 @@ function useFraming() {
       if (e.button !== 0 && e.button !== 1) return
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
-      const pan = e.button === 1 || (useViewZoom.getState().scale > 1 && !e.altKey)
+      const more = e.button === 0 && (e.shiftKey || e.ctrlKey || e.metaKey)
+      const pan = e.button === 1 || (useViewZoom.getState().scale > 1 && !e.altKey && !more)
+      // Pulsar fuera de lo que se está escribiendo termina de escribir.
+      const writing = useViewerUi.getState().editing
+      if (writing !== null) useViewerUi.getState().edit(null)
+      const at = pointIn(e)
       // Pulsar sobre un texto, forma o pieza lo elige (y ya se puede arrastrar).
-      const hit = pan || e.button !== 0 ? null : hitAt(e)
-      if (hit !== null && !useStore.getState().selection.includes(hit)) useStore.setState({ selection: [hit] })
-      drag.current = { x: e.clientX, y: e.clientY, clip: pan ? undefined : selectedVisible(), pan, moved: false, hit }
+      const hit = pan || e.button !== 0 ? null : (hitAt(e) ?? (more ? boxAt(at.x, at.y) : null))
+      const chosen = useStore.getState().selection
+      // Otro clic sobre el texto que ya estaba elegido es para escribirlo.
+      const again = writing === null && hit !== null && chosen.length === 1 && chosen[0] === hit && !more && !e.altKey
+      // Un clic sin arrastrar sobre una de varias elegidas se queda solo con ella.
+      const only = !more && hit !== null && chosen.length > 1 && chosen.includes(hit) ? hit : null
+      let removed = false
+      if (more && hit !== null) removed = !toggleSelected(hit)
+      else if (hit !== null && !chosen.includes(hit)) useStore.setState({ selection: withGroups([hit]) })
+      // Arrastrar en vacío dibuja un recuadro: siempre con Mayús o Ctrl, y sin ellas cuando no hay nada que mover.
+      const framing = !pan && e.button === 0 && hit === null && (more || !selectedVisible().length)
+      drag.current = {
+        x: e.clientX,
+        y: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        clips: pan || framing || removed ? [] : selectedVisible(),
+        pan,
+        moved: false,
+        hit,
+        again,
+        only,
+        more,
+        wrote: writing !== null,
+        marquee: framing ? { from: at, base: more ? useStore.getState().selection : [], layers: null } : null,
+      }
     },
     onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
       const current = drag.current
-      if (!current || (!current.clip && !current.pan)) return
+      if (!current || (!current.clips.length && !current.pan && !current.marquee)) return
       const dx = e.clientX - current.x
       const dy = e.clientY - current.y
       if (!current.moved && Math.hypot(dx, dy) < 5) return
       current.moved = true
+      if (current.marquee) {
+        // Las cajas se miden una sola vez: mientras se arrastra no cambian.
+        current.marquee.layers ??= layersNow()
+        const area = areaBetween(current.marquee.from, pointIn(e))
+        // Se elige al soltar: elegir a mitad de arrastre abre el panel derecho y el visor se movería bajo el puntero.
+        useViewerUi.setState({ marquee: { area, ids: [...new Set([...current.marquee.base, ...inArea(current.marquee.layers, area)])] } })
+        return
+      }
       if (current.pan) {
         panView(dx, dy)
         current.x = e.clientX
@@ -174,14 +258,18 @@ function useFraming() {
       }
       current.finish ??= beginChange()
       const box = e.currentTarget.getBoundingClientRect()
-      const clip = current.clip!
+      const step = { x: (e.clientX - current.lastX) / box.width, y: (e.clientY - current.lastY) / box.height }
+      current.lastX = e.clientX
+      current.lastY = e.clientY
+      if (current.clips.length > 1) return moveSelected(current.clips, { x: dx / box.width, y: dy / box.height }, step)
+      const [clip] = current.clips
       if (clip.keys?.length || hasChannels(clip)) {
         // El movimiento se mide desde el último punto: la posición cambia con la clave.
         const pose = poseNow(clip)
         commands.setKeyValue(clip.id, { x: pose.x + dx / box.width, y: pose.y + dy / box.height })
         current.x = e.clientX
         current.y = e.clientY
-        current.clip = selectedVisible()
+        current.clips = selectedVisible()
         return
       }
       if (clip.title) {
@@ -198,14 +286,26 @@ function useFraming() {
       const current = drag.current
       drag.current = null
       if (!current) return
-      if (current.moved) current.finish?.()
-      else if (e.button === 0 && current.hit === null) {
+      const picked = current.marquee ? useViewerUi.getState().marquee : null
+      if (current.marquee) useViewerUi.setState({ marquee: null })
+      if (picked) useStore.setState({ selection: picked.ids })
+      else if (current.moved) current.finish?.()
+      else if (current.only !== null) useStore.setState({ selection: withGroups([current.only]) })
+      else if (e.button === 0 && current.again && current.hit !== null) {
+        if (isPlainText(current.hit)) useViewerUi.getState().edit(current.hit)
+      } else if (e.button === 0 && current.hit === null && !current.more) {
         // Un clic en un sitio vacío suelta lo elegido; si no había un texto elegido, reproduce o pausa como siempre.
         const { items, selection } = useStore.getState()
         const chosen = items.some((i) => selection.includes(i.id) && i.title)
         if (chosen) useStore.setState({ selection: [] })
-        else commands.togglePlay()
+        // El clic con el que se termina de escribir no pone el video en marcha.
+        else if (!current.wrote) commands.togglePlay()
       }
+    },
+    onPointerCancel() {
+      drag.current?.finish?.()
+      drag.current = null
+      useViewerUi.setState({ marquee: null })
     },
     onWheel(e: WheelEvent<HTMLCanvasElement>) {
       if (!e.altKey) {
@@ -219,7 +319,7 @@ function useFraming() {
         })
         return
       }
-      const clip = selectedVisible()
+      const [clip] = selectedVisible()
       if (!clip) return
       // Varios pasos seguidos de rueda cuentan como un solo cambio.
       if (wheel.current) clearTimeout(wheel.current.timer)
@@ -228,7 +328,7 @@ function useFraming() {
       const round = (v: number, least: number, most: number) => Math.round(Math.min(most, Math.max(least, v)) * 1000) / 1000
       const { title } = clip
       if (clip.keys?.length || clip.channels?.zoom) commands.setKeyValue(clip.id, { zoom: round(poseNow(clip).zoom * grow, 0.05, 5) })
-      else if (title?.graphic) commands.setTitle(new Set([clip.id]), { graphic: { ...title.graphic, size: round((title.graphic.size ?? 1) * grow, 0.2, 4) } })
+      else if (title?.graphic) commands.setTitle(new Set([clip.id]), { graphic: withSize(title.graphic, round(chosenSize(title.graphic) * grow, 0.2, 4)) })
       else if (title?.shape)
         commands.setTitle(new Set([clip.id]), {
           shape: { ...title.shape, width: round(title.shape.width * grow, 0.02, 2), height: round(title.shape.height * grow, 0.005, 1.2) },
@@ -475,7 +575,7 @@ function ViewBadge() {
   return (
     <div className="view-badge" role="status">
       <span>Vista: {viewName(view)} · solo para mirar, no cambia el video</span>
-      <button onClick={() => setView('active')}>Volver a la cámara activa</button>
+      <button onClick={() => setView('active')}>Cámara activa</button>
     </div>
   )
 }

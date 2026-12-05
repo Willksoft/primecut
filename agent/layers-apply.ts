@@ -1,6 +1,6 @@
 import { tail } from '../ui/src/model/background.ts'
 import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
-import { VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
+import { AUDIO_LANES, VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
@@ -8,7 +8,8 @@ import { projectLibrary } from '../ui/src/model/library.ts'
 import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
 import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
 import { length, newClip, nextId } from '../ui/src/model/timeline.ts'
-import { FONTS, parseWebFont, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
+import { FONTS, parseOwnFont, parseWebFont, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
+import { systemFontProblem } from './systemfonts.ts'
 import { loadMine, minePack, mineText, myPackItems } from './biblioteca.ts'
 import * as core from './core.ts'
 import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
@@ -16,22 +17,118 @@ import { dress } from './layers-dress.ts'
 import { transitionOf } from './layers-parts.ts'
 import { iconParts } from './layers-vocabulary.ts'
 
-/** Encima de todo lo que coincida con ella en el tiempo (o debajo, si es de sonido). */
-export function stack(s: core.Session, item: Item, wanted: number | undefined): void {
+export interface StackOrder {
+  modo?: 'encima' | 'debajo'
+  ref?: Item
+}
+export interface StackChoice {
+  lane: number
+  aviso?: string
+}
+
+/** La pista libre a partir de la pedida: primero hacia arriba (orden de la lista) y luego abajo. */
+function nearestFree(busy: Item[], lanes: number[], wanted: number): number | undefined {
+  const used = new Set(busy.map((i) => i.lane))
+  const up = lanes.filter((lane) => lane > wanted).sort((a, b) => a - b)
+  const down = lanes.filter((lane) => lane < wanted).sort((a, b) => b - a)
+  return [...up, ...down].find((lane) => !used.has(lane))
+}
+
+/** La primera pista libre por encima o por debajo de `base`, y si no, al otro lado. */
+function freeAround(busy: Item[], lanes: number[], base: number, modo: 'encima' | 'debajo'): number | undefined {
+  const used = new Set(busy.map((i) => i.lane))
+  const up = lanes.filter((lane) => lane > base).sort((a, b) => a - b)
+  const down = lanes.filter((lane) => lane < base).sort((a, b) => b - a)
+  const order = modo === 'debajo' ? [...down, ...up] : [...up, ...down]
+  return order.find((lane) => !used.has(lane))
+}
+
+/**
+ * Justo debajo (o encima) de `base`: en la pista vecina si está libre y, si no, abriendo hueco al
+ * subir una pista todo lo que queda por arriba. El orden de las demás capas no cambia.
+ */
+function slotAt(s: core.Session, item: Item, busy: Item[], base: number, modo: 'encima' | 'debajo'): number | undefined {
+  const neighbour = modo === 'debajo' ? base - 1 : base + 1
+  if (VIDEO_LANES.includes(neighbour) && !busy.some((i) => i.lane === neighbour)) return neighbour
+  const from = modo === 'debajo' ? base : base + 1
+  const above = s.items.filter((i) => i !== item && i.lane >= from)
+  const top = Math.max(0, ...above.map((i) => i.lane))
+  if (!VIDEO_LANES.includes(from) || top >= VIDEO_LANES.length) return undefined
+  for (const other of above) other.lane += 1
+  return from
+}
+
+/**
+ * Encima de todo lo que coincida con ella en el tiempo (o debajo, si es de sonido). Si la pista
+ * pedida no vale o está ocupada, va sola a la libre más cercana que respete «encima»/«debajo» y
+ * se avisa en una línea: no se pierde el trabajo por un número de pista.
+ */
+export function stack(s: core.Session, item: Item, wanted: number | undefined, order: StackOrder = {}): StackChoice {
   const audio = item.lane < 0
+  const lanes = audio ? AUDIO_LANES : VIDEO_LANES
   const from = item.at
   const to = item.at + length(item)
   const busy = s.items.filter((i) => i !== item && (i.lane < 0) === audio && overlaps(i, from, to))
+  const used = new Set(busy.map((i) => i.lane))
+  let aviso: string | undefined
   if (wanted !== undefined) {
-    if (audio ? wanted >= 0 || wanted < -VIDEO_LANES.length : !VIDEO_LANES.includes(wanted)) fail(`La pista ${wanted} no vale para esta capa.`)
-    if (busy.some((i) => i.lane === wanted)) fail(`La pista ${wanted} ya está ocupada entre ${round(from)} y ${round(to)} s.`)
-    item.lane = wanted
-    return
+    if (lanes.includes(wanted) && !used.has(wanted)) {
+      item.lane = wanted
+      return { lane: wanted }
+    }
+    aviso = lanes.includes(wanted) ? `La pista ${wanted} estaba ocupada: la puse en ` : `La pista ${wanted} no vale para esta capa: la puse en `
+    const lane = nearestFree(busy, lanes, wanted)
+    if (lane === undefined) return fail(`No queda ninguna pista libre entre ${round(from)} y ${round(to)} s. Agrupa esas capas en un clip compuesto o haz que no coincidan en el tiempo.`)
+    item.lane = lane
+    return { lane, aviso: `${aviso}${lane}.` }
   }
-  const lane = Math.max(0, ...busy.map((i) => Math.abs(i.lane))) + 1
-  if (lane > VIDEO_LANES.length)
-    fail(`No caben más de ${VIDEO_LANES.length} capas a la vez (entre ${round(from)} y ${round(to)} s). Haz que cada escena termine justo donde empieza la siguiente.`)
-  item.lane = audio ? -lane : lane
+  let lane: number | undefined
+  if (audio) {
+    const base = Math.max(0, ...busy.map((i) => Math.abs(i.lane)))
+    lane = lanes.filter((l) => Math.abs(l) > base).sort((a, b) => Math.abs(a) - Math.abs(b)).find((l) => !used.has(l))
+    if (lane === undefined) lane = lanes.filter((l) => !used.has(l)).sort((a, b) => Math.abs(a) - Math.abs(b))[0]
+  } else {
+    const refLane = order.ref && VIDEO_LANES.includes(order.ref.lane) ? order.ref.lane : undefined
+    if (order.modo && refLane !== undefined) {
+      // Con una capa de referencia, el sitio es exacto: justo debajo o justo encima de ella.
+      lane = slotAt(s, item, busy, refLane, order.modo)
+      if (lane === undefined) {
+        lane = freeAround(busy, lanes, refLane, order.modo)
+        if (lane !== undefined) aviso = `No quedan pistas para ponerla justo ${order.modo}: la puse en ${lane}.`
+      }
+    } else if (order.modo === 'debajo') {
+      const base = busy.length ? Math.min(...busy.map((i) => i.lane)) : 0
+      lane = freeAround(busy, lanes, base, 'debajo')
+      if (busy.length && lane !== undefined && lane >= base) {
+        const opened = slotAt(s, item, busy, base, 'debajo')
+        if (opened === undefined) aviso = `No había pista libre debajo: la puse en ${lane}.`
+        else lane = opened
+      }
+    } else {
+      const base = Math.max(0, ...busy.map((i) => i.lane))
+      lane = freeAround(busy, lanes, base, 'encima')
+      if (lane !== undefined && lane <= base && base > 0) aviso = `No había pista libre encima: la puse en ${lane}.`
+    }
+  }
+  if (lane === undefined)
+    return fail(`No caben más capas a la vez (entre ${round(from)} y ${round(to)} s) en ${VIDEO_LANES.length} pistas. Agrupa esas capas en un clip compuesto o haz que no coincidan en el tiempo.`)
+  item.lane = lane
+  return { lane, ...(aviso ? { aviso } : {}) }
+}
+
+/**
+ * Al cambiar solo sus tiempos, una capa que ahora coincide con otra de su pista no salta arriba del
+ * todo: pasa a la pista vecina, encima de las que empiezan antes que ella (o debajo, si todas empiezan
+ * después). Con las demás capas conserva el orden que tenía.
+ */
+export function keepPlace(s: core.Session, item: Item, colliding: Item[]): StackChoice {
+  if (item.lane < 0) return stack(s, item, undefined)
+  const busy = s.items.filter((i) => i !== item && i.lane > 0 && overlaps(i, item.at, item.at + length(item)))
+  const modo = colliding.every((other) => other.at > item.at) ? 'debajo' : 'encima'
+  const lane = slotAt(s, item, busy, item.lane, modo)
+  if (lane === undefined) return stack(s, item, undefined)
+  item.lane = lane
+  return { lane }
 }
 
 const FRAMES: Record<string, { width: number; height: number }> = Object.fromEntries(Object.entries(core.SIZES).map(([id, [width, height]]) => [id, { width, height }]))
@@ -114,11 +211,21 @@ function editMain(s: core.Session, clip: core.Session['clips'][number], spec: Sp
  * Crea, cambia y quita capas de una vez. Las nuevas se apilan en el orden en que se dan: primero lo
  * de debajo. Si algo falla no se cambia nada.
  */
-export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boolean } = {}): { creadas: number; cambiadas: number; quitadas: number } {
+export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boolean } = {}): { creadas: number; cambiadas: number; quitadas: number; aviso?: string } {
   if (!Array.isArray(specs) || !specs.length) fail('Pasa en «capas» una lista con al menos una capa.')
   // Los materiales y estilos propios valen como los de la aplicación.
   loadMine()
   if (how.replace) s.items = []
+  const numbering = core.ordered(s)
+  const avisos: string[] = []
+  const orderOf = (spec: Spec): StackOrder => {
+    const above = spec.encima !== undefined && spec.encima !== false
+    const below = spec.debajo !== undefined && spec.debajo !== false
+    if (above && below) fail('Usa «encima» o «debajo», no los dos: no se sabe cuál manda.')
+    if (!above && !below) return {}
+    const ref = above ? spec.encima : spec.debajo
+    return { modo: above ? 'encima' : 'debajo', ...(ref === true || ref === '' || ref === undefined ? {} : { ref: find(s, ref) }) }
+  }
   // Los números se miran antes de tocar nada: al cambiar el orden dejarían de valer.
   const targets = specs.map((spec) => (spec.editar === undefined ? undefined : find(s, spec.editar)))
   const mains = specs.map((spec) => {
@@ -169,11 +276,15 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         item.to = round(item.from + span)
       }
       if (kindOf(s, item) === 'pieza') {
-        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, ...other } = rest
+        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, codigo, estela, fondoDeLaPieza, ...other } = rest
         // La letra de todos los textos de la pieza (como en un texto: del catálogo, `web:` de Google Fonts o `sys:`). Vacío = la de la pieza.
         if (fuente !== undefined) {
           const font = word(fuente, 'fuente')
-          if (font && !font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+          if (font && !font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+          if (font?.startsWith('sys:')) {
+            const problem = systemFontProblem(font)
+            if (problem) fail(problem)
+          }
           item.title = { ...item.title!, graphic: { ...item.title!.graphic!, font: font || undefined } }
         }
         if (icono !== undefined || ladoDelIcono !== undefined || movimientoDelIcono !== undefined || cada !== undefined)
@@ -183,18 +294,29 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
           if (offered && !offered.some(([id]) => id === diseno)) fail(`Esa pieza no tiene el diseño «${diseno}». Son: ${offered.map(([id]) => id).join(', ')}.`)
           item.title = { ...item.title!, graphic: { ...item.title!.graphic!, style: optWord(diseno || undefined, 'diseno') } }
         }
-        const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images: fotos, logo, logoColor: colorLogo, app }
+        // «Fondo de la pieza» de la aplicación: sin él quedan solo sus elementos (y el icono de app, sin cuadro).
+        if (fondoDeLaPieza !== undefined) item.title = { ...item.title!, graphic: { ...item.title!.graphic!, bare: fondoDeLaPieza === false || fondoDeLaPieza === 'false' ? true : undefined } }
+        // Lo medido de un video no se puede volver a escribir a mano: si se vacía, se avisa.
+        const measured = existing ? (item.title!.graphic!.second ?? '') : ''
+        if (segundoTexto !== undefined && measured.length > 300 && String(segundoTexto).length < 40)
+          avisos.push(`«${item.name ?? tipo ?? 'La pieza'}» llevaba en segundoTexto lo medido del video (${measured.length} letras) y lo has reemplazado: si no era la idea, vuelve atrás con primecut_versiones.`)
+        const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images: fotos, logo, logoColor: colorLogo, app, code: codigo, shutter: optNumber(estela, 'estela') }
         core.applyChange(s, item, Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
-        dress(s, item, other)
-      } else dress(s, item, rest)
+        avisos.push(...dress(s, item, other))
+      } else avisos.push(...dress(s, item, rest))
+      const order = orderOf(spec)
       if (!existing) {
-        stack(s, item, optNumber(pista, 'pista'))
+        const placed = stack(s, item, optNumber(pista, 'pista'), order)
+        if (placed.aviso) avisos.push(placed.aviso)
         s.items.push(item)
         count.creadas++
       } else {
-        if (pista !== undefined || spec.en !== undefined || spec.hasta !== undefined || spec.segundos !== undefined) {
+        if (pista !== undefined || order.modo !== undefined || spec.en !== undefined || spec.hasta !== undefined || spec.segundos !== undefined) {
           const others = s.items.filter((x) => x !== item && x.lane === (pista ?? item.lane) && overlaps(x, item.at, item.at + length(item)))
-          if (pista !== undefined || others.length) stack(s, item, optNumber(pista, 'pista'))
+          if (pista !== undefined || order.modo !== undefined || others.length) {
+            const placed = pista === undefined && order.modo === undefined ? keepPlace(s, item, others) : stack(s, item, optNumber(pista, 'pista'), order)
+            if (placed.aviso) avisos.push(placed.aviso)
+          }
         }
         count.cambiadas++
       }
@@ -213,7 +335,10 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
   }
   const end = Math.max(0, ...s.items.filter((x) => x.lane > 0).map((x) => x.at + length(x)))
   core.fitTo(s, end)
-  return count
+  // Sin crear ni quitar, quien pidió «las capas por número» no espera que cambien: se dice.
+  if (!count.creadas && !count.quitadas && count.cambiadas && core.ordered(s).some((item, i) => item !== numbering[i]))
+    avisos.unshift('Al mover tiempos o pistas, algunas capas han cambiado de número: pide los nuevos con primecut_ver o usa sus nombres.')
+  return avisos.length ? { ...count, aviso: [...new Set(avisos)].slice(0, 6).join(' ') } : count
 }
 
 /** El estilo de texto de un proyecto como una capa de texto. */
@@ -225,38 +350,49 @@ export function withProjectText(spec: Spec): Spec {
 
 /** Las capas de un elemento de la biblioteca, desde «en», por encima de lo que coincida. */
 export function putElement(s: core.Session, spec: Spec): number {
-  unknownIn(spec, ['elemento', 'en'], 'elemento')
-  const element = projectLibrary().elements.find((e) => e.id === spec.elemento) ?? fail(`No existe el elemento «${spec.elemento}». Mira el catálogo «biblioteca».`)
+  unknownIn(spec, ['elemento', 'en', 'nombre', 'hasta'], 'elemento')
+  const wanted = String(spec.elemento)
+  const element = projectLibrary().elements.find((e) => e.id === wanted || e.name === wanted) ?? fail(`No existe el elemento «${spec.elemento}». Mira el catálogo «biblioteca».`)
   const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
+  const limit = spec.hasta === undefined ? undefined : number(spec.hasta, 'hasta')
+  if (limit !== undefined && limit <= at) fail('«hasta» del elemento tiene que ser después de «en».')
+  const prefix = spec.nombre === undefined ? undefined : word(spec.nombre, 'nombre')
   const links = new Map<number, number>()
   const link = (old: number) => links.get(old) ?? (links.set(old, Math.max(0, ...s.items.map((x) => x.link ?? 0)) + links.size + 1), links.get(old)!)
   for (const source of [...element!.items].sort((a, b) => a.lane - b.lane)) {
     const copy: Item = { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 }
     if (source.link !== undefined) copy.link = link(source.link)
     if (source.matte) copy.matte = { ...source.matte, link: link(source.matte.link) }
+    if (prefix) copy.name = copy.name ? `${prefix}: ${copy.name}` : prefix
+    if (limit !== undefined) {
+      const end = Math.min(copy.at + length(copy), limit)
+      if (end > copy.at + 0.001) copy.to = round(copy.from + (end - copy.at))
+    }
     stack(s, copy, undefined)
     s.items.push(copy)
   }
   return element!.items.length
 }
 
-/** Un estilo de dos textos: dos capas, quietas o animadas, con los textos que se pidan. */
+/** Un estilo de varios textos: de una a tres capas, quietas o animadas, con los textos que se pidan. */
 export function putPack(s: core.Session, spec: Spec): number {
-  unknownIn(spec, ['estiloDeDosTextos', 'texto', 'segundoTexto', 'animado', 'en', 'hasta'], 'estilo de dos textos')
+  unknownIn(spec, ['estiloDeDosTextos', 'texto', 'segundoTexto', 'tercerTexto', 'animado', 'en', 'hasta'], 'estilo de dos textos')
   const own = minePack(String(spec.estiloDeDosTextos))
   const pack = own ? undefined : (PACKS.find((p) => p.id === spec.estiloDeDosTextos) ?? fail(`No existe el estilo de dos textos «${spec.estiloDeDosTextos}». Mira el catálogo «biblioteca».`))
   const at = spec.en === undefined ? 0 : Math.max(0, number(spec.en, 'en'))
   const end = spec.hasta === undefined ? at + 3.2 : number(spec.hasta, 'hasta')
   if (end <= at) fail('«hasta» tiene que ser después de «en».')
-  const words = [spec.texto, spec.segundoTexto]
-  ;(own ? myPackItems(own).items : packItems(pack!, Boolean(spec.animado)).items).forEach((source, i) => {
+  const words = [spec.texto, spec.segundoTexto, spec.tercerTexto]
+  const [wide, high] = core.SIZES[s.format] ?? [1920, 1080]
+  const made = own ? myPackItems(own).items : packItems(pack!, Boolean(spec.animado), wide / high).items
+  made.forEach((source, i) => {
     // Un estilo propio conserva cuándo entra cada texto y cuánto dura; los de la aplicación ocupan todo el tramo.
     const copy: Item = own ? { ...structuredClone(source), id: nextId(), at: round(at + source.at), lane: 1 } : { ...structuredClone(source), id: nextId(), at: round(at), lane: 1, to: round(end - at) }
-    if (words[i] !== undefined) copy.title = { ...copy.title!, text: word(words[i], i ? 'segundoTexto' : 'texto') }
+    if (words[i] !== undefined) copy.title = { ...copy.title!, text: word(words[i], ['texto', 'segundoTexto', 'tercerTexto'][i]) }
     stack(s, copy, undefined)
     s.items.push(copy)
   })
-  return 2
+  return made.length
 }
 
 /** Una capa nueva, vacía de ajustes, del tipo pedido. */

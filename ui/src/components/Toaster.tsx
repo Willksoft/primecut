@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, Info, X } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { cancelExport, dismiss, useStore, type Toast } from '../store'
 

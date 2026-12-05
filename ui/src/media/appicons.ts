@@ -8,20 +8,32 @@ import { glyph, write } from './stage'
 
 const WHITE = '#ffffff'
 
+/** El dibujo solo, sin el cuadro de color: `color` lo cambia; si no, va con el de la marca. */
+export interface SinCuadro {
+  color?: string
+}
+
 /** Centrado en (x, y), de lado `s`. */
-export function appIcon(b: Brush, id: string, x: number, y: number, s: number): void {
+export function appIcon(b: Brush, id: string, x: number, y: number, s: number, loose?: SinCuadro): void {
   const app = appOf(id) ?? appOf('mensajes')!
   const g = b.g
   g.save()
   g.translate(x, y)
-  const u = s / 100
+  // Sin cuadro, el dibujo crece hasta ocupar su sitio.
+  const u = (s / 100) * (loose ? 1.42 : 1)
   g.scale(u, u)
+  const brand = app.colors[app.id === 'instagram' ? 1 : 0]
+  const ink = loose ? (loose.color ?? brand) : WHITE
+  /** El color de los detalles que van calados sobre el dibujo. */
+  const cut = (i: number) => (loose ? (ink.toLowerCase() === WHITE ? '#101014' : WHITE) : app.colors[i])
   const back = g.createLinearGradient(-50, app.colors.length > 2 ? 50 : -50, 50, app.colors.length > 2 ? -50 : 50)
   app.colors.forEach((color, i) => back.addColorStop(i / Math.max(1, app.colors.length - 1), color))
-  g.beginPath()
-  g.roundRect(-50, -50, 100, 100, 24)
-  g.fillStyle = app.colors.length > 1 ? back : app.colors[0]
-  g.fill()
+  if (!loose) {
+    g.beginPath()
+    g.roundRect(-50, -50, 100, 100, 24)
+    g.fillStyle = app.colors.length > 1 ? back : app.colors[0]
+    g.fill()
+  }
   g.shadowColor = 'transparent'
 
   const circle = (cx: number, cy: number, r: number, fill: string) => {
@@ -49,21 +61,21 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
     points.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)))
     g.closePath()
   }
-  const letter = (value: string, size: number, color = WHITE, dy = 3) => write(b, value, 0, dy, size, color, 800)
+  const letter = (value: string, size: number, color = ink, dy = 3) => write(b, value, 0, dy, size, color, 800)
 
   switch (app.id) {
     case 'whatsapp':
-      line(7, WHITE, () => g.arc(2, -2, 29, Math.PI * 0.82, Math.PI * 2.72))
-      fill(WHITE, poly([-31, 31], [-25, 9], [-9, 25]))
-      glyph(b, 'phone', 2, -2, 32, WHITE, 3.2, WHITE)
+      line(7, ink, () => g.arc(2, -2, 29, Math.PI * 0.82, Math.PI * 2.72))
+      fill(ink, poly([-31, 31], [-25, 9], [-9, 25]))
+      glyph(b, 'phone', 2, -2, 32, ink, 3.2, ink)
       break
     case 'instagram':
-      line(8, WHITE, () => g.roundRect(-30, -30, 60, 60, 18))
-      line(8, WHITE, () => g.arc(0, 0, 14, 0, TAU))
-      circle(17, -17, 5, WHITE)
+      line(8, ink, () => g.roundRect(-30, -30, 60, 60, 18))
+      line(8, ink, () => g.arc(0, 0, 14, 0, TAU))
+      circle(17, -17, 5, ink)
       break
     case 'tiktok':
-      for (const [dx, dy, color] of [[-3, -2, '#25f4ee'], [3, 2, '#fe2c55'], [0, 0, WHITE]] as const) {
+      for (const [dx, dy, color] of [[-3, -2, '#25f4ee'], [3, 2, '#fe2c55'], [0, 0, ink]] as const) {
         line(10, color, () => {
           g.moveTo(dx + 3, dy - 30)
           g.lineTo(dx + 3, dy + 14)
@@ -76,16 +88,16 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       }
       break
     case 'youtube':
-      fill(WHITE, () => g.roundRect(-34, -24, 68, 48, 14))
-      fill(app.colors[0], poly([-9, -13], [15, 0], [-9, 13]))
+      fill(ink, () => g.roundRect(-34, -24, 68, 48, 14))
+      fill(cut(0), poly([-9, -13], [15, 0], [-9, 13]))
       break
     case 'facebook':
-      letter('f', 88, WHITE, 6)
+      letter('f', 88, ink, 6)
       break
     case 'messenger':
-      fill(WHITE, () => g.ellipse(0, -3, 33, 30, 0, 0, TAU))
-      fill(WHITE, poly([-22, 16], [-24, 34], [-6, 24]))
-      line(7, app.colors[1], () => {
+      fill(ink, () => g.ellipse(0, -3, 33, 30, 0, 0, TAU))
+      fill(ink, poly([-22, 16], [-24, 34], [-6, 24]))
+      line(7, cut(1), () => {
         g.moveTo(-19, 6)
         g.lineTo(-5, -9)
         g.lineTo(5, -1)
@@ -93,7 +105,7 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       })
       break
     case 'telegram':
-      fill(WHITE, poly([-32, -2], [30, -28], [20, 28], [1, 14], [-9, 24], [-8, 8], [17, -15], [-15, 5]))
+      fill(ink, poly([-32, -2], [30, -28], [20, 28], [1, 14], [-9, 24], [-8, 8], [17, -15], [-15, 5]))
       break
     case 'x':
       letter('𝕏', 66)
@@ -120,9 +132,9 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       g.stroke()
       break
     case 'spotify':
-      circle(0, 0, 35, '#ffffff')
+      circle(0, 0, 35, ink)
       for (const [i, width] of [[0, 8], [1, 6.5], [2, 5]])
-        line(width, app.colors[1], () => {
+        line(width, cut(1), () => {
           g.moveTo(-21 + i * 3, -11 + i * 13)
           g.quadraticCurveTo(0, -20 + i * 13, 21 - i * 3, -7 + i * 13)
         })
@@ -137,11 +149,11 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       })
       break
     case 'discord':
-      glyph(b, 'gamepad-2', 0, 0, 66, WHITE, 2.6)
+      glyph(b, 'gamepad-2', 0, 0, 66, ink, 2.6)
       break
     case 'twitch':
-      fill(WHITE, poly([-26, -32], [30, -32], [30, 8], [14, 24], [0, 24], [-12, 34], [-12, 24], [-30, 24], [-30, -22]))
-      line(7, app.colors[0], () => {
+      fill(ink, poly([-26, -32], [30, -32], [30, 8], [14, 24], [0, 24], [-12, 34], [-12, 24], [-30, 24], [-30, -22]))
+      line(7, cut(0), () => {
         g.moveTo(0, -17)
         g.lineTo(0, 1)
         g.moveTo(16, -17)
@@ -152,19 +164,19 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       letter('in', 62)
       break
     case 'pinterest':
-      circle(0, 0, 34, WHITE)
-      letter('P', 52, app.colors[0])
+      circle(0, 0, 34, ink)
+      letter('P', 52, cut(0))
       break
     case 'threads':
       letter('@', 68)
       break
     case 'reddit':
-      circle(0, 6, 28, WHITE)
-      circle(-11, 2, 5.5, app.colors[0])
-      circle(11, 2, 5.5, app.colors[0])
-      line(4, app.colors[0], () => g.arc(0, 8, 13, 0.25 * Math.PI, 0.75 * Math.PI))
-      circle(22, -22, 7, WHITE)
-      line(4, WHITE, () => {
+      circle(0, 6, 28, ink)
+      circle(-11, 2, 5.5, cut(0))
+      circle(11, 2, 5.5, cut(0))
+      line(4, cut(0), () => g.arc(0, 8, 13, 0.25 * Math.PI, 0.75 * Math.PI))
+      circle(22, -22, 7, ink)
+      line(4, ink, () => {
         g.moveTo(0, -22)
         g.lineTo(5, -34)
         g.lineTo(20, -28)
@@ -184,31 +196,31 @@ export function appIcon(b: Brush, id: string, x: number, y: number, s: number): 
       }
       break
     case 'mensajes':
-      glyph(b, 'message-circle', 0, 0, 62, WHITE, 2.2, WHITE)
+      glyph(b, 'message-circle', 0, 0, 62, ink, 2.2, ink)
       break
     case 'telefono':
-      glyph(b, 'phone', 0, 0, 58, WHITE, 2.2, WHITE)
+      glyph(b, 'phone', 0, 0, 58, ink, 2.2, ink)
       break
     case 'correo':
-      glyph(b, 'mail', 0, 0, 64, WHITE, 2.4)
+      glyph(b, 'mail', 0, 0, 64, ink, 2.4)
       break
     case 'banco':
-      glyph(b, 'credit-card', 0, 0, 62, WHITE, 2.2)
+      glyph(b, 'credit-card', 0, 0, 62, ink, 2.2)
       break
     case 'tienda':
-      glyph(b, 'shopping-bag', 0, 0, 62, WHITE, 2.4)
+      glyph(b, 'shopping-bag', 0, 0, 62, ink, 2.4)
       break
     case 'entrega':
-      glyph(b, 'package', 0, 0, 62, WHITE, 2.4)
+      glyph(b, 'package', 0, 0, 62, ink, 2.4)
       break
     case 'salud':
-      glyph(b, 'heart', 0, 0, 60, WHITE, 2.2, WHITE)
+      glyph(b, 'heart', 0, 0, 60, ink, 2.2, ink)
       break
     case 'clima':
-      glyph(b, 'cloud-sun', 0, 0, 68, WHITE, 2.2)
+      glyph(b, 'cloud-sun', 0, 0, 68, ink, 2.2)
       break
     default:
-      glyph(b, 'gamepad-2', 0, 0, 66, WHITE, 2.6)
+      glyph(b, 'gamepad-2', 0, 0, 66, ink, 2.6)
   }
   g.restore()
 }

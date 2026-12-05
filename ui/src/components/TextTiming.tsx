@@ -3,7 +3,8 @@
  * se eligen aquí mismo, se cambia por qué trozos van y en qué orden, y se pueden decir con números
  * (animadores) para cambiar cada uno.
  */
-import { Pencil, X } from 'lucide-react'
+import { showLibrary } from '../layout'
+import { Pencil, X } from '../icons'
 import { commands } from '../commands'
 import { expressLoop, expressMotion } from '../model/animexpress'
 import { ANIMATION_TIME, KINDS, LOOPS, loopOf, motionId, motionOf, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
@@ -141,8 +142,8 @@ export function TextTiming({ clip, block = false }: { clip: Clip; block?: boolea
           <output htmlFor="title-anim-time">{(title.animTime ?? ANIMATION_TIME).toFixed(1)} s</output>
         </div>
       )}
-      <button className="toggle" onClick={() => useStore.setState(block ? { section: 'animations' } : { section: 'text', textTab: 'animations' })}>
-        {block ? 'Ver todas en el módulo «Animaciones»' : 'Ver miles más en el módulo «Texto»'}
+      <button className="toggle" onClick={() => (showLibrary(true), useStore.setState(block ? { section: 'animations' } : { section: 'text', textTab: 'moves' }))}>
+        {block ? 'Ver todas' : 'Ver más en «Texto»'}
       </button>
     </div>
   )

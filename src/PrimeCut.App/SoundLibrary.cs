@@ -8,17 +8,19 @@ internal static class SoundLibrary
 {
     public static readonly string[] Formats = [".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac", ".opus"];
 
-    public static IEnumerable<object> List(string folder) => Directory.Exists(folder)
+    /// <summary>Solo las rutas de la biblioteca, en el mismo orden en que se muestran.</summary>
+    public static IEnumerable<string> PathList(string folder) => Directory.Exists(folder)
         ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Where(path => Formats.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
             .OrderBy(path => path, StringComparer.CurrentCultureIgnoreCase)
-            .Select(path => new
-            {
-                path,
-                name = Path.GetFileNameWithoutExtension(path),
-                group = Path.GetFileName(Path.GetDirectoryName(path)!),
-            })
         : [];
+
+    public static IEnumerable<object> List(string folder) => PathList(folder).Select(path => new
+    {
+        path,
+        name = Path.GetFileNameWithoutExtension(path),
+        group = Path.GetFileName(Path.GetDirectoryName(path)!),
+    });
 
     /// <summary>
     /// Pone en la biblioteca los efectos de la carpeta «audios», una categoría por subcarpeta y con el

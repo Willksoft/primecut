@@ -62,10 +62,36 @@ test('el fondo crece con lo que se pone encima y no baja de su mínimo', () => {
   assert.equal(duration(room(clips, [long], [long], () => tail(1))), 12)
   const short = piece(0, 2)
   assert.equal(duration(room(room(clips, [long], [long], () => tail(1)), [short], [short], () => tail(1))), 5)
-  // La música más larga no lo alarga.
+  // Con algo que ver, la música más larga no lo alarga.
   const music = piece(0, 60, -1)
   assert.equal(reach([music]), 0)
-  assert.equal(room(clips, [music], [music], () => tail(1)), clips)
+  const layers = [short, music]
+  assert.equal(room(clips, layers, [music], () => tail(1), [short]), clips)
+})
+
+test('un efecto de sonido puesto al final no se corta: el proyecto crece hasta él', () => {
+  const effect = piece(4.9, 0.6, -1)
+  assert.equal(duration(room([base(5)], [effect], [effect], () => tail(1))), 5.5)
+  // También detrás de un video.
+  const video = newClip('v', 5)
+  assert.equal(duration(room([video], [effect], [effect], () => tail(1))), 5.5)
+})
+
+test('sin video ni nada que ver, la música entra entera y no se corta al añadir algo después', () => {
+  const song = piece(0, 60, -1)
+  const grown = room([base(5)], [song], [song], () => tail(1))
+  assert.equal(duration(grown), 60)
+  const text = piece(1, 3)
+  assert.equal(room(grown, [song, text], [text], () => tail(1), [song]), grown)
+  // Moverla o alargarla la sigue enseñando entera.
+  const moved = { ...song, at: 2 }
+  assert.equal(duration(room(grown, [moved, text], [moved], () => tail(1), [song, text])), 62)
+  const longer = { ...song, to: 90 }
+  assert.equal(duration(room(grown, [longer, text], [longer], () => tail(1), [song, text])), 90)
+  // Una canción nueva sobre algo ya montado se corta donde acaba el video.
+  assert.equal(duration(room([base(5)], [text, song], [song], () => tail(1), [text])), 5)
+  // Si el fondo se queda sin videos y solo hay música, llega hasta ella.
+  assert.equal(length(withBase([], [song])[0]), 60)
 })
 
 test('detrás de un video, la cola negra aparece y desaparece sola', () => {

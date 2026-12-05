@@ -51,8 +51,7 @@ export function PerspectiveControls({ title, ids, slider }: { title: Title; ids:
   }
 
   return (
-    <details className="space-box">
-      <summary>Perspectiva</summary>
+    <div className="space-box">
       <div className="chips tight" role="group" aria-label="Perspectivas listas">
         {PERSPECTIVE_LOOKS.map(([name, value]) => (
           <button key={name} className="chip" onClick={() => set(value)}>
@@ -90,6 +89,6 @@ export function PerspectiveControls({ title, ids, slider }: { title: Title; ids:
         ))}
       </svg>
       <p className="note">Arrastra las esquinas para ajustar la pieza sobre una pantalla, una pared o un cartel.</p>
-    </details>
+    </div>
   )
 }

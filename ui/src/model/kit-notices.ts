@@ -7,11 +7,11 @@ const l = (...lines: string[]) => lines.join('\n')
 type Row = [kind: string, name: string, app: string, text: string, extra?: Partial<KitKind>]
 const rows: Row[] = [
   ['nt-banner', 'Aviso que baja', 'whatsapp', l('Ana', '¿Nos vemos hoy a las 5?'), { y: 0.18 }],
-  ['nt-stack', 'Avisos que se apilan', 'whatsapp', '', { second: l('whatsapp|Ana|¿Nos vemos hoy?', 'instagram|carla.design|le gustó tu publicación', 'youtube|Tu Canal|Video nuevo', 'gmail|Tienda|Tu pedido ha salido'), hint: SEVERAL, every: 0.8, seconds: 6 }],
+  ['nt-stack', 'Avisos apilados (notificaciones)', 'whatsapp', '', { second: l('whatsapp|Ana|¿Nos vemos hoy?', 'instagram|carla.design|le gustó tu publicación', 'youtube|Tu Canal|Video nuevo', 'gmail|Tienda|Tu pedido ha salido'), hint: SEVERAL, every: 0.8, seconds: 6 }],
   ['nt-lock', 'Pantalla bloqueada', 'whatsapp', l('9:41', 'Hoy'), { second: l('whatsapp|Ana|¿Nos vemos hoy?', 'instagram|carla|le gustó tu foto', 'tiktok|TikTok|10 mil vistas', 'calendario|Reunión|Hoy a las 4'), hint: SEVERAL, every: 0.7, seconds: 6, photos: 'caras' }],
   ['nt-island', 'Isla que se estira', 'spotify', l('Luz de noche', 'Tu Banda'), { y: 0.14 }],
   ['nt-chat', 'Mensaje y respuesta', 'whatsapp', l('Ana', '¿Vienes mañana?'), { second: '¡Claro que sí!', hint: 'La respuesta', photos: 'caras', seconds: 5.5 }],
-  ['nt-call', 'Llamada entrante', 'whatsapp', 'Mamá', { photos: 'caras', y: 0.18 }],
+  ['nt-call', 'Llamada entrante (aviso)', 'whatsapp', 'Mamá', { photos: 'caras', y: 0.18 }],
   ['nt-group', 'Grupo que se abre', 'whatsapp', '', { second: l('Ana|¿Vienes?', 'Luis|Ya llegué', 'Marta|Mira estas fotos', 'Equipo|Reunión movida'), hint: 'quién|mensaje, o app|quién|mensaje', seconds: 5 }],
   ['nt-toast', 'Píldora corta', 'instagram', l('juan_m', 'comenzó a seguirte'), { y: 0.16, seconds: 4 }],
   ['nt-badge', 'Globo que sube', 'instagram', 'Tus mensajes', { value: 99, valueName: 'Hasta cuántos cuenta' }],

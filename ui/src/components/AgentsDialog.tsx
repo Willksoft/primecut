@@ -2,7 +2,7 @@
  * La ventana «Agentes»: conectar programas de IA, copiar la configuración MCP y pegarle las
  * guías y skills. Todo lo de aquí es `data-sin-ia`: lo toca la persona, no la IA.
  */
-import { User, X } from 'lucide-react'
+import { User, X } from '../icons'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { hosted, platform, type AiEditorConfig } from '../platform'
 import { usePrefs } from '../preferences'
@@ -43,7 +43,7 @@ const GUIDES = [
 const FALLBACK_INSTRUCTIONS = [
   'Eres un agente que ayuda con Prime Cut Pro, un editor de video para Windows. Montas proyectos .primecut, miras cómo quedan y, solo si te lo piden, exportas el video.',
   'Para trabajar usa el servidor MCP «primecut» o la consola (node agent/cli.ts). La consola empieza por «ayuda»: node agent/cli.ts ayuda.',
-  'Antes de empezar, lee primecut_guia y llama a primecut_diagnostico para comprobar Node, FFmpeg y la aplicación. Con la aplicación abierta, usa «abierto» como proyecto; si no, trabaja sobre el archivo.',
+  'Antes de empezar, lee primecut_guia y llama a primecut_diagnostico para comprobar Node, FFmpeg y la aplicación. tools/list trae lo imprescindible y primecut_mas, la puerta que lista, detalla o ejecuta cualquier otra orden. Con la aplicación abierta, usa «abierto» como proyecto; si no, trabaja sobre el archivo.',
   'No exportes ni borres proyectos sin que la persona te lo pida. Lo que hagas se puede deshacer con Ctrl+Z.',
 ].join('\n\n')
 

@@ -5,6 +5,7 @@
  */
 import type { Item } from './connected.ts'
 import { layer, text } from './layered.ts'
+import { BRILLO } from './textpacks-brillo.ts'
 import type { Title } from './title.ts'
 
 const font = (id: string, regular: number, bold: number, name: string) => `web:${id}:latin:${regular}-${bold}:${name}`
@@ -38,7 +39,7 @@ interface Entry {
   rotate?: number
 }
 
-interface Part {
+export interface Part {
   title: Title
   entry: Entry
 }
@@ -48,7 +49,10 @@ export interface TextPack {
   name: string
   /** Para repartirlos en categorías: se parecen en lo que quieren transmitir. */
   group: string
-  parts: [Part, Part]
+  /** De una a tres capas; los de dos textos son lo normal. */
+  parts: Part[]
+  /** Medido en 16:9: al ponerlo en otra forma de cuadro se recoloca y se encoge para que quepa. */
+  fit?: boolean
 }
 
 const SECONDS = 3.2
@@ -234,11 +238,24 @@ const NEONS: TextPack[] = [
   neon('neon-roma-rosa', 'Neón Roma rosa', 'Roma', '#ff3fcf', '#d60fa5', PLAYFAIR),
 ]
 
-export const PACKS: TextPack[] = [...CORE, ...POSTERS, ...COLORS, ...NEONS]
+export const PACKS: TextPack[] = [...BRILLO, ...CORE, ...POSTERS, ...COLORS, ...NEONS]
 
-/** El estilo como un elemento de dos capas, listo para ponerse en el cursor. */
-export function packItems(pack: TextPack, animated: boolean): { name: string; items: Item[] } {
-  const items = pack.parts.map(({ title, entry }, i) => {
+/** Lleva un texto medido en 16:9 a un cuadro de otra forma sin que la composición se descuadre. */
+function fitted(title: Title, aspect: number): Title {
+  // El texto mide sobre el alto o, en cuadros estrechos, sobre 1,2 veces el ancho.
+  const unit = Math.min(1, aspect * 1.2)
+  // El más ancho ocupa unos dos tercios del cuadro en 16:9: más estrecho, todos encogen lo justo para que no se parta.
+  const shrink = Math.min(1, (aspect * 0.79) / unit)
+  const k = unit * shrink
+  const round = (v: number) => Math.round(v * 10000) / 10000
+  return { ...title, size: round(title.size * shrink), x: round(0.5 + ((title.x - 0.5) * (16 / 9) * k) / aspect), y: round(0.5 + (title.y - 0.5) * k) }
+}
+
+/** El estilo como un elemento de varias capas, listo para ponerse en el cursor. `aspect`: ancho entre alto del cuadro. */
+export function packItems(pack: TextPack, animated: boolean, aspect = 16 / 9): { name: string; items: Item[] } {
+  const items = pack.parts.map((part, i) => {
+    const { entry } = part
+    const title = pack.fit ? fitted(part.title, aspect) : part.title
     const made: Title = animated
       ? {
           ...title,
@@ -247,8 +264,10 @@ export function packItems(pack: TextPack, animated: boolean): { name: string; it
           animTime: 0.8,
           ...((entry.wait || entry.curve) && { animTune: { in: { ...(entry.wait ? { delay: entry.wait } : {}), ...(entry.curve ? { curve: entry.curve } : {}) } } }),
         }
-      : { ...title }
-    const placed = layer(`${pack.name}: ${i ? 'texto' : 'título'}`, made, 0, SECONDS, i + 1)
+      : // El estilo quieto tampoco lleva el bucle (ola, brillo, temblor) de la versión animada.
+        { ...title, animLoop: undefined }
+    const role = i === 0 ? 'título' : pack.parts.length > 2 ? `texto ${i}` : 'texto'
+    const placed = layer(`${pack.name}: ${role}`, made, 0, SECONDS, i + 1)
     return entry.rotate ? { ...placed, look: { ...placed.look, rotate: entry.rotate } } : placed
   })
   return { name: pack.name, items }

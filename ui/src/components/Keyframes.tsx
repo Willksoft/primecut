@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Diamond, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Diamond, X } from '../icons'
 import { useRef, useSyncExternalStore } from 'react'
 import { commands, keyMoment } from '../commands'
 import { KEY_EASES, keyNear, poseAt, STILL, type KeyEase, type Pose } from '../model/keyframes'
@@ -137,14 +137,10 @@ export function Keyframes({ clip }: { clip: Clip }) {
                 <span>Girar hacia donde va</span>
                 <input type="checkbox" checked={Boolean(clip.orient)} onChange={(e) => commands.setOrient(clip.id, e.target.checked)} />
               </label>
-              <label className="row switch">
-                <span>Desenfoque de movimiento</span>
-                <input type="checkbox" checked={Boolean(clip.motionBlur)} onChange={(e) => commands.setKeyBlur(clip.id, e.target.checked)} />
-              </label>
             </>
           )}
           <button className="secondary" onClick={() => commands.clearKeys(clip.id)}>
-            <X size={13} /> Quitar todas las claves
+            <X size={13} /> Quitar claves
           </button>
         </>
       )}

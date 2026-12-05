@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { Play } from '../icons'
 import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { move } from '../media/gl'
@@ -232,10 +232,7 @@ export function MotionPanel({ clip, ids, start }: { clip: Clip; ids: Set<number>
       )}
 
       {hasMotion(clip.motion) && (
-        <label className="row switch">
-          <span>Desenfoque de movimiento</span>
-          <input type="checkbox" role="switch" checked={Boolean(clip.motion?.blur)} onChange={(e) => commands.setMotionBlur(ids, e.target.checked)} />
-        </label>
+        <p className="note">El desenfoque de movimiento de la capa está en «Desenfoque de movimiento», arriba.</p>
       )}
 
       <Dropdowns>

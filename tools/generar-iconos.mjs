@@ -4,7 +4,7 @@
  *
  *   node tools/generar-iconos.mjs
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -40,5 +40,8 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.mjs'))) {
 }
 const sorted = Object.fromEntries(Object.entries(icons).sort(([a], [b]) => a.localeCompare(b)))
 writeFileSync(join(root, 'ui/src/model/iconos.json'), JSON.stringify(sorted))
+// El aviso de licencia viaja con el proyecto y con lo que se empaquete.
+mkdirSync(join(root, 'tools/licencias'), { recursive: true })
+copyFileSync(join(root, 'ui/node_modules/lucide-react/LICENSE'), join(root, 'tools/licencias/Lucide-ISC-LICENSE.txt'))
 console.log(`${Object.keys(sorted).length} iconos, ${(JSON.stringify(sorted).length / 1024).toFixed(0)} KB`)
 console.log(readFileSync(join(root, 'ui/node_modules/lucide-react/package.json'), 'utf8').match(/"license":\s*"([^"]+)"/)?.[1])

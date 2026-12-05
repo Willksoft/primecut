@@ -49,19 +49,21 @@ export interface VideoInfo {
   ancho: number
   alto: number
   segundos: number
+  /** Lo que dura la imagen: puede acabar antes que el sonido, y después ya no hay cuadros que sacar. */
+  segundosDeImagen: number
   fotogramasPorSegundo: number
   audio: boolean
 }
 
 /** Lo que ffprobe cuenta de un archivo (solo lo que se pide arriba). */
 interface Probe {
-  streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; side_data_list?: { rotation?: number }[] }[]
+  streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; duration?: string; side_data_list?: { rotation?: number }[] }[]
   format?: { duration?: string }
 }
 
 export function videoInfo(path: string): VideoInfo {
   const full = existing(path)
-  const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', full])
+  const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate,duration:stream_side_data=rotation:format=duration', '-of', 'json', full])
   if (out.status !== 0) fail(`No pude leer ${full}.`)
   const data = JSON.parse(out.stdout.toString()) as Probe
   const video = data.streams?.find((s) => s.codec_type === 'video') ?? fail('Ese archivo no tiene imagen.')
@@ -72,6 +74,7 @@ export function videoInfo(path: string): VideoInfo {
     ancho: (turned ? video.height : video.width) ?? 0,
     alto: (turned ? video.width : video.height) ?? 0,
     segundos: round(Number(data.format?.duration ?? 0)),
+    segundosDeImagen: round(Math.min(Number(video.duration) || Infinity, Number(data.format?.duration ?? 0))),
     fotogramasPorSegundo: bottom ? Math.round((top / bottom) * 100) / 100 : 0,
     audio: data.streams?.some((s) => s.codec_type === 'audio') ?? false,
   }
@@ -86,10 +89,73 @@ export function cropFilter(crop?: string): string[] {
   return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}`]
 }
 
-/** Dónde cambia de golpe la imagen. */
-export function cuts(path: string, crop?: string): number[] {
-  const out = ffmpeg(['-i', existing(path), '-vf', [...cropFilter(crop), "select='gt(scene,0.18)'", 'showinfo'].join(','), '-an', '-f', 'null', '-'])
+/** Dónde cambia de golpe la imagen. Un umbral más bajo (0.12) ve también los cambios grandes de color. */
+export function cuts(path: string, crop?: string, threshold = 0.18): number[] {
+  const out = ffmpeg(['-i', existing(path), '-vf', [...cropFilter(crop), `select='gt(scene,${threshold})'`, 'showinfo'].join(','), '-an', '-f', 'null', '-'])
   return [...out.stderr.toString().matchAll(/pts_time:([\d.]+)/g)].map((m) => round(Number(m[1])))
+}
+
+export interface ChangePoint {
+  at: number
+  fuerza: number
+}
+
+/**
+ * Cuánto cambia la imagen entre un cuadro y el siguiente, a pocos cuadros por segundo y en gris.
+ * Ve también los cambios suaves (fundidos, barridos, contenido que cambia sobre el mismo fondo),
+ * que `cuts` no siempre marca. `fuerza` es la diferencia media de 0 a 255.
+ */
+export function changeSignal(path: string, crop?: string, every = 4): ChangePoint[] {
+  const full = existing(path)
+  const width = 48
+  const height = 48
+  const size = width * height
+  const out = run('ffmpeg', ['-hide_banner', '-nostdin', '-i', full, '-vf', [...cropFilter(crop), `fps=${every}`, `scale=${width}:${height}`, 'format=gray'].join(','), '-f', 'rawvideo', '-'])
+  if (out.status !== 0) fail(`FFmpeg no pudo medir los cambios de imagen: ${out.stderr.toString().trim().split('\n').slice(-2).join(' ')}`)
+  const data = out.stdout
+  const total = Math.floor(data.length / size)
+  const points: ChangePoint[] = []
+  let previous: Buffer | undefined
+  for (let i = 0; i < total; i++) {
+    const current = data.subarray(i * size, (i + 1) * size)
+    if (previous) {
+      let sum = 0
+      for (let j = 0; j < size; j++) sum += Math.abs(current[j] - previous[j])
+      points.push({ at: round(i / every), fuerza: Math.round((sum / size) * 10) / 10 })
+    }
+    previous = current
+  }
+  return points
+}
+
+/**
+ * Los instantes donde más cambia la imagen, agrupando los cuadros de un mismo cambio (un fundido
+ * ocupa varios) y separando los que van seguidos. `fuerza` sirve para elegir por dónde partir.
+ */
+export function changePeaks(points: ChangePoint[], options: { fuerzaMinima?: number; prominencia?: number; separacion?: number } = {}): ChangePoint[] {
+  const min = options.fuerzaMinima ?? 2.5
+  const prom = options.prominencia ?? 1.4
+  const gap = options.separacion ?? 1.1
+  // Una media de tres muestras: quita el ruido de un solo cuadro y mantiene los fundidos.
+  const smooth = points.map((p, i) => {
+    const around = [points[i - 1], p, points[i + 1]].filter((x): x is ChangePoint => x !== undefined)
+    return { at: p.at, fuerza: around.reduce((sum, x) => sum + x.fuerza, 0) / around.length }
+  })
+  const peaks: ChangePoint[] = []
+  for (let i = 1; i < smooth.length - 1; i++) {
+    const point = smooth[i]
+    if (point.fuerza < min) continue
+    let left = Infinity
+    let right = Infinity
+    for (let j = i - 1; j >= 0 && smooth[i].at - smooth[j].at <= 1.5; j--) left = Math.min(left, smooth[j].fuerza)
+    for (let j = i + 1; j < smooth.length && smooth[j].at - smooth[i].at <= 1.5; j++) right = Math.min(right, smooth[j].fuerza)
+    if (point.fuerza - Math.max(left, right) < prom) continue
+    const last = peaks.at(-1)
+    if (last && point.at - last.at < gap) {
+      if (point.fuerza > last.fuerza) peaks[peaks.length - 1] = point
+    } else peaks.push(point)
+  }
+  return peaks
 }
 
 /** Los golpes de sonido: sirven para hacer coincidir las entradas con la música. */
@@ -128,6 +194,14 @@ function still(args: string[], filters: string[], text: string, target: string):
   if (attempt.status !== 0 || !existsSync(target)) ffmpeg([...args, '-frames:v', '1', '-vf', filters.join(',') || 'null', target])
 }
 
+/** Un cuadro del video en un instante, sin rótulo (para leerlo con OCR o mirarlo de cerca). */
+export function frameAt(path: string, at: number, target: string, filters: string[] = []): string {
+  const full = existing(path)
+  mkdirSync(dirname(target), { recursive: true })
+  ffmpeg(['-ss', String(Math.max(0, at)), '-i', full, '-frames:v', '1', ...(filters.length ? ['-vf', filters.join(',')] : []), target])
+  return target
+}
+
 /** Junta los cuadros numerados de `folder` en una rejilla. */
 export function tile(folder: string, count: number, columns: number, target: string): string {
   const rows = Math.ceil(count / columns)
@@ -153,7 +227,7 @@ export function sheet(
   how: { times?: number[]; from?: number; to?: number; every?: number; count?: number; crop?: string; width?: number; columns?: number; folder?: string } = {},
 ): { imagenes: string[]; segundos: number[] } {
   const info = videoInfo(path)
-  const times = timesFor(info.segundos, how)
+  const times = timesFor(info.segundosDeImagen, how)
   const width = Math.max(80, Math.min(960, Math.round(how.width ?? 270)))
   const columns = Math.max(1, Math.min(12, Math.round(how.columns ?? 6)))
   const folder = workFolder(info.archivo, how.folder)

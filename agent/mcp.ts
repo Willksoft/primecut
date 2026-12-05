@@ -7,14 +7,15 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { UsageError } from './core.ts'
 import { call, TOOLS } from './tools.ts'
+import { toolsForList } from './mcp-compact.ts'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const INSTRUCTIONS =
-  'Crea y edita proyectos .primecut de Prime Cut Pro, y recrea videos de referencia en capas editables. Si algo falla o no sabes por dónde empezar, llama a primecut_diagnostico y lee primecut_guia con tema «problemas». Si te piden recrear un video o montar uno, lee antes primecut_guia, primecut_guia con tema «lecciones» (prompt maestro y errores ya cometidos) y con tema «estandares»: ahí están los tiempos, las entradas y la composición que dan la calidad de las plantillas; mira también una plantilla (primecut_desde_plantilla y primecut_ver con capa) antes de empezar. ' +
-  'Busca con primecut_catalogo antes de usar un tipo de pieza, estilo, forma o filtro. ' +
+  'Crea y edita proyectos .primecut de Prime Cut Pro, y recrea videos de referencia en capas editables. Si algo falla o no sabes por dónde empezar, llama a primecut_diagnostico y lee primecut_guia con tema «problemas». Si te piden recrear un video o montar uno, lee SOLO primecut_guia con tema «recrear»: el recorrido, las unidades, las trampas y lo prohibido. Los temas «lecciones» y «estandares» son de consulta cuando hagan falta. ' +
+  'Busca con primecut_catalogo antes de usar un tipo de pieza, estilo, forma o filtro; mira el muestrario (primecut_muestrario) cuando haya que elegir por la vista. Si falta una pieza, créala con primecut_crear_pieza (guía «crear»), no pegues recortes del video. ' +
   'Subtítulos, voz, silencios, estabilizar, invertir y lo demás que hace la aplicación van con primecut_acciones; exporta (primecut_exportar) solo si te lo piden. ' +
-  'Para trabajar sobre lo que la persona tiene en pantalla usa «abierto» como proyecto, y primecut_en_vivo para ver la ventana, hacer clic o arrastrar. ' +
+  'Con la aplicación abierta y un encargo nuevo, crea primero un proyecto nuevo en la ventana (primecut_en_vivo, orden «nuevo» con nombre) y trabaja sobre «abierto»; nunca sobre el que la persona ya tenía abierto salvo que lo pida. ' +
   'Las capas se numeran como en primecut_ver y la numeración cambia al añadir o quitar. Mira tu trabajo con primecut_ver_cuadros o primecut_comparar; exportar lo hace la persona en la aplicación (primecut_abrir).'
 
 type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
@@ -46,7 +47,7 @@ export function handle(message: Message): object | null {
       return reply({})
     case 'tools/list':
       return reply({
-        tools: TOOLS.map((t) => ({
+        tools: toolsForList(TOOLS).map((t) => ({
           name: t.name,
           description: t.description,
           inputSchema: { type: 'object', properties: t.properties, required: t.required ?? [], additionalProperties: false },

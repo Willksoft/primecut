@@ -1,6 +1,6 @@
 /**
- * Pruebas de caracterización del inspector: para cada tipo de cosa que se puede elegir y cada una de sus pestañas, el HTML
- * que sale queda guardado (carpeta __snapshots__). Sirven para partir o cambiar el componente por dentro con la certeza
+ * Pruebas de caracterización del inspector: para cada tipo de cosa que se puede elegir, sus tarjetas (con todas abiertas) y
+ * cada pestaña de dentro, el HTML que sale queda guardado (carpeta __snapshots__). Sirven para partir o cambiar el componente por dentro con la certeza
  * de que por fuera sigue igual. Si un cambio es a propósito: `npx vitest run -u` y se revisa la diferencia en git.
  */
 import { act } from 'react'
@@ -26,7 +26,8 @@ afterEach(async () => {
   host?.remove()
   root = null
   host = null
-  useStore.setState({ clips: [], items: [], media: {}, order: [], selection: [], inspectorTab: 'style' })
+  useStore.setState({ clips: [], items: [], media: {}, order: [], selection: [], inspectorTab: 'video' })
+  localStorage.clear()
 })
 
 /** El HTML sin lo que cambia de una vez a otra (los identificadores que reparte React). */
@@ -35,9 +36,9 @@ const clean = (html: string) =>
     .replace(/:r[0-9a-z]+:/g, ':id:')
     .replace(/id="[^"]*:id:[^"]*"/g, 'id=":id:"')
     // La muestra de la animación avanza sola con el reloj: su momento no es parte de lo que se comprueba.
-    .replace(/(<input[^>]*aria-label="Momento de la muestra")[^>]*>(<output>)[^<]*(<\/output>)/g, '$1>$2momento$3')
+    .replace(/(<input[^>]*aria-label="Momento de la muestra")[^>]*>(<output[^>]*>)[^<]*(<\/output>)/g, '$1>$2momento$3')
     // Reproducir y Pausar dependen de si la muestra estaba en marcha al hacer la foto.
-    .replace(/<button class="studio-play">[\s\S]*?<\/button>/g, '<button class="studio-play">Reproducir</button>')
+    .replace(/<button class="studio-play"[^>]*>[\s\S]*?<\/button>/g, '<button class="studio-play">Reproducir</button>')
 
 function mediaDto(over: Partial<MediaDto>): MediaDto {
   return {
@@ -76,18 +77,27 @@ async function mount(): Promise<HTMLElement> {
   return host
 }
 
-const tabsOf = (element: HTMLElement) => [...element.querySelectorAll<HTMLElement>('[role=tab]')]
+const all = (element: HTMLElement, selector: string) => [...element.querySelectorAll<HTMLElement>(selector)]
+const titles = (element: HTMLElement) => all(element, '.section > header > .section-title').map((t) => t.textContent!.trim())
+const press = (button: HTMLElement) => act(async () => button.click())
 
-/** Enseña lo elegido y recorre sus pestañas: el nombre de cada una y su HTML. */
-async function everyTab(): Promise<Record<string, string>> {
+/** Abre todas las tarjetas, también las que aparecen al abrir otras. */
+async function openAll(element: HTMLElement): Promise<void> {
+  for (let n = 0; n < 4; n++) for (const title of all(element, '.section-title[aria-expanded="false"]')) await press(title)
+}
+
+/** Enseña lo elegido con todo abierto: sus tarjetas, el HTML y cada pestaña de dentro de una tarjeta. */
+async function everyCard(): Promise<{ names: string[]; pages: Record<string, string> }> {
   const element = await mount()
-  const out: Record<string, string> = {}
-  const names = tabsOf(element).map((t) => t.textContent?.trim() ?? '')
-  for (const name of names) {
-    await act(async () => tabsOf(element).find((t) => t.textContent?.trim() === name)!.click())
-    out[name] = clean(element.innerHTML)
+  await openAll(element)
+  const pages: Record<string, string> = { todo: clean(element.innerHTML) }
+  const inner = all(element, '.card-tabs [role=tab]').map((t) => [t.closest<HTMLElement>('.section')!.dataset.card!, t.textContent!.trim()])
+  for (const [card, name] of inner) {
+    const find = () => element.querySelector<HTMLElement>(`.section[data-card="${card}"]`)!
+    await press(all(find(), '.card-tabs [role=tab]').find((t) => t.textContent!.trim() === name)!)
+    pages[`${card} · ${name}`] = clean(find().innerHTML)
   }
-  return out
+  return { names: titles(element), pages }
 }
 
 const scenes: Record<string, () => void> = {
@@ -164,12 +174,46 @@ describe('Inspector', () => {
   })
 
   for (const [name, setup] of Object.entries(scenes)) {
-    test(`con ${name} enseña sus pestañas y lo de cada una`, async () => {
+    test(`con ${name} enseña sus tarjetas y lo de cada una`, async () => {
       setup()
-      const pages = await everyTab()
-      expect(Object.keys(pages).length).toBeGreaterThan(1)
-      expect(Object.keys(pages)).toMatchSnapshot('pestañas')
-      for (const [tab, html] of Object.entries(pages)) expect(html).toMatchSnapshot(`pestaña ${tab}`)
+      const { names, pages } = await everyCard()
+      expect(names.length).toBeGreaterThan(1)
+      expect(names).toMatchSnapshot('tarjetas')
+      for (const [page, html] of Object.entries(pages)) expect(html).toMatchSnapshot(page)
     })
   }
+
+  test('el buscador deja solo las tarjetas que lo mencionan y, al borrarlo, vuelven todas', async () => {
+    scenes['un video de la pista principal']()
+    const element = await mount()
+    const input = element.querySelector<HTMLInputElement>('input[type="search"]')!
+    const write = (text: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    const shown = () => all(element, '.section:not([data-nomatch]) > header > .section-title').map((t) => t.textContent!.trim())
+    const before = shown()
+    await write('exposicion')
+    expect(shown()).toContain('Color')
+    expect(shown()).not.toContain('Velocidad')
+    await write('zzzz')
+    expect(shown()).toEqual([])
+    expect(element.textContent).toContain('Ningún ajuste se llama')
+    await write('')
+    expect(shown()).toEqual(before)
+  })
+
+  test('al pedir un tema desde fuera se abre su tarjeta, y tocar otra cambia el tema', async () => {
+    scenes['un video de la pista principal']()
+    const element = await mount()
+    const info = () => element.querySelector<HTMLElement>('.section[data-card="info"] > header > .section-title')!
+    expect(info().getAttribute('aria-expanded')).toBe('false')
+    await act(async () => useStore.setState({ inspectorTab: 'info' }))
+    expect(info().getAttribute('aria-expanded')).toBe('true')
+    await act(async () => {
+      element.querySelector('.section[data-card="motion-presets"] .section-title')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+    expect(useStore.getState().inspectorTab).toBe('motion')
+  })
 })

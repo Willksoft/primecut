@@ -17,6 +17,7 @@ import { cameraAt } from './cameras.ts'
 import { NO_CAMERA, placeSolid, type Camera } from './solid3d.ts'
 import { isKeyed } from './fxanim.ts'
 import { hasMotion, type Motion } from './motion.ts'
+import { keyBlur, moveBlur, ownBlur, pieceBlur, projectBlur as projectBlurAmount } from './blur.ts'
 import { rampOf, type Ramp } from './ramp.ts'
 import { type Item } from './connected.ts'
 import { isGap } from './gaps.ts'
@@ -181,6 +182,10 @@ export interface Layer {
   corners?: Corners
   /** Lo que mueven las claves sale desenfocado según su velocidad. */
   smear?: boolean
+  /** Cuánto desenfoque llevan esas claves (1 = el de siempre; sin poner, el de siempre). */
+  smearAmount?: number
+  /** Desenfoque que llevan sus animaciones de clip (1 = el de siempre). */
+  moveBlur?: number
   /** Con fotogramas clave: cómo va colocada a `offset` segundos de empezar la capa. */
   keyed?: (offset: number) => { geometry: Geometry; opacity: number }
   /** Segundos con el primer cuadro quieto antes de empezar (una transición sin margen antes). */
@@ -256,8 +261,9 @@ const EPS = 0.0005
  * `viewing`: una cámara de mirar (ver viewcam.ts) que manda sobre la del proyecto. Solo para el visor:
  * lo que se exporta se compone sin ella.
  */
-export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size, viewing: Camera | null = null): Composition {
+export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (mediaId: string) => Size, viewing: Camera | null = null, blur = 1): Composition {
   const total = duration(clips)
+  const amount = projectBlurAmount(blur)
   const main = place(clips)
   const links = byLink(items)
   // Las capas que sirven de recorte a otra visible no se ven por sí solas.
@@ -292,7 +298,11 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   /** La máscara animada de un texto, forma o pieza la dibuja la propia capa. */
   const animatedMask = (clip: Clip) => Boolean(clip.title && clip.mask && clip.maskKeys)
   const titled = (clip: Clip): Title => {
-    const title = animatedMask(clip) ? { ...clip.title!, clipMask: { mask: clip.mask!, keys: clip.maskKeys } } : clip.title!
+    let title = animatedMask(clip) ? { ...clip.title!, clipMask: { mask: clip.mask!, keys: clip.maskKeys } } : clip.title!
+    // El control único de la capa manda sobre el obturador de la pieza. Sin tocarlo, queda igual que antes.
+    if (title.graphic && (ownBlur(clip) !== undefined || amount !== 1)) {
+      title = { ...title, graphic: { ...title.graphic, blur: undefined, shutter: pieceBlur(clip) * amount } }
+    }
     // Con algo animado, el dibujo necesita saber cuánto se recortó del principio.
     return isKeyed(title) && clip.from ? { ...title, fxShift: clip.from } : title
   }
@@ -318,6 +328,7 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     ...(clip.mediaId === ADJUSTMENT ? { adjust: true, plain: false, seeThrough: true } : {}),
     ...(clip.effects?.some((e) => e.id.startsWith('a-')) || ownEffect(clip) ? { fxAt: a - start } : {}),
     ...(hasMotion(clip.motion) ? { move: clip.motion, moveAt: a - start, moveLength: length(clip), plain: false, seeThrough: true } : {}),
+    ...(hasMotion(clip.motion) && (ownBlur(clip) !== undefined || amount !== 1) ? { moveBlur: moveBlur(clip) * amount } : {}),
     // Lo que se mezcla o se transparenta nunca tapa lo de debajo.
     ...(sizeOf(clip.mediaId).seeThrough || mixes(clip) ? { seeThrough: true } : {}),
     ...(blendOf(clip.blend) ? { blend: clip.blend } : {}),
@@ -331,7 +342,12 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
     ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT
-      ? { keyed: placing(clip, a - start, start), plain: false, seeThrough: true, ...(clip.motionBlur ? { smear: true } : {}) }
+      ? {
+          keyed: placing(clip, a - start, start),
+          plain: false,
+          seeThrough: true,
+          ...(keyBlur(clip) * amount > 0 ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
+        }
       : {}),
     // En 3D se inclina con perspectiva después de colocarla.
     ...(is3D(clip) && clip.mediaId !== ADJUSTMENT ? { solid: solidOf(clip, a - start, start), plain: false, seeThrough: true } : {}),

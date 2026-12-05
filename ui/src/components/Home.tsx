@@ -1,4 +1,4 @@
-import { Copy, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react'
+import { Copy, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from '../icons'
 import { useState } from 'react'
 import { commands } from '../commands'
 import type { ProjectSummary } from '../platform'
@@ -110,7 +110,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
 
       <div className="home-list">
         <div className="home-sort">
-          <h2>Proyectos listos para usar</h2>
+          <h2>Plantillas listas para usar</h2>
         </div>
         <ProjectGallery />
         {projects.length > 0 && (

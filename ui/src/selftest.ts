@@ -59,7 +59,7 @@ export async function selftest(): Promise<void> {
     if (script !== 'queue-run') useStore.setState({ queue: [] })
     const scripts: Record<string, () => Promise<object>> = { ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
     const stuck = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'canvas' || script === 'promo' || script === 'ia' ? 400_000 : 150_000),
+      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' ? 400_000 : 150_000),
     )
     const report = await Promise.race([scripts[script]?.() ?? preview(script.replace('preview:', '')), stuck])
     await platform.report({ readyMs, cuttableMs, ...report })

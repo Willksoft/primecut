@@ -4,7 +4,7 @@
  */
 import { commands } from './commands'
 import { platform } from './platform'
-import { PRESETS, type ExportSettings } from './model/export'
+import { keepsAlpha, PRESETS, type ExportSettings } from './model/export'
 import type { Item } from './model/connected'
 import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
@@ -119,7 +119,17 @@ function captionOptions(a: Order): Partial<CaptionStyle> {
 
 const hear = async (a: Order) => (await listen(String(a.idioma ?? 'es'))).map((w, i) => ({ palabra: i, de: round(w.from), a: round(w.to), texto: w.text }))
 
-const PRESET_NAMES: Record<string, string> = { youtube: 'youtube', reels: 'reels', cuadrado: 'square', audio: 'audio', sinRecodificar: 'smart', instantaneo: 'instant' }
+const PRESET_NAMES: Record<string, string> = {
+  youtube: 'youtube',
+  reels: 'reels',
+  cuadrado: 'square',
+  audio: 'audio',
+  sinRecodificar: 'smart',
+  instantaneo: 'instant',
+  proresAlfa: 'prores-alfa',
+  webmAlfa: 'webm-alfa',
+  pngAlfa: 'png-alfa',
+}
 const QUALITIES: Record<string, ExportSettings['quality']> = { alta: 'high', media: 'medium', ligera: 'light' }
 
 async function render(a: Order): Promise<unknown> {
@@ -137,6 +147,17 @@ async function render(a: Order): Promise<unknown> {
   if (a.calidad) settings.quality = QUALITIES[String(a.calidad)] ?? fail('La calidad es alta, media o ligera.')
   if (a.llenar !== undefined) settings.fill = Boolean(a.llenar)
   if (a.sinAudio) settings.audio = false
+  if (a.transparente !== undefined || a.fondoTransparente !== undefined) {
+    settings.transparent = Boolean(a.transparente ?? a.fondoTransparente)
+    if (settings.transparent) {
+      // Un preajuste transparente ya trae el formato; si no, se usa ProRes 4444.
+      if (!keepsAlpha(settings)) {
+        settings.format = 'mov'
+        settings.codec = 'prores'
+      }
+      settings.mode = 'full'
+    }
+  }
   if (a.tramo) {
     const [from, to] = a.tramo as number[]
     if (!(to > from)) fail('«tramo» es [desde, hasta] en segundos.')

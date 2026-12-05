@@ -35,7 +35,7 @@
 
 - Las pruebas del home y de las plantillas **suponían** un timeline vacío sin clips; con el fondo por defecto hay un clip de fondo (`-1`). Usa `isBase`/`isBlank`.
 - Para `edit` hacen falta **dos videos distintos** (si pasas el mismo dos veces, la biblioteca los junta). Con 20 s de material fallaban comprobaciones que esperaban 40 s. `tracks`, `extras`, `frame`, `montage`, `text` y `more` piden material que no siempre se tiene: antes de culpar a un cambio, ejecútalas en la versión anterior.
-- Una ficha de la biblioteca que «tarda en salir» puede estar en otra tanda: pagina o busca el elemento, no supongas el primero.
+- Una ficha de la biblioteca que «tarda en salir» quizá no ha llegado (cargan al bajar): búscala. Lo cargado aparte va en `LoadGuard`.
 
 ## Windows y la consola
 
@@ -54,3 +54,4 @@
 - `src/PrimeCut.App` (WPF + WebView2) lleva los mensajes entre la interfaz y el motor; `src/PrimeCut.Engine`: FFmpeg, exportación (`Exporter`, `Renderer`, `Animate`), recorte de personas (`Matting`).
 - `agent/`: la consola y el servidor MCP (`tools.ts`, `layers.ts`, `core.ts`), con sus pruebas; `tools/empaquetar-ia.mjs` arma la parte para IA que viaja con la aplicación (qué guías van se decide ahí).
 - **Exportación**: dos caminos. La ruta rápida (la interfaz compone cada cuadro con el código del visor, `Player.capture`) cuando hay tres o más capas de gráficos; si no, el motor capa a capa (≈ 4 cuadros por segundo por capa).
+- Al aplazar cargas, mira agente y paneles; al optimizar el motor, prueba video sobre video (md5): ambos fallaron en verde.

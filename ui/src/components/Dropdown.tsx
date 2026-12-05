@@ -1,5 +1,5 @@
 /** Un desplegable para elegir categoría o subcategoría: un solo botón que enseña lo elegido y abre la lista con sus apartados. */
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from '../icons'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 

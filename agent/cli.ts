@@ -2,6 +2,7 @@
 /** La consola de Prime Cut Pro: `node agent/cli.ts ayuda`. */
 import { readFileSync } from 'node:fs'
 import { UsageError } from './core.ts'
+import { numberOrName } from './lenient.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
 import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
@@ -15,19 +16,32 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   plantilla: ['primecut_desde_plantilla', ['id', 'proyecto']],
   ver: ['primecut_ver', ['proyecto']],
   agregar: ['primecut_agregar_pieza', ['proyecto', 'tipo']],
+  svg: ['primecut_svg', ['proyecto', 'archivo']],
+  lottie: ['primecut_lottie', ['orden', 'proyecto']],
   texto: ['primecut_agregar_texto', ['proyecto', 'texto']],
   medio: ['primecut_agregar_medio', ['proyecto', 'archivo']],
   cambiar: ['primecut_cambiar', ['proyecto', 'capa']],
+  'crear-pieza': ['primecut_crear_pieza', ['proyecto']],
   quitar: ['primecut_quitar', ['proyecto', 'capa']],
   logo: ['primecut_logo', ['proyecto', 'logo']],
   duracion: ['primecut_duracion', ['proyecto', 'segundos']],
   abrir: ['primecut_abrir', ['proyecto']],
   guia: ['primecut_guia', []],
   analizar: ['primecut_analizar_video', ['video']],
+  estudiar: ['primecut_estudiar', ['video']],
+  borrador: ['primecut_borrador', ['video', 'proyecto']],
+  escenas: ['primecut_escenas', ['video']],
+  unir: ['primecut_unir', ['proyecto']],
+  mas: ['primecut_mas', []],
   cuadros: ['primecut_cuadros_video', ['video']],
+  medir: ['primecut_medir', ['referencia']],
+  seguir: ['primecut_seguir', ['video']],
+  muestrario: ['primecut_muestrario', []],
   color: ['primecut_color', ['video', 'en']],
   audio: ['primecut_audio_del_video', ['video', 'destino']],
   capas: ['primecut_capas', ['proyecto', 'capas']],
+  organizar: ['primecut_organizar', ['proyecto']],
+  estados: ['primecut_estados', ['proyecto']],
   ajustes: ['primecut_ajustes', ['proyecto']],
   mirar: ['primecut_ver_cuadros', ['proyecto']],
   comparar: ['primecut_comparar', ['proyecto', 'video']],
@@ -49,6 +63,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   referencia: ['primecut_referencia', ['imagen']],
   biblioteca: ['primecut_biblioteca', ['accion']],
   sonidos: ['primecut_biblioteca', ['accion']],
+  interfaz: ['primecut_interfaz', ['proyecto']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
@@ -76,12 +91,19 @@ function help(): string {
   ].join('\n')
 }
 
-/** Una lista de objetos: en un archivo JSON o escrita tal cual. */
-function readList(raw: string, key: string): unknown {
+/** Un objeto o una lista: en un archivo JSON o escrita tal cual. */
+function readJson(raw: string, key: string, what: string): unknown {
+  let text = raw
   try {
-    return JSON.parse(raw.trim().startsWith('[') ? raw : readFileSync(raw, 'utf8').replace(/^\uFEFF/, ''))
+    if (!/^\s*[[{]/.test(raw)) text = readFileSync(raw, 'utf8').replace(/^\uFEFF/, '')
+    return JSON.parse(text)
   } catch (e) {
-    throw new UsageError(`«${key}» es un archivo .json con una lista: ${(e as Error).message}`)
+    // Lo que no deja duda también vale: {x: 0.5, y: 0.5} es el mismo objeto que {"x": 0.5, "y": 0.5}.
+    try {
+      return JSON.parse(text.replace(/([{,]\s*)([A-Za-z_][\w-]*)\s*:/g, '$1"$2":'))
+    } catch {
+      throw new UsageError(`«${key}» es ${what} en JSON (o un archivo .json): ${(e as Error).message}`)
+    }
   }
 }
 
@@ -94,16 +116,20 @@ export function read(argv: string[], tool: Tool, positional: string[]): Record<s
     if (!schema) throw new UsageError(`Opción desconocida: --${key}`)
     if (schema.type === 'boolean') args[key] = raw === undefined || !['no', 'false', '0'].includes(raw)
     else if (raw === undefined) throw new UsageError(`Falta el valor de --${key}`)
+    else if (numberOrName(schema)) args[key] = /^\s*\d+\s*$/.test(raw) ? Number(raw) : raw
     else if (schema.type === 'number') {
       const value = Number(raw.replace(',', '.'))
       if (!Number.isFinite(value)) throw new UsageError(`--${key} tiene que ser un número`)
       args[key] = value
     } else if (schema.type === 'array') {
-      const item = (schema.items as { type?: string } | undefined)?.type
-      if (item === 'object') args[key] = readList(raw, key)
-      else if (item === 'number') args[key] = raw.split('|').map((v) => Number(v.replace(',', '.')))
+      const items = schema.items as { type?: string; anyOf?: { type?: string }[] } | undefined
+      const object = items?.type === 'object' || items?.anyOf?.some((one) => one.type === 'object')
+      // Donde también valen nombres sueltos, «a|b» es una lista aunque admita objetos.
+      const names = items?.anyOf?.some((one) => one.type === 'string') && !/^\s*[[{]|\.json$/i.test(raw)
+      if (object && !names) args[key] = readJson(raw, key, 'una lista')
+      else if (items?.type === 'number') args[key] = raw.split('|').map((v) => Number(v.replace(',', '.')))
       else args[key] = raw ? raw.split('|') : []
-    }
+    } else if (schema.type === 'object') args[key] = readJson(raw, key, 'un objeto')
     else args[key] = raw.replaceAll('\\n', key === 'texto' || key === 'segundoTexto' ? '\n' : '\\n')
   }
   for (let i = 0; i < argv.length; i++) {

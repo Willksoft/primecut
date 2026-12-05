@@ -94,57 +94,39 @@
   border: 1px dashed light-dark(rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.35));
 }
 
-/* El nombre a todo el ancho y los colores debajo: en una sola fila el campo quedaba cortado. */
-.inspector-identity {
+/* Los colores de la tarjeta, en una fila dentro del menú. */
+.context-menu .tag-row {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 8px;
-}
-
-.inspector .inspector-identity .inspector-name-field {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-}
-
-.inspector .inspector-identity .inspector-name-field input {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  text-align: left;
-}
-
-.tag-picker {
-  display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 4px;
+  padding: 5px 10px;
 }
 
-.tag-swatch {
+.context-menu .tag-row button {
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
   padding: 0;
   border: 1px solid light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2));
   border-radius: 5px;
-  cursor: pointer;
 }
 
-.tag-swatch[aria-pressed='true'] {
+.context-menu .tag-row button.none {
+  color: var(--muted);
+}
+
+.context-menu .tag-row button.none:hover {
+  color: #fff;
+}
+
+.context-menu .tag-row button[aria-checked='true'] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.tag-swatch.none {
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1;
+.context-menu .tag-row button:focus-visible {
+  outline: 2px solid light-dark(#000000, #ffffff);
+  outline-offset: 1px;
 }

@@ -1,11 +1,12 @@
-import { LOOPS, motionId, motionOf, type Order, type Unit } from '../ui/src/model/anim.ts'
+import { KINDS, LOOPS, motionId, motionOf, type Order, type Unit } from '../ui/src/model/anim.ts'
 import { expressLoop, expressMotion } from '../ui/src/model/animexpress.ts'
 import { fromPreset, type Animator } from '../ui/src/model/animators.ts'
 import { tidyTuneSet, type Tune, type TuneSet } from '../ui/src/model/animtune.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import { CURVES as MOTION_CURVES } from '../ui/src/model/curves.ts'
 import { length } from '../ui/src/model/timeline.ts'
-import { FONTS, parseWebFont, type Title } from '../ui/src/model/title.ts'
+import { FONTS, parseOwnFont, parseWebFont, type Title } from '../ui/src/model/title.ts'
+import { systemFontProblem } from './systemfonts.ts'
 import { ALIGN, ANCHORS_ES, color, fail, number, word, type Spec } from './layers-common.ts'
 
 export function textOf(spec: Spec, title: Title): Title {
@@ -33,7 +34,7 @@ export function textOf(spec: Spec, title: Title): Title {
   if (spec.anguloDegradado !== undefined) set('gradientAngle', spec.anguloDegradado ? number(spec.anguloDegradado, 'anguloDegradado') : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
-    if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
     out.font = font
   }
   if (spec.alineacion !== undefined) out.align = ALIGN[word(spec.alineacion, 'alineacion')] ?? fail('«alineacion» es izquierda, centro, derecha o justificar.')
@@ -66,13 +67,17 @@ export function withMotion(spec: Spec, title: Title): Title {
   const block = Boolean(title.shape || title.graphic)
   for (const [name, key] of [['entrada', 'animIn'], ['salida', 'animOut']] as const) {
     if (spec[name] === undefined) continue
-    let id = spec[name] || undefined
-    if (id && typeof id === 'object') {
-      const unit = block ? 'all' : (UNITS_ES[word((id as Spec).por ?? 'letra', `${name}.por`)] ?? fail(`«${name}.por»: ${Object.keys(UNITS_ES).join(', ')}.`))
-      const order = ORDERS_ES[word((id as Spec).orden ?? 'adelante', `${name}.orden`)] ?? fail(`«${name}.orden»: ${Object.keys(ORDERS_ES).join(', ')}.`)
-      id = motionId(word((id as Spec).efecto, `${name}.efecto`), unit as Unit, order as Order)
+    // Una pieza trae su propia llegada y despedida: pedir otra (o «ninguna») la sustituye.
+    if (out.graphic) out.graphic = { ...out.graphic, [name === 'entrada' ? 'enter' : 'leave']: undefined }
+    let asked: unknown = spec[name] && spec[name] !== 'ninguna' ? spec[name] : undefined
+    if (asked && typeof asked === 'object') {
+      const unit = block ? 'all' : (UNITS_ES[word((asked as Spec).por ?? 'letra', `${name}.por`)] ?? fail(`«${name}.por»: ${Object.keys(UNITS_ES).join(', ')}.`))
+      const order = ORDERS_ES[word((asked as Spec).orden ?? 'adelante', `${name}.orden`)] ?? fail(`«${name}.orden»: ${Object.keys(ORDERS_ES).join(', ')}.`)
+      asked = motionId(word((asked as Spec).efecto, `${name}.efecto`), unit as Unit, order as Order)
     }
-    if (id !== undefined && typeof id !== 'string') return fail(`«${name}» es el nombre de una animación o un objeto { efecto, por, orden }.`)
+    if (asked !== undefined && typeof asked !== 'string') return fail(`«${name}» es el nombre de una animación o un objeto { efecto, por, orden }.`)
+    // El nombre de un efecto suelto («pop», «fade») vale: actúa sobre la capa entera.
+    const id = asked && !motionOf(asked) && KINDS.some((k) => k.id === asked) ? motionId(asked, 'all', 'forward') : asked
     if (id && !motionOf(id)) fail(`No existe la animación «${spec[name] && typeof spec[name] === 'object' ? JSON.stringify(spec[name]) : id}». Búscalas en el catálogo con «animaciones».`)
     if (id) out[key] = id
     else delete out[key]
@@ -119,6 +124,11 @@ export function withMotion(spec: Spec, title: Title): Title {
     const tidy = tidyTuneSet(set)
     if (tidy) out.animTune = tidy
     else delete out.animTune
+  }
+  // Una letra instalada: que exista y que el peso y la cursiva sean de los que trae.
+  if (out.font?.startsWith('sys:')) {
+    const problem = systemFontProblem(out.font, out.weight, out.italic)
+    if (problem) fail(problem)
   }
   return out
 }

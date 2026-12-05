@@ -1,3 +1,4 @@
+import { keenShutter, shutterOf } from '../model/shutter'
 import { filled, materialOf, seeThrough, type Material } from '../model/material'
 import { refracted } from './material'
 import { keying } from '../model/chroma'
@@ -13,7 +14,8 @@ import { tableOf } from '../model/luts'
 import { blendOf } from '../model/blend'
 import { isBasicNeutral } from '../model/color'
 import { isOwn, sidesAt } from '../model/ktrans'
-import { blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
+import { BLUR_SAMPLES, blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
+import { average } from './average'
 import { blend, move, process, transition, keyOut, warpCorners, cutOut } from './gl'
 import { edgeSteps } from '../model/cutout'
 import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
@@ -60,6 +62,8 @@ interface LayerSpan extends PlacedSpan {
   until?: number
   keyed?: Layer['keyed']
   smear?: boolean
+  smearAmount?: number
+  moveBlur?: number
   chroma?: Layer['chroma']
   cutout?: Layer['cutout']
   mask?: Layer['mask']
@@ -394,6 +398,8 @@ export class Player {
             span.opacity = layer.opacity
             span.keyed = layer.keyed
             span.smear = layer.smear
+            span.smearAmount = layer.smearAmount
+            span.moveBlur = layer.moveBlur
             span.chroma = layer.chroma
             span.cutout = layer.cutout
             span.mask = layer.mask
@@ -780,10 +786,12 @@ export class Player {
         const moment = { time: (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at), length: span.titleLength ?? 0 }
         // Mientras reproduce, las piezas se dibujan más ligeras (más pequeñas y sin estela): a tamaño
         // completo tardan más que un cuadro y la imagen se queda por detrás del sonido. En pausa y al
-        // exportar salen enteras.
+        // exportar salen enteras. Las escritas con código, o con el desenfoque puesto a mano, conservan
+        // una estela de pocos instantes: sin ella lo que corre se ve a saltos.
         const light = forward && !this.capturing && span.title.graphic
         const size = light ? { width: Math.round(full.width / 3) * 2, height: Math.round(full.height / 3) * 2 } : full
-        const title = light ? { ...span.title, graphic: { ...span.title.graphic!, blur: false } } : span.title
+        const trail = light && keenShutter(span.title.graphic!) && shutterOf(span.title.graphic!) > 0
+        const title = light ? { ...span.title, graphic: { ...span.title.graphic!, ...(trail ? { draft: true } : { blur: false }) } } : span.title
         layers.push({ span, track, source: titleImage(title, size, moment) })
         signature += `${key}:${titleKey(title, size, moment)};`
         continue
@@ -988,27 +996,24 @@ export class Player {
   private smeared(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): boolean {
     const { span } = drawn
     const now = Math.max(0, this.viewing - span.at)
-    const ends = smearTimes(now, 2).map((t) => span.keyed!(t).geometry)
+    const amount = span.smearAmount ?? 1
+    const ends = smearTimes(now, 2, amount).map((t) => span.keyed!(t).geometry)
     const [from, to] = ends
     // Lo que se desplaza, crece y gira en lo que dura el obturador, en puntos.
     const travel =
       Math.max(Math.abs(to.x - from.x) * width + (Math.abs(to.width - from.width) * width) / 2, Math.abs(to.y - from.y) * height + (Math.abs(to.height - from.height) * height) / 2) +
       ((Math.abs(to.rotate - from.rotate) * Math.PI) / 180) * (Math.hypot(to.width * width, to.height * height) / 2)
-    const count = smearCount(travel)
+    const count = smearCount(travel, amount)
     if (count === 1) return false
-    const poses = smearTimes(now, count).map((t) => span.keyed!(t))
+    const poses = smearTimes(now, count, amount).map((t) => span.keyed!(t))
     this.veil(g, drawn, width, height)
-    const sum = this.work('shutter', width, height)
-    sum.globalCompositeOperation = 'lighter'
-    for (const pose of poses) {
+    const sum = average('claves', poses.length, { width, height }, (board, i) => {
       const one = this.work('shutterone', width, height)
-      this.shape(one, { ...drawn, span: { ...span, geometry: pose.geometry } }, width, height, false)
-      sum.globalAlpha = pose.opacity / poses.length
-      sum.drawImage(one.canvas, 0, 0)
-    }
-    sum.globalAlpha = 1
-    sum.globalCompositeOperation = 'source-over'
-    this.blendOnto(g, sum.canvas, { ...span, opacity: 1 }, width, height)
+      this.shape(one, { ...drawn, span: { ...span, geometry: poses[i].geometry } }, width, height, false)
+      board.globalAlpha = poses[i].opacity
+      board.drawImage(one.canvas, 0, 0)
+    })
+    this.blendOnto(g, sum, { ...span, opacity: 1 }, width, height)
     return true
   }
 
@@ -1039,16 +1044,15 @@ export class Player {
   private animated(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
     const time = (span.moveAt ?? 0) + Math.max(0, this.viewing - span.at)
     const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y])
-    const moved = this.work('moved', width, height)
-    const samples = span.move!.blur ? blurTimes(time).map(at) : [at(time)]
+    const amount = span.moveBlur ?? (span.move!.blur ? 1 : 0)
+    const count = amount > 0 ? Math.max(1, Math.min(16, Math.round(BLUR_SAMPLES * Math.min(6, amount)))) : 1
+    const samples = amount > 0 ? blurTimes(time, amount, count).map(at) : [at(time)]
     // Quieto no hace falta promediar. El tiempo de los efectos no cuenta como movimiento.
     const still = samples.every((s) => s.every((v, i) => i === 30 || Math.abs(v - samples[0][i]) < 1e-5))
     const list = still ? [samples[samples.length >> 1]] : samples
-    moved.globalCompositeOperation = list.length > 1 ? 'lighter' : 'source-over'
-    moved.globalAlpha = 1 / list.length
-    for (const values of list) moved.drawImage(move(source, width, height, values), 0, 0)
-    moved.globalAlpha = 1
-    moved.globalCompositeOperation = 'source-over'
+    if (list.length > 1) return average('animacion', list.length, { width, height }, (board, i) => board.drawImage(move(source, width, height, list[i]), 0, 0))
+    const moved = this.work('moved', width, height)
+    moved.drawImage(move(source, width, height, list[0]), 0, 0)
     return moved.canvas
   }
 

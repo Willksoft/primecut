@@ -15,7 +15,7 @@ export const BATCH_KIT: KitKind[] = [
     ['ct-fliptiles', 'Azulejos que voltean', ''],
     ['ct-brush', 'Brochazos', ''],
     ['ct-zipper', 'Cremallera', ''],
-    ['ct-fan', 'Abanico', ''],
+    ['ct-fan', 'Abanico de cortina', ''],
     ['ct-blockfall', 'Bloques que caen', ''],
     ['ct-comb', 'Peine que se cruza', ''],
     ['ct-bolt', 'Rayo que parte', ''],
@@ -26,7 +26,7 @@ export const BATCH_KIT: KitKind[] = [
     ['ct-pinwheel', 'Molinillo', ''],
   ]),
   ...group('Datos', {}, [
-    ['data-gauge', 'Velocímetro', 'Satisfacción', { second: 'de clientes contentos', hint: 'Debajo', value: 82, valueName: 'Porcentaje', settle: 2.4 }],
+    ['data-gauge', 'Velocímetro de datos', 'Satisfacción', { second: 'de clientes contentos', hint: 'Debajo', value: 82, valueName: 'Porcentaje', settle: 2.4 }],
     ['data-liquid', 'Líquido que sube', 'Objetivo del año', { second: 'ya conseguido', hint: 'Debajo', value: 68, valueName: 'Porcentaje' }],
     ['data-treemap', 'Mapa de rectángulos', 'Gasto por área', { second: l('Anuncios|42', 'Equipo|28', 'Estudio|16', 'Envíos|9', 'Otros|5'), hint: 'nombre|valor por línea', settle: 2.4 }],
     ['data-bubbles', 'Burbujas por tamaño', 'Dónde te ven', { second: l('Reels|62', 'Shorts|45', 'TikTok|38', 'Web|18', 'Correo|9'), hint: 'nombre|valor (hasta 6)' }],
@@ -34,7 +34,7 @@ export const BATCH_KIT: KitKind[] = [
     ['data-pyramid', 'Pirámide por niveles', 'Tu comunidad', { second: l('Embajadores', 'Compradores', 'Seguidores', 'Visitantes'), hint: 'De arriba abajo, un nivel por línea', settle: 2.4 }],
     ['data-waterfall', 'Cascada de cifras', 'Cómo creció la caja', { second: l('Inicio|120', 'Ventas|85', 'Gastos|-48', 'Socios|36', 'Impuestos|-22'), hint: 'nombre|cambio (el primero es de donde se parte)', settle: 3.2 }],
     ['data-heatmap', 'Mapa de calor', 'Horas con más visitas', { second: l('Mañana|2,5,4,6,5,3,1', 'Tarde|4,6,7,8,9,6,3', 'Noche|7,8,6,9,10,8,5'), hint: 'fila|valores separados por comas', settle: 2.2 }],
-    ['data-roadmap', 'Hoja de ruta', 'Lo que viene', { second: l('Enero|Lanzamos la versión nueva', 'Marzo|Llegan las plantillas', 'Junio|Aplicación para el teléfono', 'Octubre|Trabajo en equipo'), hint: 'cuándo|qué por línea', settle: 2.6 }],
+    ['data-roadmap', 'Hoja de ruta de datos', 'Lo que viene', { second: l('Enero|Lanzamos la versión nueva', 'Marzo|Llegan las plantillas', 'Junio|Aplicación para el teléfono', 'Octubre|Trabajo en equipo'), hint: 'cuándo|qué por línea', settle: 2.6 }],
     ['data-versus', 'Antes y ahora', 'Antes|Ahora', { second: l('Ventas|40|88', 'Visitas|55|92', 'Reseñas|22|64', 'Tiempo|90|35'), hint: 'nombre|antes|ahora por línea', settle: 2.4 }],
   ]),
 ]

@@ -1,0 +1,31 @@
+# Tipografías: replicarlas siempre
+
+## Tipografías: replicarlas siempre
+
+Cada texto del video de referencia tiene que salir con **su tipografía** (o la más parecida, dicho con claridad). Nunca dejes la de por defecto «porque no sé cuál es». Método que funciona:
+
+1. **Saca el texto limpio**: un cuadro donde la palabra esté **entera, quieta y grande** (no a mitad de la entrada con desenfoque) y recórtalo ajustado (`ffmpeg -ss <s> -i video -frames:v 1 -vf "crop=ancho:alto:x:y" recorte.png`). Si el texto va sobre un fondo muy cargado, busca otro momento.
+2. **Mide el color de las letras** (varios píxeles, sobre fondos distintos) y pásalo a la utilidad.
+3. **Compara con candidatas**: `python comparar-fuentes.py recorte.png "Texto" --color "#e4babd" --fuentes playfair-display dm-serif-display bodoni-moda poppins` (está en la carpeta `utilidades` junto a la consola; hace falta Python con Pillow y numpy y, la primera vez, internet para bajar las letras de Google Fonts; sin Python, compara a ojo con `primecut_comparar` siguiendo los demás pasos). Da, por cada forma, el parecido, la inclinación probada y el **grosor del trazo** (grosor de la «I» ÷ su altura), y deja una hoja con tu recorte, la máscara que dedujo y las mejores. El parecido es **orientativo** (con ruido sobrestima el peso); **mira la hoja**.
+4. **Decide el peso con el grosor**: mide lo mismo en el ejemplo (ancho de un tallo a media altura ÷ altura de la mayúscula) y elige el peso cuyo número coincida (Playfair Display: 400 = 0,13 · 700 = 0,225 · 900 = 0,29; el ejemplo daba 0,225 → 700).
+5. **Mira si es cursiva de verdad o un recto inclinado**: pies planos en «n», «p», «i» y «f» que no bajan de la línea = recto inclinado. La aplicación solo **inclina** (`cursiva: true`); no tiene la cursiva dibujada: usa la familia recta y `cursiva`, y dilo si el original era una cursiva dibujada.
+6. **Pon la fuente en el proyecto**: las de la aplicación salen de `primecut_catalogo` con `que: "fuentes"`; las de Google Fonts se pasan como `web:<familia>:latin:<pesos>:<Nombre>` (p. ej. `web:playfair-display:latin:400-700:Playfair Display`). `sys:<nombre>` solo existe en este equipo: no la uses en nada que se comparta.
+7. **Comprueba en pantalla** con `primecut_comparar` en el mismo instante (anchura, remates, inclinación) y ajusta `letra`.
+8. **Déjalo escrito**: en el `LEEME` del proyecto, qué fuente se usó para qué y si es exacta o aproximada (y por qué), para que quien siga la repita sin medir otra vez.
+
+Equivalencias habituales cuando el original usa una tipografía de pago o del sistema (aproximadas: confirma con la hoja):
+
+| Si el original parece… | Prueba |
+|---|---|
+| SF Pro, Helvetica Neue, Segoe UI | Inter |
+| Gilroy, Circular, Proxima Nova | Poppins, Montserrat, DM Sans |
+| Futura | Jost |
+| Avenir | Nunito Sans |
+| Didot, Bodoni | Bodoni Moda, Playfair Display |
+| Playfair y similares | Playfair Display (la aplicación solo inclina: `cursiva`) |
+| Serif de titular con trazo muy marcado | DM Serif Display, Abril Fatface, Gloock |
+| Serif editorial fino | Instrument Serif, Cormorant |
+| Mono de código | JetBrains Mono, IBM Plex Mono |
+
+Candidatas habituales: didones (Playfair Display, DM Serif Display, Bodoni Moda, Abril Fatface, Gloock, Instrument Serif), geométricas (Poppins, Montserrat, DM Sans, Inter) y de pantalla (Inter, SF Pro → Inter). En la prueba con «Luxury» del ejemplo la utilidad dio Playfair Display con inclinación 0,2–0,3 (correcto) pero con peso 900: con un recorte ruidoso el parecido sobrestima el peso, y el grosor (0,29 frente a 0,225 medido) lo corrigió a 700.
+

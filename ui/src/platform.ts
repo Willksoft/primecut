@@ -15,6 +15,27 @@ export interface LibrarySound {
   group: string
 }
 
+/** Una letra importada por la persona (ver media/ownfonts.ts). */
+export interface OwnFont {
+  id: string
+  name: string
+  weight: number
+}
+
+/** Una familia instalada en Windows, con los pesos y la cursiva que trae de verdad. */
+export interface InstalledFont {
+  name: string
+  weights: number[]
+  italic: boolean
+}
+
+/** Las barras de un sonido (85 bytes en base64) y su duración, para dibujar la onda. */
+export interface SoundPeak {
+  path: string
+  peaks: string
+  seconds: number
+}
+
 /** Un sonido del catálogo remoto: se ve sin tenerlo y se baja cuando se pide. */
 export interface RemoteSound {
   /** La ruta `file` del catálogo, que hace de identificador. */
@@ -353,6 +374,16 @@ export const platform = {
     webview ? call<string>('frame', { png: jpeg, width, height }) : Promise.resolve(jpeg),
   /** Familias de letra instaladas en Windows. */
   fonts: () => (webview ? call<string[]>('fonts') : Promise.resolve([])),
+  /** Las instaladas con sus pesos y su cursiva; se vuelve a pedir al abrir el selector. */
+  installedFonts: () => (webview ? call<InstalledFont[]>('installedFonts') : Promise.resolve([])),
+  /** Las letras que la persona importó a su biblioteca. */
+  ownFonts: () => (webview ? call<OwnFont[]>('ownFonts') : Promise.resolve([])),
+  /** El archivo de una letra importada, en base64. */
+  fontData: (id: string) => call<string>('fontData', { id }),
+  /** Elegir un archivo de letra (.ttf, .otf, .woff, .woff2) e importarlo. */
+  importFont: () => (webview ? call<OwnFont | null>('importFont') : Promise.resolve(null)),
+  /** Guardar una letra que se arrastró hasta el selector. */
+  saveFont: (name: string, data: string) => call<OwnFont>('saveFont', { name, data }),
   /** Tamaño de toda la interfaz: 1 = el normal de Windows. */
   zoom: (factor: number) => {
     if (webview) void call<null>('zoom', { factor })
@@ -390,6 +421,9 @@ export const platform = {
     webview
       ? call<{ folder: string; sounds: LibrarySound[] }>('soundLibrary')
       : Promise.resolve({ folder: '', sounds: [] as LibrarySound[] }),
+  /** Las ondas de los sonidos pedidos, sin traer el audio entero; fuera de la aplicación, ninguna. */
+  soundPeaks: (paths: string[]) =>
+    webview ? call<SoundPeak[]>('soundPeaks', { paths }) : Promise.resolve<SoundPeak[]>([]),
   /** Catálogo de sonidos remotos sin descargar; sin catálogo, la lista sale vacía. */
   remoteSounds: () =>
     webview
@@ -452,8 +486,8 @@ export const platform = {
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
   /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
-  /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. */
-  stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number }>('stillsJob'),
+  /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. null si el pintor espera otro pedido. */
+  stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number; reusar?: boolean } | null>('stillsJob'),
   stillsSave: (index: number, data: string) => call<null>('stillsSave', { index, data }),
   stillsDone: (error: string) => call<null>('stillsDone', { error }),
   /** Modo «tarea»: qué proyecto abrir y qué hacerle; el resultado se entrega al acabar. */
