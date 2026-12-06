@@ -1,4 +1,4 @@
-/* Intro de la portada: una gota de vidrio líquido crece, refracta el logo, se sale de la ventana y deja el nombre. */
+/* Intro de la portada: una gota de vidrio líquido crece, refracta el logo y se sale de la ventana; luego el logo vuela a la cabecera. */
 
 .intro {
   position: fixed;
@@ -9,7 +9,7 @@
   overflow: hidden;
   background: #000;
   cursor: pointer;
-  animation: intro-sale 0.7s ease-in 3.2s forwards;
+  animation: intro-sale 0.7s ease-in 6s forwards;
 }
 .intro--fuera { animation: intro-sale 0.3s ease-in forwards; }
 html[data-navegado] .intro { display: none; }
@@ -22,13 +22,20 @@ html[data-navegado] .intro { display: none; }
   overflow: visible;
   font-family: var(--letra), system-ui, sans-serif;
   filter: drop-shadow(0 0 14px rgb(190 170 255 / 0.5));
-  animation: intro-gota 1.1s cubic-bezier(0.3, 1.3, 0.4, 1) 0.25s both;
+  animation: intro-gota 2s cubic-bezier(0.3, 1.1, 0.4, 1) 0.3s both;
 }
 
 /* Vidrio con WebGL: el lienzo toma el relevo del SVG en cuanto tiene su primer cuadro. */
 .intro__vidrio { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .intro--gl .intro__vidrio { visibility: visible; }
 .intro--gl .intro__logo { visibility: hidden; }
+
+/* Vuelo a la cabecera: el SVG (idéntico al último cuadro del lienzo) se aleja y viaja; el fondo se aclara y deja pasar los clics. */
+.intro--vuelo { pointer-events: none; }
+.intro--vuelo .intro__vidrio { visibility: hidden; }
+.intro--vuelo .intro__logo { visibility: visible; }
+html[data-intro] .cabecera .marca { opacity: 0; }
+.cabecera .marca { transition: opacity 0.35s ease; }
 
 @keyframes intro-gota {
   0% { clip-path: inset(48% 49.5% round 999px); transform: scale(1.6); opacity: 0; }

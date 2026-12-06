@@ -9,11 +9,14 @@ export const ICONO = { y: 8, alto: 104 }
 
 /**
  * Tiempos de la intro (s), como el vidrio líquido del video de referencia: aparece una gota y crece como una burbuja que
- * refracta el logo hasta ocupar toda la ventana; al final solo queda el logo.
+ * refracta el logo hasta ocupar toda la ventana; luego el logo se aleja y vuela a su sitio en la cabecera.
  */
-export const GOTA = 0.25
-export const VIDRIO_FUERA = 1.75
-export const FIN_VIDRIO = 2.1
+export const GOTA = 0.3
+export const VIDRIO_FUERA = 2.6
+export const FIN_VIDRIO = 2.9
+/** Cuándo empieza el vuelo del logo a la cabecera y cuánto dura (alejarse y desplazarse). */
+export const VUELO = 3.3
+export const DURACION_VUELO = 1.6
 
 /** Degradado de la etiqueta PRO. */
 export const DEGRADADO: [number, string][] = [
