@@ -282,6 +282,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 
 .marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; text-transform: none; }
 .marca svg { width: 24px; height: 26px; color: #fff; }
+.marca__pro { display: inline-block; margin-left: 2px; padding: 3px 6px 2px; border-radius: 6px; background: linear-gradient(120deg, var(--morado), var(--azul)); color: #fff; font-size: 10px; font-weight: 800; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 2px; }
 
 .menu { display: flex; align-items: center; gap: 4px; }
 .menu__enlace, .menu__boton {

@@ -11,7 +11,7 @@ export function Pie() {
           <div>
             <Link href="/" className="marca">
               <Logo />
-              <span>Prime Cut Pro</span>
+              <span>Prime Cut <span className="marca__pro">Pro</span></span>
             </Link>
             <p className="pie__lema">Editor de video gratis para Windows. Corta rápido y crea videos animados, todo en tu equipo.</p>
           </div>
