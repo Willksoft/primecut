@@ -30,7 +30,7 @@ import { MOVES, SHAPE_ENTRIES, type Shape, type ShapeContour } from '../ui/src/m
 import { fieldOfView, MAX_LENS, MIN_LENS } from '../ui/src/model/solid3d.ts'
 import { PACKS } from '../ui/src/model/textpacks.ts'
 import { newClip } from '../ui/src/model/timeline.ts'
-import { FONTS, styled, TITLE } from '../ui/src/model/title.ts'
+import { fontFamilyKey, FONTS, styled, TITLE } from '../ui/src/model/title.ts'
 import { loadMine, mineCurves, styleId } from './biblioteca.ts'
 import * as core from './core.ts'
 import { color, fail, handlesOf, MATERIALS, MATERIAL_NUMBERS, number, optWord, PAINTS, plain, remember, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
@@ -91,11 +91,23 @@ export const vocabulary = {
   animacionesDeClip: () => (['in', 'out', 'combo'] as Slot[]).flatMap((slot) => movesOf(slot).map((m) => ({ cuando: SLOT_NAMES[slot], animacion: m.id, nombre: m.name }))),
   curvasDeMovimiento: () => MOTION_CURVES.map((c) => ({ curva: c.id, nombre: c.name, grupo: c.group })),
   curvasDeVelocidad: () => [...SPEED_CURVES, ...mineCurves()].map((c) => ({ curva: c.id, nombre: c.name, ...(c.id.startsWith('mi-') ? { grupo: 'Mis curvas' } : {}) })),
-  fuentes: () => [
-    ...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })),
-    ...ownFontCatalog(),
-    ...installedFonts().map((f) => ({ fuente: `sys:${f.name}`, nombre: f.name, grupo: 'De Windows', pesos: f.weights, cursiva: f.italic })),
-  ],
+  fuentes: () => {
+    const base: { fuente: string; nombre: string; grupo?: string }[] = [
+      ...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })),
+      ...ownFontCatalog(),
+      ...installedFonts().map((f) => ({ fuente: `sys:${f.name}`, nombre: f.name, grupo: 'De Windows', pesos: f.weights, cursiva: f.italic })),
+    ]
+    // Las de los proyectos listos van primero, con cuáles la usan. Si ya estaba en otra lista se junta con ella (y
+    // conserva sus pesos de verdad); una instalada o importada que este equipo no tiene no sale, porque se rechazaría.
+    const byKey = new Map(base.map((f) => [fontFamilyKey(f.fuente), f]))
+    const fromProjects = projectLibrary().fonts.flatMap((f) => {
+      const known = byKey.get(fontFamilyKey(f.value))
+      if (!known && /^(sys|own):/.test(f.value)) return []
+      return [{ ...(known ?? { fuente: f.value, nombre: f.name }), grupo: 'De los proyectos', proyectos: f.projects, ...(f.weights.length ? { pesosUsados: f.weights } : {}) }]
+    })
+    const taken = new Set(fromProjects.map((f) => fontFamilyKey(f.fuente)))
+    return [...fromProjects, ...base.filter((f) => !taken.has(fontFamilyKey(f.fuente)))]
+  },
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
   curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota'],

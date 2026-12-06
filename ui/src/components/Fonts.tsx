@@ -1,12 +1,14 @@
-/** Todas las letras con su muestra: las de la aplicación, las de Windows y el catálogo libre. */
+/** Todas las letras con su muestra: las de los proyectos, las de la aplicación, las de Windows y el catálogo libre. */
 import { Star } from '../icons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toggleFavorite, useFavorites, used } from '../favorites'
 import { fontCatalog, loadFont, type CatalogFont } from '../media/webfonts'
 import { importOwnFont, importOwnFontFile, ownFontCatalog } from '../media/ownfonts'
 import { systemFontEntries, systemFonts } from '../media/systemfonts'
-import { familyOf, FONTS, type Title } from '../model/title'
+import { projectLibrary } from '../model/library'
+import { familyOf, fontFamilyKey, FONTS, type Title } from '../model/title'
 import { notify } from '../store'
+import { useReady } from '../useReady'
 import { TEXT_DRAG } from './Timeline'
 import { ALL, Chips, emptyNote, MARKED, RECENT } from './Catalog'
 import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
@@ -14,8 +16,19 @@ import type { TextDrag } from '../store'
 import { styled } from '../model/title'
 
 const APP: CatalogFont[] = FONTS.map((f) => ({ value: f.id, name: f.name, group: 'De la aplicación' }))
+const PROJECTS = 'De los proyectos'
+
+/** El nombre al pasar por encima: en las de los proyectos, también cuáles la usan. */
+const hint = (font: CatalogFont) =>
+  font.projects?.length ? `${font.name} · ${font.projects.slice(0, 3).join(', ')}${font.projects.length > 3 ? ` y ${font.projects.length - 3} más` : ''}` : font.name
+
+/** Cada proyecto listo (las recreaciones también) deja sus letras aquí. */
+const lettersOfProjects = () => projectLibrary().fonts
 
 function useFonts() {
+  // Se calcula una vez, y otra cuando llegan las recreaciones.
+  const ready = useReady()
+  const projectFonts = useMemo(lettersOfProjects, [ready])
   const [system, setSystem] = useState<CatalogFont[]>([])
   const [own, setOwn] = useState<CatalogFont[]>([])
   const [web, setWeb] = useState<CatalogFont[]>([])
@@ -37,7 +50,21 @@ function useFonts() {
     }
   }, [attempt])
 
-  return { all: [...APP, ...own, ...system, ...web], problem, loading, retry: () => setAttempt(attempt + 1) }
+  // Las de Windows que usa un proyecto solo salen si este equipo las tiene: si no, se vería otra en su lugar.
+  const installed = new Set(system.map((f) => f.value.toLowerCase()))
+  const fromProjects = projectFonts
+    .filter((f) => !f.value.startsWith('sys:') || installed.has(f.value.toLowerCase()))
+    .map((f): CatalogFont => ({ value: f.value, name: f.name, group: PROJECTS, projects: f.projects }))
+  return { all: [...fromProjects, ...APP, ...own, ...system, ...web], problem, loading, retry: () => setAttempt(attempt + 1) }
+}
+
+/** En «Todas», cada familia una vez: la de los proyectos manda sobre la misma en su grupo de siempre. */
+const once = (list: CatalogFont[]) => {
+  const seen = new Set<string>()
+  return list.filter((f) => {
+    const key = fontFamilyKey(f.value)
+    return seen.has(key) ? false : (seen.add(key), true)
+  })
 }
 
 /** Una letra: su nombre y una muestra escritos con ella. Se baja solo cuando se asoma. */
@@ -77,7 +104,7 @@ function Card({ font, chosen, onPick, sample }: { font: CatalogFont; chosen: boo
     <div className="font-card" ref={box}>
       <button
         aria-pressed={chosen}
-        title={font.name}
+        title={hint(font)}
         draggable
         onDragStart={(e) => {
           e.dataTransfer.setData(TEXT_DRAG, JSON.stringify(drag))
@@ -145,12 +172,13 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
 
   const wanted = search.trim().toLowerCase()
   const groups = [...new Set(all.map((f) => f.group))]
+  const everyOnce = once(all)
   const byValue = new Map(all.map((f) => [f.value, f]))
   const list = (
     group === MARKED || group === RECENT
       ? ((group === MARKED ? marked : recent) ?? []).flatMap((v) => byValue.get(v) ?? [])
       : group === ALL
-        ? all
+        ? everyOnce
         : all.filter((f) => f.group === group)
   ).filter((f) => f.name.toLowerCase().includes(wanted))
   const scroll = useScrollLoad(list.length, TILE_STEP, `${search}|${group}`)
@@ -180,7 +208,7 @@ export function FontGrid({ value, onPick, text }: { value?: string; onPick: (val
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder={`Buscar entre ${all.length} letras`}
+        placeholder={`Buscar entre ${everyOnce.length} letras`}
         aria-label="Buscar letra"
       />
       <Chips groups={groups} value={group} onPick={setGroup} />

@@ -275,6 +275,17 @@ test('las letras instaladas salen en el catálogo y las que no están se rechaza
     assert.ok(catalog.total >= 2)
     assert.deepEqual(catalog.fuentes.find((f) => f.fuente === 'sys:Arial')?.pesos, [400, 700])
 
+    // Las de los proyectos listos van primero, con cuáles la usan, y cada familia una vez. Una de Windows que usa
+    // un proyecto pero este equipo no tiene («Segoe UI Symbol» aquí) no sale: se rechazaría al usarla.
+    type Letra = { fuente: string; grupo?: string; proyectos?: string[]; pesosUsados?: number[] }
+    const every = (call('primecut_catalogo', { que: 'fuentes', completo: true, limite: 5000 }) as { fuentes: Letra[] }).fuentes
+    const rest = every.findIndex((f) => f.grupo !== 'De los proyectos')
+    assert.ok(rest > 3 && every.slice(rest).every((f) => f.grupo !== 'De los proyectos'), 'las de los proyectos, primero y juntas')
+    const poppins = every.find((f) => f.fuente.startsWith('web:poppins:'))
+    assert.ok(poppins?.grupo === 'De los proyectos' && poppins.proyectos!.length >= 2 && poppins.pesosUsados!.includes(700), JSON.stringify(poppins))
+    assert.ok(!every.some((f) => f.fuente === 'sys:Segoe UI Symbol'))
+    assert.equal(every.filter((f) => f.fuente === 'inter').length, 1, 'la de la aplicación que usa un proyecto no se repite')
+
     const file = join(folder, 'instaladas.primecut')
     core.newProject(file, { format: '16:9', seconds: 2 })
     call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', texto: 'Hola', fuente: 'sys:Arial', peso: 700, en: 0, hasta: 2 }] })

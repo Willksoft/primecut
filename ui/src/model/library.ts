@@ -10,7 +10,7 @@ import { MATERIAL_PRESETS, type MaterialPreset } from './material-presets.ts'
 import type { MotionPlan } from './motionplans.ts'
 import { loose, type MyElement, type MyFinish, type MyMove } from './mylibrary.ts'
 import { READY, readyVersion } from './ready.ts'
-import type { Title } from './title.ts'
+import { fontFamilyKey, fontName, FONTS, type Title } from './title.ts'
 
 export type ElementGroup = 'Fondos' | 'Interfaz' | 'Textos' | 'Transiciones'
 
@@ -41,11 +41,23 @@ export interface ProjectMove {
   keys: Keyframe[]
 }
 
+/** Una letra que usa algún proyecto listo: así cada recreación deja sus letras en la biblioteca. */
+export interface ProjectFont {
+  /** Lo que se guarda en el texto, como en las letras del catálogo. */
+  value: string
+  name: string
+  /** Los proyectos que la usan, en el orden de la lista de proyectos. */
+  projects: string[]
+  /** Los grosores con que la usan sus textos (100 a 900), de menor a mayor. */
+  weights: number[]
+}
+
 export interface ProjectLibrary {
   elements: ProjectElement[]
   texts: ProjectText[]
   finishes: MaterialPreset[]
   moves: ProjectMove[]
+  fonts: ProjectFont[]
 }
 
 /** Un grupo de más capas que esto es una escena entera, no un elemento. */
@@ -97,6 +109,15 @@ function derived(): ProjectLibrary {
   const texts: ProjectText[] = []
   const finishes: MaterialPreset[] = []
   const moves: ProjectMove[] = []
+  const fonts = new Map<string, ProjectFont>()
+  const useFont = (value: string | undefined, project: string, weight?: number) => {
+    if (!value?.trim()) return
+    const key = fontFamilyKey(value)
+    const font = fonts.get(key) ?? { value, name: fontName(value), projects: [], weights: [] }
+    if (!font.projects.includes(project)) font.projects.push(project)
+    if (weight && !font.weights.includes(weight)) font.weights = [...font.weights, weight].sort((a, b) => a - b)
+    fonts.set(key, font)
+  }
   const seen = new Set<string>()
   const fresh = (key: string) => (seen.has(key) ? false : (seen.add(key), true))
   const ids = new Set<string>()
@@ -114,6 +135,13 @@ function derived(): ProjectLibrary {
     const plan = ready.plan([])
     const project = short(ready.name)
     const drawn = plan.items.filter((i) => (i.title || (i.mediaId === ADJUSTMENT && transition(i))) && !guide(i))
+    // Las letras de todos sus textos y piezas, también en los proyectos hechos solo de piezas.
+    for (const item of drawn) {
+      const t = item.title
+      if (!t) continue
+      useFont(t.font, project, t.text.trim() && !t.shape && !t.graphic ? (t.weight ?? (t.bold ? 700 : 400)) : undefined)
+      useFont(t.graphic?.font, project)
+    }
     // Los proyectos hechos de piezas enteras ya tienen sus piezas en «Gráficos».
     if (!drawn.some((i) => !i.title?.graphic)) continue
 
@@ -168,7 +196,19 @@ function derived(): ProjectLibrary {
       }
     }
   }
-  known = { elements, texts, finishes, moves }
+  // La misma letra traída con la aplicación y de Google (Inter, DM Sans…) se ve igual: una sola, con la de la
+  // aplicación, que no hay que descargar, y los proyectos de las dos.
+  const byName = new Map<string, ProjectFont>()
+  for (const font of fonts.values()) {
+    const name = font.name.toLowerCase()
+    const other = byName.get(name)
+    const kept = !other || FONTS.some((f) => f.id === font.value) ? font : other
+    byName.set(
+      name,
+      other ? { ...kept, projects: [...new Set([...other.projects, ...font.projects])], weights: [...new Set([...other.weights, ...font.weights])].sort((a, b) => a - b) } : font,
+    )
+  }
+  known = { elements, texts, finishes, moves, fonts: [...byName.values()] }
   return known
 }
 
@@ -193,6 +233,7 @@ export function projectLibrary(): ProjectLibrary {
     texts: base.texts,
     finishes: base.finishes,
     moves: [...mineParts.movimientos.map((m): ProjectMove => ({ id: m.id, name: m.name, project: MINE, keys: m.keys })), ...base.moves],
+    fonts: base.fonts,
   }
   return merged
 }

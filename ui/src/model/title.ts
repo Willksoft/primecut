@@ -246,6 +246,18 @@ export const fontName = (font: string | undefined): string =>
   parseOwnFont(font)?.name ??
   (font?.startsWith(SYSTEM_FONT) ? font.slice(SYSTEM_FONT.length) : (FONTS.find((f) => f.id === font) ?? FONTS[0]).name)
 
+/**
+ * La familia de una letra sin sus grosores: «web:anton:latin:400-400:Anton» y «web:anton:latin:400-700:Anton»
+ * son la misma, igual que dos importadas con el mismo archivo y distinto peso. Sirve para no repetirlas en una lista.
+ */
+export const fontFamilyKey = (font: string | undefined): string => {
+  const web = parseWebFont(font)
+  if (web) return `${WEB_FONT}${web.id}`
+  const own = parseOwnFont(font)
+  if (own) return `${OWN_FONT}${own.id}`
+  return font?.startsWith(SYSTEM_FONT) ? font.toLowerCase() : (FONTS.find((f) => f.id === font) ?? FONTS[0]).id
+}
+
 /** Identificador que usan los clips de texto en lugar de un archivo. */
 export const TITLE = 'title'
 

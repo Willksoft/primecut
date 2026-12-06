@@ -305,7 +305,7 @@ export const TOOLS: Tool[] = [
           mostradas: shown.length,
           fuentes: shown,
           ...(wanted ? { buscar: wanted } : {}),
-          uso: 'sys:Nombre es una instalada; web:familia:latin:400-700:Nombre, de Google Fonts; own:…, una importada. «pesos» y «cursiva» son los que trae de verdad.',
+          uso: 'sys:Nombre es una instalada; web:familia:latin:400-700:Nombre, de Google Fonts; own:…, una importada. «pesos» y «cursiva» son los que trae de verdad. Las del grupo «De los proyectos» ya las usan los proyectos listos («proyectos», y «pesosUsados» con que se usan): si la referencia se parece a uno de ellos, empieza por esas.',
         })
       }
       if (what in vocabulary) {

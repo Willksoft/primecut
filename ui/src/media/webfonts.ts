@@ -17,6 +17,8 @@ export interface CatalogFont {
   /** En las instaladas: los pesos y la cursiva que trae de verdad. */
   weights?: number[]
   italic?: boolean
+  /** En las de los proyectos listos: cuáles la usan. */
+  projects?: string[]
 }
 
 const GROUPS: Record<string, string> = {
