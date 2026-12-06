@@ -7,12 +7,13 @@ export const TEXTO = { x: 125, base: 95, ancho: 490 }
 export const ETIQUETA = { x: 640, y: 25, ancho: 154, alto: 70, radio: 14 }
 export const ICONO = { y: 8, alto: 104 }
 
-/** Tiempos de la intro (s): el revelado descubre el logo, luego llega la onda y al final queda el nombre. */
-export const INICIO_REVELADO = 0.3
-export const DURACION_REVELADO = 2.0
-export const PULSO = 2.7
-/** Cuánto dura la onda gravitacional (s). */
-export const DURACION_ONDA = 3.0
+/**
+ * Tiempos de la intro (s), como el vidrio líquido del video de referencia: aparece una gota, crece como burbuja que
+ * refracta el logo, se estira en una placa de cristal con el borde iridiscente y al final el cristal se desvanece.
+ */
+export const GOTA = 0.25
+export const VIDRIO_FUERA = 2.35
+export const FIN_VIDRIO = 3.2
 
 /** Degradado de la etiqueta PRO. */
 export const DEGRADADO: [number, string][] = [

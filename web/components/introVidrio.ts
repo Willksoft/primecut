@@ -1,10 +1,10 @@
 import { TRAZO_LOGO } from '@/lib/logo'
-import { ANCHO, DEGRADADO, DURACION_ONDA, ETIQUETA, ICONO, TEXTO } from './introLogo'
+import { ALTO, ANCHO, DEGRADADO, ETIQUETA, FIN_VIDRIO, GOTA, ICONO, TEXTO, VIDRIO_FUERA } from './introLogo'
 
 /**
- * Onda de la intro: con WebGL se dibuja el logo en una textura del tamaño de la pantalla y un sombreador la deforma
- * como una onda gravitacional: primero el centro se hunde como un agujero negro y luego salen anillos como en el agua,
- * que curvan el fondo (una malla tenue) y las letras.
+ * Vidrio líquido de la intro: con WebGL se dibuja el logo en una textura del tamaño de la pantalla y un sombreador lo
+ * enseña a través de una gota de cristal. La gota crece como una burbuja que agranda y refracta el logo, se estira en una
+ * placa con el borde iridiscente (los colores de PRO) y estelas a los lados, se asienta y al final el cristal desaparece.
  */
 
 const VERTICES = `
@@ -17,8 +17,9 @@ precision highp float;
 uniform sampler2D uNit;
 uniform vec2 uRes;
 uniform vec2 uCentro;
+uniform vec2 uMitad;
 uniform float uT;
-uniform float uDur;
+uniform float uDpr;
 
 vec3 holo(float t) {
   vec3 c0 = vec3(0.788, 0.722, 1.0);
@@ -41,60 +42,76 @@ vec3 capa(vec2 q) {
   return texture2D(uNit, clamp(q / uRes, 0.0, 1.0)).rgb;
 }
 
+// Distancia con signo a un rectángulo redondeado centrado (negativa dentro).
+float caja(vec2 q, vec2 b, float r) {
+  vec2 w = abs(q) - b + r;
+  return length(max(w, 0.0)) + min(max(w.x, w.y), 0.0) - r;
+}
+
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  float diag = length(uRes);
-  vec2 d = p - uCentro;
-  float r = length(d);
-  vec2 dir = r > 0.001 ? d / r : vec2(0.0);
-  float prog = clamp(uT / uDur, 0.0, 1.0);
-  float apaga = 1.0 - smoothstep(0.35, 1.0, prog);
+  vec2 q = p - uCentro;
+  float px = uDpr;
+  float a = uT - ${GOTA.toFixed(2)};
 
-  // Agujero negro: el centro se hunde y arrastra el espacio hacia dentro antes de soltar la onda.
-  float hueco = smoothstep(0.0, 0.22, uT) * (1.0 - smoothstep(0.22, 0.6, uT));
-  float r0 = 0.17 * diag;
-  float lente = hueco * 0.65 * r0 * r0 / (r + r0 * 0.4);
+  // Placa final: el logo con margen y esquinas muy redondas, como un icono de cristal.
+  float alto = uMitad.y * 1.55;
+  float ancho = min(uMitad.x + uMitad.y * 0.55, uRes.x * 0.5 - 6.0 * px);
+  float radioFin = alto * 0.62;
 
-  // Anillos como en el agua: tres frentes que salen del centro y se van calmando.
-  float vel = 0.5 * diag;
-  float frente = max(uT - 0.38, 0.0) * vel;
-  float lambda = 0.07 * diag;
-  float desp = 0.0;
-  float cresta = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i);
-    float ri = frente - fi * lambda * 1.4;
-    float x = r - ri;
-    float env = exp(-(x * x) / (lambda * lambda * 0.6)) * step(0.0, ri);
-    float amp = (1.0 - fi * 0.3) * apaga;
-    float w = sin(x / lambda * 6.2831);
-    desp += env * w * amp;
-    cresta += env * max(w, 0.0) * amp;
+  // La gota crece hasta ser una burbuja (con un pequeño rebote) y luego se estira con elasticidad.
+  float g = clamp(a / 0.45, 0.0, 1.0) - 1.0;
+  float crece = 1.0 + 2.2 * g * g * g + 1.2 * g * g;
+  float R = alto * 1.08 * crece * step(0.0, a);
+  float mo = clamp((a - 0.32) / 0.8, 0.0, 1.0);
+  float m = 1.0 - exp(-5.5 * mo) * cos(8.5 * mo);
+  vec2 b = max(vec2(mix(R, ancho, m), mix(R, alto, m)), vec2(0.0));
+  float r = min(mix(R, radioFin, clamp(m, 0.0, 1.0)), min(b.x, b.y));
+
+  float sd = caja(q, b, r);
+  vec2 e = vec2(1.0, 0.0);
+  vec2 n = vec2(caja(q + e.xy, b, r) - caja(q - e.xy, b, r), caja(q + e.yx, b, r) - caja(q - e.yx, b, r));
+  n = n / max(length(n), 1e-4);
+
+  // Cuánto vidrio queda: al final se desvanece y solo queda el logo.
+  float vf = 1.0 - smoothstep(${VIDRIO_FUERA.toFixed(2)}, ${FIN_VIDRIO.toFixed(2)}, uT);
+  float aparece = smoothstep(0.0, 0.06, a);
+
+  // Refracción: la burbuja agranda el logo y el bisel lo curva hacia los bordes, con dispersión de color.
+  float lado = max(min(b.x, b.y), 1.0);
+  float bisel = lado * 0.7;
+  float borde = 1.0 - clamp(-sd / bisel, 0.0, 1.0);
+  float k = mix(1.0, 0.35, smoothstep(0.2, 1.5, a)) * vf;
+  float zoom = mix(mix(0.32, 1.0, smoothstep(0.05, 0.95, a)), 1.0, 1.0 - vf);
+  vec2 base = uCentro + q * zoom - n * pow(borde, 2.2) * bisel * 0.5 * k;
+  vec2 ca = n * pow(borde, 1.5) * (1.5 * px + bisel * 0.03) * k;
+  vec3 dentro = vec3(capa(base + ca).r, capa(base).g, capa(base - ca).b);
+  dentro += vec3(0.75, 0.78, 0.95) * (0.045 + 0.05 * borde) * vf;
+  float mascara = clamp(0.5 - sd, 0.0, 1.0);
+
+  // Borde iridiscente: un filo fino y un brillo hacia dentro, más fuerte donde da la luz (que gira despacio).
+  float ang = atan(q.y, q.x);
+  float th = 2.3 + uT * 0.7;
+  float luz = pow(abs(dot(n, vec2(cos(th), sin(th)))), 4.0);
+  vec3 h = clamp(holo(ang / 6.2831 + uT * 0.12) * 1.35 - 0.25, 0.0, 1.0);
+  float aro = exp(-pow(sd / max(1.3 * px, lado * 0.015), 2.0));
+  float halo = exp(-max(-sd, 0.0) / (0.1 * lado + 2.0 * px)) * step(sd, 0.0);
+  float fuera = exp(-max(sd, 0.0) / (0.18 * lado + 2.0 * px)) * step(0.0, sd);
+  vec3 brillo = h * (aro * (0.4 + 1.6 * luz) + halo * (0.14 + 0.7 * luz) + fuera * 0.1 * (0.3 + luz));
+
+  // Estelas a los lados mientras se estira, como en el video: ecos del borde que se quedan atrás.
+  float estela = smoothstep(0.25, 0.45, a) * (1.0 - smoothstep(0.65, 1.15, a));
+  if (estela > 0.0 && sd > 0.0) {
+    float lat = 1.0 - smoothstep(b.y - r, b.y, abs(q.y));
+    for (int i = 1; i <= 4; i++) {
+      float fi = float(i);
+      float sg = caja(vec2(q.x - sign(q.x) * fi * alto * 0.16, q.y), b, r);
+      brillo += h * exp(-pow(sg / (alto * 0.035 + px), 2.0)) * lat * estela * 0.5 / fi;
+    }
   }
-  vec2 off = dir * (desp * 0.05 * diag + lente);
-  vec2 q = p + off;
 
-  // Aberración cromática en las crestas, como una lente holográfica.
-  vec2 ca = dir * (abs(desp) * 0.006 * diag + hueco * 3.0);
-  vec3 col;
-  col.r = capa(q + ca).r;
-  col.g = capa(q).g;
-  col.b = capa(q - ca).b;
-
-  // Malla del espacio: casi invisible en reposo, se curva y brilla con la onda.
-  float tono = atan(d.y, d.x) / 6.2831 + 0.5;
-  vec3 h = holo(tono + uT * 0.15);
-  vec2 g = q / (0.05 * diag);
-  vec2 gf = abs(fract(g) - 0.5);
-  float linea = smoothstep(0.46, 0.5, max(gf.x, gf.y));
-  float malla = (0.07 + 0.9 * abs(desp) + 0.7 * hueco) * apaga * smoothstep(0.0, 0.15, uT);
-  col += linea * malla * h * 0.3;
-
-  // Luz en las crestas y un halo en el borde del agujero.
-  col += h * cresta * 0.22;
-  col += h * hueco * 0.25 * exp(-pow((r - r0 * 0.55) / (r0 * 0.25), 2.0));
-
-  gl_FragColor = vec4(col, 1.0);
+  vec3 vidrio = dentro * mascara + brillo * aparece;
+  gl_FragColor = vec4(mix(capa(p), vidrio, vf), 1.0);
 }
 `
 
@@ -159,7 +176,11 @@ export function dibujarCapas(caja: Caja, ancho: number, alto: number, dpr: numbe
     cn.fillText('PRO', bx + bw / 2, by + 52 * u)
   }
 
-  return { nitido: capaNitida.lienzo, centro: [ox + (ANCHO / 2) * u, oy + 60 * u] as const }
+  return {
+    nitido: capaNitida.lienzo,
+    centro: [ox + (ANCHO / 2) * u, oy + (ALTO / 2) * u] as const,
+    mitad: [(ANCHO / 2) * u, (ALTO / 2) * u] as const,
+  }
 }
 
 function compilar(gl: WebGLRenderingContext, tipo: number, fuente: string) {
@@ -183,10 +204,10 @@ function textura(gl: WebGLRenderingContext, unidad: number, imagen: HTMLCanvasEl
 }
 
 /**
- * Prepara la onda en el lienzo. Devuelve una función que dibuja el instante `t` (segundos desde el pulso)
- * o null si el navegador no tiene WebGL; entonces se queda la deformación sencilla del SVG.
+ * Prepara el vidrio en el lienzo. Devuelve una función que dibuja el instante `t` (segundos desde que empezó la intro)
+ * o null si el navegador no tiene WebGL; entonces se queda el revelado sencillo del SVG.
  */
-export function prepararOnda(lienzo: HTMLCanvasElement, capas: ReturnType<typeof dibujarCapas>) {
+export function prepararVidrio(lienzo: HTMLCanvasElement, capas: ReturnType<typeof dibujarCapas>, dpr: number) {
   const gl = lienzo.getContext('webgl', { antialias: false, premultipliedAlpha: false })
   if (!gl) return null
   const programa = gl.createProgram()
@@ -208,7 +229,8 @@ export function prepararOnda(lienzo: HTMLCanvasElement, capas: ReturnType<typeof
   gl.uniform1i(gl.getUniformLocation(programa, 'uNit'), 0)
   gl.uniform2f(gl.getUniformLocation(programa, 'uRes'), lienzo.width, lienzo.height)
   gl.uniform2f(gl.getUniformLocation(programa, 'uCentro'), capas.centro[0], capas.centro[1])
-  gl.uniform1f(gl.getUniformLocation(programa, 'uDur'), DURACION_ONDA)
+  gl.uniform2f(gl.getUniformLocation(programa, 'uMitad'), capas.mitad[0], capas.mitad[1])
+  gl.uniform1f(gl.getUniformLocation(programa, 'uDpr'), dpr)
   const uT = gl.getUniformLocation(programa, 'uT')
   gl.viewport(0, 0, lienzo.width, lienzo.height)
 
