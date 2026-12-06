@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process'
 import { UsageError } from './core.ts'
 import { analyze, blobs, type Analysis, type Found, type Frame, type Shape } from './measure.ts'
-import { cropFilter, tool, videoInfo } from './video.ts'
+import { cropFilter, fpsOf, seekArgs, tool, videoInfo } from './video.ts'
 
 const round = (v: number, digits = 3) => Math.round(v * 10 ** digits) / 10 ** digits
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] ?? 0
@@ -35,7 +35,7 @@ export function readFrames(reference: string, options: { recorte?: string; fps?:
   const width = Math.max(120, Math.min(options.ancho ?? 400, cropWidth))
   const height = Math.max(2, Math.round((width * cropHeight) / cropWidth / 2) * 2)
   const filters = [...(options.recorte ? cropFilter(options.recorte) : []), `fps=${fps}:round=up`, `scale=${width}:${height}`].join(',')
-  const window_ = options.desde === undefined ? [] : ['-ss', String(options.desde), '-t', String(options.segundos ?? 1)]
+  const window_ = options.desde === undefined ? [] : [...seekArgs(options.desde, info.fotogramasPorSegundo), '-t', String(options.segundos ?? 1)]
   const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', ...window_, '-i', reference, '-an', '-vf', filters, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { maxBuffer: 1024 * 1024 * 1024 })
   const size = width * height * 3
   const count = Math.floor((out.stdout?.length ?? 0) / size)
@@ -47,7 +47,7 @@ export function readFrames(reference: string, options: { recorte?: string; fps?:
 /** Un solo cuadro (de una imagen, o del segundo `at` de un video) a todo su tamaño, para ver el detalle. */
 export function readImage(file: string, like: Cuadros, at?: number, recorte?: string): Cuadros {
   const filters = [...(recorte ? cropFilter(recorte) : []), `scale=${like.width}:${like.height}`].join(',')
-  const seek = at === undefined ? [] : ['-ss', String(Math.max(0, at))]
+  const seek = at === undefined ? [] : seekArgs(at, fpsOf(file))
   const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', ...seek, '-i', file, '-frames:v', '1', '-vf', filters, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { maxBuffer: 64 * 1024 * 1024 })
   if (out.status !== 0 || (out.stdout?.length ?? 0) < like.width * like.height * 3) throw new UsageError(`No pude leer ${file}.`)
   return { ...like, data: out.stdout, count: 1 }

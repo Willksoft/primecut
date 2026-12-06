@@ -18,7 +18,7 @@ Editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo 
 ## Recrear un video: borrador → corregir → revisar
 
 1. **Borrador** con `primecut_borrador {video, proyecto}` (1 a 4 minutos): deja montado lo que se puede medir solo (fondos, figuras y su movimiento, orbes, iconos, campos de puntos, textos con su segundo y audio) y dice en `porHacer` qué falta.
-2. **Corrige** mirando con `primecut_comparar`: lo de `porHacer`, textos mal leídos, letra y piezas que falten (`primecut_catalogo`, `primecut_crear_pieza`).
+2. **Corrige** mirando con `primecut_comparar`: lo de `porHacer`, textos mal leídos, letra y piezas que falten (`primecut_catalogo`, `primecut_crear_pieza`). Antes de animar, `primecut_cadencia` dice qué cuadros traen imagen nueva (muchos videos de 60 van a 12, 16 o 24) y dónde están los cortes: mide y compara esos cuadros exactos (`cuadros`).
 3. **Revisa** con `primecut_revisar {proyecto, referencia}` hasta que apruebe, cuatro vueltas como mucho; termina con `primecut_fidelidad`.
 
 Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primecut_escenas` (un proyecto y un encargo por escena) y `primecut_unir`. El recorrido a mano (analizar → medir → muestrario → capas → seguir → comparar) está en `recrear`.
@@ -26,7 +26,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 ## Órdenes (todas siguen disponibles)
 
 - **Guía y estado:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
-- **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
+- **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
 - **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_en_vivo`.
 - **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`, `primecut_traer`.
 - **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`.

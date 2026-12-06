@@ -160,6 +160,9 @@ export class Player {
   /** Qué cuadros hay pintados, para no repintar lo mismo. */
   private painted = ''
   private repaint = false
+  /** El montaje y el instante que se compusieron la última vez en el bucle del visor (ver tick). */
+  private composedScene: Scene | null = null
+  private composedTime = -1
   private shown = new Map<string, number>()
   private stalled = false
   private pending = false
@@ -724,7 +727,16 @@ export class Player {
       this.pumpAudio()
     }
     for (const reader of this.videos.values()) void reader.pump()
-    this.present()
+    // En pausa, con el mismo montaje, el mismo instante y nada pendiente ni videos abiertos, el cuadro es el de antes:
+    // no se recalcula la firma de todas las capas 60 veces por segundo (con un proyecto grande eran casi dos núcleos
+    // sin hacer nada, también en el pintor sin ventana). Lo que cambia el cuadro pasa por aquí: buscar marca
+    // «pending», editar o el tamaño marcan «repaint», y las letras y fotos que llegan cambian el montaje (refresh).
+    const idle = !this.playing && !this.pending && !this.repaint && !this.blocked && this.videos.size === 0 && this.scene === this.composedScene && this.time === this.composedTime
+    if (!idle) {
+      this.present()
+      this.composedScene = this.scene
+      this.composedTime = this.time
+    }
 
     if (forward && this.time >= this.duration) this.pause()
     else if (this.playing && this.rate < 0 && this.time <= 0) this.pause()

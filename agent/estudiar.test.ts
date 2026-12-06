@@ -36,7 +36,8 @@ test('el perfil compacto enseña poco, la puerta lista y ejecuta todo y --todas 
   assert.equal(toolsForList(TOOLS, true).length, TOOLS.length)
   assert.ok(compact.some((t) => t.name === GATE))
   assert.ok(!compact.some((t) => t.name === 'primecut_biblioteca'), 'las largas van detrás de la puerta')
-  assert.ok(JSON.stringify(answer(2)).length < 22_000, 'tools/list por debajo de 22.000 caracteres')
+  // 24.000 desde que mirar la referencia, su cadencia y comparar están a la vista (antes, 22.000).
+  assert.ok(JSON.stringify(answer(2)).length < 24_000, 'tools/list por debajo de 24.000 caracteres')
 
   const list = call(GATE, {}) as { total: number; ordenes: { nombre: string; linea: string }[] }
   assert.equal(list.total, TOOLS.length - 1)

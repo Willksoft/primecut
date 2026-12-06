@@ -25,14 +25,15 @@ import { brand } from './brand.ts'
 import { diagnose } from './doctor.ts'
 import { estimate } from './estimate.ts'
 import { bring } from './fetch.ts'
-import { fidelity } from './fidelity.ts'
+import { cadence } from './cadencia.ts'
+import { compare, fidelity } from './comparar.ts'
 import { versions } from './history.ts'
 import { review } from './review.ts'
 import { measure } from './measure.ts'
 import { crearPieza } from './ownpiece.ts'
 import { follow } from './track.ts'
 import { muestra } from './sample.ts'
-import { compare, projectSheet } from './render.ts'
+import { projectSheet } from './render.ts'
 import { summarize } from './summary.ts'
 import { removeBackground } from './cutout.ts'
 import { ACCIONES, runActions } from './task.ts'
@@ -145,13 +146,30 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_cuadros_video',
-    description: 'Hoja de cuadros de un tramo del video de referencia, para medir posiciones, tamaños y movimientos (con «cada» 0.1 se ve cómo se mueve algo).',
+    description:
+      'Hoja de cuadros de un tramo del video de referencia, para medir posiciones, tamaños y movimientos. Cada cuadro lleva su número y su segundo exactos. Para una transición o un gesto, «cadaCuadros» 1 (todos los cuadros entre desde y hasta); para medir cada imagen una vez, los «cuadros» que da primecut_cadencia.',
     properties: {
       video: source, desde: number('Segundo inicial'), hasta: number('Segundo final'), cada: number('Un cuadro cada tantos segundos'),
+      cadaCuadros: number('O uno de cada tantos cuadros entre desde y hasta (1 = todos)'), cuadros: numbers('O los números de cuadro exactos (desde 0)'),
       segundos: numbers('O los segundos exactos'), recorte: crop, ancho: number('Ancho de cada cuadro en píxeles (270)'), columnas: number('Cuadros por fila (6)'),
     },
     required: ['video'],
-    run: (a) => video.sheet(str(a.video, 'video'), { from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'), times: optNumbers(a.segundos, 'segundos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho'), columns: optNum(a.columnas, 'columnas') }),
+    run: (a) =>
+      video.sheet(str(a.video, 'video'), {
+        from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'), stepFrames: optNum(a.cadaCuadros, 'cadaCuadros'), frames: optNumbers(a.cuadros, 'cuadros'),
+        times: optNumbers(a.segundos, 'segundos'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho'), columns: optNum(a.columnas, 'columnas'),
+      }),
+  },
+  {
+    name: 'primecut_cadencia',
+    description:
+      'Qué cuadros del video traen una imagen nueva y cuántos dura cada una. Muchos videos de 60 cuadros por segundo están animados a 12, 16 o 24 imágenes por segundo, y cada escena lleva su ritmo: así se sabe qué cuadros medir (uno por imagen; todos en las transiciones) y dónde van las claves (al empezar cada imagen, quietas hasta la siguiente). Da también los cortes y los tramos quietos.',
+    properties: {
+      video: source, desde: number('Segundo inicial (0)'), hasta: number('Segundo final (el del video)'), recorte: crop,
+      umbral: number('Parte de los píxeles que tiene que cambiar para contar como imagen nueva (0,001)'),
+    },
+    required: ['video'],
+    run: (a) => cadence(str(a.video, 'video'), { desde: optNum(a.desde, 'desde'), hasta: optNum(a.hasta, 'hasta'), recorte: optStr(a.recorte, 'recorte'), umbral: optNum(a.umbral, 'umbral') }),
   },
   {
     name: 'primecut_medir',
@@ -246,10 +264,20 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_comparar',
-    description: 'Pone el video original y tu proyecto lado a lado en los mismos segundos, para ver las diferencias y corregirlas.',
-    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántas parejas (6)'), recorte: crop, ancho: number('Ancho de cada lado (220)') },
+    description:
+      'Pone en filas el cuadro del original, tu proyecto (pintado en el instante exacto en que lo pinta la exportación) y la diferencia entre los dos (blanco = distinto), con la diferencia media y el SSIM de cada pareja. Con «zona» se amplía la misma parte de los dos para ver un detalle; con «cuadros», cuadros exactos del original.',
+    properties: {
+      proyecto: project, video: source, cuadros: numbers('Números de cuadro exactos del original (desde 0)'), segundos: numbers('O segundos exactos'),
+      desde: number('O un tramo: inicio'), hasta: number('Fin'), cada: number('Un cuadro cada tantos segundos del tramo'), cuantos: number('Cuántas parejas repartir (9)'),
+      zona: { type: 'string', description: 'Parte de los dos que ampliar: «x,y,ancho,alto» de 0 a 1 del cuadro del proyecto (p. ej. 0.25,0.3,0.5,0.4)' },
+      diferencia: boolean('Añadir la imagen de la diferencia (sí por defecto)'), recorte: crop, ancho: number('Ancho de cada imagen (320 en horizontal, 200 en vertical)'),
+    },
     required: ['proyecto', 'video'],
-    run: (a) => compare(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos') ?? 6, crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho') ?? 220 }),
+    run: (a) =>
+      compare(str(a.proyecto, 'proyecto'), str(a.video, 'video'), {
+        frames: optNumbers(a.cuadros, 'cuadros'), times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'),
+        count: optNum(a.cuantos, 'cuantos'), zone: optStr(a.zona, 'zona'), difference: optBool(a.diferencia, 'diferencia'), crop: optStr(a.recorte, 'recorte'), width: optNum(a.ancho, 'ancho'),
+      }),
   },
   {
     name: 'primecut_catalogo',
@@ -605,10 +633,18 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_fidelidad',
     description:
-      'Mide con NÚMEROS cuánto se parece tu proyecto a un video de referencia: SSIM y PSNR por segundo, la media, un veredicto y los tres segundos peores, que son los que hay que corregir primero (míralos luego con primecut_comparar). Tarda lo que tardan los cuadros: pide pocos segundos (por defecto, 12 repartidos).',
-    properties: { proyecto: project, video: source, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (12)'), recorte: crop },
+      'Mide con NÚMEROS cuánto se parece tu proyecto a un video de referencia: SSIM y diferencia media en cada cuadro (cuadro exacto del original contra tu proyecto en el instante en que lo pinta la exportación), las medias, un veredicto y los tres cuadros peores, que son los que hay que corregir primero (míralos luego con primecut_comparar y sus «cuadros»). Sin decir cuántos, mira dos por segundo (de 12 a 40).',
+    properties: {
+      proyecto: project, video: source, cuadros: numbers('Números de cuadro exactos del original (desde 0)'), segundos: numbers('O segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'),
+      cada: number('Un cuadro cada tantos segundos del tramo'), cuantos: number('Cuántos repartir (dos por segundo, de 12 a 40)'), recorte: crop,
+      zona: { type: 'string', description: 'Medir solo esta parte de los dos: «x,y,ancho,alto» de 0 a 1 del cuadro del proyecto' },
+    },
     required: ['proyecto', 'video'],
-    run: (a) => fidelity(str(a.proyecto, 'proyecto'), str(a.video, 'video'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos'), crop: optStr(a.recorte, 'recorte') }),
+    run: (a) =>
+      fidelity(str(a.proyecto, 'proyecto'), str(a.video, 'video'), {
+        frames: optNumbers(a.cuadros, 'cuadros'), times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), every: optNum(a.cada, 'cada'),
+        count: optNum(a.cuantos, 'cuantos'), crop: optStr(a.recorte, 'recorte'), zone: optStr(a.zona, 'zona'),
+      }),
   },
   {
     name: 'primecut_versiones',

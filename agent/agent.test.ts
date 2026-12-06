@@ -577,6 +577,11 @@ test('la consola entiende números, listas y saltos de línea', () => {
     proyecto: 'a.primecut', capa: 2, en: 1.5, colores: ['#fff', '#000'], texto: 'uno\ndos',
   })
   assert.throws(() => read(['--nada', '1'], tool, []), /desconocida/)
+  // Un sí o un no detrás de una opción de sí o no es su valor, no un dato suelto (antes «true» acababa en «buscar»).
+  const catalog = TOOLS.find((t) => t.name === 'primecut_catalogo')!
+  assert.deepEqual(read(['--que', 'transiciones', '--completo', 'true'], catalog, ['buscar']), { que: 'transiciones', completo: true })
+  assert.deepEqual(read(['--completo', 'No', 'zoom'], catalog, ['buscar']), { completo: false, buscar: 'zoom' })
+  assert.deepEqual(read(['--completo', 'zoom'], catalog, ['buscar']), { completo: true, buscar: 'zoom' })
 })
 
 test('la configuración de cada editor apunta al servidor y no escribe sin pedirlo', () => {
@@ -1286,7 +1291,7 @@ test('traer rechaza lo que no es un medio de internet', async () => {
 })
 
 test('fidelidad: lee bien lo que escribe FFmpeg y compara imágenes', async (t) => {
-  const { readMetric, similarity, verdict } = await import('./fidelity.ts')
+  const { readMetric, similarity, verdict } = await import('./comparar.ts')
   assert.equal(readMetric('SSIM Y:0.9 U:0.9 V:0.9 All:0.912345 (10.5)', 'All'), 0.912345)
   assert.equal(readMetric('PSNR y:38 average:32.5 min:30', 'average'), 32.5)
   assert.equal(readMetric('PSNR average:inf', 'average'), 100)

@@ -34,6 +34,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   unir: ['primecut_unir', ['proyecto']],
   mas: ['primecut_mas', []],
   cuadros: ['primecut_cuadros_video', ['video']],
+  cadencia: ['primecut_cadencia', ['video']],
   medir: ['primecut_medir', ['referencia']],
   seguir: ['primecut_seguir', ['video']],
   muestrario: ['primecut_muestrario', []],
@@ -114,7 +115,7 @@ export function read(argv: string[], tool: Tool, positional: string[]): Record<s
   const put = (key: string, raw: string | undefined) => {
     const schema = tool.properties[key]
     if (!schema) throw new UsageError(`Opción desconocida: --${key}`)
-    if (schema.type === 'boolean') args[key] = raw === undefined || !['no', 'false', '0'].includes(raw)
+    if (schema.type === 'boolean') args[key] = raw === undefined || !['no', 'false', '0'].includes(raw.trim().toLowerCase())
     else if (raw === undefined) throw new UsageError(`Falta el valor de --${key}`)
     else if (numberOrName(schema)) args[key] = /^\s*\d+\s*$/.test(raw) ? Number(raw) : raw
     else if (schema.type === 'number') {
@@ -140,8 +141,12 @@ export function read(argv: string[], tool: Tool, positional: string[]): Record<s
     }
     const [key, ...rest] = word.slice(2).split('=')
     if (rest.length) put(key, rest.join('='))
-    else if (tool.properties[key]?.type === 'boolean') put(key, undefined)
-    else put(key, argv[++i])
+    else if (tool.properties[key]?.type === 'boolean') {
+      // «--completo» basta, pero también se entiende «--completo true» o «--diferencia no». Antes ese «true» se
+      // quedaba suelto y pasaba a ser lo que se buscaba (y el catálogo devolvía una sola cosa parecida a «true»).
+      const next = argv[i + 1]
+      put(key, next !== undefined && /^(true|false|s[ií]|no|1|0)$/i.test(next) ? argv[++i] : undefined)
+    } else put(key, argv[++i])
   }
   if (loose.length > positional.length) throw new UsageError(`Sobra «${loose[positional.length]}». ¿Faltan comillas?`)
   loose.forEach((value, i) => put(positional[i], value))

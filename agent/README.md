@@ -8,10 +8,11 @@ El agente hace el mismo recorrido que haría una persona:
 
 | Paso | Herramienta |
 |---|---|
-| Mirar el original: medidas, cortes, golpes de sonido y hojas de cuadros | `primecut_analizar_video`, `primecut_cuadros_video`, `primecut_color` |
+| Mirar el original: medidas, cortes, golpes de sonido y hojas de cuadros (con el número exacto de cada cuadro) | `primecut_analizar_video`, `primecut_cuadros_video`, `primecut_color` |
+| Su ritmo: qué cuadros traen imagen nueva (muchos videos de 60 cuadros van animados a 12, 16 o 24) | `primecut_cadencia` |
 | Sacar su audio | `primecut_audio_del_video` |
 | Montarlo en capas: formas, textos, fotos, piezas, claves, propiedades y ajustes | `primecut_nuevo`, `primecut_capas` |
-| Ver cómo queda y compararlo con el original | `primecut_ver_cuadros`, `primecut_comparar` |
+| Ver cómo queda y compararlo con el original, cuadro a cuadro: original, tuyo y la diferencia | `primecut_ver_cuadros`, `primecut_comparar`, `primecut_fidelidad` |
 | Corregir y entregar | `primecut_capas` (`editar`), `primecut_abrir` |
 | Subtítulos, voz, silencios, estabilizar, invertir, seguir objetos, vertical… | `primecut_acciones` |
 | Sacar el video (cuando lo pidas) | `primecut_exportar` |

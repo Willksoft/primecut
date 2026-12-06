@@ -56,6 +56,7 @@ const REGLAS: Record<string, Regla> = {
   primecut_estimar: {},
   primecut_analizar_video: {},
   primecut_cuadros_video: {},
+  primecut_cadencia: {},
   primecut_medir: {},
   primecut_seguir: {},
   primecut_color: {},
@@ -100,7 +101,7 @@ const REGLAS: Record<string, Regla> = {
 
 /** Las que se enseñan siempre además del perfil compacto: sin ellas no se puede terminar. */
 const SIEMPRE = ['primecut_revisar', 'primecut_ver_cuadros']
-const CON_REFERENCIA = ['primecut_comparar', 'primecut_fidelidad', 'primecut_cuadros_video']
+const CON_REFERENCIA = ['primecut_comparar', 'primecut_fidelidad', 'primecut_cuadros_video', 'primecut_cadencia']
 
 const MAX_TEXTO = 40_000
 const MAX_IMAGENES = 4
@@ -131,7 +132,10 @@ const definicion = (t: Tool): DefinicionHerramienta => ({
 
 /** Las herramientas que se ofrecen al modelo, en un orden fijo (para no romper la caché). */
 export function definiciones(politica: Politica): DefinicionHerramienta[] {
-  const visibles = new Set([...(politica.todas ? permitidas(politica).map((t) => t.name) : COMPACT_NAMES), ...SIEMPRE, ...(politica.conReferencia ? CON_REFERENCIA : [])])
+  // El perfil compacto del MCP ya trae comparar, cadencia y cuadros del original; sin video de referencia no sirven
+  // de nada y solo gastan contexto, así que en una sesión sin referencia se quitan.
+  const compacto = COMPACT_NAMES.filter((n) => politica.conReferencia || !CON_REFERENCIA.includes(n))
+  const visibles = new Set([...(politica.todas ? permitidas(politica).map((t) => t.name) : compacto), ...SIEMPRE, ...(politica.conReferencia ? CON_REFERENCIA : [])])
   const propias = permitidas(politica).filter((t) => visibles.has(t.name)).map(definicion)
   const puerta: DefinicionHerramienta = {
     nombre: GATE,

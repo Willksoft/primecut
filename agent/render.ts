@@ -1,16 +1,15 @@
 /**
  * Ver lo montado: la aplicación abre el proyecto fuera de la pantalla, guarda como imagen los
  * segundos pedidos (tal como los pinta el visor, sin exportar el video) y se cierra. Con FFmpeg se
- * juntan en una hoja, o se ponen al lado de los mismos segundos del video de referencia.
+ * juntan en una hoja. Ponerlos al lado del video de referencia es cosa de comparar.ts.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, extname, join, resolve } from 'node:path'
-import { appCommands, load, seconds, SIZES, UsageError } from './core.ts'
-import { cheatFindings } from './cheat.ts'
+import { basename, dirname, join, resolve } from 'node:path'
+import { appCommands, load, seconds, UsageError } from './core.ts'
 import { framesFromPainter } from './painter.ts'
-import { cropFilter, tile, timesFor, tool, videoInfo, workFolder } from './video.ts'
+import { tile, timesFor, tool } from './video.ts'
 
 const fail = (message: string): never => {
   throw new UsageError(message)
@@ -37,10 +36,14 @@ interface Frames {
   times: number[]
 }
 
-/** Los cuadros sueltos, en una carpeta temporal que hay que borrar. */
+/**
+ * Los cuadros sueltos, en una carpeta temporal que hay que borrar. Los instantes pedidos se pintan tal cual (sin
+ * redondear): quien compara con la exportación pide n / fps exacto.
+ */
 export function frames(project: string, how: { times?: number[]; from?: number; to?: number; count?: number }, width: number): Frames {
   const session = load(project)
-  const times = timesFor(seconds(session), { ...how, count: how.count ?? 12 })
+  const total = seconds(session)
+  const times = how.times?.length ? how.times.map((t) => Math.max(0, Math.min(Math.max(0, total - 0.05), t))) : timesFor(total, { ...how, count: how.count ?? 12 })
   if (times.length > 40) fail('Máximo 40 cuadros de una vez.')
   const [exe, args] = renderer()
   // Primero se prueba el pintor que sigue abierto (mucho más rápido); si no, se arranca cada vez.
@@ -93,41 +96,3 @@ export function projectSheet(project: string, how: { times?: number[]; from?: nu
   }
 }
 
-/** El original a la izquierda y el proyecto a la derecha, en los mismos segundos. */
-export function compare(project: string, video: string, how: { times?: number[]; from?: number; to?: number; count?: number; crop?: string; width?: number } = {}) {
-  const session = load(project)
-  const posiblesRecortes = cheatFindings(project, video, session)
-  const info = videoInfo(video)
-  const [w, h] = SIZES[session.format] ?? [1080, 1920]
-  const width = Math.max(120, Math.min(480, Math.round(how.width ?? 240)))
-  const height = Math.round((width * h) / w / 2) * 2
-  // Solo hasta donde llegan los dos.
-  const most = Math.min(seconds(session), info.segundosDeImagen)
-  const wanted = timesFor(most, { ...how, count: how.count ?? 9 })
-  const made = frames(project, { times: wanted }, width * 2)
-  try {
-    const numbered = mkdtempSync(join(made.folder, 'p-'))
-    const fit = `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=0x444444,setsar=1`
-    made.files.forEach((file, i) => {
-      const at = made.times[i]
-      const target = join(numbered, `c${String(i + 1).padStart(3, '0')}.png`)
-      const graph = (words: boolean) =>
-        `[0:v]${[...cropFilter(how.crop), fit, ...(words ? [label(`${at.toFixed(2)} s original`)] : [])].join(',')}[a];` +
-        `[1:v]${[fit, ...(words ? [label('tuyo')] : [])].join(',')}[b];[a]pad=iw+2:ih:0:0:color=red[c];[c][b]hstack`
-      const input = ['-ss', String(at), '-i', info.archivo, '-i', file, '-frames:v', '1', '-filter_complex']
-      if (!ffmpeg([...input, graph(true), target]) && !ffmpeg([...input, graph(false), target])) fail(`No pude comparar el segundo ${at}.`)
-    })
-    // Con el nombre del proyecto: dos montajes del mismo video no se pisan la hoja.
-    const own = basename(session.file, extname(session.file)).replace(/[^\w.-]+/g, '_')
-    const target = join(workFolder(info.archivo), `comparacion-${own}-${made.times[0].toFixed(2)}-${made.times.at(-1)!.toFixed(2)}.jpg`)
-    tile(numbered, made.files.length, Math.min(3, made.files.length), target)
-    return {
-      imagenes: [target],
-      segundos: made.times,
-      ...(posiblesRecortes.length ? { posiblesRecortes, aviso: 'Hay fotos que parecen recortes del propio video de referencia: no son editables. Reconstruye esos elementos con capas del catálogo.' } : {}),
-      nota: 'En cada pareja, el original está a la izquierda y tu proyecto a la derecha.',
-    }
-  } finally {
-    rmSync(made.folder, { recursive: true, force: true })
-  }
-}

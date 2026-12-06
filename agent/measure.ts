@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { UsageError } from './core.ts'
-import { cropFilter, tool, videoInfo, workFolder } from './video.ts'
+import { cropFilter, fpsOf, seekArgs, tool, videoInfo, workFolder } from './video.ts'
 
 const fail = (message: string): never => {
   throw new UsageError(message)
@@ -320,7 +320,7 @@ function numbered(reference: string, at: number, elements: Found[], source: { wi
         ...(words ? [`drawtext=fontfile='C\\:/Windows/Fonts/arialbd.ttf':text='${b.n}':x=${b.px + 3}:y=${b.py + 3}:fontsize=16:fontcolor=yellow:box=1:boxcolor=black@0.7:boxborderw=2`] : []),
       ]),
     ].join(',')
-  const args = (words: boolean) => ['-hide_banner', '-nostdin', '-y', '-ss', String(at), '-i', reference, '-frames:v', '1', '-vf', draw(words), target]
+  const args = (words: boolean) => ['-hide_banner', '-nostdin', '-y', ...seekArgs(at, fpsOf(reference)), '-i', reference, '-frames:v', '1', '-vf', draw(words), target]
   const attempt = spawnSync(tool('ffmpeg'), args(true), { stdio: 'ignore' })
   if (attempt.status !== 0 || !existsSync(target)) spawnSync(tool('ffmpeg'), args(false), { stdio: 'ignore' })
   return target
@@ -378,7 +378,7 @@ export function measure(reference: string, how: { en?: number; recorte?: string;
   const isImage = /\.(png|jpe?g|webp|avif|bmp|tiff?|svg)$/i.test(extname(full))
   const out = spawnSync(
     tool('ffmpeg'),
-    ['-hide_banner', '-nostdin', ...(isImage ? [] : ['-ss', String(at)]), '-i', full, '-frames:v', '1', '-vf', filters, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'],
+    ['-hide_banner', '-nostdin', ...(isImage ? [] : seekArgs(at, info.fotogramasPorSegundo)), '-i', full, '-frames:v', '1', '-vf', filters, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'],
     { maxBuffer: 256 * 1024 * 1024 },
   )
   if (out.status !== 0 || out.stdout.length < analysisWidth * analysisHeight * 3) fail(`No pude leer un cuadro de ${full} en el segundo ${at}.`)

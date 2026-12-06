@@ -20,6 +20,11 @@ export const COMPACT_NAMES = [
   'primecut_ver',
   'primecut_ver_cuadros',
   'primecut_analizar_video',
+  // Recrear es mirar la referencia, medir su ritmo y compararse cuadro a cuadro: muchos clientes solo dejan llamar a
+  // las órdenes de la lista, y estas tres se usan a cada paso.
+  'primecut_cuadros_video',
+  'primecut_cadencia',
+  'primecut_comparar',
   'primecut_estudiar',
   'primecut_borrador',
   'primecut_escenas',

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { UsageError } from './core.ts'
 import { measure, type Found } from './measure.ts'
-import { tool } from './video.ts'
+import { fpsOf, seekArgs, tool } from './video.ts'
 
 export type Rgb = [number, number, number]
 
@@ -118,7 +118,7 @@ export function compareLayout(moments: Momento[], aspect: number): FallaDeForma[
 
 /** Las casillas del borde de un cuadro (de un video en un segundo, o de una imagen). */
 function border(source: string, at?: number): Rgb[] {
-  const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', ...(at === undefined ? [] : ['-ss', String(at)]), '-i', source, '-frames:v', '1', '-vf', 'scale=4:4:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+  const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', ...(at === undefined ? [] : seekArgs(at, fpsOf(source))), '-i', source, '-frames:v', '1', '-vf', 'scale=4:4:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
   if (out.status !== 0 || out.stdout.length < 48) throw new UsageError(`No pude mirar el fondo de ${source}.`)
   return Array.from({ length: 16 }, (_, i) => i)
     .filter((i) => i < 4 || i >= 12 || i % 4 === 0 || i % 4 === 3)

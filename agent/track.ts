@@ -9,7 +9,7 @@ import { existsSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { simplify } from '../ui/src/model/keyframes.ts'
 import { UsageError } from './core.ts'
-import { tool, videoInfo } from './video.ts'
+import { seekArgs, tool, videoInfo } from './video.ts'
 
 const fail = (message: string): never => {
   throw new UsageError(message)
@@ -118,7 +118,7 @@ export function follow(
   const seconds = to - from
   const out = spawnSync(
     tool('ffmpeg'),
-    ['-hide_banner', '-nostdin', '-ss', String(from), '-t', String(seconds), '-i', full, '-vf', `scale=${analysisWidth}:${analysisHeight},fps=${fps}`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'],
+    ['-hide_banner', '-nostdin', ...seekArgs(from, info.fotogramasPorSegundo), '-t', String(seconds), '-i', full, '-vf', `scale=${analysisWidth}:${analysisHeight},fps=${fps}`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'],
     { maxBuffer: 1024 * 1024 * 1024 },
   )
   if (out.status !== 0) fail(`No pude leer los cuadros de ${full}: ${out.stderr.toString().trim().split('\n').slice(-2).join(' ')}`)
