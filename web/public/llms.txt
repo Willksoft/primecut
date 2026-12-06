@@ -1,0 +1,23 @@
+# Prime Cut Pro
+
+> Editor de video gratis para Windows 10 y 11 (64 bits). Corta rápido y crea videos animados con 846 piezas y 26 proyectos listos. Sin cuenta, sin nube y sin telemetría.
+
+## Páginas
+
+- [Inicio](/): qué es, demo del timeline, funciones, descarga y preguntas.
+- [Descargar](/descargar): instalador normal (necesita FFmpeg) e instalador completo con FFmpeg (unos 220 MB). Requisitos.
+- [Funciones](/funciones): las seis áreas del editor.
+- [Corte rápido](/funciones/editor-de-video): timeline magnético, 64 pistas de video y 64 de audio, quitar silencios, multicámara, exportar sin recodificar.
+- [Motion graphics](/funciones/motion-graphics): 846 piezas animadas, 26 proyectos listos, fotogramas clave y materiales.
+- [Subtítulos](/funciones/subtitulos-automaticos): subtítulos automáticos desde la voz en el equipo, 58 estilos, .srt, narrador.
+- [Color y efectos](/funciones/color-y-efectos): LUTs, croma, máscaras, perspectiva, transiciones, estabilizar.
+- [Agentes de IA](/funciones/agentes-de-ia): Claude Code, Codex, Gemini y OpenCode crean y cambian proyectos; servidor MCP y consola incluidos.
+- [Exportar](/funciones/exportar-video): MP4, MOV, MKV, WebM, AVI, MXF y GIF; H.264, HEVC, AV1, ProRes, DNxHR; de 720p a 4K y de 24 a 60 fps.
+- [Preguntas frecuentes](/preguntas)
+
+## Datos
+
+- Precio: gratis.
+- Sistema: Windows 10 y 11 de 64 bits, con WebView2.
+- Privacidad: todo se procesa en el equipo; los proyectos se guardan en Documentos\Prime Cut Pro.
+- Idioma de la interfaz: español.
