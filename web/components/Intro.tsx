@@ -1,107 +1,10 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TRAZO_LOGO } from '@/lib/logo'
+import { ALTO, ANCHO, CELDA, DURACION_ONDA, ETIQUETA, ICONO, INICIO_BARRIDO, PULSO, TEXTO, pixelesDelLogo, variables, type Pixel } from './introLogo'
+import { dibujarCapas, prepararOnda } from './introOnda'
 import './intro.css'
-
-/* Composición del logo en unidades del SVG (letra de 100 de alto, mayúsculas de 70). */
-const ANCHO = 800
-const ALTO = 120
-const CELDA = 8
-const TEXTO = { x: 125, base: 95, ancho: 490 }
-const ETIQUETA = { x: 640, y: 25, ancho: 154, alto: 70, radio: 14 }
-const ICONO = { y: 8, alto: 104 }
-
-/** Tiempos de la intro (s): el barrido forma las letras, luego el pulso y al final queda el logo. */
-const INICIO_BARRIDO = 0.35
-const TRAMO_BARRIDO = 1.9
-const PULSO = 3.1
-
-/** Degradado de la etiqueta PRO: los píxeles toman su color según dónde caen. */
-const DEGRADADO: [number, string][] = [
-  [0, '#c9b8ff'],
-  [0.22, '#9fd8ff'],
-  [0.4, '#b8ffe4'],
-  [0.55, '#ffe9b0'],
-  [0.72, '#ffc2ea'],
-  [0.88, '#b9a6ff'],
-  [1, '#c9b8ff'],
-]
-
-function colorEn(t: number) {
-  const i = Math.max(1, DEGRADADO.findIndex(([parada]) => parada >= t))
-  const [p0, c0] = DEGRADADO[i - 1]
-  const [p1, c1] = DEGRADADO[i]
-  const f = (t - p0) / (p1 - p0 || 1)
-  const canal = (c: string, k: number) => parseInt(c.slice(1 + k * 2, 3 + k * 2), 16)
-  const mezcla = [0, 1, 2].map((k) => Math.round(canal(c0, k) + (canal(c1, k) - canal(c0, k)) * f))
-  return `rgb(${mezcla.join(' ')})`
-}
-
-type Pixel = { x: number; y: number; retraso: number; color: string }
-
-const variables = (retraso: number, color: string) => ({ '--retraso': `${retraso.toFixed(3)}s`, '--color': color }) as CSSProperties
-
-/** Pseudoaleatorio estable a partir de la posición del píxel. */
-function azar(a: number, b: number) {
-  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
-
-/** Dibuja el logo en un lienzo con la letra real de la web y devuelve las celdas de la rejilla que caen dentro. */
-async function pixelesDelLogo(): Promise<Pixel[]> {
-  await document.fonts.ready
-  const escala = 4
-  const lienzo = document.createElement('canvas')
-  lienzo.width = ANCHO * escala
-  lienzo.height = ALTO * escala
-  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
-  if (!ctx) return []
-  ctx.scale(escala, escala)
-  ctx.fillStyle = '#fff'
-
-  ctx.save()
-  ctx.translate(0, ICONO.y)
-  ctx.scale(ICONO.alto / 260, ICONO.alto / 260)
-  ctx.fill(new Path2D(TRAZO_LOGO))
-  ctx.restore()
-
-  ctx.font = `700 100px ${getComputedStyle(document.body).fontFamily}`
-  const natural = ctx.measureText('Prime Cut').width
-  ctx.save()
-  ctx.translate(TEXTO.x, TEXTO.base)
-  ctx.scale(TEXTO.ancho / natural, 1)
-  ctx.fillText('Prime Cut', 0, 0)
-  ctx.restore()
-
-  ctx.beginPath()
-  ctx.roundRect(ETIQUETA.x, ETIQUETA.y, ETIQUETA.ancho, ETIQUETA.alto, ETIQUETA.radio)
-  ctx.fill()
-
-  const datos = ctx.getImageData(0, 0, lienzo.width, lienzo.height).data
-  const lado = CELDA * escala
-  const muestras = (lado / 4) * (lado / 4)
-  const pixeles: Pixel[] = []
-  for (let y = 0; y < ALTO; y += CELDA) {
-    for (let x = 0; x < ANCHO; x += CELDA) {
-      let llenos = 0
-      for (let dy = 2; dy < lado; dy += 4) {
-        for (let dx = 2; dx < lado; dx += 4) {
-          if (datos[((y * escala + dy) * lienzo.width + x * escala + dx) * 4 + 3] > 128) llenos++
-        }
-      }
-      if (llenos / muestras < 0.4) continue
-      // Barrido en diagonal de izquierda a derecha, con un poco de desorden para que se note cada cuadrito.
-      pixeles.push({
-        x,
-        y,
-        retraso: ((x + (ALTO - y) * 0.6) / (ANCHO + ALTO * 0.6)) * TRAMO_BARRIDO + azar(x, y) * 0.28,
-        color: colorEn(Math.min(1, (x + y * 0.5) / (ANCHO + ALTO * 0.5))),
-      })
-    }
-  }
-  return pixeles
-}
 
 /** Intro de la página principal: un barrido de píxeles holográficos forma el logo, un pulso lo deforma y queda el nombre. */
 export function Intro() {
@@ -109,18 +12,47 @@ export function Intro() {
   const [saliendo, setSaliendo] = useState(false)
   const [pixeles, setPixeles] = useState<Pixel[]>([])
   const [desfase, setDesfase] = useState(0)
+  const [conOnda, setConOnda] = useState(false)
+  const raiz = useRef<HTMLDivElement>(null)
+  const lienzo = useRef<HTMLCanvasElement>(null)
+  const logo = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
     // Llegando desde otra página de la web (o con menos animaciones) el CSS la oculta y no hace falta prepararla.
     if (!visible || document.documentElement.dataset.navegado || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let vigente = true
+    let cuadro = 0
+    // Reloj de la intro: el de su animación de CSS, que arrancó con la página.
+    const reloj = () => {
+      const t = raiz.current?.getAnimations()[0]?.currentTime
+      return typeof t === 'number' ? t / 1000 : 0
+    }
     pixelesDelLogo()
       .then((lista) => {
         if (!vigente) return
         // Las animaciones de CSS arrancaron con la página: se descuenta lo que ya pasó para no ir con retraso.
-        const inicio = document.querySelector('.intro')?.getAnimations()[0]?.currentTime
-        setDesfase(typeof inicio === 'number' ? inicio / 1000 : 0)
+        setDesfase(reloj())
         setPixeles(lista)
+        const svg = logo.current
+        const lona = lienzo.current
+        if (!svg || !lona) return
+        try {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          lona.width = Math.round(innerWidth * dpr)
+          lona.height = Math.round(innerHeight * dpr)
+          const dibujar = prepararOnda(lona, dibujarCapas(lista, svg.getBoundingClientRect(), lona.width, lona.height, dpr))
+          if (!dibujar) return
+          setConOnda(true)
+          const animar = () => {
+            const t = reloj() - PULSO
+            dibujar(Math.min(Math.max(t, 0), DURACION_ONDA))
+            if (vigente && t < DURACION_ONDA) cuadro = requestAnimationFrame(animar)
+          }
+          cuadro = requestAnimationFrame(animar)
+        } catch (error) {
+          // Sin WebGL se queda la deformación sencilla del SVG.
+          console.warn('La onda de la intro usa la versión sencilla', error)
+        }
       })
       .catch((error: unknown) => console.warn('No se pudo preparar la intro', error))
     const saltar = () => setSaliendo(true)
@@ -129,6 +61,7 @@ export function Intro() {
     window.addEventListener('touchmove', saltar, { once: true, passive: true })
     return () => {
       vigente = false
+      cancelAnimationFrame(cuadro)
       window.removeEventListener('keydown', saltar)
       window.removeEventListener('wheel', saltar)
       window.removeEventListener('touchmove', saltar)
@@ -139,7 +72,8 @@ export function Intro() {
 
   return (
     <div
-      className={saliendo ? 'intro intro--fuera' : 'intro'}
+      ref={raiz}
+      className={['intro', conOnda && 'intro--gl', saliendo && 'intro--fuera'].filter(Boolean).join(' ')}
       aria-hidden="true"
       onClick={() => setSaliendo(true)}
       onAnimationEnd={(e) => {
@@ -147,8 +81,9 @@ export function Intro() {
       }}
     >
       <span className="intro__pulso" />
+      <canvas ref={lienzo} className="intro__onda" />
 
-      <svg className="intro__logo" viewBox={`-10 -10 ${ANCHO + 20} ${ALTO + 20}`}>
+      <svg ref={logo} className="intro__logo" viewBox={`-10 -10 ${ANCHO + 20} ${ALTO + 20}`}>
         <defs>
           {/* Pulso: el ruido desplaza el logo y vuelve a su sitio, como una onda que deforma la imagen. */}
           <filter id="intro-onda" x="-15%" y="-60%" width="130%" height="220%">
