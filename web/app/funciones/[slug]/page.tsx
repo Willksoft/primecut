@@ -114,7 +114,7 @@ export default async function PaginaFuncion({ params }: Props) {
               <strong>Gratis para Windows 10 y 11</strong>
               <span>Sin cuenta, sin nube y con todas las funciones.</span>
             </div>
-            <BotonDescarga />
+            <BotonDescarga variante="blanco" />
           </div>
         </div>
       </section>

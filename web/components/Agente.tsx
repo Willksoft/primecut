@@ -92,7 +92,7 @@ export function Agente() {
                 </span>
               )}
               {estado === 'hecho' && <span className="insignia insignia--verde">Hecho</span>}
-              {estado === 'curso' && <span className="insignia insignia--morado">En curso</span>}
+              {estado === 'curso' && <span className="insignia insignia--holo">En curso</span>}
               {estado === 'espera' && <span className="insignia insignia--gris">En cola</span>}
             </li>
           )

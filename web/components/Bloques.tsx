@@ -139,7 +139,7 @@ export function Planes() {
           <p className="plan__precio">
             Gratis <small>para siempre</small>
           </p>
-          <BotonDescarga variante="morado" completa ancho>
+          <BotonDescarga variante="holo" completa ancho>
             Descargar completo ({sitio.tamanoCompleto})
           </BotonDescarga>
           <p className="plan__letra">Versión {sitio.version}. Mismo programa, con FFmpeg dentro. Ocupa unos {sitio.tamanoCompleto}.</p>

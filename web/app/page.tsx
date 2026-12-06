@@ -28,7 +28,7 @@ export default function Inicio() {
         <div className="luz luz--abajo" aria-hidden="true" />
         <div className="envoltura portada__contenido">
           <p className="portada__etiqueta">
-            <span className="insignia insignia--morado">Gratis para Windows 10 y 11</span>
+            <span className="insignia insignia--holo">Gratis para Windows 10 y 11</span>
           </p>
           <h1 id="titulo" className="titular">
             {['Dale', 'vida', 'a', 'tus', 'ideas'].map((p, i) => (
@@ -254,7 +254,7 @@ export default function Inicio() {
         <div className="luz luz--abajo" aria-hidden="true" style={{ height: '60%' }} />
         <div className="envoltura cierre">
           <div>
-            <p className="texto-morado" style={{ fontWeight: 600 }}>
+            <p className="texto-holo" style={{ fontWeight: 600 }}>
               Versión 1.3.0
             </p>
             <h2 id="cierre-titulo" style={{ marginTop: 12 }}>
