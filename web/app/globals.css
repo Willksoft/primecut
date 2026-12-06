@@ -284,7 +284,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .marca svg { width: 24px; height: 26px; color: #fff; }
 .marca__texto { display: inline-flex; align-items: center; gap: 7px; }
 .etiqueta-pro {
-  position: relative; display: inline-grid; place-items: center; height: 0.72em; height: 1cap; padding: 0 0.34em;
+  /* Alto = altura de las mayúsculas de DM Sans (0,7 em); ancho en proporción 11:5 para que cada píxel sea cuadrado. */
+  position: relative; display: inline-grid; place-items: center; height: 0.7em; aspect-ratio: 11 / 5; padding: 0;
   border-radius: 0.2em; overflow: hidden; isolation: isolate; font-size: 1em;
   background: linear-gradient(115deg, #c9b8ff, #9fd8ff 22%, #b8ffe4 40%, #ffe9b0 55%, #ffc2ea 72%, #b9a6ff 88%, #c9b8ff);
   background-size: 300% 100%;
