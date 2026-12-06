@@ -246,7 +246,7 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="seccion seccion--completa" aria-labelledby="cierre-titulo" style={{ background: 'var(--carbon)', borderTop: '1px solid var(--linea)' }}>
+      <section className="seccion seccion--completa" aria-labelledby="cierre-titulo" style={{ background: 'var(--carbon)' }}>
         <div className="luz luz--abajo" aria-hidden="true" style={{ height: '60%' }} />
         <div className="envoltura cierre">
           <div>
