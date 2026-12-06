@@ -68,6 +68,7 @@ interface LayerSpan extends PlacedSpan {
   cutout?: Layer['cutout']
   mask?: Layer['mask']
   corners?: Layer['corners']
+  group?: Layer['group']
 }
 
 type Picture = VideoFrame | ImageBitmap
@@ -404,6 +405,7 @@ export class Player {
             span.cutout = layer.cutout
             span.mask = layer.mask
             span.corners = layer.corners
+            span.group = layer.group
             i++
           }
         }
@@ -963,7 +965,38 @@ export class Player {
       // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
       else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
     }
-    for (const layer of over) this.draw(g, layer, width, height)
+    this.drawAll(g, over, width, height)
+  }
+
+  /**
+   * Las capas en orden. Las de un compuesto que se funde entero se pintan juntas en una imagen aparte y esa imagen se
+   * funde con la opacidad del compuesto, como una precomposición: así lo que va encima de otra cosa suya no la deja
+   * ver. Si alguna mira lo de debajo (capas de efectos o cristal), cada una se funde por separado, como antes.
+   */
+  private drawAll(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, layers: Drawn[], width: number, height: number): void {
+    for (let i = 0; i < layers.length; ) {
+      const group = layers[i].span.group
+      let j = i + 1
+      if (group) while (j < layers.length && layers[j].span.group?.id === group.id) j++
+      const run = layers.slice(i, j)
+      i = j
+      const opacity = group ? Math.max(0, Math.min(1, group.opacityAt(Math.max(0, this.viewing - run[0].span.at)))) : 1
+      if (opacity > 0.999) {
+        for (const layer of run) this.draw(g, layer, width, height)
+        continue
+      }
+      if (opacity < 0.001) continue
+      if (run.some((l) => l.span.adjust || (l.span.title && this.lensOf(l.span.title)))) {
+        for (const layer of run) this.draw(g, faded(layer, opacity), width, height)
+        continue
+      }
+      const board = this.work('group', width, height)
+      for (const layer of run) this.draw(board, layer, width, height)
+      g.save()
+      g.globalAlpha = opacity
+      g.drawImage(board.canvas, 0, 0)
+      g.restore()
+    }
   }
 
   /** Una capa sobre lo ya pintado: mezclada según su modo y su opacidad. */
@@ -1190,6 +1223,11 @@ export class Player {
 
   /** Lo que una capa de cristal le hace a lo que tiene detrás: cuánto desenfoca y si además lo tuerce. */
   private lens(title: Title): { amount: number; tone: string; liquid: Material | null } | null {
+    const found = this.lensOf(title)
+    return found && title.clearGlass ? { ...found, tone: '' } : found
+  }
+
+  private lensOf(title: Title): { amount: number; tone: string; liquid: Material | null } | null {
     if (title.graphic) {
       if (!usesGlass(title)) return null
       const amount = frostOf(title.graphic) / 1000
@@ -1274,6 +1312,27 @@ export class Player {
 }
 
 /** El recorte se elige sobre la imagen ya derecha; aquí se lleva a como está en el archivo. */
+/** Una capa con su opacidad multiplicada (también la de sus claves, que usa el desenfoque de movimiento). */
+function faded(layer: Drawn, opacity: number): Drawn {
+  const { span } = layer
+  const keyed = span.keyed
+  return {
+    ...layer,
+    span: {
+      ...span,
+      opacity: (span.opacity ?? 1) * opacity,
+      ...(keyed
+        ? {
+            keyed: (offset: number) => {
+              const now = keyed(offset)
+              return { ...now, opacity: now.opacity * opacity }
+            },
+          }
+        : {}),
+    },
+  }
+}
+
 function fileCrop([left, top, right, bottom]: Geometry['crop'], turn: number): Geometry['crop'] {
   if (turn === 90) return [top, right, bottom, left]
   if (turn === 180) return [right, bottom, left, top]

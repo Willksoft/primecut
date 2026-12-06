@@ -17,7 +17,8 @@ export interface Transition {
   duration: number
 }
 
-export type ZoneKind = 'all' | 'linear' | 'radial' | 'band'
+/** «tiles»: como la lineal, pero entera por baldosas de un cuarto del alto (cada una con un poco de azar). */
+export type ZoneKind = 'all' | 'linear' | 'radial' | 'band' | 'tiles'
 
 /** Dónde actúa un efecto de zona: forma, centro, ángulo, desde dónde, suavidad, invertida y desvanecer. */
 export interface Zone {

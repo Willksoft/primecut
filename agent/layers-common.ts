@@ -62,12 +62,12 @@ const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClav
 /** Lo que admite un video o una foto además de sus propiedades. */
 export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar']
 export const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
-const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
+const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara', 'sinTinte']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
 const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'enfasis', 'enfasisEn', 'enfasisDura', 'tiempoAnim', 'ajustes', 'animadores']
 export const KEYS: Record<string, string[]> = {
-  forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'contornos', 'huecos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
+  texto: [...MADE, ...BLOCK_MOTION, 'izquierda', 'derecha', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'cifras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
   pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente', 'codigo', 'estela', 'fondoDeLaPieza'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],

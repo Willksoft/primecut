@@ -135,6 +135,12 @@ export interface Clip {
   /** Modo de fusión con lo de debajo (ver blend.ts) y opacidad de 0 a 1. */
   blend?: string
   opacity?: number
+  /**
+   * Solo en lo abierto de un compuesto con opacidad (no se guarda; ver compound.ts): sus capas se pintan juntas en una
+   * imagen aparte y esa imagen se funde entera, como una precomposición. `keys`: [segundos desde que empieza esta capa,
+   * opacidad del compuesto], en orden.
+   */
+  fadeGroup?: { id: number; keys: [offset: number, opacity: number][] }
   /** Puntos de volumen [segundo del original, ganancia 0..1], en orden. */
   points?: [source: number, gain: number][]
 }

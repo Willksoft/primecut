@@ -2,6 +2,8 @@ import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaS
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { commands } from './commands'
 import { AgentsBadge, AgentsDialog } from './components/AgentsDialog'
+import { AgentButton, AgentScreen } from './components/AgentScreen'
+import { abrirAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Splitter } from './components/Splitter'
@@ -206,6 +208,7 @@ export function App() {
       </LoadGuard>
 
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
+      <AgentScreen onOtros={openAgents} />
       <AgentsDialog dialog={agents} />
     </div>
   )
@@ -298,6 +301,7 @@ function Header({ onSettings, onAgents, rail }: { onSettings: () => void; onAgen
       <div className="actions">
         <LayoutMenu />
         <AgentsBadge onOpen={onAgents} />
+        <AgentButton onOpen={abrirAgente} />
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
           <Download size={15} /> Exportar
         </button>

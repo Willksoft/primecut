@@ -4,6 +4,7 @@
  * (con el OCR de Windows, si está). Cada dato va en una línea corta para que quepa todo el video.
  */
 import { UsageError } from './core.ts'
+import { filmedScreen, NOTA_PANTALLA, type ZonaQueCambia } from './pantalla.ts'
 import { measure, type Found } from './measure.ts'
 import { readScenes, type TextosEscena } from './textos.ts'
 import { follow } from './track.ts'
@@ -38,6 +39,8 @@ export interface Study {
   ocr: { disponible: boolean; nota: string }
   nota: string
   recortado?: boolean
+  /** Si el video graba una pantalla: la zona que cambia y sus cortes (las escenas van por ellos). */
+  pantallaGrabada?: { zona: Omit<ZonaQueCambia, 'dentro' | 'fuera'>; recorte: string; cortesDentro: number[]; nota: string }
 }
 
 type Span = { desde: number; hasta: number }
@@ -118,8 +121,10 @@ function splitLong(spans: Span[], signal: video.ChangePoint[]): Span[] {
 export function sceneRanges(reference: string, recorte?: string, max = MAX_SCENES): SceneRange[] {
   const info = video.videoInfo(reference)
   const duration = info.segundos
-  const signal = video.changeSignal(reference, recorte)
-  const hard = video.cuts(reference, recorte, 0.1)
+  // En una pantalla grabada solo cambia una zona: las escenas se buscan dentro de ella.
+  const where = recorte ?? filmedScreen(reference)?.recorte
+  const signal = video.changeSignal(reference, where)
+  const hard = video.cuts(reference, where, 0.1)
   const peaks = video.changePeaks(signal)
   const points = mergePoints(
     [
@@ -274,6 +279,8 @@ export function study(reference: string, options: StudyOptions = {}): Study {
     ocr: { disponible: available, nota: available ? '' : made.find((m) => m.textos.nota)?.textos.nota || 'El OCR de Windows no está disponible: no se pudieron leer los textos.' },
     nota: wanted ? `Detalle de una escena. ${LEGEND}` : `Está el video ENTERO con su detalle: no lo pidas escena por escena («escena: N» solo para ver más grande una duda). ${LEGEND}`,
   }
+  const screen = options.recorte ? undefined : filmedScreen(reference)
+  if (screen) result.pantallaGrabada = { zona: { x: screen.zona.x, y: screen.zona.y, ancho: screen.zona.ancho, alto: screen.zona.alto }, recorte: screen.recorte, cortesDentro: screen.cortes, nota: NOTA_PANTALLA }
   const budgets = wanted ? [{ elementos: 20, claves: 24, textos: 30 }] : BUDGETS
   for (let i = 0; i < budgets.length; i++) {
     result.escenas = made.map((scene) => written(scene, budgets[i]))

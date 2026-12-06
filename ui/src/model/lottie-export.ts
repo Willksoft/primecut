@@ -429,15 +429,19 @@ function fillItems(title: Title, shape: Shape, w: number, h: number, ctx: Contex
   }
   if (shape.stroke || title.outline || !filled) {
     const color = shape.fill === false ? title.color : title.outline ?? title.color
+    const line = Math.max(1, (shape.stroke ?? 0.008) * 1000)
+    // Las rayas van en veces el grosor: las propias (largo, hueco y desplazamiento) o las de siempre.
+    const dash = (n: string, k: number) => ({ n, v: { a: 0, k: line * k } })
+    const dashes = (shape.dashGap ?? 0) > 0 ? [dash('d', Math.max(0.01, shape.dashLength ?? 0)), dash('g', shape.dashGap!), dash('o', shape.dashOffset ?? 0)] : shape.dash ? [dash('d', 2.4), dash('g', 2.2)] : undefined
     items.push({
       ty: 'st',
       nm: 'Trazo',
       c: { a: 0, k: lottieColor(color) },
       o: { a: 0, k: 100 },
-      w: { a: 0, k: Math.max(1, (shape.stroke ?? 0.008) * 1000) },
+      w: { a: 0, k: line },
       lc: 2,
       lj: 2,
-      ...(shape.dash ? { d: [{ n: 'd', v: { a: 0, k: Math.max(1, (shape.stroke ?? 0.008) * 1000) * 2.4 } }, { n: 'g', v: { a: 0, k: Math.max(1, (shape.stroke ?? 0.008) * 1000) * 2.2 } }] } : {}),
+      ...(dashes ? { d: dashes } : {}),
     })
   }
   if (shape.trimStart !== undefined || shape.trimEnd !== undefined) {
@@ -512,7 +516,8 @@ function textLayer(clip: Clip, title: Title, start: number, ctx: Context): Lotti
   const transform = transformOf(clip, start, ctx.canvas, ctx.fr, titleBase(title))
   const size = Math.max(1, title.size * ctx.canvas.height)
   const color = lottieColor(title.color)
-  const justify = title.align === 'center' ? 2 : title.align === 'right' ? 1 : 0
+  // En Lottie la justificación dice también dónde cae la posición: un texto sujeto por un borde va con ese borde.
+  const justify = title.pin ? (title.pin === 'left' ? 0 : 1) : title.align === 'center' ? 2 : title.align === 'right' ? 1 : 0
   const document = {
     t: title.text,
     f: registerFont(ctx, title),

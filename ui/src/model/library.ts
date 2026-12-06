@@ -142,8 +142,10 @@ function derived(): ProjectLibrary {
       // Textos: cada manera distinta de vestirlos.
       if (!t.shape && !t.graphic && t.text.trim()) {
         const look = JSON.stringify([t.font, t.bold, t.italic, t.color, t.gradient, t.material, t.uppercase, t.fx, t.animIn, t.animators, t.box, t.boxColor, t.outline, item.blend])
+        // Como estilo va centrado: el borde por el que se sujetaba es cosa de su sitio en la plantilla.
+        const { pin: _pin, ...plain } = t
         if (fresh(`text:${look}`))
-          texts.push({ id: id(ready.id, 'texto', prefix(item)), name: label, project, title: { ...t, text: sample(t.text), x: 0.5, y: 0.5, align: 'center' }, ...(item.blend ? { blend: item.blend } : {}) })
+          texts.push({ id: id(ready.id, 'texto', prefix(item)), name: label, project, title: { ...plain, text: sample(t.text), x: 0.5, y: 0.5, align: 'center' }, ...(item.blend ? { blend: item.blend } : {}) })
       }
       // Materiales usados tal cual.
       if (t.material && fresh(`material:${JSON.stringify(t.material)}`)) finishes.push({ id: id(ready.id, 'material', prefix(item)), name: label, group: 'De plantillas', material: { ...t.material } })

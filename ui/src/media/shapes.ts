@@ -603,7 +603,11 @@ export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRendering
       g.lineWidth = line
       g.lineJoin = 'round'
       g.lineCap = 'round'
-      if (shape.dash) g.setLineDash([line * 2.4, line * 2.2])
+      if ((shape.dashGap ?? 0) > 0) {
+        // Con largo 0 y punta redonda, cada raya es un punto del grueso del borde.
+        g.setLineDash([line * Math.max(0.01, shape.dashLength ?? 0), line * shape.dashGap!])
+        g.lineDashOffset = -line * (shape.dashOffset ?? 0)
+      } else if (shape.dash) g.setLineDash([line * 2.4, line * 2.2])
       // Una línea libre que «se dibuja» avanza por su recorrido.
       else if (traced && pose!.drawn < 1) {
         const long = customLength(shape, shape.width * unit, shape.height * unit)
@@ -611,6 +615,7 @@ export function drawShape(g: OffscreenCanvasRenderingContext2D | CanvasRendering
       }
       g.stroke(path)
       g.setLineDash([])
+      g.lineDashOffset = 0
       if (shape.double) {
         g.save()
         g.scale(0.82, 0.82)

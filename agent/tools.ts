@@ -8,11 +8,12 @@ import * as core from './core.ts'
 import { followUp, protect } from './pendiente.ts'
 import { fail, str, num, optStr, optNum, optBool, optStrings, optNumbers, optOneOf, optNumOrStr, optObjects, objects_, mixedOrObjects, optRecord, string, number, boolean, list, numbers, objects, project, layerRefs, INSIDE, edit, type Args, type Schema, type Tool } from './toolkit.ts'
 import { layerRef } from './lenient.ts'
+import { filmedScreen, NOTA_PANTALLA } from './pantalla.ts'
 export type { Args, Tool } from './toolkit.ts'
 import * as mine from './biblioteca.ts'
 import * as letras from './tools-letras.ts'
 import { analyze } from './reference.ts'
-import { applyLayers, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
+import { applyLayers, fotosDePieza, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import { point } from '../ui/src/model/ramp.ts'
@@ -84,7 +85,7 @@ const CHANGE: Record<string, Schema> = {
   tamano: number('Escala de la pieza (1 = como viene); en un texto, alto de letra de 0 a 1'),
   velocidad: number('Velocidad de la animación (1 = normal)'),
   valor: number('El número que pide la pieza, si lo tiene'),
-  fotos: list('Rutas de fotos para la pieza'),
+  fotos: list('Fotos de la pieza: rutas del equipo o del catálogo («muestra:nombre», «mi-img:nombre»)'),
   logo: string('Ruta de tu logo (SVG, PNG, WebP, AVIF, JPG); vacío lo quita'),
   colorLogo: string('Pintar el logo de este color #rrggbb; vacío lo deja como es'),
   app: string('App de un aviso (ver primecut_catalogo con apps)'),
@@ -94,7 +95,7 @@ const CHANGE: Record<string, Schema> = {
   efectos: {
     type: 'array',
     items: { anyOf: [{ type: 'string' }, { type: 'object' }] },
-    description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja, x, y, angulo, desde, suavidad, invertir, desvanecer } }',
+    description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja|baldosas, x, y, angulo, desde, suavidad, invertir, desvanecer }, ajustes: { "Núm. de estrías": 1.5 } (multiplica cada número del efecto, 1 = como viene) }',
   },
   volumen: number('0 a 2'),
   estela: number('Desenfoque de movimiento de toda la capa: 0 sin él, 1 normal, hasta 6 (estelas largas). Vale para claves, animaciones y piezas'),
@@ -104,7 +105,7 @@ const CHANGE: Record<string, Schema> = {
 const change = (a: Args): core.Change => {
   const out: core.Change = {
     at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), lane: optNum(a.pista, 'pista'), text: optStr(a.texto, 'texto'), second: optStr(a.segundoTexto, 'segundoTexto'), colors: optStrings(a.colores, 'colores'), x: optNum(a.x, 'x'), y: optNum(a.y, 'y'),
-    size: optNum(a.tamano, 'tamano'), speed: optNum(a.velocidad, 'velocidad'), value: optNum(a.valor, 'valor'), images: optStrings(a.fotos, 'fotos'), logo: optStr(a.logo, 'logo'), logoColor: optStr(a.colorLogo, 'colorLogo'), app: optStr(a.app, 'app'),
+    size: optNum(a.tamano, 'tamano'), speed: optNum(a.velocidad, 'velocidad'), value: optNum(a.valor, 'valor'), images: a.fotos === undefined ? undefined : fotosDePieza(optStrings(a.fotos, 'fotos')), logo: optStr(a.logo, 'logo'), logoColor: optStr(a.colorLogo, 'colorLogo'), app: optStr(a.app, 'app'),
     opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'), code: optStr(a.codigo, 'codigo'),
     estela: optNum(a.estela, 'estela'),
   }
@@ -130,13 +131,16 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_analizar_video',
-    description: 'Primer paso para recrear un video de referencia: medidas, duración, segundos donde corta, golpes de sonido y una hoja de cuadros con su segundo.',
+    description: 'Primer paso para recrear un video de referencia: medidas, duración, segundos donde corta, golpes de sonido y una hoja de cuadros con su segundo. Si el video graba una pantalla (solo cambia una zona), da esa zona y los cortes de dentro («pantallaGrabada»).',
     properties: { video: source, recorte: crop, cuantos: number('Cuadros en la hoja (24)') },
     required: ['video'],
     run: (a) => {
       const info = video.videoInfo(str(a.video, 'video'))
       const sheet = video.sheet(str(a.video, 'video'), { crop: optStr(a.recorte, 'recorte'), count: optNum(a.cuantos, 'cuantos'), width: 220 })
-      return { ...info, cortes: video.cuts(str(a.video, 'video'), optStr(a.recorte, 'recorte')), golpesDeSonido: info.audio ? video.hits(str(a.video, 'video')) : [], segundosDeLaHoja: sheet.segundos, imagenes: sheet.imagenes }
+      // Una pantalla grabada solo corta por dentro: se dicen su zona y sus cortes.
+      const screen = optStr(a.recorte, 'recorte') ? undefined : filmedScreen(str(a.video, 'video'))
+      const filmed = screen ? { pantallaGrabada: { zona: { x: screen.zona.x, y: screen.zona.y, ancho: screen.zona.ancho, alto: screen.zona.alto }, recorte: screen.recorte, cortesDentro: screen.cortes, nota: NOTA_PANTALLA } } : {}
+      return { ...info, cortes: video.cuts(str(a.video, 'video'), optStr(a.recorte, 'recorte')), ...filmed, golpesDeSonido: info.audio ? video.hits(str(a.video, 'video')) : [], segundosDeLaHoja: sheet.segundos, imagenes: sheet.imagenes }
     },
   },
   {
@@ -236,9 +240,9 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_ver_cuadros',
     description: 'MIRA cómo queda el proyecto: la aplicación pinta los segundos pedidos (sin exportar el video) y devuelve una hoja de imágenes.',
-    properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (9)'), ancho: number('Ancho de cada cuadro (260)') },
+    properties: { proyecto: project, segundos: numbers('Segundos exactos'), desde: number('O un tramo: inicio'), hasta: number('Fin'), cuantos: number('Cuántos repartir (9)'), ancho: number('Ancho de cada cuadro (260)'), columnas: number('Cuadros por fila (6)') },
     required: ['proyecto'],
-    run: (a) => projectSheet(str(a.proyecto, 'proyecto'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos') ?? 9, width: optNum(a.ancho, 'ancho') ?? 260 }),
+    run: (a) => projectSheet(str(a.proyecto, 'proyecto'), { times: optNumbers(a.segundos, 'segundos'), from: optNum(a.desde, 'desde'), to: optNum(a.hasta, 'hasta'), count: optNum(a.cuantos, 'cuantos') ?? 9, width: optNum(a.ancho, 'ancho') ?? 260, columns: optNum(a.columnas, 'columnas') }),
   },
   {
     name: 'primecut_comparar',
@@ -415,12 +419,12 @@ export const TOOLS: Tool[] = [
       nombre: string('Nombre de la capa'),
       codigo: string('El guion completo; también puede venir en «archivo» (.js)'),
       archivo: string('Ruta de un archivo .js con el guion'),
-      editar: number('Número de capa, como lo da primecut_ver, para cambiar su guion en vez de crear otra'),
+      editar: { ...layerRef, description: 'La pieza propia que cambiar en vez de crear otra: su nombre (no cambia al mover capas) o su número de primecut_ver' },
       texto: string('Texto principal (variable «texto»)'),
       segundoTexto: string('Segundo texto (variable «segundo»)'),
       colores: list('Colores #rrggbb (variable «colores»; el primero es «color»)'),
       valor: number('Número de la capa (variable «valor»)'),
-      fotos: list('Rutas de fotos: el guion las pide con foto(i, x, y, w, h, radio)'),
+      fotos: list('Fotos: rutas del equipo o del catálogo («muestra:nombre», primecut_catalogo que: fotos; «mi-img:nombre» de la biblioteca). El guion las pide con foto(i, x, y, w, h, radio)'),
       en: number('Segundo en que entra'),
       hasta: number('Segundo en que termina'),
       x: number('Centro horizontal, 0 a 1 (0,5 no desplaza)'),
@@ -441,7 +445,7 @@ export const TOOLS: Tool[] = [
         nombre: optStr(a.nombre, 'nombre'),
         codigo: optStr(a.codigo, 'codigo'),
         archivo: optStr(a.archivo, 'archivo'),
-        editar: optNum(a.editar, 'editar'),
+        editar: optNumOrStr(a.editar, 'editar'),
         texto: optStr(a.texto, 'texto'),
         segundoTexto: optStr(a.segundoTexto, 'segundoTexto'),
         colores: optStrings(a.colores, 'colores'),
@@ -593,10 +597,10 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_revisar',
     description:
-      'REVISA el proyecto y te da una lista de problemas con su arreglo. Con «referencia» dibuja el proyecto y lo compara con el video (cerca de un minuto): textos que faltan, no se leen o van a destiempo; tamaños, sitios, huecos y fondos distintos, con sus medidas. Repítela tras corregir (hasta cuatro vueltas; mientras no apruebe, las demás órdenes te lo recuerdan). Además: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación y fotos que son un recorte del video de referencia (con «referencia»). Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
-    properties: { proyecto: project, referencia: { ...string('Ruta del video de referencia: comprueba sus textos y que ninguna foto sea un recorte de él'), aliases: ['video'] }, textos: boolean('Con referencia, comparar los textos (sí por defecto)'), composicion: boolean('Con referencia, comparar tamaños, sitios y fondos (sí por defecto)') },
+      'REVISA el proyecto y te da una lista de problemas con su arreglo. Sin «referencia» dibuja los textos y avisa de los que no se leen sobre su fondo (unos segundos). Con «referencia» dibuja el proyecto y lo compara con el video (cerca de un minuto): textos que faltan, no se leen o van a destiempo; tamaños, sitios, huecos y fondos distintos, con sus medidas. Repítela tras corregir (hasta cuatro vueltas; mientras no apruebe, las demás órdenes te lo recuerdan). Además: archivos que faltan, capas que pasan del final o empiezan después, textos fuera del cuadro, muy pequeños o pegados al borde, capas repetidas o con el mismo nombre, capas de ajuste vacías, cortes secos, entradas sin animación y fotos que son un recorte del video de referencia (con «referencia»). Hazlo antes de dar un video por terminado y después de mirar los cuadros: encuentra lo que el ojo no ve en una hoja. «aprobado» es verdadero si no hay errores ni avisos (las notas son opinión).',
+    properties: { proyecto: project, referencia: { ...string('Ruta del video de referencia: comprueba sus textos y que ninguna foto sea un recorte de él'), aliases: ['video'] }, textos: boolean('Con referencia, comparar los textos (sí por defecto)'), composicion: boolean('Con referencia, comparar tamaños, sitios y fondos (sí por defecto)'), lectura: boolean('Sin referencia, dibujar y comprobar que cada texto se lee sobre su fondo (sí por defecto)') },
     required: ['proyecto'],
-    run: (a) => review(str(a.proyecto, 'proyecto'), { referencia: optStr(a.referencia, 'referencia'), textos: optBool(a.textos, 'textos'), composicion: optBool(a.composicion, 'composicion') }),
+    run: (a) => review(str(a.proyecto, 'proyecto'), { referencia: optStr(a.referencia, 'referencia'), textos: optBool(a.textos, 'textos'), composicion: optBool(a.composicion, 'composicion'), lectura: optBool(a.lectura, 'lectura') }),
   },
   {
     name: 'primecut_fidelidad',

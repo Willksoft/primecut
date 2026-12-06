@@ -1,5 +1,5 @@
 import { tail } from '../ui/src/model/background.ts'
-import { closed, opened, putCompound } from '../ui/src/model/compound.ts'
+import { closed, COMPOUND, innerDuration, opened, putCompound } from '../ui/src/model/compound.ts'
 import { AUDIO_LANES, VIDEO_LANES, type Item } from '../ui/src/model/connected.ts'
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
@@ -15,7 +15,7 @@ import * as core from './core.ts'
 import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
 import { dress } from './layers-dress.ts'
 import { transitionOf } from './layers-parts.ts'
-import { iconParts } from './layers-vocabulary.ts'
+import { fotosDePieza, iconParts } from './layers-vocabulary.ts'
 
 export interface StackOrder {
   modo?: 'encima' | 'debajo'
@@ -251,6 +251,11 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         count.creadas += putPack(s, spec)
         return
       }
+      if (spec.tipo === 'compuesto' && spec.editar === undefined) {
+        avisos.push(...putCompoundOf(s, spec, orderOf(spec)))
+        count.creadas++
+        return
+      }
       if (spec.estiloDeProyecto !== undefined && spec.editar === undefined) spec = withProjectText(spec)
       const existing = targets[i]
       if (existing && spec.quitar) {
@@ -300,7 +305,8 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         const measured = existing ? (item.title!.graphic!.second ?? '') : ''
         if (segundoTexto !== undefined && measured.length > 300 && String(segundoTexto).length < 40)
           avisos.push(`«${item.name ?? tipo ?? 'La pieza'}» llevaba en segundoTexto lo medido del video (${measured.length} letras) y lo has reemplazado: si no era la idea, vuelve atrás con primecut_versiones.`)
-        const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images: fotos, logo, logoColor: colorLogo, app, code: codigo, shutter: optNumber(estela, 'estela') }
+        const images = fotos === undefined ? undefined : fotosDePieza(fotos)
+        const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images, logo, logoColor: colorLogo, app, code: codigo, shutter: optNumber(estela, 'estela') }
         core.applyChange(s, item, Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
         avisos.push(...dress(s, item, other))
       } else avisos.push(...dress(s, item, rest))
@@ -339,6 +345,43 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
   if (!count.creadas && !count.quitadas && count.cambiadas && core.ordered(s).some((item, i) => item !== numbering[i]))
     avisos.unshift('Al mover tiempos o pistas, algunas capas han cambiado de número: pide los nuevos con primecut_ver o usa sus nombres.')
   return avisos.length ? { ...count, aviso: [...new Set(avisos)].slice(0, 6).join(' ') } : count
+}
+
+/**
+ * Un clip compuesto con las capas de «capas» (con los tiempos del proyecto, como si fueran sueltas). Lo de dentro tiene
+ * sus propias pistas: así caben más de las que admite el proyecto a la vez (una tarjeta dibujada con muchas formas, un
+ * fondo de muchas luces…). Se ve y se exporta capa a capa, con lo del compuesto puesto en cada una; se edita con «dentro».
+ */
+function putCompoundOf(s: core.Session, spec: Spec, order: StackOrder): string[] {
+  // Lo que se le puede poner al compuesto entero: dónde va, sus claves y su opacidad (se funde entero, como una
+  // precomposición: lo de dentro que va encima de otra cosa suya no la deja ver).
+  const LOOK = ['claves', 'curva', 'opacidad', 'x', 'y', 'escala', 'giro', 'desenfoqueDeClaves', 'colorTarjeta']
+  unknownIn(spec, ['tipo', 'nombre', 'capas', 'pista', 'encima', 'debajo', ...LOOK], 'compuesto')
+  const specs = Array.isArray(spec.capas) && spec.capas.length ? (spec.capas as Spec[]) : fail('Un «compuesto» lleva en «capas» la lista de sus capas (al menos una).')
+  if (specs.some((c) => c && typeof c === 'object' && (c.editar !== undefined || c.principal !== undefined))) fail('Dentro de un «compuesto» nuevo solo van capas nuevas (sin «editar» ni «principal»).')
+  // Se ponen como en un proyecto vacío y luego se cuentan desde que empieza la primera.
+  const inner: core.Session = { ...s, clips: [], items: [], markers: [], tracks: {} }
+  const made = applyLayers(inner, specs)
+  const start = Math.min(...inner.items.map((i) => i.at))
+  for (const item of inner.items) item.at = round(item.at - start)
+  const items = inner.items
+  const compound: Item = {
+    ...newClip(COMPOUND, 3600),
+    from: 0,
+    to: round(innerDuration({ clips: [], items })),
+    muted: true,
+    at: round(start),
+    lane: 1,
+    inner: { clips: [], items },
+    ...(spec.nombre !== undefined ? { name: word(spec.nombre, 'nombre') } : {}),
+  }
+  // Las fotos y sonidos de dentro entran en la biblioteca del proyecto.
+  s.media = [...new Set([...s.media, ...inner.media])]
+  const look = Object.fromEntries(Object.entries(spec).filter(([k]) => LOOK.includes(k)))
+  const dressed = Object.keys(look).length ? dress(s, compound, look) : []
+  const placed = stack(s, compound, optNumber(spec.pista, 'pista'), order)
+  s.items.push(compound)
+  return [made.aviso, ...dressed, placed.aviso].filter((a): a is string => Boolean(a))
 }
 
 /** El estilo de texto de un proyecto como una capa de texto. */

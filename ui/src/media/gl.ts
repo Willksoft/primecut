@@ -792,12 +792,37 @@ export function blend(under: Source, layer: Source, width: number, height: numbe
 const MOTION_HEAD = `
 uniform float p[${COUNT}];
 uniform sampler2D u_c;
+float hash(int a, int b);
+/* Las baldosas de la zona: cuatro filas y tantas columnas como quepan casi cuadradas. */
+vec2 tileSize() {
+  float th = u_size.y * 0.25;
+  return vec2(u_size.x / max(1.0, floor(u_size.x / th + 0.5)), th);
+}
+/* 1 sobre el borde de una baldosa (una línea de dos píxeles a 720), 0 lejos de él. */
+float tileSeam(float x, float y) {
+  if (int(floor(p[46] + 0.5)) != 4) return 0.0;
+  vec2 tile = tileSize();
+  float fx = mod(x + 0.5, tile.x), fy = mod(y + 0.5, tile.y);
+  float d = min(min(fx, tile.x - fx), min(fy, tile.y - fy));
+  float line = u_size.y / 720.0;
+  return 1.0 - smoothstep(line * 0.5, line * 1.5, d);
+}
 /* Cuánto actúa la zona en este píxel: 1 en todo si no hay zona. */
 float zoneWeight(float x, float y) {
   int kind = int(floor(p[46] + 0.5));
   if (kind == 0) return 1.0;
-  float zx = (x + 0.5 - p[49] * u_size.x) / u_size.y, zy = (y + 0.5 - p[50] * u_size.y) / u_size.y;
-  float s = kind == 2 ? sqrt(zx * zx + zy * zy) : zx * cos(p[51]) + zy * sin(p[51]);
+  float px = x + 0.5, py = y + 0.5, jitter = 0.0;
+  float zx = (px - p[49] * u_size.x) / u_size.y, zy = (py - p[50] * u_size.y) / u_size.y;
+  if (kind == 4) {
+    // Baldosas: la zona lineal, pero entera por baldosas (cuatro filas y las columnas que quepan, siete en 16:9),
+    // cada una con un poco de azar. Se mide en fracciones del cuadro: va de 0 a 1 en cualquier formato.
+    vec2 tile = tileSize();
+    float bx = floor(px / tile.x), by = floor(py / tile.y);
+    zx = (bx + 0.5) * tile.x / u_size.x - p[49];
+    zy = (by + 0.5) * tile.y / u_size.y - p[50];
+    jitter = (hash(int(bx) + 41, int(by) + 7) - 0.5) * tile.x / u_size.x;
+  }
+  float s = kind == 2 ? sqrt(zx * zx + zy * zy) : zx * cos(p[51]) + zy * sin(p[51]) + jitter;
   if (kind == 3) s = abs(s);
   float t = clamp((s - p[52]) / max(0.001, p[53]) + 0.5, 0.0, 1.0);
   t = t * t * (3.0 - 2.0 * t);
@@ -809,8 +834,26 @@ vec4 soft(float x, float y, float k) {
   if (k < 0.5) return mix(at(u_a, x, y), at(u_b, x, y), k * 2.0);
   return mix(at(u_b, x, y), at(u_c, x, y), k * 2.0 - 1.0);
 }
+/* Con el cuadro en 3D (plano, cilindro o esfera) se marca al empezar: ver take. */
+bool smooth3d = false;
+/*
+ * Un punto entre sus cuatro vecinos, con el alfa premultiplicado (sin halo oscuro): con el cuadro en 3D los bordes
+ * inclinados salen suaves y no en escalera. Los centros de los píxeles caen en x + 0,5, así que sin girar es el mismo.
+ */
+vec4 atSmooth(sampler2D image, float u, float v) {
+  float X = u - 0.5, Y = v - 0.5, i = floor(X), j = floor(Y), fx = X - i, fy = Y - j;
+  vec4 a = at(image, i, j), b = at(image, i + 1.0, j), c = at(image, i, j + 1.0), d = at(image, i + 1.0, j + 1.0);
+  a.rgb *= a.a;
+  b.rgb *= b.a;
+  c.rgb *= c.a;
+  d.rgb *= d.a;
+  vec4 m = mix(mix(a, b, fx), mix(c, d, fx), fy);
+  return m.a > 0.0 ? vec4(m.rgb / m.a, m.a) : vec4(0.0);
+}
 /* Un punto con sus canales separados. */
 vec4 take(float ax, float ay, float k, float zw) {
+  // En 3D y sin zona desenfocada ni canales separados, entre sus vecinos (igual que el motor al exportar).
+  if (smooth3d && p[47] <= 0.0 && p[45] == 0.0 && p[4] == 0.0) return atSmooth(u_a, ax, ay);
   float ox = p[32] * u_size.x, oy = p[33] * u_size.y, far = p[45] * zw, split = p[4] * u_size.x;
   vec4 middle = soft(ax, ay, k);
   float r = middle.r, b = middle.b;
@@ -859,6 +902,7 @@ void particle(float x, float y, inout vec3 c) {
 const MOTION_BODY = `
 vec2 px = pixel();
 float x = px.x, y = px.y, w = u_size.x, h = u_size.y;
+smooth3d = p[55] != 0.0 || p[56] != 0.0 || p[62] > 0.5 || p[58] > 0.0 || p[60] > 0.0;
 float bar = floor(p[20] * h + 0.5);
 if (bar > 0.0 && (y < bar || y >= h - bar)) { color = vec4(0.0, 0.0, 0.0, at(u_a, x, y).a); return; }
 float u = x + 0.5, v = y + 0.5;
@@ -997,6 +1041,23 @@ if (p[88] > 0.0) {
   u = mix(u, ox + pa * w, k);
   v = mix(v, oy + pr * h, k);
 }
+if (p[89] != 0.0) {
+  // Cristal acanalado: cada estría es una lente que estira lo de detrás (o le da la vuelta, de 1 en adelante).
+  bool cols = p[92] > 0.5;
+  float len = cols ? w : h;
+  float size = len / max(0.5, p[90]);
+  float q = cols ? u : v;
+  float mid = (floor(q / size - p[91]) + 0.5 + p[91]) * size;
+  q = mid + (q - mid) * (1.0 - p[89]);
+  // Lo que caería fuera del cuadro, ya apretado por el zoom y el estirado de abajo, se toma en espejo:
+  // así no se repite una fila.
+  float span = max(0.01, p[0]) * max(0.001, cols ? p[36] : p[37]);
+  float lo = (cols ? p[32] + p[1] : p[33] + p[2]) * len - (cols ? p[32] : p[33]) * len * span;
+  float room = len * span;
+  q = abs(q - lo);
+  q = room - abs(room - mod(q, 2.0 * room));
+  if (cols) u = q + lo; else v = q + lo;
+}
 float zoom = max(0.01, p[0]);
 float du = u - p[32] * w - p[1] * w, dv = v - p[33] * h - p[2] * h;
 float co = cos(p[3]), si = sin(p[3]);
@@ -1085,6 +1146,10 @@ if (p[18] > 0.0) {
 }
 if (p[17] > 0.0) c += (hash(int(x + y * w), int(floor(p[30] * 30.0))) - 0.5) * p[17] * 0.35;
 if (p[28] > 0.0) particle(x, y, c);
+if (p[93] > 0.0 || p[94] > 0.0) {
+  // Velo y costuras: lo que tapa la zona se aclara y, en baldosas, sus bordes llevan una línea clara.
+  c += (1.0 - c) * clamp((p[93] + p[94] * tileSeam(x, y)) * zw, 0.0, 1.0);
+}
 if (p[11] != 0.0) c += (1.0 - c) * p[11];
 if (p[12] != 0.0) c *= 1.0 - p[12];
 color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw));`

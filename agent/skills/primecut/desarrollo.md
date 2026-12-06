@@ -52,6 +52,6 @@
 - `ui/src/media`: lo que dibuja (el visor `player.ts`, piezas, textos, cristal). El visor y la exportación rápida usan el **mismo** código de dibujo.
 - `ui/src/store.ts` y `commands.ts`: el estado y las órdenes de la interfaz; `ia.ts`: lo que el agente puede hacer en la aplicación abierta.
 - `src/PrimeCut.App` (WPF + WebView2) lleva los mensajes entre la interfaz y el motor; `src/PrimeCut.Engine`: FFmpeg, exportación (`Exporter`, `Renderer`, `Animate`), recorte de personas (`Matting`).
-- `agent/`: la consola y el servidor MCP (`tools.ts`, `layers.ts`, `core.ts`), con sus pruebas; `tools/empaquetar-ia.mjs` arma la parte para IA que viaja con la aplicación (qué guías van se decide ahí).
+- `agent/`: la consola y el servidor MCP (`tools.ts`, `layers.ts`, `core.ts`), con sus pruebas; `tools/empaquetar-ia.mjs` arma la parte para IA que viaja con la aplicación (qué guías van se decide ahí). Harness: `agent/harness/`.
 - **Exportación**: dos caminos. La ruta rápida (la interfaz compone cada cuadro con el código del visor, `Player.capture`) cuando hay tres o más capas de gráficos; si no, el motor capa a capa (≈ 4 cuadros por segundo por capa).
 - Al aplazar cargas, mira agente y paneles; al optimizar el motor, prueba video sobre video (md5): ambos fallaron en verde.

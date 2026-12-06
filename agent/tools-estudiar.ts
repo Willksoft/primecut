@@ -35,7 +35,7 @@ export const TOOLS_ESTUDIAR: Tool[] = [
   {
     name: 'primecut_borrador',
     description:
-      'EMPIEZA POR AQUÍ al recrear un video: la aplicación crea sola el proyecto con lo medido (fondos, figuras con su movimiento, esferas, iconos, puntos, textos con su momento y letra ajustada, y el sonido), en capas editables. Tarda 2 a 4 minutos. Devuelve «porHacer»; después compara, corrige y revisa: es un borrador.',
+      'EMPIEZA POR AQUÍ al recrear un video: la aplicación crea sola el proyecto con lo medido (fondos, figuras con su movimiento, esferas, iconos, puntos, textos con su momento, letra ajustada y caja si la llevan, y el sonido), en capas editables. Si filma una pantalla, monta el decorado quieto y una «Pantalla N» por escena de dentro (ver «pantallaGrabada»). Tarda 2 a 4 minutos. Devuelve «porHacer»; después compara, corrige y revisa: es un borrador.',
     properties: {
       video: source,
       proyecto: string('Ruta del proyecto .primecut que se crea'),

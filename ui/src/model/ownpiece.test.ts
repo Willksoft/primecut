@@ -178,3 +178,9 @@ test('escribir o medir textos enormes sin parar también tiene tope', () => {
   fails("const s = 'x'.repeat(1000).padEnd(10000, 'y'); while (true) g.fillText(s, 0, 0)", /letras/)
   fails("const s = 'x'.repeat(1000).padEnd(10000, 'y'); while (true) partir(s, 100, 20)", /pasos|letras/)
 })
+
+test('linea traza de un punto a otro; sin color ni grosor usa blanco y 2', () => {
+  const r = probarPieza('linea(0, 0, W, H, color, 4)\nlinea(10, 10, 200, 40)\nlinea(0, H, W, 0, rgba(color, 0.5), 3)', { ancho: 1778, alto: 1000, colores: ['#ff3366'] })
+  assert.equal(r.ok, true, r.error?.mensaje)
+  assert.ok(r.dibujos >= 3, `dibujos ${r.dibujos}`)
+})

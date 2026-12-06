@@ -45,6 +45,9 @@ public sealed record RenderLayer(
 
     public double Frost { get; init; }
 
+    /// <summary>El cristal solo desenfoca lo de detrás, sin avivar ni aclarar su color.</summary>
+    public bool ClearGlass { get; init; }
+
     /// <summary>PNG cuya transparencia dice qué parte de la capa se ve.</summary>
     public string? Mask { get; init; }
 
@@ -452,7 +455,7 @@ public static class Renderer
         async Task<RenderLayer> Ready(RenderLayer layer, int count)
         {
             var ready = await Moved(layer, count);
-            return layer.Backdrop is { } shape ? ready with { Backdrop = await Moved(shape, count), Frost = layer.Frost } : ready;
+            return layer.Backdrop is { } shape ? ready with { Backdrop = await Moved(shape, count), Frost = layer.Frost, ClearGlass = layer.ClearGlass } : ready;
         }
 
         // Con fotogramas clave: la imagen se prepara sola, a lo más grande que llega a verse, y cada
@@ -552,11 +555,13 @@ public static class Renderer
                 Motion = layer.Motion,
                 Move = layer.Move,
                 Opacity = layer.Opacity,
+                // Fundida con claves: cada cuadro con su opacidad.
+                Boxes = layer.Boxes,
             };
             // A medias, lo de debajo se sigue viendo sin tocar.
             var untouched = new RenderLayer(below, full.Source, 0, 1, full.Box);
             var changed = await Moved(full, frames);
-            done = layer.Opacity < 1 ? [untouched, changed] : [changed];
+            done = layer.Opacity < 1 || layer.Boxes is not null ? [untouched, changed] : [changed];
         }
         return (done, mix);
     }
@@ -621,7 +626,7 @@ public static class Renderer
         // Añade una capa sobre `under` y devuelve el nombre del resultado.
         string Add(RenderLayer layer, string under, double hold)
         {
-            if (layer.Backdrop is { } shape && !alone) under = Frosted(shape, layer.Frost, under, hold);
+            if (layer.Backdrop is { } shape && !alone) under = Frosted(shape, layer.Frost, under, hold, layer.ClearGlass);
             var box = layer.Box;
             double left = box.CropLeft, up = box.CropTop, right = box.CropRight, down = box.CropBottom;
             double w = box.Width, h = box.Height, x = box.X, y = box.Y;
@@ -773,7 +778,7 @@ public static class Renderer
         }
 
         // Cristal: la silueta se coloca sobre negro y por ahí entra una copia desenfocada de lo de debajo.
-        string Frosted(RenderLayer shape, double frost, string under, double hold)
+        string Frosted(RenderLayer shape, double frost, string under, double hold, bool clear)
         {
             args.AddRange(["-f", "lavfi", "-i", $"color=c=black:s={width}x{height}:r={fps.Text}"]);
             var board = input++;
@@ -781,9 +786,9 @@ public static class Renderer
             var sigma = FFmpeg.Seconds(Math.Max(0.5, frost * height));
             filter.Append(CultureInfo.InvariantCulture, $"[{placed}]format=gbrp[gm{board}];");
             filter.Append(CultureInfo.InvariantCulture, $"[{under}]format=gbrp,split[gu{board}][gb{board}];");
-            // Desenfoque, color más vivo y un poco más de luz, como en la vista previa.
-            filter.Append(CultureInfo.InvariantCulture,
-                $"[gb{board}]gblur=sigma={sigma},colorchannelmixer=rr=1.4495:rg=-0.3718:rb=-0.0376:gr=-0.1105:gg=1.1881:gb=-0.0376:br=-0.1105:bg=-0.3718:bb=1.5223[gf{board}];");
+            // Desenfoque y, salvo en el cristal sin tinte, color más vivo y un poco más de luz, como en la vista previa.
+            var tone = clear ? "" : ",colorchannelmixer=rr=1.4495:rg=-0.3718:rb=-0.0376:gr=-0.1105:gg=1.1881:gb=-0.0376:br=-0.1105:bg=-0.3718:bb=1.5223";
+            filter.Append(CultureInfo.InvariantCulture, $"[gb{board}]gblur=sigma={sigma}{tone}[gf{board}];");
             filter.Append(CultureInfo.InvariantCulture, $"[gu{board}][gf{board}][gm{board}]maskedmerge[gx{board}];");
             return $"gx{board}";
         }

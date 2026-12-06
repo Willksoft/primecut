@@ -79,8 +79,11 @@ export function layerBounds(clip: Clip, start: number, time: number, frame: Fram
     width = fitted.width
     height = fitted.height
   }
+  // Un texto sujeto por un borde tiene en x ese borde: su centro queda medio ancho hacia dentro.
+  const pin = clip.title && !clip.title.shape && !clip.title.graphic ? clip.title.pin : undefined
+  const shift = pin ? ((pin === 'left' ? 1 : -1) * width * placement.zoom) / 2 : 0
   return {
-    x: placement.x,
+    x: placement.x + shift,
     y: placement.y,
     width: Math.max(0.001, width * placement.zoom),
     height: Math.max(0.001, height * placement.zoom),

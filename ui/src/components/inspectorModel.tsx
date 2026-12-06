@@ -249,6 +249,7 @@ export function useInspector() {
             <option value="linear">Lineal</option>
             <option value="radial">Radial</option>
             <option value="band">Franja</option>
+            <option value="tiles">Baldosas</option>
           </select>
         </label>
         {kind !== 'all' && (

@@ -16,6 +16,14 @@ export function textOf(spec: Spec, title: Title): Title {
     else out[key] = value
   }
   if (spec.texto !== undefined) out.text = word(spec.texto, 'texto')
+  // Dónde se sujeta: «x» es el centro del bloque; «izquierda», donde empieza (crece a la derecha); «derecha», donde acaba.
+  if (['x', 'izquierda', 'derecha'].filter((k) => spec[k] !== undefined).length > 1)
+    fail('Un texto se coloca con «x» (su centro), «izquierda» (donde empieza) o «derecha» (donde acaba): solo uno de los tres.')
+  if (spec.izquierda !== undefined || spec.derecha !== undefined) {
+    const left = spec.izquierda !== undefined
+    out.x = number(left ? spec.izquierda : spec.derecha, left ? 'izquierda' : 'derecha')
+    out.pin = left ? 'left' : 'right'
+  } else if (spec.x !== undefined) delete out.pin
   if (spec.subtitulo !== undefined) set('subtitle', spec.subtitulo ? true : undefined)
   if (spec.letra !== undefined) out.size = number(spec.letra, 'letra')
   if (spec.negrita !== undefined) out.bold = Boolean(spec.negrita)
@@ -30,6 +38,9 @@ export function textOf(spec: Spec, title: Title): Title {
   if (spec.subrayado !== undefined) set('underline', spec.subrayado ? true : undefined)
   if (spec.tachado !== undefined) set('strike', spec.tachado ? true : undefined)
   if (spec.espaciadoPalabras !== undefined) set('wordSpacing', spec.espaciadoPalabras ? number(spec.espaciadoPalabras, 'espaciadoPalabras') : undefined)
+  // Cifras de ancho fijo: «true» las pone a 0,6 del alto de la letra (las de Geist); un número, a ese ancho.
+  if (spec.cifras !== undefined)
+    set('figures', spec.cifras ? Math.max(0.3, Math.min(1.2, spec.cifras === true ? 0.6 : number(spec.cifras, 'cifras'))) : undefined)
   if (spec.anchoBloque !== undefined) set('blockWidth', spec.anchoBloque ? Math.max(0.2, Math.min(0.98, number(spec.anchoBloque, 'anchoBloque'))) : undefined)
   if (spec.anguloDegradado !== undefined) set('gradientAngle', spec.anguloDegradado ? number(spec.anguloDegradado, 'anguloDegradado') : undefined)
   if (spec.fuente !== undefined) {

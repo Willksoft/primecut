@@ -1,12 +1,14 @@
 /**
  * Los avisos de la revisión que salen de comparar con el video de referencia: sus textos (faltan, no
- * se leen o van a destiempo) y su composición (tamaños, sitios, lo que falta y el fondo). El proyecto
- * se dibuja una sola vez para las dos cosas.
+ * se leen o van a destiempo), su composición (tamaños, sitios, lo que falta y el fondo) y su
+ * movimiento (escenas quietas donde el video se mueve). El proyecto se dibuja una sola vez para
+ * textos y composición.
  */
 import { rmSync } from 'node:fs'
 import { compareLayout, viewOfImage, viewOfVideo, type FallaDeForma, type Momento, type Vista } from './composicion.ts'
 import * as core from './core.ts'
 import type { Found } from './measure.ts'
+import { motionFindings } from './movimiento.ts'
 import { ocrImages } from './ocr.ts'
 import { frames } from './render.ts'
 import type { Finding } from './review.ts'
@@ -20,6 +22,8 @@ export interface Contraste {
 
 const when = (times: number[]) => {
   const seconds = [...new Set(times)].sort((a, b) => a - b)
+  // Muchos momentos no se leen de uno en uno: se dice cuántos y entre qué segundos.
+  if (seconds.length > 5) return `en ${seconds.length} momentos, de ${seconds[0]} a ${seconds.at(-1)} s`
   return `${seconds.length === 1 ? 'en el segundo' : 'en los segundos'} ${seconds.join(' y ')}`
 }
 
@@ -82,8 +86,28 @@ function layoutFinding(f: FallaDeForma, moments: number): Finding {
 /** No más diferencias de composición que estas: primero las que más se repiten y más ocupan. */
 const MOST_LAYOUT = 14
 
+/** Dos medidas del mismo sitio y tamaño (lo que cambia dentro, como el color, no cuenta). */
+const sameBox = (a: Found | undefined, b: Found | undefined) =>
+  !a || !b ? a === b : a.tipo === b.tipo && Math.abs(a.x - b.x) < 0.06 && Math.abs(a.y - b.y) < 0.08 && Math.abs(a.ancho - b.ancho) < 0.08 && Math.abs(a.alto - b.alto) < 0.1
+
+/**
+ * La misma diferencia en varias escenas (el mismo bloque medido igual en el video y en el tuyo, como
+ * el portátil de una pantalla grabada) es un solo aviso con todos sus momentos, no uno por escena.
+ */
+export function joinRepeated(list: FallaDeForma[]): FallaDeForma[] {
+  const out: FallaDeForma[] = []
+  for (const f of list) {
+    const same = f.tipo === 'fondo' ? undefined : out.find((g) => g.tipo === f.tipo && sameBox(g.video, f.video) && sameBox(g.tuyo, f.tuyo))
+    if (same) {
+      same.en = [...same.en, ...f.en]
+      same.peso = Math.max(same.peso, f.peso)
+    } else out.push({ ...f, en: [...f.en] })
+  }
+  return out
+}
+
 function layoutFindings(list: FallaDeForma[], scenes: Tramo[]): Finding[] {
-  const all = list.map((f) => layoutFinding(f, textMoments(scenes[f.escena - 1]).length))
+  const all = joinRepeated(list).map((f) => layoutFinding(f, textMoments(scenes[f.escena - 1]).length))
   const ordered = [...all.filter((f) => f.nivel === 'aviso'), ...all.filter((f) => f.nivel !== 'aviso')]
   const rest = ordered.length - MOST_LAYOUT
   return rest > 0 ? [...ordered.slice(0, MOST_LAYOUT), { nivel: 'nota', que: `Y ${rest} diferencias de composición menores.`, arreglo: 'Aparecen al corregir las anteriores y volver a revisar.' }] : ordered
@@ -159,6 +183,14 @@ export function againstReference(file: string, reference: string, scenes: Tramo[
   } catch (error) {
     // Sin aplicación la revisión vale igual: se dice que no se pudo comparar.
     skipped('comparó el proyecto', error)
+    return found
+  }
+  if (how.composicion !== false) {
+    try {
+      found.hallazgos.push(...motionFindings(file, reference, scenes))
+    } catch (error) {
+      skipped('comparó el movimiento', error)
+    }
   }
   return found
 }

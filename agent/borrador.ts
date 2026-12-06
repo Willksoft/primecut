@@ -15,7 +15,9 @@ import * as core from './core.ts'
 import type { Spec } from './layers-common.ts'
 import { applyLayers } from './layers.ts'
 import { ocrImages, type TextoLeido } from './ocr.ts'
-import { backgrounds, dotSpans, endAt, followShapes, inkOf, readFrames, readImage, samples, sharpenCuts, simplify, strokeOf, type Cuadros, type Fondo, type Puntos } from './rastreo.ts'
+import { filmedScreen, NOTA_PANTALLA, type PantallaGrabada, type ZonaQueCambia } from './pantalla.ts'
+import { decorPieces, stillFrame, textHole, type Trozo } from './borrador-pantalla.ts'
+import { backgrounds, boxBehind, dotSpans, endAt, followShapes, inkOf, readFrames, readImage, samples, sharpenCuts, simplify, strokeOf, type Cuadros, type Fondo, type Puntos } from './rastreo.ts'
 import { frames } from './render.ts'
 import { compact, textScore } from './textos.ts'
 import { extractAudio, videoInfo } from './video.ts'
@@ -81,6 +83,56 @@ function backgroundLayer(f: Fondo, n: number, aspect: number): Placed {
     from: f.desde, to: f.hasta, box: wholeBox(aspect),
   }
 }
+
+/** El fondo de dentro de una pantalla grabada en un tramo: una forma justo en su zona. */
+function screenLayer(f: Fondo, n: number, z: ZonaQueCambia, aspect: number): Placed {
+  const box = { x: round(z.x + z.ancho / 2), y: round(z.y + z.alto / 2), ancho: round(z.ancho * aspect), alto: round(z.alto) }
+  return {
+    spec: {
+      tipo: 'forma', forma: 'rect', nombre: `Pantalla ${n}`, en: f.desde, hasta: f.hasta, ...box, esquinas: 0, color: f.color,
+      ...(f.color2 ? { relleno: 'degradado', color2: f.color2, angulo: f.angulo ?? 90 } : {}),
+    },
+    from: f.desde, to: f.hasta, box,
+  }
+}
+
+/** Un trozo del decorado de una pantalla grabada, quieto todo el video. */
+function pieceLayer(p: Trozo, name: string, aspect: number, total: number): Placed {
+  // Un poco más grande: entre trozos vecinos no asoma el fondo por el borde suavizado.
+  const box = { x: round((p.x0 + p.x1) / 2), y: round((p.y0 + p.y1) / 2), ancho: round((p.x1 - p.x0) * aspect + 0.004), alto: round(p.y1 - p.y0 + 0.004) }
+  return {
+    spec: { tipo: 'forma', forma: 'rect', nombre: name, en: 0, hasta: total, ...box, esquinas: 0, color: p.color, ...(p.color2 ? { relleno: 'degradado', color2: p.color2, angulo: 90 } : {}) },
+    from: 0, to: total, box,
+  }
+}
+
+/** Los fondos de dentro de la pantalla, medidos en su recorte y afinados al cuadro. */
+function screenBackgrounds(source: string, p: PantallaGrabada, total: number): { fondos: Fondo[]; movidos: { antes: number; ahora: number }[] } {
+  const inside = readFrames(source, { recorte: p.recorte })
+  const fondos = backgrounds(samples(inside), inside, total)
+  return { fondos, movidos: sharpenCuts(source, fondos, p.recorte) }
+}
+
+/**
+ * En una pantalla grabada solo valen las figuras enteras dentro de la zona: ni manchas (salen del
+ * ruido de la cámara) ni lo que cruza su borde ni lo de fuera, que es la luz de la pantalla sobre el
+ * decorado (el decorado se mide aparte, quieto).
+ */
+export function fitsScreen(f: Pick<Figura, 'clase' | 'x' | 'y' | 'ancho' | 'alto'>, z: Pick<ZonaQueCambia, 'x' | 'y' | 'ancho' | 'alto'>, aspect: number): boolean {
+  if (f.clase === 'mancha') return false
+  const half = f.ancho / aspect / 2
+  const m = 0.02
+  return f.x - half >= z.x - m && f.x + half <= z.x + z.ancho + m && f.y - f.alto / 2 >= z.y - m && f.y + f.alto / 2 <= z.y + z.alto + m
+}
+
+/**
+ * ¿Se lee como palabra? Fuera de una pantalla grabada el OCR saca «Aeaaa» de los iconos del dock o
+ * de las teclas: con menos de tres letras distintas no es un rótulo.
+ */
+export const wordLike = (text: string) => new Set(text.toLowerCase().replace(/[^\p{L}]/gu, '')).size >= 3
+
+/** ¿Cae el centro del rótulo dentro de la zona de la pantalla? */
+const inZone = (t: { x: number; y: number }, z: ZonaQueCambia) => t.x >= z.x && t.x <= z.x + z.ancho && t.y >= z.y && t.y <= z.y + z.alto
 
 /** El campo de puntos, que se enciende y se apaga como la luz medida en el video. */
 function dotLayer(video: Cuadros, d: Puntos, name: string, total: number): Spec {
@@ -321,11 +373,16 @@ export function draft(reference: string, project: string, options: DraftOptions 
   const aspect = cuadros.aspect
   const list = samples(cuadros)
   const fondos = backgrounds(list, cuadros, total)
-  const cuts = sharpenCuts(source, fondos, options.recorte)
+  const sharpened = sharpenCuts(source, fondos, options.recorte)
+  // Una pantalla grabada: el decorado no cambia y cada escena pasa dentro de su zona.
+  const pantalla = options.recorte ? undefined : filmedScreen(source)
+  const screen = pantalla ? screenBackgrounds(source, pantalla, total) : undefined
+  const cuts = [...sharpened, ...(screen?.movidos ?? [])]
   const words = textTracks(source, cuadros, fondos, total, options.recorte)
-  const texts = words.pistas.slice(0, MOST_TEXTS)
+  const texts = words.pistas.filter((t) => !pantalla || wordLike(t.texto) || inZone(t, pantalla.zona)).slice(0, MOST_TEXTS)
   const brands = brandsIn(words.leido)
-  const dots = dotSpans(list, cuadros).map((d) => ({ ...d, hasta: endAt(d.hasta, cuts) }))
+  // Lo que parece un campo de puntos en una pantalla filmada es el grano de la cámara.
+  const dots = pantalla ? [] : dotSpans(list, cuadros).map((d) => ({ ...d, hasta: endAt(d.hasta, cuts) }))
   const raw = [...followShapes(list, aspect).map((track) => asIcon(figureOf(track, cuadros, list), brands)), ...brandIcons(cuadros, list, brands, texts)]
   const main = withoutRepeats(joinSpheres(raw, aspect).map((f) => reachBack(cuadros, f)), texts, aspect)
     // Los puntos de un campo de puntos ya los pone su pieza.
@@ -333,7 +390,7 @@ export function draft(reference: string, project: string, options: DraftOptions 
   // Los campos y botones de las tarjetas, salvo los que ya se hubieran medido.
   const fields = innerBoxes(cuadros, main).filter((f) => !main.some((m) => Math.abs(m.x - f.x) * aspect < 0.03 && Math.abs(m.y - f.y) < 0.02 && Math.abs(m.ancho - f.ancho) < 0.05))
   const fluid = fluidSpans(cuadros, fondos, dots)
-  const usable = [...main, ...fields].filter((f) => !paintedByMesh(cuadros, f, fluid))
+  const usable = [...main, ...fields].filter((f) => !paintedByMesh(cuadros, f, fluid) && (!pantalla || fitsScreen(f, pantalla.zona, aspect)))
   const stains = withoutHalos(usable, aspect).filter((f) => f.clase === 'mancha')
   // Las nubes de luz de un campo de puntos las dibuja su pieza: no son figuras aparte.
   const cloud = (f: Figura) => f.ancho * f.alto >= 0.03 && dots.some((d) => Math.min(f.hasta, d.hasta) - Math.max(f.desde, d.desde) >= (f.hasta - f.desde) * 0.4)
@@ -343,11 +400,22 @@ export function draft(reference: string, project: string, options: DraftOptions 
 
   const names: Record<Figura['clase'], string> = { forma: 'Figura', mancha: 'Mancha', esfera: 'Esfera', icono: 'Icono' }
   const counts: Record<string, number> = {}
+  // El decorado de una pantalla grabada no cambia: se mide una vez, en la imagen quieta, sin la
+  // pantalla ni los rótulos fijos (su caja la pone el propio texto). El trozo mayor es el fondo.
+  const fixed = texts.filter((t) => t.hasta - t.desde >= total * 0.9)
+  const pieces = pantalla ? decorPieces(stillFrame(cuadros), [{ x0: pantalla.zona.x, y0: pantalla.zona.y, x1: pantalla.zona.x + pantalla.zona.ancho, y1: pantalla.zona.y + pantalla.zona.alto }, ...fixed.map((t) => textHole(t, aspect))]) : []
+  const longest = fondos.reduce((a, b) => (b.hasta - b.desde > a.hasta - a.desde ? b : a), fondos[0])
+  const biggest = pieces[0] ? { desde: 0, hasta: total, color: pieces[0].color } : { ...longest, desde: 0, hasta: total }
+  const decor = pantalla ? [biggest] : fondos
+  // Un trozo en degradado no vale de fondo entero (el degradado se estiraría a todo el alto): va aparte.
+  const decorPieceLayers = pieces[0]?.color2 ? pieces : pieces.slice(1)
   const placed: Placed[] = [
-    ...fondos.map((f, i): Placed => {
+    ...decor.map((f, i): Placed => {
       const flat = backgroundLayer(f, i + 1, aspect)
       return fluid.includes(f) ? { ...flat, spec: meshLayer(cuadros, f, `Fondo ${i + 1}`, figures) } : flat
     }),
+    ...decorPieceLayers.map((p, i) => pieceLayer(p, `Decorado ${i + 1}`, aspect, total)),
+    ...(screen?.fondos ?? []).map((f, i) => screenLayer(f, i + 1, pantalla!.zona, aspect)),
     ...dots.map((d, i): Placed => ({ spec: dotLayer(cuadros, d, `Puntos ${i + 1}`, total), from: d.desde, to: d.hasta, box: wholeBox(aspect) })),
     ...figures.map((f): Placed => {
       counts[f.clase] = (counts[f.clase] ?? 0) + 1
@@ -356,10 +424,13 @@ export function draft(reference: string, project: string, options: DraftOptions 
       return { spec, from: f.desde, to: f.hasta, box: f }
     }),
   ]
-  const edges = [...new Set(fondos.flatMap((f) => [f.desde, f.hasta]))]
+  const edges = pantalla ? [0, ...pantalla.cortes, total] : [...new Set(fondos.flatMap((f) => [f.desde, f.hasta]))]
   const titles: Rotulo[] = texts.map((track, i) => ({ name: `T${String(i + 1).padStart(2, '0')} «${track.texto.slice(0, 24)}»`, track, peso: 400, letra: 0, x: 0, y: 0 }))
   for (const title of titles) {
     const spec = textLayer(title.track, title.name, edges)
+    // Un rótulo con su caja detrás (el estilo de Instagram): la caja va en el propio texto.
+    const box = boxBehind(cuadros, Math.round(title.track.en * cuadros.fps), title.track)
+    if (box) spec.caja = box
     Object.assign(title, { peso: spec.peso, letra: spec.letra, x: spec.x, y: spec.y, claves: spec.claves })
     placed.push({ spec, from: title.track.desde, to: title.track.hasta, box: title.track })
   }
@@ -386,7 +457,11 @@ export function draft(reference: string, project: string, options: DraftOptions 
       problem = `No se pudieron ajustar los textos: ${(error as Error).message}`
     }
   }
+  const z = pantalla?.zona
   const todo = [
+    ...(pantalla && z
+      ? [`Pantalla grabada: zona x ${z.x} y ${z.y}, ${z.ancho}×${z.alto} del cuadro (recorte «${pantalla.recorte}»), cortes de dentro en ${pantalla.cortes.join(', ')} s. ${NOTA_PANTALLA} El decorado («Fondo 1» y los «Decorado N») ya está medido en lo que no cambia en todo el video; lo que se mueva fuera de la pantalla (pegatinas, flechas) añádelo tú. Cada «Pantalla N» es el fondo de dentro en su tramo: pon encima lo de cada escena (piezas, fotos del catálogo o piezas propias) y anímalo como en el video.`]
+      : []),
     ...stains.slice(0, 10).map((f) => `Mancha de colores en ${where(f)}: mira ese momento (primecut_ver_cuadros) y cámbiala por lo que sea: una pieza, una foto del catálogo o una pieza propia (quita la mancha con primecut_quitar).`),
     ...(stains.length ? ['Esfera con meridianos = nv-globe: su «texto» es el rótulo del centro (quita los textos del borrador que lo repitan) y los nombres del anillo van en «segundoTexto»; con «tamano» 1 la esfera mide 0.62 del alto y el anillo 0.97. Solo palabras en anillo = nv-ringwords.'] : []),
     ...(dots.length ? ['Los campos de puntos ya van medidos al cuadro (en su «segundoTexto»): no lo vacíes ni muevas su «en»; compáralos antes de tocarlos.'] : []),
@@ -405,6 +480,7 @@ export function draft(reference: string, project: string, options: DraftOptions 
     esferas: counts.esfera ?? 0,
     iconos: counts.icono ?? 0,
     camposDePuntos: dots.length,
+    ...(pantalla ? { pantallaGrabada: { zona: { x: pantalla.zona.x, y: pantalla.zona.y, ancho: pantalla.zona.ancho, alto: pantalla.zona.alto }, recorte: pantalla.recorte, cortesDentro: pantalla.cortes, escenasDentro: screen?.fondos.length ?? 0, trozosDelDecorado: pieces.length } } : {}),
     textos: titles.length,
     textosAjustados: adjusted.ajustados,
     ...(sound ? { sonido: sound } : {}),

@@ -52,6 +52,7 @@ for i in range(0, len(a), 12):
 - Letra del catálogo: pide el id con `400-700`; con `100-900` solo se traían la finísima y la negra.
 - `mascaraDeCapa` se mueve y escala con la capa recortada: un panel redondeado con degradado, con una pieza propia.
 - En piezas propias la letra va con `fuente()`, no hay `Number('0x…')` y hay 400.000 pasos por cuadro.
+- Un reel que filma un portátil: en el cuadro entero salían 2 cortes y dentro de la pantalla había 14. Una IA tapó todo con una tarjeta y no animó nada (SSIM 0,43). Usa `pantallaGrabada`: escena a escena dentro de la zona, y anima cada entrada.
 
 
 El resto, por temas: «lecciones-tipografia» (letras), «lecciones-texto» (dónde va el texto, audio y unidades), «lecciones-exportar» (exportar, proyectos por script, motion graphics, la persona y reels).

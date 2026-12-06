@@ -155,6 +155,29 @@ export function ayudas(ctx: Contexto): [string, Valor][] {
       }
       return undefined
     })],
+    // Una recta de (x1, y1) a (x2, y2) con su color (o degradado) y grosor, de puntas redondas.
+    ['linea', nativa('linea', (args) => {
+      const x1 = requerirNumero(args[0], 'linea x1')
+      const y1 = requerirNumero(args[1], 'linea y1')
+      const x2 = requerirNumero(args[2], 'linea x2')
+      const y2 = requerirNumero(args[3], 'linea y2')
+      const grosor = args[5] === undefined ? 2 : requerirNumero(args[5], 'linea grosor')
+      if (grosor <= 0) return undefined
+      // Sin dejar cambiados el grosor ni las puntas para lo que dibuje después el guion.
+      llamarLienzo('save', [])
+      try {
+        llamarLienzo('beginPath', [])
+        llamarLienzo('moveTo', [x1, y1])
+        llamarLienzo('lineTo', [x2, y2])
+        lienzo.poner('strokeStyle', args[4] === undefined || args[4] === null ? '#ffffff' : args[4], ctx)
+        lienzo.poner('lineWidth', grosor, ctx)
+        lienzo.poner('lineCap', 'round', ctx)
+        llamarLienzo('stroke', [])
+      } finally {
+        llamarLienzo('restore', [])
+      }
+      return undefined
+    })],
     ['brillo', nativa('brillo', (args) => {
       const x = requerirNumero(args[0], 'brillo x')
       const y = requerirNumero(args[1], 'brillo y')
@@ -221,6 +244,6 @@ function requirePeso(v: Valor): number {
 export const AYUDAS_PIEZA = [
   'ajuste', 'ajusteColor', 'ajusteTexto', 'ajusteSiNo', 'ajusteOpcion', 'ajustePunto',
   'limitar', 'mezclar', 'fase', 'suave', 'entra', 'sale', 'rebote', 'azar', 'ruido', 'rgba', 'mezclarColor',
-  'fuente', 'escribir', 'medirTexto', 'partir', 'circulo', 'caja', 'brillo', 'sombra', 'desenfoque', 'foto',
+  'fuente', 'escribir', 'medirTexto', 'partir', 'circulo', 'caja', 'linea', 'brillo', 'sombra', 'desenfoque', 'foto',
 ]
 

@@ -134,7 +134,8 @@ function arrange(calculate: (units: Box[]) => Map<number, Move>): void {
  */
 function asDrawn(item: Item): Item {
   const title = item.title
-  if (!title || title.shape || title.graphic || item.keys?.length) return item
+  // Sujeto por un borde, x ya es ese borde: no hay centro que acercar.
+  if (!title || title.shape || title.graphic || title.pin || item.keys?.length) return item
   const canvas = frame()
   const block = textBlock(new OffscreenCanvas(1, 1).getContext('2d')!, title, canvas)
   const held = (value: number, size: number, total: number) => {

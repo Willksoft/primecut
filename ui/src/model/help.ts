@@ -61,7 +61,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Cómo está organizada la ventana',
         steps: [
-          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, «Agentes» y «Exportar».',
+          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, el de otros programas de IA, «Agente» y «Exportar».',
           'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas van cargando solas según bajas.',
           'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
@@ -71,7 +71,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Cambiar la distribución de la ventana',
-        about: 'El botón de paneles, a la izquierda de «Agentes».',
+        about: 'El botón de paneles, a la izquierda de los de IA.',
         steps: [
           'Púlsalo y elige: «Clásica» (módulos arriba), «Módulos a la izquierda» o «a la derecha» (una barra vertical a toda la altura), «Reels», «Reels a la derecha», «Espejo» o «Visor grande».',
           'En las de barra vertical, Inicio, Configuración, Importar y Guardar van juntos arriba de la barra, en una columna, y los módulos debajo.',
@@ -386,10 +386,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Pedirle un video al agente',
+        about: 'El botón «Agente», arriba junto a «Exportar»: le escribes lo que quieres y monta el video en capas que puedes editar.',
+        steps: [
+          'La primera vez, pulsa el modelo, abajo, elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
+          'A la izquierda están tus proyectos con sus conversaciones. «Proyecto nuevo» monta un video desde cero; «Nueva conversación» o el «+» de un proyecto trabajan sobre ese proyecto. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
+          'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
+          'Un video nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus proyectos. Sobre tu proyecto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+        ],
+        tips: ['Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo y se buscan arriba.', 'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.', 'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.'],
+      },
+      {
         title: 'Que una IA use la aplicación',
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
-          'Arriba, a la derecha, está «Agentes»: ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
+          'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también desde la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
           'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',

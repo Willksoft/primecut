@@ -416,6 +416,25 @@ export function inkOf(c: Cuadros, i: number, box: Caja): { color: string; densid
 }
 
 /**
+ * El color de la caja de un rótulo con fondo propio (como los de Instagram o TikTok: una caja lisa
+ * justo detrás de cada línea), si la tiene: detrás de la letra manda un color que a los dos lados,
+ * pasado el margen de la caja, ya no está.
+ */
+export function boxBehind(c: Cuadros, i: number, box: Caja): string | undefined {
+  const near = tones(c, i, { ...box, ancho: box.ancho * 1.08, alto: box.alto * 1.3 })
+  const total = near.reduce((sum, t) => sum + t.n, 0)
+  const behind = near[0]
+  if (!behind || behind.n < total * 0.45) return undefined
+  // A una letra de distancia del borde del texto: fuera del margen de la caja, si la hay.
+  const step = box.ancho / 2 + box.alto * 1.1
+  const sides = [-1, 1]
+    .map((k) => ({ x: box.x + (k * step) / c.aspect, y: box.y, ancho: box.alto * 0.6, alto: box.alto * 0.8 }))
+    .filter((s) => s.x - s.ancho / c.aspect / 2 > 0 && s.x + s.ancho / c.aspect / 2 < 1)
+  const outside = sides.flatMap((s) => tones(c, i, s).slice(0, 1).map((t) => t.color))
+  return outside.length && outside.every((color) => colorDistance(color, behind.color) > 70) ? behind.color : undefined
+}
+
+/**
  * El grosor del trazo de un rótulo respecto a la altura de su tinta: área entre contorno, contando
  * los bordes suavizados. No depende del ancho de la letra ni de lo holgada que sea la caja leída, y
  * un cuadro algo borroso mide lo mismo. 0 si no hay contraste para medir.

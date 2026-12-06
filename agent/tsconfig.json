@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["*.ts", "../ui/src/model/**/*.ts"],
+  "include": ["*.ts", "harness/*.ts", "../ui/src/model/**/*.ts"],
   "exclude": ["../ui/src/model/**/*.test.ts"]
 }

@@ -26,14 +26,14 @@ import { movesOf, type Slot } from '../ui/src/model/motion.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
 import { CAMERA_PROPS, PROPS, propsFor } from '../ui/src/model/props.ts'
 import { CURVES as SPEED_CURVES } from '../ui/src/model/ramp.ts'
-import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
+import { MOVES, SHAPE_ENTRIES, type Shape, type ShapeContour } from '../ui/src/model/shapes.ts'
 import { fieldOfView, MAX_LENS, MIN_LENS } from '../ui/src/model/solid3d.ts'
 import { PACKS } from '../ui/src/model/textpacks.ts'
 import { newClip } from '../ui/src/model/timeline.ts'
 import { FONTS, styled, TITLE } from '../ui/src/model/title.ts'
 import { loadMine, mineCurves, styleId } from './biblioteca.ts'
 import * as core from './core.ts'
-import { color, fail, handlesOf, MATERIALS, MATERIAL_NUMBERS, number, optWord, PAINTS, plain, remember, SLOT_NAMES, within, word, type Spec } from './layers-common.ts'
+import { color, fail, handlesOf, MATERIALS, MATERIAL_NUMBERS, number, optWord, PAINTS, plain, remember, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
 import { ANIMATOR_NUMBERS, ANIMATOR_WORDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES } from './layers-text.ts'
 import { ownFontCatalog } from './tools-letras.ts'
 import { installedFonts } from './systemfonts.ts'
@@ -52,6 +52,23 @@ export function samplePhotos(): string[] {
     return found ? readdirSync(found).filter((f) => f.endsWith('.webp')).map((f) => `${prefix}:${basename(f, extname(f))}`) : []
   }
   return [...list('fotos', 'muestra'), ...list('caras', 'cara')]
+}
+
+/**
+ * Las fotos de una pieza, como las de una forma: rutas del equipo, de ejemplo del catálogo
+ * («muestra:nombre», «cara:c01») o de la biblioteca propia («mi-img:nombre»). Las rutas las
+ * comprueba el núcleo al guardarlas.
+ */
+export function fotosDePieza(valor: unknown): string[] {
+  const lista: unknown[] = Array.isArray(valor) ? valor : fail('«fotos» es una lista: rutas de fotos o fotos del catálogo («muestra:nombre»).')
+  const ejemplo = new Set(samplePhotos())
+  return lista.map((v, i) => {
+    const foto = word(v, `fotos[${i + 1}]`).trim()
+    if (foto.startsWith('mi-img:'))
+      return loadMine().imagenes.some((m) => `mi-img:${m.id}` === foto) ? foto : fail(`No existe la foto propia «${foto}». Mira primecut_biblioteca listar (fotos).`)
+    if (core.FOTO_CON_NOMBRE.test(foto)) return ejemplo.has(foto) ? foto : fail(`No existe la foto de ejemplo «${foto}». Búscalas en el catálogo con «fotos».`)
+    return foto
+  })
 }
 
 /** Formas, animaciones y demás que se pueden nombrar en una capa. */
@@ -160,6 +177,21 @@ export function cameraPreset(value: unknown, groups: CameraGroup[], what: string
   )
 }
 
+/** Un trazo de «contornos»: sus puntos (de -0,5 a 0,5 de la caja), sus tiradores si los lleva y si se cierra. */
+function contourOf(value: unknown, i: number): ShapeContour {
+  const where = `contornos[${i + 1}]`
+  const spec = value && typeof value === 'object' && !Array.isArray(value) ? (value as Spec) : fail(`«${where}» es { puntos, tiradores?, cerrada? }.`)
+  unknownIn(spec, ['puntos', 'tiradores', 'cerrada'], where)
+  const raw = Array.isArray(spec.puntos) ? (spec.puntos as unknown[]) : []
+  if (raw.length < 2) fail(`«${where}.puntos» es una lista de [x, y] entre -0.5 y 0.5 (al menos dos).`)
+  const points = raw.map((p, k): [number, number] => {
+    const pair = Array.isArray(p) ? (p as unknown[]) : fail(`«${where}.puntos[${k + 1}]» es [x, y].`)
+    return [number(pair[0], `${where}.puntos`), number(pair[1], `${where}.puntos`)]
+  })
+  const handles = spec.tiradores === undefined || spec.tiradores === null ? points.map(() => null) : handlesOf(spec.tiradores, points.length)
+  return { points, handles, closed: spec.cerrada !== false }
+}
+
 export function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session): Shape {
   const shape: Shape = { ...(current ?? { kind: 'rect', width: 0.3, height: 0.2 }) }
   const set = <K extends keyof Shape>(key: K, value: Shape[K] | undefined) => {
@@ -206,6 +238,14 @@ export function shapeOf(spec: Spec, current: Shape | undefined, session: core.Se
   if (spec.suave !== undefined) shape.smooth = Boolean(spec.suave)
   if (spec.cerrada !== undefined) shape.closed = Boolean(spec.cerrada)
   if (spec.tiradores !== undefined) set('handles', spec.tiradores === null ? undefined : handlesOf(spec.tiradores, shape.points?.length ?? 0))
+  if (spec.contornos !== undefined) {
+    // Varios trazos en una sola figura: una tarjeta con la ventana de su foto, un aro, un marco… Los de dentro son
+    // huecos con «huecos» (o si van en sentido contrario al de fuera).
+    const lista = spec.contornos === null ? [] : Array.isArray(spec.contornos) ? (spec.contornos as unknown[]) : fail('«contornos» es una lista de trazos: { puntos, tiradores?, cerrada? }.')
+    set('contours', lista.length ? lista.map(contourOf) : undefined)
+    if (lista.length && spec.forma === undefined) shape.kind = 'free'
+  }
+  if (spec.huecos !== undefined) set('fillRule', spec.huecos ? 'evenodd' : undefined)
   if (spec.giro !== undefined) shape.turn = number(spec.giro, 'giro')
   if (spec.sombraSuave !== undefined) set('shadow', spec.sombraSuave ? number(spec.sombraSuave, 'sombraSuave') : undefined)
   if (spec.movimiento !== undefined) {

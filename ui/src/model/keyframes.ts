@@ -134,8 +134,9 @@ export function simplify(keys: Keyframe[], tolerance = 0.004): Keyframe[] {
   if (keys.length < 3) return keys
   const off = (k: Keyframe, a: Keyframe, b: Keyframe) => {
     const p = (k.at - a.at) / Math.max(1e-6, b.at - a.at)
-    const mix = (name: 'x' | 'y' | 'zoom' | 'rotate') => a[name] + (b[name] - a[name]) * p
-    return Math.max(Math.abs(k.x - mix('x')), Math.abs(k.y - mix('y')), Math.abs(k.zoom - mix('zoom')), Math.abs(k.rotate - mix('rotate')) / 90)
+    const mix = (name: 'x' | 'y' | 'zoom' | 'rotate' | 'opacity') => a[name] + (b[name] - a[name]) * p
+    // La opacidad también cuenta: una clave que solo cambia la opacidad no se pierde.
+    return Math.max(Math.abs(k.x - mix('x')), Math.abs(k.y - mix('y')), Math.abs(k.zoom - mix('zoom')), Math.abs(k.rotate - mix('rotate')) / 90, Math.abs(k.opacity - mix('opacity')))
   }
   const keep = new Set([0, keys.length - 1])
   const split = (from: number, to: number) => {

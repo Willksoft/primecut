@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closing.Cancel();
+            AgentClose();
             ai?.Dispose();
             peaks.Dispose();
             library.Dispose();
@@ -593,6 +594,30 @@ public partial class MainWindow : Window
                     break;
                 case "aiGuide":
                     result = await AiGuideAsync(root.GetProperty("name").GetString()!);
+                    break;
+                case "agentSettings":
+                    result = AgentSettings();
+                    break;
+                case "agentSaveSettings":
+                    result = AgentSaveSettings(root);
+                    break;
+                case "agentPick":
+                    result = AgentPick(root);
+                    break;
+                case "agentStart":
+                    result = await AgentStartAsync(root);
+                    break;
+                case "agentSay":
+                    AgentSay(root.GetProperty("texto").GetString() ?? "");
+                    break;
+                case "agentStop":
+                    AgentStop();
+                    break;
+                case "agentProject":
+                    result = AgentProject(root.GetProperty("ruta").GetString()!);
+                    break;
+                case "agentOpen":
+                    result = AgentOpen(root.GetProperty("ruta").GetString()!);
                     break;
                 case "aiReply":
                     AiAnswered(root);

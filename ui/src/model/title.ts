@@ -36,10 +36,20 @@ export interface Title {
   weight?: number
   /** Espacio añadido entre palabras, en fracción de su alto. */
   wordSpacing?: number
+  /**
+   * Cifras de ancho fijo: cada cifra ocupa esto (en fracción del alto de la letra) y va centrada en su hueco, así un
+   * contador o un reloj no baila al cambiar. Sin él, cada cifra mide lo suyo. Las de Geist miden 0,6; las de Inter, 0,65.
+   */
+  figures?: number
   underline?: boolean
   strike?: boolean
   /** Ancho máximo del bloque, en fracción del ancho del cuadro (0,9 si no se dice). */
   blockWidth?: number
+  /**
+   * Por qué borde se sujeta el bloque: con «left», `x` es donde empieza y el texto crece hacia la derecha (con «right»,
+   * donde acaba). Sin él, `x` es el centro del bloque.
+   */
+  pin?: 'left' | 'right'
   /** Giro del degradado, en grados: 0 va de arriba abajo, 90 de izquierda a derecha. */
   gradientAngle?: number
   /** Color del contorno; sin él, no hay. */
@@ -105,6 +115,8 @@ export interface Title {
   skew?: number
   /** Cuánto desenfoca lo que tiene detrás, en fracción del alto del cuadro (ver glass.ts). */
   backdrop?: number
+  /** El cristal solo desenfoca lo de detrás, sin avivar ni aclarar su color (como el marco de muchos anuncios). */
+  clearGlass?: boolean
   /** Solo al componer: segundos que se han recortado del principio de la capa. No se guarda. */
   fxShift?: number
   /** Perspectiva ajustada del plano (ver perspective.ts). */

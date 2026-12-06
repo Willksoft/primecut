@@ -10,12 +10,15 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 export const raiz = resolve(aqui, '..', '..')
 const r = (n) => Math.round(n * 1000) / 1000
+/** El ancho del cuadro en fracciones del alto (las unidades de «ancho», «alto» y «letra»). */
+export const ANCHOS = { '9:16': 9 / 16, '16:9': 16 / 9, '4:5': 4 / 5, '1:1': 1 }
 
 // Letras del catálogo libre («web:id:alfabeto:regular-negrita:Nombre»): regular se usa sin negrita; la otra, con ella.
 export const letra = (id, regular, negrita, nombre) => `web:${id}:latin:${regular}-${negrita}:${nombre}`
@@ -50,10 +53,16 @@ export function cortesDe(video, umbral = 0.3) {
   return [...(run.stderr ?? '').matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1])).filter((t) => t > 0.2)
 }
 
-/** Empieza la recreación de un reel. */
-export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 }) {
+/**
+ * Empieza la recreación de un reel. `formato` es el del video (9:16 si no se dice); `fps`, los fotogramas por segundo
+ * con que se abre la plantilla; `original`, el nombre de su audio en «Sonidos\Audio original» (se saca del video al
+ * terminar, nunca al repositorio).
+ */
+export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1, formato = '9:16', fps, original }) {
   const video = join(raiz, 'videos-instagram', `${codigo}.mp4`)
   const total = duracionDe(video)
+  const W = ANCHOS[formato]
+  if (!W) throw new Error(`Formato desconocido: ${formato}`)
   const L = []
   let escenas = 0
 
@@ -71,7 +80,7 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
   function escena(nombreEscena, en, hasta, muestra = (en + hasta) / 2) {
     const [arriba, medio, abajo] = coloresDe(video, muestra)
     escenas++
-    L.push({ tipo: 'forma', nombre: `Guía: ${nombreEscena} ${escenas}`, forma: 'rect', ancho: 0.62, alto: 1.1, x: 0.5, y: 0.5, color: arriba, color2: abajo, relleno: 'degradado', angulo: 90, en: r(en), hasta: r(hasta), pista: 1 })
+    L.push({ tipo: 'forma', nombre: `Guía: ${nombreEscena} ${escenas}`, forma: 'rect', ancho: r(W * 1.1), alto: 1.1, x: 0.5, y: 0.5, color: arriba, color2: abajo, relleno: 'degradado', angulo: 90, en: r(en), hasta: r(hasta), pista: 1 })
     return [arriba, medio, abajo]
   }
 
@@ -87,10 +96,28 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
     return hechas
   }
 
-  /** Una capa cualquiera (formas, piezas, capas de ajuste…). */
+  /**
+   * Una capa cualquiera (formas, piezas, capas de ajuste…). La aplicación nunca deja que la entrada dure más de la
+   * mitad de la capa: si es más corta, las letras de un texto que se escribe salen antes de tiempo. Se avisa.
+   */
   const capa = (spec) => {
+    if (spec.tiempoAnim && spec.hasta - spec.en < 2 * spec.tiempoAnim - 0.001)
+      console.warn(`Aviso: «${spec.nombre}» dura ${r(spec.hasta - spec.en)} s y su entrada ${spec.tiempoAnim} s; la aplicación la acorta a la mitad de la capa.`)
     L.push(spec)
     return spec
+  }
+
+  /**
+   * Las capas que pone `hacer` van juntas en un clip compuesto con nombre: lo de dentro tiene sus propias pistas, y así
+   * una tarjeta dibujada con muchas formas no se come las 64 del proyecto. Devuelve lo que devuelva `hacer`.
+   */
+  /** Lo que añada `hacer` va dentro de un clip compuesto; `extra`: lo del compuesto entero (claves, opacidad…). */
+  const compuesto = (nombreC, hacer, extra = {}) => {
+    const desde = L.length
+    const hecho = hacer()
+    const capas = L.splice(desde)
+    if (capas.length) L.push({ tipo: 'compuesto', nombre: nombreC, capas, ...extra })
+    return hecho
   }
 
   /**
@@ -121,7 +148,7 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
         tipo: 'forma',
         nombre: `Transición ${nombreT}: velo`,
         forma: 'rect',
-        ancho: 0.62,
+        ancho: r(W * 1.1),
         alto: 1.1,
         x: 0.5,
         y: 0.5,
@@ -141,8 +168,11 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
     const proyecto = join(carpeta, `${codigo}.primecut`)
     writeFileSync(archivoCapas, JSON.stringify(L, null, 1))
     const cli = join(raiz, 'agent', 'cli.ts')
-    execFileSync('node', [cli, 'nuevo', proyecto, '--nombre', nombre, '--formato', '9:16', '--segundos', String(Math.ceil(total)), '--sobrescribir'], { cwd: raiz, encoding: 'utf8' })
+    // Los reels de antes se redondeaban al segundo; los que dicen su formato duran lo mismo que el video.
+    const segundos = formato === '9:16' && !fps ? Math.ceil(total) : Math.round(total * 100) / 100
+    execFileSync('node', [cli, 'nuevo', proyecto, '--nombre', nombre, '--formato', formato, '--segundos', String(segundos), '--sobrescribir'], { cwd: raiz, encoding: 'utf8' })
     const salida = execFileSync('node', [cli, 'capas', proyecto, archivoCapas, '--reemplazar'], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 })
+    if (fps) execFileSync('node', [cli, 'ajustes', proyecto, '--fps', String(fps)], { cwd: raiz, encoding: 'utf8' })
     const datos = JSON.parse(readFileSync(proyecto, 'utf8'))
     const items = datos.items.filter((i) => typeof i.media === 'number' && i.media < 0)
     const lista = { ...datos, media: [], items, name: nombre }
@@ -150,11 +180,22 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
     if (/[A-Za-z]:[\\/]|Users[\\/]/.test(texto)) throw new Error('Quedó una ruta del equipo en el proyecto listo.')
     const destino = join(raiz, 'ui', 'src', 'model', 'instagram')
     writeFileSync(join(destino, `${codigo}.json`), texto)
+    // El audio del video va a la biblioteca de sonidos de este equipo (es de terceros: nunca al repositorio).
+    if (original) {
+      const carpetaAudio = join(process.env.PRIMECUT_SOUNDS ?? join(homedir(), 'Documents', 'Prime Cut Pro', 'Sonidos'), 'Audio original')
+      const audio = join(carpetaAudio, `${original}.m4a`)
+      if (!existsSync(audio)) {
+        mkdirSync(carpetaAudio, { recursive: true })
+        const hecho = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vn', '-c:a', 'copy', audio])
+        if (hecho.status !== 0) throw new Error(`No pude sacar el audio de ${video}`)
+      }
+    }
     const ts = join(destino, `${codigo}.ts`)
-    if (!existsSync(ts)) {
+    // Se rehace si lo hizo esta herramienta; uno escrito a mano no se toca.
+    if (!existsSync(ts) || readFileSync(ts, 'utf8').includes(`Se genera con tools/instagram/${codigo}.mjs`)) {
       writeFileSync(
         ts,
-        `/**\n * Recreación del reel ${codigo} (videos-instagram/${codigo}.mp4), sin personas: los textos con su letra, fusión y entrada, las\n * escenas de fondo y las transiciones, en capas propias. Se genera con tools/instagram/${codigo}.mjs.\n */\nimport data from './${codigo}.json' with { type: 'json' }\nimport { fromPrimecut } from './index.ts'\n\nexport const recreation = fromPrimecut(data, {\n  id: 'ig-${codigo}',\n  name: ${JSON.stringify(nombre)},\n  note: ${JSON.stringify(nota)},\n  poster: ${poster},\n})\n`,
+        `/**\n * Recreación en capas del reel ${codigo} (videos-instagram/${codigo}.mp4): textos con su letra y su entrada, tarjetas,\n * fondos, cámara y transiciones, todo editable. Se genera con tools/instagram/${codigo}.mjs.\n */\nimport data from './${codigo}.json' with { type: 'json' }\nimport { fromPrimecut } from './index.ts'\n\nexport const recreation = fromPrimecut(data, {\n  id: 'ig-${codigo}',\n  name: ${JSON.stringify(nombre)},\n  note: ${JSON.stringify(nota)},\n  poster: ${poster},${original ? `\n  original: ${JSON.stringify(original)},` : ''}\n})\n`,
       )
     }
     console.log(`${items.length} capas en ${destino}\\${codigo}.json`)
@@ -162,5 +203,5 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1 })
     return { items: items.length }
   }
 
-  return { txt, escena, escenasAutomaticas, capa, transicion, listo, total, video, L }
+  return { txt, escena, escenasAutomaticas, capa, compuesto, transicion, listo, total, video, L, W }
 }

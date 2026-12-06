@@ -28,6 +28,13 @@ export interface Shape {
   /** Segundo borde por dentro, borde a rayas, o relleno en degradado hacia este color. */
   double?: boolean
   dash?: boolean
+  /**
+   * Rayas a medida, en veces el grosor: largo de cada raya, hueco entre dos y desplazamiento (animado, las rayas
+   * corren). Con hueco > 0 el borde va a rayas; con la punta redonda, un largo 0 deja puntos.
+   */
+  dashLength?: number
+  dashGap?: number
+  dashOffset?: number
   color2?: string
   /** Para construir desde cero (ver media/shapepaint.ts): pintura, tercer color y ángulo en grados. */
   paint?: string

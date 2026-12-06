@@ -72,7 +72,7 @@ function ffmpeg(args: string[]): boolean {
 }
 
 /** Hoja con los cuadros del proyecto en los segundos pedidos. */
-export function projectSheet(project: string, how: { times?: number[]; from?: number; to?: number; count?: number; width?: number; folder?: string } = {}) {
+export function projectSheet(project: string, how: { times?: number[]; from?: number; to?: number; count?: number; width?: number; columns?: number; folder?: string } = {}) {
   const width = Math.max(120, Math.min(960, Math.round(how.width ?? 300)))
   const made = frames(project, how, width)
   try {
@@ -84,7 +84,8 @@ export function projectSheet(project: string, how: { times?: number[]; from?: nu
     const folder = how.folder ? resolve(how.folder) : join(dirname(resolve(project)), 'revision')
     mkdirSync(folder, { recursive: true })
     const target = join(folder, `proyecto-${made.times[0].toFixed(2)}-${made.times.at(-1)!.toFixed(2)}.jpg`)
-    const columns = Math.min(6, made.files.length)
+    // Como en la hoja del video: hasta 12 por fila, 6 si no se dice.
+    const columns = Math.min(Math.max(1, Math.min(12, Math.round(how.columns ?? 6))), made.files.length)
     tile(numbered, made.files.length, columns, target)
     return { imagenes: [target], segundos: made.times }
   } finally {

@@ -9,7 +9,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
-import { ANIMATED_ENTRIES, centreOf, zoneOf } from '../ui/src/model/animfx.ts'
+import { ANIMATED_ENTRIES, centreOf, tunableOf, zoneOf } from '../ui/src/model/animfx.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
 import { base as defaultBase, isLegacyBase } from '../ui/src/model/background.ts'
@@ -202,7 +202,7 @@ export const readyProjects = () =>
 export const textStyles = () => STYLES.map((s) => ({ id: s.id, nombre: s.label, grupo: s.group }))
 export const notificationApps = () => APPS.map((a) => ({ id: a.id, nombre: a.name }))
 
-const ZONE_SHAPES: Record<string, ZoneKind> = { todo: 'all', lineal: 'linear', radial: 'radial', franja: 'band' }
+const ZONE_SHAPES: Record<string, ZoneKind> = { todo: 'all', lineal: 'linear', radial: 'radial', franja: 'band', baldosas: 'tiles' }
 const ZONE_NUMBERS = { x: 'x', y: 'y', angulo: 'angle', desde: 'size', suavidad: 'soft', desvanecer: 'fade' } as const
 
 /** La zona de un efecto descrita en español. */
@@ -218,18 +218,37 @@ function zoneFrom(given: Record<string, unknown>): Zone {
   return zone
 }
 
+/**
+ * Los números de un efecto que se cambian, como en el panel: cada uno por su nombre del panel
+ * («Núm. de estrías») o su id («flutes»), y cuánto se multiplica lo que trae (1 = como viene).
+ */
+function tuneFrom(id: string, name: string, given: unknown): Record<string, number> | undefined {
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) fail('«ajustes» es un objeto: { "Núm. de estrías": 1.5 }.')
+  const offered = tunableOf(id)
+  if (!offered.length) fail(`«${name}» no tiene números que ajustar.`)
+  const tune: Record<string, number> = {}
+  for (const [key, value] of Object.entries(given as Record<string, unknown>)) {
+    const param = offered.find(([p, label]) => p === key || plain(label) === plain(key))?.[0]
+    if (!param) return fail(`«${name}» no tiene «${key}». Tiene: ${offered.map(([p, label]) => `${label} (${p})`).join(', ')}.`)
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fail(`«ajustes.${key}» tiene que ser un número (1 = como viene).`)
+    tune[param] = Math.max(-4, Math.min(8, value))
+  }
+  return Object.keys(tune).length ? tune : undefined
+}
+
 /** Los efectos de una capa: cada uno es un nombre o un objeto con sus ajustes. */
 export function effectsFrom(list: unknown[]): Applied[] {
   return list.map((entry) => {
     const spec = (typeof entry === 'string' ? { efecto: entry } : entry) as Record<string, unknown>
     const name = String(spec?.efecto ?? '')
     const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => e.id === name || plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
-    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona'].includes(k))
-    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona.`)
+    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona', 'ajustes'].includes(k))
+    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona, ajustes.`)
     const out: Applied = { id: found.id, amount: defaultAmount(found.id) }
     if (spec.fuerza !== undefined) out.amount = Math.max(0, Math.min(1, Number(spec.fuerza)))
     if (spec.velocidad !== undefined) out.speed = Math.max(0.1, Math.min(4, Number(spec.velocidad)))
     if (spec.color !== undefined) out.tint = color(String(spec.color))
+    if (spec.ajustes !== undefined) out.tune = tuneFrom(found.id, found.name, spec.ajustes)
     if (spec.zona !== undefined) {
       if (!zoneOf(found.id) && !centreOf(found.id)) fail(`«${found.name}» no admite zona: usa uno de los grupos «Cámara» o «Desenfoque por zonas».`)
       out.zone = zoneFrom(spec.zona as Record<string, unknown>)
@@ -246,13 +265,15 @@ export function effectWords(effect: Applied): unknown {
     ...(zone.invert !== undefined ? { invertir: zone.invert } : {}),
     ...Object.fromEntries(Object.entries(ZONE_NUMBERS).flatMap(([name, key]) => (zone[key] === undefined ? [] : [[name, zone[key]]]))),
   }
-  if (!words && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
+  const tune = effect.tune && Object.keys(effect.tune).length ? effect.tune : undefined
+  if (!words && !tune && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
   return {
     efecto: effect.id,
     fuerza: effect.amount,
     ...(effect.speed ? { velocidad: effect.speed } : {}),
     ...(effect.tint ? { color: effect.tint } : {}),
     ...(words ? { zona: words } : {}),
+    ...(tune ? { ajustes: { ...tune } } : {}),
   }
 }
 
@@ -418,6 +439,9 @@ const ratioOf = (value: string): Ratio =>
 const remember = (s: Session, path: string) => {
   if (!s.media.includes(path)) s.media.push(path)
 }
+
+/** Una foto que se nombra (de ejemplo o de la biblioteca propia) en vez de dar su ruta. */
+export const FOTO_CON_NOMBRE = /^(muestra|cara|mi-img):/
 
 /** Para quien monta capas desde fuera de este archivo. */
 export const fitTo = (s: Session, end: number) => fit(s, end)
@@ -585,8 +609,10 @@ function apply(s: Session, item: Item, change: Change): void {
   }
   if (change.images !== undefined) {
     if (change.images.length && !USES_IMAGES.includes(graphic.kind)) fail('Esa pieza no usa fotos.')
-    graphic.images = change.images.map(file)
-    graphic.images.forEach((path) => remember(s, path))
+    // Las fotos de ejemplo («muestra:…», «cara:…») y las propias («mi-img:…») no son archivos: van tal cual.
+    const named = (path: string) => FOTO_CON_NOMBRE.test(path)
+    graphic.images = change.images.map((path) => (named(path) ? path : file(path)))
+    graphic.images.filter((path) => !named(path)).forEach((path) => remember(s, path))
     delete graphic.auto
   }
   if (change.logo !== undefined) {
@@ -798,7 +824,7 @@ export function fromTemplate(id: string, target: string, how: { name?: string; o
   const plan: MotionPlan = ready.plan((how.photos ?? []).map(file))
   const full = projectPath(target)
   if (existsSync(full) && !how.overwrite) fail(`Ya existe ${full}. Elige otro nombre o pide sobrescribirlo.`)
-  const s: Session = { file: full, name: how.name || ready.name, format: ratioOf(plan.ratio), media: [], clips: [], items: [], tracks: {}, markers: [] }
+  const s: Session = { file: full, name: how.name || ready.name, format: ratioOf(plan.ratio), media: [], clips: [], items: [], tracks: {}, markers: [], ...(plan.fps ? { rest: { fps: plan.fps } } : {}) }
   fit(s, plan.seconds)
   ;(how.photos ?? []).forEach((p) => remember(s, resolve(p)))
   s.items = plan.items.map((i) => ({ ...i }))

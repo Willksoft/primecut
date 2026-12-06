@@ -115,18 +115,22 @@ function Writing({ clip, at }: { clip: Clip; at: number }) {
     const boxLeft = block.left + (block.width - block.limit) * share
     const empty = !clip.title!.text
     const wide = empty ? block.pixels * 6 : block.width
-    const markLeft = empty ? title.x * frame.width - wide / 2 : block.left
+    // Sin letras, la marca sale de donde empezará el texto: su borde sujeto o su centro.
+    const grow = title.pin === 'left' ? 0 : title.pin === 'right' ? 1 : 0.5
+    const markLeft = empty ? title.x * frame.width - wide * grow : block.left
     const lines = Math.max(1, block.texts.length)
     const margin = block.pixels * 0.3
     const slant = title.skew ? Math.max(-60, Math.min(60, title.skew)) : 0
     const style: CSSProperties = {
-      left: (empty ? title.x * frame.width - block.limit / 2 : boxLeft) * k,
+      left: (empty ? title.x * frame.width - block.limit * grow : boxLeft) * k,
       top: block.top * ky,
       width: block.limit * k + 2,
       height: (lines + 1) * block.step * ky,
       font: `${title.italic ? 'italic ' : ''}${block.weight} ${block.pixels * k}px/${block.step * ky}px ${familyOf(title)}`,
       letterSpacing: (title.spacing ?? 0) * block.pixels * k,
       wordSpacing: (title.wordSpacing ?? 0) * block.pixels * k,
+      // Las cifras de ancho fijo de la letra: se acercan a las del dibujo mientras se escribe.
+      fontVariantNumeric: title.figures ? 'tabular-nums' : undefined,
       textAlign: empty ? 'center' : title.align,
       textTransform: title.uppercase ? 'uppercase' : title.textCase === 'lower' ? 'lowercase' : title.textCase === 'capitalize' ? 'capitalize' : 'none',
       caretColor: title.gradient?.[0] ?? title.color,

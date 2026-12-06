@@ -127,6 +127,7 @@ interface SpecVista {
   valores: Record<string, unknown>
   claves: { recorrido?: unknown }[]
   orientar: unknown
+  desenfoqueDeClaves?: boolean | number
   figuraClaves: unknown[][]
   animadores: { por?: string; cuando?: string; repetir: { forma?: string } }[]
   entrada: string
@@ -135,6 +136,10 @@ interface SpecVista {
   ajustes: unknown
   anclaje: string
   alineacion: string
+  izquierda?: number
+  x?: number
+  sinTinte?: boolean
+  cifras?: number
 }
 
 interface AnimadoresCatalogo {
@@ -701,6 +706,23 @@ test('cualquier propiedad se anima con su curva y se vuelve a leer igual', () =>
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Letras', animar: { ancho: [[0, 1]] } }] }), /no admite/)
 })
 
+test('un borde a puntos: largo 0, su hueco y las rayas que corren', () => {
+  const file = join(folder, 'puntos.primecut')
+  core.newProject(file, { format: '16:9', seconds: 3 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [{ tipo: 'forma', nombre: 'Aro de puntos', en: 0, hasta: 3, forma: 'circle', ancho: 0.6, alto: 0.6, vacia: true, grosor: 0.003, valores: { rayaLargo: 0, rayaHueco: 3 }, animar: { rayaDesplazar: [[0, 0], [3, 30]] } }],
+  })
+  const saved = core.load(file)
+  const ring = saved.items.find((i) => i.name === 'Aro de puntos')!
+  assert.equal(ring.title!.shape!.dashGap, 3)
+  assert.equal(ring.title!.shape!.dashLength, 0)
+  assert.deepEqual(ring.title!.propKeys!['shape.dashOffset']!.keys, [[0, 0], [3, 30]])
+  const read = spec(saved, core.ordered(saved).findIndex((i) => i.name === 'Aro de puntos') + 1)
+  assert.equal(read.valores.rayaHueco, 3)
+  assert.deepEqual(read.animar.rayaDesplazar, [[0, 0], [3, 30]])
+})
+
 test('las trayectorias curvas, la orientación y el desenfoque se escriben y se leen', () => {
   const file = join(folder, 'recorridos.primecut')
   core.newProject(file, { format: '16:9', seconds: 3 })
@@ -716,6 +738,15 @@ test('las trayectorias curvas, la orientación y el desenfoque se escriben y se 
   const read = spec(saved, core.ordered(saved).findIndex((i) => i.name === 'Avión') + 1)
   assert.deepEqual(read.claves[1].recorrido, [0.1, 0.2, -0.1, 0.2])
   assert.equal(read.orientar, true)
+  assert.equal(read.desenfoqueDeClaves, true)
+  // Con un número, cuánta estela: se guarda como la de la capa y se lee igual.
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Avión', desenfoqueDeClaves: 0.35 }] })
+  const less = core.load(file)
+  const slower = less.items.find((i) => i.name === 'Avión')!
+  assert.equal(slower.motionBlur, true)
+  assert.equal(slower.estela, 0.35)
+  assert.equal(spec(less, core.ordered(less).findIndex((i) => i.name === 'Avión') + 1).desenfoqueDeClaves, 0.35)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Avión', desenfoqueDeClaves: 9 }] }), /va de 0/)
 })
 
 test('la pluma, los deformadores y la máscara animada llegan desde el agente', () => {
@@ -857,6 +888,37 @@ test('lo de dentro de un compuesto se ve y se cambia sin deshacerlo', () => {
   // Se alargó con lo nuevo y no se guardó el lienzo de mirar.
   assert.deepEqual([compound.to, compound.inner!.clips.length, back.items.length], [3, 0, 1])
   assert.throws(() => call('primecut_capas', { proyecto: file, dentro: 'nada', capas: [{ editar: 'Uno', texto: 'x' }] }), /No hay ninguna capa/)
+})
+
+test('un «compuesto» nuevo junta sus capas con sus claves y su opacidad; una forma lleva varios contornos con huecos', () => {
+  const file = join(folder, 'compuesto.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  const cuadrado = (r: number) => ({ puntos: [[-r, -r], [r, -r], [r, r], [-r, r]], cerrada: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      {
+        tipo: 'compuesto',
+        nombre: 'Tarjeta',
+        claves: [{ en: 1, opacidad: 1 }, { en: 2, opacidad: 0.4 }],
+        curva: 'constante',
+        capas: [
+          { tipo: 'forma', nombre: 'Cuerpo', en: 1, hasta: 3, forma: 'free', contornos: [cuadrado(0.5), cuadrado(0.2)], huecos: true, suave: false },
+          { tipo: 'texto', nombre: 'Nombre', en: 1.5, hasta: 3, texto: 'hola' },
+        ],
+      },
+    ],
+  })
+  const s = core.load(file)
+  assert.equal(s.items.length, 1)
+  const compound = s.items[0]
+  // Empieza con su primera capa; lo de dentro se cuenta desde ahí y las claves, desde que empieza.
+  assert.deepEqual([compound.name, compound.at, compound.inner!.items.map((i) => i.at)], ['Tarjeta', 1, [0, 0.5]])
+  assert.deepEqual(compound.keys!.map((k) => [k.at, k.opacity]), [[0, 1], [1, 0.4]])
+  const shape = compound.inner!.items[0].title!.shape!
+  assert.deepEqual([shape.kind, shape.contours?.length, shape.fillRule, shape.smooth], ['free', 2, 'evenodd', false])
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'compuesto', capas: [] }] }), /al menos una/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ tipo: 'compuesto', capas: [{ editar: 'Cuerpo', color: '#fff' }] }] }), /solo van capas nuevas/)
 })
 
 test('la biblioteca de los proyectos se ve y se usa', () => {
@@ -1046,6 +1108,11 @@ test('los efectos de cámara y las zonas se ponen y se leen igual', () => {
   assert.throws(() => core.effectsFrom([{ efecto: 'Temblor', zona }]), /no admite zona/)
   assert.throws(() => core.effectsFrom([{ efecto: 'Orillas borrosas', zona: { forma: 'estrella' } }]), /zona\.forma/)
   assert.ok(core.looks('camara').efectos.lista.includes('Abombado'))
+  // Los números del panel se ajustan por su nombre o su id, y se leen con su id.
+  const [fluted] = core.effectsFrom([{ efecto: 'Cristal acanalado', ajustes: { 'Núm. de estrías': 1.5, flutep: 0.5 } }])
+  assert.deepEqual(fluted.tune, { flutes: 1.5, flutep: 0.5 })
+  assert.deepEqual(core.effectsFrom([core.effectWords(fluted)]), [fluted])
+  assert.throws(() => core.effectsFrom([{ efecto: 'Cristal acanalado', ajustes: { zoom: 2 } }]), /no tiene «zoom»/)
   // La fuerza de un efecto se anima también en una capa de ajuste: así se hacen los cambios de escena.
   const file = join(folder, 'cambio.primecut')
   core.newProject(file, { format: '16:9', seconds: 6 })
@@ -1365,9 +1432,15 @@ test('los ajustes sencillos y la tipografía del editor de texto también se pue
         peso: 800, caso: 'capitalizar', subrayado: true, anguloDegradado: 45,
         bucle: 'wave', enfasis: 'heartbeat', enfasisEn: 1.5, anclaje: 'abajoIzquierda', alineacion: 'justificar',
       },
+      { tipo: 'texto', nombre: 'Reloj', texto: '23:59:19', en: 0, hasta: 3, cifras: true },
+      { tipo: 'texto', nombre: 'Marcador', texto: '1 - 0', en: 0, hasta: 3, cifras: 0.65 },
     ],
   })
   const title = core.load(file).items.find((i) => i.title?.text === 'Hola mundo')!.title!
+  // Cifras de ancho fijo: «true» son las de Geist (0,6 del alto de la letra); un número, ese ancho.
+  assert.equal(core.load(file).items.find((i) => i.title?.text === '23:59:19')!.title!.figures, 0.6)
+  assert.equal(core.load(file).items.find((i) => i.title?.text === '1 - 0')!.title!.figures, 0.65)
+  assert.equal(title.figures, undefined)
   assert.deepEqual(title.animTune?.in, { intensity: 1.5, delay: 0.2, curve: 'elastic-out' })
   assert.equal(title.weight, 800)
   assert.equal(title.textCase, 'capitalize')
@@ -1385,8 +1458,46 @@ test('los ajustes sencillos y la tipografía del editor de texto también se pue
   assert.deepEqual(seen.ajustes, title.animTune)
   assert.equal(seen.anclaje, 'abajoIzquierda')
   assert.equal(seen.alineacion, 'justificar')
+  assert.equal(spec(saved, core.ordered(saved).findIndex((i) => i.name === 'Reloj') + 1).cifras, 0.6)
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Titular', ajustes: { entrada: { curva: 'no-existe' } } }] }), /No existe la curva/)
   assert.ok(call('primecut_catalogo', { que: 'curvasDeMovimiento' }))
+})
+
+test('un texto se sujeta por su borde izquierdo o derecho y se lee igual que se escribe', () => {
+  const file = join(folder, 'sujeto.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      // En sus claves, x es también el borde sujeto.
+      { tipo: 'texto', nombre: 'Mensaje', texto: 'Igual que la semana pasada.', izquierda: 0.3, y: 0.5, en: 0, hasta: 3, claves: [{ en: 0, x: 0.3 }, { en: 1, x: 0.35 }] },
+      { tipo: 'texto', nombre: 'Hora', texto: '9:00', derecha: 0.9, y: 0.4, en: 0, hasta: 3 },
+    ],
+  })
+  const saved = core.load(file)
+  const at = (name: string) => saved.items.find((i) => i.name === name)!
+  assert.equal(at('Mensaje').title!.pin, 'left')
+  assert.equal(at('Mensaje').title!.x, 0.3)
+  assert.equal(at('Hora').title!.pin, 'right')
+  const seen = spec(saved, core.ordered(saved).findIndex((i) => i.name === 'Mensaje') + 1)
+  assert.equal(seen.izquierda, 0.3)
+  assert.equal(seen.x, undefined)
+  // Con «x» vuelve a ir centrado.
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Hora', x: 0.5 }] })
+  assert.equal(core.load(file).items.find((i) => i.name === 'Hora')!.title!.pin, undefined)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Mensaje', x: 0.5, izquierda: 0.2 }] }), /solo uno de los tres/)
+})
+
+test('un cristal sin tinte solo desenfoca, y se lee y se quita', () => {
+  const file = join(folder, 'sin-tinte.primecut')
+  core.newProject(file, { format: '16:9', seconds: 4 })
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'forma', nombre: 'Marco: cristal', forma: 'rect', ancho: 0.5, alto: 0.3, color: '#ffffff07', en: 0, hasta: 2, sinTinte: true }] })
+  const saved = core.load(file)
+  const marco = saved.items.find((i) => i.name === 'Marco: cristal')!
+  assert.equal(marco.title!.clearGlass, true)
+  assert.equal(spec(saved, core.ordered(saved).indexOf(marco) + 1).sinTinte, true)
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Marco: cristal', sinTinte: false }] })
+  assert.equal(core.load(file).items.find((i) => i.name === 'Marco: cristal')!.title!.clearGlass, undefined)
 })
 
 test('los estilos de dos textos se piden por su nombre y salen como dos capas editables', () => {

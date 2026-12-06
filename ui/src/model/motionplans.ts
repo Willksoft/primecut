@@ -28,6 +28,8 @@ export interface MotionPlan {
   effects?: boolean
   /** Trozos de ese audio: de qué segundo a cuál y en qué segundo del montaje van. */
   cuts?: [from: number, to: number, at: number][]
+  /** Fotogramas por segundo del proyecto que se abre (las recreaciones medidas a 60 van a 60); sin él, automáticos. */
+  fps?: number
 }
 
 /**

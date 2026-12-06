@@ -542,6 +542,7 @@ function TypeTab({ clip, ids, slider, live, set }: Edit) {
         {slider('studio-spacing', 'Espaciado de letras', `${Math.round((title.spacing ?? 0) * 100)}`, -10, 100, 1, Math.round((title.spacing ?? 0) * 100), (v) => live({ spacing: v / 100 }))}
         {slider('studio-words', 'Espaciado de palabras', `${Math.round((title.wordSpacing ?? 0) * 100)}`, -30, 150, 1, Math.round((title.wordSpacing ?? 0) * 100), (v) => live({ wordSpacing: v / 100 || undefined }))}
         {slider('studio-width', 'Ancho del bloque', `${Math.round((title.blockWidth ?? 0.9) * 100)} %`, 20, 98, 1, Math.round((title.blockWidth ?? 0.9) * 100), (v) => live({ blockWidth: v === 90 ? undefined : v / 100 }))}
+        {title.figures ? slider('studio-figures', 'Ancho de las cifras', `${Math.round(title.figures * 100)}`, 30, 120, 1, Math.round(title.figures * 100), (v) => live({ figures: v / 100 })) : null}
       </div>
       <div className="studio-grid">
         <Field label="Mayúsculas y minúsculas">
@@ -575,6 +576,14 @@ function TypeTab({ clip, ids, slider, live, set }: Edit) {
             </button>
             <button aria-pressed={Boolean(title.strike)} onClick={() => set({ strike: title.strike ? undefined : true })} title="Tachado" aria-label="Tachado">
               <s>T</s>
+            </button>
+            <button
+              aria-pressed={Boolean(title.figures)}
+              onClick={() => set({ figures: title.figures ? undefined : 0.6 })}
+              title="Cifras de ancho fijo: un contador o un reloj no baila al cambiar"
+              aria-label="Cifras de ancho fijo"
+            >
+              123
             </button>
           </div>
         </Field>

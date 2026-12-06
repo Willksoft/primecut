@@ -220,6 +220,8 @@ function toExport(
         adjust: true,
         ...mixed,
         ...moves(source, seconds),
+        // Fundida con claves: la opacidad de cada cuadro (no se mueve: va siempre a cuadro completo).
+        ...boxes(source, seconds),
         ...tint(color),
         ...table(color, filter),
         ...(grade ? { grade: [...grade.matrix, grade.contrast, ...grade.lift] } : {}),
@@ -277,7 +279,7 @@ function toExport(
       ...moves(source, seconds),
       ...boxes(source, seconds),
       ...shapedBy(source),
-      ...(frost > 0 ? { glass: number(JSON.stringify(stencil)), frost: frost / 1000 } : {}),
+      ...(frost > 0 ? { glass: number(JSON.stringify(stencil)), frost: frost / 1000, ...(title.clearGlass ? { clearGlass: true } : {}) } : {}),
       ...(fixed?.length ? { effects: fixed } : {}),
       ...animated(effects, fxAt, seconds),
       media: '',

@@ -1,8 +1,9 @@
 /**
  * Revisar un proyecto: lo que un ojo atento vería en la lista de capas (textos fuera del cuadro, capas
- * que pasan del final, archivos que faltan, cortes secos, capas repetidas) y, con un video de
- * referencia, lo que se nota al dibujarlo y compararlo: textos y composición. No sustituye a mirar
- * los cuadros (primecut_ver_cuadros).
+ * que pasan del final, archivos que faltan, cortes secos, capas repetidas) y lo que se nota al
+ * dibujarlo: texto que se lee mal sobre su fondo o, con un video de referencia, textos y composición
+ * distintos y escenas quietas donde el video se mueve. No sustituye a mirar los cuadros
+ * (primecut_ver_cuadros).
  */
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
@@ -14,6 +15,7 @@ import { PIEZA_PROPIA, probarPieza, validarPieza } from '../ui/src/model/ownpiec
 import * as core from './core.ts'
 import { cheatFindings } from './cheat.ts'
 import { sceneRanges } from './estudiar.ts'
+import { lectura } from './lectura.ts'
 import { againstReference } from './review-referencia.ts'
 
 export type Level = 'error' | 'aviso' | 'nota'
@@ -44,7 +46,7 @@ export interface Review {
   hallazgos: Finding[]
 }
 
-export function review(file: string, how: { referencia?: string; textos?: boolean; composicion?: boolean } = {}): Review {
+export function review(file: string, how: { referencia?: string; textos?: boolean; composicion?: boolean; lectura?: boolean } = {}): Review {
   const s = core.load(file)
   const total = core.seconds(s)
   const found: Finding[] = []
@@ -160,6 +162,9 @@ export function review(file: string, how: { referencia?: string; textos?: boolea
   if (how.referencia) found.push(...cheatFindings(file, how.referencia, s))
   const drawn = how.referencia && (how.textos !== false || how.composicion !== false) ? againstReference(s.file, how.referencia, sceneRanges(how.referencia), how) : undefined
   if (drawn) found.push(...drawn.hallazgos)
+
+  // Recreando un video mandan sus colores; en uno propio, el texto se tiene que leer sobre lo que tiene detrás.
+  if (!how.referencia && how.lectura !== false) found.push(...lectura(s))
 
   const order: Record<Level, number> = { error: 0, aviso: 1, nota: 2 }
   found.sort((a, b) => order[a.nivel] - order[b.nivel] || (a.capa ?? 0) - (b.capa ?? 0))

@@ -136,6 +136,8 @@ export interface ExportLayer {
   /** Cristal: número del dibujo con su silueta y cuánto desenfoca (en fracción del alto). */
   glass?: string
   frost?: number
+  /** El cristal solo desenfoca, sin avivar ni aclarar lo de detrás. */
+  clearGlass?: boolean
   /** Quitar el fondo: el recorte (un video o foto en gris) y el ajuste de su borde (ver cutout.ts). */
   matte?: { media: string; sigma?: number; low?: number; high?: number; halo?: number }
   /** Croma (ver chroma.ts). */
@@ -208,6 +210,7 @@ type HostMessage =
   | { type: 'notice'; text: string }
   | { type: 'confirmClose' }
   | { type: 'ai'; request: number; order: AiOrder }
+  | { type: 'agent'; evento: unknown }
 
 export interface AiStatus {
   node: { path: string; version: string; included: boolean } | null
@@ -235,10 +238,33 @@ export interface AiGuide {
   texto: string
 }
 
+/** El modelo del agente: proveedor, modelo y si hay clave (la clave nunca vuelve a la interfaz). */
+export interface AgentSettings {
+  /** Si la aplicación trae el agente. */
+  available: boolean
+  proveedor: string
+  modelo: string
+  proveedores: { id: string; nombre: string; variable: string; guardada: boolean; entorno: boolean }[]
+}
+
+/** Un encargo para el agente (ver agent/harness). */
+export interface AgentRequest {
+  encargo: string
+  archivos?: string[]
+  referencia?: string
+  /** El proyecto abierto, para cambiarlo encima (va una copia). */
+  base?: unknown
+  /** O un proyecto que hizo el agente antes. */
+  baseRuta?: string
+  nombre?: string
+  historial?: { encargo: string; resumen?: string }[]
+}
+
 /** Una orden de la IA que maneja la aplicación (ver ia.ts). */
 export type AiOrder = { orden: string } & Record<string, unknown>
 
 let aiHandler: (request: number, order: AiOrder) => void = () => {}
+let agentHandler: (evento: unknown) => void = () => {}
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
 
@@ -256,6 +282,7 @@ webview?.addEventListener('message', ({ data }) => {
   else if (data.type === 'notice') events.notice(data.text)
   else if (data.type === 'confirmClose') events.confirmClose()
   else if (data.type === 'ai') aiHandler(data.request, data.order)
+  else if (data.type === 'agent') agentHandler(data.evento)
   else {
     const request = waiting.get(data.id)
     waiting.delete(data.id)
@@ -330,6 +357,21 @@ export const platform = {
     aiHandler = handler
   },
   aiReply: (request: number, data?: unknown, error?: string) => webview?.postMessage({ id: 0, type: 'aiReply', request, data: data ?? null, error: error ?? null }),
+  /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
+  agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
+  /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */
+  agentSaveSettings: (proveedor: string, modelo: string, clave?: string) => call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}) }),
+  agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
+  agentStart: (request: AgentRequest) => call<{ carpeta: string; proveedor: string; modelo: string }>('agentStart', request),
+  agentSay: (texto: string) => call<null>('agentSay', { texto }),
+  agentStop: () => call<null>('agentStop'),
+  /** Un proyecto que hizo el agente, tal como está en el disco. */
+  agentProject: (ruta: string) => call<unknown>('agentProject', { ruta }),
+  /** Mete en «Tus proyectos» el proyecto que hizo el agente y lo devuelve para abrirlo. */
+  agentOpen: (ruta: string) => call<{ id: string; project: unknown }>('agentOpen', { ruta }),
+  onAgent: (handler: (evento: unknown) => void) => {
+    agentHandler = handler
+  },
   listen: (listener: Events) => {
     events = listener
   },

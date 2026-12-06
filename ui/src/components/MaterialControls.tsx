@@ -179,5 +179,15 @@ export function MaterialControls({ title, ids, slider }: { title: Title; ids: Se
 export function BackdropControl({ title, ids, slider }: { title: Title; ids: Set<number>; slider: SliderRow }) {
   if (title.graphic || title.material) return null
   const value = Math.round(backdropOf(title) * 1000)
-  return slider('backdrop', 'Cristal: desenfocar lo de detrás', value ? `${value}` : 'No', 0, 60, 1, value, (v) => commands.setTitle(ids, { backdrop: v / 1000 }))
+  return (
+    <>
+      {slider('backdrop', 'Cristal: desenfocar lo de detrás', value ? `${value}` : 'No', 0, 60, 1, value, (v) => commands.setTitle(ids, { backdrop: v / 1000 }))}
+      {value > 0 && (
+        <label className="row switch" title="Solo desenfoca: no aviva ni aclara el color de lo de detrás">
+          <span>Sin tinte</span>
+          <input type="checkbox" checked={Boolean(title.clearGlass)} onChange={(e) => commands.setTitle(ids, { clearGlass: e.target.checked || undefined })} />
+        </label>
+      )}
+    </>
+  )
 }

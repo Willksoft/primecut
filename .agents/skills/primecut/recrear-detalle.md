@@ -42,3 +42,6 @@ Que un video salga como nuestras plantillas depende de tiempos, entradas y compo
 7. **Deja piezas reutilizables:** capas nombradas «Grupo: parte». Lo que la aplicación no tenga, con acceso al código se añade como efecto, pieza o material (`agent/skills/primecut/ampliar.md`); sin acceso, dilo.
 8. **Al entregar:** si exportaste (solo si lo pidieron), saca cuadros **de ese archivo** (con FFmpeg) y míralos antes de mandarlo. Cuenta qué quedó distinto y qué no comprobaste.
 
+## Pantalla grabada (un portátil o un móvil filmados)
+
+Si `primecut_analizar_video` o el borrador traen `pantallaGrabada`, todo pasa dentro de su `zona` y los cortes que cuentan son `cortesDentro`. El borrador ya monta el decorado quieto (`Fondo 1` y los `Decorado N`) y una `Pantalla N` por escena: **no lo rehagas**. Trabaja escena a escena DENTRO de la zona, encima de su `Pantalla N`: fotos del catálogo, piezas o piezas propias (`foto`, `linea`), con su entrada animada como en el video. Mira de cerca con el `recorte` en `primecut_cuadros_video` y `primecut_comparar`.

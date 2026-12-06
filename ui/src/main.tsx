@@ -1,3 +1,4 @@
+import { startAgente } from './agente'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { hosted, platform } from './platform'
@@ -26,5 +27,6 @@ else if (location.search.includes('tarea')) void import('./task').then((m) => m.
 else {
   // El canal de la IA solo en la ventana normal: las que trabajan solas no atienden a nadie.
   void import('./ia').then((m) => m.startAi())
+  startAgente()
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))
 }

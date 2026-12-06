@@ -79,6 +79,11 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
         delete title.materialColors
       }
     }
+    // El cristal que solo desenfoca, sin avivar el color de detrás.
+    if (spec.sinTinte !== undefined) {
+      if (spec.sinTinte) title.clearGlass = true
+      else delete title.clearGlass
+    }
     if (kind === 'forma') {
       const outline = outlineOf(title)
       title.shape = shapeOf(spec, title.shape, s)
@@ -124,8 +129,15 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   }
   if (ease && item.keys) item.keyEase = ease
   if (spec.orientar !== undefined) item.orient = spec.orientar ? true : undefined
-  // Lo que la IA mueve lleva desenfoque de movimiento, salvo que diga lo contrario.
-  if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
+  // Lo que la IA mueve lleva desenfoque de movimiento, salvo que diga lo contrario. Con un número, cuánta estela
+  // (0 nada, 1 la normal, hasta 6), como el control de la capa en la aplicación.
+  if (typeof spec.desenfoqueDeClaves === 'number') {
+    const amount = spec.desenfoqueDeClaves
+    if (!(amount >= 0 && amount <= 6)) fail('«desenfoqueDeClaves» va de 0 (sin desenfoque) a 6 (estela larga); 1 es la normal.')
+    item.motionBlur = amount > 0 ? true : undefined
+    if (amount === 1) delete item.estela
+    else item.estela = amount
+  } else if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
   else if (spec.claves !== undefined || spec.trayecto !== undefined) item.motionBlur = true
 
   const start = item.at - item.from
@@ -202,7 +214,9 @@ export function specOf(s: core.Session, number_: number): Spec {
   const back = <T>(from: Record<string, string>, value: T) => Object.entries(from).find(([, v]) => v === value)?.[0]
   const base = title ? { x: title.x, y: title.y } : { x: 0.5, y: 0.5 }
   const out: Spec = { capa: number_, tipo: kind, nombre: item.name, colorTarjeta: item.tag, en: item.at, hasta: round(item.at + length(item)), pista: item.lane, opacidad: item.opacity }
-  if (title) Object.assign(out, { x: title.x, y: title.y, color: title.color })
+  // Un texto sujeto por un borde se lee con ese borde, igual que se escribe.
+  const edge = title?.pin && !title.shape && !title.graphic ? (title.pin === 'left' ? 'izquierda' : 'derecha') : 'x'
+  if (title) Object.assign(out, { [edge]: title.x, y: title.y, color: title.color })
   if (title?.material) {
     const m = title.material
     out.material = {
@@ -227,7 +241,7 @@ export function specOf(s: core.Session, number_: number): Spec {
       entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime, ajustes: title.animTune,
       enfasis: title.animEmphasis, enfasisEn: title.emphasisAt, enfasisDura: title.emphasisTime, anclaje: title.anchor && back(ANCHORS_ES, title.anchor),
       peso: title.weight, caso: title.textCase === 'lower' ? 'minusculas' : title.textCase === 'capitalize' ? 'capitalizar' : undefined, subrayado: title.underline, tachado: title.strike,
-      espaciadoPalabras: title.wordSpacing, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
+      espaciadoPalabras: title.wordSpacing, cifras: title.figures, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
     })
   } else if (title?.graphic) {
     Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.code ? { codigo: title.graphic.code } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
@@ -262,7 +276,7 @@ export function specOf(s: core.Session, number_: number): Spec {
     ...['scaleX', 'scaleY', 'anchorX', 'anchorY'].map((id) => [id, (item.look as Record<string, number> | undefined)?.[id]]),
     // En una cámara: lo fijo de su lente, enfoque, posición y objetivo.
     ...(item.cam ? propsFor(item).flatMap((p) => (trackOf(item, p) ? [] : [[p.id, (item.look as Record<string, number> | undefined)?.[p.id]]])) : []),
-    ...Object.entries(title?.shape ?? {}).filter(([id]) => /^(trim|repeat)/.test(id)).map(([id, v]) => [`shape.${id}`, v]),
+    ...Object.entries(title?.shape ?? {}).filter(([id]) => /^(trim|repeat|dash[A-Z])/.test(id)).map(([id, v]) => [`shape.${id}`, v]),
     ['skew', title?.skew],
   ].flatMap(([id, v]) => (typeof v === 'number' ? [[[...PROPS, ...CAMERA_PROPS].find((p) => p.id === id)!.key, v]] : []))
   if (fixed.length) out.valores = Object.fromEntries(fixed)
@@ -296,7 +310,8 @@ export function specOf(s: core.Session, number_: number): Spec {
     if (nodesOf(item) === 2) out.nodos = 2
     if (item.hidden) out.activa = false
   }
-  if (item.motionBlur) out.desenfoqueDeClaves = true
+  if (item.motionBlur) out.desenfoqueDeClaves = !title?.graphic && item.estela !== undefined && item.estela !== 1 ? item.estela : true
+  if (title?.clearGlass) out.sinTinte = true
   if (item.effects?.length) out.efectos = item.effects.map(core.effectWords)
   const named = (link: number | undefined) => {
     const other = link === undefined ? undefined : byLink(s.items).get(link)

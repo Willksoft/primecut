@@ -39,6 +39,8 @@ export function fromPrimecut(
         seconds,
         items: built.items.filter((i) => i.lane > 0 && (i.mediaId === TITLE || i.mediaId === ADJUSTMENT)),
         sounds: [],
+        // Los fotogramas por segundo del proyecto guardado viajan con la plantilla (las de 60 se abren a 60).
+        ...(built.fps ? { fps: built.fps } : {}),
         ...(how.original ? { original: how.original, ...(how.effects ? { effects: true } : {}), ...(how.cuts ? { cuts: how.cuts } : {}) } : {}),
       }
     },

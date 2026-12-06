@@ -198,7 +198,7 @@ export function AgentsBadge({ onOpen }: { onOpen: () => void }) {
       title={ai ? 'Una IA puede usar la aplicación. Pulsa para conectar agentes o apagarlo.' : 'Conecta agentes de IA para que usen la aplicación.'}
       aria-label="Agentes"
     >
-      <User size={15} aria-hidden /> Agentes <span className="ai-dot" data-on={ai || undefined} aria-hidden />
+      <User size={15} aria-hidden /> <span className="ai-dot" data-on={ai || undefined} aria-hidden />
     </button>
   )
 }

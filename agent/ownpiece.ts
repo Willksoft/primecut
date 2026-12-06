@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { briefly, snapshot } from './brief.ts'
 import * as core from './core.ts'
-import { applyLayers } from './layers.ts'
+import { applyLayers, fotosDePieza } from './layers.ts'
 import { AVISO_SIN_AJUSTES, contextoDeCapa, declaracionesDePieza, EJEMPLO_PIEZA, fijarAjustes, PIEZA_PROPIA, probarPieza, validarPieza, type AjusteDeclarado, type AjustesGuardados, type ContextoPieza } from '../ui/src/model/ownpiece.ts'
 import { graphicTitle } from '../ui/src/model/graphics.ts'
 import { length } from '../ui/src/model/timeline.ts'
@@ -18,7 +18,7 @@ export interface CrearPiezaArgs {
   nombre?: string
   codigo?: string
   archivo?: string
-  editar?: number
+  editar?: number | string
   texto?: string
   segundoTexto?: string
   colores?: string[]
@@ -119,24 +119,32 @@ function guardarAjustes(item: core.Session['items'][number], valores: AjustesGua
   item.title = { ...item.title!, graphic: Object.keys(valores).length ? { ...rest, ajustes: valores } : rest }
 }
 
+/** Las piezas propias del proyecto con su número de ahora, para decir cuál editar. */
+function piezasPropias(s: core.Session): string {
+  const lista = core.ordered(s).flatMap((i, n) => (i.title?.graphic?.kind === PIEZA_PROPIA ? [`${n + 1} «${i.name ?? 'Pieza propia'}»`] : []))
+  return lista.length ? `Las piezas propias de este proyecto son: ${lista.join(', ')}.` : 'Este proyecto no tiene piezas propias: créala sin «editar».'
+}
+
 /** Crea o edita una pieza propia. Devuelve lo que se hizo, los pasos, los ajustes y los avisos. */
 export function crearPieza(how: CrearPiezaArgs): Record<string, unknown> {
   const s = core.load(how.proyecto)
   if (how.editar !== undefined) {
+    // Por número o por nombre: la numeración cambia al añadir, quitar o mover capas; el nombre, no.
+    const numero = core.layerNumber(s, how.editar)
     const before = core.ordered(s)
-    const at = before[how.editar - 1] ?? fail(`No hay capa ${how.editar}: el proyecto tiene ${before.length}.`)
+    const at = before[numero - 1] ?? fail(`No hay capa ${numero}: el proyecto tiene ${before.length}.`)
     const graphic = at.title?.graphic
-    if (!graphic) return fail('Esa capa no es una pieza propia: créala con primecut_crear_pieza.')
-    if (graphic.kind !== PIEZA_PROPIA) return fail('Esa capa no es una pieza propia: créala con primecut_crear_pieza.')
+    if (!graphic || graphic.kind !== PIEZA_PROPIA)
+      return fail(`La capa ${numero} («${at.name ?? 'sin nombre'}») no es una pieza propia. ${piezasPropias(s)} En «editar» vale también su nombre, que no cambia al mover capas.`)
     const inicial = codigoDe(how, graphic.code)
     if (!inicial.trim()) fail('Falta «codigo» o «ajustes»: dame el guion o los ajustes de la pieza.')
     const cambiado = aplicarCambios(inicial, (graphic.ajustes ?? {}) as AjustesGuardados, how.ajustes, contextoDe(how, at))
     const probado = comprobar(cambiado.codigo, how, s, cambiado.ajustes, how.fotos?.length ?? graphic.images?.length ?? 0, at)
     const antes = snapshot(s)
-    core.updateLayer(s, how.editar, { code: cambiado.codigo, ...(how.texto !== undefined ? { text: how.texto } : {}), ...(how.segundoTexto !== undefined ? { second: how.segundoTexto } : {}), ...(how.colores ? { colors: how.colores } : {}), ...(how.valor !== undefined ? { value: how.valor } : {}), ...(how.fotos ? { images: how.fotos } : {}), ...(how.en !== undefined ? { at: how.en } : {}), ...(how.hasta !== undefined ? { seconds: Math.max(0.1, how.hasta - (how.en ?? at.at)) } : {}), ...(how.x !== undefined ? { x: how.x } : {}), ...(how.y !== undefined ? { y: how.y } : {}), ...(how.tamano !== undefined ? { size: how.tamano } : {}) })
-    const item = core.ordered(s)[how.editar - 1]
+    core.updateLayer(s, numero, { code: cambiado.codigo, ...(how.texto !== undefined ? { text: how.texto } : {}), ...(how.segundoTexto !== undefined ? { second: how.segundoTexto } : {}), ...(how.colores ? { colors: how.colores } : {}), ...(how.valor !== undefined ? { value: how.valor } : {}), ...(how.fotos ? { images: fotosDePieza(how.fotos) } : {}), ...(how.en !== undefined ? { at: how.en } : {}), ...(how.hasta !== undefined ? { seconds: Math.max(0.1, how.hasta - (how.en ?? at.at)) } : {}), ...(how.x !== undefined ? { x: how.x } : {}), ...(how.y !== undefined ? { y: how.y } : {}), ...(how.tamano !== undefined ? { size: how.tamano } : {}) })
+    const item = core.ordered(s)[numero - 1]
     guardarAjustes(item, cambiado.ajustes)
-    const movido = Object.keys(movimiento(how)).length ? applyLayers(s, [{ editar: how.editar, ...movimiento(how) }]) : undefined
+    const movido = Object.keys(movimiento(how)).length ? applyLayers(s, [{ editar: numero, ...movimiento(how) }]) : undefined
     // Al cambiar de pista cambia la numeración: se busca la misma capa por su identificador.
     const puesta = core.ordered(s).find((i) => i.id === item.id) ?? item
     const capa = core.ordered(s).indexOf(puesta) + 1

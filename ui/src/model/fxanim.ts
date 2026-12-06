@@ -146,16 +146,24 @@ export interface ColorTrack {
 
 export type ColorKeys = Partial<Record<ColorParam, ColorTrack>>
 
+/** Rojo, verde, azul y opacidad (0–255) de «#rgb», «#rgba», «#rrggbb» o «#rrggbbaa». */
 const channels = (hex: string): number[] => {
   const raw = hex.replace('#', '')
-  const full = raw.length < 6 ? [...raw.slice(0, 3)].map((c) => c + c).join('') : raw.slice(0, 6)
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0)
+  const full = raw.length < 6 ? [...raw.slice(0, 4)].map((c) => c + c).join('') : raw.slice(0, 8)
+  const alpha = full.length >= 8 ? parseInt(full.slice(6, 8), 16) : 255
+  return [...[0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0), Number.isNaN(alpha) ? 255 : alpha]
 }
 
-/** El color a medio camino entre dos, canal a canal. */
+const hasAlpha = (hex: string) => {
+  const size = hex.replace('#', '').length
+  return size === 4 || size === 8
+}
+
+/** El color a medio camino entre dos, canal a canal. Si alguno trae opacidad, también la mezcla y la devuelve. */
 export function mixColor(a: string, b: string, p: number): string {
   const [from, to] = [channels(a), channels(b)]
-  return `#${from.map((v, i) => Math.round(Math.max(0, Math.min(255, v + (to[i] - v) * p))).toString(16).padStart(2, '0')).join('')}`
+  const mixed = from.map((v, i) => Math.round(Math.max(0, Math.min(255, v + (to[i] - v) * p))).toString(16).padStart(2, '0'))
+  return `#${(hasAlpha(a) || hasAlpha(b) ? mixed : mixed.slice(0, 3)).join('')}`
 }
 
 export function colorAt({ keys, ease = 'smooth' }: ColorTrack, at: number): string {

@@ -21,6 +21,7 @@ import { keyBlur, moveBlur, ownBlur, pieceBlur, projectBlur as projectBlurAmount
 import { rampOf, type Ramp } from './ramp.ts'
 import { type Item } from './connected.ts'
 import { isGap } from './gaps.ts'
+import { fadeAt } from './compound.ts'
 import { duration, effective, length, place, sourceAt, speedOf, type Clip, type Look, type Placed } from './timeline.ts'
 import { type Title } from './title.ts'
 
@@ -192,6 +193,11 @@ export interface Layer {
   lead?: number
   /** Hasta cuándo se ve, si no coincide con lo que dura su trozo de archivo. */
   until?: number
+  /**
+   * De un compuesto que se funde entero: las capas con el mismo `id` se pintan juntas en una imagen aparte, que se funde
+   * con `opacityAt` (a `offset` segundos de empezar esta capa).
+   */
+  group?: { id: number; opacityAt: (offset: number) => number }
 }
 
 /** Una transición en un corte de la principal. */
@@ -297,6 +303,10 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   }
   /** La máscara animada de un texto, forma o pieza la dibuja la propia capa. */
   const animatedMask = (clip: Clip) => Boolean(clip.title && clip.mask && clip.maskKeys)
+  /** De una capa colocada con claves, solo su opacidad: lo demás queda donde estaba (`still`). */
+  const fading = (posed: (offset: number) => { geometry: Geometry; opacity: number }, still: Geometry) => (offset: number) => ({ geometry: still, opacity: posed(offset).opacity })
+  /** La opacidad del compuesto que se funde, desde que empieza la capa (`before`: segundos del clip ya pasados). */
+  const groupFade = (keys: [number, number][], before: number) => (offset: number) => fadeAt(keys, before + offset)
   const titled = (clip: Clip): Title => {
     let title = animatedMask(clip) ? { ...clip.title!, clipMask: { mask: clip.mask!, keys: clip.maskKeys } } : clip.title!
     // El control único de la capa manda sobre el obturador de la pieza. Sin tocarlo, queda igual que antes.
@@ -349,10 +359,14 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
           ...(keyBlur(clip) * amount > 0 ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
         }
       : {}),
+    // Una capa de efectos no se mueve ni crece, pero sí se funde: de sus claves solo cuenta la opacidad.
+    ...(clip.mediaId === ADJUSTMENT && isPlaced(clip) ? { keyed: fading(placing(clip, a - start, start), geometry(sizeOf(clip.mediaId), canvas, clip.look)) } : {}),
     // En 3D se inclina con perspectiva después de colocarla.
     ...(is3D(clip) && clip.mediaId !== ADJUSTMENT ? { solid: solidOf(clip, a - start, start), plain: false, seeThrough: true } : {}),
     // Recortada: lo que tape depende de la otra capa.
     ...(clip.title?.cutout ? { plain: false, seeThrough: true } : {}),
+    // De un compuesto que se funde entero: se pinta con las suyas en una imagen aparte (ver player.ts).
+    ...(clip.fadeGroup ? { group: { id: clip.fadeGroup.id, opacityAt: groupFade(clip.fadeGroup.keys, a - start) }, plain: false, seeThrough: true } : {}),
   })
   /** La cámara 3D que manda en ese instante: la encendida de la pista más alta que dure entonces (ver cameras.ts). */
   const cameras = items.filter((i) => i.cam)

@@ -1,12 +1,13 @@
 # Recrear un video de motion graphics (recorrido corto)
 
-Lee **solo esta guía** para empezar. Las demás (`lecciones`, `estandares`, `piezas`, `formato`) se consultan cuando hagan falta: no las vuelques en el contexto.
+Lee **solo esta guía** para empezar. Las demás (`lecciones`, `estandares`, `piezas`, `formato`) se consultan si hacen falta: no las vuelques en el contexto.
 
 ## Empieza por el borrador
 
-1. `primecut_borrador {video, proyecto}` (1 a 4 minutos): monta solo fondos, figuras con su movimiento, orbes, iconos, campos de puntos, textos con su segundo y el audio. **Es la base: no lo rehagas ni uses `reemplazar`**, y no vuelvas a medir lo que ya salió bien.
+1. `primecut_borrador {video, proyecto}` (1–4 min): monta solo fondos, figuras con su movimiento, orbes, iconos, campos de puntos, textos con su segundo y el audio. **Es la base: no lo rehagas ni uses `reemplazar`**, y no vuelvas a medir lo que ya salió bien.
 2. Mira con `primecut_comparar` por tramos y arregla con `primecut_cambiar`, `primecut_quitar` y `primecut_capas`: primero lo de `porHacer`, luego textos mal leídos, letra y lo que falte. Varias capas de una vez: `primecut_ver {capas:[…]}`; cuadros del video: `primecut_cuadros_video` (no con FFmpeg).
 3. `primecut_revisar {proyecto, referencia}` y corrige hasta que **apruebe**, cuatro vueltas como mucho. Termina con `primecut_fidelidad`.
+4. Con `pantallaGrabada` (pantalla filmada) el decorado ya está: trabaja escena a escena dentro de la zona, sobre cada `Pantalla N`, y anima cada entrada (`recrear-detalle`).
 
 Deja de perseguir el número cuando la media suba menos de **0,005 de SSIM**; no le des más de **la cuarta parte** del tiempo. Primero orden, tiempos, textos y colores. Para repartir escenas entre agentes: `primecut_estudiar`, `primecut_escenas` y `primecut_unir`.
 
@@ -19,8 +20,8 @@ Deja de perseguir el número cuando la media suba menos de **0,005 de SSIM**; no
 
 1. **Analiza** (`primecut_analizar_video`): medidas, duración, cortes, golpes de sonido y hoja de cuadros. Si el contenido va dentro de un marco, usa `recorte` y el mismo recorte siempre.
 2. **Apunta el guion**: una línea por escena (inicio, fin, qué se ve, qué se mueve). Los cortes y golpes suelen marcar las entradas.
-3. **Mide** cada escena con `primecut_medir` (video o imagen + segundo): da centro, tamaño en fracción del alto, colores, esquinas y tipo (círculo, tarjeta, línea, texto) y una hoja con cajas numeradas. Completa con `primecut_cuadros_video` (`cada: 0.1`) y `primecut_color`.
-4. **Elige piezas por la vista** con `primecut_muestrario` (hasta 12). No elijas por el nombre: una «Esfera que escucha» es `se-orb`. Busca antes de dibujar (el logo de una app es `nv-appicon`; con `fondoDeLaPieza: false`, el dibujo solo; un icono de línea, forma `icon-…`). Si no está, `primecut_crear_pieza` (guía `crear`), con un guion corto y editable.
+3. **Mide** cada escena con `primecut_medir` (video o imagen + segundo): centro, tamaño, colores, esquinas y tipo, con una hoja de cajas numeradas. Completa con `primecut_cuadros_video` (`cada: 0.1`) y `primecut_color`.
+4. **Elige piezas por la vista** con `primecut_muestrario` (hasta 12). No elijas por el nombre: una «Esfera que escucha» es `se-orb`. Busca antes de dibujar (logo de una app: `nv-appicon` con `fondoDeLaPieza: false`; icono de línea: forma `icon-…`). Si no está, `primecut_crear_pieza` (guía `crear`), con un guion corto y editable.
 5. **Crea el proyecto** con el formato del video (`primecut_nuevo`) y su audio (`primecut_audio_del_video` + capa `sonido`). El fondo negro por defecto no es un archivo.
 6. **Monta una escena cada vez** con `primecut_capas`: fondo primero, encima lo demás, con `nombre` en cada capa y sin solapar escenas. Usa formas y textos sueltos para lo que se pueda dibujar; piezas solo para lo que no.
 7. **Lo que se mueve**, síguelo con `primecut_seguir` (recuadro inicial): devuelve `claves` listas (en, x, y, escala, opacidad) ya simplificadas y avisa si lo pierde. Pégalas en la capa y ajusta.

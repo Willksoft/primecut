@@ -76,6 +76,7 @@ export function touchedOf(clip: { title?: Title; blend?: string; opacity?: numbe
   add('type', title.strike && 'Tachado')
   add('type', title.uppercase ? 'Mayúsculas' : title.textCase === 'lower' ? 'Minúsculas' : title.textCase === 'capitalize' ? 'Cada Palabra' : false)
   add('type', title.wordSpacing && `Palabras ${title.wordSpacing > 0 ? '+' : ''}${Math.round(title.wordSpacing * 100)}`)
+  add('type', title.figures && `Cifras fijas ${Math.round(title.figures * 100)}`)
   add('type', title.blockWidth !== undefined && `Ancho ${Math.round(title.blockWidth * 100)} %`)
   add('type', title.spacing && `Espaciado ${title.spacing > 0 ? '+' : ''}${Math.round(title.spacing * 100)}`)
   add('type', title.leading !== undefined && Math.abs(title.leading - 1.25) > 0.001 && `Interlineado ${title.leading.toFixed(2)}`)

@@ -257,7 +257,7 @@ public partial class MainWindow
         {
             Grade = l.Grade, Effects = l.Effects, Lead = l.Lead, Rate = l.Rate,
             Blend = l.Blend, UnderFirst = l.UnderFirst, Opacity = l.Opacity, Ramp = l.Ramp, Lut = l.Lut, Motion = l.Motion, Move = l.Move, Adjust = l.Adjust, Boxes = l.Boxes, BoxSamples = l.BoxSamples, Key = l.Key, Matte = l.Matte, Mask = l.Mask, Corners = l.Corners,
-            Backdrop = l.Backdrop is { } behind ? Rendered(behind) : null, Frost = l.Frost,
+            Backdrop = l.Backdrop is { } behind ? Rendered(behind) : null, Frost = l.Frost, ClearGlass = l.ClearGlass,
         };
 
     private sealed record RequestedMix(string Id, double Duration, double Offset, RequestedLayer? A, RequestedLayer? B)
@@ -284,6 +284,9 @@ public partial class MainWindow
         public RequestedLayer? Backdrop { get; init; }
 
         public double Frost { get; init; }
+
+        /// <summary>El cristal solo desenfoca, sin avivar ni aclarar lo de detrás.</summary>
+        public bool ClearGlass { get; init; }
 
         public string? Mask { get; init; }
 
@@ -373,7 +376,8 @@ public partial class MainWindow
             var box = new LayerBox(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8]);
             if (l.TryGetProperty("adjust", out var flag) && flag.GetBoolean())
                 // No trae imagen: se toma la de debajo al montar.
-                return Mixed(Extras(new RequestedLayer(null, "", MediaSummary.Image(2, 2), 0, 1, box) { Adjust = true }));
+                // Con claves de opacidad trae su opacidad de cada cuadro (siempre a cuadro completo).
+                return Mixed(Extras(new RequestedLayer(null, "", MediaSummary.Image(2, 2), 0, 1, box) { Adjust = true, Boxes = Boxes(l) }));
 
             // Lo que puede llevar tanto un video como una capa de efectos.
             RequestedLayer Extras(RequestedLayer layer) => layer with
@@ -399,6 +403,7 @@ public partial class MainWindow
                     {
                         Backdrop = new RequestedLayer(null, shape.Path, shape.Summary, 0, 1, box) { Rate = shape.Rate, Move = Motion(l, "move"), Boxes = Boxes(l), BoxSamples = BoxSamples(l) },
                         Frost = Math.Clamp(Number(l, "frost", 0), 0, 0.1),
+                        ClearGlass = l.TryGetProperty("clearGlass", out var clear) && clear.ValueKind == JsonValueKind.True,
                     };
                 }
                 return Mixed(shown);

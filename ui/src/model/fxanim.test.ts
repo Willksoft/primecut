@@ -53,6 +53,10 @@ test('las animaciones de un clic caben en la capa y van en orden', () => {
 test('los colores se mezclan y la capa sale como está en ese instante', () => {
   assert.equal(mixColor('#000000', '#ffffff', 0.5), '#808080')
   assert.equal(mixColor('#f00', '#00f', 0), '#ff0000')
+  // La opacidad no se pierde: un borde transparente sigue transparente al pasar de un color a otro.
+  assert.equal(mixColor('#ff000000', '#0000ff00', 0.5), '#80008000')
+  assert.equal(mixColor('#000000', '#ffffff00', 0.5), '#80808080')
+  assert.equal(mixColor('#f008', '#f008', 0.3), '#ff000088')
   const title = {
     text: 'a', color: '#ffffff', gradient: ['#111111', '#222222'], x: 0.5, y: 0.5, size: 0.1, box: false, bold: false, align: 'center' as const,
     fx: { glow: { color: '#000000', size: 0.02, strength: 1 } },
