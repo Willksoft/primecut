@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { TRAZO_LOGO } from '@/lib/logo'
-import { ALTO, ANCHO, CELDA, DURACION_ONDA, ETIQUETA, ICONO, INICIO_BARRIDO, PULSO, TEXTO, pixelesDelLogo, variables, type Pixel } from './introLogo'
+import { ALTO, ANCHO, DURACION_ONDA, ETIQUETA, ICONO, PULSO, TEXTO } from './introLogo'
 import { dibujarCapas, prepararOnda } from './introOnda'
 import './intro.css'
 
-/** Intro de la página principal: un barrido de píxeles holográficos forma el logo, un pulso lo deforma y queda el nombre. */
+const PARADAS_HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
+
+/** Intro de la página principal: una luz holográfica revela el logo, una onda gravitacional lo deforma y queda el nombre. */
 export function Intro() {
   const [visible, setVisible] = useState(true)
   const [saliendo, setSaliendo] = useState(false)
-  const [pixeles, setPixeles] = useState<Pixel[]>([])
-  const [desfase, setDesfase] = useState(0)
   const [conOnda, setConOnda] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
@@ -27,20 +27,16 @@ export function Intro() {
       const t = raiz.current?.getAnimations()[0]?.currentTime
       return typeof t === 'number' ? t / 1000 : 0
     }
-    pixelesDelLogo()
-      .then((lista) => {
-        if (!vigente) return
-        // Las animaciones de CSS arrancaron con la página: se descuenta lo que ya pasó para no ir con retraso.
-        setDesfase(reloj())
-        setPixeles(lista)
+    document.fonts.ready
+      .then(() => {
         const svg = logo.current
         const lona = lienzo.current
-        if (!svg || !lona) return
+        if (!vigente || !svg || !lona) return
         try {
           const dpr = Math.min(window.devicePixelRatio || 1, 2)
           lona.width = Math.round(innerWidth * dpr)
           lona.height = Math.round(innerHeight * dpr)
-          const dibujar = prepararOnda(lona, dibujarCapas(lista, svg.getBoundingClientRect(), lona.width, lona.height, dpr))
+          const dibujar = prepararOnda(lona, dibujarCapas(svg.getBoundingClientRect(), lona.width, lona.height, dpr))
           if (!dibujar) return
           setConOnda(true)
           const animar = () => {
@@ -70,6 +66,8 @@ export function Intro() {
 
   if (!visible) return null
 
+  const icono = `translate(0 ${ICONO.y}) scale(${ICONO.alto / 260})`
+
   return (
     <div
       ref={raiz}
@@ -85,15 +83,15 @@ export function Intro() {
 
       <svg ref={logo} className="intro__logo" viewBox={`-10 -10 ${ANCHO + 20} ${ALTO + 20}`}>
         <defs>
-          {/* Pulso: el ruido desplaza el logo y vuelve a su sitio, como una onda que deforma la imagen. */}
+          {/* Versión sencilla de la onda (sin WebGL): el ruido desplaza el logo y vuelve a su sitio. */}
           <filter id="intro-onda" x="-15%" y="-60%" width="130%" height="220%">
             <feTurbulence type="fractalNoise" baseFrequency="0.006 0.05" numOctaves="2" seed="7" result="ruido" />
             <feDisplacementMap in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G">
               <animate attributeName="scale" values="0;38;-14;0" keyTimes="0;0.3;0.65;1" dur="1.1s" begin={`${PULSO}s`} fill="freeze" />
             </feDisplacementMap>
           </filter>
-          <filter id="intro-brillo" x="-10%" y="-40%" width="120%" height="180%">
-            <feGaussianBlur stdDeviation="3.5" result="halo" />
+          <filter id="intro-brillo" x="-20%" y="-60%" width="140%" height="220%">
+            <feGaussianBlur stdDeviation="5" result="halo" />
             <feMerge>
               <feMergeNode in="halo" />
               <feMergeNode in="halo" />
@@ -101,32 +99,44 @@ export function Intro() {
             </feMerge>
           </filter>
           <linearGradient id="intro-holo" x1="0" y1="0" x2="1" y2="0.6">
-            <stop offset="0" stopColor="#c9b8ff" />
-            <stop offset="0.22" stopColor="#9fd8ff" />
-            <stop offset="0.4" stopColor="#b8ffe4" />
-            <stop offset="0.55" stopColor="#ffe9b0" />
-            <stop offset="0.72" stopColor="#ffc2ea" />
-            <stop offset="0.88" stopColor="#b9a6ff" />
+            {PARADAS_HOLO.map((color, i) => (
+              <stop key={color} offset={[0, 0.22, 0.4, 0.55, 0.72, 0.88][i]} stopColor={color} />
+            ))}
           </linearGradient>
+          {/* Cortina del revelado: opaca a la izquierda y con un borde suave que avanza hacia la derecha. */}
+          <linearGradient id="intro-cortina">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset="0.88" stopColor="#fff" />
+            <stop offset="1" stopColor="#000" />
+          </linearGradient>
+          {/* Luz holográfica que va delante del borde del revelado. */}
+          <linearGradient id="intro-luz">
+            <stop offset="0" stopColor="#c9b8ff" stopOpacity="0" />
+            <stop offset="0.25" stopColor="#9fd8ff" stopOpacity="0.55" />
+            <stop offset="0.42" stopColor="#b8ffe4" stopOpacity="0.9" />
+            <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+            <stop offset="0.6" stopColor="#ffe9b0" stopOpacity="0.9" />
+            <stop offset="0.78" stopColor="#ffc2ea" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#b9a6ff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="intro-revelado" maskUnits="userSpaceOnUse" x="-10" y="-10" width={ANCHO + 20} height={ALTO + 20}>
+            <rect className="intro__cortina" x="-1170" y="-10" width="1160" height={ALTO + 20} fill="url(#intro-cortina)" />
+          </mask>
+          {/* Silueta del logo: la luz solo se ve sobre las letras. */}
+          <mask id="intro-silueta" maskUnits="userSpaceOnUse" x="-10" y="-10" width={ANCHO + 20} height={ALTO + 20}>
+            <g fill="#fff">
+              <path d={TRAZO_LOGO} transform={icono} />
+              <text x={TEXTO.x} y={TEXTO.base} fontSize="100" fontWeight="700" textLength={TEXTO.ancho} lengthAdjust="spacingAndGlyphs">
+                Prime Cut
+              </text>
+              <rect x={ETIQUETA.x} y={ETIQUETA.y} width={ETIQUETA.ancho} height={ETIQUETA.alto} rx={ETIQUETA.radio} />
+            </g>
+          </mask>
         </defs>
 
-        <g filter="url(#intro-onda)">
-          <g className="intro__pixeles" filter="url(#intro-brillo)">
-            {pixeles.map((p) => (
-              <rect
-                key={`${p.x}-${p.y}`}
-                x={p.x + 0.6}
-                y={p.y + 0.6}
-                width={CELDA - 1.2}
-                height={CELDA - 1.2}
-                rx="1.2"
-                style={variables(INICIO_BARRIDO + p.retraso - desfase, p.color)}
-              />
-            ))}
-          </g>
-
-          <g className="intro__nitido">
-            <path d={TRAZO_LOGO} fill="#fff" transform={`translate(0 ${ICONO.y}) scale(${ICONO.alto / 260})`} />
+        <g className="intro__deformable" filter="url(#intro-onda)">
+          <g className="intro__nitido" mask="url(#intro-revelado)">
+            <path d={TRAZO_LOGO} fill="#fff" transform={icono} />
             <text x={TEXTO.x} y={TEXTO.base} fontSize="100" fontWeight="700" textLength={TEXTO.ancho} lengthAdjust="spacingAndGlyphs" fill="#fff">
               Prime Cut
             </text>
@@ -134,6 +144,11 @@ export function Intro() {
             <text x={ETIQUETA.x + ETIQUETA.ancho / 2} y={ETIQUETA.y + 52} fontSize="50" fontWeight="800" letterSpacing="4" textAnchor="middle" fill="#1a1236">
               PRO
             </text>
+          </g>
+          <g filter="url(#intro-brillo)">
+            <g mask="url(#intro-silueta)">
+              <rect className="intro__luz" x="-220" y="-10" width="280" height={ALTO + 20} fill="url(#intro-luz)" />
+            </g>
           </g>
         </g>
       </svg>

@@ -1,10 +1,10 @@
 import { TRAZO_LOGO } from '@/lib/logo'
-import { ANCHO, CELDA, DEGRADADO, DURACION_ONDA, ETIQUETA, ICONO, TEXTO, type Pixel } from './introLogo'
+import { ANCHO, DEGRADADO, DURACION_ONDA, ETIQUETA, ICONO, TEXTO } from './introLogo'
 
 /**
- * Onda de la intro: con WebGL se dibuja la pantalla en dos capas (logo en píxeles y logo nítido) y un sombreador
- * la deforma como una onda gravitacional: primero el centro se hunde como un agujero negro y luego salen anillos
- * como en el agua, que curvan el fondo (una malla tenue) y las letras. Al pasar el frente, los píxeles quedan nítidos.
+ * Onda de la intro: con WebGL se dibuja el logo en una textura del tamaño de la pantalla y un sombreador la deforma
+ * como una onda gravitacional: primero el centro se hunde como un agujero negro y luego salen anillos como en el agua,
+ * que curvan el fondo (una malla tenue) y las letras.
  */
 
 const VERTICES = `
@@ -14,7 +14,6 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 
 const FRAGMENTOS = `
 precision highp float;
-uniform sampler2D uPix;
 uniform sampler2D uNit;
 uniform vec2 uRes;
 uniform vec2 uCentro;
@@ -38,9 +37,8 @@ vec3 holo(float t) {
   return mix(c5, c0, f);
 }
 
-vec3 capa(vec2 q, float nitido) {
-  vec2 uv = clamp(q / uRes, 0.0, 1.0);
-  return mix(texture2D(uPix, uv).rgb, texture2D(uNit, uv).rgb, nitido);
+vec3 capa(vec2 q) {
+  return texture2D(uNit, clamp(q / uRes, 0.0, 1.0)).rgb;
 }
 
 void main() {
@@ -76,15 +74,12 @@ void main() {
   vec2 off = dir * (desp * 0.05 * diag + lente);
   vec2 q = p + off;
 
-  // Donde ya pasó el frente, el logo queda nítido.
-  float nitido = clamp((frente - r) / (0.12 * diag), 0.0, 1.0);
-
   // Aberración cromática en las crestas, como una lente holográfica.
   vec2 ca = dir * (abs(desp) * 0.006 * diag + hueco * 3.0);
   vec3 col;
-  col.r = capa(q + ca, nitido).r;
-  col.g = capa(q, nitido).g;
-  col.b = capa(q - ca, nitido).b;
+  col.r = capa(q + ca).r;
+  col.g = capa(q).g;
+  col.b = capa(q - ca).b;
 
   // Malla del espacio: casi invisible en reposo, se curva y brilla con la onda.
   float tono = atan(d.y, d.x) / 6.2831 + 0.5;
@@ -118,26 +113,11 @@ function lienzoBase(ancho: number, alto: number) {
   return { lienzo, ctx }
 }
 
-export function dibujarCapas(pixeles: Pixel[], caja: Caja, ancho: number, alto: number, dpr: number) {
+export function dibujarCapas(caja: Caja, ancho: number, alto: number, dpr: number) {
   // El viewBox del SVG empieza en -10: una unidad mide caja.width / (ANCHO + 20) píxeles de pantalla.
   const u = (caja.width / (ANCHO + 20)) * dpr
   const ox = caja.left * dpr + 10 * u
   const oy = caja.top * dpr + 10 * u
-
-  const capaPixeles = lienzoBase(ancho, alto)
-  const cp = capaPixeles.ctx
-  if (cp) {
-    for (const pasada of [9, 3]) {
-      cp.shadowBlur = pasada * u
-      for (const p of pixeles) {
-        cp.fillStyle = p.color
-        cp.shadowColor = p.color
-        cp.beginPath()
-        cp.roundRect(ox + (p.x + 0.6) * u, oy + (p.y + 0.6) * u, (CELDA - 1.2) * u, (CELDA - 1.2) * u, 1.2 * u)
-        cp.fill()
-      }
-    }
-  }
 
   const capaNitida = lienzoBase(ancho, alto)
   const cn = capaNitida.ctx
@@ -179,7 +159,7 @@ export function dibujarCapas(pixeles: Pixel[], caja: Caja, ancho: number, alto: 
     cn.fillText('PRO', bx + bw / 2, by + 52 * u)
   }
 
-  return { pixeles: capaPixeles.lienzo, nitido: capaNitida.lienzo, centro: [ox + (ANCHO / 2) * u, oy + 60 * u] as const }
+  return { nitido: capaNitida.lienzo, centro: [ox + (ANCHO / 2) * u, oy + 60 * u] as const }
 }
 
 function compilar(gl: WebGLRenderingContext, tipo: number, fuente: string) {
@@ -224,10 +204,8 @@ export function prepararOnda(lienzo: HTMLCanvasElement, capas: ReturnType<typeof
   gl.enableVertexAttribArray(pos)
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
 
-  textura(gl, 0, capas.pixeles)
-  textura(gl, 1, capas.nitido)
-  gl.uniform1i(gl.getUniformLocation(programa, 'uPix'), 0)
-  gl.uniform1i(gl.getUniformLocation(programa, 'uNit'), 1)
+  textura(gl, 0, capas.nitido)
+  gl.uniform1i(gl.getUniformLocation(programa, 'uNit'), 0)
   gl.uniform2f(gl.getUniformLocation(programa, 'uRes'), lienzo.width, lienzo.height)
   gl.uniform2f(gl.getUniformLocation(programa, 'uCentro'), capas.centro[0], capas.centro[1])
   gl.uniform1f(gl.getUniformLocation(programa, 'uDur'), DURACION_ONDA)
