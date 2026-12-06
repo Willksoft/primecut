@@ -17,6 +17,12 @@ export function Cabecera() {
   const item = useRef<HTMLDivElement>(null)
   const ruta = usePathname()
 
+  // Al cambiar de página dentro de la web se marca el documento: la intro de la portada solo sale al cargar o recargar.
+  const rutaInicial = useRef(ruta)
+  useEffect(() => {
+    if (ruta !== rutaInicial.current) document.documentElement.dataset.navegado = 'si'
+  }, [ruta])
+
   useEffect(() => {
     const marcar = () => setBajado(window.scrollY > 8)
     marcar()

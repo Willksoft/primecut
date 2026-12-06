@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, CloudOff, ShieldCheck, UserX } from 'lucide-react'
 import { agentes } from '@/components/LogosAgentes'
 import { Agente } from '@/components/Agente'
+import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { CapturaPortada, PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
 import { Carrusel } from '@/components/Carrusel'
@@ -24,6 +25,7 @@ export default function Inicio() {
 
   return (
     <>
+      <Intro />
       <section className="portada" aria-labelledby="titulo">
         <div className="luz luz--abajo" aria-hidden="true" />
         <div className="envoltura portada__contenido">
