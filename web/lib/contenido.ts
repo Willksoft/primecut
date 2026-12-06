@@ -163,14 +163,14 @@ export const funciones: Funcion[] = [
     nombre: 'Agentes de IA',
     titulo: 'Pídelo por escrito',
     resumen:
-      'Conecta Claude Code, Codex, Gemini u OpenCode y escribe lo que quieres. El agente arma el proyecto con capas, textos y sonido, y tú lo retocas en el timeline.',
+      'Conecta Claude Code, Codex, Gemini, Cursor u otro agente y escribe lo que quieres. El agente arma el proyecto con capas, textos y sonido, y tú lo retocas en el timeline.',
     seoTitulo: 'Crea videos con agentes de IA en tu editor',
     seoDescripcion:
-      'Conecta Claude Code, Codex, Gemini u OpenCode a Prime Cut Pro y crea proyectos de video escribiendo lo que quieres. Todo se deshace con Ctrl+Z.',
-    claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'Claude Code'],
+      'Conecta Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf u OpenCode a Prime Cut Pro y crea proyectos de video escribiendo lo que quieres. Todo se deshace con Ctrl+Z.',
+    claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
     captura: 'escenaProducto',
     alt: 'Escena de un anuncio con unos auriculares sobre una mesa y un titular que aparece.',
-    puntos: ['Funciona con Claude Code, Codex, Gemini y OpenCode', 'Servidor MCP y consola incluidos', 'Todo se deshace con Ctrl+Z'],
+    puntos: ['Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Servidor MCP y consola incluidos', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
         titulo: 'Tú decides',
@@ -279,7 +279,7 @@ export const preguntas = [
   },
   {
     p: '¿Cómo funcionan los agentes de IA?',
-    r: 'Activas Agentes en la aplicación y conectas Claude Code, Codex, Gemini u OpenCode. El agente puede ver la ventana y cambiar el proyecto abierto, y todo se deshace con Ctrl+Z. Si no lo activas, no hace nada.',
+    r: 'Activas Agentes en la aplicación y conectas Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode o Claude Desktop. El agente puede ver la ventana y cambiar el proyecto abierto, y todo se deshace con Ctrl+Z. Si no lo activas, no hace nada.',
   },
   {
     p: '¿Los subtítulos automáticos necesitan internet?',

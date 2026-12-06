@@ -131,7 +131,7 @@ export default function Inicio() {
           <div className="agente">
             <Agente />
             <div>
-              <div className="filas">
+              <div className="filas filas--agentes">
                 {agentes.map(({ nombre, Logo }) => (
                   <Link key={nombre} className="fila-enlace" href="/funciones/agentes-de-ia">
                     <span className="fila-enlace__marca">

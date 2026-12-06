@@ -11,7 +11,7 @@
 - [Motion graphics](/funciones/motion-graphics): 846 piezas animadas, 26 proyectos listos, fotogramas clave y materiales.
 - [Subtítulos](/funciones/subtitulos-automaticos): subtítulos automáticos desde la voz en el equipo, 58 estilos, .srt, narrador.
 - [Color y efectos](/funciones/color-y-efectos): LUTs, croma, máscaras, perspectiva, transiciones, estabilizar.
-- [Agentes de IA](/funciones/agentes-de-ia): Claude Code, Codex, Gemini y OpenCode crean y cambian proyectos; servidor MCP y consola incluidos.
+- [Agentes de IA](/funciones/agentes-de-ia): Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode crean y cambian proyectos; servidor MCP y consola incluidos.
 - [Exportar](/funciones/exportar-video): MP4, MOV, MKV, WebM, AVI, MXF y GIF; H.264, HEVC, AV1, ProRes, DNxHR; de 720p a 4K y de 24 a 60 fps.
 - [Preguntas frecuentes](/preguntas)
 

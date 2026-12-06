@@ -205,6 +205,9 @@ h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
 .filas { display: grid; }
 .fila-enlace__marca { display: flex; align-items: center; gap: 14px; }
 .logo-agente { flex: none; width: 24px; height: 24px; }
+.filas--agentes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.filas--agentes .fila-enlace { padding: 16px 0; font-size: 1rem; }
+@media (max-width: 420px) { .filas--agentes { grid-template-columns: 1fr; } }
 .fila-enlace {
   display: flex;
   align-items: center;
