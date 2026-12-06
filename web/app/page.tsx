@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, CloudOff, ShieldCheck, UserX } from 'lucide-react'
+import { agentes } from '@/components/LogosAgentes'
 import { Agente } from '@/components/Agente'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { CapturaPortada, PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
@@ -131,9 +132,12 @@ export default function Inicio() {
             <Agente />
             <div>
               <div className="filas">
-                {['Claude Code', 'Codex', 'Gemini', 'OpenCode'].map((n) => (
-                  <Link key={n} className="fila-enlace" href="/funciones/agentes-de-ia">
-                    {n}
+                {agentes.map(({ nombre, Logo }) => (
+                  <Link key={nombre} className="fila-enlace" href="/funciones/agentes-de-ia">
+                    <span className="fila-enlace__marca">
+                      <Logo className="logo-agente" aria-hidden="true" />
+                      {nombre}
+                    </span>
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 ))}

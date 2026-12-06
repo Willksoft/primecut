@@ -203,6 +203,8 @@ h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
 /* ---------- Filas con flecha ---------- */
 
 .filas { display: grid; }
+.fila-enlace__marca { display: flex; align-items: center; gap: 14px; }
+.logo-agente { flex: none; width: 24px; height: 24px; }
 .fila-enlace {
   display: flex;
   align-items: center;
