@@ -1,5 +1,5 @@
 import { TRAZO_LOGO } from '@/lib/logo'
-import { ALTO, ANCHO, DEGRADADO, ETIQUETA, FIN_VIDRIO, GOTA, ICONO, TEXTO, VIDRIO_FUERA } from './introLogo'
+import { DEGRADADO, FIN_VIDRIO, GOTA, VIDRIO_FUERA } from './introLogo'
 
 /**
  * Vidrio líquido de la intro: con WebGL se dibuja el logo en una textura del tamaño de la pantalla y un sombreador lo
@@ -88,9 +88,7 @@ void main() {
 }
 `
 
-type Caja = { left: number; top: number; width: number }
-
-/** Dibuja una capa del tamaño de la pantalla con el logo en el mismo sitio que ocupa el SVG. */
+/** Lienzo negro del tamaño de la pantalla. */
 function lienzoBase(ancho: number, alto: number) {
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho
@@ -103,56 +101,72 @@ function lienzoBase(ancho: number, alto: number) {
   return { lienzo, ctx }
 }
 
-export function dibujarCapas(caja: Caja, ancho: number, alto: number, dpr: number) {
-  // El viewBox del SVG empieza en -10: una unidad mide caja.width / (ANCHO + 20) píxeles de pantalla.
-  const u = (caja.width / (ANCHO + 20)) * dpr
-  const ox = caja.left * dpr + 10 * u
-  const oy = caja.top * dpr + 10 * u
+/** Escribe un texto con la letra y el espaciado de un elemento, agrandados como el logo; `arriba` es la parte alta de su línea. */
+function escribir(ctx: CanvasRenderingContext2D, texto: string, estilo: CSSStyleDeclaration, escala: number, x: number, arriba: number, alturaLinea?: number) {
+  const tamano = parseFloat(estilo.fontSize) * escala
+  ctx.font = `${estilo.fontWeight} ${tamano}px ${estilo.fontFamily}`
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${(parseFloat(estilo.letterSpacing) || 0) * escala}px`
+  const m = ctx.measureText(texto)
+  const contenido = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
+  // Con un alto de línea fijo, el texto queda centrado en él (como hace el navegador con el interlineado).
+  const margen = alturaLinea === undefined ? 0 : (alturaLinea - contenido) / 2
+  ctx.fillText(texto, x, arriba + margen + m.fontBoundingBoxAscent)
+}
 
-  const capaNitida = lienzoBase(ancho, alto)
-  const cn = capaNitida.ctx
-  if (cn) {
-    cn.shadowColor = 'rgb(190 170 255 / 0.55)'
-    cn.shadowBlur = 14 * dpr
-    cn.fillStyle = '#fff'
+/**
+ * Dibuja en una capa del tamaño de la pantalla el logo tal como se ve en la intro: se mide la copia de la marca de la
+ * cabecera (agrandada) y se dibuja cada pieza en el mismo sitio, para que al quitar el vidrio no se note el cambio.
+ */
+export function dibujarCapas(clon: HTMLElement, ancho: number, alto: number, dpr: number) {
+  const caja = clon.getBoundingClientRect()
+  const escala = caja.width / clon.offsetWidth
+  const { lienzo, ctx } = lienzoBase(ancho, alto)
+  if (ctx) {
+    ctx.scale(dpr, dpr)
+    ctx.shadowColor = 'rgb(190 170 255 / 0.55)'
+    ctx.shadowBlur = 14 * dpr
+    ctx.fillStyle = '#fff'
+    ctx.textAlign = 'left'
 
-    cn.save()
-    cn.translate(ox, oy + ICONO.y * u)
-    cn.scale((ICONO.alto / 260) * u, (ICONO.alto / 260) * u)
-    cn.fill(new Path2D(TRAZO_LOGO))
-    cn.restore()
+    const icono = clon.querySelector('svg')?.getBoundingClientRect()
+    if (icono) {
+      ctx.save()
+      ctx.translate(icono.left, icono.top)
+      ctx.scale(icono.width / 240, icono.height / 260)
+      ctx.fill(new Path2D(TRAZO_LOGO))
+      ctx.restore()
+    }
 
-    cn.font = `700 ${100 * u}px ${getComputedStyle(document.body).fontFamily}`
-    const natural = cn.measureText('Prime Cut').width
-    cn.save()
-    cn.translate(ox + TEXTO.x * u, oy + TEXTO.base * u)
-    cn.scale((TEXTO.ancho * u) / natural, 1)
-    cn.fillText('Prime Cut', 0, 0)
-    cn.restore()
+    const nodo = clon.querySelector('.marca__texto')?.firstChild
+    if (nodo?.nodeType === Node.TEXT_NODE) {
+      const rango = document.createRange()
+      rango.setStart(nodo, 0)
+      rango.setEnd(nodo, Math.min('Prime Cut'.length, nodo.textContent?.length ?? 0))
+      const r = rango.getBoundingClientRect()
+      escribir(ctx, 'Prime Cut', getComputedStyle(clon), escala, r.left, r.top)
+    }
 
-    const bx = ox + ETIQUETA.x * u
-    const by = oy + ETIQUETA.y * u
-    const bw = ETIQUETA.ancho * u
-    const bh = ETIQUETA.alto * u
-    const degradado = cn.createLinearGradient(bx, by, bx + bw, by + bh * 0.6)
-    for (const [parada, color] of DEGRADADO) degradado.addColorStop(parada, color)
-    cn.fillStyle = degradado
-    cn.beginPath()
-    cn.roundRect(bx, by, bw, bh, ETIQUETA.radio * u)
-    cn.fill()
-
-    cn.shadowBlur = 0
-    cn.fillStyle = '#1a1236'
-    cn.font = `800 ${50 * u}px ${getComputedStyle(document.body).fontFamily}`
-    cn.textAlign = 'center'
-    if ('letterSpacing' in cn) cn.letterSpacing = `${4 * u}px`
-    cn.fillText('PRO', bx + bw / 2, by + 52 * u)
+    const etiqueta = clon.querySelector('.etiqueta-pro')
+    const letrero = clon.querySelector('.etiqueta-pro__texto')
+    if (etiqueta && letrero) {
+      const e = etiqueta.getBoundingClientRect()
+      const degradado = ctx.createLinearGradient(e.left, e.top, e.right, e.bottom)
+      for (const [parada, color] of DEGRADADO) degradado.addColorStop(parada, color)
+      ctx.fillStyle = degradado
+      ctx.beginPath()
+      ctx.roundRect(e.left, e.top, e.width, e.height, (parseFloat(getComputedStyle(etiqueta).borderTopLeftRadius) || 0) * escala)
+      ctx.fill()
+      ctx.shadowBlur = 0
+      const estilo = getComputedStyle(letrero)
+      const l = letrero.getBoundingClientRect()
+      ctx.fillStyle = estilo.color
+      escribir(ctx, 'PRO', estilo, escala, l.left, l.top, l.height)
+    }
   }
-
   return {
-    nitido: capaNitida.lienzo,
-    centro: [ox + (ANCHO / 2) * u, oy + (ALTO / 2) * u] as const,
-    mitad: [(ANCHO / 2) * u, (ALTO / 2) * u] as const,
+    nitido: lienzo,
+    centro: [(caja.left + caja.width / 2) * dpr, (caja.top + caja.height / 2) * dpr] as const,
+    mitad: [(caja.width / 2) * dpr, (caja.height / 2) * dpr] as const,
   }
 }
 

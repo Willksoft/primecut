@@ -1,84 +1,57 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { TRAZO_LOGO } from '@/lib/logo'
-import { ALTO, ANCHO, DURACION_VUELO, ETIQUETA, FIN_VIDRIO, ICONO, TEXTO, VUELO } from './introLogo'
+import { Logo } from './Logo'
+import { EtiquetaPro } from './EtiquetaPro'
+import { DURACION_VUELO, FIN_VIDRIO, VUELO } from './introLogo'
 import { dibujarCapas, prepararVidrio } from './introVidrio'
 import './intro.css'
 
-const PARADAS_HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
+/** Brillo del logo grande de la intro; en la cabecera no lleva, así que se apaga durante el vuelo. */
+const BRILLO = 'drop-shadow(0 0 2.4px rgb(190 170 255 / 0.55))'
+const SIN_BRILLO = 'drop-shadow(0 0 0 rgb(190 170 255 / 0))'
 
-/** Caja del logo sin las escalas de sus animaciones: está centrado en la pantalla. */
-function cajaLogo(svg: SVGSVGElement) {
-  const estilo = getComputedStyle(svg)
-  const width = parseFloat(estilo.width)
-  const height = parseFloat(estilo.height)
-  return { left: (innerWidth - width) / 2, top: (innerHeight - height) / 2, width, height }
+/** Escala del logo grande: la marca de la cabecera agrandada hasta casi el ancho de la pantalla. */
+function escalaGrande(clon: HTMLElement) {
+  return Math.min(innerWidth * 0.86, 900) / clon.offsetWidth
 }
 
-/** Lleva el logo de la intro a su sitio en la cabecera: primero se aleja y luego vuela hasta allí mientras se aclara el fondo. */
-function volar(svg: SVGSVGElement, fondo: HTMLDivElement) {
-  const caja = cajaLogo(svg)
-  const marca = document.querySelector('.cabecera .marca')
-  const rectMarca = marca?.getBoundingClientRect()
+/**
+ * Lleva el logo de la intro a la cabecera: primero se aleja y luego vuela hasta allí mientras se aclara el fondo.
+ * El logo grande es la misma marca de la cabecera agrandada, así que al llegar queda idéntico encima de ella.
+ */
+function volar(clon: HTMLElement, fondo: HTMLDivElement, escala: number) {
+  const marca = document.querySelector('.cabecera .marca')?.getBoundingClientRect()
   const aclarar = fondo.animate([{ backgroundColor: '#000' }, { backgroundColor: 'rgb(0 0 0 / 0)' }], {
     duration: DURACION_VUELO * 600,
     delay: DURACION_VUELO * 400,
     easing: 'ease-in-out',
     fill: 'forwards',
   })
-  // Sin cabecera a la vista (por ejemplo, con la página bajada) el logo solo se aleja y se desvanece.
-  if (!marca || !rectMarca || rectMarca.bottom < 0 || rectMarca.width === 0) {
-    return svg.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.6)', opacity: 0 }], {
-      duration: DURACION_VUELO * 1000,
-      easing: 'ease-in',
-      fill: 'forwards',
-    }).finished.then(() => aclarar.finished)
-  }
-  // Se hace coincidir el texto «Prime Cut», que es lo que más se nota; el icono y PRO quedan casi encima.
-  const unidad = caja.width / (ANCHO + 20)
-  const nodo = marca.querySelector('.marca__texto')?.firstChild
-  let destino = { x: rectMarca.left + rectMarca.width / 2, ancho: rectMarca.width, origen: (ANCHO - 6) / 2, unidades: ANCHO - 6 }
-  if (nodo?.nodeType === Node.TEXT_NODE) {
-    const rango = document.createRange()
-    rango.setStart(nodo, 0)
-    rango.setEnd(nodo, Math.min('Prime Cut'.length, nodo.textContent?.length ?? 0))
-    const r = rango.getBoundingClientRect()
-    if (r.width > 0) destino = { x: r.left + r.width / 2, ancho: r.width, origen: TEXTO.x + TEXTO.ancho / 2, unidades: TEXTO.ancho }
-  }
-  const escala = destino.ancho / (destino.unidades * unidad)
-  const cx = caja.left + caja.width / 2
-  const cy = caja.top + caja.height / 2
-  // La transformación escala desde el centro de la caja: se corrige para que el punto elegido caiga en su destino.
-  const dx = destino.x - cx - escala * (caja.left + (10 + destino.origen) * unidad - cx)
-  const dy = rectMarca.top + rectMarca.height / 2 - cy - escala * (caja.top + (10 + ALTO / 2) * unidad - cy)
   const tiempo = { duration: DURACION_VUELO * 1000, fill: 'forwards' } as const
-  const llegada = 'cubic-bezier(0.65, 0, 0.2, 1)'
-
-  // El icono de la cabecera es algo más grande que en el logo de la intro: se ajusta aparte para que caiga justo encima.
-  const icono = svg.querySelector('.intro__icono')
-  const rectIcono = marca.querySelector('svg')?.getBoundingClientRect()
-  if (icono && rectIcono && rectIcono.width > 0) {
-    // Al final, un punto U del SVG (en unidades) queda en pantalla en origen + paso · U.
-    const paso = escala * unidad
-    const origenX = cx + escala * (caja.left + 10 * unidad - cx) + dx
-    const origenY = cy + escala * (caja.top + 10 * unidad - cy) + dy
-    // El trazo mide 260 de alto: en la intro se dibuja a ICONO.alto unidades y en la cabecera al alto de su caja.
-    const k = rectIcono.height / 260 / ((ICONO.alto / 260) * paso)
-    const tx = (rectIcono.left - origenX) / paso
-    const ty = (rectIcono.top - origenY) / paso - k * ICONO.y
-    icono.animate(
-      [{ transform: 'none' }, { transform: 'none', offset: 0.32, easing: llegada }, { transform: `translate(${tx}px, ${ty}px) scale(${k})` }],
-      tiempo,
-    )
+  const centrado = 'translate(-50%, -50%)'
+  // Sin cabecera a la vista (por ejemplo, con la página bajada) el logo solo se aleja y se desvanece.
+  if (!marca || marca.bottom < 0 || marca.width === 0) {
+    return clon
+      .animate(
+        [
+          { transform: `${centrado} scale(${escala})`, opacity: 1 },
+          { transform: `${centrado} scale(${escala * 0.6})`, opacity: 0 },
+        ],
+        { ...tiempo, easing: 'ease-in' },
+      )
+      .finished.then(() => aclarar.finished)
   }
-
-  return svg
+  const caja = clon.getBoundingClientRect()
+  const dx = marca.left + marca.width / 2 - (caja.left + caja.width / 2)
+  const dy = marca.top + marca.height / 2 - (caja.top + caja.height / 2)
+  const final = marca.width / clon.offsetWidth
+  return clon
     .animate(
       [
-        { transform: 'none', easing: 'cubic-bezier(0.45, 0, 0.35, 1)' },
-        { transform: 'scale(0.78)', offset: 0.32, easing: llegada },
-        { transform: `translate(${dx}px, ${dy}px) scale(${escala})` },
+        { transform: `${centrado} scale(${escala})`, filter: BRILLO, easing: 'cubic-bezier(0.45, 0, 0.35, 1)' },
+        { transform: `${centrado} scale(${escala * 0.78})`, filter: BRILLO, offset: 0.32, easing: 'cubic-bezier(0.65, 0, 0.2, 1)' },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${final})`, filter: SIN_BRILLO },
       ],
       tiempo,
     )
@@ -92,11 +65,11 @@ function volar(svg: SVGSVGElement, fondo: HTMLDivElement) {
 export function Intro() {
   const [visible, setVisible] = useState(true)
   const [saliendo, setSaliendo] = useState(false)
+  const [lista, setLista] = useState(false)
   const [conVidrio, setConVidrio] = useState(false)
-  const [volando, setVolando] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
-  const logo = useRef<SVGSVGElement>(null)
+  const marca = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     // Llegando desde otra página de la web (o con menos animaciones) el CSS la oculta y no hace falta prepararla.
@@ -106,10 +79,12 @@ export function Intro() {
     html.dataset.intro = 'si'
     let vigente = true
     let cuadro = 0
+    let escala = 1
     let dibujar: ((t: number) => void) | null = null
-    let volado = false
     // Último instante dibujado en el lienzo: siempre se llega a dibujar el final aunque el reloj salte.
     let dibujado = -1
+    let apagado = false
+    let volado = false
     // Reloj de la intro: el de su animación de CSS, que arrancó con la página.
     const animacion = raiz.current?.getAnimations()[0]
     const reloj = () => {
@@ -120,21 +95,26 @@ export function Intro() {
     const animar = () => {
       if (!vigente) return
       const t = reloj()
+      const lona = lienzo.current
       if (dibujar && dibujado < FIN_VIDRIO) {
         dibujado = Math.min(t, FIN_VIDRIO)
         dibujar(dibujado)
       }
-      const svg = logo.current
+      // Al acabar el vidrio, el lienzo se funde y deja ver la marca de verdad, que es la que vuela.
+      if (t >= FIN_VIDRIO && !apagado && lona) {
+        apagado = true
+        lona.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' })
+      }
+      const clon = marca.current
       const fondo = raiz.current
-      if (t >= VUELO && !volado && svg && fondo) {
+      if (t >= VUELO && !volado && clon && fondo) {
         volado = true
-        setVolando(true)
-        volar(svg, fondo)
+        volar(clon, fondo, escala)
           .then(() => {
             if (!vigente) return
-            // Aterriza: aparece el logo de la cabecera y se va el de la intro.
+            // Aterriza encima de la marca de la cabecera, que aparece debajo; luego se quita la intro.
             delete html.dataset.intro
-            return svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished
+            return new Promise((listo) => setTimeout(listo, 380))
           })
           .then(() => {
             if (vigente) setVisible(false)
@@ -144,25 +124,28 @@ export function Intro() {
       }
       cuadro = requestAnimationFrame(animar)
     }
-    cuadro = requestAnimationFrame(animar)
 
     document.fonts.ready
       .then(() => {
-        const svg = logo.current
+        const clon = marca.current
         const lona = lienzo.current
-        if (!vigente || !svg || !lona) return
+        if (!vigente || !clon || !lona) return
+        escala = escalaGrande(clon)
+        clon.style.transform = `translate(-50%, -50%) scale(${escala})`
+        setLista(true)
+        cuadro = requestAnimationFrame(animar)
         try {
           const dpr = Math.min(window.devicePixelRatio || 1, 2)
           lona.width = Math.round(innerWidth * dpr)
           lona.height = Math.round(innerHeight * dpr)
-          dibujar = prepararVidrio(lona, dibujarCapas(cajaLogo(svg), lona.width, lona.height, dpr), dpr)
+          dibujar = prepararVidrio(lona, dibujarCapas(clon, lona.width, lona.height, dpr), dpr)
           if (!dibujar) return
-          // El lienzo toma el relevo del SVG cuando ya tiene el primer cuadro dibujado.
+          // El lienzo se enseña cuando ya tiene el primer cuadro dibujado.
           dibujado = Math.min(reloj(), FIN_VIDRIO)
           dibujar(dibujado)
           setConVidrio(true)
         } catch (error) {
-          // Sin WebGL se queda el revelado sencillo del SVG.
+          // Sin WebGL se queda el revelado sencillo de la marca.
           console.warn('El vidrio de la intro usa la versión sencilla', error)
         }
       })
@@ -189,7 +172,7 @@ export function Intro() {
   return (
     <div
       ref={raiz}
-      className={['intro', conVidrio && 'intro--gl', volando && 'intro--vuelo', saliendo && 'intro--fuera'].filter(Boolean).join(' ')}
+      className={['intro', lista && 'intro--lista', conVidrio && 'intro--gl', saliendo && 'intro--fuera'].filter(Boolean).join(' ')}
       aria-hidden="true"
       onClick={() => {
         delete document.documentElement.dataset.intro
@@ -199,28 +182,20 @@ export function Intro() {
         if (e.target === e.currentTarget) setVisible(false)
       }}
     >
+      {/* Sin JavaScript no hay intro: la página se ve directamente. */}
+      <noscript>
+        <style>{'.intro { display: none; }'}</style>
+      </noscript>
+      <div className="intro__escena">
+        {/* La misma marca de la cabecera, agrandada: al volar se encoge hasta quedar idéntica encima de ella. */}
+        <span ref={marca} className="marca intro__marca">
+          <Logo />
+          <span className="marca__texto">
+            Prime Cut <EtiquetaPro />
+          </span>
+        </span>
+      </div>
       <canvas ref={lienzo} className="intro__vidrio" />
-
-      {/* Logo en SVG: sirve de medida para el lienzo y de revelado sencillo si no hay WebGL. */}
-      <svg ref={logo} className="intro__logo" viewBox={`-10 -10 ${ANCHO + 20} ${ALTO + 20}`}>
-        <defs>
-          <linearGradient id="intro-holo" x1="0" y1="0" x2="1" y2="0.6">
-            {PARADAS_HOLO.map((color, i) => (
-              <stop key={color} offset={[0, 0.22, 0.4, 0.55, 0.72, 0.88][i]} stopColor={color} />
-            ))}
-          </linearGradient>
-        </defs>
-        <g className="intro__icono">
-          <path d={TRAZO_LOGO} fill="#fff" transform={`translate(0 ${ICONO.y}) scale(${ICONO.alto / 260})`} />
-        </g>
-        <text x={TEXTO.x} y={TEXTO.base} fontSize="100" fontWeight="700" textLength={TEXTO.ancho} lengthAdjust="spacingAndGlyphs" fill="#fff">
-          Prime Cut
-        </text>
-        <rect x={ETIQUETA.x} y={ETIQUETA.y} width={ETIQUETA.ancho} height={ETIQUETA.alto} rx={ETIQUETA.radio} fill="url(#intro-holo)" />
-        <text x={ETIQUETA.x + ETIQUETA.ancho / 2} y={ETIQUETA.y + 52} fontSize="50" fontWeight="800" letterSpacing="4" textAnchor="middle" fill="#1a1236">
-          PRO
-        </text>
-      </svg>
     </div>
   )
 }

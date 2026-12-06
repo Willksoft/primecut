@@ -1,11 +1,4 @@
-/** Logo de la intro: geometría, colores del degradado de PRO y tiempos. */
-
-/* Composición del logo en unidades del SVG (letra de 100 de alto, mayúsculas de 70). */
-export const ANCHO = 800
-export const ALTO = 120
-export const TEXTO = { x: 125, base: 95, ancho: 490 }
-export const ETIQUETA = { x: 640, y: 25, ancho: 154, alto: 70, radio: 14 }
-export const ICONO = { y: 8, alto: 104 }
+/** Intro de la portada: tiempos y colores del degradado de PRO. */
 
 /**
  * Tiempos de la intro (s), como el vidrio líquido del video de referencia: aparece una gota y crece como una burbuja que
