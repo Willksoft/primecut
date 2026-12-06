@@ -8,7 +8,7 @@ import './intro.css'
 
 const PARADAS_HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
 
-/** Intro de la página principal: una gota de vidrio líquido crece, refracta el logo, se asienta y deja el nombre. */
+/** Intro de la página principal: una gota de vidrio líquido crece, refracta el logo, se sale de la ventana y deja el nombre. */
 export function Intro() {
   const [visible, setVisible] = useState(true)
   const [saliendo, setSaliendo] = useState(false)

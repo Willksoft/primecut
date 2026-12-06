@@ -1,4 +1,4 @@
-/* Intro de la portada: una gota de vidrio líquido crece, refracta el logo, se asienta como placa de cristal y deja el nombre. */
+/* Intro de la portada: una gota de vidrio líquido crece, refracta el logo, se sale de la ventana y deja el nombre. */
 
 .intro {
   position: fixed;
@@ -9,7 +9,7 @@
   overflow: hidden;
   background: #000;
   cursor: pointer;
-  animation: intro-sale 0.7s ease-in 3.9s forwards;
+  animation: intro-sale 0.7s ease-in 3.2s forwards;
 }
 .intro--fuera { animation: intro-sale 0.3s ease-in forwards; }
 html[data-navegado] .intro { display: none; }

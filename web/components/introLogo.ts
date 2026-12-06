@@ -8,12 +8,12 @@ export const ETIQUETA = { x: 640, y: 25, ancho: 154, alto: 70, radio: 14 }
 export const ICONO = { y: 8, alto: 104 }
 
 /**
- * Tiempos de la intro (s), como el vidrio líquido del video de referencia: aparece una gota, crece como burbuja que
- * refracta el logo, se estira en una placa de cristal con el borde iridiscente y al final el cristal se desvanece.
+ * Tiempos de la intro (s), como el vidrio líquido del video de referencia: aparece una gota y crece como una burbuja que
+ * refracta el logo hasta ocupar toda la ventana; al final solo queda el logo.
  */
 export const GOTA = 0.25
-export const VIDRIO_FUERA = 2.35
-export const FIN_VIDRIO = 3.2
+export const VIDRIO_FUERA = 1.75
+export const FIN_VIDRIO = 2.1
 
 /** Degradado de la etiqueta PRO. */
 export const DEGRADADO: [number, string][] = [

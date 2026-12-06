@@ -3,8 +3,8 @@ import { ALTO, ANCHO, DEGRADADO, ETIQUETA, FIN_VIDRIO, GOTA, ICONO, TEXTO, VIDRI
 
 /**
  * Vidrio líquido de la intro: con WebGL se dibuja el logo en una textura del tamaño de la pantalla y un sombreador lo
- * enseña a través de una gota de cristal. La gota crece como una burbuja que agranda y refracta el logo, se estira en una
- * placa con el borde iridiscente (los colores de PRO) y estelas a los lados, se asienta y al final el cristal desaparece.
+ * enseña a través de una gota de cristal. La gota crece como una burbuja que agranda y refracta el logo, con el borde
+ * iridiscente (los colores de PRO) y estelas a los lados, y sigue creciendo hasta salirse de la ventana dejando el logo.
  */
 
 const VERTICES = `
@@ -54,18 +54,18 @@ void main() {
   float px = uDpr;
   float a = uT - ${GOTA.toFixed(2)};
 
-  // Placa final: el logo con margen y esquinas muy redondas, como un icono de cristal.
+  // La burbuja crece hasta el alto del logo y luego sigue creciendo, cada vez más despacio, hasta salirse de la ventana.
   float alto = uMitad.y * 1.55;
-  float ancho = min(uMitad.x + uMitad.y * 0.55, uRes.x * 0.5 - 6.0 * px);
-  float radioFin = alto * 0.62;
+  float corto = min(uRes.x, uRes.y);
+  vec2 lleno = uRes * 0.5 + corto * 0.14;
+  float radioFin = corto * 0.4;
 
-  // La gota crece hasta ser una burbuja (con un pequeño rebote) y luego se estira con elasticidad.
   float g = clamp(a / 0.45, 0.0, 1.0) - 1.0;
   float crece = 1.0 + 2.2 * g * g * g + 1.2 * g * g;
   float R = alto * 1.08 * crece * step(0.0, a);
-  float mo = clamp((a - 0.32) / 0.8, 0.0, 1.0);
-  float m = 1.0 - exp(-5.5 * mo) * cos(8.5 * mo);
-  vec2 b = max(vec2(mix(R, ancho, m), mix(R, alto, m)), vec2(0.0));
+  float mo = 1.0 - clamp((a - 0.32) / 1.4, 0.0, 1.0);
+  float m = 1.0 - pow(mo, 2.2);
+  vec2 b = max(mix(vec2(R), lleno, m), vec2(0.0));
   float r = min(mix(R, radioFin, clamp(m, 0.0, 1.0)), min(b.x, b.y));
 
   float sd = caja(q, b, r);
@@ -73,20 +73,20 @@ void main() {
   vec2 n = vec2(caja(q + e.xy, b, r) - caja(q - e.xy, b, r), caja(q + e.yx, b, r) - caja(q - e.yx, b, r));
   n = n / max(length(n), 1e-4);
 
-  // Cuánto vidrio queda: al final se desvanece y solo queda el logo.
-  float vf = 1.0 - smoothstep(${VIDRIO_FUERA.toFixed(2)}, ${FIN_VIDRIO.toFixed(2)}, uT);
+  // Cuánto vidrio queda: cuando la burbuja ya ocupa la ventana se apaga y solo queda el logo.
+  float vf = (1.0 - smoothstep(1.2, 1.6, a)) * (1.0 - smoothstep(${VIDRIO_FUERA.toFixed(2)}, ${FIN_VIDRIO.toFixed(2)}, uT));
   float aparece = smoothstep(0.0, 0.06, a);
 
   // Refracción: la burbuja agranda el logo y el bisel lo curva hacia los bordes, con dispersión de color.
   float lado = max(min(b.x, b.y), 1.0);
   float bisel = lado * 0.7;
   float borde = 1.0 - clamp(-sd / bisel, 0.0, 1.0);
-  float k = mix(1.0, 0.35, smoothstep(0.2, 1.5, a)) * vf;
+  float k = mix(1.0, 0.5, smoothstep(0.2, 1.1, a)) * vf;
   float zoom = mix(mix(0.32, 1.0, smoothstep(0.05, 0.95, a)), 1.0, 1.0 - vf);
   vec2 base = uCentro + q * zoom - n * pow(borde, 2.2) * bisel * 0.5 * k;
   vec2 ca = n * pow(borde, 1.5) * (1.5 * px + bisel * 0.03) * k;
   vec3 dentro = vec3(capa(base + ca).r, capa(base).g, capa(base - ca).b);
-  dentro += vec3(0.75, 0.78, 0.95) * (0.045 + 0.05 * borde) * vf;
+  dentro += vec3(0.75, 0.78, 0.95) * (0.01 + 0.06 * borde * borde) * vf;
   float mascara = clamp(0.5 - sd, 0.0, 1.0);
 
   // Borde iridiscente: un filo fino y un brillo hacia dentro, más fuerte donde da la luz (que gira despacio).
@@ -100,7 +100,7 @@ void main() {
   vec3 brillo = h * (aro * (0.4 + 1.6 * luz) + halo * (0.14 + 0.7 * luz) + fuera * 0.1 * (0.3 + luz));
 
   // Estelas a los lados mientras se estira, como en el video: ecos del borde que se quedan atrás.
-  float estela = smoothstep(0.25, 0.45, a) * (1.0 - smoothstep(0.65, 1.15, a));
+  float estela = smoothstep(0.3, 0.5, a) * (1.0 - smoothstep(0.8, 1.3, a));
   if (estela > 0.0 && sd > 0.0) {
     float lat = 1.0 - smoothstep(b.y - r, b.y, abs(q.y));
     for (int i = 1; i <= 4; i++) {
@@ -110,7 +110,7 @@ void main() {
     }
   }
 
-  vec3 vidrio = dentro * mascara + brillo * aparece;
+  vec3 vidrio = dentro * mascara + brillo * aparece * vf;
   gl_FragColor = vec4(mix(capa(p), vidrio, vf), 1.0);
 }
 `
