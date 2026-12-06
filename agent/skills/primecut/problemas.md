@@ -43,7 +43,8 @@ Los fallos de datos no cambian el archivo: puedes corregir y repetir sin miedo.
 
 - **La hoja sale en negro o vacía:** el proyecto no tiene nada en esos segundos; mira `primecut_ver` para los tiempos de cada capa.
 - **`primecut_fidelidad` da una nota baja pero a ojo se parece:** si el original lleva fotos o videos que no tienes, esos segundos bajan siempre. Míralos con `primecut_comparar` antes de «corregirlos».
-- **No se ve el movimiento:** una hoja son cuadros quietos. Pide varios segundos seguidos (`desde` y `hasta`) para ver el recorrido.
+- **No se ve el movimiento:** una hoja son cuadros quietos. Pide cuadros seguidos (`desde`, `hasta` y `cadaCuadros: 1`) o los de `primecut_cadencia`, uno por imagen.
+- **Una medida a ojo no cuadra (un degradado, un círculo, una línea, un borde):** `primecut_ajustar` la saca con números a subpíxel y en las unidades de las capas.
 
 ## Descargas, marca y exportación
 

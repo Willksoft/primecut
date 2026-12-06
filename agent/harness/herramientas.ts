@@ -57,6 +57,7 @@ const REGLAS: Record<string, Regla> = {
   primecut_analizar_video: {},
   primecut_cuadros_video: {},
   primecut_cadencia: {},
+  primecut_ajustar: {},
   primecut_medir: {},
   primecut_seguir: {},
   primecut_color: {},
@@ -101,7 +102,7 @@ const REGLAS: Record<string, Regla> = {
 
 /** Las que se enseñan siempre además del perfil compacto: sin ellas no se puede terminar. */
 const SIEMPRE = ['primecut_revisar', 'primecut_ver_cuadros']
-const CON_REFERENCIA = ['primecut_comparar', 'primecut_fidelidad', 'primecut_cuadros_video', 'primecut_cadencia']
+const CON_REFERENCIA = ['primecut_comparar', 'primecut_fidelidad', 'primecut_cuadros_video', 'primecut_cadencia', 'primecut_ajustar']
 
 const MAX_TEXTO = 40_000
 const MAX_IMAGENES = 4

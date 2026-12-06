@@ -35,6 +35,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   mas: ['primecut_mas', []],
   cuadros: ['primecut_cuadros_video', ['video']],
   cadencia: ['primecut_cadencia', ['video']],
+  ajustar: ['primecut_ajustar', ['que', 'video']],
   medir: ['primecut_medir', ['referencia']],
   seguir: ['primecut_seguir', ['video']],
   muestrario: ['primecut_muestrario', []],

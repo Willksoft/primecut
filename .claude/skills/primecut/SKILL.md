@@ -26,7 +26,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 ## Órdenes (todas siguen disponibles)
 
 - **Guía y estado:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
-- **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
+- **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_ajustar`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
 - **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_en_vivo`.
 - **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`, `primecut_traer`.
 - **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`.

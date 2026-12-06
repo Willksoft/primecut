@@ -148,6 +148,8 @@ test('la guía de recrear es corta y manda no usar recortes', () => {
   assert.match(recrear.recrear, /recortes/i)
   assert.match(recrear.recrear, /FALTA:/)
   assert.match(recrear.recrear, /primecut_medir/)
+  // El ritmo primero y los ajustes con números: medir cada imagen una vez y no a ojo.
+  assert.match(recrear.recrear, /primecut_cadencia[\s\S]*primecut_ajustar/)
 })
 
 test('revisar marca como error una foto que es un recorte del video de referencia, y no una distinta', (t) => {

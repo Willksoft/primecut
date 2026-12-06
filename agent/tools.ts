@@ -25,6 +25,7 @@ import { brand } from './brand.ts'
 import { diagnose } from './doctor.ts'
 import { estimate } from './estimate.ts'
 import { bring } from './fetch.ts'
+import { fit } from './ajustar.ts'
 import { cadence } from './cadencia.ts'
 import { compare, fidelity } from './comparar.ts'
 import { versions } from './history.ts'
@@ -170,6 +171,30 @@ export const TOOLS: Tool[] = [
     },
     required: ['video'],
     run: (a) => cadence(str(a.video, 'video'), { desde: optNum(a.desde, 'desde'), hasta: optNum(a.hasta, 'hasta'), recorte: optStr(a.recorte, 'recorte'), umbral: optNum(a.umbral, 'umbral') }),
+  },
+  {
+    name: 'primecut_ajustar',
+    description:
+      'Ajusta con números lo que se ve en cuadros exactos de la referencia, en las unidades de las capas: «degradado» da las paradas de color de una zona y las bandas que lo montan (con varios cuadros, cuánto se estira y se desplaza, ya en claves); «circulo», centro y radio a subpíxel de un círculo o una esfera, lo difuminado de su borde y su relleno en tres colores; «lineas», las líneas finas de una retícula con su opacidad y su largo; «bordes», los saltos de color de una franja (el borde de una tarjeta) con su desenfoque. Mejor que medir a ojo en la hoja.',
+    properties: {
+      que: { type: 'string', enum: ['degradado', 'circulo', 'lineas', 'bordes'], description: 'Qué ajustar' },
+      video: source,
+      cuadros: numbers('Números de cuadro exactos (desde 0); con varios, uno por imagen (los de primecut_cadencia)'),
+      segundos: numbers('O segundos'),
+      zona: string('Dónde mirar: «x,y,ancho,alto» de 0 a 1 (todo el cuadro si no se dice). Para un degradado, una franja sin nada delante; para un borde, una franja estrecha que lo cruce'),
+      direccion: string('vertical (de arriba abajo, la de siempre) u horizontal: hacia dónde cambia el degradado o se recorren los bordes; en «lineas», las líneas que se buscan (sin ella, las dos)'),
+      canal: string('luz (la de siempre), rojo, verde o azul: el que más separa el borde de lo que lo rodea'),
+      tolerancia: number('Degradado: cuánto puede apartarse cada tramo, de 0 a 255 (2)'),
+      maximo: number('Degradado: bandas como mucho (12)'),
+      umbral: number('Contraste mínimo de una línea o un borde, de 0 a 255 (líneas 3, bordes 16; en un círculo, la pendiente mínima)'),
+      grosor: number('Líneas: grosor máximo en píxeles (3)'),
+    },
+    required: ['que', 'video'],
+    run: (a) =>
+      fit(str(a.video, 'video'), {
+        que: str(a.que, 'que'), cuadros: optNumbers(a.cuadros, 'cuadros'), segundos: optNumbers(a.segundos, 'segundos'), zona: optStr(a.zona, 'zona'), direccion: optStr(a.direccion, 'direccion'),
+        canal: optStr(a.canal, 'canal'), tolerancia: optNum(a.tolerancia, 'tolerancia'), maximo: optNum(a.maximo, 'maximo'), umbral: optNum(a.umbral, 'umbral'), grosor: optNum(a.grosor, 'grosor'),
+      }),
   },
   {
     name: 'primecut_medir',
