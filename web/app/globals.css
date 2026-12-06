@@ -289,9 +289,9 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
   border-radius: 0.2em; overflow: hidden; isolation: isolate; font-size: 1em;
   background: linear-gradient(115deg, #c9b8ff, #9fd8ff 22%, #b8ffe4 40%, #ffe9b0 55%, #ffc2ea 72%, #b9a6ff 88%, #c9b8ff);
   background-size: 300% 100%;
-  animation: holograma 7s linear infinite;
+  animation: holograma 7s linear infinite, resplandor-pro 3.2s ease-out infinite;
 }
-.marca:hover .etiqueta-pro { animation-duration: 2.5s; }
+.marca:hover .etiqueta-pro { animation-duration: 2.5s, 3.2s; }
 /* Capa de píxeles por encima del fondo: una cuadrícula fina donde cada cuadrito se enciende y se apaga. */
 .etiqueta-pro__pixeles {
   position: absolute; inset: 0; display: grid; pointer-events: none;
@@ -301,15 +301,27 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
     repeating-linear-gradient(0deg, rgb(40 20 90 / .16) 0 1px, transparent 1px calc(100% / 5));
 }
 .etiqueta-pro__pixeles i {
-  background: hsl(var(--tono) 100% 92%); opacity: 0; mix-blend-mode: screen;
-  animation: pixel 2.6s ease-in-out var(--entrada) infinite;
+  background: hsl(var(--tono) 100% 68%); opacity: 0; transform: scale(.78); border-radius: 0.5px;
+  box-shadow: 0 0 3px hsl(var(--tono) 100% 62% / .95);
+  animation: barrido-pixel 3.2s ease-out var(--retraso) infinite;
 }
-.etiqueta-pro__pixeles i:nth-child(3n) { background: hsl(var(--tono) 90% 70%); mix-blend-mode: multiply; animation-duration: 3.4s; }
 .etiqueta-pro__texto {
   position: relative; z-index: 1; color: #1a1236; font-size: 0.5em; font-weight: 800; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase;
 }
 @keyframes holograma { to { background-position: 300% 0; } }
-@keyframes pixel { 0%, 100% { opacity: 0; } 40%, 55% { opacity: .85; } }
+/* Cada píxel se enciende al pasar el barrido y se apaga dejando una estela corta. */
+@keyframes barrido-pixel {
+  0% { opacity: 0; filter: none; }
+  4% { opacity: .95; filter: brightness(1.15); }
+  10% { opacity: .6; filter: hue-rotate(70deg); }
+  18%, 100% { opacity: 0; filter: none; }
+}
+/* Resplandor de la etiqueta mientras la cruza el barrido. */
+@keyframes resplandor-pro {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(170 150 255 / 0); }
+  14% { box-shadow: 0 0 10px 1px rgb(170 150 255 / .55), 0 0 4px rgb(140 230 255 / .5); }
+  32% { box-shadow: 0 0 0 0 rgb(170 150 255 / 0); }
+}
 @media (prefers-reduced-motion: reduce) { .etiqueta-pro, .etiqueta-pro__pixeles i { animation: none; } }
 
 .menu { display: flex; align-items: center; gap: 4px; }

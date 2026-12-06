@@ -3,19 +3,17 @@ import type { CSSProperties } from 'react'
 const COLUMNAS = 11
 const FILAS = 5
 
-/** Píxeles de la capa de encima: cada uno trae su tono y su retraso para encenderse a su ritmo. */
+/** Píxeles de la capa de encima: el retraso crece en diagonal para que el brillo pase como un barrido. */
 const cuadritos = Array.from({ length: COLUMNAS * FILAS }, (_, i) => {
   const columna = i % COLUMNAS
   const fila = Math.floor(i / COLUMNAS)
-  // Orden pseudoaleatorio estable (igual en servidor y cliente).
-  const orden = (columna * 7 + fila * 13 + ((columna * fila) % 5)) % 17
   return {
-    tono: columna * 26 + fila * 18,
-    entrada: -(orden / 17) * 2.6,
+    tono: 200 + columna * 16 + fila * 22,
+    retraso: columna * 0.06 + (FILAS - 1 - fila) * 0.035,
   }
 })
 
-/** Etiqueta «PRO» del logo: fondo holográfico con una capa de píxeles animados encima. */
+/** Etiqueta «PRO» del logo: fondo holográfico con un barrido de píxeles brillantes encima. */
 export function EtiquetaPro() {
   return (
     <span className="etiqueta-pro">
@@ -26,7 +24,7 @@ export function EtiquetaPro() {
             style={
               {
                 '--tono': c.tono,
-                '--entrada': `${c.entrada.toFixed(2)}s`,
+                '--retraso': `${c.retraso.toFixed(3)}s`,
               } as CSSProperties
             }
           />
