@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Logo } from './Logo'
+import { EtiquetaPro } from './EtiquetaPro'
 import { funciones } from '@/lib/contenido'
 import { sitio } from '@/lib/sitio'
 
@@ -11,7 +12,7 @@ export function Pie() {
           <div>
             <Link href="/" className="marca">
               <Logo />
-              <span>Prime Cut <span className="marca__pro">Pro</span></span>
+              <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
             </Link>
             <p className="pie__lema">Editor de video gratis para Windows. Corta rápido y crea videos animados, todo en tu equipo.</p>
           </div>

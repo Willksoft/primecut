@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Menu, X } from 'lucide-react'
 import { Logo } from './Logo'
+import { EtiquetaPro } from './EtiquetaPro'
 import { funciones } from '@/lib/contenido'
 import { iconoFuncion } from '@/lib/iconos'
 import { sitio } from '@/lib/sitio'
@@ -72,7 +73,7 @@ export function Cabecera() {
         <div className="envoltura cabecera__fila">
           <Link href="/" className="marca" aria-label={`${sitio.nombre}, inicio`}>
             <Logo />
-            <span>Prime Cut <span className="marca__pro">Pro</span></span>
+            <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
           </Link>
 
           <nav className="menu" aria-label="Principal">
@@ -130,7 +131,7 @@ export function Cabecera() {
           <div className="menu-movil__fila">
             <Link href="/" className="marca">
               <Logo />
-              <span>Prime Cut <span className="marca__pro">Pro</span></span>
+              <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
             </Link>
             <button className="menu-movil-boton" style={{ display: 'inline-grid' }} aria-label="Cerrar el menú" onClick={() => setMovil(false)} autoFocus>
               <X aria-hidden="true" />

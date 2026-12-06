@@ -282,23 +282,32 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 
 .marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; text-transform: none; }
 .marca svg { width: 24px; height: 26px; color: #fff; }
-.marca__pro {
-  position: relative; display: inline-block; overflow: hidden; margin-left: 2px; padding: 3px 6px 2px; border-radius: 6px;
-  background: linear-gradient(115deg, #c9b8ff 0%, #9fd8ff 22%, #b8ffe4 40%, #ffe9b0 55%, #ffc2ea 72%, #b9a6ff 88%, #c9b8ff 100%);
-  background-size: 300% 100%; color: #1a1236; font-size: 10px; font-weight: 800; line-height: 1.2; letter-spacing: 0.08em;
-  text-transform: uppercase; vertical-align: 2px; box-shadow: 0 0 12px rgb(160 140 255 / .35);
-  animation: holograma 6s linear infinite;
+.marca__texto { display: inline-flex; align-items: center; gap: 7px; }
+@property --giro { syntax: '<number>'; inherits: true; initial-value: 0; }
+.etiqueta-pro {
+  --alto: 0.72em; position: relative; display: inline-grid; place-items: center; height: var(--alto); height: 1cap; padding: 0 0.34em;
+  border-radius: 0.2em; overflow: hidden; isolation: isolate; font-size: 1em;
+  animation: giro-holograma 7s linear infinite;
 }
-.marca__pro::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%);
-  background-size: 250% 100%; background-position: 150% 0; mix-blend-mode: soft-light;
-  animation: brillo-holograma 3.2s ease-in-out infinite;
+.marca:hover .etiqueta-pro { animation-duration: 2.5s; }
+.etiqueta-pro__fondo {
+  position: absolute; inset: 0; z-index: -1; display: grid;
+  grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(5, 1fr);
 }
-.marca:hover .marca__pro { animation-duration: 2.5s; }
-@keyframes holograma { to { background-position: 300% 0; } }
-@keyframes brillo-holograma { 0%, 55% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
-@media (prefers-reduced-motion: reduce) { .marca__pro, .marca__pro::after { animation: none; } }
+.etiqueta-pro__fondo i {
+  background: hsl(calc(var(--tono) + var(--giro)) 95% 81%);
+  animation: cuadrito-entra .5s cubic-bezier(.2, .9, .3, 1.3) var(--entrada) both,
+             cuadrito-ola 6s ease-in-out var(--ola) infinite;
+}
+.etiqueta-pro__texto {
+  color: #1a1236; font-size: 0.5em; font-weight: 800; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase;
+  animation: texto-pro .4s ease-out 1s both;
+}
+@keyframes giro-holograma { to { --giro: 360; } }
+@keyframes cuadrito-entra { from { transform: scale(0) rotate(45deg); opacity: 0; filter: brightness(1.6); } to { transform: scale(1.12); opacity: 1; filter: none; } }
+@keyframes cuadrito-ola { 0%, 12%, 100% { transform: scale(1.12); filter: none; } 5% { transform: scale(.7); filter: brightness(1.3); } }
+@keyframes texto-pro { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .etiqueta-pro, .etiqueta-pro__fondo i, .etiqueta-pro__texto { animation: none; } }
 
 .menu { display: flex; align-items: center; gap: 4px; }
 .menu__enlace, .menu__boton {
