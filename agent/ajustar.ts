@@ -367,7 +367,7 @@ function profileMotion(ref: number[][], other: number[][], start: number): { a: 
   return { a, b, error: Math.sqrt(c / 3), inside: inside / other.length }
 }
 
-function gradientFit(frames: Cuadro[], zona: string | undefined, vertical: boolean, tolerance: number, most: number) {
+function gradientFit(frames: Cuadro[], zona: string | undefined, vertical: boolean, tolerance: number, most: number, paso: Paso) {
   const [first] = frames
   const box = zoneOf(zona, first)
   const size = vertical ? first.height : first.width
@@ -399,10 +399,10 @@ function gradientFit(frames: Cuadro[], zona: string | undefined, vertical: boole
     const keys = motion.length
       ? {
           claves: [
-            { en: first.segundo, ...(vertical ? { y: place.y } : { x: place.x }), escala: 1 },
-            ...motion.map((m) => ({ en: m.f.segundo, ...(vertical ? { y: round((center - m.b) / m.a / size, 5) } : { x: round((center - m.b) / m.a / size, 5) }), escala: round(1 / m.a, 5) })),
+            { en: paso.en(first), ...(vertical ? { y: place.y } : { x: place.x }), escala: 1 },
+            ...motion.map((m) => ({ en: paso.en(m.f), ...(vertical ? { y: round((center - m.b) / m.a / size, 5) } : { x: round((center - m.b) / m.a / size, 5) }), escala: round(1 / m.a, 5) })),
           ],
-          curva: 'constante',
+          curva: paso.curva,
           desenfoqueDeClaves: false,
         }
       : {}
@@ -442,13 +442,35 @@ interface Punto {
   gy: number
 }
 
-/** Los puntos de borde de una zona: máximos de la pendiente fila a fila y columna a columna, a subpíxel. */
-function edgePoints(f: Cuadro, box: Caja, canal: Canal, threshold?: number): Punto[] {
+/** La mediana de 5 de una imagen a lo largo de un eje (`dx`, `dy`): una raya de 1 o 2 px que lo cruza desaparece. */
+function median5(src: Float32Array, w: number, h: number, dx: number, dy: number): Float32Array {
+  const out = new Float32Array(w * h)
+  const v = [0, 0, 0, 0, 0]
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      for (let k = 0; k < 5; k++) {
+        const xx = Math.max(0, Math.min(w - 1, x + (k - 2) * dx))
+        const yy = Math.max(0, Math.min(h - 1, y + (k - 2) * dy))
+        v[k] = src[yy * w + xx]
+      }
+      v.sort((a, b) => a - b)
+      out[y * w + x] = v[2]
+    }
+  return out
+}
+
+/**
+ * Los puntos de borde de una zona: máximos de la pendiente fila a fila y columna a columna, a subpíxel. Con `sinRayas`,
+ * antes se pasa una mediana de 5 en vertical y otra en horizontal: las líneas finas de una retícula (y los trazos de
+ * 1 o 2 px) dejan de dar bordes, y los bordes anchos de una esfera o una tarjeta siguen en su sitio.
+ */
+function edgePoints(f: Cuadro, box: Caja, canal: Canal, threshold?: number, sinRayas = false): Punto[] {
   const w = box.x1 - box.x0
   const h = box.y1 - box.y0
   const value = valueOf(canal)
-  const raw = new Float32Array(w * h)
+  let raw: Float32Array = new Float32Array(w * h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * w + x] = value(f.data, ((box.y0 + y) * f.width + box.x0 + x) * 3)
+  if (sinRayas) raw = median5(median5(raw, w, h, 0, 1), w, h, 1, 0)
   // Suavizado gaussiano separable (sigma 1,2): el ruido no hace bordes.
   const kernel = [-3, -2, -1, 0, 1, 2, 3].map((d) => Math.exp(-(d * d) / (2 * 1.2 * 1.2)))
   const total = kernel.reduce((a, b) => a + b, 0)
@@ -477,7 +499,9 @@ function edgePoints(f: Cuadro, box: Caja, canal: Canal, threshold?: number): Pun
   const strengths: number[] = []
   for (let i = 0; i < w * h; i += 7) strengths.push(Math.max(Math.abs(gx[i]), Math.abs(gy[i])))
   strengths.sort((a, b) => a - b)
-  const limit = threshold ?? Math.max(1.5, 0.3 * strengths[Math.floor(strengths.length * 0.995)])
+  // Bajo: unas letras blancas y nítidas tienen cinco o diez veces la pendiente del borde blando de una esfera, y con un
+  // umbral alto ese borde se quedaba fuera. Los puntos de más no estorban: el RANSAC se queda con el contorno que más junta.
+  const limit = threshold ?? Math.max(1.5, 0.1 * strengths[Math.floor(strengths.length * 0.995)])
   const points: Punto[] = []
   const peak = (a: number, b: number, c: number) => {
     const d = a - 2 * b + c
@@ -564,12 +588,11 @@ function refine(points: Punto[], start: Circulo): Circulo {
   return [cx, cy, r]
 }
 
-function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
-  const points = edgePoints(f, box, canal, threshold)
-  if (points.length < 12) fail(`En el cuadro ${f.cuadro} no hay bordes en la zona: amplía «zona» o baja «umbral».`)
+/** El círculo con más puntos de borde encima (RANSAC con semilla fija: sale siempre igual). */
+function ransac(points: Punto[], most: number): { c: Circulo; n: number } {
   const rand = random(7)
-  const most = 4 * Math.max(f.width, f.height)
   let best: { c: Circulo; n: number } = { c: [0, 0, 0], n: 0 }
+  if (points.length < 12) return best
   for (let it = 0; it < 2500; it++) {
     const pick = () => points[Math.floor(rand() * points.length)]
     const c = through(pick(), pick(), pick())
@@ -578,6 +601,21 @@ function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
     for (const p of points) if (fits(p, c, 1.5)) n++
     if (n > best.n) best = { c, n }
   }
+  return best
+}
+
+function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
+  // Un círculo más grande que el cuadro no es una esfera sino una recta: así salían las líneas de una retícula.
+  const most = Math.max(f.width, f.height)
+  // Primero sin las rayas finas (una retícula delante engaña al RANSAC); si así no queda ninguno, puede ser un anillo
+  // fino, que la mediana también borra: se busca otra vez con todo.
+  let points = edgePoints(f, box, canal, threshold, true)
+  let best = ransac(points, most)
+  if (best.n < 12) {
+    points = edgePoints(f, box, canal, threshold)
+    best = ransac(points, most)
+  }
+  if (points.length < 12) fail(`En el cuadro ${f.cuadro} no hay bordes en la zona: amplía «zona» o baja «umbral».`)
   if (best.n < 12) fail(`En el cuadro ${f.cuadro} no encuentro un círculo en la zona: acércala al borde o elige otro «canal».`)
   let circle = refine(points.filter((p) => fits(p, best.c, 2)), best.c)
   let inliers = points.filter((p) => fits(p, circle, 1))
@@ -596,15 +634,19 @@ function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
   }
   // Lo difuminado: el ancho 10-90 % del borde, recorriéndolo hacia fuera en cada arco con puntos.
   const sample = sampler(f, canal)
-  const widths: number[] = []
+  const measured: { w: number; contrast: number }[] = []
   for (const k of filled) {
-    const t = ((k + 0.5) / bins) * 2 * Math.PI - Math.PI
-    const [ux, uy] = [Math.cos(t), Math.sin(t)]
-    // De 20 px por dentro a 20 por fuera; los 5 px de cada punta son lo de dentro y lo de fuera.
+    // De 20 px por dentro a 20 por fuera; los 5 px de cada punta son lo de dentro y lo de fuera. Cinco rayos por arco y
+    // su mediana en cada paso: una raya fina o una letra que cruce uno de ellos no cuenta.
     const reach = Math.min(20, r * 0.6)
     const steps = Array.from({ length: Math.floor((2 * reach) / 0.5) + 1 }, (_, i) => -reach + i * 0.5)
-    const values = steps.map((d) => sample(cx + (r + d) * ux, cy + (r + d) * uy))
-    if (values.some(Number.isNaN) || steps.length < 30) continue
+    if (steps.length < 30) continue
+    const rays = [-2, -1, 0, 1, 2].map((j) => {
+      const t = ((k + 0.5 + j / 5) / bins) * 2 * Math.PI - Math.PI
+      return steps.map((d) => sample(cx + (r + d) * Math.cos(t), cy + (r + d) * Math.sin(t)))
+    })
+    const values = steps.map((_, i) => median(rays.map((ray) => ray[i]).filter((v) => !Number.isNaN(v))))
+    if (values.some(Number.isNaN)) continue
     const inner = values.slice(0, 10).reduce((a, b) => a + b, 0) / 10
     const outer = values.slice(-10).reduce((a, b) => a + b, 0) / 10
     if (Math.abs(outer - inner) < 8) continue
@@ -615,8 +657,11 @@ function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
       return NaN
     }
     const w = Math.abs(cross(0.9) - cross(0.1))
-    if (Number.isFinite(w)) widths.push(w)
+    if (Number.isFinite(w)) measured.push({ w, contrast: Math.abs(outer - inner) })
   }
+  // Solo los arcos con buen contraste: donde la esfera se parece al fondo, el 10-90 % sale ancho aunque el borde no lo sea.
+  const strong = measured.length ? 0.6 * [...measured.map((m) => m.contrast)].sort((a, b) => a - b)[Math.floor(measured.length * 0.8)] : 0
+  const widths = measured.filter((m) => m.contrast >= strong).map((m) => m.w)
   const soft = widths.length ? median(widths) : NaN
   // El relleno: tres columnas verticales por dentro (la mediana de las tres quita lo que pase por delante de una).
   const margin = (Number.isFinite(soft) ? soft : 2) + 2
@@ -655,7 +700,7 @@ function circleOf(f: Cuadro, box: Caja, canal: Canal, threshold?: number) {
   }
 }
 
-function circleFit(frames: Cuadro[], zona: string | undefined, canal: Canal, threshold?: number) {
+function circleFit(frames: Cuadro[], zona: string | undefined, canal: Canal, paso: Paso, threshold?: number) {
   const found = frames.map((f) => circleOf(f, zoneOf(zona, f), canal, threshold))
   const [first] = found
   const avisos = found.filter((c) => c.cubierto < 0.25).map((c) => `En el cuadro ${c.cuadro} solo se ve el ${Math.round(c.cubierto * 100)} % del contorno: el radio puede no ser fiable.`)
@@ -671,7 +716,7 @@ function circleFit(frames: Cuadro[], zona: string | undefined, canal: Canal, thr
     ...(first.relleno && first.relleno.error < 40 ? { relleno: 'degradado', angulo: 90, color3: first.relleno.color3, color2: first.relleno.color2 } : {}),
     ...(first.desenfoque && first.desenfoque >= 0.0005 ? { propiedades: { desenfoque: first.desenfoque } } : {}),
     ...(found.length > 1
-      ? { claves: found.map((c) => ({ en: c.segundo, x: c.x, y: c.y, escala: round(c.diametro / first.diametro, 5) })), curva: 'constante', desenfoqueDeClaves: false }
+      ? { claves: found.map((c) => ({ en: paso.en(c), x: c.x, y: c.y, escala: round(c.diametro / first.diametro, 5) })), curva: paso.curva, desenfoqueDeClaves: false }
       : {}),
   }
   return {
@@ -856,7 +901,17 @@ export interface Pedido {
   umbral?: number
   maximo?: number
   grosor?: number
+  curva?: string
 }
+
+/** Cómo pasan las claves de un cuadro medido al siguiente. */
+interface Paso {
+  curva: 'mantener' | 'constante'
+  /** El segundo de la clave de un cuadro medido. */
+  en: (f: Pick<Cuadro, 'cuadro' | 'segundo'>) => number
+}
+
+const PASOS = ['mantener', 'constante'] as const
 
 export function fit(file: string, how: Pedido): unknown {
   const que = (how.que ?? '') as Que
@@ -869,11 +924,15 @@ export function fit(file: string, how: Pedido): unknown {
   const list = [...new Set(numbers.length ? numbers : [0])].map((n) => Math.round(n))
   if (list.some((n) => n < 0)) fail('Los cuadros se cuentan desde 0.')
   if (list.length > MAS_CUADROS) fail(`Como mucho ${MAS_CUADROS} cuadros de una vez: usa los de primecut_cadencia (uno por imagen).`)
+  const curva = (how.curva ?? 'mantener') as Paso['curva']
+  if (!PASOS.includes(curva)) fail('«curva» es mantener (cada imagen quieta hasta la siguiente, para los cuadros de primecut_cadencia) o constante (repartido entre cuadros sueltos de un movimiento continuo).')
+  // «mantener» salta medio cuadro antes de cada imagen: así cada cuadro entero cae dentro de la suya aunque el segundo se redondee.
+  const paso: Paso = { curva, en: (f) => (curva === 'mantener' && fps > 0 ? round(Math.max(0, (f.cuadro - 0.5) / fps), 4) : f.segundo) }
   const size = videoInfo(file)
   const frames = list.map((n) => rgbFrame(file, n, size))
   const vertical = how.direccion !== 'horizontal'
-  if (que === 'degradado') return gradientFit(frames, how.zona, vertical, how.tolerancia ?? 2, Math.max(1, Math.round(how.maximo ?? 12)))
-  if (que === 'circulo') return circleFit(frames, how.zona, canal, how.umbral)
+  if (que === 'degradado') return gradientFit(frames, how.zona, vertical, how.tolerancia ?? 2, Math.max(1, Math.round(how.maximo ?? 12)), paso)
+  if (que === 'circulo') return circleFit(frames, how.zona, canal, paso, how.umbral)
   if (que === 'lineas') return linesFit(frames, how.zona, how.direccion, how.umbral ?? 3, Math.max(1, Math.round(how.grosor ?? 3)))
   return edgesFit(frames, how.zona, vertical, canal, how.umbral ?? 16)
 }

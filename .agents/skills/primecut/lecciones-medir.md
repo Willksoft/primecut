@@ -5,7 +5,8 @@ El recorrido que funciona: **cadencia** (qué cuadros traen imagen nueva) → **
 | Error | Qué pasó | Qué hacer |
 |---|---|---|
 | Medir cada tantos segundos | En un video de 60 animado a 16 se medían cuadros repetidos y se perdían imágenes | `primecut_cadencia` primero: mide el primer cuadro de cada imagen; en transiciones y gestos, todos |
-| Claves suaves en algo que va a saltos | Se veía fluido donde el original va a golpes de 4 cuadros | Una clave por imagen con `curva: "constante"` y `desenfoqueDeClaves: false` |
+| Claves suaves en algo que va a saltos | Se veía fluido donde el original va a golpes de 4 cuadros | Una clave por imagen, medio cuadro antes, con `curva: "mantener"` y `desenfoqueDeClaves: false` |
+| Creer que `constante` se queda quieta | Es lineal: repartía el cambio entre imágenes y el fondo se deslizaba | `mantener` (como la clave «hold» de After Effects); `ajustar` ya la pone |
 | Pedir un cuadro por su segundo con FFmpeg | Salía el cuadro siguiente (los tiempos llegan redondeados) | Usa `cuadros` en las herramientas; con FFmpeg a mano, `-ss` medio cuadro antes |
 | Medir a ojo en la hoja | Círculos, degradados y líneas salían 2 a 5 px corridos y con otro tono | `primecut_ajustar`: `circulo`, `degradado`, `lineas` o `bordes`, a subpíxel y en unidades de capa |
 | Rehacer un fondo que sube y se encoge | Se medía la textura en cada imagen | `ajustar` `degradado` con varios cuadros: bandas con sus claves (escala y posición); alarga la banda que diga el aviso |

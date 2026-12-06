@@ -32,8 +32,8 @@ export const color = (value: unknown, name: string): string =>
 /** Paints de relleno: los de la aplicación, con su nombre aquí. */
 export const PAINTS: Record<string, string> = { degradado: 'angulo', angulo: 'angulo', radial: 'radial', esfera: 'esfera', marmol: 'marmol', cristal: 'cristal' }
 export const EASES: Record<string, KeyEase> = {
-  suave: 'smooth', constante: 'linear', frena: 'brake', arranca: 'speed', vuelve: 'back', muelle: 'elastic', rebota: 'bounce',
-  smooth: 'smooth', linear: 'linear', brake: 'brake', speed: 'speed', back: 'back', elastic: 'elastic', bounce: 'bounce',
+  suave: 'smooth', constante: 'linear', frena: 'brake', arranca: 'speed', vuelve: 'back', muelle: 'elastic', rebota: 'bounce', mantener: 'hold',
+  smooth: 'smooth', linear: 'linear', brake: 'brake', speed: 'speed', back: 'back', elastic: 'elastic', bounce: 'bounce', hold: 'hold',
 }
 export const ALIGN: Record<string, 'left' | 'center' | 'right' | 'justify'> = { izquierda: 'left', centro: 'center', derecha: 'right', justificar: 'justify' }
 export const ANCHORS_ES: Record<string, Origin> = { centro: 'center', arriba: 'top', abajo: 'bottom', izquierda: 'left', derecha: 'right', arribaIzquierda: 'top-left', arribaDerecha: 'top-right', abajoIzquierda: 'bottom-left', abajoDerecha: 'bottom-right' }

@@ -56,6 +56,20 @@ test('ida y vuelta: posiciones, colores, tiempos y valores intermedios', () => {
   assert.ok(Math.abs(importedShape.title!.y + restored.y - (block.title!.y + original.y)) < 0.01)
 })
 
+test('las claves «mantener» salen como h = 1 y vuelven a quedarse quietas', () => {
+  const keys: Keyframe[] = [0, 0.5, 1].map((at, i) => ({ at, x: [0, 0.2, -0.1][i], y: 0, zoom: 1, rotate: 0, opacity: 1 }))
+  const block = item({ ...shaped('rect', 'relleno'), x: 0.5, y: 0.5 }, { keys, keyEase: 'hold' })
+  const out = exportLottie({ clips: [], items: [block], canvas, fps: 30, media })
+  assert.deepEqual(out.problems, [])
+  const json = JSON.stringify(out.json)
+  assert.ok(json.includes('"h":1'), 'las claves llevan h = 1')
+  const [back] = importLottie(out.json, { aspect: 16 / 9, margin: 1 }).items
+  assert.equal(back.keyEase, 'hold')
+  // A mitad de un tramo sigue en el valor de la clave de antes.
+  assert.ok(Math.abs(poseAt(back.keys!, 0.7, back.keyEase).x - poseAt(back.keys!, 0.5, back.keyEase).x) < 1e-6)
+  assert.ok(Math.abs(poseAt(back.keys!, 0.4, back.keyEase).x - poseAt(back.keys!, 0, back.keyEase).x) < 1e-6)
+})
+
 test('lo que Lottie no lleva se enumera: video, pieza, efectos y sonido', () => {
   const piece = item({ ...shaped('rect'), graphic: { kind: 'nt-stack' } })
   const video = item({ ...shaped('rect') }, { title: undefined, mediaId: 'C:/v.mp4' })

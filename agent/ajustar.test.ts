@@ -72,7 +72,12 @@ test('degradado: sus paradas y colores, y cuánto se estira y se desplaza en cad
   ]
   // Con una línea fina de retícula que no se mueve: no es una parada ni cuenta para el movimiento.
   const file = paint('degradado.nut', 160, 240, moves.map(([a, b]) => (_x, y) => (Math.floor(y) === 150 ? mix(texture(a * y + b), [255, 255, 255], 0.3) : texture(a * y + b))))
-  type Hecho = { paradas: { px: number; color: string }[]; error: number; capas: { y: number; alto: number; color: string; claves?: { y: number; escala: number }[] }[]; movimiento: { escala: number; desplaza: number }[] }
+  type Hecho = {
+    paradas: { px: number; color: string }[]
+    error: number
+    capas: { y: number; alto: number; color: string; claves?: { en: number; y: number; escala: number }[]; curva?: string }[]
+    movimiento: { escala: number; desplaza: number }[]
+  }
   const done = fit(file, { que: 'degradado', cuadros: [0, 1, 2], zona: '0,0,0.25,1' }) as Hecho
   assert.equal(done.paradas.length, 4, JSON.stringify(done.paradas))
   near(done.paradas[1].px, 80, 1.5, 'parada 2')
@@ -90,6 +95,13 @@ test('degradado: sus paradas y colores, y cuánto se estira y se desplaza en cad
   near(done.movimiento[1].escala, 1 / 1.1, 0.004, 'escala del cuadro 2')
   near(done.movimiento[1].desplaza, 10 / 1.1 / 240, 0.003, 'desplazamiento del cuadro 2')
   assert.equal(done.capas[1].claves?.length, 3)
+  // Cada imagen medida se queda quieta hasta la siguiente y salta medio cuadro antes («constante» es lineal: no se queda).
+  assert.equal(done.capas[1].curva, 'mantener')
+  assert.deepEqual(done.capas[1].claves?.map((k) => k.en), [0, 0.0083, 0.025])
+  const seguido = fit(file, { que: 'degradado', cuadros: [0, 1, 2], zona: '0,0,0.25,1', curva: 'constante' }) as Hecho
+  assert.equal(seguido.capas[1].curva, 'constante')
+  assert.deepEqual(seguido.capas[1].claves?.map((k) => k.en), [0, 0.0167, 0.0333])
+  assert.throws(() => fit(file, { que: 'degradado', curva: 'quieta' }), /mantener/)
 })
 
 test('círculo: centro y radio a subpíxel aunque haya otras líneas, su difuminado y su relleno', (t) => {
@@ -128,6 +140,34 @@ test('círculo: centro y radio a subpíxel aunque haya otras líneas, su difumin
   assert.equal(done.capa.forma, 'circle')
   assert.equal(done.capa.relleno, 'degradado')
   near(done.capa.ancho as number, (2 * r) / 300, 0.002, 'ancho de la capa')
+})
+
+test('círculo: una esfera borrosa que se sale del cuadro, con una retícula entera y letras delante', (t) => {
+  // Así es la esfera de «Atención»: las letras blancas y nítidas subían el umbral por encima del borde blando de la
+  // esfera, y las rayas largas de la retícula daban más puntos que ella: salía un círculo enorme que imitaba una recta.
+  if (!hasFfmpeg()) return t.skip('sin FFmpeg')
+  const [cx, cy, r, s] = [290.6, 330.2, 170.4, 6]
+  const back = ramp([
+    [0, '#300453'],
+    [360, '#6a3cb5'],
+  ])
+  // Palabras de trazo fino: barras blancas de 2 a 4 px.
+  const letra = (x: number, y: number) =>
+    (y >= 70 && y < 100 && x >= 20 && x < 130 && x % 9 < 2) || (y >= 150 && y < 195 && x >= 20 && x < 120 && x % 12 < 4) || (y >= 250 && y < 268 && x >= 24 && x < 70 && x % 6 < 2)
+  const file = paint('esfera.png', 480, 360, [
+    (x, y) => {
+      const a = cover(Math.hypot(x - cx, y - cy) - r, s)
+      let c = mix(back(y), [215, 125, 236], a)
+      for (const row of [60, 118, 205, 290]) if (Math.floor(y) === row) c = mix(c, [255, 255, 255], 0.35)
+      for (const col of [20, 140, 168]) if (Math.floor(x) === col) c = mix(c, [255, 255, 255], 0.35)
+      return letra(Math.floor(x), Math.floor(y)) ? [250, 250, 252] : c
+    },
+  ])
+  const [found] = (fit(file, { que: 'circulo', canal: 'rojo' }) as { circulos: { centroPx: [number, number]; radioPx: number; desenfoque: number }[] }).circulos
+  near(found.centroPx[0], cx, 0.6, 'centro x')
+  near(found.centroPx[1], cy, 0.6, 'centro y')
+  near(found.radioPx, r, 0.6, 'radio')
+  near(found.desenfoque, Math.sqrt(s * s - 0.36) / 360, 0.002, 'desenfoque')
 })
 
 test('líneas: las de una retícula a subpíxel con su opacidad, y las cortas no cuentan', (t) => {

@@ -547,6 +547,13 @@ class Reader {
     return undefined
   }
 
+  /** Todas las claves de su colocación se quedan quietas hasta la siguiente (h = 1): es «mantener». */
+  private allHeld(layer: LottieLayer): boolean {
+    const transform = transformOf(layer.ks, this.scope.fr)
+    const keys = [transform.position.x, transform.position.y, transform.scale.x, transform.scale.y, transform.rotation, transform.opacity].flatMap((side) => side.prop.keys.slice(0, -1))
+    return keys.length > 0 && keys.every((key) => key.hold)
+  }
+
   /** La curva espacial del movimiento, si la trae. */
   private spatialAt(layer: LottieLayer, time: number): [number, number, number, number] | undefined {
     const keys = transformOf(layer.ks, this.scope.fr).position.x.prop.keys
@@ -586,7 +593,7 @@ class Reader {
       const path = this.spatialAt(layer, time)
       return { at: round(time - begin), x: this.fx(pose.center) - baseX, y: this.fy(pose.center) - baseY, zoom: pose.zoom, rotate: pose.rotate, opacity: pose.opacity, ...(curve ? { curve } : {}), ...(path ? { path } : {}) }
     })
-    item.keyEase = 'smooth'
+    item.keyEase = this.allHeld(layer) ? 'hold' : 'smooth'
   }
 
   private localCenter(shape: ShapeRead | undefined, asset?: { width: number; height: number }): [number, number] {

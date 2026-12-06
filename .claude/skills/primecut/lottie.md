@@ -18,7 +18,7 @@ Lottie es el JSON de animación que usan las webs y las apps. **No es un video**
 - Precomposiciones y máscaras sencillas (rectángulo, elipse y libre).
 - Los compuestos del proyecto salen como precomposiciones.
 
-Las curvas suaves, constantes, de frenada y de arranque se escriben como bézier. Los **muelles, rebotes y pasadas** no caben en una bézier: se muestrean a los fotogramas por segundo del Lottie (la prueba mide el error y lo deja por debajo de 0,02 del ancho del cuadro).
+Las curvas suaves, constantes, de frenada y de arranque se escriben como bézier; «mantener», como claves quietas (`h: 1`). Los **muelles, rebotes y pasadas** no caben en una bézier: se muestrean a los fotogramas por segundo del Lottie (la prueba mide el error y lo deja por debajo de 0,02 del ancho del cuadro).
 
 ## Qué no viaja (se dice antes de guardar)
 

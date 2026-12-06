@@ -72,6 +72,8 @@ interface Tangent {
   out: [number, number]
   into: [number, number]
   curve?: Bezier
+  /** «Mantener»: el valor se queda hasta la clave siguiente (h = 1 en Lottie). */
+  hold?: boolean
 }
 
 /** La curva de un tramo, o null si hay que muestrear (muelles, rebotes…). */
@@ -80,19 +82,21 @@ function tangentOf(ease: KeyEase | undefined, curve: Bezier | undefined): Tangen
     const [x1, y1, x2, y2] = curve
     return { out: [x1, y1], into: [x2, y2], curve }
   }
+  if (ease === 'hold') return { out: [0, 0], into: [1, 1], hold: true }
   const found = curveOf(ease)
   if (!found) return null
   const [x1, y1, x2, y2] = found
   return { out: [x1, y1], into: [x2, y2] }
 }
 
-const unsupportedEase = (ease: KeyEase | undefined): boolean => Boolean(ease && !curveOf(ease))
+const unsupportedEase = (ease: KeyEase | undefined): boolean => Boolean(ease && ease !== 'hold' && !curveOf(ease))
 
 function keyframesOf(times: number[], values: number[][], tangents: (Tangent | null)[], fr: number, spatial?: ([number, number, number, number] | null)[]): LottieValue {
   const keys: LottieKeyframe[] = times.map((time, i) => {
     const key: LottieKeyframe = { t: round(time * fr), s: values[i] }
     const tangent = tangents[i]
-    if (tangent) {
+    if (tangent?.hold) key.h = 1
+    else if (tangent) {
       key.o = { x: [tangent.out[0]], y: [tangent.out[1]] }
       key.i = { x: [tangent.into[0]], y: [tangent.into[1]] }
     }

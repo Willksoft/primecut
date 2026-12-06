@@ -15,7 +15,7 @@ Lo que más se repite en las plantillas de Envato Elements, Motion Array y Shutt
 | Estirar y aplastar | Al chocar se aplasta 2–3 cuadros | `animar` `escalaX`/`escalaY` 1,15/0,85 y vuelta a 1 |
 | Arcos | Lo lanzado no va recto | En la clave `"recorrido":"curva"`; `orientar: true` si mira hacia donde va |
 | Desenfoque de movimiento | Estela en lo rápido | Ya viene con `claves`, `trayecto` y `sigue`; en piezas, `estela` 0–6 |
-| A saltos | 12, 15 o 24 imágenes por segundo en un video de 60 | Una clave por imagen, `curva: "constante"`, `desenfoqueDeClaves: false` |
+| A saltos | 12, 15 o 24 imágenes por segundo en un video de 60 | Una clave por imagen medio cuadro antes, `curva: "mantener"`, `desenfoqueDeClaves: false` |
 
 ## Tipografía cinética
 

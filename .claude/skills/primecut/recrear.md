@@ -5,7 +5,7 @@ Lee **solo esta guía** para empezar. Las demás (`lecciones`, `estandares`, `te
 ## Empieza por el borrador
 
 1. `primecut_borrador {video, proyecto}` (1–4 min): monta fondos, figuras con su movimiento, orbes, iconos, campos de puntos, textos con su segundo y el audio. **Es la base: no lo rehagas ni uses `reemplazar`**, y no vuelvas a medir lo que ya salió bien.
-2. `primecut_cadencia {video}`: qué cuadros traen imagen nueva, los cortes y el ritmo de cada tramo. Si va a 12, 16 o 24 imágenes por segundo, mide cada imagen una vez (su primer cuadro) y pon ahí las claves, quietas hasta la siguiente (`curva: "constante"`, `desenfoqueDeClaves: false`); en transiciones y gestos, cada cuadro.
+2. `primecut_cadencia {video}`: qué cuadros traen imagen nueva, los cortes y el ritmo de cada tramo. Si va a 12, 16 o 24 imágenes por segundo, mide cada imagen una vez (su primer cuadro) y pon ahí las claves, quietas hasta la siguiente (`curva: "mantener"`, medio cuadro antes; `constante` es lineal); en transiciones y gestos, cada cuadro.
 3. Mira con `primecut_comparar {cuadros:[…]}` (cuadros exactos; `zona` amplía un detalle) y arregla con `primecut_cambiar`, `primecut_quitar` y `primecut_capas`: primero `porHacer`, luego textos mal leídos, letra y lo que falte. Varias capas de una vez: `primecut_ver {capas:[…]}`.
 4. `primecut_revisar {proyecto, referencia}` y corrige hasta que **apruebe**, cuatro vueltas como mucho. Termina con `primecut_fidelidad`.
 5. Con `pantallaGrabada` (pantalla filmada) el decorado ya está: trabaja escena a escena sobre cada `Pantalla N` (`recrear-detalle`).

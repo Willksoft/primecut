@@ -110,7 +110,7 @@ export const vocabulary = {
   },
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
-  curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota'],
+  curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota', 'mantener'],
   recorridos: () => [
     ...(loadMine(), []),
     ...PATH_PRESETS.map((p) => ({ trayecto: p.id, nombre: p.name })),

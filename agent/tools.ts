@@ -188,12 +188,14 @@ export const TOOLS: Tool[] = [
       maximo: number('Degradado: bandas como mucho (12)'),
       umbral: number('Contraste mínimo de una línea o un borde, de 0 a 255 (líneas 3, bordes 16; en un círculo, la pendiente mínima)'),
       grosor: number('Líneas: grosor máximo en píxeles (3)'),
+      curva: string('Con varios cuadros, cómo pasan sus claves de uno a otro: mantener (la de siempre: cada imagen quieta hasta la siguiente, para los cuadros de primecut_cadencia) o constante (repartido, si mediste cuadros sueltos de un movimiento continuo)'),
     },
     required: ['que', 'video'],
     run: (a) =>
       fit(str(a.video, 'video'), {
         que: str(a.que, 'que'), cuadros: optNumbers(a.cuadros, 'cuadros'), segundos: optNumbers(a.segundos, 'segundos'), zona: optStr(a.zona, 'zona'), direccion: optStr(a.direccion, 'direccion'),
         canal: optStr(a.canal, 'canal'), tolerancia: optNum(a.tolerancia, 'tolerancia'), maximo: optNum(a.maximo, 'maximo'), umbral: optNum(a.umbral, 'umbral'), grosor: optNum(a.grosor, 'grosor'),
+        curva: optStr(a.curva, 'curva'),
       }),
   },
   {

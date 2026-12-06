@@ -356,7 +356,8 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
           keyed: placing(clip, a - start, start),
           plain: false,
           seeThrough: true,
-          ...(keyBlur(clip) * amount > 0 ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
+          // Con «mantener» salta de una clave a otra sin recorrido: no hay movimiento que emborronar.
+          ...(keyBlur(clip) * amount > 0 && clip.keyEase !== 'hold' ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
         }
       : {}),
     // Una capa de efectos no se mueve ni crece, pero sí se funde: de sus claves solo cuenta la opacidad.

@@ -224,7 +224,7 @@ export function cadence(path: string, how: { desde?: number; hasta?: number; rec
     quietos,
     nota:
       'Cada imagen es «cuadro+cuadros que dura». Mide cada imagen una vez (primecut_cuadros_video con «cuadros») y pon sus claves al empezarla, ' +
-      'medio cuadro antes, en (cuadro − 0,5) / cuadrosPorSegundo, con la curva «constante»: así cada cuadro entero cae dentro de su imagen, como en el original. ' +
+      'medio cuadro antes, en (cuadro − 0,5) / cuadrosPorSegundo, con la curva «mantener» (quieta hasta la siguiente; «constante» es lineal y repartiría el cambio): así cada cuadro entero cae dentro de su imagen, como en el original. ' +
       'Donde cada imagen dura 1 cuadro (transiciones, movimiento a ritmo completo), mira cada cuadro.',
   }
 }

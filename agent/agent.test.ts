@@ -696,9 +696,14 @@ test('cualquier propiedad se anima con su curva y se vuelve a leer igual', () =>
     capas: [
       { tipo: 'forma', nombre: 'Anillo', en: 0, hasta: 3, forma: 'circle', ancho: 0.4, alto: 0.4, vacia: true, grosor: 0.02, animar: { recorteFin: [[0, 0, [0.16, 1, 0.3, 1]], [1, 1]], escalaX: [[0, 0.5], [2, 1]] }, valores: { copias: 4, anclaY: 0.1 } },
       { tipo: 'texto', nombre: 'Letras', en: 0, hasta: 3, texto: 'Hola', animar: { letra: [[0, 0.05], [1, 0.2]] } },
+      // A saltos: cada clave se queda quieta hasta la siguiente («constante» es lineal y no se queda).
+      { tipo: 'forma', nombre: 'Salta', en: 0, hasta: 3, forma: 'rect', claves: [{ en: 0, x: 0.3 }, { en: 1, x: 0.6 }], curva: 'mantener' },
     ],
   })
   const saved = core.load(file)
+  const jumps = saved.items.find((i) => i.name === 'Salta')!
+  assert.equal(jumps.keyEase, 'hold')
+  assert.equal((spec(saved, core.ordered(saved).findIndex((i) => i.name === 'Salta') + 1) as unknown as { curva?: string }).curva, 'mantener')
   const ring = saved.items.find((i) => i.name === 'Anillo')!
   assert.deepEqual(ring.title!.propKeys!['shape.trimEnd']!.keys, [[0, 0, [0.16, 1, 0.3, 1]], [1, 1]])
   assert.deepEqual(ring.channels!.scaleX!.keys, [[0, 0.5], [2, 1]])
