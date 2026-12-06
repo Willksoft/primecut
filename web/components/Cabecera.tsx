@@ -79,7 +79,7 @@ export function Cabecera() {
         <div className="envoltura cabecera__fila">
           <Link href="/" className="marca" aria-label={`${sitio.nombre}, inicio`}>
             <Logo />
-            <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
+            <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
           </Link>
 
           <nav className="menu" aria-label="Principal">
@@ -137,7 +137,7 @@ export function Cabecera() {
           <div className="menu-movil__fila">
             <Link href="/" className="marca">
               <Logo />
-              <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
+              <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
             </Link>
             <button className="menu-movil-boton" style={{ display: 'inline-grid' }} aria-label="Cerrar el menú" onClick={() => setMovil(false)} autoFocus>
               <X aria-hidden="true" />

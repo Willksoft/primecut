@@ -12,7 +12,7 @@ export function Pie() {
           <div>
             <Link href="/" className="marca">
               <Logo />
-              <span className="marca__texto">Prime Cut <EtiquetaPro /></span>
+              <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
             </Link>
             <p className="pie__lema">Editor de video gratis para Windows. Corta rápido y crea videos animados, todo en tu equipo.</p>
           </div>

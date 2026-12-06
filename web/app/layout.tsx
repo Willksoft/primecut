@@ -19,6 +19,14 @@ const dmSans = localFont({
   fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
 })
 
+// Letra de la marca (PrimeCut): Inter, más gruesa y compacta que la del resto de la web.
+const inter = localFont({
+  src: [{ path: '../fuentes/inter-latin-wght-normal.woff2', weight: '100 900', style: 'normal' }],
+  variable: '--letra-marca',
+  display: 'swap',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+})
+
 export const metadata: Metadata = {
   metadataBase: new URL(sitio.url),
   title: {
@@ -59,7 +67,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={sitio.idioma} className={dmSans.variable}>
+    <html lang={sitio.idioma} className={`${dmSans.variable} ${inter.variable}`}>
       <body>
         <a className="saltar" href="#contenido">
           Saltar al contenido

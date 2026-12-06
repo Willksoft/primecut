@@ -141,9 +141,10 @@ export function dibujarCapas(clon: HTMLElement, ancho: number, alto: number, dpr
     if (nodo?.nodeType === Node.TEXT_NODE) {
       const rango = document.createRange()
       rango.setStart(nodo, 0)
-      rango.setEnd(nodo, Math.min('Prime Cut'.length, nodo.textContent?.length ?? 0))
+      const nombre = (nodo.textContent ?? '').trim()
+      rango.setEnd(nodo, nombre.length)
       const r = rango.getBoundingClientRect()
-      escribir(ctx, 'Prime Cut', getComputedStyle(clon), escala, r.left, r.top)
+      escribir(ctx, nombre, getComputedStyle(clon), escala, r.left, r.top)
     }
 
     const etiqueta = clon.querySelector('.etiqueta-pro')

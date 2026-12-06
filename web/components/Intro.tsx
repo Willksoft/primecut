@@ -191,7 +191,7 @@ export function Intro() {
         <span ref={marca} className="marca intro__marca">
           <Logo />
           <span className="marca__texto">
-            Prime Cut <EtiquetaPro />
+            PrimeCut <EtiquetaPro />
           </span>
         </span>
       </div>
