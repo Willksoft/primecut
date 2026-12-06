@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, AudioLines, Clapperboard, Download, FileText, Layers } from 'lucide-react'
+import { ArrowUp, AudioLines, Clapperboard, Eye, FileText, Layers } from 'lucide-react'
 import { useInView, useReducedMotion } from 'motion/react'
 
 const PETICION = 'Haz un anuncio corto para mi producto'
@@ -10,8 +10,8 @@ const TAREAS = [
   { nombre: 'Guion al ritmo de la música', icono: FileText },
   { nombre: '12 capas animadas con nombre', icono: Layers },
   { nombre: 'Música y efectos de sonido', icono: AudioLines },
-  { nombre: 'Formato vertical 9:16', icono: Clapperboard },
-  { nombre: 'Listo para exportar', icono: Download },
+  { nombre: 'Miró los cuadros y lo revisó', icono: Eye },
+  { nombre: 'Listo para abrir en el editor', icono: Clapperboard },
 ]
 
 type Estado = 'espera' | 'curso' | 'hecho'

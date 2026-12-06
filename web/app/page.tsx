@@ -44,7 +44,7 @@ export default function Inicio() {
           </h1>
           <p className="portada__entrada">
             Editor de video para cortar rápido y crear videos animados con piezas ya hechas.{' '}
-            <strong>846 piezas y 26 proyectos listos</strong> para personalizar con tus textos, colores y logo.
+            <strong>846 piezas y 26 plantillas</strong> para personalizar con tus textos, colores y logo.
           </p>
           <div className="portada__acciones">
             <BotonDescarga />
@@ -126,8 +126,8 @@ export default function Inicio() {
               Pon a la IA a editar para ti
             </h2>
             <p className="entrada entrada--centro">
-              Conecta tu agente, escribe lo que quieres y Prime Cut Pro arma el proyecto con capas, textos y sonido. Tú lo
-              retocas en el timeline.
+              Abre la pantalla Agente, escribe el video que quieres y la IA lo monta con capas, textos y sonido. Lo revisa
+              antes de entregarlo y tú lo retocas en el timeline.
             </p>
           </div>
           <div className="agente">
@@ -145,7 +145,7 @@ export default function Inicio() {
                 ))}
               </div>
               <p className="entrada" style={{ fontSize: 14 }}>
-                Lo enciendes y lo apagas desde el botón Agentes. Todo lo que cambia se deshace con Ctrl+Z.
+                Usa tu clave de Anthropic, OpenAI, Google y otros, o un modelo en tu equipo. Estos programas también se conectan por MCP. Todo se deshace con Ctrl+Z.
               </p>
             </div>
           </div>
@@ -262,7 +262,7 @@ export default function Inicio() {
             <h2 id="cierre-titulo" style={{ marginTop: 12 }}>
               Tu idea, en video. Hoy mismo.
             </h2>
-            <p>Descarga, abre un proyecto listo y cambia los textos. O pídeselo a tu agente.</p>
+            <p>Descarga, abre una plantilla y cambia los textos. O pídeselo al agente.</p>
             <BotonDescarga />
           </div>
           <div className="cierre__media">

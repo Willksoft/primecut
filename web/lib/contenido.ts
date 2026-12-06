@@ -62,12 +62,12 @@ export const funciones: Funcion[] = [
       'Botones, notificaciones, mensajes, carruseles, mapas, datos y cortinas. Elige una pieza, cambia textos, colores, fotos y tu logo, y ya está en el video.',
     seoTitulo: 'Motion graphics listos para tus videos, sin After Effects',
     seoDescripcion:
-      '846 piezas animadas y 26 proyectos listos para personalizar con tus textos, colores, fotos y logo. Crea anuncios animados en Windows sin saber de animación.',
-    claves: ['motion graphics', 'plantillas de video animadas', 'anuncio animado', 'animaciones para video', 'sin After Effects'],
+      '846 piezas animadas y 26 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
+    claves: ['motion graphics', 'plantillas de video animadas', 'anuncio animado', 'animaciones para video', 'sin After Effects', 'Lottie', 'importar SVG'],
     captura: 'catalogo',
     alt: 'Catálogo de gráficos con botones animados: píldora con halo, borde degradado, nebulosa y más.',
     oscura: true,
-    puntos: ['846 piezas, muchas con su sonido', 'Fotogramas clave en cualquier propiedad', 'Cristal, metal y brillo en textos y formas'],
+    puntos: ['846 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
     apartados: [
       {
         titulo: 'Cada diseño, una vez',
@@ -75,9 +75,9 @@ export const funciones: Funcion[] = [
           'En el catálogo no hay copias: color, fondo y acabado son ajustes de la pieza. Cambias textos, colores, fotos con su encuadre, tu logo y la letra desde el panel.',
       },
       {
-        titulo: '26 proyectos listos',
+        titulo: '26 plantillas',
         texto:
-          'Abre un proyecto y quedan todas sus piezas en el timeline, con su audio. Cambias lo que quieras y lo guardas como base para el siguiente.',
+          'Abre una plantilla y quedan todas sus piezas en el timeline, con su audio. Cambias lo que quieras y guardas tu montaje como plantilla propia. Sus fondos, textos y movimientos también salen sueltos en «De plantillas».',
       },
       {
         titulo: 'Animar sin fotogramas clave',
@@ -88,6 +88,26 @@ export const funciones: Funcion[] = [
         titulo: 'Materiales y luz',
         texto:
           'Metal, cristal, cristal líquido, iridiscente y borde de luz en textos y formas, todos animables. Resplandor, sombra y desenfoque por capa.',
+      },
+      {
+        titulo: 'Lottie y SVG',
+        texto:
+          'Arrastra un .json, .lottie o .svg y entra en capas que puedes cambiar. Tus capas también se guardan como Lottie; antes se avisa de lo que Lottie no puede llevar.',
+      },
+      {
+        titulo: 'Pantallas de aplicación',
+        texto:
+          'Con «Tema e interfaz» montas la pantalla de una app con componentes y seis temas, y le pones gestos de clic, toque, escribir o desplazar, con fotogramas clave que puedes retocar.',
+      },
+      {
+        titulo: 'Varias capas a la vez',
+        texto:
+          'Elige varias con Mayús o con un recuadro y muévelas juntas. «Alinear y repartir» las alinea por un borde o por el centro, deja huecos iguales o las ordena en fila, columna o cuadrícula.',
+      },
+      {
+        titulo: 'Letras para todo',
+        texto:
+          'Las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos. Importa tus .ttf u .otf y viajan dentro del proyecto. Las que usan las plantillas salen primero.',
       },
     ],
   },
@@ -163,31 +183,43 @@ export const funciones: Funcion[] = [
     nombre: 'Agentes de IA',
     titulo: 'Pídelo por escrito',
     resumen:
-      'Conecta Claude Code, Codex, Gemini, Cursor u otro agente y escribe lo que quieres. El agente arma el proyecto con capas, textos y sonido, y tú lo retocas en el timeline.',
-    seoTitulo: 'Crea videos con agentes de IA en tu editor',
+      'Abre la pantalla Agente, escribe el video que quieres y la IA lo monta con capas, textos y sonido mientras ves cómo avanza. También funciona con Claude Code, Codex, Gemini, Cursor y otros agentes.',
+    seoTitulo: 'Crea videos con IA: escribe lo que quieres y se monta solo',
     seoDescripcion:
-      'Conecta Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf u OpenCode a Prime Cut Pro y crea proyectos de video escribiendo lo que quieres. Todo se deshace con Ctrl+Z.',
-    claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
+      'Pantalla Agente en Prime Cut Pro: describe el video y la IA lo monta en capas, lo revisa y te lo entrega. Usa tu clave de Anthropic, OpenAI, Google y otros, o un modelo en tu equipo. Todo se deshace con Ctrl+Z.',
+    claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'recrear video', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
     captura: 'escenaProducto',
     alt: 'Escena de un anuncio con unos auriculares sobre una mesa y un titular que aparece.',
-    puntos: ['Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Servidor MCP y consola incluidos', 'Todo se deshace con Ctrl+Z'],
+    puntos: ['Pantalla Agente con tu propia clave o un modelo local', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
-        titulo: 'Tú decides',
+        titulo: 'La pantalla Agente',
         texto:
-          'Lo enciendes y lo apagas desde el botón Agentes. Encendido, la IA puede ver la ventana, hacer clic, arrastrar y cambiar el proyecto abierto. Si no lo activas, ninguna IA toca la aplicación.',
+          'A la izquierda, tus proyectos con sus conversaciones. En el centro, lo que hace contado en frases y lo que mira. A la derecha, la vista previa y un timeline pequeño del video que monta. Si le escribes mientras trabaja, lo tiene en cuenta.',
+      },
+      {
+        titulo: 'Tu modelo, tu clave',
+        texto:
+          'Elige Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode y pega tu clave: se guarda cifrada en tu equipo. También vale un modelo en tu propio equipo, como Ollama o LM Studio.',
+      },
+      {
+        titulo: 'Recrea un video',
+        texto:
+          'Añade un video de referencia y tu logo, fotos o música. El agente lo rehace en capas que puedes cambiar, mira los cuadros y los compara con el original antes de darlo por terminado.',
       },
       {
         titulo: 'Proyectos en capas',
-        texto: 'El agente crea formas, textos, fotos y fotogramas clave con nombre, como si lo hubieras hecho tú. Luego lo retocas a mano.',
+        texto: 'El agente crea formas, textos, fotos y fotogramas clave con nombre, como si lo hubieras hecho tú. Luego lo retocas a mano en el editor.',
       },
       {
-        titulo: 'MCP y consola',
-        texto: 'Prime Cut Pro trae su servidor MCP y una consola para crear y cambiar proyectos .primecut escribiendo.',
+        titulo: 'Tu proyecto, a salvo',
+        texto:
+          'Un video nuevo no toca el que tienes abierto. Sobre tu proyecto, el agente trabaja en una copia y lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
       },
       {
-        titulo: 'Sin perder nada',
-        texto: 'Cada cambio del agente queda en el historial: Ctrl+Z lo deshace como cualquier otro.',
+        titulo: 'Otros programas',
+        texto:
+          'Claude Code, Codex, Gemini, Cursor y los demás se conectan por el servidor MCP o la consola que trae Prime Cut Pro. Se encienden y se apagan desde el botón de otros programas.',
       },
     ],
   },
@@ -199,12 +231,12 @@ export const funciones: Funcion[] = [
       'Elige YouTube, Reels y TikTok, cuadrado o solo audio. El formato del proyecto cambia entre 16:9, 9:16, 1:1 y 4:5 sin rehacer nada.',
     seoTitulo: 'Exporta video para YouTube, Reels y TikTok hasta 4K',
     seoDescripcion:
-      'Exporta en MP4, MOV, MKV, WebM o GIF con H.264, HEVC, AV1 o ProRes, hasta 4K a 60 fps. Preajustes para YouTube, Reels, TikTok y formato cuadrado.',
-    claves: ['exportar video 4K', 'video para Reels', 'video para TikTok', 'exportar sin recodificar', 'convertir video'],
+      'Exporta en MP4, MOV, MKV, WebM o GIF con H.264, HEVC, AV1 o ProRes, hasta 4K a 60 fps. Preajustes para YouTube, Reels y TikTok, fondo transparente y Lottie.',
+    claves: ['exportar video 4K', 'video para Reels', 'video para TikTok', 'exportar sin recodificar', 'video con fondo transparente', 'exportar Lottie'],
     captura: 'exportar',
-    alt: 'Ventana Exportar con preajustes para YouTube 1080p, Reels y TikTok, cuadrado y solo audio.',
+    alt: 'Ventana Exportar con preajustes para YouTube 1080p, Reels y TikTok, cuadrado, solo audio, ProRes, WebM y PNG con alfa.',
     oscura: true,
-    puntos: ['De 720p a 4K y de 24 a 60 fotogramas', 'Cola de exportación que sigue al cerrar', 'Lo que ves es lo que se exporta'],
+    puntos: ['De 720p a 4K y de 24 a 60 fotogramas', 'Fondo transparente en ProRes, WebM o PNG', 'Cola de exportación que sigue al cerrar'],
     apartados: [
       {
         titulo: 'Tres maneras',
@@ -217,11 +249,13 @@ export const funciones: Funcion[] = [
       },
       {
         titulo: 'Capítulos y tramos',
-        texto: 'Exporta solo el tramo marcado con I y O. Los marcadores se guardan como capítulos y la lista se copia para la descripción de YouTube.',
+        texto:
+          'Exporta solo el tramo marcado con I y O. Los marcadores se guardan como capítulos y la lista se copia para la descripción de YouTube. Si el nombre ya existe, el archivo nuevo se numera.',
       },
       {
-        titulo: 'Nunca sobrescribe',
-        texto: 'Si el nombre ya existe, el archivo nuevo se numera. Tu trabajo anterior no se pierde.',
+        titulo: 'Fondo transparente',
+        texto:
+          'Marca «Fondo transparente» y cada texto, forma y pieza conserva su alfa, con bordes suaves y sin halo negro. Sale en ProRes 4444, WebM o una carpeta de PNG. «Guardar como Lottie…» saca tus capas para la web o una app.',
       },
     ],
   },
@@ -231,7 +265,7 @@ export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const cifras = [
   { valor: 846, sufijo: '', texto: 'piezas animadas' },
-  { valor: 26, sufijo: '', texto: 'proyectos listos' },
+  { valor: 26, sufijo: '', texto: 'plantillas listas' },
   { valor: 128, sufijo: '', texto: 'pistas: 64 de video y 64 de audio' },
   { valor: 4, sufijo: 'K', texto: 'a 60 fotogramas por segundo' },
 ]
@@ -249,16 +283,16 @@ export const tramos: { captura: Captura; nombre: string; pista: 'video' | 'grafi
 
 export const pasos = [
   { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo. No pide permisos de administrador y crea los accesos en Inicio y en el escritorio.' },
-  { titulo: 'Importa o elige un proyecto', texto: 'Arrastra tus videos, fotos y música, o abre uno de los 26 proyectos listos y cambia los textos.' },
+  { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 26 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]
 
 export const incluye = [
   'Editor completo con timeline magnético',
-  '846 piezas animadas y 26 proyectos',
+  '846 piezas animadas y 26 plantillas',
   'Subtítulos automáticos y narrador',
   'LUTs, croma, máscaras y fotogramas clave',
-  'Control por agentes de IA',
+  'Pantalla Agente y control por IA',
   'Exportación hasta 4K',
 ]
 
@@ -275,11 +309,15 @@ export const preguntas = [
   },
   {
     p: '¿Necesito saber de edición o de animación?',
-    r: 'No. Puedes partir de un proyecto listo y cambiar textos, colores, fotos y logo. La ayuda de la aplicación tiene guías paso a paso con buscador.',
+    r: 'No. Puedes partir de una plantilla y cambiar textos, colores, fotos y logo, o pedirle el video al agente. La ayuda de la aplicación tiene guías paso a paso con buscador.',
   },
   {
     p: '¿Cómo funcionan los agentes de IA?',
-    r: 'Activas Agentes en la aplicación y conectas Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode o Claude Desktop. El agente puede ver la ventana y cambiar el proyecto abierto, y todo se deshace con Ctrl+Z. Si no lo activas, no hace nada.',
+    r: 'Pulsa «Agente», arriba, y escribe el video que quieres: la IA lo monta en capas, mira los cuadros, lo revisa y te lo entrega para abrirlo en el editor. Sobre tu proyecto, lo suyo entra como un solo paso que se deshace con Ctrl+Z. También puedes conectar Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode o Claude Desktop desde el botón de otros programas.',
+  },
+  {
+    p: '¿Necesito pagar una IA para usar la pantalla Agente?',
+    r: 'Usa tu propia clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode, y cada proveedor cobra según su tarifa. Si prefieres no pagar, conecta un modelo en tu equipo con Ollama o LM Studio. La clave se guarda cifrada en tu equipo. El resto del editor funciona sin IA.',
   },
   {
     p: '¿Los subtítulos automáticos necesitan internet?',
@@ -287,7 +325,7 @@ export const preguntas = [
   },
   {
     p: '¿Qué formatos puedo exportar?',
-    r: 'MP4, MOV, MKV, WebM, AVI, MXF y GIF, con H.264, HEVC, AV1, ProRes o DNxHR, de 720p a 4K y de 24 a 60 fotogramas. También solo audio en MP3, M4A, WAV, FLAC y Opus.',
+    r: 'MP4, MOV, MKV, WebM, AVI, MXF y GIF, con H.264, HEVC, AV1, ProRes o DNxHR, de 720p a 4K y de 24 a 60 fotogramas. Con fondo transparente, en ProRes 4444, WebM o PNG. También solo audio en MP3, M4A, WAV, FLAC y Opus, y tus capas como Lottie.',
   },
   {
     p: '¿Cómo actualizo?',

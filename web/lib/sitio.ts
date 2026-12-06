@@ -20,7 +20,7 @@ export const sitio = {
   nombre: 'Prime Cut Pro',
   lema: 'Dale vida a tus ideas',
   descripcion:
-    'Editor de video gratis para Windows. Corta rápido y crea videos animados con 846 piezas y 26 proyectos listos. Sin cuenta y sin nube.',
+    'Editor de video gratis para Windows. Corta rápido y crea videos animados con 846 piezas y 26 plantillas. Sin cuenta y sin nube.',
   url: direccion(),
   idioma: 'es',
   locale: 'es_419',
