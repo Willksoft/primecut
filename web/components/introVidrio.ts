@@ -1,4 +1,4 @@
-import { TRAZO_LOGO } from '@/lib/logo'
+import { TRAZO_LOGO, VISTA_LOGO } from '@/lib/logo'
 import { DEGRADADO, FIN_VIDRIO, GOTA, VIDRIO_FUERA } from './introLogo'
 
 /**
@@ -132,7 +132,7 @@ export function dibujarCapas(clon: HTMLElement, ancho: number, alto: number, dpr
     if (icono) {
       ctx.save()
       ctx.translate(icono.left, icono.top)
-      ctx.scale(icono.width / 240, icono.height / 260)
+      ctx.scale(icono.width / VISTA_LOGO.ancho, icono.height / VISTA_LOGO.alto)
       ctx.fill(new Path2D(TRAZO_LOGO))
       ctx.restore()
     }

@@ -291,7 +291,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .cabecera__fila { display: flex; align-items: center; gap: 32px; height: 72px; }
 
 .marca { display: inline-flex; align-items: center; gap: 6px; font-family: var(--letra-marca), var(--letra), system-ui, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; text-transform: none; }
-.marca svg { width: 24px; height: 26px; color: #fff; }
+.marca svg { width: 20px; height: 23px; color: #fff; }
 .marca__texto { display: inline-flex; align-items: center; gap: 7px; }
 .etiqueta-pro {
   /* Alto = altura de las mayúsculas de Inter (0,727 em); ancho en proporción 11:5 para que cada píxel sea cuadrado. */

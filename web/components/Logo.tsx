@@ -1,8 +1,8 @@
-import { TRAZO_LOGO } from '@/lib/logo'
+import { TRAZO_LOGO, VISTA_LOGO } from '@/lib/logo'
 
 export function Logo(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 240 260" aria-hidden="true" {...props}>
+    <svg viewBox={`0 0 ${VISTA_LOGO.ancho} ${VISTA_LOGO.alto}`} aria-hidden="true" {...props}>
       <path
         fill="currentColor"
         d={TRAZO_LOGO}

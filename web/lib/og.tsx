@@ -2,7 +2,7 @@
 import { ImageResponse } from 'next/og'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { TRAZO_LOGO } from './logo'
+import { TRAZO_LOGO, VISTA_LOGO } from './logo'
 
 export const tamanoOg = { width: 1200, height: 630 }
 
@@ -43,7 +43,7 @@ export async function imagenOg({ titulo, subtitulo }: { titulo: string; subtitul
           }}
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '56px 64px 0' }}>
-          <svg width="40" height="44" viewBox="0 0 240 260">
+          <svg width="38" height="44" viewBox={`0 0 ${VISTA_LOGO.ancho} ${VISTA_LOGO.alto}`}>
             <path d={TRAZO_LOGO} fill="#ffffff" />
           </svg>
           <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: -0.6 }}>Prime Cut Pro</div>
