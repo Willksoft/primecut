@@ -1,6 +1,6 @@
 # Recrear un video de motion graphics (recorrido corto)
 
-Lee **solo esta guía** para empezar. Las demás (`lecciones`, `estandares`, `piezas`, `formato`) se consultan si hacen falta: no las vuelques en el contexto.
+Lee **solo esta guía** para empezar. Las demás (`lecciones`, `estandares`, `tecnicas`, `piezas`, `formato`) se consultan si hacen falta: no las vuelques en el contexto.
 
 ## Empieza por el borrador
 

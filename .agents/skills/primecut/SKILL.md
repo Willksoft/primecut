@@ -44,6 +44,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `rapido` — menos pasos y contexto: estudiar una vez, pistas automáticas, resumen de ver y presupuesto de parecido.
 - `lecciones` — prompt maestro y medir la referencia; `lecciones-tipografia`, `lecciones-texto`, `lecciones-exportar`.
 - `estandares` — tiempos, entradas y composición con números.
+- `tecnicas` — recetario de plantillas (curvas, escalonado, títulos cinéticos, transiciones, rótulos, logos) con sus campos.
 - `formato` — cómo es un archivo `.primecut`.
 - `problemas` — cada error y su arreglo.
 - `piezas` — catálogo de motion graphics por grupos (generado).

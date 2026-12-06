@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -360,4 +360,39 @@ test('si al editar cambia la numeración de las capas, se avisa', () => {
   assert.doesNotMatch(still.aviso ?? '', /cambiado de número/)
   const moved = call('primecut_capas', { proyecto: file, capas: [{ editar: 'Una', en: 4, hasta: 6 }] }) as { aviso?: string }
   assert.match(moved.aviso ?? '', /cambiado de número/)
+})
+
+test('los nombres que enseña la guía «tecnicas» existen: piezas, animaciones, efectos, recorridos y transiciones', () => {
+  // Si alguien renombra una pieza o un efecto, la guía se quedaría enseñando nombres que se rechazan.
+  const guide = readFileSync(join(import.meta.dirname, 'skills', 'primecut', 'tecnicas.md'), 'utf8')
+  const pieces = ['low-bar', 'low-box', 'low-line', 'low-glass', 'low-tag', 'pn-logo', 'mf-logo', 'mo-logoburst', 'logo', 'ct-logo', 'cta', 'counter', 'mo-odometer', 'progress', 'wf-progress', 'underline', 'mo-marker', 'sub-subrayado', 'sub-one', 'sub-karaoke', 'sub-build', 'sub-viral', 'fx-emitter', 'dots', 'nv-dotfield', 'bubbles', 'bg-dotgrid']
+  const entries = ['pop-word', 'up-word', 'type', 'step|char|forward', 'scramble', 'flicker', 'stamp', 'glitch', 'back-up']
+  const effects = ['Zoom de impacto', 'Glitch', 'Colores separados', 'Flash', 'Golpe de luz', 'Temblor', 'Zoom con temblor', 'Centro borroso', 'Orillas borrosas']
+  const transitions = ['k-whipleft', 'k-whipright', 'k-whipup', 'k-zoompunch', 'k-camflashzoom', 'k-glitch', 'k-datamosh', 'k-vhsjump', 'k-cortinaLado', 'k-persiana', 'k-shutter', 'k-lightsweepl', 'k-lightgold']
+  for (const name of [...pieces, ...entries, ...transitions, 'blur-up', 'rise', 'r-in-bounce', 'r-shake', 'a-moved', 'a-dolly'])
+    assert.ok(guide.includes(`\`${name}\``) || guide.includes(`"${name}"`), `la guía ya no nombra ${name}`)
+  for (const name of effects) assert.ok(guide.includes(`«${name}»`), `la guía ya no nombra «${name}»`)
+  const known = JSON.stringify(call('primecut_catalogo', { que: 'transiciones', completo: true }))
+  for (const id of transitions) assert.ok(known.includes(`"${id}"`), `no existe la transición ${id}`)
+  const file = join(folder, 'tecnicas.primecut')
+  call('primecut_nuevo', { proyecto: file, formato: '9:16', segundos: 2 })
+  const span = { en: 0, hasta: 2 }
+  const capas = [
+    { tipo: 'forma', nombre: 'Barra', ...span, forma: 'rect', ancho: 0.4, alto: 0.05, valores: { anclaX: -0.3556 }, animar: { escalaX: [[0, 0.05], [1, 1]] } },
+    ...entries.map((entrada) => ({ tipo: 'texto', ...span, texto: 'Uno dos', entrada })),
+    { tipo: 'texto', ...span, texto: 'Uno dos', entrada: { efecto: 'blur-up', por: 'palabra' }, salida: { efecto: 'rise', por: 'linea' } },
+    { tipo: 'texto', ...span, texto: '120', cifras: true, enfasis: 'heartbeat', enfasisEn: 1, ajustes: { entrada: { escalonado: 0.08 } } },
+    { tipo: 'texto', ...span, texto: 'Uno', enfasis: 'pulse', animar: { espaciado: [[0, 0.4], [1.5, 0.05, [0.16, 1, 0.3, 1]]] } },
+    { tipo: 'texto', ...span, texto: 'Dos', enfasis: 'shake', mascara: { forma: 'rect', ancho: 1, alto: 0.3 }, animar: { mascaraAncho: [[0, 0], [1, 1]] } },
+    { tipo: 'forma', ...span, forma: 'rect', ancho: 0.01, alto: 0.06, bucle: 'blink', trayecto: 'r-in-bounce' },
+    { tipo: 'forma', ...span, forma: 'circle', ancho: 0.2, alto: 0.2, vacia: true, trayecto: 'r-shake', curva: 'vuelve', animar: { recorteFin: [[0, 0], [1, 1]] } },
+    { tipo: 'forma', ...span, forma: 'rect', ancho: 0.2, alto: 0.2, sigue: 'Barra', curva: 'muelle', orientar: true, claves: [{ en: 0, x: 0.3 }, { en: 0.5, x: 0.7, recorrido: 'curva', bezier: [0.34, 1.56, 0.64, 1] }] },
+    { tipo: 'ajuste', en: 0, hasta: 0.5, efectos: [{ efecto: 'a-moved', fuerza: 1 }], animar: { 'fuerza:a-moved': [[0, 0], [0.25, 1], [0.5, 0]] } },
+    { tipo: 'ajuste', en: 0.5, hasta: 1, efectos: [{ efecto: 'a-dolly', fuerza: 1 }] },
+    { tipo: 'ajuste', en: 1, hasta: 2, efectos: effects },
+    ...pieces.map((pieza) => ({ tipo: 'pieza', ...span, pieza })),
+  ]
+  const probado = call('primecut_capas', { proyecto: file, capas, probar: true }) as { creadas: number; probado?: boolean }
+  assert.equal(probado.probado, true)
+  assert.equal(probado.creadas, capas.length)
 })
