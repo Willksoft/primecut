@@ -87,7 +87,7 @@ function help(): string {
     '  config <editor> --datos\n      Lo mismo en JSON ({nombre, archivo, formato, bloque, orden, nota}), para copiar y pegar.',
     `  config --guia <nombre>\n      El texto de una guía en JSON: ${GUIDE_NAMES.join(', ')}.`,
     '',
-    'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|». En un texto, «\\n» es un salto de línea.',
+    'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|»; las de números también van en JSON ([604, 619]) y los cuadros, con comas (604,619). En un texto, «\\n» es un salto de línea.',
     '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
     '«acciones» recibe un .json con lo que la aplicación tiene que hacer: [{"accion": "quitarSilencios"}].',
   ].join('\n')
@@ -107,6 +107,19 @@ function readJson(raw: string, key: string, what: string): unknown {
       throw new UsageError(`«${key}» es ${what} en JSON (o un archivo .json): ${(e as Error).message}`)
     }
   }
+}
+
+/**
+ * Una lista de números: «1|2,5|3» (la coma es decimal), «[604, 619]» en JSON o, si son enteros, «604,619,634» o
+ * «604 619 634». Antes «604,619» llegaba como un número roto y el error hablaba de «cuadros[1]» sin decir por qué.
+ */
+function numberList(raw: string, key: string): unknown {
+  if (/^\s*\[/.test(raw)) return readJson(raw, key, 'una lista de números')
+  const integers = key === 'cuadros' || /^\s*\d+(\s*,\s*\d+){2,}\s*$/.test(raw)
+  const parts = (raw.includes('|') ? raw.split('|') : raw.split(integers ? /[\s,;]+/ : /[\s;]+/)).filter((v) => v.trim())
+  const values = parts.map((v) => Number(v.trim().replace(',', '.')))
+  if (values.some((v) => !Number.isFinite(v))) throw new UsageError(`--${key}: «${raw}» no es una lista de números. Sepáralos con «|» (1|2,5|3) o escríbela en JSON ([604, 619]).`)
+  return values
 }
 
 /** `--nombre valor`, `--nombre=valor` y los datos sueltos, con cada uno en su tipo. */
@@ -129,7 +142,7 @@ export function read(argv: string[], tool: Tool, positional: string[]): Record<s
       // Donde también valen nombres sueltos, «a|b» es una lista aunque admita objetos.
       const names = items?.anyOf?.some((one) => one.type === 'string') && !/^\s*[[{]|\.json$/i.test(raw)
       if (object && !names) args[key] = readJson(raw, key, 'una lista')
-      else if (items?.type === 'number') args[key] = raw.split('|').map((v) => Number(v.replace(',', '.')))
+      else if (items?.type === 'number') args[key] = numberList(raw, key)
       else args[key] = raw ? raw.split('|') : []
     } else if (schema.type === 'object') args[key] = readJson(raw, key, 'un objeto')
     else args[key] = raw.replaceAll('\\n', key === 'texto' || key === 'segundoTexto' ? '\n' : '\\n')

@@ -292,7 +292,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_comparar',
     description:
-      'Pone en filas el cuadro del original, tu proyecto (pintado en el instante exacto en que lo pinta la exportación) y la diferencia entre los dos (blanco = distinto), con la diferencia media y el SSIM de cada pareja. Con «zona» se amplía la misma parte de los dos para ver un detalle; con «cuadros», cuadros exactos del original.',
+      'Pone en filas el cuadro del original, tu proyecto (pintado en el instante exacto en que lo pinta la exportación) y la diferencia entre los dos (blanco = distinto), con la diferencia media y el SSIM de cada pareja. Con «zona» se amplía la misma parte de los dos para ver un detalle y cada pareja dice cuánto «mover» lo tuyo (x e y en unidades de capa, a subpíxel) para que caiga en el original: ciñe la zona a una sola cosa. Con «cuadros», cuadros exactos del original.',
     properties: {
       proyecto: project, video: source, cuadros: numbers('Números de cuadro exactos del original (desde 0)'), segundos: numbers('O segundos exactos'),
       desde: number('O un tramo: inicio'), hasta: number('Fin'), cada: number('Un cuadro cada tantos segundos del tramo'), cuantos: number('Cuántas parejas repartir (9)'),

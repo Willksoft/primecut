@@ -18,6 +18,12 @@ export const forma = (archivo) => JSON.parse(readFileSync(new URL(`./${archivo}.
 /** Las capas de un fondo ajustado con agent/utilidades/ajustar-fondo.py (una base y sus luces). */
 export const capas = (archivo) => JSON.parse(readFileSync(new URL(`./${archivo}.capas.json`, import.meta.url), 'utf8'))
 
+/** El color que sigue la recta de c0 a c1 (t = 1 es c1; más allá, se prolonga). */
+export function sigue(c0, c1, t) {
+  const v = (c, i) => parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16)
+  return `#${[0, 1, 2].map((i) => Math.round(Math.max(0, Math.min(255, v(c0, i) + (v(c1, i) - v(c0, i)) * t))).toString(16).padStart(2, '0')).join('')}`
+}
+
 /** Claves de un valor a lo largo de cuadros: [[cuadro, valor], ...] → [[segundo, valor], ...]. */
 export const enSegundos = (pares) => pares.map(([n, v, ...resto]) => [cuadro(n), v, ...resto])
 

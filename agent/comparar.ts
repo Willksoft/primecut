@@ -9,6 +9,7 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import { load, seconds, SIZES, UsageError, type Session } from './core.ts'
 import { cheatFindings } from './cheat.ts'
+import { desfase } from './desfase.ts'
 import { frames } from './render.ts'
 import { cropFilter, seekArgs, tile, timesFor, tool, videoInfo, workFolder } from './video.ts'
 
@@ -88,14 +89,39 @@ interface PairMetrics {
   dif: number
 }
 
-/** SSIM y diferencia media (0 a 255) entre el cuadro del original y el tuyo, ya puestos al mismo tamaño y en gris. */
-function pairMetrics(input: string[], reference: string, mine: string): PairMetrics {
-  const graph = `[0:v]${reference},format=gray,split[a1][a2];[1:v]${mine},format=gray,split[b1][b2];[a1][b1]ssim[out];[a2][b2]blend=all_mode=difference,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG,nullsink`
+/**
+ * SSIM y diferencia media (0 a 255) entre el cuadro del original y el tuyo, ya puestos al mismo tamaño y en gris.
+ * Solo el primer cuadro de cada uno: sin `trim`, el filtro seguía con los cuadros siguientes del original (contra tu
+ * imagen repetida) y los promediaba; en el último cuadro antes de un corte, el SSIM bajaba a la mitad.
+ */
+export function pairMetrics(input: string[], reference: string, mine: string): PairMetrics {
+  const graph = `[0:v]trim=end_frame=1,${reference},format=gray,split[a1][a2];[1:v]trim=end_frame=1,${mine},format=gray,split[b1][b2];[a1][b1]ssim[out];[a2][b2]blend=all_mode=difference,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG,nullsink`
   const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', ...input, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' })
   if (out.error) fail('No encuentro ffmpeg. Instala FFmpeg o define la variable FFMPEG.')
   const log = `${out.stderr}`
   const dif = /YAVG=([\d.]+)/.exec(log)
   return { ssim: round(readMetric(log, 'All') ?? 0), dif: dif ? round(Number(dif[1]), 1) : 255 }
+}
+
+/** Lado mayor (px) de las dos imágenes grises en las que se busca cuánto está corrido lo tuyo. */
+const LADO = 384
+/** Por debajo de este parecido de bordes no es el mismo dibujo en los dos: no se da «mover». */
+const PICO_MINIMO = 0.3
+
+/**
+ * Cuánto mover lo tuyo para que caiga en el original dentro de la zona (`size`: la zona en píxeles del cuadro), en
+ * partes de la zona (x, y), con su parecido. Sin estirar: una zona estrecha estirada a un cuadrado emborronaba las
+ * letras y la medida salía con ruido.
+ */
+function shiftPair(input: string[], reference: string, mine: string, size: [number, number]) {
+  const scale = Math.min(1, LADO / Math.max(...size))
+  const [w, h] = size.map((v) => Math.max(16, Math.round(v * scale)))
+  const sized = `scale=${w}:${h}:flags=area,format=gray`
+  const graph = `[0:v]trim=end_frame=1,${reference},${sized}[a];[1:v]trim=end_frame=1,${mine},${sized}[b];[a][b]vstack`
+  const out = spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', '-v', 'error', ...input, '-filter_complex', graph, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 8 << 20 })
+  if (out.status !== 0 || out.stdout.length < 2 * w * h) return undefined
+  const found = desfase(out.stdout.subarray(0, w * h), out.stdout.subarray(w * h, 2 * w * h), w, h)
+  return found && found.pico >= PICO_MINIMO ? { x: found.dx / w, y: found.dy / h, pico: found.pico } : undefined
 }
 
 const label = (text: string, color = 'yellow') =>
@@ -112,6 +138,11 @@ export interface Pair {
   ssim: number
   /** Diferencia media de 0 a 255: menos de 3 es casi igual; más de 15, otra cosa. */
   dif: number
+  /**
+   * Con zona: lo que hay que sumar a la x y la y de la capa que está ahí para que caiga en el original (unidades de
+   * capa, de 0 a 1 del ancho y del alto), lo mismo en píxeles del cuadro, y el pico de la correlación (0 a 1).
+   */
+  mover?: { x: number; y: number; px: number; py: number; pico: number }
 }
 
 interface Compared {
@@ -124,7 +155,7 @@ interface Compared {
  * Cada pareja: mide y, si `draw`, compone su fila (original | tuyo | diferencia ×4) en `folder`. `crop` recorta solo el
  * original (una pantalla grabada); `zone`, la misma parte de los dos.
  */
-function comparePairs(project: string, video: string, how: { moments: Moments; width: number; height: number; crop?: string; zone: Zone; draw: boolean; difference: boolean; renderWidth: number }): Compared {
+function comparePairs(project: string, video: string, how: { moments: Moments; width: number; height: number; crop?: string; zone: Zone; draw: boolean; difference: boolean; renderWidth: number; size: [number, number] }): Compared {
   const info = videoInfo(video)
   const made = frames(project, { times: how.moments.times }, how.renderWidth)
   const cells: string[] = []
@@ -132,11 +163,20 @@ function comparePairs(project: string, video: string, how: { moments: Moments; w
     const fit = `scale=${how.width}:${how.height}:force_original_aspect_ratio=decrease,pad=${how.width}:${how.height}:(ow-iw)/2:(oh-ih)/2:color=0x444444,setsar=1`
     const refChain = [...cropFilter(how.crop), ...zoneFilter(how.zone), fit].join(',')
     const mineChain = [...zoneFilter(how.zone), fit].join(',')
+    // Cuánto mover solo tiene sentido en una zona con una cosa: en todo el cuadro cada capa va por su lado.
+    const zoned = zoneFilter(how.zone).length > 0
     const pairs = made.files.map((file, i): Pair => {
       const at = how.moments.times[i]
       const refFps = how.moments.refFps || how.moments.fps
       const input = [...seekArgs(at, refFps), '-i', info.archivo, '-i', file]
-      const pair = { cuadro: Math.round(at * refFps), segundo: round(at), ...pairMetrics(input, refChain, mineChain) }
+      const pair: Pair = { cuadro: Math.round(at * refFps), segundo: round(at), ...pairMetrics(input, refChain, mineChain) }
+      const [w, h] = how.size
+      const shift = zoned ? shiftPair(input, [...cropFilter(how.crop), ...zoneFilter(how.zone)].join(','), zoneFilter(how.zone).join(','), [w * how.zone.w, h * how.zone.h]) : undefined
+      if (shift) {
+        const x = shift.x * how.zone.w
+        const y = shift.y * how.zone.h
+        pair.mover = { x: round(x, 4), y: round(y, 4), px: round(x * w, 1), py: round(y * h, 1), pico: round(shift.pico, 2) }
+      }
       if (how.draw) {
         const target = join(made.folder, `p${String(i + 1).padStart(3, '0')}.png`)
         const top = `cuadro ${pair.cuadro} · ${at.toFixed(3)} s · original`
@@ -192,7 +232,7 @@ export function compare(
   const moments = momentsFor(session, info.fotogramasPorSegundo, most, how, 9)
   // Con zona se pinta más grande, para que lo ampliado tenga detalle.
   const renderWidth = Math.min(2160, Math.max(width * 2, Math.round((width * 1.5) / zone.w)))
-  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: true, difference, renderWidth })
+  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: true, difference, renderWidth, size: [w, h] })
   try {
     // Seis parejas por hoja: en vertical caben dos por fila; en horizontal, una.
     const perRow = aspect >= 1 ? 1 : 2
@@ -215,7 +255,8 @@ export function compare(
       nota:
         `En cada fila: el cuadro del original, tu proyecto pintado en el instante en que lo pinta la exportación (${moments.fps} cuadros por segundo)` +
         `${difference ? ' y la diferencia ×4 (blanco = distinto; un contorno doble es algo corrido)' : ''}. «dif» va de 0 a 255: menos de 3 es casi igual. ` +
-        'Con «zona» se amplía la misma parte de los dos; con «cuadros», se piden cuadros exactos del original (mira primecut_cadencia).',
+        'Con «zona» se amplía la misma parte de los dos; con «cuadros», se piden cuadros exactos del original (mira primecut_cadencia).' +
+        `${done.pairs.some((p) => p.mover) ? ' «mover»: lo que hay que sumar a la x y la y de la capa de esa zona (pico de 0 a 1: menos de 0,2 es dudoso; con varias cosas en la zona, manda la más marcada).' : ''}`,
     }
   } finally {
     rmSync(done.folder, { recursive: true, force: true })
@@ -236,7 +277,7 @@ export function fidelity(project: string, video: string, how: { times?: number[]
   // Dos cuadros por segundo de lo pedido (un tramo o todo), y nunca menos de 12.
   const span = Math.max(0, Math.min(most, how.to ?? most) - Math.max(0, how.from ?? 0))
   const moments = momentsFor(session, info.fotogramasPorSegundo, most, how, countFor(span || most, 12))
-  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: false, difference: false, renderWidth: Math.min(2160, Math.round(width / zone.w)) })
+  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: false, difference: false, renderWidth: Math.min(2160, Math.round(width / zone.w)), size: [w, h] })
   rmSync(done.folder, { recursive: true, force: true })
   const { ssimMedio, difMedia, peoresCuadros } = summary(done.pairs)
   return {

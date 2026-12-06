@@ -12,7 +12,7 @@
  * giro en el centro del cuadro: el ángulo de cada imagen sale del alto medido.
  */
 import { readFileSync } from 'node:fs'
-import { cuadro, cruz } from './comun.mjs'
+import { cuadro, cruz, sigue } from './comun.mjs'
 
 const DATOS = JSON.parse(readFileSync(new URL('./temporizador.json', import.meta.url), 'utf8'))
 /** Primer cuadro de cada imagen del video (24 por segundo). */
@@ -48,11 +48,6 @@ const GEIST_MONO = 'web:geist-mono:latin:400-500:Geist Mono'
  * suaves de las dos dejan ver una raya del fondo al agrandarse. Debajo, el azul noche llena lo que no cubren.
  */
 const SOLAPE = 3
-/** El color que sigue la recta de c0 a c1 (t = 1 es c1; más allá, se prolonga). */
-function sigue(c0, c1, t) {
-  const v = (c, i) => parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16)
-  return `#${[0, 1, 2].map((i) => Math.round(Math.max(0, Math.min(255, v(c0, i) + (v(c1, i) - v(c0, i)) * t))).toString(16).padStart(2, '0')).join('')}`
-}
 
 function fondo(R) {
   const { noche, bandas, claves: ab } = DATOS.fondo

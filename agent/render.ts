@@ -37,6 +37,19 @@ interface Frames {
 }
 
 /**
+ * Por qué se cayó la aplicación, en palabras, a partir de lo que escribió. Lo más común: a la carpeta compilada le
+ * faltan bibliotecas (la limpieza de archivos temporales de Windows borra las que traen fechas antiguas).
+ */
+export function crashReason(stderr: string, app: string): string | undefined {
+  const missing = /Could not load file or assembly '([^',]+)/.exec(stderr)?.[1]
+  if (missing) return `a la aplicación le falta ${missing}.dll (${dirname(app)}). Vuelve a compilarla en esa carpeta (dotnet build ... -o); si está en la carpeta temporal, la limpieza de Windows le borra archivos: mejor una carpeta fija`
+  const dotnet = /You must install or update \.NET[^\n]*\n[\s\S]*?Framework: '([^']+)', version '([^']+)'/.exec(stderr)
+  if (dotnet) return `falta ${dotnet[1]} ${dotnet[2]}: la variable DOTNET_ROOT apunta a otro .NET. Lánzala con el dotnet.exe de Program Files o quita esa variable`
+  const crash = /Unhandled exception\.\s*([^\r\n]+)/.exec(stderr)?.[1]
+  return crash ? `la aplicación falló: ${crash.slice(0, 300)}` : undefined
+}
+
+/**
  * Los cuadros sueltos, en una carpeta temporal que hay que borrar. Los instantes pedidos se pintan tal cual (sin
  * redondear): quien compara con la exportación pide n / fps exacto.
  */
@@ -52,13 +65,14 @@ export function frames(project: string, how: { times?: number[]; from?: number; 
   const folder = mkdtempSync(join(tmpdir(), 'primecut-ver-'))
   const order = join(folder, 'pedido.json')
   writeFileSync(order, JSON.stringify({ project: session.file, times, width, out: folder }))
-  const run = spawnSync(exe, [...args, '--cuadros', order], { timeout: 270_000, stdio: 'ignore' })
+  // Lo que la aplicación escriba al caerse se guarda: sin eso, el error era «se cerró sin avisar» y no había pista.
+  const run = spawnSync(exe, [...args, '--cuadros', order], { timeout: 270_000, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8', maxBuffer: 4 << 20 })
   const report = join(folder, 'resultado.json')
   const result = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : null
   if (run.error || !result?.ok) {
     rmSync(folder, { recursive: true, force: true })
     const stuck = (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT'
-    const why = stuck ? `la aplicación no respondió (${exe}). Mira primecut_diagnostico y que PRIMECUT_APP apunte a una aplicación que abra con doble clic` : run.error?.message
+    const why = stuck ? `la aplicación no respondió (${exe}). Mira primecut_diagnostico y que PRIMECUT_APP apunte a una aplicación que abra con doble clic` : (run.error?.message ?? crashReason(`${run.stderr ?? ''}`, args[0] ?? exe))
     fail(`No se pudieron sacar los cuadros: ${result?.error || why || 'la aplicación se cerró sin avisar'}`)
   }
   const files = times.map((_, i) => join(folder, `cuadro-${String(i + 1).padStart(3, '0')}.png`))

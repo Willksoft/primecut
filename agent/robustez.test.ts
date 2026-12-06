@@ -13,6 +13,7 @@ import * as core from './core.ts'
 import { handle } from './mcp.ts'
 import { toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
+import { crashReason } from './render.ts'
 import { call, TOOLS } from './tools.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'primecut-robusto-'))
@@ -143,6 +144,16 @@ test('lo que necesita la aplicación lo dice en vez de romperse', () => {
     ['primecut_ver', { proyecto: 'abierto' }],
   ] as const)
     assert.throws(() => call(name, args), (e: Error) => e instanceof core.UsageError && /Prime Cut Pro|aplicación|Agentes/.test(e.message), name)
+})
+
+test('si la aplicación se cae al pintar cuadros, se dice por qué', () => {
+  const app = 'C:/tmp/app-agente/Prime Cut Pro.dll'
+  const sinDll = "Unhandled exception. System.Windows.Markup.XamlParseException: ...\n ---> System.IO.FileNotFoundException: Could not load file or assembly 'Microsoft.Web.WebView2.Wpf, Version=1.0.4370.26'"
+  assert.match(crashReason(sinDll, app) ?? '', /le falta Microsoft\.Web\.WebView2\.Wpf\.dll \(C:\/tmp\/app-agente\).*compilarla/)
+  const otroNet = "You must install or update .NET to run this application.\n\nApp: x\nArchitecture: x64\nFramework: 'Microsoft.NETCore.App', version '10.0.0' (x64)"
+  assert.match(crashReason(otroNet, app) ?? '', /falta Microsoft\.NETCore\.App 10\.0\.0: la variable DOTNET_ROOT/)
+  assert.match(crashReason('Unhandled exception. System.InvalidOperationException: algo', app) ?? '', /falló: System\.InvalidOperationException: algo/)
+  assert.equal(crashReason('', app), undefined)
 })
 
 test('probar comprueba una lista de capas sin guardar nada', () => {

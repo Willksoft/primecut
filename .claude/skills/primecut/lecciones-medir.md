@@ -15,6 +15,8 @@ El recorrido que funciona: **cadencia** (qué cuadros traen imagen nueva) → **
 | Un borde blando puesto a ojo | Esferas y tarjetas quedaban nítidas o borrosas de más | `difuminadoPx` (ancho 10-90 %) → `desenfoque`, la sigma en altos: `propiedades.desenfoque` |
 | Esfera que se sale del cuadro | Con medio contorno, el radio puede bailar | Mira `cubierto` y `error`; usa el canal que más separa (`rojo` en una esfera violeta) |
 | Comparar segundos sueltos | El cuadro del original no era el del proyecto | `primecut_comparar {cuadros}` y `zona` para un detalle |
+| Corregir a ojo algo corrido 1–3 px | La línea de la retícula pegada a una palabra arrastró la medida y la y empeoró | `primecut_comparar` con una `zona` ceñida a esa cosa: «mover» dice qué sumar a su x e y; repite hasta bajar de 1 px |
+| SSIM bajo en un cuadro que se ve igual | Era el último antes de un corte: comparar mezclaba el siguiente (arreglado) | Si la hoja y `dif` dicen igual y el SSIM no, sospecha de la medida antes que de las capas |
 | Fidelidad lenta | Casi 3 minutos para un segundo | Pide el tramo (`desde`, `hasta`): reparte dos parejas por segundo de él |
 | Buscar otra vez las letras | Cada recreación volvía a probar letras | Catálogo `fuentes`: el grupo «De los proyectos» trae las ya usadas, con sus pesos |
 

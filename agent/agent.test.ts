@@ -577,6 +577,12 @@ test('la consola entiende números, listas y saltos de línea', () => {
     proyecto: 'a.primecut', capa: 2, en: 1.5, colores: ['#fff', '#000'], texto: 'uno\ndos',
   })
   assert.throws(() => read(['--nada', '1'], tool, []), /desconocida/)
+  // Listas de números: con «|» (coma decimal), en JSON y, los cuadros, con comas o espacios.
+  const compare = TOOLS.find((t) => t.name === 'primecut_comparar')!
+  for (const raw of ['604,619,634', '604|619|634', '[604, 619, 634]', '604 619 634']) assert.deepEqual(read(['--cuadros', raw], compare, []), { cuadros: [604, 619, 634] }, raw)
+  assert.deepEqual(read(['--segundos', '1,5|3'], compare, []), { segundos: [1.5, 3] })
+  assert.deepEqual(read(['--segundos', '1,5,3'], compare, []), { segundos: [1, 5, 3] })
+  assert.throws(() => read(['--cuadros', 'uno,dos'], compare, []), /no es una lista de números/)
   // Un sí o un no detrás de una opción de sí o no es su valor, no un dato suelto (antes «true» acababa en «buscar»).
   const catalog = TOOLS.find((t) => t.name === 'primecut_catalogo')!
   assert.deepEqual(read(['--que', 'transiciones', '--completo', 'true'], catalog, ['buscar']), { que: 'transiciones', completo: true })
@@ -1315,6 +1321,16 @@ test('fidelidad: lee bien lo que escribe FFmpeg y compara imágenes', async (t) 
   assert.ok(same.ssim > 0.99, `iguales: ${same.ssim}`)
   assert.ok(other.ssim < 0.6, `distintas: ${other.ssim}`)
   assert.ok(same.psnr > other.psnr)
+  // El último cuadro antes de un corte (buscado a mitad de un grupo de H.264, como en un video de verdad): el SSIM es el
+  // de ese cuadro y no la media con los siguientes, de otra escena (antes daba 0,66 comparándolo consigo mismo).
+  const { pairMetrics } = await import('./comparar.ts')
+  const corte = join(folder, 'corte.mp4')
+  const hecho = spawnSync(video.tool('ffmpeg'), ['-nostdin', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=s=320x180:r=60:d=1', '-f', 'lavfi', '-i', 'color=blue:s=320x180:r=60:d=0.5', '-filter_complex', '[0:v][1:v]concat=n=2:v=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', corte])
+  if (hecho.status !== 0) return t.skip('FFmpeg sin H.264')
+  const ultimo = join(folder, 'ultimo.png')
+  spawnSync(video.tool('ffmpeg'), ['-nostdin', '-y', '-loglevel', 'error', ...video.seekArgs(59 / 60, 60), '-i', corte, '-frames:v', '1', ultimo])
+  const pareja = pairMetrics([...video.seekArgs(59 / 60, 60), '-i', corte, '-i', ultimo], 'null', 'null')
+  assert.ok(pareja.ssim > 0.98, `el cuadro antes del corte contra sí mismo: ${pareja.ssim}`)
 })
 
 test('lote pide qué exportar y sigue aunque uno falle', () => {
