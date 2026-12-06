@@ -4,6 +4,8 @@ import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
+import { Intro } from '@/components/Intro'
+import { CLAVE_INTRO } from '@/lib/intro'
 import { JsonLd } from '@/components/JsonLd'
 import { organizacion, sitioWeb } from '@/lib/esquemas'
 import { absoluta, sitio } from '@/lib/sitio'
@@ -59,8 +61,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={sitio.idioma} className={dmSans.variable}>
+    <html lang={sitio.idioma} className={dmSans.variable} suppressHydrationWarning>
+      <head>
+        {/* Antes de pintar: si la intro ya se vio en esta visita o se piden menos animaciones, no se muestra. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem('${CLAVE_INTRO}')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='no'}catch(e){document.documentElement.dataset.intro='no'}`,
+          }}
+        />
+      </head>
       <body>
+        <Intro />
         <a className="saltar" href="#contenido">
           Saltar al contenido
         </a>

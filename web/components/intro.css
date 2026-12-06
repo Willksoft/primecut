@@ -1,0 +1,115 @@
+/* Intro al entrar: onda de choque, rejilla holográfica que se forma con la onda y el logo que aparece por píxeles. */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  animation: intro-sale 0.6s ease-in 2.75s forwards;
+}
+.intro--fuera { animation: intro-sale 0.3s ease-in forwards; }
+html[data-intro='no'] .intro { display: none; }
+
+/* Rejilla de pantalla: cuadritos que nacen al pasar la onda y se apagan dejando estela. */
+.intro__rejilla {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  grid-template-columns: repeat(16, 9vmax);
+  grid-auto-rows: 9vmax;
+  translate: -50% -50%;
+}
+.intro__rejilla i {
+  margin: 0.55vmax;
+  border-radius: 0.5vmax;
+  background: hsl(var(--tono) 100% 72%);
+  box-shadow: 0 0 2vmax hsl(var(--tono) 100% 62% / 0.8);
+  opacity: 0;
+  transform: scale(0.2);
+  animation: intro-cuadrito 0.75s ease-out var(--retraso) both;
+}
+
+/* Destello del centro y anillos de la onda de choque (solo trazo, sin relleno). */
+.intro__destello {
+  position: absolute;
+  width: 12vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgb(201 184 255 / 0.85) 30%, rgb(159 216 255 / 0.35) 55%, transparent 72%);
+  opacity: 0;
+  animation: intro-destello 0.55s ease-out 0.05s both;
+}
+.intro__onda {
+  position: absolute;
+  width: 2vmax;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--holo);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 12px rgb(170 150 255 / 0.9));
+  opacity: 0;
+  animation: intro-onda 1.15s cubic-bezier(0.15, 0.6, 0.3, 1) 0.12s both;
+}
+.intro__onda--eco { padding: 1.5px; animation-delay: 0.32s; animation-duration: 1.3s; }
+
+/* Logo: va tapado por cuadritos negros que se encienden y desaparecen en desorden. */
+.intro__marca {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(30px, 6vw, 64px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  /* Aparece cuando la onda ya pasó por el centro, para que la tapa negra no se vea sobre la rejilla encendida. */
+  visibility: hidden;
+  animation: intro-marca 0s linear 1.15s forwards;
+}
+.intro__marca svg { width: 1.35em; height: 1.45em; }
+.intro__marca .marca__texto { gap: 0.35em; }
+.intro__tapa {
+  position: absolute;
+  inset: -0.25em -0.3em;
+  display: grid;
+  grid-template-columns: repeat(18, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+.intro__tapa i {
+  background: #000;
+  transform: scale(1.06);
+  animation: intro-tapa 0.5s ease-out var(--retraso) both;
+}
+
+@keyframes intro-marca { to { visibility: visible; } }
+@keyframes intro-sale { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-destello {
+  0% { opacity: 0; transform: scale(0.2); }
+  30% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes intro-onda {
+  0% { opacity: 1; width: 2vmax; }
+  70% { opacity: 0.8; }
+  100% { opacity: 0; width: 170vmax; }
+}
+@keyframes intro-cuadrito {
+  0% { opacity: 0; transform: scale(0.2); }
+  25% { opacity: 0.9; transform: scale(1); filter: brightness(1.2); }
+  55% { opacity: 0.45; transform: scale(0.92); filter: hue-rotate(80deg); }
+  100% { opacity: 0; transform: scale(0.85); }
+}
+@keyframes intro-tapa {
+  0% { background: #000; transform: scale(1.06); }
+  35% { background: hsl(var(--tono) 100% 75%); box-shadow: 0 0 10px hsl(var(--tono) 100% 65%); transform: scale(1); }
+  100% { background: hsl(var(--tono) 100% 75%); opacity: 0; transform: scale(0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
