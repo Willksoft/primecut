@@ -292,13 +292,10 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
   animation: holograma 7s linear infinite, resplandor-pro 3.2s ease-out infinite;
 }
 .marca:hover .etiqueta-pro { animation-duration: 2.5s, 3.2s; }
-/* Capa de píxeles por encima del fondo: una cuadrícula fina donde cada cuadrito se enciende y se apaga. */
+/* Capa de píxeles por encima del fondo: invisible en reposo; el barrido la va formando cuadrito a cuadrito. */
 .etiqueta-pro__pixeles {
   position: absolute; inset: 0; display: grid; pointer-events: none;
   grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(5, 1fr);
-  background-image:
-    repeating-linear-gradient(90deg, rgb(40 20 90 / .16) 0 1px, transparent 1px calc(100% / 11)),
-    repeating-linear-gradient(0deg, rgb(40 20 90 / .16) 0 1px, transparent 1px calc(100% / 5));
 }
 .etiqueta-pro__pixeles i {
   background: hsl(var(--tono) 100% 68%); opacity: 0; transform: scale(.78); border-radius: 0.5px;
@@ -309,12 +306,12 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
   position: relative; z-index: 1; color: #1a1236; font-size: 0.5em; font-weight: 800; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase;
 }
 @keyframes holograma { to { background-position: 300% 0; } }
-/* Cada píxel se enciende al pasar el barrido y se apaga dejando una estela corta. */
+/* Cada píxel nace al pasar el barrido (así se forma la cuadrícula) y se apaga dejando una estela corta. */
 @keyframes barrido-pixel {
-  0% { opacity: 0; filter: none; }
-  4% { opacity: .95; filter: brightness(1.15); }
-  10% { opacity: .6; filter: hue-rotate(70deg); }
-  18%, 100% { opacity: 0; filter: none; }
+  0% { opacity: 0; transform: scale(.2); filter: none; }
+  4% { opacity: .95; transform: scale(.82); filter: brightness(1.15); }
+  10% { opacity: .6; transform: scale(.78); filter: hue-rotate(70deg); }
+  18%, 100% { opacity: 0; transform: scale(.78); filter: none; }
 }
 /* Resplandor de la etiqueta mientras la cruza el barrido. */
 @keyframes resplandor-pro {
