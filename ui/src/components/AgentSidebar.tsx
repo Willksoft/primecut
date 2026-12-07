@@ -95,7 +95,7 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
   return (
     <nav className="agente-lado" id="agente-lado" aria-label="Proyectos y conversaciones">
       <div className="agente-acciones">
-        <button className="agente-accion agente-nueva" onClick={() => nuevaConversacion()} title="Sobre el proyecto abierto o, si está vacío, un video nuevo">
+        <button className="agente-accion agente-nueva borde-holo" onClick={() => nuevaConversacion()} title="Sobre el proyecto abierto o, si está vacío, un video nuevo">
           <Plus size={16} aria-hidden /> Nueva conversación
         </button>
         <button className="agente-accion" onClick={() => nuevaConversacion(null)} title="Un video nuevo desde cero">

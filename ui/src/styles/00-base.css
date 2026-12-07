@@ -5,7 +5,30 @@
   --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.08));
   --text: light-dark(#1d1d1f, #f2f2f4);
   --muted: light-dark(#6a6a73, #9a9aa3);
-  --accent: light-dark(#0071e3, #0a84ff);
+  /* La marca, la misma de la web: lila para marcar (foco, elegido, rellenos) y el degradado holográfico para lo
+     principal. Con tema claro el lila va más hondo para que se lea sobre blanco. */
+  --accent: light-dark(#6a4bd8, #cbbdff);
+  /* El texto y los iconos que van encima de --accent. */
+  --accent-ink: light-dark(#ffffff, #1a1236);
+  /* El fondo de lo elegido y su texto. */
+  --accent-soft: light-dark(rgb(106 75 216 / 0.11), rgb(203 189 255 / 0.14));
+  --accent-soft-strong: light-dark(rgb(106 75 216 / 0.17), rgb(203 189 255 / 0.22));
+  --accent-text: light-dark(#5b3fc4, #d6cbff);
+  --holo: linear-gradient(115deg, #c9b8ff 0%, #9fd8ff 22%, #b8ffe4 40%, #ffe9b0 55%, #ffc2ea 72%, #b9a6ff 88%, #c9b8ff 100%);
+  /* El mismo degradado para rayas finas (bordes): en claro, más hondo. */
+  --holo-line: linear-gradient(
+    115deg,
+    light-dark(#8f74ff, #c9b8ff) 0%,
+    light-dark(#35a9ea, #9fd8ff) 22%,
+    light-dark(#2cc196, #b8ffe4) 40%,
+    light-dark(#e2a832, #ffe9b0) 55%,
+    light-dark(#e66bb2, #ffc2ea) 72%,
+    light-dark(#8467ff, #b9a6ff) 88%,
+    light-dark(#8f74ff, #c9b8ff) 100%
+  );
+  --holo-ink: #1a1236;
+  --holo-glow: rgb(170 150 255 / 0.6);
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* El tema lo manda <meta name="color-scheme">: "dark", "light" o "light dark" (el del sistema). */
   color-scheme: light dark;
   /* Inter (incluida en la aplicación): si faltara, la del sistema. */
@@ -124,10 +147,28 @@ select {
   border-color: var(--line);
 }
 
+/* Lo principal, como el botón de descarga de la web: el degradado holográfico con tinta oscura; al pasar, el
+   degradado corre y brilla. */
 .primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--holo);
+  background-size: 200% 100%;
+  color: var(--holo-ink);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px light-dark(rgb(26 18 54 / 0.1), transparent);
+  transition:
+    background-position 0.6s var(--ease-soft),
+    box-shadow 0.18s ease,
+    opacity 140ms ease;
+}
+
+.primary:not(:disabled):hover {
+  background-position: 100% 0;
+  box-shadow: 0 0 24px -4px var(--holo-glow);
+}
+
+::selection {
+  background: #c9b8ff;
+  color: var(--holo-ink);
 }
 
 .icon {
@@ -266,7 +307,7 @@ main {
 }
 
 .fx-tile[aria-pressed='true'] {
-  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.22));
+  background: var(--accent-soft-strong);
   border-color: var(--accent);
 }
 
@@ -559,7 +600,7 @@ main {
 }
 
 .library li.active {
-  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.22));
+  background: var(--accent-soft-strong);
 }
 
 .poster {
@@ -893,7 +934,7 @@ footer {
   gap: 10px;
   padding: 5px 8px;
   font-size: 12px;
-  background: light-dark(rgb(0 113 227 / 0.12), rgb(10 132 255 / 0.18));
+  background: var(--accent-soft);
   border-bottom: 1px solid var(--accent);
 }
 
@@ -903,7 +944,7 @@ footer {
 
 .compound-bar button[aria-pressed='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .compound-bar button {
@@ -1021,7 +1062,7 @@ footer {
 .help button.key[data-capturing] kbd {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .help dd .icon {

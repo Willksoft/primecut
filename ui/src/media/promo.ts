@@ -3,6 +3,7 @@
  * aplicación de verdad; lo que se mueve dentro (visor, fichas, transiciones, efectos, LUTs y
  * piezas) se dibuja con el mismo código que usa el editor.
  */
+import { EN_FICHA, TRAZO_LOGO } from '../marca'
 import { ANIMATED_ENTRIES } from '../model/animfx'
 import { defaultAmount, filterGrade, FILTERS, TRANSITIONS } from '../model/fx'
 import { graphicKind } from '../model/graphics'
@@ -24,9 +25,7 @@ import { expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 type C = OffscreenCanvasRenderingContext2D
 
-const LOGO =
-  'M 107.00 89.01 L 107.00 34.00 A 13.00 13.00 0 0 1 126.50 22.74 L 200.64 65.55 A 31.00 31.00 0 0 1 216.14 92.39 L 216.14 178.00 A 13.00 13.00 0 0 1 196.64 189.26 L 49.86 104.52 L 49.86 167.61 A 5.00 5.00 0 0 0 52.36 171.94 L 107.00 203.48 L 107.00 155.98 L 133.00 170.99 L 133.00 226.00 A 13.00 13.00 0 0 1 113.50 237.26 L 39.36 194.45 A 31.00 31.00 0 0 1 23.86 167.61 L 23.86 82.00 A 13.00 13.00 0 0 1 43.36 70.74 L 190.14 155.48 L 190.14 92.39 A 5.00 5.00 0 0 0 187.64 88.06 L 133.00 56.52 L 133.00 104.02 Z'
-
+/** El logo de la aplicación (ui/src/marca.ts): el isotipo en blanco sobre su ficha negra. */
 function logo(p: Space, x: number, y: number, side: number): void {
   const { g } = p
   if (side <= 1) return
@@ -35,12 +34,12 @@ function logo(p: Space, x: number, y: number, side: number): void {
   g.translate(x - side / 2, y - side / 2)
   g.scale(side / 260, side / 260)
   soft(p, side * 0.3, 'rgba(10,12,30,0.32)', side * 0.1)
-  box(g, 0, 0, 260, 260, 58, '#000000')
+  box(g, 0, 0, 260, 260, EN_FICHA.radio, '#000000')
   flat(g)
-  g.translate(51.6, 44.2)
-  g.scale(0.66, 0.66)
+  g.translate(EN_FICHA.x, EN_FICHA.y)
+  g.scale(EN_FICHA.escala, EN_FICHA.escala)
   g.fillStyle = '#ffffff'
-  g.fill(new Path2D(LOGO))
+  g.fill(new Path2D(TRAZO_LOGO))
   g.restore()
 }
 

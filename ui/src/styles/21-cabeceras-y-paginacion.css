@@ -44,7 +44,7 @@
 
 .module-head .dropdown.filter-button.active {
   color: var(--accent);
-  background: light-dark(rgb(0 113 227 / 0.12), rgb(10 132 255 / 0.18));
+  background: var(--accent-soft);
   border-color: var(--accent);
 }
 

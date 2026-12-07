@@ -299,7 +299,7 @@
 
 .camera-lenses button[aria-pressed='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 /* Cada propiedad de la cámara: nombre, deslizador, número y rombo de la clave. */
@@ -363,8 +363,8 @@
 }
 
 .view-camera-menu button[aria-checked='true'] {
-  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.26));
-  color: light-dark(#0058b0, #6cb6ff);
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
 }
 
 .view-badge {
@@ -568,7 +568,7 @@
 
 .viewer-writing::selection {
   color: transparent;
-  background: rgb(10 132 255 / 38%);
+  background: rgb(150 120 255 / 38%);
 }
 
 .viewer-writing::placeholder {

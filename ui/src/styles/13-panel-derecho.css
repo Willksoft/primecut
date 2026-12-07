@@ -78,7 +78,7 @@
 .more-menu [role='menuitem']:hover,
 .more-menu [role='menuitem']:focus-visible {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 /* Colores de tarjeta y de pista */

@@ -86,7 +86,7 @@
 
 .chips button[aria-pressed='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 /* Máscara: las formas, en rejilla. */

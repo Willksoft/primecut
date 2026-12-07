@@ -57,7 +57,7 @@
 
 .agentes-body nav button[aria-current='page'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .agentes-page {
@@ -116,8 +116,8 @@
 }
 
 .agent-state.found {
-  color: light-dark(#0058b0, #6cb6ff);
-  background: light-dark(rgb(0 113 227 / 0.14), rgb(10 132 255 / 0.2));
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .agent-state.missing {

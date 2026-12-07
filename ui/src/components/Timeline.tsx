@@ -777,8 +777,8 @@ export function Timeline() {
         const top = Math.min(drag.y, drag.toY)
         const [w, h] = [Math.abs(drag.toX - drag.x), Math.abs(drag.toY - drag.y)]
         g.save()
-        g.fillStyle = 'rgba(10, 132, 255, 0.18)'
-        g.strokeStyle = '#0a84ff'
+        g.fillStyle = ink.selectFill
+        g.strokeStyle = ink.select
         g.lineWidth = 1
         g.fillRect(left, top, w, h)
         g.strokeRect(left + 0.5, top + 0.5, w, h)

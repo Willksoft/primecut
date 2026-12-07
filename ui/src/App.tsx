@@ -11,6 +11,7 @@ import { IconRail } from './components/IconRail'
 import { Inspector } from './components/Inspector'
 import { Library, prefetchSection } from './components/Library'
 import { LoadGuard } from './components/LoadGuard'
+import { DegradadoHolo } from './components/Logo'
 import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { Timeline } from './components/Timeline'
@@ -147,6 +148,7 @@ export function App() {
         }
       }}
     >
+      <DegradadoHolo />
       {home && (
         <LoadGuard resetKey="home">
           <Suspense fallback={<div className="home" aria-busy />}>

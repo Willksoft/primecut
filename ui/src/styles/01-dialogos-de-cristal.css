@@ -113,7 +113,7 @@
 
 .presets button[aria-pressed='true'] {
   border-color: var(--accent);
-  background: light-dark(rgb(0 113 227 / 0.16), rgb(10 132 255 / 0.24));
+  background: var(--accent-soft-strong);
 }
 
 .warning {

@@ -10,17 +10,17 @@
   color: var(--muted);
 }
 
+/* Como «Crear con IA» de la web: una pastilla con el borde holográfico (borde-holo, 31-marca.css) y su icono. */
 .agente-boton {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 108px;
   justify-content: center;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--accent);
+  padding: 6px 14px 6px 12px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -158,24 +158,17 @@
   gap: 6px;
 }
 
+/* Lo que está trabajando, con el borde holográfico (en lugar de un aviso de actualizar). */
 .agente-pastilla {
   gap: 7px;
   height: 28px;
   padding: 0 13px 0 11px;
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.agente-pastilla:hover {
-  background: color-mix(in srgb, var(--accent) 86%, #fff);
-}
-
-.agente-pastilla .agente-punto {
-  background: #fff;
 }
 
 .agente-ir-editor {
@@ -244,10 +237,9 @@
   background: var(--agente-elegido);
 }
 
-/* «Nueva conversación» va resaltada, con su borde, como el primer botón de un gestor de agentes. */
+/* «Nueva conversación» va resaltada, con su borde holográfico, como el primer botón de un gestor de agentes. */
 .agente-nueva {
   margin-bottom: 4px;
-  border-color: light-dark(rgb(0 0 0 / 0.13), rgb(255 255 255 / 0.13));
   background: light-dark(#ffffff, rgb(255 255 255 / 0.045));
   font-weight: 500;
   box-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.3));
@@ -690,8 +682,19 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--text);
-  color: var(--agente-caja);
+  /* Enviar es lo principal: el degradado holográfico de la marca, con tinta oscura. */
+  background: var(--holo);
+  background-size: 200% 100%;
+  color: var(--holo-ink);
+  transition:
+    background-position 0.6s var(--ease-soft),
+    box-shadow 0.18s ease,
+    opacity 140ms ease;
+}
+
+.agente-redondo:not(:disabled):hover {
+  background-position: 100% 0;
+  box-shadow: 0 0 20px -4px var(--holo-glow);
 }
 
 .agente-redondo:disabled {

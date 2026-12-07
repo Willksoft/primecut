@@ -125,7 +125,7 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
       </div>
       <div className="agente-arriba-fin">
         {enMarcha && (
-          <button className="agente-pastilla" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
+          <button className="agente-pastilla borde-holo" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
             <span className="agente-punto" data-estado="trabajando" aria-hidden />
             Trabajando · {reloj(ahora - (inicio ?? ahora))}
           </button>

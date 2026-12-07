@@ -1,0 +1,221 @@
+/* ---------- La marca, la misma de la web: el isotipo, «PrimeCut Pro» y el degradado holográfico ---------- */
+/* Los tonos están en :root (00-base.css): --holo, --holo-line, --holo-ink, --accent y compañía. Los degradados de
+   los iconos los pone <DegradadoHolo> (components/Logo.tsx), una vez para toda la aplicación. */
+
+.degradado-holo {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ——— El logo con su nombre (la portada) ——— */
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.marca .logo {
+  flex: none;
+  color: var(--text);
+}
+
+.marca-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* «Pro»: el alto de las mayúsculas (0,727 em) y 11:5 de ancho para que cada píxel del barrido sea cuadrado. */
+.etiqueta-pro {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 0.727em;
+  aspect-ratio: 11 / 5;
+  border-radius: 0.2em;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--holo);
+  background-size: 300% 100%;
+  animation:
+    holograma 7s linear infinite,
+    resplandor-pro 3.2s ease-out infinite;
+}
+
+.marca:hover .etiqueta-pro {
+  animation-duration: 2.5s, 3.2s;
+}
+
+/* Los píxeles de encima: invisibles en reposo; el barrido los va encendiendo cuadrito a cuadrito. */
+.etiqueta-pro-pixeles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  pointer-events: none;
+}
+
+.etiqueta-pro-pixeles i {
+  border-radius: 0.5px;
+  background: hsl(var(--tono) 100% 68%);
+  box-shadow: 0 0 3px hsl(var(--tono) 100% 62% / 0.95);
+  opacity: 0;
+  transform: scale(0.78);
+  animation: barrido-pixel 3.2s ease-out var(--retraso) infinite;
+}
+
+.etiqueta-pro-texto {
+  position: relative;
+  z-index: 1;
+  color: var(--holo-ink);
+  font-size: 0.5em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@keyframes holograma {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@keyframes barrido-pixel {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+    filter: none;
+  }
+
+  4% {
+    opacity: 0.95;
+    transform: scale(0.82);
+    filter: brightness(1.15);
+  }
+
+  10% {
+    opacity: 0.6;
+    transform: scale(0.78);
+    filter: hue-rotate(70deg);
+  }
+
+  18%,
+  100% {
+    opacity: 0;
+    transform: scale(0.78);
+    filter: none;
+  }
+}
+
+@keyframes resplandor-pro {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(170 150 255 / 0);
+  }
+
+  14% {
+    box-shadow:
+      0 0 10px 1px rgb(170 150 255 / 0.55),
+      0 0 4px rgb(140 230 255 / 0.5);
+  }
+
+  32% {
+    box-shadow: 0 0 0 0 rgb(170 150 255 / 0);
+  }
+}
+
+/* ——— Iconos holográficos: el del módulo abierto y el del agente ——— */
+
+.glyph-holo,
+.sections button[aria-pressed='true'] .glyph,
+.agente-boton .glyph {
+  stroke: url(#holo-trazo);
+  filter: drop-shadow(0 0 4px light-dark(rgb(106 75 216 / 0.2), rgb(150 130 255 / 0.45)));
+}
+
+.glyph-holo [fill='currentColor'],
+.sections button[aria-pressed='true'] .glyph [fill='currentColor'],
+.agente-boton .glyph [fill='currentColor'] {
+  fill: url(#holo-trazo);
+}
+
+/* El isotipo grande, relleno del degradado (la bienvenida del agente). */
+.logo-holo path {
+  fill: url(#holo-relleno);
+}
+
+.logo-holo {
+  filter: drop-shadow(0 8px 26px light-dark(rgb(106 75 216 / 0.22), rgb(150 120 255 / 0.38)));
+}
+
+/* Con movimiento, el degradado gira despacio: siempre en el logo grande; en los iconos, al pasar el ratón. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-holo path {
+    fill: url(#holo-relleno-vivo);
+  }
+
+  .glyph-holo,
+  button:hover > .glyph-holo,
+  .sections button[aria-pressed='true']:hover .glyph,
+  .agente-boton:hover .glyph {
+    stroke: url(#holo-trazo-vivo);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etiqueta-pro,
+  .etiqueta-pro-pixeles i {
+    animation: none;
+  }
+}
+
+/* ——— Borde holográfico (como «Crear con IA» de la web): el botón del agente, «Nueva conversación» y la pastilla de
+   lo que trabaja ——— */
+
+.borde-holo {
+  position: relative;
+  border-color: transparent;
+  transition:
+    box-shadow 0.2s ease,
+    background-color 140ms ease;
+}
+
+.borde-holo::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--holo-line);
+  background-size: 200% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  transition:
+    padding 0.2s ease,
+    background-position 0.6s var(--ease-soft);
+}
+
+.borde-holo:not(:disabled):hover {
+  box-shadow: 0 0 22px -6px rgb(170 150 255 / 0.55);
+}
+
+.borde-holo:not(:disabled):hover::before {
+  padding: 2px;
+  background-position: 100% 0;
+}
+
+/* Las barras de avance, como las de la web. */
+progress::-webkit-progress-value {
+  background: var(--holo);
+  background-size: 300px 100%;
+}

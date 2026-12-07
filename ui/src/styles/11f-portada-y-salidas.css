@@ -40,7 +40,7 @@
 
 .settings nav button[aria-current='page'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .settings-page {

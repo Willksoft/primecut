@@ -57,6 +57,11 @@ export async function agentScreen(): Promise<object> {
     const itemsAntes = state().items.length
     await escribir('Un video de prueba para la cafetería')
     await until(() => v().trabajando || turnos().length > 0, 'que el agente empiece')
+    // El panel de la derecha mientras monta (lo último que miró y el timeline pequeño), para enseñarlo. Si el guion
+    // acaba antes de mirar, no hay captura: no es un fallo.
+    const viendo = () => v().trabajando && Boolean(document.querySelector('.agente-visor img'))
+    await until(() => viendo() || terminado(1)(), 'que enseñe lo que va mirando', 180_000)
+    if (viendo()) await platform.snap('agente-trabajando')
     await until(terminado(1), 'que el agente termine el video nuevo', 180_000)
     const primero = turnos()[0].resumen!
     checks['el video nuevo termina revisado'] = (primero.estado === 'terminado' && primero.existeProyecto) || JSON.stringify(primero).slice(0, 300)

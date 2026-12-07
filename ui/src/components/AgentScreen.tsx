@@ -331,7 +331,7 @@ function Bienvenida() {
   const nombre = proyectos.find((p) => p.id === proyectoId)?.name
   return (
     <div className="agente-bienvenida">
-      <Logo size={60} />
+      <Logo size={64} className="logo-holo" />
       <h1>{otraVez ? 'Hola de nuevo. ¿Por dónde seguimos?' : 'Hola. ¿Qué video hacemos?'}</h1>
       <p>
         {proyectoId
@@ -482,7 +482,7 @@ export function AgentButton({ onOpen }: { onOpen: () => void }) {
   const trabajando = useAgente((s) => s.enMarcha !== null)
   const pendiente = useAgente((s) => s.conversaciones.some((c) => estadoDe(c, s.enMarcha) === 'decidir'))
   return (
-    <button className="agente-boton" data-sin-ia onClick={onOpen} title="Pide un video o un cambio al agente">
+    <button className="agente-boton borde-holo" data-sin-ia onClick={onOpen} title="Pide un video o un cambio al agente">
       <Agent size={15} aria-hidden /> Agente {(trabajando || pendiente) && <span className="agente-punto" data-estado={trabajando ? 'trabajando' : 'listo'} aria-hidden />}
     </button>
   )

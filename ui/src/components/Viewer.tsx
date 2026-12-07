@@ -117,7 +117,7 @@ export function Viewer() {
         <TrackBox />
         {empty && (
           <button className="empty" onClick={commands.importVideos}>
-            <Logo size={46} />
+            <Logo size={46} ficha />
             <strong>{hasMedia ? 'Añade un video al timeline' : 'Arrastra tus videos, fotos y música aquí'}</strong>
             <span>
               {hasMedia

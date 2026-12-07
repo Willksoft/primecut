@@ -4,7 +4,7 @@ import { commands } from '../commands'
 import type { ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
 import { clock } from './format'
-import { Logo } from './Logo'
+import { Logo, Marca } from './Logo'
 import { ProjectGallery } from './ProjectGallery'
 
 const dates = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -54,7 +54,7 @@ function Card({ project }: { project: ProjectSummary }) {
   return (
     <li className="project">
       <button className="project-open" onClick={() => void openStored(project.id)} aria-label={`Abrir ${project.name}`}>
-        {project.thumbnail ? <img src={project.thumbnail} alt="" loading="lazy" /> : <Logo size={44} />}
+        {project.thumbnail ? <img src={project.thumbnail} alt="" loading="lazy" /> : <Logo size={44} ficha />}
         {project.duration > 0 && <b>{clock(project.duration)}</b>}
       </button>
       <div className="project-info">
@@ -89,7 +89,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
     <div className="home">
       <header className="home-bar">
         <h1>
-          <Logo size={22} /> Prime Cut Pro <span className="slogan">Dale vida a tus ideas</span>
+          <Marca /> <span className="slogan">Dale vida a tus ideas</span>
         </h1>
         <div className="home-actions">
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">

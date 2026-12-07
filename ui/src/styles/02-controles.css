@@ -110,13 +110,13 @@ select option::checkmark {
 select option:hover,
 select option:focus-visible {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   outline: none;
 }
 
 select option:hover::checkmark,
 select option:focus-visible::checkmark {
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 select option:disabled {
@@ -181,8 +181,12 @@ input[type='checkbox'][role='switch']:checked {
   background: var(--accent);
 }
 
+/* Sobre el lila, la bolita lleva un filo oscuro para que no se pierda. */
 input[type='checkbox'][role='switch']:checked::before {
   translate: 14px 0;
+  box-shadow:
+    0 0 0 0.5px rgb(26 18 54 / 0.3),
+    0 1px 4px rgb(26 18 54 / 0.35);
 }
 
 input[type='checkbox'][role='switch']:disabled {
@@ -234,7 +238,6 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
-  background: var(--accent);
   border-radius: 999px;
 }
 
