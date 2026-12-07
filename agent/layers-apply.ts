@@ -46,18 +46,43 @@ function freeAround(busy: Item[], lanes: number[], base: number, modo: 'encima' 
 }
 
 /**
- * Justo debajo (o encima) de `base`: en la pista vecina si está libre y, si no, abriendo hueco al
- * subir una pista todo lo que queda por arriba. El orden de las demás capas no cambia.
+ * Deja libre la pista `lane` mientras dura `item` empujando una pista (hacia arriba con `step` 1, hacia abajo con −1)
+ * solo lo que hace falta: las capas de esa pista que coinciden con ella en el tiempo y, en cadena, las que chocarían
+ * con las que se mueven. Entre capas que coinciden en el tiempo el orden no cambia; las que nunca coinciden no se tapan,
+ * así que una capa lejos en el tiempo en la pista de arriba del todo ya no impide abrir el hueco. Sin mover nada,
+ * devuelve false si la cadena se sale de las pistas.
+ */
+function pushAside(s: core.Session, item: Item, lane: number, step: 1 | -1): boolean {
+  if (!VIDEO_LANES.includes(lane)) return false
+  const others = s.items.filter((i) => i !== item && i.lane > 0)
+  const movers: Item[] = []
+  let level = others.filter((i) => i.lane === lane && overlaps(i, item.at, item.at + length(item)))
+  for (let current = lane; level.length; current += step) {
+    if (!VIDEO_LANES.includes(current + step)) return false
+    movers.push(...level)
+    const arriving = level
+    level = others.filter((i) => i.lane === current + step && arriving.some((m) => overlaps(i, m.at, m.at + length(m))))
+  }
+  for (const mover of movers) mover.lane += step
+  return true
+}
+
+/**
+ * Justo debajo (o encima) de `base`: en la pista vecina si está libre y, si no, abriendo hueco: se sube lo que
+ * choca por arriba o, si arriba no queda sitio, se baja lo que choca por abajo. El orden no cambia entre las capas que
+ * coinciden en el tiempo.
  */
 function slotAt(s: core.Session, item: Item, busy: Item[], base: number, modo: 'encima' | 'debajo'): number | undefined {
   const neighbour = modo === 'debajo' ? base - 1 : base + 1
   if (VIDEO_LANES.includes(neighbour) && !busy.some((i) => i.lane === neighbour)) return neighbour
-  const from = modo === 'debajo' ? base : base + 1
-  const above = s.items.filter((i) => i !== item && i.lane >= from)
-  const top = Math.max(0, ...above.map((i) => i.lane))
-  if (!VIDEO_LANES.includes(from) || top >= VIDEO_LANES.length) return undefined
-  for (const other of above) other.lane += 1
-  return from
+  if (modo === 'encima') {
+    if (pushAside(s, item, base + 1, 1)) return base + 1
+    if (pushAside(s, item, base, -1)) return base
+  } else {
+    if (pushAside(s, item, base, 1)) return base
+    if (pushAside(s, item, base - 1, -1)) return base - 1
+  }
+  return undefined
 }
 
 /**
@@ -109,7 +134,12 @@ export function stack(s: core.Session, item: Item, wanted: number | undefined, o
     } else {
       const base = Math.max(0, ...busy.map((i) => i.lane))
       lane = freeAround(busy, lanes, base, 'encima')
-      if (lane !== undefined && lane <= base && base > 0) aviso = `No había pista libre encima: la puse en ${lane}.`
+      if (lane !== undefined && lane <= base && base > 0) {
+        // Por encima de todo ya no quedan pistas: se baja lo que choca (en cadena) para que quede encima igualmente.
+        // Antes iba debajo con un aviso y un texto nuevo quedaba tapado por las tarjetas (prueba «Widgets» de DeepSeek).
+        if (pushAside(s, item, base, -1)) lane = base
+        else aviso = `No había pista libre encima: la puse en ${lane}.`
+      }
     }
   }
   if (lane === undefined)

@@ -10,7 +10,7 @@ import { basename, extname, join } from 'node:path'
 import { load, seconds, SIZES, UsageError, type Session } from './core.ts'
 import { cheatFindings } from './cheat.ts'
 import { desfase } from './desfase.ts'
-import { frames } from './render.ts'
+import { frames, halfway } from './render.ts'
 import { inkPair, inkSummary, type InkComparison } from './tinta.ts'
 import { cropFilter, seekArgs, tile, timesFor, tool, videoInfo, workFolder } from './video.ts'
 
@@ -267,10 +267,12 @@ export function compare(
       images.push(tile(folder, part.length, Math.min(perRow, part.length), join(workFolder(info.archivo), `comparacion-${own}-c${first}-c${last}.jpg`)))
     }
     const inks = done.pairs.map((p) => p.tinta).filter((t): t is InkComparison => t !== undefined && 'letra' in t)
+    const medias = halfway(session, moments.times)
     return {
       imagenes: images,
       pares: done.pairs,
       ...summary(done.pairs),
+      ...(medias ? { aMedias: medias } : {}),
       ...(how.ink ? { tinta: inkSummary(inks) ?? (inks.length ? INK_CUT : 'No hay texto en la zona de los dos en ningún cuadro: ciñe la zona al texto, con fondo alrededor.') } : {}),
       ...(posiblesRecortes.length ? { posiblesRecortes, aviso: CHEAT } : {}),
       nota:

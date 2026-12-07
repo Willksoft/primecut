@@ -107,6 +107,36 @@ test('«debajo» de una capa la pone justo debajo aunque no haya pista libre: ab
   assert.deepEqual(order, ['fondo', 'brillo', 'tarjeta', 'pastilla', 'texto'])
 })
 
+test('el hueco se abre aunque la pista de arriba del todo esté ocupada en otro momento, y lo nuevo nunca queda debajo', () => {
+  // En la prueba «Widgets» las pistas llegaron a la 64: «encima» de una tarjeta caía debajo de ella (la pista libre más
+  // cercana) y el texto quedaba tapado; tampoco había forma de subirlo.
+  const file = join(folder, 'hueco-arriba.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6, overwrite: true })
+  const base = (nombre: string, extra: Record<string, unknown> = {}) => ({ tipo: 'forma', nombre, en: 0, hasta: 2, ...extra })
+  const lanes = (): Record<string, number> => Object.fromEntries(core.load(file).items.map((item) => [item.name ?? '', item.lane]))
+  call('primecut_capas', { proyecto: file, capas: [base('fondo', { pista: 1 }), base('tarjeta', { pista: 2 }), base('otra', { pista: 3 }), base('lejos', { pista: 64, en: 4, hasta: 5 })] })
+  const above = call('primecut_capas', { proyecto: file, capas: [base('texto', { encima: 'tarjeta' })] }) as { aviso?: string }
+  assert.equal(above.aviso, undefined)
+  assert.deepEqual(lanes(), { fondo: 1, tarjeta: 2, texto: 3, otra: 4, lejos: 64 })
+
+  // Arriba del todo, todo lleno a la vez: se baja lo que choca, en cadena, y el orden se mantiene.
+  const full = join(folder, 'hueco-tope.primecut')
+  core.newProject(full, { format: '16:9', seconds: 4, overwrite: true })
+  call('primecut_capas', { proyecto: full, capas: ['A', 'B', 'C', 'D', 'E'].map((nombre, i) => base(nombre, { pista: 60 + i })) })
+  const top = call('primecut_capas', { proyecto: full, capas: [base('texto', { encima: 'D' })] }) as { aviso?: string }
+  assert.equal(top.aviso, undefined)
+  const order = () => core.load(full).items.sort((a, b) => a.lane - b.lane).map((item) => `${item.name}:${item.lane}`)
+  assert.deepEqual(order(), ['A:59', 'B:60', 'C:61', 'D:62', 'texto:63', 'E:64'])
+  // Una capa nueva sin «encima» va encima de todo lo que coincide con ella aunque la 64 esté ocupada.
+  const plain = call('primecut_capas', { proyecto: full, capas: [base('nueva')] }) as { aviso?: string }
+  assert.equal(plain.aviso, undefined)
+  assert.deepEqual(order(), ['A:58', 'B:59', 'C:60', 'D:61', 'texto:62', 'E:63', 'nueva:64'])
+  // Y una capa que ya existía sube con «editar» y «encima»: así se arregla un texto tapado sin borrarlo.
+  const raised = call('primecut_capas', { proyecto: full, capas: [{ editar: 'A', encima: 'nueva' }] }) as { aviso?: string }
+  assert.doesNotMatch(raised.aviso ?? '', /No había|No quedan/)
+  assert.deepEqual(order(), ['B:58', 'C:59', 'D:60', 'texto:61', 'E:62', 'nueva:63', 'A:64'])
+})
+
 test('audio_del_video acepta «salida» y un elemento acepta «nombre» y «hasta»', (t) => {
   if (!hasFfmpeg()) return t.skip('sin FFmpeg')
   const target = join(folder, 'audio.m4a')

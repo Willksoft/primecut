@@ -133,6 +133,21 @@ test('el catálogo responde compacto, dice qué falta y la búsqueda entiende pa
   assert.match(nada.nota ?? '', /primecut_crear_pieza/)
 })
 
+test('una búsqueda sin nada en una lista lo dice, enseña la lista y las piezas que sí lo tienen', () => {
+  // En la prueba «Widgets», «malla» en rellenos devolvía «undefined» y la IA creyó que no había degradado en malla.
+  const malla = call('primecut_catalogo', { que: 'rellenos', buscar: 'malla' }) as { total: number; nota: string; piezas?: { tipo: string }[]; hay: unknown }
+  assert.equal(malla.total, 0)
+  assert.match(malla.nota, /Nada en «rellenos» tiene «malla»/)
+  assert.equal(malla.piezas?.[0]?.tipo, 'nv-mesh')
+  assert.ok(Array.isArray(malla.hay) && malla.hay.includes('degradado'))
+  for (const que of ['sonidos', 'formas', 'curvas']) {
+    const vacio = call('primecut_catalogo', { que, buscar: 'zzqqxx' }) as { total?: number; nota?: string }
+    assert.equal(typeof vacio, 'object', que)
+    assert.equal(vacio.total, 0, que)
+    assert.ok((vacio.nota ?? '').length > 10, que)
+  }
+})
+
 test('la guía de herramientas es una lista corta y el detalle solo se pide', () => {
   const list = call('primecut_guia', { tema: 'herramientas' }) as { herramientas: string }
   assert.match(list.herramientas, /## primecut_medir/)

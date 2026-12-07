@@ -30,6 +30,8 @@ Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efec
 - Caben **64 capas simultáneas** (la skill decía 32). Haz que cada escena termine justo donde empieza la siguiente.
 - **La letra en píxeles es `letra × mín(alto, 1,2 × ancho)`**: en 16:9 y 1:1, `letra × alto`; en 9:16 (1080×1920), `letra × 1296`. Una letra de 87 px del original es `letra: 87/1296`; con `/1920` salió 1,48 veces pequeña. Cada carácter mide ≈ 0,62 de esos píxeles (≈ 0,7 en negrita). Calíbralo con un cuadro.
 - En 9:16, 4:5 y 1:1 mira el texto más ancho: si se parte en dos líneas pisa lo de debajo. Encoge la letra (los estilos «brillo-…» ya se ajustan solos al formato).
+- Un texto con entrada se ve **a medias mientras entra** (o sale): `primecut_ver_cuadros` y `primecut_comparar` lo dicen en «aMedias». No es un corte: no le quites la entrada; si el original ya lo enseña entero en ese instante, acorta `tiempoAnim`.
+- **Para subir una capa ya puesta** (un texto tapado por una tarjeta), edítala con `{"editar": "Texto", "encima": "Tarjeta"}`: aunque las pistas estén llenas se abre hueco; no hace falta borrarla y crearla otra vez.
 
 ## 5. Quitar fondo (recortar a la persona)
 

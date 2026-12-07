@@ -7,7 +7,9 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { appCommands, load, seconds, UsageError } from './core.ts'
+import { animationTime, motionOf } from '../ui/src/model/anim.ts'
+import { length } from '../ui/src/model/timeline.ts'
+import { appCommands, load, ordered, seconds, UsageError, type Session } from './core.ts'
 import { framesFromPainter } from './painter.ts'
 import { tile, timesFor, tool } from './video.ts'
 
@@ -88,10 +90,37 @@ function ffmpeg(args: string[]): boolean {
   return spawnSync(tool('ffmpeg'), ['-hide_banner', '-nostdin', '-y', ...args], { stdio: 'ignore' }).status === 0
 }
 
+const two = (n: number) => Number(n.toFixed(2))
+const short = (text: string) => (text.length > 28 ? `${text.slice(0, 27)}…` : text)
+
+/**
+ * Los textos que en esos instantes aún entran o ya salen: se dibujan a medias a propósito. Sin decirlo, una IA los
+ * tomó por cortados y les quitó la entrada (prueba «Widgets» de DeepSeek), aunque el original sí la tenía.
+ */
+export function halfway(s: Session, times: number[]): string | undefined {
+  const found: string[] = []
+  ordered(s).forEach((item, i) => {
+    const title = item.title
+    if (!title?.text || title.shape || title.graphic) return
+    const span = animationTime(title, length(item))
+    const end = item.at + length(item)
+    const entered = item.at + (title.animTune?.in?.delay ?? 0) + span
+    const entering = motionOf(title.animIn) ? times.filter((t) => t >= item.at && t < entered - 0.001) : []
+    const leaving = motionOf(title.animOut) ? times.filter((t) => t > end - span + 0.001 && t < end) : []
+    const who = `capa ${i + 1} «${short(title.text.replace(/\s+/g, ' '))}»`
+    if (entering.length) found.push(`${who} aún entra en ${entering.map(two).join(', ')} s (acaba en ${two(entered)})`)
+    if (leaving.length) found.push(`${who} ya sale en ${leaving.map(two).join(', ')} s (desde ${two(end - span)})`)
+  })
+  if (!found.length) return undefined
+  const more = found.length > 6 ? `; y ${found.length - 6} más` : ''
+  return `A medias a propósito, no cortado: ${found.slice(0, 6).join('; ')}${more}. Si en el original ya se ve entero en ese instante, acorta su «tiempoAnim» o adelanta la capa; no le quites la entrada.`
+}
+
 /** Hoja con los cuadros del proyecto en los segundos pedidos. */
 export function projectSheet(project: string, how: { times?: number[]; from?: number; to?: number; count?: number; width?: number; columns?: number; folder?: string } = {}) {
   const width = Math.max(120, Math.min(960, Math.round(how.width ?? 300)))
   const made = frames(project, how, width)
+  const medias = halfway(load(project), made.times)
   try {
     const numbered = mkdtempSync(join(made.folder, 'h-'))
     made.files.forEach((file, i) => {
@@ -104,7 +133,7 @@ export function projectSheet(project: string, how: { times?: number[]; from?: nu
     // Como en la hoja del video: hasta 12 por fila, 6 si no se dice.
     const columns = Math.min(Math.max(1, Math.min(12, Math.round(how.columns ?? 6))), made.files.length)
     tile(numbered, made.files.length, columns, target)
-    return { imagenes: [target], segundos: made.times }
+    return { imagenes: [target], segundos: made.times, ...(medias ? { aMedias: medias } : {}) }
   } finally {
     rmSync(made.folder, { recursive: true, force: true })
   }

@@ -28,7 +28,8 @@ function longLists(value: unknown, out: unknown[][] = []): unknown[][] {
 /** El catálogo por defecto: sin campos vacíos y sin pasar de ~6.000 caracteres. */
 export function compactCatalog(value: unknown): unknown {
   const clean = stripEmpty(value)
-  if (clean === undefined) return clean
+  // Nunca «undefined»: por MCP llegaba un texto vacío y la IA concluía que eso no existía.
+  if (clean === undefined) return { total: 0, nota: 'Nada que mostrar con eso: prueba otra palabra (en español o en inglés) o pídelo sin «buscar».' }
   const size = (v: unknown) => JSON.stringify(v).length
   if (size(clean) <= CATALOG_BUDGET) return clean
   const clone = JSON.parse(JSON.stringify(clean)) as unknown

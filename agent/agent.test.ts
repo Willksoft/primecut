@@ -363,7 +363,9 @@ test('lo que no existe se dice claro y no cambia el archivo', () => {
   assert.throws(() => call('primecut_agregar_pieza', { proyecto: project, tipo: 'no-existe' }), /No existe la pieza/)
   assert.throws(() => call('primecut_cambiar', { proyecto: project, capa: 9, en: 1 }), /No hay capa 9/)
   assert.throws(() => call('primecut_cambiar', { proyecto: project, capa: 1, colores: ['rojo'] }), /Color no válido/)
-  assert.throws(() => call('primecut_ver', {}), /Falta «proyecto»/)
+  // Nunca se supone el proyecto (podría tocar otro), pero el error dice con cuál se trabajaba.
+  call('primecut_ver', { proyecto: project })
+  assert.throws(() => call('primecut_ver', {}), (e: Error) => e.message.startsWith('Falta «proyecto»') && e.message.includes(`«${project}»`))
   assert.throws(() => call('primecut_ver', { proyecto: project, otra: 1 }), /no tiene el dato/)
   assert.throws(() => call('primecut_duracion', { proyecto: project, segundos: 'diez' }), /tiene que ser un número/)
   assert.equal(readFileSync(project, 'utf8'), before)

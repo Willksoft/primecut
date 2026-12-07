@@ -61,8 +61,10 @@ export function textScore(line: string, seen: string[]): number {
   const needle = compact(line)
   if (!needle) return 0
   const words = seen.flatMap(wordsOf)
-  // Una palabra de pocas letras tiene que salir entera: «Act» no está en «contract».
-  if (needle.length <= 4) return words.includes(needle) || wordsOf(line).every((word) => words.includes(word)) ? 1 : 0
+  // Una palabra de pocas letras tiene que salir entera: «Act» no está en «contract». Solo se perdona una letra pegada a
+  // un borde, que es un logo o un icono leído como letra («ecue» son la marca redonda y «cue»).
+  const glued = words.some((word) => word.length >= 3 && needle.length === word.length + 1 && (needle.startsWith(word) || needle.endsWith(word)))
+  if (needle.length <= 4) return words.includes(needle) || wordsOf(line).every((word) => words.includes(word)) || glued ? 1 : 0
   const inside = 1 - distanceInside(needle, compact(seen.join(' '))) / needle.length
   const own = wordsOf(line).filter((word) => word.length >= 3)
   const total = own.reduce((sum, word) => sum + word.length, 0)

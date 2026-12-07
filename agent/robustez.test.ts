@@ -13,7 +13,7 @@ import * as core from './core.ts'
 import { content, handle } from './mcp.ts'
 import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
-import { crashReason } from './render.ts'
+import { crashReason, halfway } from './render.ts'
 import { call, TOOLS } from './tools.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'primecut-robusto-'))
@@ -154,6 +154,28 @@ test('si la aplicación se cae al pintar cuadros, se dice por qué', () => {
   assert.match(crashReason(otroNet, app) ?? '', /falta Microsoft\.NETCore\.App 10\.0\.0: la variable DOTNET_ROOT/)
   assert.match(crashReason('Unhandled exception. System.InvalidOperationException: algo', app) ?? '', /falló: System\.InvalidOperationException: algo/)
   assert.equal(crashReason('', app), undefined)
+})
+
+test('las hojas de cuadros dicen qué textos se ven a medias porque aún entran o ya salen', () => {
+  // En la prueba «Widgets», DeepSeek vio «Your day, at a glan» a mitad de su entrada, lo tomó por un fallo y le
+  // quitó la entrada, aunque el original la tenía.
+  const file = join(folder, 'medias.primecut')
+  core.newProject(file, { format: '1:1', seconds: 6, overwrite: true })
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [
+      { tipo: 'texto', nombre: 'Escribe', texto: 'Your day, at a glance.', en: 1, hasta: 4, entrada: { efecto: 'step', por: 'letra' }, tiempoAnim: 0.8 },
+      { tipo: 'texto', nombre: 'Quieto', texto: 'Sin entrada', en: 0, hasta: 6 },
+      { tipo: 'texto', nombre: 'Sale', texto: 'Adiós', en: 0, hasta: 5, salida: 'fade', tiempoAnim: 0.5 },
+    ],
+  })
+  const s = core.load(file)
+  const note = halfway(s, [1.4, 2, 4.7]) ?? ''
+  assert.match(note, /«Your day, at a glance\.» aún entra en 1\.4 s \(acaba en 1\.8\)/)
+  assert.match(note, /«Adiós» ya sale en 4\.7 s \(desde 4\.5\)/)
+  assert.match(note, /no le quites la entrada/)
+  assert.doesNotMatch(note, /Sin entrada/)
+  assert.equal(halfway(s, [2, 3]), undefined)
 })
 
 test('probar comprueba una lista de capas sin guardar nada', () => {

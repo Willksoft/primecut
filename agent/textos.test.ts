@@ -33,6 +33,10 @@ test('un texto se reconoce partido en líneas o con letras confundidas, y uno di
   assert.ok(textScore('Respond', ['Act']) < FOUND)
   assert.ok(textScore('Act', ['contract']) < FOUND)
   assert.ok(textScore('WhatsApp', []) < FOUND)
+  // Un logo redondo pegado a una palabra corta se lee como una letra más (prueba «Widgets»: la marca y «cue»).
+  assert.ok(textScore('ecue', ['cue']) >= FOUND)
+  assert.ok(textScore('cue', ['ecue']) < FOUND)
+  assert.ok(textScore('Acts', ['ac']) < FOUND)
 })
 
 test('las lecturas de una escena se juntan: cada texto una vez y en su versión completa', () => {

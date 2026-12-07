@@ -114,6 +114,22 @@ const change = (a: Args): core.Change => {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }
 
+/**
+ * Una búsqueda sin nada en una lista del catálogo (rellenos, formas…): lo que hay en ella y las piezas que sí lo
+ * tienen. En la prueba «Widgets», «malla» en rellenos no devolvía nada y la IA concluyó que no había degradado en
+ * malla, aunque la pieza nv-mesh lo es.
+ */
+function nothingIn(what: string, wanted: string, all: unknown[]) {
+  const pieces = core.catalog(wanted, '', 3)
+  const sure = pieces.nota ? [] : pieces.piezas.map((p) => ({ tipo: p.tipo, nombre: p.nombre }))
+  return {
+    total: 0,
+    nota: `Nada en «${what}» tiene «${wanted}».${sure.length ? ' En las piezas sí: ponla con {"tipo":"pieza","pieza":tipo}.' : ' Prueba otra palabra o mira la lista entera.'}`,
+    ...(sure.length ? { piezas: sure } : {}),
+    hay: all.length <= 40 ? all : `${all.length}: pídela sin «buscar»`,
+  }
+}
+
 export const TOOLS: Tool[] = [
   {
     name: 'primecut_guia',
@@ -342,7 +358,8 @@ export const TOOLS: Tool[] = [
         const buscar = optStr(a.buscar, 'buscar')
         if (buscar === undefined || !Array.isArray(found)) return answer(found)
         const text = (entry: unknown) => (typeof entry === 'string' ? entry : JSON.stringify(entry))
-        return answer(searchCatalog(found, buscar, text).items.slice(0, limit))
+        const hits = searchCatalog(found, buscar, text).items.slice(0, limit)
+        return answer(hits.length ? hits : nothingIn(what, buscar, found))
       }
       if (optStr(a.que, 'que') === 'grupos') return answer(core.groups())
       if (optStr(a.que, 'que') === 'estilos') return answer(core.textStyles())
@@ -903,9 +920,27 @@ const NOT_OPEN: Record<string, string> = {
   primecut_lote: 'Pásame las rutas de los archivos, no «abierto».',
 }
 
+/**
+ * Los últimos proyectos con que se trabajó en este proceso (el servidor MCP vive toda la sesión). Si una orden llega
+ * sin «proyecto», el error dice cuál era: en la prueba «Widgets», DeepSeek lo olvidó dos veces dentro de primecut_mas.
+ */
+const recent: string[] = []
+
+function tidied(tool: Tool, args: unknown): Args {
+  try {
+    const given = tidy(tool, args)
+    const file = typeof given.proyecto === 'string' ? given.proyecto.trim() : ''
+    if (file) recent.splice(0, recent.length, file, ...recent.filter((f) => f !== file).slice(0, 2))
+    return given
+  } catch (e) {
+    if (!(e instanceof core.UsageError) || !/^Falta «proyecto»/.test(e.message) || !recent.length) throw e
+    throw new core.UsageError(`${e.message} ${recent.length > 1 ? 'Los últimos' : 'El último'} con que trabajaste: ${recent.map((f) => `«${f}»`).join(', ')}.`)
+  }
+}
+
 export function call(name: string, args: unknown = {}): unknown {
   const tool = TOOLS.find((t) => t.name === resolveTool(name, TOOLS.map((x) => x.name)))!
-  const given = tidy(tool, args)
+  const given = tidied(tool, args)
   // Un fallo ajeno al uso (un error del código) también llega con la orden que lo causó.
   const guarded = <T>(run: () => T): T => {
     try {
