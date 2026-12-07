@@ -1,5 +1,6 @@
 import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { commands } from './commands'
 import { AgentsBadge, AgentsDialog } from './components/AgentsDialog'
 import { AgentButton, AgentScreen } from './components/AgentScreen'
@@ -292,14 +293,49 @@ function Rail({ onSettings }: { onSettings: () => void }) {
   )
 }
 
+/**
+ * Los nombres de los módulos de la barra solo salen si caben en su hueco; si no, quedan los iconos (con el nombre al
+ * pasar por encima). Se mide en vez de cortar a un ancho de ventana fijo, porque el hueco cambia con los módulos que
+ * haya, la letra y los botones de la derecha.
+ */
+function useNombresQueCaben(rail: boolean) {
+  const zona = useRef<HTMLDivElement>(null)
+  const [caben, setCaben] = useState(true)
+  // Si van solo con iconos y cuánto ocupaban con nombres la última vez que no cupieron.
+  const medida = useRef({ soloIconos: false, necesario: 0 })
+  useLayoutEffect(() => {
+    const caja = zona.current
+    if (!caja || rail || typeof ResizeObserver === 'undefined') return
+    const m = medida.current
+    const medir = () => {
+      if (!m.soloIconos && caja.scrollWidth > caja.clientWidth + 1) {
+        m.soloIconos = true
+        m.necesario = caja.scrollWidth
+      } else if (m.soloIconos && caja.clientWidth >= m.necesario) {
+        m.soloIconos = false
+      } else return
+      // Antes de pintar: así no llega a verse un cuadro con los nombres montados sobre los botones de la derecha.
+      flushSync(() => setCaben(!m.soloIconos))
+    }
+    const observador = new ResizeObserver(medir)
+    observador.observe(caja)
+    // Los módulos cambian de ancho sin que cambie el hueco: al cargar la letra o al quitar y poner los nombres.
+    const modulos = caja.querySelector('.sections')
+    if (modulos) observador.observe(modulos)
+    return () => observador.disconnect()
+  }, [rail])
+  return { zona, caben }
+}
+
 function Header({ onSettings, onAgents, rail }: { onSettings: () => void; onAgents: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
+  const { zona, caben } = useNombresQueCaben(rail)
 
   return (
     <header className="bar">
-      <div className="actions start">
+      <div ref={zona} className={caben ? 'actions start' : 'actions start solo-iconos'}>
         {!rail && <FileButtons onSettings={onSettings} />}
         {!rail && <Sections />}
       </div>

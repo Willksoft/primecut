@@ -713,6 +713,9 @@ export function Timeline() {
     view.onChange = redraw
     const observer = new ResizeObserver(redraw)
     observer.observe(canvas)
+    // La letra de la interfaz puede acabar de cargar después del primer dibujo: entonces se vuelve a pintar con ella.
+    const letras = typeof document.fonts === 'undefined' ? null : document.fonts
+    letras?.addEventListener('loadingdone', redraw)
 
     canvas.addEventListener('pointerdown', down)
     canvas.addEventListener('contextmenu', contextMenu)
@@ -735,6 +738,7 @@ export function Timeline() {
       unsubscribeThumbnails()
       unsubscribePlayer()
       observer.disconnect()
+      letras?.removeEventListener('loadingdone', redraw)
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('contextmenu', contextMenu)
       canvas.removeEventListener('dblclick', openMarker)

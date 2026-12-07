@@ -54,10 +54,10 @@
   --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* El tema lo manda <meta name="color-scheme">: "dark", "light" o "light dark" (el del sistema). */
   color-scheme: light dark;
-  /* La letra de la interfaz es Haffer: la del equipo si está instalada (o la incluida, cuando se añadan sus archivos).
-     Sin ella, Inter, que va con la aplicación. El logo va siempre en Inter (--letra-logo, en .marca). Lo que se dibuja
-     en canvas usa la misma lista (LETRA_INTERFAZ en theme.ts). */
-  --letra-interfaz: Haffer, 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* La letra de la interfaz es Google Sans Flex (va con la aplicación, licencia OFL), con su tamaño óptico: a 11–13 px
+     se abre para leerse mejor. Inter queda de reserva. El logo va siempre en Inter (--letra-logo, en .marca). Lo que se
+     dibuja en canvas usa la misma lista (LETRA_INTERFAZ en theme.ts). */
+  --letra-interfaz: 'Google Sans Flex Variable', 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --letra-logo: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-family: var(--letra-interfaz);
   font-size: 13px;
@@ -121,7 +121,10 @@ h3 {
 }
 
 .actions.start {
-  justify-self: start;
+  /* Ocupa su columna justa, sin pasarse aunque lo de dentro no quepa: así la barra mide si caben los nombres de los
+     módulos (useNombresQueCaben en App.tsx). */
+  justify-self: stretch;
+  min-width: 0;
   gap: 4px;
 }
 
@@ -305,15 +308,14 @@ main {
   background: var(--raised);
 }
 
-/* En ventanas estrechas quedan solo los iconos (el nombre sale al pasar por encima). */
-@media (max-width: 1180px) {
-  .sections span {
-    display: none;
-  }
+/* Si los nombres no caben en su hueco de la barra, quedan solo los iconos (el nombre sale al pasar por encima). Lo
+   decide la barra midiendo (useNombresQueCaben en App.tsx), no un ancho de ventana fijo. */
+.solo-iconos .sections span {
+  display: none;
+}
 
-  .sections button {
-    padding: 6px 7px;
-  }
+.solo-iconos .sections button {
+  padding: 6px 7px;
 }
 
 .library section h3 {

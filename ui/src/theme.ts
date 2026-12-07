@@ -116,9 +116,9 @@ export type CanvasInk = ReturnType<typeof canvasColors>
 
 /**
  * La letra de la interfaz en lo que se dibuja en canvas (el timeline, los marcos 3D del visor): la misma que
- * --letra-interfaz en 00-base.css. Haffer si está en el equipo o incluida; si no, Inter, que va con la aplicación.
+ * --letra-interfaz en 00-base.css: Google Sans Flex y, de reserva, Inter; las dos van con la aplicación.
  */
-export const LETRA_INTERFAZ = 'Haffer, "Inter Variable", Inter, "Segoe UI", sans-serif'
+export const LETRA_INTERFAZ = '"Google Sans Flex Variable", "Inter Variable", Inter, "Segoe UI", sans-serif'
 
 /** Los tonos del degradado de la marca (--holo en 00-base.css); con tema claro, los hondos de --holo-line. */
 const HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
