@@ -54,8 +54,12 @@
   --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* El tema lo manda <meta name="color-scheme">: "dark", "light" o "light dark" (el del sistema). */
   color-scheme: light dark;
-  /* Inter (incluida en la aplicación): si faltara, la del sistema. */
-  font-family: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* La letra de la interfaz es Haffer: la del equipo si está instalada (o la incluida, cuando se añadan sus archivos).
+     Sin ella, Inter, que va con la aplicación. El logo va siempre en Inter (--letra-logo, en .marca). Lo que se dibuja
+     en canvas usa la misma lista (LETRA_INTERFAZ en theme.ts). */
+  --letra-interfaz: Haffer, 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --letra-logo: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--letra-interfaz);
   font-size: 13px;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;

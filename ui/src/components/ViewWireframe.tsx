@@ -5,6 +5,7 @@ import { projectPoint, orient, NO_CAMERA, viewDistance, type Camera } from '../m
 import { viewCamera } from '../model/viewcam'
 import { player, projectCanvas, useStore } from '../store'
 import { length, sourceAt } from '../model/timeline'
+import { LETRA_INTERFAZ } from '../theme'
 import { useViewCamera } from '../viewCamera'
 
 type P = [number, number, number]
@@ -66,7 +67,7 @@ export function ViewWireframe() {
         g.stroke()
       }
       g.lineWidth = 1.5
-      g.font = '11px system-ui, sans-serif'
+      g.font = `11px ${LETRA_INTERFAZ}`
       // Cada capa en 3D: un marco girado como ella, y su nombre.
       for (const clip of [...state.items].sort((a, b) => a.lane - b.lane)) {
         if (clip.cam || clip.hidden || !is3D(clip) || clip.at > time || time >= clip.at + length(clip)) continue

@@ -23,7 +23,7 @@ import { isBase, isGap } from '../model/gaps'
 import type { Marker } from '../model/project'
 import * as edit from '../model/timeline'
 import type { currentSound, Media } from '../store'
-import { canvasColors, holoPaint, type CanvasInk } from '../theme'
+import { canvasColors, holoPaint, LETRA_INTERFAZ, type CanvasInk } from '../theme'
 import { GUTTER } from '../timelineView'
 import { clock } from './format'
 
@@ -402,7 +402,7 @@ export function drawTimeline(
   const connected = scene.items
   const rows = scene.rows
   const selected = scene.selection
-  g.font = '500 10.5px "Inter Variable", Inter, "Segoe UI", sans-serif'
+  g.font = `500 10.5px ${LETRA_INTERFAZ}`
   g.textBaseline = 'middle'
 
   // Regla. Con el timeline más estrecho que su columna de nombres la escala sale negativa y las marcas irían hacia

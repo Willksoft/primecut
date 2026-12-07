@@ -114,6 +114,12 @@ export const canvasColors = (dark: boolean) =>
 
 export type CanvasInk = ReturnType<typeof canvasColors>
 
+/**
+ * La letra de la interfaz en lo que se dibuja en canvas (el timeline, los marcos 3D del visor): la misma que
+ * --letra-interfaz en 00-base.css. Haffer si está en el equipo o incluida; si no, Inter, que va con la aplicación.
+ */
+export const LETRA_INTERFAZ = 'Haffer, "Inter Variable", Inter, "Segoe UI", sans-serif'
+
 /** Los tonos del degradado de la marca (--holo en 00-base.css); con tema claro, los hondos de --holo-line. */
 const HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
 const HOLO_DEEP = ['#8f74ff', '#35a9ea', '#2cc196', '#e2a832', '#e66bb2', '#8467ff']

@@ -5,7 +5,8 @@ import { hosted, platform } from './platform'
 import { stills } from './stills'
 import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
-// Inter es la letra de la interfaz, de los textos y de las piezas; DM Sans solo se carga como una letra más de la lista.
+// Inter es la letra del logo, la de los textos y las piezas, y la de la interfaz mientras no haya Haffer (--letra-interfaz,
+// 00-base.css); DM Sans solo se carga como una letra más de la lista.
 import '@fontsource-variable/inter'
 import '@fontsource-variable/dm-sans'
 import './styles.css'

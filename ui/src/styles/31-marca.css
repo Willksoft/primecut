@@ -16,6 +16,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  /* El logo, como en la web, en Inter aunque la interfaz vaya en otra letra. */
+  font-family: var(--letra-logo);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
