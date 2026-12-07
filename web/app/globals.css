@@ -455,6 +455,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .ventana__barra i { width: 11px; height: 11px; border-radius: 50%; background: #2f2f35; }
 .ventana__barra span { margin-left: 12px; font-size: 12px; color: var(--texto-3); }
 .ventana img { width: 100%; }
+.ventana__video { display: block; width: 100%; aspect-ratio: 1920 / 1174; object-fit: cover; background: #0e0e10; }
 
 /* ---------- Franja de formatos ---------- */
 
@@ -470,83 +471,6 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .cifra strong { display: block; font-size: clamp(2.2rem, 4vw, 3.25rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .cifra span { display: block; margin-top: 10px; font-size: 14px; color: var(--texto-2); }
 @media (max-width: 860px) { .cifras { grid-template-columns: repeat(2, 1fr); } }
-
-/* ---------- Demo del timeline ---------- */
-
-.demo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-radius: var(--radio-tarjeta);
-  background: var(--tarjeta);
-  overflow: hidden;
-}
-.demo__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--linea); font-size: 14px; }
-.demo__cabeza strong { font-weight: 600; }
-.demo__visor { position: relative; aspect-ratio: 16 / 9; background: #000; margin: 18px 18px 0; border-radius: 14px; overflow: hidden; }
-.demo__visor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.35s ease; }
-.demo__rotulo { position: absolute; left: 14px; top: 14px; z-index: 2; }
-.demo__controles { display: flex; align-items: center; gap: 14px; padding: 14px 18px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--texto-2); }
-.demo__play {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: #000;
-  cursor: pointer;
-}
-.demo__play svg { width: 18px; height: 18px; }
-.demo__tiempo strong { color: #fff; font-weight: 600; }
-.demo__pistas { position: relative; padding: 4px 18px 22px; }
-.pista { position: relative; height: 34px; margin-top: 6px; }
-.pista__nombre { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 64px; font-size: 12px; color: var(--texto-3); }
-.pista__carril { position: absolute; left: 72px; right: 0; top: 0; bottom: 0; border-radius: 8px; background: rgb(255 255 255 / 0.03); }
-.clip {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 500;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  border: 0;
-  cursor: pointer;
-  transition: filter 0.2s ease, box-shadow 0.2s ease;
-}
-.clip--video { background: linear-gradient(180deg, #3a3f8f, #2b2f6e); color: #dfe2ff; }
-.clip--grafico { background: linear-gradient(180deg, #5b3fb8, #46308f); color: #ece6ff; }
-.clip--texto { background: linear-gradient(180deg, #2e5f9e, #22497a); color: #dcecff; }
-.clip[data-activo='true'] { filter: brightness(1.45) saturate(1.15); }
-.cabezal { position: absolute; top: 0; bottom: 14px; left: calc(90px + (100% - 108px) * var(--pos, 0)); width: 2px; background: #ff4d5e; pointer-events: none; z-index: 2; }
-.cabezal::before { content: ''; position: absolute; top: -2px; left: -5px; width: 12px; height: 10px; border-radius: 2px 2px 6px 6px; background: #ff4d5e; }
-.demo__rango {
-  position: absolute;
-  left: 90px;
-  right: 18px;
-  top: 0;
-  bottom: 14px;
-  width: calc(100% - 108px);
-  margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
-  z-index: 3;
-}
-.demo__rango:focus-visible { opacity: 1; }
-.demo__ayuda { padding: 0 18px 18px; font-size: 13px; color: var(--texto-3); }
-@media (max-width: 640px) {
-  .pista__nombre { display: none; }
-  .pista__carril { left: 0; }
-  .demo__rango { left: 18px; width: calc(100% - 36px); }
-  .cabezal { left: calc(18px + (100% - 36px) * var(--pos, 0)); }
-  .clip { font-size: 0; padding: 0; }
-}
 
 /* ---------- Pestañas ---------- */
 

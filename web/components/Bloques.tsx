@@ -1,5 +1,5 @@
 /** Piezas de página, casi todas sin JavaScript (el panel de agentes usa el componente animado). */
-import Image, { getImageProps } from 'next/image'
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { Agente } from './Agente'
@@ -19,23 +19,6 @@ export function Checks({ lista, blanco = false }: { lista: string[]; blanco?: bo
         </li>
       ))}
     </ul>
-  )
-}
-
-/** Captura de la portada: en móvil se usa el recorte del visor y el timeline. */
-export function CapturaPortada() {
-  const alt = 'Prime Cut Pro con un proyecto abierto: el catálogo de gráficos, una pieza animada en el visor y el timeline con sus pistas.'
-  const comun = { alt, sizes: '(min-width: 1280px) 1200px, 100vw', quality: 85 }
-  const {
-    props: { srcSet: movil },
-  } = getImageProps({ ...comun, src: capturas.interfazMovil, sizes: '100vw' })
-  const { props } = getImageProps({ ...comun, src: capturas.interfaz, loading: 'eager', fetchPriority: 'high' })
-  return (
-    <picture>
-      <source media="(max-width: 640px)" srcSet={movil} />
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- el alt llega en props */}
-      <img {...props} />
-    </picture>
   )
 }
 

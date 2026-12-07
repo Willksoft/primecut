@@ -8,13 +8,14 @@ import { Animaciones } from '@/components/Animaciones'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
-import { CapturaPortada, PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
+import { PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
 import { Carrusel } from '@/components/Carrusel'
 import { Cifras } from '@/components/Cifras'
-import { DemoTimeline } from '@/components/DemoTimeline'
+import { Editor } from '@/components/demo/Editor'
 import { JsonLd } from '@/components/JsonLd'
 import { Pestanas } from '@/components/Pestanas'
 import { VentanaApp } from '@/components/VentanaApp'
+import { VideoPortada } from '@/components/VideoPortada'
 import { capturas } from '@/lib/capturas'
 import { funciones, pasos, porSlug, preguntas } from '@/lib/contenido'
 import { aplicacion, faq } from '@/lib/esquemas'
@@ -66,7 +67,7 @@ export default function Inicio() {
           </div>
         </div>
         <VentanaApp>
-          <CapturaPortada />
+          <VideoPortada />
         </VentanaApp>
       </section>
 
@@ -118,9 +119,12 @@ export default function Inicio() {
             <h2 id="demo-titulo" className="titulo-seccion titulo-seccion--centro">
               Mueve el cabezal y mira cómo cambia
             </h2>
-            <p className="entrada entrada--centro">Escenas reales del visor de Prime Cut Pro, montadas en su timeline.</p>
+            <p className="entrada entrada--centro">
+              Una plantilla de verdad, con sus capas y sus fotogramas clave tal como están en la aplicación. Pulsa una capa y mira
+              sus ajustes.
+            </p>
           </div>
-          <DemoTimeline />
+          <Editor />
         </div>
       </section>
 

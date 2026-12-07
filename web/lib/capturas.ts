@@ -3,7 +3,6 @@
  * desenfoque de carga. Para cambiar una, sustituye el archivo en `capturas/` (ver `capturas/LEEME.md`).
  */
 import interfaz from '@/capturas/interfaz.webp'
-import interfazMovil from '@/capturas/interfaz-movil.webp'
 import timeline from '@/capturas/timeline.webp'
 import catalogo from '@/capturas/catalogo.webp'
 import exportar from '@/capturas/exportar.webp'
@@ -18,7 +17,6 @@ import escenaCierre from '@/capturas/escena-cierre.webp'
 
 export const capturas = {
   interfaz,
-  interfazMovil,
   timeline,
   catalogo,
   exportar,
