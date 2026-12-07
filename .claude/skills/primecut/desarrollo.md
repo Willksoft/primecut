@@ -5,7 +5,7 @@
 ## Reglas de quien manda en el proyecto
 
 - **No exportes, empaquetes ni subas a GitHub sin que lo pidan.** Exportar mientras se añaden recursos tampoco.
-- **Remoto: solo `willksoft`** (repositorio privado). `origin` no se toca. No subas videos de referencia de otras personas (`videos-instagram/` está ignorado) ni exportaciones de prueba (`RealtorVideo/exportado/`).
+- **Remoto: solo `willksoft`** (privado; se trabaja en `main`). `origin` no se toca. Sin videos de referencia ajenos (`videos-instagram/`, ignorado) ni exportaciones de prueba (`RealtorVideo/exportado/`).
 - **No leas ni muestres `.env`.** No empaquetes instaladores salvo que lo pidan.
 - Los textos de la interfaz y los comentarios van en **español**.
 - **No cierres la aplicación abierta de la persona** para compilar: compila a otra carpeta (`dotnet build src/PrimeCut.App -c Release -o <carpeta>`) y úsala con `PRIMECUT_APP`.

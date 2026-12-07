@@ -6,7 +6,8 @@ Sigue un elemento de un video cuadro a cuadro: dónde está su centro y a qué e
         [--paso 1] [--ancho 1280] [--radio 90] [--escalas 0.5,2.5] [--minimo 0.55] --salida attention.json
 
 `VIDEO`: el video, o una carpeta con sus cuadros como `n0000.png` (el número es el del cuadro). `--referencia`: el cuadro
-donde se ve bien el elemento; `--caja`: su recorte en ese cuadro (píxeles, con el video escalado a `--ancho`).
+donde se ve bien el elemento; `--caja`: su recorte en ese cuadro como **x0,y0,x1,y1** (esquinas, no ancho y alto; en
+píxeles, con el video escalado a `--ancho`).
 Recorre de la referencia hacia atrás y hacia delante, buscando cerca de donde lo dejó (`--radio` píxeles) y a una escala
 parecida (de un cuadro a otro cambia poco); en el primero busca en todo el cuadro y en todo el margen de `--escalas`.
 Escribe [[cuadro, x, y, escala, parecido], ...]: el centro del elemento en píxeles, su escala respecto a la referencia y
@@ -110,6 +111,8 @@ def main():
     if ref is None:
         sys.exit(f'No pude leer el cuadro {a.referencia}.')
     x0, y0, x1, y1 = (int(round(float(v))) for v in a.caja.split(','))
+    if x1 <= x0 or y1 <= y0:
+        sys.exit(f'La caja es x0,y0,x1,y1 (dos esquinas): {a.caja} deja un recorte vacío. ¿Pusiste ancho y alto?')
     plantilla = ref[y0:y1, x0:x1].copy()
     smin, smax = (float(v) for v in a.escalas.split(','))
     todas = list(np.exp(np.linspace(np.log(smin), np.log(smax), 61)))

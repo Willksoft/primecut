@@ -5,6 +5,7 @@
  */
 import { reel } from './lib.mjs'
 import { escenas1y2 } from './idea/escenas1y2.mjs'
+import { escena3 } from './idea/escena3.mjs'
 
 const R = reel({
   codigo: 'DgkliPZBSxq',
@@ -16,5 +17,6 @@ const R = reel({
 })
 
 escenas1y2(R)
+escena3(R)
 
 R.listo()

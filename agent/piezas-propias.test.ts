@@ -39,6 +39,12 @@ test('«controles» pone los ajustes de una pieza propia desde las capas y se le
   assert.deepEqual(graphicOf(file, 'Disco')?.ajustes, { Radio: 0.5 })
   call('primecut_capas', { proyecto: file, capas: [{ editar: 'Disco', controles: null }] })
   assert.equal(graphicOf(file, 'Disco')?.ajustes, undefined)
+  // Un texto de más de 500 caracteres se cortaría al guardarlo (una lista de claves perdía las últimas): se rechaza.
+  const largo = Array.from({ length: 60 }, (_, i) => `${(i / 30).toFixed(4)}:0.0211`).join(' ')
+  const conTexto = "const r = ajusteTexto('Radios', '0:0.2')\ncirculo(W * 0.5, H * 0.5, Number(r.split(':')[1]) * H, color)"
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'pieza', pieza: 'propia', nombre: 'Lista', codigo: conTexto, en: 0, hasta: 3 }] })
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Lista', controles: { Radios: largo } }] }), /Radios» tiene \d+ caracteres/)
+  assert.throws(() => call('primecut_crear_pieza', { proyecto: file, editar: 'Lista', ajustes: { Radios: largo } }), /Radios» tiene \d+ caracteres/)
   // Solo en piezas propias.
   call('primecut_capas', { proyecto: file, capas: [{ tipo: 'forma', forma: 'rect', nombre: 'Caja', en: 0, hasta: 3 }] })
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Caja', controles: { Radio: 1 } }] }), /controles|no admite|no vale/i)

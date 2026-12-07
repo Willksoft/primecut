@@ -8,6 +8,7 @@ import type { Material, MaterialKind } from '../ui/src/model/material.ts'
 import type { Slot } from '../ui/src/model/motion.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
+import { LIMITE_TEXTO_AJUSTE } from '../ui/src/model/ownpiece-types.ts'
 import { propsFor, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import { TAGS } from '../ui/src/model/tags.ts'
 import { length } from '../ui/src/model/timeline.ts'
@@ -17,6 +18,18 @@ export type Spec = Record<string, unknown>
 
 export const fail = (message: string): never => {
   throw new core.UsageError(message)
+}
+
+/**
+ * Los ajustes de texto de una pieza propia se guardan con 500 caracteres como mucho: uno más largo se cortaría sin
+ * avisar (en una lista de claves se perdían las últimas y la flor desaparecía). Mejor decirlo antes de guardar.
+ */
+export function sinTextosLargos(valores: Record<string, unknown>, que: string): void {
+  for (const [nombre, valor] of Object.entries(valores)) {
+    if (typeof valor === 'string' && valor.length > LIMITE_TEXTO_AJUSTE) {
+      fail(`«${que}.${nombre}» tiene ${valor.length} caracteres y un ajuste de texto guarda ${LIMITE_TEXTO_AJUSTE}: se cortaría y perdería lo del final. Quita lo que sobra (en una lista de claves, las que caen en línea recta entre sus vecinas) o acórtalo.`)
+    }
+  }
 }
 export const round = (v: number) => Math.round(v * 10000) / 10000
 

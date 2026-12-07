@@ -14,7 +14,7 @@ import { FONTS, parseOwnFont, parseWebFont, STYLES, styled, TITLE, type Title } 
 import { systemFontProblem } from './systemfonts.ts'
 import { loadMine, minePack, mineText, myPackItems } from './biblioteca.ts'
 import * as core from './core.ts'
-import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
+import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, sinTextosLargos, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
 import { dress } from './layers-dress.ts'
 import { transitionOf } from './layers-parts.ts'
 import { fotosDePieza, iconParts } from './layers-vocabulary.ts'
@@ -316,6 +316,7 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
           const graphic = item.title!.graphic!
           if (graphic.kind !== PIEZA_PROPIA) fail('«controles» son los ajustes de una pieza propia («pieza»: «propia» con su «codigo»).')
           if (controles !== null && (typeof controles !== 'object' || Array.isArray(controles))) fail('«controles» es un objeto: { "Radio": 0.2, "Color": "#ff7a18" }.')
+          if (controles) sinTextosLargos(controles as Record<string, unknown>, 'controles')
           const { ajustes: _, ...sin } = graphic
           const valores = sanearAjustes(controles ?? {})
           item.title = { ...item.title!, graphic: Object.keys(valores).length ? { ...sin, ajustes: valores } : sin }

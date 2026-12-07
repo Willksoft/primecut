@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { briefly, snapshot } from './brief.ts'
 import * as core from './core.ts'
 import { applyLayers, fotosDePieza } from './layers.ts'
+import { sinTextosLargos } from './layers-common.ts'
 import { AVISO_SIN_AJUSTES, contextoDeCapa, declaracionesDePieza, EJEMPLO_PIEZA, fijarAjustes, PIEZA_PROPIA, probarPieza, validarPieza, type AjusteDeclarado, type AjustesGuardados, type ContextoPieza } from '../ui/src/model/ownpiece.ts'
 import { graphicTitle } from '../ui/src/model/graphics.ts'
 import { length } from '../ui/src/model/timeline.ts'
@@ -71,6 +72,7 @@ function contextoDe(how: CrearPiezaArgs, capa?: core.Session['items'][number]): 
 
 function aplicarCambios(codigo: string, guardados: AjustesGuardados, cambios: Record<string, unknown> | undefined, contexto: ContextoPieza): { codigo: string; ajustes: AjustesGuardados } {
   if (!cambios) return { codigo, ajustes: guardados }
+  sinTextosLargos(cambios, 'ajustes')
   try {
     const hecho = fijarAjustes(codigo, guardados, cambios, contexto)
     return { codigo: hecho.codigo, ajustes: hecho.ajustes }
