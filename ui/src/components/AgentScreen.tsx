@@ -1,10 +1,11 @@
 /**
  * La pantalla «Agente»: se abre encima del editor y se le pide un video en palabras. Como un gestor
- * de agentes: a la izquierda los proyectos y sus conversaciones (AgentSidebar); en el centro la
- * conversación, con la bitácora de lo que hace y lo que se le escribe; a la derecha lo último que
- * miró y el proyecto que va montando en un timeline pequeño (solo para mirar). Lo que hace entra en
- * el editor de siempre: un video nuevo se abre como proyecto y los cambios sobre un proyecto se
- * deshacen con Ctrl+Z.
+ * de agentes: arriba la barra con atrás, adelante y buscar (AgentTopBar); a la izquierda los
+ * proyectos y sus conversaciones (AgentSidebar); en el centro, una conversación nueva da la
+ * bienvenida con la caja de escribir abajo y, en cuanto hay encargos, la bitácora de lo que hace a
+ * un lado y, al otro, lo último que miró y el proyecto que va montando en un timeline pequeño (solo
+ * para mirar). Lo que hace entra en el editor de siempre: un video nuevo se abre como proyecto y los
+ * cambios sobre un proyecto se deshacen con Ctrl+Z.
  * Todo es `data-sin-ia`: una IA que maneja la aplicación no puede lanzar al agente ni tocar su clave.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -24,29 +25,21 @@ import {
   quitarAdjunto,
   useAgente,
   useVista,
+  verAjustes,
   type Turno,
 } from '../agente'
-import { Agent, ArrowUp, Plus, X } from '../icons'
+import { Agent, ArrowUp, ChevronDown, Film, Folder, ImagePlus, Plus, X } from '../icons'
 import { filas, frase, reloj, ultimasImagenes, type Fila, type Linea } from '../model/agente'
-import { hosted } from '../platform'
+import { hosted, type AgentSettings } from '../platform'
 import { projectData, useStore } from '../store'
 import { AgentSidebar, estadoDe } from './AgentSidebar'
+import { AgentTopBar, useAhora } from './AgentTopBar'
 import { Dropdown } from './Dropdown'
+import { Logo } from './Logo'
 
 const COLORES: Record<Fila['nombre'], string> = { Textos: '#6d46b8', Elementos: '#2f6f8f', Video: '#5b5b66', Sonido: '#2f7d4f' }
 
 const nombreDeArchivo = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta
-
-/** El reloj del encargo en marcha. */
-function useAhora(activo: boolean): number {
-  const [ahora, setAhora] = useState(() => Date.now())
-  useEffect(() => {
-    if (!activo) return
-    const id = window.setInterval(() => setAhora(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [activo])
-  return ahora
-}
 
 function Paso({ linea, onVer }: { linea: Linea; onVer: (url: string) => void }) {
   return (
@@ -142,17 +135,34 @@ function Decision() {
   return null
 }
 
-/** El modelo y su clave: la clave se escribe aquí y no vuelve a verse. */
-function Ajustes({ onCerrar }: { onCerrar: () => void }) {
+const cerrarAjustes = () => verAjustes(false)
+
+/** El modelo y su clave (aún sin leer, lo dice). */
+function Ajustes() {
   const ajustes = useAgente((s) => s.ajustes)
-  const [proveedor, setProveedor] = useState(ajustes?.proveedor ?? '')
-  const [modelo, setModelo] = useState(ajustes?.modelo ?? '')
+  if (ajustes) return <AjustesDelModelo ajustes={ajustes} />
+  return (
+    <div className="agente-ajustes" role="group" aria-label="Modelo del agente">
+      <p className="note">{hosted ? 'Leyendo los ajustes del agente…' : 'El modelo y su clave se eligen en la aplicación de escritorio.'}</p>
+      <div className="agente-ajustes-botones">
+        <button className="secondary" onClick={cerrarAjustes}>
+          Cerrar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** La clave se escribe aquí y no vuelve a verse. */
+function AjustesDelModelo({ ajustes }: { ajustes: AgentSettings }) {
+  const [proveedor, setProveedor] = useState(ajustes.proveedor)
+  const [modelo, setModelo] = useState(ajustes.modelo)
   const [clave, setClave] = useState('')
-  if (!ajustes) return null
+  const cerrar = cerrarAjustes
   const elegido = ajustes.proveedores.find((p) => p.id === proveedor)
   const ayuda = elegido?.guardada ? 'Hay una clave guardada: escribe otra para cambiarla.' : elegido?.entorno ? `Se usa la de Windows (${elegido.variable}).` : 'Pega la clave de este proveedor.'
   const guardar = async () => {
-    if (await guardarAjustes(proveedor, modelo, clave.trim() ? clave : undefined)) onCerrar()
+    if (await guardarAjustes(proveedor, modelo, clave.trim() ? clave : undefined)) cerrar()
   }
   return (
     <div className="agente-ajustes" role="group" aria-label="Modelo del agente">
@@ -168,11 +178,11 @@ function Ajustes({ onCerrar }: { onCerrar: () => void }) {
       <p className="note">{ayuda} Se guarda cifrada en este equipo.</p>
       <div className="agente-ajustes-botones">
         {elegido?.guardada && (
-          <button className="secondary" onClick={() => void guardarAjustes(proveedor, modelo, '').then((ok) => ok && onCerrar())}>
+          <button className="secondary" onClick={() => void guardarAjustes(proveedor, modelo, '').then((ok) => ok && cerrar())}>
             Borrar clave
           </button>
         )}
-        <button className="secondary" onClick={onCerrar}>
+        <button className="secondary" onClick={cerrar}>
           Cancelar
         </button>
         <button className="primary" onClick={() => void guardar()} disabled={!modelo.trim()}>
@@ -183,14 +193,52 @@ function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   )
 }
 
+/** Sobre qué trabaja: en una conversación nueva se elige; empezada, solo se enseña. */
+function Destino() {
+  const { conversacion, proyectoId } = useVista()
+  const proyectos = useStore((s) => s.projects)
+  const nombre = proyectos.find((p) => p.id === proyectoId)?.name
+  const etiqueta = proyectoId ? (nombre ?? 'Tu proyecto') : 'Proyecto nuevo'
+  if (conversacion)
+    return (
+      <span className="agente-selector agente-selector-fijo" title={proyectoId ? `Esta conversación trabaja sobre «${etiqueta}»` : 'Esta conversación monta un video nuevo'}>
+        <Folder size={14} aria-hidden />
+        <span>{etiqueta}</span>
+      </span>
+    )
+  const opciones = [
+    { id: '', label: 'Proyecto nuevo', hint: 'Un video desde cero' },
+    ...[...proyectos].sort((a, b) => b.modified - a.modified).map((p) => ({ id: p.id, label: p.name, section: 'Tus proyectos' })),
+  ]
+  return (
+    <Dropdown
+      label="Sobre"
+      className="agente-selector"
+      options={opciones}
+      value={proyectoId ?? ''}
+      onPick={(id) => elegirDestino(id || null)}
+      wide={280}
+      title="Sobre qué trabaja el agente"
+      icon={
+        <>
+          <Folder size={14} aria-hidden />
+          <span>{etiqueta}</span>
+          <ChevronDown size={12} aria-hidden />
+        </>
+      }
+    />
+  )
+}
+
+/** La caja de escribir: sobre qué y con qué material arriba, el encargo y, abajo, añadir, el modelo y enviar. */
 function Escribir() {
   const { trabajando, ocupado, turnos, modo } = useVista()
   const referencia = useAgente((s) => s.referencia)
   const archivos = useAgente((s) => s.archivos)
   const ajustes = useAgente((s) => s.ajustes)
+  const ajustando = useAgente((s) => s.ajustando)
   const [texto, setTexto] = useState('')
   const [menu, setMenu] = useState(false)
-  const [ajustando, setAjustando] = useState(false)
   const campo = useRef<HTMLTextAreaElement>(null)
   const otra = ocupado && !trabajando
   const mandar = async () => {
@@ -209,46 +257,49 @@ function Escribir() {
       : turnos.length
         ? 'Pide un cambio…'
         : modo === 'proyecto'
-          ? 'Qué cambio en este proyecto…'
-          : 'Describe el video…'
+          ? 'Qué cambio en este proyecto, o + para añadir material'
+          : 'Describe el video que quieres, o + para añadir material'
   const adjuntos = [...(referencia ? [referencia] : []), ...archivos]
   useEffect(() => campo.current?.focus(), [trabajando])
   return (
     <div className="agente-abajo">
-      {ajustando && <Ajustes onCerrar={() => setAjustando(false)} />}
-      {adjuntos.length > 0 && (
-        <ul className="agente-adjuntos">
-          {adjuntos.map((a) => (
-            <li key={a}>
-              {a === referencia ? 'Referencia: ' : ''}
-              {nombreDeArchivo(a)}
-              <button className="icon" onClick={() => quitarAdjunto(a)} aria-label={`Quitar ${nombreDeArchivo(a)}`}>
-                <X size={12} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {ajustando && <Ajustes />}
       <div className="agente-entrada">
-        <textarea ref={campo} rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={tecla} placeholder={hueco} aria-label="Mensaje para el agente" disabled={otra} />
+        <div className="agente-selectores">
+          <Destino />
+          {adjuntos.map((a) => {
+            const Dibujo = a === referencia ? Film : ImagePlus
+            return (
+              <span key={a} className="agente-selector agente-adjunto" title={a === referencia ? `Video de referencia: ${a}` : a}>
+                <Dibujo size={14} aria-hidden />
+                <span>{nombreDeArchivo(a)}</span>
+                <button className="icon" onClick={() => quitarAdjunto(a)} aria-label={`Quitar ${nombreDeArchivo(a)}`}>
+                  <X size={11} />
+                </button>
+              </span>
+            )
+          })}
+        </div>
+        <textarea ref={campo} rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={tecla} placeholder={hueco} aria-label="Mensaje para el agente" disabled={otra} />
         <div className="agente-barra">
           <div className="agente-mas">
-            <button className="icon" onClick={() => setMenu((m) => !m)} disabled={ocupado} aria-label="Añadir material" aria-expanded={menu} title="Añadir material">
+            <button className="icon" onClick={() => setMenu((m) => !m)} disabled={ocupado} aria-label="Añadir material" aria-expanded={menu} aria-haspopup="menu" title="Añadir material">
               <Plus size={16} />
             </button>
             {menu && (
               <div className="agente-menu" role="menu">
                 <button role="menuitem" onClick={() => void elegirMaterial('referencia').then(() => setMenu(false))}>
-                  Video de referencia
+                  <Film size={14} aria-hidden /> Video de referencia
                 </button>
                 <button role="menuitem" onClick={() => void elegirMaterial('material').then(() => setMenu(false))}>
-                  Logo, fotos o música
+                  <ImagePlus size={14} aria-hidden /> Logo, fotos o música
                 </button>
               </div>
             )}
           </div>
-          <button className="agente-modelo" onClick={() => setAjustando((a) => !a)} disabled={!ajustes} aria-expanded={ajustando} title="Modelo y clave">
-            {ajustes ? ajustes.modelo : hosted ? '…' : 'Solo en la aplicación'} ▾
+          <button className="agente-modelo" onClick={() => verAjustes()} aria-expanded={ajustando} title="Modelo y clave">
+            <span>{ajustes ? ajustes.modelo : hosted ? '…' : 'Solo en la aplicación'}</span>
+            <ChevronDown size={12} aria-hidden />
           </button>
           {trabajando ? (
             <div className="agente-fin">
@@ -272,29 +323,21 @@ function Escribir() {
   )
 }
 
-/** Una conversación nueva: sobre qué proyecto y qué se puede añadir. */
-function Empezar() {
-  const destino = useAgente((s) => s.destino)
+/** Una conversación nueva: el logo y el saludo en medio, y abajo la caja de escribir. */
+function Bienvenida() {
+  const { proyectoId } = useVista()
   const proyectos = useStore((s) => s.projects)
-  const nombre = proyectos.find((p) => p.id === destino)?.name
-  const opciones = [{ id: '', label: 'Proyecto nuevo', hint: 'Un video desde cero' }, ...[...proyectos].sort((a, b) => b.modified - a.modified).map((p) => ({ id: p.id, label: p.name, section: 'Tus proyectos' }))]
+  const otraVez = useAgente((s) => s.conversaciones.length > 0)
+  const nombre = proyectos.find((p) => p.id === proyectoId)?.name
   return (
-    <div className="agente-vacio">
-      <h3>{destino ? '¿Qué cambiamos?' : '¿Qué video hacemos?'}</h3>
+    <div className="agente-bienvenida">
+      <Logo size={60} />
+      <h1>{otraVez ? 'Hola de nuevo. ¿Por dónde seguimos?' : 'Hola. ¿Qué video hacemos?'}</h1>
       <p>
-        {destino
-          ? `Trabaja sobre una copia de «${nombre ?? 'tu proyecto'}» y lo suyo entra al terminar: se deshace con Ctrl+Z. Si no está abierto, se abre.`
-          : 'Se monta en un proyecto nuevo. El que tienes abierto no se toca.'}
+        {proyectoId
+          ? `Trabaja sobre una copia de «${nombre ?? 'tu proyecto'}» y lo suyo entra al terminar: se deshace con Ctrl+Z.`
+          : 'Se monta en un proyecto nuevo: el que tienes abierto no se toca.'}
       </p>
-      <Dropdown label="Sobre" options={opciones} value={destino ?? ''} onPick={(id) => elegirDestino(id || null)} wide={260} />
-      <div className="agente-ideas">
-        <button className="secondary" onClick={() => void elegirMaterial('referencia')}>
-          <Plus size={14} /> Video de referencia
-        </button>
-        <button className="secondary" onClick={() => void elegirMaterial('material')}>
-          <Plus size={14} /> Logo, fotos o música
-        </button>
-      </div>
     </div>
   )
 }
@@ -357,6 +400,7 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
   const { conversacion, trabajando, turnos, modo, resultado, proyectoId } = useVista()
   const proyectos = useStore((s) => s.projects)
   const [grande, setGrande] = useState<string | null>(null)
+  const [lado, setLado] = useState(true)
   const ahora = useAhora(abierta && trabajando)
   const ultimo = turnos.at(-1)
   const imagenes = useMemo(() => ultimasImagenes(turnos.flatMap((t) => t.registros)), [turnos])
@@ -379,6 +423,8 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
   }, [abierta])
 
   if (!abierta) return null
+  const vacia = turnos.length === 0
+  const nota = !hosted && <p className="note agente-nota">El agente solo trabaja en la aplicación de escritorio.</p>
   const proyecto = proyectos.find((p) => p.id === proyectoId)?.name
   const estado = trabajando
     ? `trabajando · ${reloj(ahora - (ultimo?.inicio ?? ahora))}`
@@ -388,28 +434,45 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
   const etiqueta = trabajando ? 'Lo último que miró' : resultado ? 'Resultado' : modo === 'proyecto' ? 'Tu proyecto' : 'Vista previa'
 
   return (
-    <div className="agente" role="dialog" aria-label="Agente" data-sin-ia>
-      <AgentSidebar onOtros={onOtros} onVolver={cerrarAgente} />
-      <section className="agente-tarjeta agente-izq" aria-label="Conversación">
-        <header className="agente-titulo">
-          <strong>{conversacion ? frase(conversacion.titulo, 70) : 'Conversación nueva'}</strong>
-          <span className="agente-chip">{modo === 'proyecto' ? (proyecto ?? 'Proyecto') : 'Proyecto nuevo'}</span>
-          {estado && <small>{estado}</small>}
-        </header>
-        <div className="agente-lista" ref={lista}>
-          {turnos.length === 0 ? <Empezar /> : turnos.map((t, i) => <Encargo key={t.inicio} turno={t} ultimo={i === turnos.length - 1} trabajando={trabajando} onVer={setGrande} />)}
-          <Decision />
-        </div>
-        {!hosted && <p className="note agente-nota">El agente solo trabaja en la aplicación de escritorio.</p>}
-        <Escribir />
+    <div className="agente" role="dialog" aria-label="Agente" data-sin-ia data-sin-lado={!lado || undefined}>
+      <AgentTopBar lado={lado} onLado={() => setLado((l) => !l)} onOtros={onOtros} />
+      {lado && <AgentSidebar onOtros={onOtros} />}
+      <section className="agente-centro" data-vacia={vacia || undefined} aria-label="Conversación">
+        {vacia ? (
+          <>
+            <Bienvenida />
+            <div className="agente-pie-centro">
+              {nota}
+              <Escribir />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="agente-conversacion">
+              <header className="agente-titulo">
+                <strong>{conversacion ? frase(conversacion.titulo, 70) : 'Conversación nueva'}</strong>
+                <span className="agente-chip">{modo === 'proyecto' ? (proyecto ?? 'Proyecto') : 'Proyecto nuevo'}</span>
+                {estado && <small>{estado}</small>}
+              </header>
+              <div className="agente-lista" ref={lista}>
+                {turnos.map((t, i) => (
+                  <Encargo key={t.inicio} turno={t} ultimo={i === turnos.length - 1} trabajando={trabajando} onVer={setGrande} />
+                ))}
+                <Decision />
+              </div>
+              {nota}
+              <Escribir />
+            </div>
+            <div className="agente-der">
+              <section className="agente-tarjeta agente-visor" aria-label={etiqueta}>
+                <span className="agente-etiqueta">{etiqueta}</span>
+                {visto ? <img src={visto} alt={etiqueta} /> : <div className="agente-hoja">{trabajando ? 'En cuanto mire cómo queda, lo verás aquí' : 'Aquí verás el video mientras se monta'}</div>}
+              </section>
+              <TimelinePequeno />
+            </div>
+          </>
+        )}
       </section>
-      <div className="agente-der">
-        <section className="agente-tarjeta agente-visor" aria-label={etiqueta}>
-          <span className="agente-etiqueta">{etiqueta}</span>
-          {visto ? <img src={visto} alt={etiqueta} /> : <div className="agente-hoja">{trabajando ? 'En cuanto mire cómo queda, lo verás aquí' : 'Aquí verás el video mientras se monta'}</div>}
-        </section>
-        <TimelinePequeno />
-      </div>
     </div>
   )
 }

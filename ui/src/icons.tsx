@@ -166,6 +166,7 @@ export const Film = draw('film', all(R(3.2, 3.8, 17.6, 16.4, 5), P('M8 4v16M16 4
 export const Images = draw('images', all(R(7, 3.2, 13.8, 13.8, 4.4), P('M3.4 8v7.8c0 3 1.8 4.8 4.8 4.8H16M7.4 15l3.6-3.4c.7-.7 1.8-.7 2.5 0l1 1 2-2c.7-.7 1.8-.7 2.5 0l1.6 1.6'), dot(11.4, 7.8)))
 export const ImagePlus = draw('image-plus', all(P('M12.5 4H8C5 4 3.5 5.5 3.5 8.5v7c0 3 1.5 4.5 4.5 4.5h8c3 0 4.5-1.5 4.5-4.5V12M3.8 17l3.9-3.9c.8-.8 2-.8 2.8 0l6.3 6.6M17.8 3v6M14.8 6h6'), dot(8.6, 9, 1.3)))
 export const FolderOpen = path('folder-open', 'M3.4 16V8.3c0-2.3 1.5-3.9 3.8-3.9h1.9c.9 0 1.6.3 2.2 1l.8.9h4.2c2 0 3.3 1.2 3.5 3.1M3.6 17.5l2-5.8c.4-1.1 1.2-1.7 2.4-1.7h11c1.6 0 2.5 1.4 2 2.9l-1.6 4.5c-.5 1.4-1.6 2.2-3.1 2.2H6.2c-1.9 0-3.1-.8-2.6-2.1z')
+export const Folder = path('folder', FOLDER)
 export const FolderPlus = draw('folder-plus', all(P(FOLDER), P('M12 10v6M9 13h6')))
 export const FolderInput = path('folder-input', 'M3.3 10.5V8.3c0-2.3 1.5-3.9 3.8-3.9h2c1 0 1.7.3 2.3 1l.8.9h4.7c2.4 0 3.9 1.6 3.9 3.9v5.4c0 2.5-1.7 4.1-4.2 4.1H13M2.5 15h7.2M7 12l2.6 2.4c.4.4.4.8 0 1.2L7 18')
 export const FileDown = draw('file-down', all(P(FILE), P('M12 11.5V17M9.6 14.8l1.7 1.8c.4.4 1 .4 1.4 0l1.7-1.8')))
@@ -247,6 +248,8 @@ export const Settings2 = draw('sliders-two', all(P('M4 7.5h8.8M17.6 7.5H20M4 16.
 export const SlidersHorizontal = path('sliders', 'M4 6h8M16 6h4M14 3.8v4.4M4 12h3M11 12h9M9 9.8v4.4M4 18h10M18 18h2M16 15.8v4.4')
 export const Keyboard = draw('keyboard', all(R(2.8, 6, 18.4, 12, 4.4), P('M8.5 14.3h7'), dot(7, 10.2), dot(10.3, 10.2), dot(13.7, 10.2), dot(17, 10.2)))
 export const User = draw('user', all(C(12, 8, 4.2), P('M4.5 20c.4-3.9 3.4-6 7.5-6s7.1 2.1 7.5 6')))
+/** Una pieza que encaja: los programas de fuera que se conectan (MCP). */
+export const Puzzle = path('puzzle', 'M9.6 4.6c0-1.1.9-1.9 2-1.9s2 .8 2 1.9v.9h2.6c1.5 0 2.5 1 2.5 2.5v2.6h.9c1.1 0 1.9.9 1.9 2s-.8 2-1.9 2h-.9v2.9c0 1.5-1 2.5-2.5 2.5h-2.6v-.9c0-1.1-.9-2-2-2s-2 .9-2 2v.9H6.9c-1.5 0-2.5-1-2.5-2.5V14h.9c1.1 0 2-.9 2-2s-.9-2-2-2h-.9V8c0-1.5 1-2.5 2.5-2.5h2.7z')
 /** El agente que monta videos: un cuadro con «play» y un destello. */
 export const Agent = draw('agent', all(P('M12.6 4.2H8.4C5 4.2 3.4 6 3.4 9.4v6.2c0 3.4 1.8 5 5 5h6.4c3.4 0 5-1.6 5-5v-3.8'), P('M9.2 10.1c0-.8.8-1.2 1.5-.8l3.6 2.3c.6.4.6 1.2 0 1.6l-3.6 2.3c-.7.4-1.5 0-1.5-.8z'), <path d="M18 2.6c.3 2.1 1.2 3.1 3.3 3.4-2.1.3-3 1.3-3.3 3.4-.3-2.1-1.2-3.1-3.3-3.4 2.1-.3 3-1.3 3.3-3.4z" fill="currentColor" stroke="none" />))
 export const Bot = draw('bot', all(R(4, 8, 16, 12, 5.4), P('M12 8V5.4M2.5 13v2M21.5 13v2M9.5 16.6c1.5.9 3.5.9 5 0'), C(12, 4.2, 1.1), dot(9, 13, 1.2), dot(15, 13, 1.2)))

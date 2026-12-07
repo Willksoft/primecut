@@ -64,7 +64,7 @@ export async function agentScreen(): Promise<object> {
     checks['enseña lo que miró'] = Boolean(document.querySelector('.agente-visor img')) || 'sin imagen'
     checks['el timeline pequeño trae sus capas'] = document.querySelectorAll('.agente-carril span').length > 0 || 'vacío'
     checks['el proyecto abierto no se tocó'] = (state().projectId === abiertoAntes && state().items.length === itemsAntes) || 'cambió'
-    checks['la conversación sale en «Ahora» de la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
+    checks['la conversación sale en la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
     checks['ofrece abrirlo o descartarlo'] = (Boolean(boton('Abrir en el editor')) && Boolean(boton('Descartar'))) || 'faltan botones'
     await platform.snap('agente-nuevo')
 
@@ -136,8 +136,19 @@ export async function agentScreen(): Promise<object> {
     checks['las conversaciones se guardan en este equipo'] = (localStorage.getItem('primecut.agente.conversaciones')?.length ?? 0) > 100 || 'no se guardaron'
     await platform.snap('agente-conversaciones')
 
+    markStep('bienvenida con historia')
+    const deAntes = useAgente.getState().activa
+    boton('Nueva conversación')!.click()
+    await sleep(300)
+    const saludo = document.querySelector('.agente-bienvenida h1')?.textContent ?? ''
+    checks['una conversación nueva saluda de nuevo'] = saludo.includes('de nuevo') || saludo || 'sin saludo'
+    await platform.snap('agente-bienvenida')
+    boton('Conversación anterior')!.click()
+    await sleep(200)
+    checks['«atrás» vuelve a la conversación de antes'] = useAgente.getState().activa === deAntes || String(useAgente.getState().activa)
+
     markStep('volver al editor')
-    document.querySelector<HTMLButtonElement>('.agente-marca button[aria-label="Volver al editor"]')!.click()
+    boton('Volver al editor')!.click()
     await sleep(200)
     checks['«Volver al editor» cierra la pantalla'] = !document.querySelector('.agente') || 'sigue abierta'
     return { checks }

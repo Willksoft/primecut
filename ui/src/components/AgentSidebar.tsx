@@ -1,11 +1,11 @@
 /**
- * La barra lateral de la pantalla «Agente», como en un gestor de agentes: conversación nueva, buscar,
- * lo que está trabajando o espera una decisión, los videos nuevos y la lista de proyectos con las
- * conversaciones de cada uno.
+ * La barra lateral de la pantalla «Agente», como la de un gestor de agentes: arriba, conversación
+ * nueva, proyecto nuevo y los programas de fuera; luego los proyectos con sus conversaciones y las
+ * conversaciones sueltas (los videos nuevos que aún no se abrieron); abajo, los ajustes del modelo.
  */
-import { useMemo, useState } from 'react'
-import { buscar, elegirConversacion, nuevaConversacion, quitarConversacion, useAgente, type Conversacion } from '../agente'
-import { Agent, ArrowLeft, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2, User } from '../icons'
+import { useMemo, useState, type ReactNode } from 'react'
+import { elegirConversacion, nuevaConversacion, quitarConversacion, useAgente, verAjustes, type Conversacion } from '../agente'
+import { Folder, FolderOpen, FolderPlus, Plus, Puzzle, Settings, SlidersHorizontal, Trash2 } from '../icons'
 import { useStore } from '../store'
 
 /** «hace 5 min», «ayer»… para la lista. */
@@ -28,13 +28,15 @@ export function estadoDe(c: Conversacion, enMarcha: string | null): 'trabajando'
   return fin.estado === 'terminado' ? 'listo' : 'parado'
 }
 
+const ESTADOS = { trabajando: 'trabajando', decidir: 'espera que decidas', listo: 'terminado', parado: 'parado' } as const
+
 function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMarcha: string | null }) {
   const estado = estadoDe(c, enMarcha)
   return (
     <li className="agente-conv" data-activa={activa || undefined}>
-      <button onClick={() => elegirConversacion(c.id)} aria-current={activa || undefined} title={c.titulo}>
-        <i className="agente-estado" data-estado={estado ?? undefined} aria-hidden />
+      <button onClick={() => elegirConversacion(c.id)} aria-current={activa || undefined} title={estado ? `${c.titulo} (${ESTADOS[estado]})` : c.titulo}>
         <span>{c.titulo}</span>
+        {estado && <i className="agente-estado" data-estado={estado} aria-hidden />}
         <small>{hace(c.actualizada)}</small>
       </button>
       {estado !== 'trabajando' && (
@@ -46,20 +48,31 @@ function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMar
   )
 }
 
-export function AgentSidebar({ onOtros, onVolver }: { onOtros: () => void; onVolver: () => void }) {
+/** El título de un apartado, con su botón a la derecha. */
+function Apartado({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div className="agente-apartado">
+      <h4>{titulo}</h4>
+      {children}
+    </div>
+  )
+}
+
+export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
   const conversaciones = useAgente((s) => s.conversaciones)
   const activa = useAgente((s) => s.activa)
   const destino = useAgente((s) => s.destino)
   const enMarcha = useAgente((s) => s.enMarcha)
   const busqueda = useAgente((s) => s.busqueda)
+  const ajustando = useAgente((s) => s.ajustando)
   const proyectos = useStore((s) => s.projects)
   const abierto = useStore((s) => s.projectId)
   const activaProyecto = conversaciones.find((c) => c.id === activa)?.proyectoId ?? (activa === null ? destino : null)
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set([activaProyecto, abierto].filter((x): x is string => Boolean(x))))
+  const [soloConConversaciones, setSoloConConversaciones] = useState(false)
 
   const q = busqueda.trim().toLowerCase()
   const coincide = (c: Conversacion) => !q || c.titulo.toLowerCase().includes(q) || c.turnos.some((t) => t.encargo.toLowerCase().includes(q))
-  const visibles = conversaciones.filter(coincide)
   const porProyecto = useMemo(() => {
     const m = new Map<string, Conversacion[]>()
     for (const c of conversaciones) if (c.proyectoId) m.set(c.proyectoId, [...(m.get(c.proyectoId) ?? []), c])
@@ -67,13 +80,10 @@ export function AgentSidebar({ onOtros, onVolver }: { onOtros: () => void; onVol
   }, [conversaciones])
   const ultima = (id: string) => Math.max(proyectos.find((p) => p.id === id)?.modified ?? 0, ...(porProyecto.get(id) ?? []).map((c) => c.actualizada))
   const lista = [...proyectos]
+    .filter((p) => !soloConConversaciones || porProyecto.has(p.id) || p.id === abierto)
     .filter((p) => !q || p.name.toLowerCase().includes(q) || (porProyecto.get(p.id) ?? []).some(coincide))
     .sort((a, b) => ultima(b.id) - ultima(a.id))
-  const bandeja = visibles.filter((c) => {
-    const e = estadoDe(c, enMarcha)
-    return e === 'trabajando' || e === 'decidir'
-  })
-  const nuevos = visibles.filter((c) => !c.proyectoId && !bandeja.includes(c))
+  const sueltas = conversaciones.filter((c) => !c.proyectoId && coincide(c))
   const alternar = (id: string) =>
     setAbiertos((s) => {
       const n = new Set(s)
@@ -83,62 +93,48 @@ export function AgentSidebar({ onOtros, onVolver }: { onOtros: () => void; onVol
     })
 
   return (
-    <nav className="agente-lado" aria-label="Proyectos y conversaciones">
-      <div className="agente-marca">
-        <Agent size={18} aria-hidden />
-        <strong>Agente</strong>
-        <span className="agente-hueco" />
-        <button className="icon" onClick={onVolver} aria-label="Volver al editor" title="Volver al editor (Esc)">
-          <ArrowLeft size={16} />
-        </button>
-      </div>
+    <nav className="agente-lado" id="agente-lado" aria-label="Proyectos y conversaciones">
       <div className="agente-acciones">
-        <button className="agente-accion" data-activa={(activa === null && destino !== null) || undefined} onClick={() => nuevaConversacion()}>
-          <Plus size={15} aria-hidden /> Nueva conversación
+        <button className="agente-accion agente-nueva" onClick={() => nuevaConversacion()} title="Sobre el proyecto abierto o, si está vacío, un video nuevo">
+          <Plus size={16} aria-hidden /> Nueva conversación
         </button>
-        <button className="agente-accion" data-activa={(activa === null && destino === null) || undefined} onClick={() => nuevaConversacion(null)}>
-          <FolderPlus size={15} aria-hidden /> Proyecto nuevo
+        <button className="agente-accion" onClick={() => nuevaConversacion(null)} title="Un video nuevo desde cero">
+          <FolderPlus size={16} aria-hidden /> Proyecto nuevo
         </button>
-        <label className="agente-buscar">
-          <Search size={14} aria-hidden />
-          <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder="Buscar" aria-label="Buscar proyectos y conversaciones" />
-        </label>
+        <button className="agente-accion" onClick={onOtros} title="Conecta Claude Code, Codex, Cursor y otros programas por MCP">
+          <Puzzle size={16} aria-hidden /> Otros programas
+        </button>
       </div>
 
       <div className="agente-secciones">
-        {bandeja.length > 0 && (
-          <section>
-            <h4>Ahora</h4>
-            <ul>
-              {bandeja.map((c) => (
-                <Fila key={c.id} c={c} activa={c.id === activa} enMarcha={enMarcha} />
-              ))}
-            </ul>
-          </section>
-        )}
-        {nuevos.length > 0 && (
-          <section>
-            <h4>Videos nuevos</h4>
-            <ul>
-              {nuevos.map((c) => (
-                <Fila key={c.id} c={c} activa={c.id === activa} enMarcha={enMarcha} />
-              ))}
-            </ul>
-          </section>
-        )}
         <section>
-          <h4>Proyectos</h4>
+          <Apartado titulo="Proyectos">
+            <button
+              className="icon"
+              onClick={() => setSoloConConversaciones((s) => !s)}
+              aria-pressed={soloConConversaciones}
+              aria-label="Solo los que tienen conversaciones"
+              title={soloConConversaciones ? 'Enseñar todos los proyectos' : 'Solo los que tienen conversaciones'}
+            >
+              <SlidersHorizontal size={14} />
+            </button>
+          </Apartado>
           {lista.length === 0 && <p className="agente-nada">{q ? 'Nada con ese nombre.' : 'Aún no hay proyectos.'}</p>}
           <ul>
             {lista.map((p) => {
               const suyas = (porProyecto.get(p.id) ?? []).filter(coincide)
-              const desplegado = abiertos.has(p.id) || (q !== '' && suyas.length > 0)
-              const Flecha = desplegado ? ChevronDown : ChevronRight
+              // Lo que trabaja o espera una decisión no queda escondido dentro de un proyecto plegado.
+              const urge = suyas.some((c) => {
+                const e = estadoDe(c, enMarcha)
+                return e === 'trabajando' || e === 'decidir'
+              })
+              const desplegado = abiertos.has(p.id) || (q !== '' && suyas.length > 0) || urge
+              const Carpeta = desplegado ? FolderOpen : Folder
               return (
                 <li key={p.id} className="agente-proyecto" data-elegido={activaProyecto === p.id || undefined}>
                   <div className="agente-proyecto-fila">
                     <button className="agente-proyecto-nombre" onClick={() => alternar(p.id)} aria-expanded={desplegado} title={p.name}>
-                      <Flecha size={13} aria-hidden />
+                      <Carpeta size={16} aria-hidden />
                       <span>{p.name}</span>
                       {p.id === abierto && <small>abierto</small>}
                     </button>
@@ -159,11 +155,28 @@ export function AgentSidebar({ onOtros, onVolver }: { onOtros: () => void; onVol
             })}
           </ul>
         </section>
+
+        <section>
+          <Apartado titulo="Conversaciones">
+            <button className="icon" onClick={() => nuevaConversacion(null)} aria-label="Conversación nueva para un video nuevo" title="Un video nuevo, sin proyecto">
+              <Plus size={14} />
+            </button>
+          </Apartado>
+          {sueltas.length === 0 ? (
+            <p className="agente-nada">{q ? 'Ninguna con esas palabras.' : 'Los videos nuevos salen aquí hasta que los abras.'}</p>
+          ) : (
+            <ul>
+              {sueltas.map((c) => (
+                <Fila key={c.id} c={c} activa={c.id === activa} enMarcha={enMarcha} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <div className="agente-pie">
-        <button className="agente-accion" onClick={onOtros}>
-          <User size={15} aria-hidden /> Otros programas
+        <button className="agente-accion" data-activa={ajustando || undefined} onClick={() => verAjustes()} aria-expanded={ajustando}>
+          <Settings size={16} aria-hidden /> Ajustes
         </button>
       </div>
     </nav>

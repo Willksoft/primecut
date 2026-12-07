@@ -1,0 +1,334 @@
+/* ---------- Pantalla «Agente»: una conversación con encargos ---------- */
+/* A un lado, la bitácora de lo que hace y la caja de escribir; al otro, lo último que miró y el timeline pequeño.
+   El marco (barras y caja de escribir) está en 29-pantalla-agente.css. */
+
+.agente-conversacion {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--agente-borde);
+}
+
+.agente-conversacion > .agente-abajo {
+  padding: 0 14px 14px;
+}
+
+.agente-conversacion > .agente-nota {
+  margin: 0 18px 8px;
+}
+
+.agente-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--agente-borde);
+}
+
+.agente-titulo strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.agente-titulo small {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.agente-chip {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--agente-pasar);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.agente-tarjeta {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: light-dark(#f6f6f8, #141417);
+  border: 1px solid var(--agente-borde);
+  border-radius: 12px;
+}
+
+/* ——— La bitácora ——— */
+
+.agente-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 10px;
+}
+
+.agente-encargo + .agente-encargo {
+  border-top: 1px solid var(--agente-borde);
+  margin-top: 10px;
+}
+
+.agente-dicho {
+  margin: 18px 18px 4px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.agente-riel {
+  position: relative;
+  list-style: none;
+  margin: 10px 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.agente-riel::before {
+  content: '';
+  position: absolute;
+  left: 36px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--agente-borde);
+}
+
+.agente-paso {
+  display: grid;
+  grid-template-columns: 28px 17px minmax(0, 1fr);
+  align-items: start;
+}
+
+.agente-paso time {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+}
+
+.agente-paso i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  margin: 5px 0 0 5px;
+  border-radius: 50%;
+  background: light-dark(#a3a3ab, #6c6c75);
+  box-shadow: 0 0 0 3px var(--agente-hondo);
+}
+
+.agente-paso small {
+  color: var(--muted);
+}
+
+.agente-paso[data-tipo='aviso'] i {
+  background: #ffb340;
+}
+
+.agente-paso[data-tipo='aviso'] span {
+  color: light-dark(#a35a00, #ffc266);
+}
+
+.agente-paso[data-tipo='error'] i {
+  background: #ff453a;
+}
+
+.agente-paso[data-tipo='error'] span {
+  color: light-dark(#c4271d, #ff8a80);
+}
+
+.agente-paso:is([data-tipo='ahora'], [data-tipo='bien']) {
+  font-weight: 600;
+}
+
+.agente-paso:is([data-tipo='ahora'], [data-tipo='bien']) i {
+  width: 9px;
+  height: 9px;
+  margin: 4px 0 0 4px;
+}
+
+.agente-paso[data-tipo='ahora'] i {
+  background: #ff453a;
+  animation: agente-latido 1.4s ease-in-out infinite;
+}
+
+.agente-paso[data-tipo='bien'] i {
+  background: #30d158;
+}
+
+.agente-paso[data-tipo='tu'] i {
+  border-radius: 2px;
+  background: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agente-paso[data-tipo='ahora'] i {
+    animation: none;
+  }
+}
+
+.agente-tira {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.agente-tira button {
+  padding: 0;
+  border: 1px solid var(--agente-borde);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--agente-pasar);
+  cursor: zoom-in;
+}
+
+.agente-tira img {
+  display: block;
+  height: 64px;
+  max-width: 150px;
+  object-fit: cover;
+}
+
+.agente-resumen {
+  margin: 12px 18px 0 63px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.agente-cuenta {
+  margin: 6px 18px 0 63px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agente-decide {
+  margin: 14px 18px 0 63px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agente-decide > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* ——— Lo que miró y el timeline pequeño ——— */
+
+.agente-der {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+}
+
+.agente-visor {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  padding: 34px 16px 16px;
+}
+
+.agente-etiqueta {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.agente-visor img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.agente-hoja {
+  display: grid;
+  place-items: center;
+  width: min(220px, 60%);
+  aspect-ratio: 9 / 16;
+  max-height: 100%;
+  padding: 20px;
+  border: 1px dashed light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.14));
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.agente-tl {
+  gap: 5px;
+  padding: 8px 12px 10px;
+}
+
+.agente-regla {
+  position: relative;
+  height: 16px;
+  margin: 0 10px 0 78px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agente-regla span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.agente-fila {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  height: 30px;
+  padding-right: 10px;
+}
+
+.agente-fila b {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.agente-carril {
+  position: relative;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--agente-pasar);
+  overflow: hidden;
+}
+
+.agente-carril span {
+  position: absolute;
+  padding: 0 6px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 10.5px;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

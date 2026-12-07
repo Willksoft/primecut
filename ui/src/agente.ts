@@ -62,6 +62,11 @@ interface EstadoAgente {
   referencia: string | null
   archivos: string[]
   ajustes: AgentSettings | null
+  /** El modelo y su clave a la vista (desde la barra lateral, el menú o el botón del modelo). */
+  ajustando: boolean
+  /** Las conversaciones por las que se pasó, para «atrás» y «adelante» (null: una nueva). */
+  atras: (string | null)[]
+  adelante: (string | null)[]
 }
 
 export const useAgente = create<EstadoAgente>(() => ({
@@ -74,6 +79,9 @@ export const useAgente = create<EstadoAgente>(() => ({
   referencia: null,
   archivos: [],
   ajustes: null,
+  ajustando: false,
+  atras: [],
+  adelante: [],
 }))
 
 const get = () => useAgente.getState()
@@ -256,9 +264,36 @@ export function abrirAgente(): void {
 
 export const cerrarAgente = () => set({ abierta: false })
 
+/** Enseña u oculta el modelo y su clave. */
+export function verAjustes(ver = !get().ajustando): void {
+  set({ ajustando: ver })
+  if (ver && !get().ajustes) void leerAjustes()
+}
+
+/** Pasa a otra conversación (null: una nueva) y deja el rastro para «atrás». */
+function ir(activa: string | null, cambio: Partial<EstadoAgente> = {}): void {
+  const s = get()
+  set({ ...(s.activa === activa ? {} : { atras: [...s.atras, s.activa].slice(-40), adelante: [] }), activa, ...cambio })
+}
+
+/** Las que se quitaron de la lista se saltan al ir atrás o adelante. */
+const sigue = (id: string | null) => id === null || conversacion(id) !== null
+
+export const puedeIr = (s: EstadoAgente, hacia: 'atras' | 'adelante') => s[hacia].some((id) => id === null || s.conversaciones.some((c) => c.id === id))
+
+/** «Atrás» y «adelante» de la barra de arriba, como en un navegador. */
+export function irA(hacia: 'atras' | 'adelante'): void {
+  const s = get()
+  const pila = s[hacia].filter(sigue)
+  const otra = hacia === 'atras' ? pila.pop() : pila.shift()
+  if (otra === undefined) return
+  const vuelta = hacia === 'atras' ? { atras: pila, adelante: [s.activa, ...s.adelante] } : { adelante: pila, atras: [...s.atras, s.activa] }
+  set({ ...vuelta, activa: otra, ...(otra === null ? { destino: proyectoConAlgo() } : {}) })
+}
+
 /** Una conversación nueva: de un proyecto o, sin él, un video nuevo. */
 export function nuevaConversacion(proyectoId?: string | null): void {
-  set({ activa: null, destino: proyectoId === undefined ? proyectoConAlgo() : proyectoId, referencia: null, archivos: [] })
+  ir(null, { destino: proyectoId === undefined ? proyectoConAlgo() : proyectoId, referencia: null, archivos: [] })
 }
 
 /** Para la nueva, antes de empezar: de qué proyecto será. */
@@ -266,7 +301,7 @@ export function elegirDestino(proyectoId: string | null): void {
   if (get().activa === null) set({ destino: proyectoId })
 }
 
-export const elegirConversacion = (id: string) => set({ activa: id })
+export const elegirConversacion = (id: string) => ir(id)
 export const buscar = (texto: string) => set({ busqueda: texto })
 
 /** Quita una conversación de la lista (el proyecto y la carpeta del agente se quedan). */
@@ -407,7 +442,7 @@ async function acabar(id: string, resumen: ResumenAgente): Promise<void> {
 }
 
 function verConversacion(id: string): void {
-  set({ activa: id })
+  ir(id)
   abrirAgente()
 }
 

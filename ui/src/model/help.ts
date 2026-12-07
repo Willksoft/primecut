@@ -389,18 +389,18 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Pedirle un video al agente',
         about: 'El botón «Agente», arriba junto a «Exportar»: le escribes lo que quieres y monta el video en capas que puedes editar.',
         steps: [
-          'La primera vez, pulsa el modelo, abajo, elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
-          'A la izquierda están tus proyectos con sus conversaciones. «Proyecto nuevo» monta un video desde cero; «Nueva conversación» o el «+» de un proyecto trabajan sobre ese proyecto. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
+          'La primera vez, pulsa el modelo (en la caja de escribir) o «Ajustes» (abajo a la izquierda), elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
+          'A la izquierda están tus proyectos con sus conversaciones y, en «Conversaciones», los videos nuevos que aún no abriste. «Proyecto nuevo» monta un video desde cero; «Nueva conversación» o el «+» de un proyecto trabajan sobre ese proyecto, y encima de la caja de escribir eliges sobre cuál. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
           'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
           'Un video nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus proyectos. Sobre tu proyecto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
         ],
-        tips: ['Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo y se buscan arriba.', 'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.', 'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.'],
+        tips: ['Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo, se buscan con la lupa de arriba y las flechas vuelven a la anterior.', 'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.', 'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.'],
       },
       {
         title: 'Que una IA use la aplicación',
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
-          'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también desde la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
+          'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también «Otros programas» en la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
           'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
