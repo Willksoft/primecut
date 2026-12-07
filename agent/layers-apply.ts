@@ -4,6 +4,8 @@ import { AUDIO_LANES, VIDEO_LANES, type Item } from '../ui/src/model/connected.t
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
+import { PIEZA_PROPIA } from '../ui/src/model/ownpiece.ts'
+import { sanearAjustes } from '../ui/src/model/ownpiece-adjust.ts'
 import { projectLibrary } from '../ui/src/model/library.ts'
 import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
 import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
@@ -281,7 +283,7 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         item.to = round(item.from + span)
       }
       if (kindOf(s, item) === 'pieza') {
-        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, codigo, estela, fondoDeLaPieza, ...other } = rest
+        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, codigo, estela, fondoDeLaPieza, controles, ...other } = rest
         // La letra de todos los textos de la pieza (como en un texto: del catálogo, `web:` de Google Fonts o `sys:`). Vacío = la de la pieza.
         if (fuente !== undefined) {
           const font = word(fuente, 'fuente')
@@ -308,6 +310,16 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         const images = fotos === undefined ? undefined : fotosDePieza(fotos)
         const change = { text: texto, second: segundoTexto, colors: colores, size: tamano, speed: velocidad, value: valor, images, logo, logoColor: colorLogo, app, code: codigo, shutter: optNumber(estela, 'estela') }
         core.applyChange(s, item, Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
+        // Los controles de una pieza propia ({nombre del ajuste: valor}), como «ajustes» en primecut_crear_pieza. Se
+        // guardan saneados; uno que el guion no declara o que no vale vuelve al de fábrica al pintar.
+        if (controles !== undefined) {
+          const graphic = item.title!.graphic!
+          if (graphic.kind !== PIEZA_PROPIA) fail('«controles» son los ajustes de una pieza propia («pieza»: «propia» con su «codigo»).')
+          if (controles !== null && (typeof controles !== 'object' || Array.isArray(controles))) fail('«controles» es un objeto: { "Radio": 0.2, "Color": "#ff7a18" }.')
+          const { ajustes: _, ...sin } = graphic
+          const valores = sanearAjustes(controles ?? {})
+          item.title = { ...item.title!, graphic: Object.keys(valores).length ? { ...sin, ajustes: valores } : sin }
+        }
         avisos.push(...dress(s, item, other))
       } else avisos.push(...dress(s, item, rest))
       const order = orderOf(spec)

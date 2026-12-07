@@ -22,6 +22,7 @@ El recorrido que funciona: **cadencia** (qué cuadros traen imagen nueva) → **
 | Poner la `y` de un texto desde su línea base | Quedaba 3-4 px alto: la `y` no es el medio entre ascendente y descendente | La `y` es el centro de la caja del eme: la base queda (asc − desc) / (2·(asc + desc)) emes por debajo (Inter 0,30; Kalam 0,17). O pinta, mide la base y corrige con «mover» |
 | Sacar una tira de cuadros con `-ss … -frames:v N` | Repetía el primero: cada cuadro salía etiquetado uno tarde | `-fps_mode passthrough` (las herramientas ya lo hacen) |
 | Una capa que entra desde fuera del cuadro | Se pinta en su sitio de partida y las claves mueven ese dibujo: lo que quedaba fuera faltaba (franja negra) | Sitio de la capa dentro del cuadro, tamaño en su escala menor y claves que solo agrandan |
+| Una curva puesta a ojo a un gesto medido | El texto llegaba antes o frenaba distinto aunque empezara y acabara bien | `python agent/utilidades/ajustar-curva.py "cuadro:valor …"` da `desde`, `hasta`, `inicio`, `fin` y la `bezier`; si el error pasa de 2 px, parte el tramo en dos |
 | Texto que corre rápido y sale nítido | El desenfoque de movimiento de las claves lo emborronaba | `desenfoqueDeClaves: false`; las recreaciones a 60 se abren con el desenfoque de cada capa tal cual |
 
 Antes de dar una medida por buena, píntala y compárala en ese cuadro: el número que importa es la diferencia con el original, no la medida.

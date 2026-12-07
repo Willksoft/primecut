@@ -57,6 +57,8 @@ El *whoosh* empieza 0,1 s antes del corte y el golpe cae en el corte. Nada de co
 - **Partículas:** `fx-emitter`, `dots`, `nv-dotfield`, `bubbles`, `bg-dotgrid` (súbeles `estela`).
 - **Cristal:** `relleno: "cristal"` o `material` `cristal`, siempre con algo detrás.
 - **Temblor al impacto:** «Temblor» o «Zoom con temblor» 0,2–0,3 s en una capa `ajuste`; en una sola capa, `trayecto: "r-shake"`.
+- **Telón que se abre** (de una escena a otra por una figura que crece): la escena nueva va debajo; la vieja, encima, con `"mascaraDeCapa":{"capa":"Figura","invertir":true}`. Varias capas pueden compartir la misma máscara (fondo y textos de la vieja).
+- **Ecos y túneles:** la misma pieza propia en varias capas, cada una con sus `controles`: las de detrás, más grandes, más borrosas y más tenues, y se encienden después.
 
 ## Reconocerlo en la referencia
 

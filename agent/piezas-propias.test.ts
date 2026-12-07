@@ -28,6 +28,22 @@ test('una pieza propia se edita por su nombre, aunque haya cambiado de número',
   assert.throws(() => call('primecut_crear_pieza', { proyecto: file, editar: 'Caja', codigo: 'circulo(0, 0, 5, color)' }), /no es una pieza propia[\s\S]*«Mi pieza»/)
 })
 
+test('«controles» pone los ajustes de una pieza propia desde las capas y se leen igual', () => {
+  const file = join(folder, 'controles.primecut')
+  core.newProject(file, { format: '9:16', seconds: 3, overwrite: true })
+  const codigo = "const r = ajuste('Radio', 0.2, 0, 1, 0.01)\nconst c = ajusteColor('Color', '#ff7a18')\ncirculo(W * 0.5, H * 0.5, r * H, c)"
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'pieza', pieza: 'propia', nombre: 'Disco', codigo, en: 0, hasta: 3, controles: { Radio: 0.35, Color: '#2266ff' } }] })
+  assert.deepEqual(graphicOf(file, 'Disco')?.ajustes, { Radio: 0.35, Color: '#2266ff' })
+  // Se cambian por su nombre y se pueden quitar del todo (vuelven los de fábrica).
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Disco', controles: { Radio: 0.5 } }] })
+  assert.deepEqual(graphicOf(file, 'Disco')?.ajustes, { Radio: 0.5 })
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Disco', controles: null }] })
+  assert.equal(graphicOf(file, 'Disco')?.ajustes, undefined)
+  // Solo en piezas propias.
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'forma', forma: 'rect', nombre: 'Caja', en: 0, hasta: 3 }] })
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Caja', controles: { Radio: 1 } }] }), /controles|no admite|no vale/i)
+})
+
 test('las fotos de una pieza pueden ser del catálogo; una que no existe se explica', () => {
   assert.throws(() => fotosDePieza('muestra:x'), /es una lista/)
   assert.throws(() => fotosDePieza(['muestra:no-existe-nunca']), /No existe la foto de ejemplo/)

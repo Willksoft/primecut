@@ -22,13 +22,13 @@ Errores que salieron: palabras en el cielo, lejos de la cabeza (no daban el efec
 
 ## 4. Unidades y solapes
 
-- `x`, `y`: centro, de 0 a 1 **del ancho y del alto**. `letra`, `ancho`, `alto`: fracción del **alto**. En 9:16 el cuadro mide 0,5625 de ancho: un texto de ancho `a` (en alto) ocupa `a / 0,5625` del ancho.
+- `x`, `y`: centro, de 0 a 1 **del ancho y del alto**. `ancho`, `alto`: fracción del **alto**; `letra`, casi (abajo). En 9:16 el cuadro mide 0,5625 de ancho: un texto de ancho `a` (en alto) ocupa `a / 0,5625` del ancho.
 - Esa mezcla de unidades hizo que **dos textos de una cápsula se pisaran** (se calcularon centros como si fueran de alto). Calcula el ancho de cada texto, cuenta mitades y deja margen entre centros.
 - `x` e `y` de una capa se quedan entre 0 y 1: para sacarla del cuadro usa el desplazamiento en `claves`.
 - Quita los espacios de principio y fin de cada línea de un texto (los no separables `\u00a0` sí se conservan).
 - Una capa con `sigue` mide su movimiento contra el del padre **en el instante en que ella empieza**: empieza a la vez que el padre y entra o sale solo con opacidad.
 - Caben **64 capas simultáneas** (la skill decía 32). Haz que cada escena termine justo donde empieza la siguiente.
-- El texto real no mide `letra`: en 16:9 ancho ≈ 0,62 × letra por carácter (≈ 0,7 en negrita); en 9:16 sale ~18 % más estrecho. Calíbralo con un cuadro.
+- **La letra en píxeles es `letra × mín(alto, 1,2 × ancho)`**: en 16:9 y 1:1, `letra × alto`; en 9:16 (1080×1920), `letra × 1296`. Una letra de 87 px del original es `letra: 87/1296`; con `/1920` salió 1,48 veces pequeña. Cada carácter mide ≈ 0,62 de esos píxeles (≈ 0,7 en negrita). Calíbralo con un cuadro.
 - En 9:16, 4:5 y 1:1 mira el texto más ancho: si se parte en dos líneas pisa lo de debajo. Encoge la letra (los estilos «brillo-…» ya se ajustan solos al formato).
 
 ## 5. Quitar fondo (recortar a la persona)

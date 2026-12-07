@@ -39,14 +39,14 @@ Estas ayudas devuelven el valor actual y **declaran un control** en el inspector
 - `ajusteOpcion(nombre, 'a', ['a', 'b'])` → lista desplegable; el valor de fábrica tiene que estar en la lista.
 - `ajustePunto(nombre, x, y)` → `{x, y}` de 0 a 1; además de dos campos, se arrastra con un tirador sobre el visor.
 
-Reglas: máximo 40 ajustes por pieza; un ajuste declarado dos veces (o dentro de un bucle) cuenta una sola vez; los nombres van en español y se leen en el inspector. Si un valor guardado no vale, vuelve al de fábrica. **No** uses `ajuste…` para cosas que ya llegan por `texto`, `segundo`, `color`, `colores` o `valor` si no hace falta: duplicarías el control.
+Reglas: máximo 40 ajustes por pieza; un ajuste declarado dos veces (o dentro de un bucle) cuenta una sola vez; los nombres van en español y se leen en el inspector. Si un valor guardado no vale, vuelve al de fábrica. Desde `primecut_capas` los mismos valores van en `controles`: una pieza reutilizada en varias capas (copias, ecos, versiones) con ajustes distintos en cada una. **No** uses `ajuste…` para cosas que ya llegan por `texto`, `segundo`, `color`, `colores` o `valor` si no hace falta: duplicarías el control.
 
 Si el guion no declara ninguno, se ofrecen solos los `const`/`let` de nivel superior con un literal (número, color, texto o sí/no) que no se reasigne. Cambiarlos reescribe ese literal en el código; es el último recurso, no lo que se espera de una pieza nueva.
 
 ## Límites y reglas
 
 - Guion de 20.000 caracteres; ~400.000 pasos, 20.000 dibujos, 64 llamadas de profundidad, listas de 20.000 y textos de 10.000.
-- Lista blanca: `let`/`const`, `if`, `for`, `for of`, `while`, `break`, `continue`, `return`, funciones y flechas, listas, objetos, desestructuración y `spread`. **No** hay `this`, `new`, `class`, `async`, `await`, regex, `try`, `throw`, `import` ni `eval`.
+- Lista blanca: `let`/`const`, `if`, `for`, `for of`, `while`, `break`, `continue`, `return`, funciones y flechas, listas, objetos, desestructuración y `spread`. **No** hay `this`, `new`, `class`, `async`, `await`, regex, `try`, `throw`, `import` ni `eval`; tampoco `Number.isFinite` ni `Number('0x…')`: un número finito cumple `v - v === 0`.
 - El lienzo solo deja sus métodos y propiedades permitidos. Para la letra usa `fuente(...)` o `escribir(...)`; para desenfocar, `desenfoque(px)`. Nada de azar del sistema: `azar(n)`.
 - Si el guion falla, la capa enseña un aviso y el proyecto sigue. Corrígelo con `editar`.
 
