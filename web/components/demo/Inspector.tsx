@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react'
-import { activa, codigo, corto, efecto, letra, nombreCorto, pose, propiedad, tipo, type Capa } from '@/lib/demo'
-import { X } from '@/components/glifos'
-import { IconoCapa } from './IconoCapa'
-
-const pct = (n: number) => `${Math.round(n * 100)} %`
+import { Blend, Sparkles, X } from '@/components/glifos'
+import { activa, codigo, entrada, esFondo, segundos, textos, type Pieza } from '@/lib/demo'
 
 /** Una fila del panel: nombre a la izquierda, valor a la derecha y, si se da, una barra con su proporción. */
 function Ajuste({ nombre, valor, barra }: { nombre: string; valor: ReactNode; barra?: number }) {
@@ -20,25 +17,30 @@ function Ajuste({ nombre, valor, barra }: { nombre: string; valor: ReactNode; ba
   )
 }
 
-/** El panel de la derecha de la aplicación: los ajustes de la capa elegida o, si no hay, de la que se está viendo. */
-export function Inspector({ capa, fija, instante, soltar }: { capa?: Capa; fija: boolean; instante: number; soltar: () => void }) {
-  if (!capa) {
+/** El panel de la derecha de la aplicación: los ajustes de la pieza elegida o, si no hay, de la que se está viendo. */
+export function Inspector({ pieza, fija, instante, soltar }: { pieza?: Pieza; fija: boolean; instante: number; soltar: () => void }) {
+  if (!pieza) {
     return (
-      <aside className="inspector" aria-label="Ajustes de la capa">
-        <p className="inspector__vacio">Pulsa una capa del timeline para ver sus ajustes.</p>
+      <aside className="inspector" aria-label="Ajustes de la pieza">
+        <p className="inspector__vacio">Pulsa una pieza del timeline para ver sus ajustes.</p>
       </aside>
     )
   }
-  const dentro = instante - capa.i
-  const ahora = pose(capa, instante)
+  const fondo = esFondo(pieza)
+  const lineas = textos(pieza)
+  const viva = activa(pieza, instante)
+  const avance = (instante - pieza.i) / pieza.d
+  const Icono = fondo ? Blend : Sparkles
   return (
-    <aside className="inspector" aria-label={`Ajustes de ${nombreCorto(capa)}`} aria-live="polite">
+    <aside className="inspector" aria-label={`Ajustes de ${pieza.n}`}>
       <header className="inspector__cabeza">
-        <IconoCapa capa={capa} className="glyph-holo" />
-        <strong>{nombreCorto(capa)}</strong>
-        <span>{tipo(capa)}</span>
+        <Icono className="glyph-holo" />
+        <span className="inspector__titulo">
+          <strong>{pieza.n}</strong>
+          <span>{fondo ? 'Fondo' : `Pieza animada · ${pieza.g}`}</span>
+        </span>
         {fija ? (
-          <button type="button" onClick={soltar} aria-label="Dejar de fijar la capa">
+          <button type="button" onClick={soltar} aria-label="Dejar de fijar la pieza">
             <X />
           </button>
         ) : (
@@ -47,49 +49,40 @@ export function Inspector({ capa, fija, instante, soltar }: { capa?: Capa; fija:
       </header>
 
       <section>
-        <h4>Contenido</h4>
-        {capa.t ? <p className="inspector__texto">{capa.t}</p> : null}
-        {capa.t ? <Ajuste nombre="Letra" valor={letra(capa)} /> : <Ajuste nombre="Figura" valor={tipo(capa)} />}
-        <Ajuste nombre="Color" valor={<span className="inspector__color"><i style={{ background: capa.col }} />{capa.col}</span>} />
-        <Ajuste nombre="Tamaño" valor={pct(capa.s)} barra={capa.s / 0.3} />
+        <h4>Texto</h4>
+        {lineas.length ? (
+          lineas.map((l, n) => (
+            <p className="inspector__texto" key={n}>
+              {l}
+            </p>
+          ))
+        ) : (
+          <p className="inspector__vacio">{fondo ? 'Un fondo no lleva texto.' : 'Sin texto: la pieza se anima sola.'}</p>
+        )}
       </section>
 
       <section>
-        <h4>Posición</h4>
-        <Ajuste nombre="A los lados" valor={pct(ahora.x)} barra={ahora.x} />
-        <Ajuste nombre="Arriba o abajo" valor={pct(ahora.y)} barra={ahora.y} />
-        <Ajuste nombre="Escala" valor={pct(ahora.escala)} barra={ahora.escala / 1.5} />
+        <h4>Colores</h4>
+        <ul className="inspector__colores">
+          {pieza.col.map((c, n) => (
+            <li key={n}>
+              <i style={{ background: c }} />
+              {c}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>
         <h4>Animación</h4>
-        <Ajuste nombre="Empieza" valor={codigo(capa.i)} />
-        <Ajuste nombre="Dura" valor={corto(capa.d)} />
-        <div className="inspector__claves" aria-label={`${capa.k.length} fotogramas clave`}>
-          {capa.k.map((k, n) => (
-            <i key={n} style={{ left: `${(k / capa.d) * 100}%` }} data-pasado={activa(capa, instante) && dentro >= k ? '' : undefined} />
-          ))}
-          {activa(capa, instante) && <span style={{ left: `${(dentro / capa.d) * 100}%` }} />}
+        <Ajuste nombre="Empieza" valor={codigo(pieza.i)} />
+        <Ajuste nombre="Dura" valor={segundos(pieza.d)} />
+        <Ajuste nombre="Velocidad" valor={`× ${pieza.v.toLocaleString('es')}`} barra={pieza.v / 2} />
+        <Ajuste nombre="Entrada" valor={entrada(pieza)} />
+        <div className="inspector__avance" aria-hidden="true">
+          {viva && <span style={{ left: `${avance * 100}%` }} />}
         </div>
-        {capa.c.length > 0 && (
-          <ul className="inspector__chips" aria-label="Lo que se anima">
-            {capa.c.map((k) => (
-              <li key={k}>{propiedad(k)}</li>
-            ))}
-          </ul>
-        )}
       </section>
-
-      {(capa.fx?.length ?? 0) > 0 && (
-        <section>
-          <h4>Efectos</h4>
-          <ul className="inspector__chips">
-            {capa.fx?.map((k) => (
-              <li key={k}>{efecto(k)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
     </aside>
   )
 }

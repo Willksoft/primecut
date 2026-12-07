@@ -1,53 +1,68 @@
 import { memo, type RefObject } from 'react'
-import { capas, corto, DURACION, PISTAS, type Capa } from '@/lib/demo'
-import { IconoCapa } from './IconoCapa'
+import { esFondo, miniaturas, segundos, type Pieza, type Plantilla } from '@/lib/demo'
 
-const pistas = Array.from({ length: PISTAS }, (_, n) => PISTAS - n)
-const porPista = new Map<number, Capa[]>()
-for (const c of capas) porPista.set(c.p, [...(porPista.get(c.p) ?? []), c])
+/** Píxeles por segundo del timeline. */
+export const PX_S = 34
+const PISTAS: [number, string][] = [
+  [2, 'Escenas'],
+  [1, 'Fondos'],
+]
+
+type Props = {
+  plantilla: Plantilla
+  elegida: number | null
+  elegir: (p: Pieza) => void
+  botones: RefObject<Map<number, HTMLButtonElement>>
+}
 
 /**
- * Las pistas con sus capas y sus fotogramas clave. No dependen del tiempo: el editor marca las capas vivas sobre
- * los botones directamente, así que esto solo se vuelve a pintar al elegir otra capa.
+ * Las dos pistas de la plantilla, como en la aplicación: arriba las escenas (cada una, una pieza animada con su
+ * miniatura) y abajo los fondos, con sus colores. No cambia con el cabezal: lo que se ve en cada instante se marca desde
+ * fuera, sin volver a pintar.
  */
-export const Pistas = memo(function Pistas({
-  elegida,
-  elegir,
-  botones,
-}: {
-  elegida: number | null
-  elegir: (c: Capa) => void
-  botones: RefObject<Map<number, HTMLButtonElement>>
-}) {
-  return pistas.map((p) => (
-    <div className="editor__fila" key={p}>
-      <span className="editor__pista">Pista {p}</span>
+export const Pistas = memo(function Pistas({ plantilla, elegida, elegir, botones }: Props) {
+  const tira = miniaturas(plantilla)
+  const total = plantilla.piezas.filter((p) => !esFondo(p)).length
+  return PISTAS.map(([pista, nombre]) => (
+    <div className="editor__fila" key={pista} data-pista={pista}>
+      <span className="editor__pista">
+        Pista {pista}
+        <small>{nombre}</small>
+      </span>
       <div className="editor__carril">
-        {(porPista.get(p) ?? []).map((c) => {
-          return (
-            <button
-              key={c.id}
-              ref={(el) => {
-                if (el) botones.current.set(c.id, el)
-                else botones.current.delete(c.id)
-              }}
-              type="button"
-              className={c.t ? 'capa capa--texto' : 'capa'}
-              style={{ left: `${(c.i / DURACION) * 100}%`, width: `${(c.d / DURACION) * 100}%`, ['--color' as string]: c.col || '#9b7bff' }}
-              aria-pressed={elegida === c.id}
-              onClick={() => elegir(c)}
-              title={`${c.n} · ${corto(c.d)}`}
-            >
-              <IconoCapa capa={c} aria-hidden="true" />
-              <span>
-                {c.n} · {corto(c.d)}
-              </span>
-              {c.k.map((k, n) => (
-                <i key={n} style={{ left: `${(k / c.d) * 100}%` }} aria-hidden="true" />
-              ))}
-            </button>
-          )
-        })}
+        {plantilla.piezas
+          .filter((p) => p.p === pista)
+          .map((p) => {
+            const fondo = esFondo(p)
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={fondo ? 'pieza pieza--fondo' : 'pieza'}
+                style={{
+                  left: p.i * PX_S,
+                  width: Math.max(4, p.d * PX_S - 2),
+                  ['--fondo' as string]: fondo ? `linear-gradient(110deg, ${p.col.join(', ')})` : undefined,
+                }}
+                aria-pressed={elegida === p.id}
+                aria-label={`${p.n}, ${segundos(p.d)}`}
+                onClick={() => elegir(p)}
+                ref={(b) => {
+                  if (b) botones.current.set(p.id, b)
+                  else botones.current.delete(p.id)
+                }}
+              >
+                {!fondo && (
+                  <span
+                    className="pieza__mini"
+                    style={{ backgroundImage: `url(${tira})`, ['--m' as string]: p.m, ['--total' as string]: total }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="pieza__nombre">{p.n}</span>
+              </button>
+            )
+          })}
       </div>
     </div>
   ))

@@ -120,8 +120,8 @@ export default function Inicio() {
               Mueve el cabezal y mira cómo cambia
             </h2>
             <p className="entrada entrada--centro">
-              Una plantilla de verdad, con sus capas y sus fotogramas clave tal como están en la aplicación. Pulsa una capa y mira
-              sus ajustes.
+              Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus
+              textos, colores y velocidad. Pulsa una y mira sus ajustes.
             </p>
           </div>
           <Editor />

@@ -1,87 +1,68 @@
 /**
- * La demo del editor: los 13 primeros segundos de la plantilla «Tu director de marketing», sacados de la aplicación.
- * `demo-capas.json` trae cada capa tal como está en su proyecto; el video de `public/media/demo` lo pintó el visor.
+ * La demo del editor: dos plantillas de voz de Prime Cut Pro, «Motor de voz» y «Agentes de voz», tal como están en la
+ * aplicación. `demo-voz.json` trae cada pieza de su timeline (sacado de la aplicación); los videos de `public/media/demo`
+ * los pintó su visor cuadro a cuadro.
  */
-import datos from './demo-capas.json'
+import datos from './demo-voz.json'
 
-export type Capa = {
+export type Pieza = {
   id: number
-  /** Nombre en el timeline, con su escena delante («2: A business»). */
-  n: string
-  /** Pista: la 1 es la de abajo. */
+  /** Pista: la 1 es la de abajo (los fondos). */
   p: number
-  /** Empieza (s). */
+  /** Empieza y dura (s). */
   i: number
-  /** Dura (s). */
   d: number
-  /** Fotogramas clave, en segundos desde el principio de la capa. */
-  k: number[]
-  /** Lo que cambia entre fotogramas clave. */
-  c: string[]
-  col: string
-  t?: string
-  f?: string
-  l?: string
-  fx?: string[]
-  m?: string
-  /** Tamaño y posición, en fracción del cuadro. */
-  s: number
-  x: number
-  y: number
-  /** Por dónde pasa: [centro x, centro y, escala] 10 veces por segundo desde que empieza, sacado de la aplicación. */
-  r: number[][]
+  /** Nombre en el catálogo y su grupo («Fondos» para los fondos). */
+  n: string
+  g: string
+  /** Sus textos, separados por «|» cuando lleva más de uno. */
+  t: string
+  col: string[]
+  /** Velocidad de su animación (1 = la normal). */
+  v: number
+  /** Cómo entra («fade»), si tiene entrada propia. */
+  e: string
+  /** Posición de su miniatura en la tira de la plantilla. */
+  m: number
 }
 
-export const plantilla = 'Tu director de marketing'
-export const DURACION = 13
-export const FPS = 30
-export const capas: Capa[] = datos
-export const PISTAS = Math.max(...capas.map((c) => c.p))
-export const CLAVES = capas.reduce((n, c) => n + c.k.length, 0)
-
-const FORMAS: Record<string, string> = {
-  rect: 'Rectángulo',
-  circle: 'Círculo',
-  bubble: 'Bocadillo',
-  heart: 'Corazón',
-  ring: 'Anillo',
-  triangle: 'Triángulo',
-}
-const PROPIEDADES: Record<string, string> = {
-  zoom: 'Escala',
-  opacity: 'Opacidad',
-  x: 'Posición X',
-  y: 'Posición Y',
-  rotate: 'Giro',
-  curve: 'Curva',
-}
-const EFECTOS: Record<string, string> = { blur: 'Desenfoque', shadow: 'Sombra' }
-
-export const tipo = (c: Capa) => (c.t ? 'Texto' : (FORMAS[c.f ?? ''] ?? 'Forma'))
-export const propiedad = (k: string) => PROPIEDADES[k] ?? k
-export const efecto = (k: string) => EFECTOS[k] ?? k
-/** «web:poppins:latin:400-700:Poppins» → «Poppins». */
-export const letra = (c: Capa) => (c.l ? (c.l.split(':').pop() ?? c.l) : 'Inter')
-/** Sin el número de escena: «2: A business» → «A business». */
-export const nombreCorto = (c: Capa) => c.n.replace(/^\d+:\s*/, '')
-export const activa = (c: Capa, t: number) => t >= c.i && t < c.i + c.d
-
-/** Dónde está la capa en el instante `t` y a qué escala, entre las muestras más cercanas. */
-export function pose(c: Capa, t: number) {
-  const pos = Math.max(0, Math.min(c.r.length - 1, (t - c.i) * 10))
-  const a = c.r[Math.floor(pos)]
-  const b = c.r[Math.ceil(pos)]
-  const f = pos - Math.floor(pos)
-  const mezcla = (n: number) => a[n] + (b[n] - a[n]) * f
-  return { x: mezcla(0), y: mezcla(1), escala: mezcla(2) }
+export type Plantilla = {
+  id: string
+  nombre: string
+  nota: string
+  fin: number
+  piezas: Pieza[]
 }
 
+export const FPS = 25
+export const plantillas: Plantilla[] = datos
+export const video = (p: Plantilla) => `/media/demo/${p.id}.mp4`
+export const poster = (p: Plantilla) => `/media/demo/${p.id}.jpg`
+export const miniaturas = (p: Plantilla) => `/media/demo/${p.id}-miniaturas.jpg`
+
+export const esFondo = (p: Pieza) => p.g === 'Fondos'
+export const activa = (p: Pieza, t: number) => t >= p.i && t < p.i + p.d
+export const textos = (p: Pieza) =>
+  p.t
+    .split(/\||\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+export const entrada = (p: Pieza) => (p.e === 'fade' ? 'Fundido' : 'La de la pieza')
+
+/** La pieza de la pista de arriba que se ve en `t` (o el fondo, si no hay ninguna). */
+export function seguida(pl: Plantilla, t: number): Pieza | undefined {
+  const vivas = pl.piezas.filter((p) => activa(p, t))
+  return vivas.find((p) => !esFondo(p)) ?? vivas[0]
+}
+
+const dos = (n: number) => String(n).padStart(2, '0')
 /** Como el visor de la aplicación: 00:00:03:12 (horas, minutos, segundos y cuadro). */
 export function codigo(t: number) {
   const cuadros = Math.round(t * FPS)
   const s = Math.floor(cuadros / FPS)
-  const dos = (n: number) => String(n).padStart(2, '0')
-  return `00:00:${dos(s)}:${dos(cuadros % FPS)}`
+  return `00:${dos(Math.floor(s / 60))}:${dos(s % 60)}:${dos(cuadros % FPS)}`
 }
-/** Como las etiquetas del timeline: «0:03». */
-export const corto = (s: number) => `0:${String(Math.round(s)).padStart(2, '0')}`
+/** Como las etiquetas del timeline: «0:03», «1:02». */
+export const corto = (s: number) => `${Math.floor(s / 60)}:${dos(Math.round(s) % 60)}`
+/** Una duración corta: «2,4 s». */
+export const segundos = (s: number) => `${s.toLocaleString('es', { maximumFractionDigits: 1 })} s`
