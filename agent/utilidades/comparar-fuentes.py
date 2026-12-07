@@ -140,12 +140,20 @@ def variants(slug, cache):
 def clean(mask):
     """Quita el ruido suelto (abre y cierra con un filtro de 3×3) y se queda con las manchas grandes."""
     img = Image.fromarray((mask * 255).astype(np.uint8))
-    img = img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    opened = img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    # Una letra fina (trazos de 2 px) desaparece al abrir: entonces solo se cierra, o la máscara sale a trozos.
+    if (np.asarray(opened) > 127).sum() < 0.65 * mask.sum():
+        opened = img
+    img = opened.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     return np.asarray(img) > 127
 
 
 def target_mask(image, color):
     """Qué píxeles de la imagen son letra: parecidos a `color` o, sin color, la clase menos frecuente tras Otsu."""
+    # Un recorte pequeño se amplía antes: a tamaño real, el trazo de una letra fina mide uno o dos píxeles.
+    if image.height < 160:
+        k = int(np.ceil(160 / image.height))
+        image = image.resize((image.width * k, image.height * k), Image.LANCZOS)
     rgb = np.asarray(image.convert('RGB')).astype(float)
     if color:
         c = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], float)

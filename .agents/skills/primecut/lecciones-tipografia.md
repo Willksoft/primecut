@@ -27,5 +27,14 @@ Equivalencias habituales cuando el original usa una tipografía de pago o del si
 | Serif editorial fino | Instrument Serif, Cormorant |
 | Mono de código | JetBrains Mono, IBM Plex Mono |
 
+## Variantes que el catálogo no tiene (Display, «l» con cola, grosores finos)
+
+Si la familia es la buena pero el texto sale más ancho o más grueso, mira si es otra **variante**: tamaño óptico de titular (Inter Display = Inter con `opsz` 32: letras más estrechas y juntas), un grosor fino (ExtraLight 200, Thin 100) o un rasgo (la «l» con cola de Inter es `cv05`). La aplicación no fija ejes ni rasgos al pintar: **congélalos** en una letra nueva e impórtala.
+
+1. `python congelar-fuente.py inter --ejes opsz=32,wght=200 --rasgos cv05 --nombre "Inter Display ExtraLight Cola" --salida letra.woff2` (en `utilidades`; baja la variable de Google Fonts).
+2. `biblioteca importarLetra --archivo letra.woff2` da el `fuente` (`own:…`); el `peso` de la capa es el del nombre (ExtraLight = 200).
+3. **Cómo decidir**: pinta una rejilla (tamaños ópticos × grosores, todos al mismo eme) con la aplicación y mide contra el original. La proporción entre los anchos de dos renglones no depende del espaciado: elige el tamaño óptico. La **altura de la x** da la escala (`letra`); los **bordes de cada palabra**, el espaciado (`espaciado`, en emes: el que deja los bordes a 1-2 px). La tinta da el grosor, pero la aplicación pinta un 12-15 % más de tinta que el original (pasó igual en dos textos del mismo video): no bajes del grosor con nombre por eso.
+4. Un hueco que no cuadra con un espacio (raya y nombre de una firma): dos textos, cada uno en su sitio; el que va entre palabras, con `espaciadoPalabras` (en emes).
+
 Candidatas habituales: didones (Playfair Display, DM Serif Display, Bodoni Moda, Abril Fatface, Gloock, Instrument Serif), geométricas (Poppins, Montserrat, DM Sans, Inter) y de pantalla (Inter, SF Pro → Inter). En la prueba con «Luxury» del ejemplo la utilidad dio Playfair Display con inclinación 0,2–0,3 (correcto) pero con peso 900: con un recorte ruidoso el parecido sobrestima el peso, y el grosor (0,29 frente a 0,225 medido) lo corrigió a 700.
 

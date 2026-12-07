@@ -292,11 +292,11 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_comparar',
     description:
-      'Pone en filas el cuadro del original, tu proyecto (pintado en el instante exacto en que lo pinta la exportación) y la diferencia entre los dos (blanco = distinto), con la diferencia media y el SSIM de cada pareja. Con «zona» se amplía la misma parte de los dos para ver un detalle y cada pareja dice cuánto «mover» lo tuyo (x e y en unidades de capa, a subpíxel) para que caiga en el original: ciñe la zona a una sola cosa. Con «cuadros», cuadros exactos del original.',
+      'Filas con el cuadro del original, tu proyecto (en el instante exacto en que lo pinta la exportación) y su diferencia (blanco = distinto), con diferencia media y SSIM. Con «zona» amplía la misma parte de los dos y dice cuánto «mover» lo tuyo (x e y en unidades de capa, a subpíxel) para que caiga en el original: ciñe la zona a una sola cosa. «cuadros»: cuadros exactos del original.',
     properties: {
       proyecto: project, video: source, cuadros: numbers('Números de cuadro exactos del original (desde 0)'), segundos: numbers('O segundos exactos'),
       desde: number('O un tramo: inicio'), hasta: number('Fin'), cada: number('Un cuadro cada tantos segundos del tramo'), cuantos: number('Cuántas parejas repartir (9)'),
-      zona: { type: 'string', description: 'Parte de los dos que ampliar: «x,y,ancho,alto» de 0 a 1 del cuadro del proyecto (p. ej. 0.25,0.3,0.5,0.4)' },
+      zona: { type: 'string', description: 'La parte que ampliar: «x,y,ancho,alto» de 0 a 1 del cuadro (0.25,0.3,0.5,0.4)' },
       diferencia: boolean('Añadir la imagen de la diferencia (sí por defecto)'), recorte: crop, ancho: number('Ancho de cada imagen (320 en horizontal, 200 en vertical)'),
     },
     required: ['proyecto', 'video'],
@@ -468,7 +468,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_crear_pieza',
     description:
-      'Crea una pieza propia: un guion en JavaScript que dibuja el cuadro y se guarda dentro del proyecto. Úsala solo si el catálogo y el muestrario no tienen lo que hace falta. Antes de guardar ejecuta el guion con un lienzo simulado en varios segundos y devuelve errores con línea y columna, los pasos que usa, los ajustes que declara (nombre, tipo, valor, rango u opciones) y avisos (no dibujó nada, se sale del cuadro, no declara ajustes). Con «ajustes»: {nombre: valor} fija los controles sin reescribir el código. Con «ver» devuelve además la hoja de cuadros de la aplicación; con «guardarComo» deja la pieza en la biblioteca. Para cambiar una que ya existe: {proyecto, editar: capa, codigo} o {proyecto, editar: capa, ajustes}. La guía completa está en primecut_guia, tema «crear».',
+      'Crea una pieza propia: un guion en JavaScript que dibuja el cuadro y se guarda en el proyecto. Solo si el catálogo y el muestrario no tienen lo que hace falta. Antes de guardar lo prueba con un lienzo simulado en varios segundos: errores con línea y columna, pasos que usa, ajustes que declara (nombre, tipo, valor, rango u opciones) y avisos (no dibujó nada, se sale del cuadro, no declara ajustes). Con «ajustes»: {nombre: valor} fija los controles sin reescribir el código. Con «ver» devuelve además la hoja de cuadros de la aplicación; con «guardarComo» deja la pieza en la biblioteca. Para cambiar una que ya existe: {proyecto, editar: capa, codigo} o {proyecto, editar: capa, ajustes}. Guía: primecut_guia, tema «crear».',
     properties: {
       proyecto: project,
       nombre: string('Nombre de la capa'),

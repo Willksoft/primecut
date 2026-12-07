@@ -19,5 +19,9 @@ El recorrido que funciona: **cadencia** (qué cuadros traen imagen nueva) → **
 | SSIM bajo en un cuadro que se ve igual | Era el último antes de un corte: comparar mezclaba el siguiente (arreglado) | Si la hoja y `dif` dicen igual y el SSIM no, sospecha de la medida antes que de las capas |
 | Fidelidad lenta | Casi 3 minutos para un segundo | Pide el tramo (`desde`, `hasta`): reparte dos parejas por segundo de él |
 | Buscar otra vez las letras | Cada recreación volvía a probar letras | Catálogo `fuentes`: el grupo «De los proyectos» trae las ya usadas, con sus pesos |
+| Poner la `y` de un texto desde su línea base | Quedaba 3-4 px alto: la `y` no es el medio entre ascendente y descendente | La `y` es el centro de la caja del eme: la base queda (asc − desc) / (2·(asc + desc)) emes por debajo (Inter 0,30; Kalam 0,17). O pinta, mide la base y corrige con «mover» |
+| Sacar una tira de cuadros con `-ss … -frames:v N` | Repetía el primero: cada cuadro salía etiquetado uno tarde | `-fps_mode passthrough` (las herramientas ya lo hacen) |
+| Una capa que entra desde fuera del cuadro | Se pinta en su sitio de partida y las claves mueven ese dibujo: lo que quedaba fuera faltaba (franja negra) | Sitio de la capa dentro del cuadro, tamaño en su escala menor y claves que solo agrandan |
+| Texto que corre rápido y sale nítido | El desenfoque de movimiento de las claves lo emborronaba | `desenfoqueDeClaves: false`; las recreaciones a 60 se abren con el desenfoque de cada capa tal cual |
 
 Antes de dar una medida por buena, píntala y compárala en ese cuadro: el número que importa es la diferencia con el original, no la medida.

@@ -3,6 +3,7 @@
  * FontFace para que la vista previa y la exportación dibujen exactamente la misma letra, y su
  * archivo se guarda en el proyecto para que viaje a otro equipo.
  */
+import { bundledFont, bundledFontUrl } from '../model/bundled-fonts'
 import { ownFontId, parseOwnFont, OWN_FONT, type OwnFont } from '../model/title'
 import { platform } from '../platform'
 import { arrived } from './stored'
@@ -39,6 +40,17 @@ export async function adoptFont(meta: OwnFontMeta): Promise<void> {
   await loadingFont
 }
 
+/** El archivo de una letra que trae la aplicación, en base64 (así también se guarda dentro del proyecto). */
+async function bundledData(id: string): Promise<string> {
+  const response = await fetch(bundledFontUrl(id))
+  if (!response.ok) throw new Error(`Falta el archivo de la letra incluida ${id}.`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  let text = ''
+  // Por trozos: pasar todos los bytes de una vez a fromCharCode desborda la pila con letras grandes.
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(text)
+}
+
 /** Carga (si hace falta) la letra de una capa. */
 export async function loadOwnFont(value: string): Promise<void> {
   const own = parseOwnFont(value)
@@ -46,6 +58,19 @@ export async function loadOwnFont(value: string): Promise<void> {
   if (loading.has(own.id)) return loading.get(own.id)
   const known = registered.get(own.id)
   if (known?.data) return adoptFont(known)
+  // Las que trae la aplicación (las de los proyectos listos) no dependen de la biblioteca de la persona.
+  const bundled = bundledFont(own.id)
+  if (bundled) {
+    const pending = bundledData(own.id)
+      .then((data) => adoptFont({ id: bundled.id, name: bundled.name, weight: bundled.weight, data }))
+      .catch((e: unknown) => {
+        // Se puede volver a intentar (la siguiente vez que haga falta).
+        loading.delete(own.id)
+        throw e
+      })
+    loading.set(own.id, pending)
+    return pending
+  }
   const data = await platform.fontData(own.id).catch(() => '')
   if (!data) throw new Error(`Falta la letra «${own.name}».`)
   await adoptFont({ ...own, data })

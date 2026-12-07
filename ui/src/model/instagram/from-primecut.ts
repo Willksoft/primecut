@@ -23,7 +23,7 @@ export interface Recreation {
  */
 export function fromPrimecut(
   data: unknown,
-  how: { id: string; name: string; note: string; poster: number; original?: string; effects?: boolean; cuts?: MotionPlan['cuts'] },
+  how: { id: string; name: string; note: string; poster: number; original?: string; effects?: boolean; cuts?: MotionPlan['cuts']; measured?: boolean },
 ): Recreation {
   return {
     id: how.id,
@@ -41,6 +41,8 @@ export function fromPrimecut(
         sounds: [],
         // Los fotogramas por segundo del proyecto guardado viajan con la plantilla (las de 60 se abren a 60).
         ...(built.fps ? { fps: built.fps } : {}),
+        // Medida cuadro a cuadro: se abre con el desenfoque de cada capa tal cual (ver `fluid`).
+        ...(how.measured ? { measured: true } : {}),
         ...(how.original ? { original: how.original, ...(how.effects ? { effects: true } : {}), ...(how.cuts ? { cuts: how.cuts } : {}) } : {}),
       }
     },

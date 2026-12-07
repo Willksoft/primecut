@@ -296,7 +296,8 @@ function call<T>(type: string, payload: object = {}): Promise<T> {
   const id = ++counter
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve, reject })
-    webview.postMessage({ id, type, ...payload })
+    // El número de la petición y la orden van detrás: un dato que se llame igual no los puede pisar.
+    webview.postMessage({ ...payload, id, type })
   })
 }
 
@@ -421,7 +422,7 @@ export const platform = {
   /** Las letras que la persona importó a su biblioteca. */
   ownFonts: () => (webview ? call<OwnFont[]>('ownFonts') : Promise.resolve([])),
   /** El archivo de una letra importada, en base64. */
-  fontData: (id: string) => call<string>('fontData', { id }),
+  fontData: (id: string) => call<string>('fontData', { font: id }),
   /** Elegir un archivo de letra (.ttf, .otf, .woff, .woff2) e importarlo. */
   importFont: () => (webview ? call<OwnFont | null>('importFont') : Promise.resolve(null)),
   /** Guardar una letra que se arrastró hasta el selector. */

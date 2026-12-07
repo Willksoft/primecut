@@ -11,6 +11,7 @@ import { anuncios } from './atencion/escena7.mjs'
 import { cocheEscena } from './atencion/escena8.mjs'
 import { contador } from './atencion/escena10.mjs'
 import { intencion } from './atencion/escena11.mjs'
+import { cita12 } from './atencion/escena12.mjs'
 
 const R = reel({
   codigo: 'DgiCZtVyj1s',
@@ -33,6 +34,7 @@ anuncios(R)
 cocheEscena(R)
 contador(R)
 intencion(R)
+cita12(R)
 // Encima de todo.
 bordeOscuro(R)
 

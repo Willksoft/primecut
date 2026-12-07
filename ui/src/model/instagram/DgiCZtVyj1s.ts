@@ -11,4 +11,5 @@ export const recreation = fromPrimecut(data, {
   note: "Ensayo de motion editorial: palabras que se enfocan, índice que se monta, subasta de la atención, web de anuncios, contador y cita final.",
   poster: 3.6,
   original: "Atención",
+  measured: true,
 })

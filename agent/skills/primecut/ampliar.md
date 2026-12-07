@@ -26,6 +26,7 @@ Busca si ya existe (`primecut_catalogo` y el código). Un diseño que solo cambi
 | **Cambiar cómo se ajusta el borde de «Quitar fondo»** | `model/cutout.ts` (`edgeSteps`: desenfoque y rampa), el paso `cutOut` de `media/gl.ts` **y** `Matted` en `src/PrimeCut.Engine/Renderer.cs` | Visor y exportación tienen que hacer la misma cuenta; compruébalo sobre un fondo de color liso, no sobre negro |
 | **Cambiar el modelo de recorte de personas** | El `.onnx` en `assets/modelos/`, `src/PrimeCut.Engine/Matting.cs` (entrada y normalización) y `MattePixels.cs`; sube `Matting.Version` y apunta origen y licencia en `assets/modelos/NOTICE.md` | Solo licencias permisivas (Apache-2.0, MIT, BSD); nada con GPL. Compáralo con cuadros reales y mide la estabilidad como en `docs/QUITAR-FONDO.md` |
 | **Proyecto listo (una recreación)** | Un `MotionPlan` como los de `model/templates.ts` o `model/prism.ts`, y su ficha **al principio** de `PROJECTS` en `model/ready.ts` | Capas nombradas «Grupo: parte»: así cada grupo entra solo en la biblioteca (`model/library.ts`) |
+| **Una letra propia que usa un proyecto listo** | `node tools/letras/incluir-letra.mjs letra.woff2 --peso 200 --origen "…"` (la copia a `ui/public/letras/` y la apunta en `model/letras-incluidas.json`) | Sin ella el proyecto depende de la biblioteca de quien lo hizo; la prueba `bundled-fonts.test.ts` lo exige. Solo licencias libres (OFL), con su aviso dentro del archivo |
 
 ## Después de añadirlo
 

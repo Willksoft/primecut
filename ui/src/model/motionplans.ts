@@ -30,16 +30,24 @@ export interface MotionPlan {
   cuts?: [from: number, to: number, at: number][]
   /** Fotogramas por segundo del proyecto que se abre (las recreaciones medidas a 60 van a 60); sin él, automáticos. */
   fps?: number
+  /**
+   * Medido cuadro a cuadro contra su video: cada capa lleva ya el desenfoque de movimiento que tiene el original (las
+   * que salen nítidas, sin él). No se le añade, para que se abra igual que se comparó.
+   */
+  measured?: boolean
 }
 
 /**
  * Todo lo que se desplaza (claves, pistas sueltas o seguir a una guía) lleva desenfoque de
- * movimiento: así los gestos rápidos y los cambios de pantalla se ven fluidos.
+ * movimiento: así los gestos rápidos y los cambios de pantalla se ven fluidos. Menos en lo medido.
  */
-export const fluid = (plan: MotionPlan): MotionPlan => ({
-  ...plan,
-  items: plan.items.map((item) => (item.mediaId !== ADJUSTMENT && (isPlaced(item) || item.follow) ? { ...item, motionBlur: true } : item)),
-})
+export const fluid = (plan: MotionPlan): MotionPlan =>
+  plan.measured
+    ? plan
+    : {
+        ...plan,
+        items: plan.items.map((item) => (item.mediaId !== ADJUSTMENT && (isPlaced(item) || item.follow) ? { ...item, motionBlur: true } : item)),
+      }
 
 /**
  * Qué sonido de la biblioteca propia va en cada señal y, si no está, cuál de los que

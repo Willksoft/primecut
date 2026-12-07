@@ -55,8 +55,9 @@ export function cortesDe(video, umbral = 0.3) {
 
 /**
  * Empieza la recreación de un reel. `formato` es el del video (9:16 si no se dice); `fps`, los fotogramas por segundo
- * con que se abre la plantilla; `original`, el nombre de su audio en «Sonidos\Audio original» (se saca del video al
- * terminar, nunca al repositorio).
+ * con que se abre la plantilla (con él la recreación cuenta como medida cuadro a cuadro: la aplicación la abre con el
+ * desenfoque de movimiento de cada capa tal cual, sin añadirlo a todo lo que se mueve); `original`, el nombre de su
+ * audio en «Sonidos\Audio original» (se saca del video al terminar, nunca al repositorio).
  */
 export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1, formato = '9:16', fps, original }) {
   const video = join(raiz, 'videos-instagram', `${codigo}.mp4`)
@@ -195,7 +196,7 @@ export function reel({ codigo, nombre, nota, poster = 5, estilos = {}, tf = 1, f
     if (!existsSync(ts) || readFileSync(ts, 'utf8').includes(`Se genera con tools/instagram/${codigo}.mjs`)) {
       writeFileSync(
         ts,
-        `/**\n * Recreación en capas del reel ${codigo} (videos-instagram/${codigo}.mp4): textos con su letra y su entrada, tarjetas,\n * fondos, cámara y transiciones, todo editable. Se genera con tools/instagram/${codigo}.mjs.\n */\nimport data from './${codigo}.json' with { type: 'json' }\nimport { fromPrimecut } from './index.ts'\n\nexport const recreation = fromPrimecut(data, {\n  id: 'ig-${codigo}',\n  name: ${JSON.stringify(nombre)},\n  note: ${JSON.stringify(nota)},\n  poster: ${poster},${original ? `\n  original: ${JSON.stringify(original)},` : ''}\n})\n`,
+        `/**\n * Recreación en capas del reel ${codigo} (videos-instagram/${codigo}.mp4): textos con su letra y su entrada, tarjetas,\n * fondos, cámara y transiciones, todo editable. Se genera con tools/instagram/${codigo}.mjs.\n */\nimport data from './${codigo}.json' with { type: 'json' }\nimport { fromPrimecut } from './index.ts'\n\nexport const recreation = fromPrimecut(data, {\n  id: 'ig-${codigo}',\n  name: ${JSON.stringify(nombre)},\n  note: ${JSON.stringify(nota)},\n  poster: ${poster},${original ? `\n  original: ${JSON.stringify(original)},` : ''}${fps ? '\n  measured: true,' : ''}\n})\n`,
       )
     }
     console.log(`${items.length} capas en ${destino}\\${codigo}.json`)

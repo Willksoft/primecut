@@ -337,7 +337,13 @@ public partial class MainWindow : Window
         if (!e.Source.StartsWith(MediaServer.Origin + "/")) return;
         using var message = JsonDocument.Parse(e.WebMessageAsJson);
         var root = message.RootElement;
-        var id = root.GetProperty("id").GetInt32();
+        // Sin número de petición no hay a quién responder: se ignora el mensaje en vez de tirar la aplicación
+        // (pasaba con «fontData», cuyo dato se llamaba también «id» y pisaba el número).
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("id", out var number) || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var id))
+        {
+            System.Diagnostics.Debug.WriteLine($"Mensaje de la interfaz sin número de petición: {e.WebMessageAsJson}");
+            return;
+        }
         try
         {
             object? result = null;
@@ -384,7 +390,7 @@ public partial class MainWindow : Window
                     result = fontLibrary.List();
                     break;
                 case "fontData":
-                    result = fontLibrary.Data(root.GetProperty("id").GetString()!);
+                    result = fontLibrary.Data(root.GetProperty("font").GetString()!);
                     break;
                 case "importFont":
                     result = ImportFont();
