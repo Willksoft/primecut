@@ -43,7 +43,7 @@ export interface Conversacion {
   /** La persona cambió el proyecto mientras el agente trabajaba: hay que preguntar. */
   conflicto: boolean
   firmaAlEmpezar: string | null
-  /** Lo último que se sabe del proyecto que monta (para el timeline pequeño; solo en esta sesión). */
+  /** Lo último que se sabe del proyecto que monta (para su timeline, el del editor; solo en esta sesión). */
   datos: unknown
   creada: number
   actualizada: number

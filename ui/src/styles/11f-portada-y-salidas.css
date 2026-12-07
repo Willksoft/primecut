@@ -39,7 +39,7 @@
 }
 
 .settings nav button[aria-current='page'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 
@@ -217,6 +217,6 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   vertical-align: middle;
 }

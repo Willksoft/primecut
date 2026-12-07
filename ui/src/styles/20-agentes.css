@@ -56,7 +56,7 @@
 }
 
 .agentes-body nav button[aria-current='page'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 

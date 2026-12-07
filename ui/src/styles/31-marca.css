@@ -132,36 +132,48 @@
   }
 }
 
-/* ——— Iconos holográficos: el del módulo abierto y el del agente ——— */
+/* ——— Iconos holográficos: el del módulo abierto, el del agente y el de cada botón activo (herramienta elegida,
+   vista, filtro, curva…); antes iban en lila liso ——— */
 
 .glyph-holo,
 .sections button[aria-pressed='true'] .glyph,
-.agente-boton .glyph {
+.agente-boton .glyph,
+.tool[aria-pressed='true'] .glyph,
+.view-backdrop button[aria-pressed='true'] .glyph,
+.curve-presets button[aria-pressed='true'] .glyph,
+.eases button[aria-pressed='true'] .glyph,
+.animator-slider .icon.key[aria-pressed='true'] .glyph,
+.camera-prop .icon[aria-pressed='true'] .glyph,
+.sel-bar button[aria-pressed='true'] .glyph,
+.media-panel .view-button[aria-pressed='true'] .glyph,
+.module-head .dropdown.filter-button.active .glyph,
+.dropdown-list [role='option'][aria-selected='true'] .glyph,
+.toast > svg.glyph,
+.confirm-icon .glyph {
   stroke: url(#holo-trazo);
   filter: drop-shadow(0 0 4px light-dark(rgb(106 75 216 / 0.2), rgb(150 130 255 / 0.45)));
 }
 
 .glyph-holo [fill='currentColor'],
 .sections button[aria-pressed='true'] .glyph [fill='currentColor'],
-.agente-boton .glyph [fill='currentColor'] {
+.agente-boton .glyph [fill='currentColor'],
+.tool[aria-pressed='true'] .glyph [fill='currentColor'],
+.view-backdrop button[aria-pressed='true'] .glyph [fill='currentColor'],
+.curve-presets button[aria-pressed='true'] .glyph [fill='currentColor'],
+.eases button[aria-pressed='true'] .glyph [fill='currentColor'],
+.animator-slider .icon.key[aria-pressed='true'] .glyph [fill='currentColor'],
+.camera-prop .icon[aria-pressed='true'] .glyph [fill='currentColor'],
+.sel-bar button[aria-pressed='true'] .glyph [fill='currentColor'],
+.media-panel .view-button[aria-pressed='true'] .glyph [fill='currentColor'],
+.module-head .dropdown.filter-button.active .glyph [fill='currentColor'],
+.dropdown-list [role='option'][aria-selected='true'] .glyph [fill='currentColor'],
+.toast > svg.glyph [fill='currentColor'],
+.confirm-icon .glyph [fill='currentColor'] {
   fill: url(#holo-trazo);
 }
 
-/* El isotipo grande, relleno del degradado (la bienvenida del agente). */
-.logo-holo path {
-  fill: url(#holo-relleno);
-}
-
-.logo-holo {
-  filter: drop-shadow(0 8px 26px light-dark(rgb(106 75 216 / 0.22), rgb(150 120 255 / 0.38)));
-}
-
-/* Con movimiento, el degradado gira despacio: siempre en el logo grande; en los iconos, al pasar el ratón. */
+/* Con movimiento, el degradado de los iconos gira despacio al pasar el ratón. */
 @media (prefers-reduced-motion: no-preference) {
-  .logo-holo path {
-    fill: url(#holo-relleno-vivo);
-  }
-
   .glyph-holo,
   button:hover > .glyph-holo,
   .sections button[aria-pressed='true']:hover .glyph,

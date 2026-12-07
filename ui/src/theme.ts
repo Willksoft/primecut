@@ -84,10 +84,6 @@ export const canvasColors = (dark: boolean) =>
         markerText: '#9ee9e2',
         veil: 'rgb(0 0 0 / 0.22)',
         veilLine: 'rgb(255 255 255 / 0.13)',
-        // El lila de la marca (--accent): la pista principal y el recuadro de elegir arrastrando.
-        main: '#cbbdff',
-        select: '#cbbdff',
-        selectFill: 'rgb(203 189 255 / 0.16)',
         videoLabel: '#7aa7e6',
         audioLabel: '#4cc980',
         peak: '#f2f2f4',
@@ -111,10 +107,27 @@ export const canvasColors = (dark: boolean) =>
         markerText: '#005c56',
         veil: 'rgb(255 255 255 / 0.45)',
         veilLine: 'rgb(0 0 0 / 0.14)',
-        main: '#6a4bd8',
-        select: '#6a4bd8',
-        selectFill: 'rgb(106 75 216 / 0.14)',
         videoLabel: '#2c5a99',
         audioLabel: '#1d7a4a',
         peak: '#1d1d1f',
       }
+
+export type CanvasInk = ReturnType<typeof canvasColors>
+
+/** Los tonos del degradado de la marca (--holo en 00-base.css); con tema claro, los hondos de --holo-line. */
+const HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
+const HOLO_DEEP = ['#8f74ff', '#35a9ea', '#2cc196', '#e2a832', '#e66bb2', '#8467ff']
+
+/**
+ * El degradado de la marca entre dos puntos de un canvas, para lo que en la hoja de estilos va con el degradado
+ * (la pista principal, el recuadro de elegir arrastrando). `alpha` lo aclara para rellenos.
+ */
+export function holoPaint(g: CanvasRenderingContext2D, dark: boolean, x0: number, y0: number, x1: number, y1: number, alpha = 1): CanvasGradient {
+  const paint = g.createLinearGradient(x0, y0, x1, y1)
+  const tones = dark ? HOLO : HOLO_DEEP
+  tones.forEach((tone, i) => {
+    const [r, gr, b] = [1, 3, 5].map((at) => parseInt(tone.slice(at, at + 2), 16))
+    paint.addColorStop(i / (tones.length - 1), `rgb(${r} ${gr} ${b} / ${alpha})`)
+  })
+  return paint
+}

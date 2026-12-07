@@ -57,7 +57,7 @@ export async function agentScreen(): Promise<object> {
     const itemsAntes = state().items.length
     await escribir('Un video de prueba para la cafetería')
     await until(() => v().trabajando || turnos().length > 0, 'que el agente empiece')
-    // El panel de la derecha mientras monta (lo último que miró y el timeline pequeño), para enseñarlo. Si el guion
+    // El panel de la derecha mientras monta (lo último que miró y el timeline del proyecto), para enseñarlo. Si el guion
     // acaba antes de mirar, no hay captura: no es un fallo.
     const viendo = () => v().trabajando && Boolean(document.querySelector('.agente-visor img'))
     await until(() => viendo() || terminado(1)(), 'que enseñe lo que va mirando', 180_000)
@@ -67,7 +67,7 @@ export async function agentScreen(): Promise<object> {
     checks['el video nuevo termina revisado'] = (primero.estado === 'terminado' && primero.existeProyecto) || JSON.stringify(primero).slice(0, 300)
     checks['la bitácora lo cuenta en frases'] = (bitacora().includes('Creó el proyecto') && bitacora().includes('Listo y revisado')) || bitacora().slice(0, 300)
     checks['enseña lo que miró'] = Boolean(document.querySelector('.agente-visor img')) || 'sin imagen'
-    checks['el timeline pequeño trae sus capas'] = document.querySelectorAll('.agente-carril span').length > 0 || 'vacío'
+    checks['el timeline del agente (el del editor) trae sus capas'] = Number(document.querySelector<HTMLElement>('.agente-tl')?.dataset.capas ?? 0) > 0 || 'vacío'
     checks['el proyecto abierto no se tocó'] = (state().projectId === abiertoAntes && state().items.length === itemsAntes) || 'cambió'
     checks['la conversación sale en la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
     checks['ofrece abrirlo o descartarlo'] = (Boolean(boton('Abrir en el editor')) && Boolean(boton('Descartar'))) || 'faltan botones'

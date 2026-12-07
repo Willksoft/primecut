@@ -98,7 +98,7 @@
   padding: 0;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   pointer-events: auto;
   cursor: move;
 }
@@ -130,7 +130,7 @@
   margin: -6px 0 0 -6px;
   padding: 0;
   border: 2px solid #fff;
-  background: var(--accent);
+  background: var(--accent-fill);
   pointer-events: auto;
   cursor: move;
 }
@@ -298,7 +298,7 @@
 }
 
 .camera-lenses button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 
@@ -426,7 +426,7 @@
 
 .multi-marquee {
   border: 1px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: var(--accent-soft-strong);
 }
 
 .sel-box {

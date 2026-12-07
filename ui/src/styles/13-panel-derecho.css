@@ -77,7 +77,7 @@
 
 .more-menu [role='menuitem']:hover,
 .more-menu [role='menuitem']:focus-visible {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 

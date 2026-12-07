@@ -3,7 +3,7 @@
  * de agentes: arriba la barra con atrás, adelante y buscar (AgentTopBar); a la izquierda los
  * proyectos y sus conversaciones (AgentSidebar); en el centro, una conversación nueva da la
  * bienvenida con la caja de escribir abajo y, en cuanto hay encargos, la bitácora de lo que hace a
- * un lado y, al otro, lo último que miró y el proyecto que va montando en un timeline pequeño (solo
+ * un lado y, al otro, lo último que miró y el proyecto que va montando en el timeline del editor (solo
  * para mirar). Lo que hace entra en el editor de siempre: un video nuevo se abre como proyecto y los
  * cambios sobre un proyecto se deshacen con Ctrl+Z.
  * Todo es `data-sin-ia`: una IA que maneja la aplicación no puede lanzar al agente ni tocar su clave.
@@ -29,15 +29,14 @@ import {
   type Turno,
 } from '../agente'
 import { Agent, ArrowUp, ChevronDown, Film, Folder, ImagePlus, Plus, X } from '../icons'
-import { filas, frase, reloj, ultimasImagenes, type Fila, type Linea } from '../model/agente'
+import { frase, reloj, ultimasImagenes, type Linea } from '../model/agente'
 import { hosted, type AgentSettings } from '../platform'
-import { projectData, useStore } from '../store'
+import { useStore } from '../store'
 import { AgentSidebar, estadoDe } from './AgentSidebar'
+import { AgentTimeline } from './AgentTimeline'
 import { AgentTopBar, useAhora } from './AgentTopBar'
 import { Dropdown } from './Dropdown'
 import { Logo } from './Logo'
-
-const COLORES: Record<Fila['nombre'], string> = { Textos: '#6d46b8', Elementos: '#2f6f8f', Video: '#5b5b66', Sonido: '#2f7d4f' }
 
 const nombreDeArchivo = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta
 
@@ -264,7 +263,7 @@ function Escribir() {
   return (
     <div className="agente-abajo">
       {ajustando && <Ajustes />}
-      <div className="agente-entrada">
+      <div className="agente-entrada borde-holo">
         <div className="agente-selectores">
           <Destino />
           {adjuntos.map((a) => {
@@ -331,7 +330,7 @@ function Bienvenida() {
   const nombre = proyectos.find((p) => p.id === proyectoId)?.name
   return (
     <div className="agente-bienvenida">
-      <Logo size={64} className="logo-holo" />
+      <Logo size={168} className="agente-marca-fondo" />
       <h1>{otraVez ? 'Hola de nuevo. ¿Por dónde seguimos?' : 'Hola. ¿Qué video hacemos?'}</h1>
       <p>
         {proyectoId
@@ -339,59 +338,6 @@ function Bienvenida() {
           : 'Se monta en un proyecto nuevo: el que tienes abierto no se toca.'}
       </p>
     </div>
-  )
-}
-
-/** El proyecto que va montando, por filas; solo para mirar. */
-function TimelinePequeno() {
-  const { datos: suyos, proyectoId, conversacion } = useVista()
-  const abierto = useStore((s) => s.projectId)
-  const items = useStore((s) => s.items)
-  // Antes de que entregue nada, el proyecto sobre el que va a trabajar, si es el abierto.
-  const datos = useMemo(() => {
-    void items // se vuelve a leer cuando cambia el proyecto abierto
-    return suyos ?? (proyectoId && proyectoId === abierto && !conversacion?.turnos.length ? projectData() : null)
-  }, [suyos, proyectoId, abierto, conversacion, items])
-  const hecho = useMemo(() => (datos ? filas(datos) : null), [datos])
-  const total = hecho?.total ?? 10
-  const marcas = Array.from({ length: 6 }, (_, i) => (total * i) / 5)
-  return (
-    <section className="agente-tarjeta agente-tl" aria-label="El proyecto del agente">
-      <div className="agente-regla">
-        {marcas.map((s) => (
-          <span key={s} style={{ left: `${(s / total) * 100}%` }}>
-            {reloj(s * 1000)}
-          </span>
-        ))}
-      </div>
-      {(hecho?.filas ?? (['Textos', 'Elementos', 'Video', 'Sonido'] as const).map((nombre) => ({ nombre, cajas: [] }))).map((f) => {
-        // Lo que se pisa en la misma fila se reparte en dos o tres alturas.
-        const alturas: number[] = []
-        const puestas = f.cajas.map((c) => {
-          let h = alturas.findIndex((fin) => fin <= c.de + 0.01)
-          if (h < 0) h = alturas.length < 3 ? alturas.length : alturas.indexOf(Math.min(...alturas))
-          alturas[h] = c.a
-          return { ...c, h }
-        })
-        const n = Math.max(1, alturas.length)
-        return (
-          <div className="agente-fila" key={f.nombre}>
-            <b>{f.nombre}</b>
-            <div className="agente-carril">
-              {puestas.map((c, i) => (
-                <span
-                  key={i}
-                  title={c.nombre}
-                  style={{ left: `${(c.de / total) * 100}%`, width: `${((c.a - c.de) / total) * 100}%`, top: `${(c.h / n) * 100}%`, height: `${100 / n}%`, background: COLORES[f.nombre] }}
-                >
-                  {n === 1 ? c.nombre : ''}
-                </span>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-    </section>
   )
 }
 
@@ -468,7 +414,7 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
                 <span className="agente-etiqueta">{etiqueta}</span>
                 {visto ? <img src={visto} alt={etiqueta} /> : <div className="agente-hoja">{trabajando ? 'En cuanto mire cómo queda, lo verás aquí' : 'Aquí verás el video mientras se monta'}</div>}
               </section>
-              <TimelinePequeno />
+              <AgentTimeline />
             </div>
           </>
         )}

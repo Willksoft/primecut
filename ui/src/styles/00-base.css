@@ -5,26 +5,49 @@
   --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.08));
   --text: light-dark(#1d1d1f, #f2f2f4);
   --muted: light-dark(#6a6a73, #9a9aa3);
-  /* La marca, la misma de la web: lila para marcar (foco, elegido, rellenos) y el degradado holográfico para lo
-     principal. Con tema claro el lila va más hondo para que se lea sobre blanco. */
-  --accent: light-dark(#6a4bd8, #cbbdff);
-  /* El texto y los iconos que van encima de --accent. */
-  --accent-ink: light-dark(#ffffff, #1a1236);
-  /* El fondo de lo elegido y su texto. */
-  --accent-soft: light-dark(rgb(106 75 216 / 0.11), rgb(203 189 255 / 0.14));
-  --accent-soft-strong: light-dark(rgb(106 75 216 / 0.17), rgb(203 189 255 / 0.22));
-  --accent-text: light-dark(#5b3fc4, #d6cbff);
+  /* La marca, la misma de la web: el degradado holográfico es el color de la aplicación. Va en lo principal, en lo
+     elegido, en interruptores, deslizadores y barras, y en los iconos de lo que está activo. Ningún morado liso: lo
+     que no admite degradado (el foco, bordes y trazos finos) va en blanco con tema oscuro y en la tinta de la marca
+     con tema claro. */
+  --accent: light-dark(#1a1236, #ffffff);
+  /* Relleno de lo elegido y el texto y los iconos que van encima. */
+  --accent-fill: var(--holo);
+  --accent-ink: var(--holo-ink);
+  /* Fondo de lo elegido: el mismo degradado, muy suave; el texto encima, el de siempre. */
+  --accent-soft: linear-gradient(
+    115deg,
+    light-dark(rgb(143 116 255 / 0.13), rgb(201 184 255 / 0.16)) 0%,
+    light-dark(rgb(53 169 234 / 0.11), rgb(159 216 255 / 0.13)) 28%,
+    light-dark(rgb(44 193 150 / 0.1), rgb(184 255 228 / 0.11)) 50%,
+    light-dark(rgb(226 168 50 / 0.11), rgb(255 233 176 / 0.12)) 70%,
+    light-dark(rgb(230 107 178 / 0.13), rgb(255 194 234 / 0.16)) 100%
+  );
+  --accent-soft-strong: linear-gradient(
+    115deg,
+    light-dark(rgb(143 116 255 / 0.2), rgb(201 184 255 / 0.26)) 0%,
+    light-dark(rgb(53 169 234 / 0.17), rgb(159 216 255 / 0.22)) 28%,
+    light-dark(rgb(44 193 150 / 0.16), rgb(184 255 228 / 0.19)) 50%,
+    light-dark(rgb(226 168 50 / 0.17), rgb(255 233 176 / 0.2)) 70%,
+    light-dark(rgb(230 107 178 / 0.2), rgb(255 194 234 / 0.26)) 100%
+  );
+  --accent-text: var(--text);
   --holo: linear-gradient(115deg, #c9b8ff 0%, #9fd8ff 22%, #b8ffe4 40%, #ffe9b0 55%, #ffc2ea 72%, #b9a6ff 88%, #c9b8ff 100%);
-  /* El mismo degradado para rayas finas (bordes): en claro, más hondo. */
+  /* Los tonos del degradado para rayas finas (bordes, deslizadores): en claro, más hondos para que se lean. */
+  --holo-1: light-dark(#8f74ff, #c9b8ff);
+  --holo-2: light-dark(#35a9ea, #9fd8ff);
+  --holo-3: light-dark(#2cc196, #b8ffe4);
+  --holo-4: light-dark(#e2a832, #ffe9b0);
+  --holo-5: light-dark(#e66bb2, #ffc2ea);
+  --holo-6: light-dark(#8467ff, #b9a6ff);
   --holo-line: linear-gradient(
     115deg,
-    light-dark(#8f74ff, #c9b8ff) 0%,
-    light-dark(#35a9ea, #9fd8ff) 22%,
-    light-dark(#2cc196, #b8ffe4) 40%,
-    light-dark(#e2a832, #ffe9b0) 55%,
-    light-dark(#e66bb2, #ffc2ea) 72%,
-    light-dark(#8467ff, #b9a6ff) 88%,
-    light-dark(#8f74ff, #c9b8ff) 100%
+    var(--holo-1) 0%,
+    var(--holo-2) 22%,
+    var(--holo-3) 40%,
+    var(--holo-4) 55%,
+    var(--holo-5) 72%,
+    var(--holo-6) 88%,
+    var(--holo-1) 100%
   );
   --holo-ink: #1a1236;
   --holo-glow: rgb(170 150 255 / 0.6);
@@ -943,7 +966,7 @@ footer {
 }
 
 .compound-bar button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 
@@ -1061,7 +1084,7 @@ footer {
 
 .help button.key[data-capturing] kbd {
   border-color: var(--accent);
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 

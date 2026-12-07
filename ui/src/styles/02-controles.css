@@ -109,7 +109,7 @@ select option::checkmark {
 
 select option:hover,
 select option:focus-visible {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
   outline: none;
 }
@@ -178,7 +178,7 @@ input[type='checkbox'][role='switch']::before {
 }
 
 input[type='checkbox'][role='switch']:checked {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 /* Sobre el lila, la bolita lleva un filo oscuro para que no se pierda. */
@@ -206,7 +206,16 @@ input[type='checkbox'][role='switch']:disabled {
 .slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent) var(--filled), light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.16)) var(--filled));
+  /* Lo lleno con el degradado de la marca, repartido en lo que llena. */
+  background: linear-gradient(
+    to right,
+    var(--holo-1) 0%,
+    var(--holo-2) calc(var(--filled) * 0.25),
+    var(--holo-3) calc(var(--filled) * 0.5),
+    var(--holo-4) calc(var(--filled) * 0.72),
+    var(--holo-5) var(--filled),
+    light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.16)) var(--filled)
+  );
 }
 
 .slider::-webkit-slider-thumb {

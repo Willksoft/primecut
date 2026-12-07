@@ -81,7 +81,7 @@
 }
 
 .library .module-head .dropdown.filter-button.active {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  background: var(--accent-soft-strong);
   color: var(--accent);
 }
 
@@ -285,7 +285,7 @@
 }
 
 .library ul.sound-list li.active {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: var(--accent-soft-strong);
 }
 
 .library .sound-list .sound-tile {

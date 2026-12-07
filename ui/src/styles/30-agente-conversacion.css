@@ -1,5 +1,5 @@
 /* ---------- Pantalla «Agente»: una conversación con encargos ---------- */
-/* A un lado, la bitácora de lo que hace y la caja de escribir; al otro, lo último que miró y el timeline pequeño.
+/* A un lado, la bitácora de lo que hace y la caja de escribir; al otro, lo último que miró y el timeline del proyecto (el del editor).
    El marco (barras y caja de escribir) está en 29-pantalla-agente.css. */
 
 .agente-conversacion {
@@ -232,7 +232,7 @@
   flex-wrap: wrap;
 }
 
-/* ——— Lo que miró y el timeline pequeño ——— */
+/* ——— Lo que miró y el timeline del proyecto ——— */
 
 .agente-der {
   min-width: 0;
@@ -279,56 +279,19 @@
   text-wrap: balance;
 }
 
+/* El timeline del editor, dibujado igual (timelineDraw.ts) con todo el proyecto a lo ancho; si tiene muchas pistas,
+   se desplaza hacia abajo. */
 .agente-tl {
-  gap: 5px;
-  padding: 8px 12px 10px;
+  padding: 0;
 }
 
-.agente-regla {
+.agente-timeline {
   position: relative;
-  height: 16px;
-  margin: 0 10px 0 78px;
-  color: var(--muted);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
+  max-height: min(340px, 44vh);
+  overflow: hidden auto;
 }
 
-.agente-regla span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-
-.agente-fila {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  align-items: center;
-  height: 30px;
-  padding-right: 10px;
-}
-
-.agente-fila b {
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.agente-carril {
-  position: relative;
-  height: 100%;
-  border-radius: 7px;
-  background: var(--agente-pasar);
-  overflow: hidden;
-}
-
-.agente-carril span {
-  position: absolute;
-  padding: 0 6px;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-  color: #fff;
-  font-size: 10.5px;
-  line-height: 26px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.agente-timeline canvas {
+  display: block;
+  width: 100%;
 }

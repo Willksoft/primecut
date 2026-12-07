@@ -64,10 +64,9 @@ export function Marca({ size = 22 }: { size?: number }) {
 }
 
 /**
- * Los degradados de la marca, una sola vez para toda la aplicación (App.tsx). `holo-trazo` va en la rejilla de 24
- * de los iconos, así que cada icono lo pinta entero aunque sea una sola raya; `holo-relleno` va sobre la caja de lo
- * que lo usa (el isotipo grande). Los `-vivo` giran despacio y solo se usan sin movimiento reducido. Cada tono
- * cambia con el tema: más hondo en claro para que se lea sobre blanco.
+ * El degradado de los iconos, una sola vez para toda la aplicación (App.tsx). `holo-trazo` va en la rejilla de 24
+ * de los iconos, así que cada icono lo pinta entero aunque sea una sola raya; `holo-trazo-vivo` gira despacio y solo
+ * se usa sin movimiento reducido. Cada tono cambia con el tema: más hondo en claro para que se lea sobre blanco.
  */
 export function DegradadoHolo() {
   const paradas = TONOS_ICONO.map(([claro, oscuro], i) => (
@@ -82,13 +81,6 @@ export function DegradadoHolo() {
         <linearGradient id="holo-trazo-vivo" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21">
           {paradas}
           <animateTransform attributeName="gradientTransform" type="rotate" from="0 12 12" to="360 12 12" dur="6s" repeatCount="indefinite" />
-        </linearGradient>
-        <linearGradient id="holo-relleno" x1="0" y1="0" x2="1" y2="1">
-          {paradas}
-        </linearGradient>
-        <linearGradient id="holo-relleno-vivo" x1="0" y1="0" x2="1" y2="1">
-          {paradas}
-          <animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="9s" repeatCount="indefinite" />
         </linearGradient>
       </defs>
     </svg>

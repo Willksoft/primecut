@@ -12,6 +12,7 @@ import { Inspector } from './components/Inspector'
 import { Library, prefetchSection } from './components/Library'
 import { LoadGuard } from './components/LoadGuard'
 import { DegradadoHolo } from './components/Logo'
+import { Intro } from './components/Intro'
 import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { Timeline } from './components/Timeline'
@@ -212,6 +213,8 @@ export function App() {
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
       <AgentScreen onOtros={openAgents} />
       <AgentsDialog dialog={agents} />
+      {/* La intro de la web al abrir, encima de todo; luego se quita sola. */}
+      <Intro />
     </div>
   )
 }

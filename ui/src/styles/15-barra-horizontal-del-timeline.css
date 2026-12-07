@@ -30,7 +30,7 @@
 
 .timeline-scroll-track:hover .timeline-scroll-thumb,
 .timeline-scroll-track:focus-visible .timeline-scroll-thumb {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .timeline-scroll-thumb:active {

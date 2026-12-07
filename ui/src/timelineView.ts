@@ -27,6 +27,11 @@ class TimelineView {
    * el usuario: cortar, mover o alargar clips nunca reescala la vista.
    */
   private chosen: number | null = null
+  /**
+   * «Ajustar» pedido con el timeline sin medir (oculto en la portada, al abrir una plantilla): con ancho 0 la escala
+   * saldría negativa, así que se ajusta en cuanto tenga ancho.
+   */
+  private fitWhenMeasured = false
   onChange: () => void = () => {}
   private watchers = new Set<() => void>()
 
@@ -57,14 +62,19 @@ class TimelineView {
     return duration(useStore.getState().clips)
   }
 
+  /** Lo que queda para los clips; nunca menos de un píxel, para que la escala no salga negativa ni cero. */
+  private get room(): number {
+    return Math.max(this.width - PADDING, 1)
+  }
+
   private get fitScale(): number {
-    return Math.min(MAX_SCALE, (this.width - PADDING) / Math.max(this.total, 1))
+    return Math.min(MAX_SCALE, this.room / Math.max(this.total, 1))
   }
 
   get scale(): number {
     if (this.chosen !== null) return this.chosen
     const total = this.total
-    const opening = Math.min(MAX_SCALE, (this.width - PADDING) / Math.max(total * ROOM, OPENING_SECONDS))
+    const opening = Math.min(MAX_SCALE, this.room / Math.max(total * ROOM, OPENING_SECONDS))
     if (total && this.measured) this.chosen = opening
     return opening
   }
@@ -72,12 +82,18 @@ class TimelineView {
   resize(width: number): void {
     this.width = width
     this.measured = width > 0
+    if (this.measured && this.fitWhenMeasured) {
+      this.fitWhenMeasured = false
+      this.chosen = this.fitScale
+      this.scroll = 0
+    }
   }
 
   /** Otro proyecto o timeline vaciado: la escala se vuelve a elegir. */
   forget(): void {
     this.chosen = null
     this.scroll = 0
+    this.fitWhenMeasured = false
   }
 
   x = (time: number) => LEFT + (time - this.scroll) * this.scale
@@ -85,7 +101,11 @@ class TimelineView {
   time = (x: number) => Math.max(0, Math.min(this.total, this.scroll + (x - LEFT) / this.scale))
 
   fit(): void {
-    this.chosen = this.fitScale
+    if (this.measured) this.chosen = this.fitScale
+    else {
+      this.chosen = null
+      this.fitWhenMeasured = true
+    }
     this.scroll = 0
     this.changed()
   }
@@ -109,7 +129,7 @@ class TimelineView {
 
   /** Segundos que caben a lo ancho. */
   get visible(): number {
-    return (this.width - PADDING) / this.scale
+    return this.room / this.scale
   }
 
   scrollTo(seconds: number): void {
@@ -127,12 +147,21 @@ class TimelineView {
   }
 
   clamp(): void {
-    const visible = (this.width - PADDING) / this.scale
+    const visible = this.room / this.scale
     this.scroll = Math.max(0, Math.min(this.scroll, this.total - visible * 0.7))
   }
 }
 
 export const timelineView = new TimelineView()
+
+/**
+ * Una vista quieta con todo el proyecto a lo ancho y los mismos márgenes (el timeline del agente). Aunque el lienzo sea
+ * más estrecho que los márgenes (mientras se abre o se encoge la ventana), la escala nunca baja de cero.
+ */
+export function fittedView(width: number, total: number): { width: number; scale: number; scroll: number; x: (time: number) => number } {
+  const scale = Math.min(MAX_SCALE, Math.max(width - PADDING, 1) / Math.max(total, 1))
+  return { width, scale, scroll: 0, x: (time) => LEFT + time * scale }
+}
 
 /** Olvida lo dibujado al cambiar de proyecto o quedarse sin clips. El almacén y esta vista se importan el uno al otro, así que store.ts lo arranca al final, con los dos ya cargados. */
 export function watchTimeline(): void {

@@ -1,6 +1,6 @@
 /* ---------- Pantalla «Agente»: el marco (barra de arriba, barra lateral, bienvenida y caja de escribir) ---------- */
 /* Como un gestor de agentes: el marco del color de la ventana y, dentro, un panel más hondo con las esquinas redondas.
-   La conversación (bitácora, visor y timeline pequeño) está en 30-agente-conversacion.css. */
+   La conversación (bitácora, visor y timeline del proyecto) está en 30-agente-conversacion.css. */
 
 /* El botón de arriba del editor, junto a Exportar; «Otros programas» (los agentes de fuera) queda en icono. */
 .bar .ai-badge {
@@ -445,7 +445,19 @@
   animation: agente-aparecer 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* El isotipo grande en medio: gris, muy suave y desvanecido hacia abajo, como si se hundiera en el negro. El saludo
+   pisa lo que ya casi no se ve. */
+.agente-marca-fondo {
+  flex: none;
+  margin-bottom: -58px;
+  /* Gris con poca opacidad (light-dark no vale para opacity: va en el color). */
+  color: light-dark(rgb(110 110 120 / 0.3), rgb(161 161 170 / 0.22));
+  mask-image: linear-gradient(to bottom, #000 12%, rgb(0 0 0 / 0.5) 48%, transparent 88%);
+  pointer-events: none;
+}
+
 .agente-bienvenida h1 {
+  position: relative;
   color: var(--text);
   font-size: 27px;
   font-weight: 500;
@@ -504,8 +516,19 @@
   transition: border-color 140ms ease;
 }
 
-.agente-entrada:focus-within {
-  border-color: light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.2));
+/* El trazo de la caja es el holográfico (.borde-holo): al escribir o pasar por encima se engrosa y brilla, sin perder
+   la sombra de la caja. */
+.agente-entrada.borde-holo:not(:has(textarea:disabled)):hover,
+.agente-entrada.borde-holo:focus-within {
+  border-color: transparent;
+  box-shadow:
+    0 10px 34px -12px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6)),
+    0 0 26px -8px light-dark(rgb(120 90 240 / 0.35), rgb(170 150 255 / 0.5));
+}
+
+.agente-entrada.borde-holo:focus-within::before {
+  padding: 2px;
+  background-position: 100% 0;
 }
 
 .agente-selectores {

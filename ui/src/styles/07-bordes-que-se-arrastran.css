@@ -21,7 +21,7 @@
 .splitter:hover,
 .splitter:active,
 .splitter:focus-visible {
-  background: var(--accent);
+  background: var(--accent-fill);
   outline: none;
 }
 
@@ -66,7 +66,7 @@ textarea {
 
 .context-menu button:hover:not(:disabled),
 .context-menu button:focus-visible {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
   outline: none;
 }
@@ -125,6 +125,21 @@ textarea {
   color: light-dark(#8a5d00, #ffd60a);
 }
 
+/* En el timeline del agente son dibujos de los mismos botones: se ven igual y no responden. */
+.track-buttons > span {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  color: light-dark(#6a6a73, #85858e);
+}
+
+.track-buttons > span[data-on] {
+  background: light-dark(rgb(176 120 0 / 0.18), rgb(255 214 10 / 0.18));
+  color: light-dark(#8a5d00, #ffd60a);
+}
+
 .volume input[role='switch'] {
   width: 34px;
 }
@@ -145,7 +160,7 @@ textarea {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 

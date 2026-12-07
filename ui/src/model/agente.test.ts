@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bitacora, filas, frase, leerEvento, reloj, ultimasImagenes, type Registro } from './agente.ts'
+import { bitacora, esSonido, frase, leerEvento, montaje, reloj, ultimasImagenes, type Registro } from './agente.ts'
 
 const pick = (l: { texto: string; tipo: string }) => ({ texto: l.texto, tipo: l.tipo })
 const r = (evento: unknown, en = 0): Registro => ({ evento: leerEvento(evento)!, en })
@@ -59,7 +59,7 @@ test('agente: frases y reloj', () => {
   assert.equal(reloj(190_500), '3:10')
 })
 
-test('agente: las filas del timeline pequeño salen del proyecto', () => {
+test('agente: el timeline del agente sale del proyecto, como el del editor', () => {
   const proyecto = {
     version: 1,
     media: ['C:/m/musica.mp3', 'C:/m/foto.png'],
@@ -71,9 +71,16 @@ test('agente: las filas del timeline pequeño salen del proyecto', () => {
       { media: 1, from: 0, to: 2, volume: 1, at: 4, lane: 3 },
     ],
   }
-  const hecho = filas(proyecto)!
+  const hecho = montaje(proyecto)!
   assert.equal(hecho.total, 6)
-  const por = Object.fromEntries(hecho.filas.map((f) => [f.nombre, f.cajas.map((c) => `${c.nombre}@${c.de}-${c.a}`)]))
-  assert.deepEqual(por, { Textos: ['Titular@0-3'], Elementos: ['Tarjeta@3-5', 'foto.png@4-6'], Video: [], Sonido: ['musica.mp3@0-6'] })
-  assert.equal(filas({ version: 2 }), null)
+  // Cada capa en su pista y en su momento, como en el editor.
+  assert.deepEqual(hecho.items.map((it) => `${it.lane}@${it.at}-${it.at + it.to - it.from}`), ['2@0-3', '1@3-5', '-1@0-6', '3@4-6'])
+  assert.equal(hecho.items[1].name, 'Tarjeta')
+  // Sin abrir, cada archivo se queda con su ruta; abierto, con el id de la aplicación (así salen sus imágenes).
+  assert.ok(hecho.items.some((it) => it.mediaId === 'C:/m/foto.png'))
+  const abierta = montaje(proyecto, (ruta) => (ruta.endsWith('foto.png') ? 'abierta-7' : ruta))!
+  assert.ok(abierta.items.some((it) => it.mediaId === 'abierta-7'))
+  assert.equal(esSonido('C:/m/musica.mp3'), true)
+  assert.equal(esSonido('C:/m/foto.png'), false)
+  assert.equal(montaje({ version: 2 }), null)
 })

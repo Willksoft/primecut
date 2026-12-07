@@ -1,11 +1,10 @@
 /**
  * La pantalla «Agente», sin navegador: lee los eventos del harness (agent/harness) que llegan de la
- * aplicación, los convierte en la bitácora que ve la persona (frases cortas, no órdenes) y saca del
- * proyecto que se va montando las filas del timeline pequeño.
+ * aplicación, los convierte en la bitácora que ve la persona (frases cortas, no órdenes) y prepara el
+ * proyecto que se va montando para dibujarlo como el timeline del editor.
  */
 import { parse, restore } from './project.ts'
-import { type Item } from './connected.ts'
-import { duration, length, type Clip } from './timeline.ts'
+import { duration, length } from './timeline.ts'
 
 export interface ResumenAgente {
   estado: 'terminado' | 'incompleto' | 'cancelado' | 'error'
@@ -232,50 +231,27 @@ export function reloj(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-// ---------- El timeline pequeño ----------
+// ---------- El timeline del agente ----------
 
-export interface Caja {
-  de: number
-  a: number
-  nombre: string
-}
+const SONIDO = /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i
 
-export interface Fila {
-  nombre: 'Textos' | 'Elementos' | 'Video' | 'Sonido'
-  cajas: Caja[]
-}
+/** Es un sonido, por su extensión: del proyecto del agente solo se sabe la ruta de lo que no está abierto. */
+export const esSonido = (ruta: string): boolean => SONIDO.test(ruta)
 
-const AUDIO = /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i
-const IMAGEN = /\.(png|jpe?g|webp|gif|svg|bmp)$/i
-
-/** Las filas del timeline pequeño a partir de un proyecto; null si no se puede leer. */
-export function filas(datos: unknown): { filas: Fila[]; total: number } | null {
-  let built: { clips: Clip[]; items: Item[] }
-  let media: string[]
+/**
+ * El proyecto que va montando el agente, listo para dibujarlo como el timeline del editor (AgentTimeline.tsx); null
+ * si no se puede leer. `idDe` cambia la ruta de cada archivo por el del que ya está abierto, para enseñar sus imágenes
+ * y sus ondas; sin él, cada archivo se queda con su ruta.
+ */
+export function montaje(datos: unknown, idDe: (ruta: string) => string = (ruta) => ruta): (ReturnType<typeof restore> & { total: number }) | null {
   try {
     const file = parse(datos)
-    media = file.media
-    built = restore(file, file.media)
+    const hecho = restore(file, file.media.map(idDe))
+    // Lo que dura: la principal o, si algo conectado acaba después, hasta ahí.
+    const total = Math.max(duration(hecho.clips), ...hecho.items.map((it) => it.at + length(it)), 1)
+    return { ...hecho, total }
   } catch {
-    // Un proyecto a medio escribir o de otra versión: el timeline pequeño se queda como estaba.
+    // Un proyecto a medio escribir o de otra versión: el timeline del agente se queda vacío.
     return null
   }
-  const nombreDe = (c: Clip) => c.name?.trim() || c.title?.text?.trim().split('\n')[0] || (c.mediaId.split(/[\\/]/).pop() ?? '')
-  const caja = (c: Clip, de: number): Caja => ({ de, a: de + length(c), nombre: nombreDe(c) })
-  const out: Record<Fila['nombre'], Caja[]> = { Textos: [], Elementos: [], Video: [], Sonido: [] }
-  let principal = 0
-  for (const c of built.clips) {
-    // El fondo por defecto (sin archivo) no es nada que enseñar.
-    if (media.includes(c.mediaId)) out[AUDIO.test(c.mediaId) ? 'Sonido' : 'Video'].push(caja(c, principal))
-    principal += length(c)
-  }
-  for (const it of built.items) {
-    // Lo que no es texto ni archivo (cambios de escena, destellos, capas de ajuste) va con los elementos.
-    const archivo = media.includes(it.mediaId)
-    const fila: Fila['nombre'] = it.title ? (it.title.shape || it.title.graphic ? 'Elementos' : 'Textos') : !archivo || IMAGEN.test(it.mediaId) ? 'Elementos' : AUDIO.test(it.mediaId) ? 'Sonido' : 'Video'
-    out[fila].push(caja(it, it.at))
-  }
-  const todas = Object.values(out).flat()
-  const total = Math.max(duration(built.clips), ...todas.map((c) => c.a), 1)
-  return { filas: (['Textos', 'Elementos', 'Video', 'Sonido'] as const).map((nombre) => ({ nombre, cajas: out[nombre].sort((a, b) => a.de - b.de) })), total }
 }

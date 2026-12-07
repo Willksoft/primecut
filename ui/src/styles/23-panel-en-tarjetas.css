@@ -216,7 +216,7 @@
   height: 5px;
   margin: 0 0 6px 3px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .card-page {
@@ -245,7 +245,7 @@
 }
 
 .inspector .section-body .toggle[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--accent-soft-strong);
 }
 
 .inspector .section-body :is(select, textarea, input[type='text'], input[type='number']) {
@@ -293,10 +293,16 @@
 }
 
 .inspector .slider::-webkit-slider-runnable-track {
+  /* El tramo lleno (desde el cero del deslizador) con el degradado de la marca repartido en él. */
+  --tramo: calc(var(--hi, var(--filled)) - var(--lo, 0%));
   background: linear-gradient(
     to right,
     var(--well-track) var(--lo, 0%),
-    var(--accent) var(--lo, 0%) var(--hi, var(--filled)),
+    var(--holo-1) var(--lo, 0%),
+    var(--holo-2) calc(var(--lo, 0%) + var(--tramo) * 0.25),
+    var(--holo-3) calc(var(--lo, 0%) + var(--tramo) * 0.5),
+    var(--holo-4) calc(var(--lo, 0%) + var(--tramo) * 0.72),
+    var(--holo-5) var(--hi, var(--filled)),
     var(--well-track) var(--hi, var(--filled))
   );
 }

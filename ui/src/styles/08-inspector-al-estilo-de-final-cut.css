@@ -31,7 +31,7 @@
   height: 5px;
   margin-left: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   vertical-align: middle;
 }
 
@@ -92,7 +92,7 @@
 }
 
 .chip[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 
@@ -207,7 +207,7 @@
 }
 
 .library .listen[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
 }
 
