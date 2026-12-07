@@ -42,6 +42,17 @@ Sale con `0` si el encargo quedó terminado y revisado, `1` si quedó incompleto
 4. Solo acepta terminar (`harness_terminar`, o contestar sin herramientas) si, **después del último cambio del proyecto**, el modelo miró cuadros (`primecut_ver_cuadros`) y pasó `primecut_revisar` con aprobado (o agotó sus cuatro vueltas); con referencia, además comparó (`primecut_comparar` / `primecut_fidelidad`) y revisó con `referencia`. Con `--exportar`, también tiene que exportar después del último cambio. Si falta algo, se lo dice y sigue.
 5. Deja en la carpeta el proyecto, `harness/registro.jsonl` (un evento por línea, sin claves ni imágenes) y `harness/resumen.json` (estado, motivo, pasos, tiempo, tokens, revisión, archivos creados). En la consola, el progreso y el resumen.
 
+## Medir cuánto lee
+
+```powershell
+node agent/harness/medir-lectura.ts                 # todas las sesiones de Documentos\Prime Cut Pro\Harness
+node agent/harness/medir-lectura.ts <carpeta o registro.jsonl> --json
+```
+
+De cada `harness/registro.jsonl`: cuánto tarda el modelo en contestar la primera vez y con cuántos tokens de instrucciones, órdenes y encargo; cuándo da su primera orden de trabajo y qué leyó antes; y cuánto suman en toda la sesión los pasos en los que solo lee (guías, ayuda de `primecut_mas` sin ejecutar y catálogo), cuánto de eso son las órdenes y cuántos tokens entraron. El registro corta los resultados, así que lo leído se cuenta en tokens.
+
+Con `deepseek-v4.1-flash` (2026-12-05): contesta la primera vez en 1–3 s (7–8 mil tokens); un anuncio sin referencia da su primera orden a los 15–23 s, tras leer `guia`, `estandares`, `montar`, `capas` y el catálogo; una recreación, a los 2–3 s. Los pasos que solo leen suman 1,4–2,3 min por sesión (9–31 %) y las órdenes son menos de 11 s de eso: el resto es el modelo pensando qué pedir.
+
 ## En la aplicación: la pantalla «Agente»
 
 El botón «Agente» de arriba (junto a Exportar) abre una pantalla entera, como un gestor de agentes: a la izquierda una barra con «Nueva conversación», «Proyecto nuevo», buscar, «Ahora» (lo que trabaja o espera una decisión), los videos nuevos y la lista de proyectos con las conversaciones de cada uno; en el centro la conversación (bitácora en frases con los cuadros que miró, y el campo para escribir); a la derecha lo último que miró y un timeline pequeño del proyecto que monta. «Otros programas» (abajo a la izquierda) lleva a Claude Code, Codex… por MCP, lo de siempre. Las conversaciones se guardan en el `localStorage` de la ventana (sin imágenes ni proyectos); trabaja un encargo a la vez y, si la conversación es de un proyecto que no está abierto, lo abre antes.
@@ -93,13 +104,14 @@ Tope de pasos, de tiempo (las órdenes largas reciben como mucho los minutos que
 | `sesion.ts`, `registro.ts`, `secretos.ts` | Carpeta de trabajo, registro JSONL y claves tapadas. |
 | `simulado.ts`, `servidor-simulado.ts` | Modelo de guion fijo y servidor HTTP local que imita a Anthropic y a OpenAI (pruebas). |
 | `cli.ts` | La consola. |
+| `medir-lectura.ts` | Cuánto tarda la IA leyendo, sacado de los registros. |
 
 Pi solo se importa desde esta carpeta. Al subir de versión (las dos van fijadas a la misma), pasar las pruebas: usan el servidor local que imita las dos API.
 
 ## Pruebas
 
 ```powershell
-node --test agent/harness/rutas.test.ts agent/harness/proveedores.test.ts agent/harness/motor.test.ts
+node --test agent/harness/rutas.test.ts agent/harness/proveedores.test.ts agent/harness/motor.test.ts agent/harness/medir-lectura.test.ts
 ```
 
 Corren sin clave ni internet (entran en `npm run check`). La pasada de punta a punta por HTTP necesita la aplicación compilada para pintar cuadros; sin ella, se salta.
