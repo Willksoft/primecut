@@ -171,22 +171,43 @@ select {
 }
 
 /* Lo principal, como el botón de descarga de la web: el degradado holográfico con tinta oscura; al pasar, el
-   degradado corre y brilla. */
+   degradado corre sin parar (como la etiqueta PRO de la web) y brilla. Al salir se queda donde iba, sin saltar. */
 .primary {
   background: var(--holo);
   background-size: 200% 100%;
   color: var(--holo-ink);
   font-weight: 600;
   box-shadow: inset 0 0 0 1px light-dark(rgb(26 18 54 / 0.1), transparent);
+  animation: holo-corre 3s linear infinite paused;
   transition:
-    background-position 0.6s var(--ease-soft),
     box-shadow 0.18s ease,
     opacity 140ms ease;
 }
 
 .primary:not(:disabled):hover {
-  background-position: 100% 0;
+  animation-play-state: running;
   box-shadow: 0 0 24px -4px var(--holo-glow);
+}
+
+/* Una vuelta entera del degradado (dos anchos del botón): el final enlaza con el principio. */
+@keyframes holo-corre {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary {
+    animation: none;
+    transition:
+      background-position 0.6s var(--ease-soft),
+      box-shadow 0.18s ease,
+      opacity 140ms ease;
+  }
+
+  .primary:not(:disabled):hover {
+    background-position: 100% 0;
+  }
 }
 
 ::selection {

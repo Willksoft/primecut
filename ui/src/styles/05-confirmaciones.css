@@ -41,6 +41,8 @@
   background: #e5483f;
   color: #fff;
   box-shadow: none;
+  /* Rojo liso: no hay degradado que haga correr. */
+  animation: none;
 }
 
 .primary.danger:not(:disabled):hover {

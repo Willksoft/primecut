@@ -12,7 +12,9 @@
   animation: intro-sale 0.7s ease-in 6s forwards;
 }
 
+/* Saltada, ya no tapa: los clics pasan aunque la salida tarde en acabar (o no acabe, con la ventana escondida). */
 .intro.intro-fuera {
+  pointer-events: none;
   animation: intro-sale 0.3s ease-in forwards;
 }
 

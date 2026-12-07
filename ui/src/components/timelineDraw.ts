@@ -93,6 +93,17 @@ export interface TimelineScale {
   x(time: number): number
 }
 
+/** Cómo se pinta un clip: el relleno, las rayas de arriba y abajo, la onda y, en las piezas, el velo y el hilo. */
+interface ClipPaint {
+  fill: string
+  line: string | CanvasGradient
+  wave?: string
+  /** Un velo sobre el relleno: el degradado de la marca, en las piezas. */
+  sheen?: CanvasGradient
+  /** El hilo que lo une a la principal, cuando no va del color de las rayas. */
+  thread?: CanvasGradient
+}
+
 /** Ajusta el lienzo a su tamaño en pantalla, con la densidad de la pantalla, y lo deja limpio. */
 export function fitCanvas(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): { width: number; height: number } {
   const ratio = window.devicePixelRatio || 1
@@ -299,7 +310,7 @@ export function drawTimeline(
     right: number,
     top: number,
     size: number,
-    colors: { fill: string; line: string },
+    colors: ClipPaint,
     selected: boolean,
     paint: () => void,
   ) => {
@@ -310,6 +321,10 @@ export function drawTimeline(
     g.clip()
     g.fillStyle = scene.media(clip.mediaId)?.info.missing ? '#5a2a2a' : colors.fill
     g.fillRect(left, top, w, size)
+    if (colors.sheen) {
+      g.fillStyle = colors.sheen
+      g.fillRect(left, top, w, size)
+    }
     paint()
     if (w > 40) {
       const info = scene.media(clip.mediaId)?.info
@@ -491,6 +506,16 @@ export function drawTimeline(
   }
 
   runs = cameraRuns(connected.filter((i) => i.lane > 0 && !tracks[i.lane]?.hidden))
+  // Las piezas (textos, formas y gráficos) llevan la marca y no un morado: grafito con el degradado holográfico, que
+  // corre a lo ancho del timeline (cada pieza enseña su tramo). Las rayas van en los tonos claros, que se leen sobre
+  // el grafito con los dos temas; el hilo cruza el fondo de las pistas y toma los del tema.
+  const piece: ClipPaint = {
+    fill: '#232329',
+    line: holoPaint(g, true, GUTTER, 0, width, 0),
+    wave: '#e4e4ea',
+    sheen: holoPaint(g, true, GUTTER, 0, width, 0, 0.13),
+    thread: holoPaint(g, dark, GUTTER, 0, width, 0),
+  }
   // Pistas conectadas
   const sound = connected.some((i) => i.duck) ? (scene.sound?.() ?? null) : null
   for (const item of connected) {
@@ -501,22 +526,22 @@ export function drawTimeline(
     const top = rows.top(item.lane)
     const size = rowHeight(item.lane)
     const video = item.lane > 0
-    const baseColors = item.cam
+    const baseColors: ClipPaint = item.cam
       ? { fill: '#1d4a5c', line: '#3a93b0', wave: '#8fd6e8' }
       : item.mediaId === ADJUSTMENT
       ? { fill: '#7a2f5c', line: '#c0528f', wave: '#f0a6cd' }
       : item.title
-      ? { fill: '#4a2f6b', line: '#7c55ad', wave: '#c4a4ee' }
+      ? piece
       : video
       ? { fill: '#2b4468', line: '#4b6d9c', wave: '#8fb4e8' }
       : (media ? media.info.audioOnly : scene.audioOnly?.(item.mediaId))
         ? { fill: '#1f5c3b', line: '#2f8556', wave: '#6fdc9a' }
         : { fill: '#1c5160', line: '#2c7688', wave: '#67cbe0' }
-    // El color propio de la tarjeta manda; la forma de onda se queda como estaba.
+    // El color propio de la tarjeta manda (sin el velo de la marca); la forma de onda se queda como estaba.
     const tint = tagColor(item.tag)
-    const colors = tint ? { ...baseColors, fill: tint, line: tint } : baseColors
+    const colors: ClipPaint = tint ? { fill: tint, line: tint, wave: baseColors.wave } : baseColors
     // Hilo que lo une a la principal.
-    g.fillStyle = colors.line
+    g.fillStyle = colors.thread ?? colors.line
     if (video) g.fillRect(Math.round(left) + 3, top + size, 1, rows.main - top - size)
     else g.fillRect(Math.round(left) + 3, rows.main + MAIN, 1, top - rows.main - MAIN)
     g.globalAlpha = item.hidden || tracks[item.lane]?.hidden ? 0.35 : 1
@@ -524,7 +549,7 @@ export function drawTimeline(
       if (item.title) drawnstrip(item.title, left, right, top, size)
       else if (video) filmstrip(media, item, left, right, top, size)
       else {
-        g.fillStyle = item.muted || tracks[item.lane]?.muted ? '#5b6270' : colors.wave
+        g.fillStyle = item.muted || tracks[item.lane]?.muted ? '#5b6270' : (colors.wave ?? '#8fb4e8')
         waveform(media, item, left, right, top + size - 1, size - 3)
       }
       // La música que baja con la voz muestra la curva que de verdad suena.

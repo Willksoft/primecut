@@ -516,8 +516,14 @@
   transition: border-color 140ms ease;
 }
 
-/* El trazo de la caja es el holográfico (.borde-holo): al escribir o pasar por encima se engrosa y brilla, sin perder
-   la sombra de la caja. */
+/* El trazo de la caja es el holográfico (.borde-holo) y está vivo: gira siempre, despacio. Al escribir o pasar por
+   encima se engrosa, brilla y gira más deprisa (la vuelta extra se suma, sin saltos), sin perder la sombra de la
+   caja. */
+.agente-entrada.borde-holo::before {
+  animation-duration: 10s, 6s;
+  animation-play-state: running, paused;
+}
+
 .agente-entrada.borde-holo:not(:has(textarea:disabled)):hover,
 .agente-entrada.borde-holo:focus-within {
   border-color: transparent;
@@ -526,9 +532,10 @@
     0 0 26px -8px light-dark(rgb(120 90 240 / 0.35), rgb(170 150 255 / 0.5));
 }
 
+.agente-entrada.borde-holo:not(:has(textarea:disabled)):hover::before,
 .agente-entrada.borde-holo:focus-within::before {
   padding: 2px;
-  background-position: 100% 0;
+  animation-play-state: running, running;
 }
 
 .agente-selectores {
