@@ -5,6 +5,7 @@
 import { FalloGuion, LIMITE_TEXTO_AJUSTE, cobrar, esAnfitrion, finito, requerirNumero, requerirTexto, type Anfitrion, type Contexto, type Valor } from './ownpiece-types.ts'
 import { declararAjuste } from './ownpiece-adjust.ts'
 import { LIMITE_DESENFOQUE, familiaDeFuente, limitar, mezclar, suave, entra, sale, rebote, hash, ruido, rgba, mezclarColor, nativa } from './ownpiece-canvas.ts'
+import { CURVAS_TIEMPO, clavesDeTexto, valorEnTiempo } from './ownpiece-tiempo.ts'
 
 // ---------- Ayudas que ve el guion ----------
 
@@ -86,6 +87,25 @@ export function ayudas(ctx: Contexto): [string, Valor][] {
     ['ruido', nativa('ruido', (args) => ruido(requerirNumero(args[0], 'ruido')))],
     ['rgba', nativa('rgba', (args) => rgba(args[0], args[1]))],
     ['mezclarColor', nativa('mezclarColor', (args) => mezclarColor(args[0], args[1], args[2]))],
+    // enTiempo(lista, t, columna = 1, siNoHay = 0, curva = 'lineal'): la lista es un texto «segundo:valor …» (lo que
+    // escribe la persona en un ajusteTexto) o una lista de [segundo, valor, …].
+    ['enTiempo', nativa('enTiempo', (args) => {
+      const t = requerirNumero(args[1], 'enTiempo segundo')
+      const columna = args[2] === undefined || args[2] === null ? 1 : Math.max(1, Math.trunc(requerirNumero(args[2], 'enTiempo columna')))
+      const siNoHay = args[3] === undefined || args[3] === null ? 0 : requerirNumero(args[3], 'enTiempo valor si no hay')
+      const curva = args[4] === undefined ? 'lineal' : requerirTexto(args[4], 'enTiempo curva')
+      const conocida = CURVAS_TIEMPO.find((c) => c === curva)
+      if (!conocida) throw new FalloGuion(`enTiempo: la curva es ${CURVAS_TIEMPO.join(', ')}.`)
+      const lista = args[0]
+      if (typeof lista === 'string') {
+        cobrar(ctx, lista.length)
+        return valorEnTiempo(clavesDeTexto(lista), t, columna, siNoHay, conocida)
+      }
+      if (!Array.isArray(lista)) throw new FalloGuion('enTiempo: la lista es un texto «segundo:valor …» o una lista de [segundo, valor].')
+      cobrar(ctx, lista.length)
+      const claves = lista.map((fila) => (Array.isArray(fila) ? fila.map((v) => (finito(v) ? v : Number.NaN)) : [])).filter((fila) => fila.length >= 2 && finito(fila[0]))
+      return valorEnTiempo(claves.sort((a, b) => a[0] - b[0]), t, columna, siNoHay, conocida)
+    })],
     ['fuente', nativa('fuente', (args) => {
       const tamano = requerirNumero(args[0], 'fuente tamaño')
       if (tamano <= 0 || tamano > 10000) throw new FalloGuion('fuente: el tamaño va de 0 a 10000.')
@@ -243,7 +263,7 @@ function requirePeso(v: Valor): number {
 /** Las variables y ayudas que ve el guion, para la guía y las pruebas. */
 export const AYUDAS_PIEZA = [
   'ajuste', 'ajusteColor', 'ajusteTexto', 'ajusteSiNo', 'ajusteOpcion', 'ajustePunto',
-  'limitar', 'mezclar', 'fase', 'suave', 'entra', 'sale', 'rebote', 'azar', 'ruido', 'rgba', 'mezclarColor',
+  'limitar', 'mezclar', 'fase', 'suave', 'entra', 'sale', 'rebote', 'azar', 'ruido', 'rgba', 'mezclarColor', 'enTiempo',
   'fuente', 'escribir', 'medirTexto', 'partir', 'circulo', 'caja', 'linea', 'brillo', 'sombra', 'desenfoque', 'foto',
 ]
 

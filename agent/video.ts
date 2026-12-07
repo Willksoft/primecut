@@ -112,7 +112,8 @@ export function cropFilter(crop?: string): string[] {
   const [x, y, w, h] = crop.split(',').map(Number)
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > 1.001 || y + h > 1.001)
     fail('El recorte es «x,y,ancho,alto» en partes del cuadro, de 0 a 1. Por ejemplo 0.16,0.11,0.68,0.47.')
-  return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}`]
+  // «exact»: en yuv420p, sin él, FFmpeg lleva esquina y tamaño al par de abajo (1 px de error al medir dentro).
+  return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}:exact=1`]
 }
 
 /** Dónde cambia de golpe la imagen. Un umbral más bajo (0.12) ve también los cambios grandes de color. */

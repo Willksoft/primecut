@@ -45,6 +45,21 @@ export function toolsForList(tools: readonly Tool[], complete = wantsAll()): Too
   return tools.filter((t) => wanted.has(t.name) || t.name === GATE)
 }
 
+/** Un esquema sin «aliases»: solo los entiende Prime Cut Pro, que los acepta igual al llamar. */
+export function withoutAliases(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutAliases)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k]) => k !== 'aliases').map(([k, v]) => [k, withoutAliases(v)]))
+}
+
+/**
+ * El esquema de entrada de una orden tal como lo publica el servidor: JSON Schema sin claves propias (Gemini y otros
+ * clientes estrictos rechazan las que no conocen) y sin «required» vacío.
+ */
+export function inputSchemaOf(tool: Tool): Record<string, unknown> {
+  return { type: 'object', properties: withoutAliases(tool.properties), ...(tool.required?.length ? { required: tool.required } : {}), additionalProperties: false }
+}
+
 /** Una línea: qué hace, sin el resto de la descripción. */
 export function lineOf(tool: Tool): string {
   const first = tool.description.split(/\n/)[0]

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { UsageError } from './core.ts'
 import { call, TOOLS } from './tools.ts'
-import { toolsForList } from './mcp-compact.ts'
+import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -47,11 +47,7 @@ export function handle(message: Message): object | null {
       return reply({})
     case 'tools/list':
       return reply({
-        tools: toolsForList(TOOLS).map((t) => ({
-          name: t.name,
-          description: t.description,
-          inputSchema: { type: 'object', properties: t.properties, required: t.required ?? [], additionalProperties: false },
-        })),
+        tools: toolsForList(TOOLS).map((t) => ({ name: t.name, description: t.description, inputSchema: inputSchemaOf(t) })),
       })
     case 'tools/call': {
       try {

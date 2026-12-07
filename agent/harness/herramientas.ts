@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { call, TOOLS, type Tool } from '../tools.ts'
-import { COMPACT_NAMES, GATE, lineOf } from '../mcp-compact.ts'
+import { COMPACT_NAMES, GATE, inputSchemaOf, lineOf } from '../mcp-compact.ts'
 import { resolveTool, tidy } from '../lenient.ts'
 import { referenceOf } from '../tool-guide.ts'
 import { soundFolder, UsageError } from '../core.ts'
@@ -118,18 +118,8 @@ export function permitida(nombre: string, politica: Politica): boolean {
 
 const permitidas = (politica: Politica): Tool[] => TOOLS.filter((t) => permitida(t.name, politica))
 
-/** El esquema sin lo que solo entiende Prime Cut Pro («aliases»). */
-function limpiarEsquema(valor: unknown): unknown {
-  if (Array.isArray(valor)) return valor.map(limpiarEsquema)
-  if (typeof valor === 'object' && valor !== null) return Object.fromEntries(Object.entries(valor as Record<string, unknown>).filter(([k]) => k !== 'aliases').map(([k, v]) => [k, limpiarEsquema(v)]))
-  return valor
-}
-
-const definicion = (t: Tool): DefinicionHerramienta => ({
-  nombre: t.name,
-  descripcion: t.description,
-  esquema: { type: 'object', properties: limpiarEsquema(t.properties) as Record<string, unknown>, required: t.required ?? [], additionalProperties: false },
-})
+// El mismo esquema que publica el servidor MCP: sin «aliases» ni «required» vacío.
+const definicion = (t: Tool): DefinicionHerramienta => ({ nombre: t.name, descripcion: t.description, esquema: inputSchemaOf(t) })
 
 /** Las herramientas que se ofrecen al modelo, en un orden fijo (para no romper la caché). */
 export function definiciones(politica: Politica): DefinicionHerramienta[] {
@@ -149,7 +139,6 @@ export function definiciones(politica: Politica): DefinicionHerramienta[] {
         datos: { type: 'object', description: 'Datos de esa orden, como si la llamaras directamente.' },
         detalle: { type: 'boolean', description: 'true para ver el detalle aunque mandes «datos» (no ejecuta).' },
       },
-      required: [],
       additionalProperties: false,
     },
   }

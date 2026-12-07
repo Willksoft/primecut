@@ -1,7 +1,5 @@
 # Crear una pieza propia con código
 
-# Crear una pieza propia con código
-
 Úsalo **solo** cuando el catálogo (`primecut_catalogo`) y el muestrario (`primecut_muestrario`) no tengan lo que hace falta. Si es una forma, un texto, una tarjeta o una interfaz, casi siempre se puede montar con capas normales (mejor: se reutilizan). Una pieza propia es para lo que pide dibujo propio: partículas con profundidad, un degradado que fluye, una tarjeta con una animación que no existe.
 
 La persona que usa la pieza **no sabe programar**. Declara los valores importantes con `ajuste…`: el inspector le enseña deslizadores, colores, interruptores y campos, y no necesita abrir el código.
@@ -22,8 +20,9 @@ Es el cuerpo de una función que dibuja **un cuadro**. Se ejecuta en cada cuadro
 - `W`, `H`: el cuadro. `H = 1000` y `W = 1000 × proporción` (1778 en 16:9, 562 en 9:16).
 - `g`: el lienzo. Origen arriba a la izquierda. `x = y = 0,5` en la capa no desplaza; `tamano` escala.
 - `texto`, `segundo`, `lineas` (las líneas de `texto`), `valor`, `colores` (lista) y `color` (el primero).
-- Ayudas: `limitar`, `mezclar`, `fase`, `suave`, `entra`, `sale`, `rebote`, `azar(n)` (repetible), `ruido(x)`, `rgba(color, alfa)`, `mezclarColor(a, b, k)`, `fuente(tamaño, peso, familia)`, `escribir(texto, x, y, tamaño, color, peso)`, `medirTexto`, `partir(texto, ancho, tamaño)`, `circulo(x, y, r, relleno, trazo, grosor)`, `caja(x, y, w, h, radio, relleno)`, `linea(x1, y1, x2, y2, color, grosor)`, `brillo(x, y, r, color, alfa)`, `sombra(color, desenfoque, dx, dy)`, `desenfoque(px)`, `foto(i, x, y, w, h, radio)` (las fotos de la capa: rutas o del catálogo, «muestra:nombre»).
+- Ayudas: `limitar`, `mezclar`, `fase`, `suave`, `entra`, `sale`, `rebote`, `azar(n)` (repetible), `ruido(x)`, `rgba(color, alfa)`, `mezclarColor(a, b, k)`, `enTiempo(lista, t, columna, siNoHay, curva)` (abajo), `fuente(tamaño, peso, familia)`, `escribir(texto, x, y, tamaño, color, peso)`, `medirTexto`, `partir(texto, ancho, tamaño)`, `circulo(x, y, r, relleno, trazo, grosor)`, `caja(x, y, w, h, radio, relleno)`, `linea(x1, y1, x2, y2, color, grosor)`, `brillo(x, y, r, color, alfa)`, `sombra(color, desenfoque, dx, dy)`, `desenfoque(px)`, `foto(i, x, y, w, h, radio)` (las fotos de la capa: rutas o del catálogo, «muestra:nombre»).
 - `Math` (sin `random`), los métodos normales de listas y textos (también `sort`), `toFixed` en números, `String(x)` y `Number(x)`. Para cambiar una variable, declárala con `let`.
+- **Agujeros:** con `g.globalCompositeOperation = 'destination-out'` lo que dibujas borra lo que la pieza ya pintó; la pieza pinta en su propio lienzo, así que por el hueco se ve lo de detrás (una estrella hueca en un logotipo).
 - **Desenfoque de movimiento:** lo pone la aplicación promediando varios instantes (no dibujes estelas a mano). Calcula las posiciones solo con `t`, sin guardar nada entre cuadros. Se ajusta con `estela` (3 en las piezas propias; 0 a 6) en `primecut_crear_pieza`: súbelo para partículas, y a 1 o 0 si hay texto que deba leerse mientras corre.
 
 Unidades: multiplica lo que midió `primecut_medir`: `x * W`, `y * H`, `ancho * H`.
@@ -38,6 +37,8 @@ Estas ayudas devuelven el valor actual y **declaran un control** en el inspector
 - `ajusteSiNo(nombre, true)` → interruptor de sí/no.
 - `ajusteOpcion(nombre, 'a', ['a', 'b'])` → lista desplegable; el valor de fábrica tiene que estar en la lista.
 - `ajustePunto(nombre, x, y)` → `{x, y}` de 0 a 1; además de dos campos, se arrastra con un tirador sobre el visor.
+
+**Una animación que la persona pueda cambiar:** `const r = enTiempo(ajusteTexto('Radio en el tiempo', '0:0.07 1.2:0.12'), t) * H`. La lista es «segundo:valor» separados por espacios (o una lista `[[s, v], …]`); con más columnas («s:v1:v2») elige con `columna` (1, la primera). Antes de la primera clave vale la primera; sin claves, `siNoHay` (0). `curva`: `'lineal'` (por defecto), `'mantener'` (quieto hasta la siguiente, para lo animado a pocos cuadros por segundo) o `'suave'`. Un ajuste de texto guarda 500 caracteres: deja solo las claves que la recta entre sus vecinas no explica.
 
 Reglas: máximo 40 ajustes por pieza; un ajuste declarado dos veces (o dentro de un bucle) cuenta una sola vez; los nombres van en español y se leen en el inspector. Si un valor guardado no vale, vuelve al de fábrica. Desde `primecut_capas` los mismos valores van en `controles`: una pieza reutilizada en varias capas (copias, ecos, versiones) con ajustes distintos en cada una. **No** uses `ajuste…` para cosas que ya llegan por `texto`, `segundo`, `color`, `colores` o `valor` si no hace falta: duplicarías el control.
 

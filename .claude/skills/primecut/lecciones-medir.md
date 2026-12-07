@@ -16,6 +16,9 @@ El recorrido que funciona: **cadencia** (qué cuadros traen imagen nueva) → **
 | Esfera que se sale del cuadro | Con medio contorno, el radio puede bailar | Mira `cubierto` y `error`; usa el canal que más separa (`rojo` en una esfera violeta) |
 | Comparar segundos sueltos | El cuadro del original no era el del proyecto | `primecut_comparar {cuadros}` y `zona` para un detalle |
 | Corregir a ojo algo corrido 1–3 px | La línea de la retícula pegada a una palabra arrastró la medida y la y empeoró | `primecut_comparar` con una `zona` ceñida a esa cosa: «mover» dice qué sumar a su x e y; repite hasta bajar de 1 px |
+| Fiarse de un «mover» de 1 px suelto | En zonas de esquina impar el original se recortaba al par de abajo (arreglado) | Cree lo que se repite en varios cuadros. En siluetas, el umbral corre el borde más cuanto más grande es: un «mover» que crece con el tamaño es eso |
+| Igualar un texto a ojo (tamaño, sitio, peso) | La letra salía hasta un 40 % pequeña o unos px corrida aunque «se viera bien» | `comparar {cuadros, zona, tinta: true}`, la zona con el texto entero y fondo alrededor: `letra` × «letra» y suma «mover» a la vez; luego «grosor» (peso) y «anchoPx» (espaciado). Un cristal de color detrás no cuenta |
+| Medir sobre la hoja de `ver_cuadros` | Se pinta a 960 px de ancho como mucho: 1 px de ella no es 1 px del cuadro | Mide con `comparar` (`zona`, `tinta`): pinta el cuadro entero |
 | SSIM bajo en un cuadro que se ve igual | Era el último antes de un corte: comparar mezclaba el siguiente (arreglado) | Si la hoja y `dif` dicen igual y el SSIM no, sospecha de la medida antes que de las capas |
 | Fidelidad lenta | Casi 3 minutos para un segundo | Pide el tramo (`desde`, `hasta`): reparte dos parejas por segundo de él |
 | Buscar otra vez las letras | Cada recreación volvía a probar letras | Catálogo `fuentes`: el grupo «De los proyectos» trae las ya usadas, con sus pesos |

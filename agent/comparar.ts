@@ -11,6 +11,7 @@ import { load, seconds, SIZES, UsageError, type Session } from './core.ts'
 import { cheatFindings } from './cheat.ts'
 import { desfase } from './desfase.ts'
 import { frames } from './render.ts'
+import { inkPair, inkSummary, type InkComparison } from './tinta.ts'
 import { cropFilter, seekArgs, tile, timesFor, tool, videoInfo, workFolder } from './video.ts'
 
 const fail = (message: string): never => {
@@ -57,7 +58,9 @@ export function zoneOf(text: string | undefined): Zone {
   return { x, y, w, h }
 }
 
-const zoneFilter = (z: Zone) => (z.w >= 0.999 && z.h >= 0.999 ? [] : [`crop=iw*${z.w}:ih*${z.h}:iw*${z.x}:ih*${z.y}`])
+// «exact»: sin él, en un video yuv420p (el original) FFmpeg lleva la esquina y el tamaño del recorte al par de abajo y
+// en tu cuadro (PNG) no: las dos zonas quedaban corridas hasta 1 px y «mover» lo daba como si fuera tuyo.
+export const zoneFilter = (z: Zone) => (z.w >= 0.999 && z.h >= 0.999 ? [] : [`crop=iw*${z.w}:ih*${z.h}:iw*${z.x}:ih*${z.y}:exact=1`])
 
 export interface Moments {
   /** Cuándo pinta el proyecto cada cuadro (n / fps del proyecto, sin redondear). */
@@ -113,7 +116,7 @@ const PICO_MINIMO = 0.3
  * partes de la zona (x, y), con su parecido. Sin estirar: una zona estrecha estirada a un cuadrado emborronaba las
  * letras y la medida salía con ruido.
  */
-function shiftPair(input: string[], reference: string, mine: string, size: [number, number]) {
+export function shiftPair(input: string[], reference: string, mine: string, size: [number, number]) {
   const scale = Math.min(1, LADO / Math.max(...size))
   const [w, h] = size.map((v) => Math.max(16, Math.round(v * scale)))
   const sized = `scale=${w}:${h}:flags=area,format=gray`
@@ -143,6 +146,8 @@ export interface Pair {
    * capa, de 0 a 1 del ancho y del alto), lo mismo en píxeles del cuadro, y el pico de la correlación (0 a 1).
    */
   mover?: { x: number; y: number; px: number; py: number; pico: number }
+  /** Con «tinta»: el texto de la zona medido en los dos y lo que cambiar en el tuyo (o qué imagen no lo tiene). */
+  tinta?: InkComparison | { sinTinta: string }
 }
 
 interface Compared {
@@ -155,7 +160,7 @@ interface Compared {
  * Cada pareja: mide y, si `draw`, compone su fila (original | tuyo | diferencia ×4) en `folder`. `crop` recorta solo el
  * original (una pantalla grabada); `zone`, la misma parte de los dos.
  */
-function comparePairs(project: string, video: string, how: { moments: Moments; width: number; height: number; crop?: string; zone: Zone; draw: boolean; difference: boolean; renderWidth: number; size: [number, number] }): Compared {
+function comparePairs(project: string, video: string, how: { moments: Moments; width: number; height: number; crop?: string; zone: Zone; draw: boolean; difference: boolean; renderWidth: number; size: [number, number]; ink?: boolean }): Compared {
   const info = videoInfo(video)
   const made = frames(project, { times: how.moments.times }, how.renderWidth)
   const cells: string[] = []
@@ -176,6 +181,10 @@ function comparePairs(project: string, video: string, how: { moments: Moments; w
         const x = shift.x * how.zone.w
         const y = shift.y * how.zone.h
         pair.mover = { x: round(x, 4), y: round(y, 4), px: round(x * w, 1), py: round(y * h, 1), pico: round(shift.pico, 2) }
+      }
+      if (how.ink) {
+        const ink = inkPair(input, cropFilter(how.crop).join(','), how.size, how.zone)
+        if (ink) pair.tinta = ink
       }
       if (how.draw) {
         const target = join(made.folder, `p${String(i + 1).padStart(3, '0')}.png`)
@@ -212,12 +221,22 @@ const summary = (pairs: Pair[]) => {
 
 const CHEAT = 'Hay fotos que parecen recortes del propio video de referencia: no son editables. Reconstruye esos elementos con capas del catálogo.'
 
+const INK_CUT = 'En todos los cuadros el texto toca el borde de la zona: amplíala para que quepa entero en los dos, con fondo alrededor y sin otra cosa dentro.'
+
+/** Cómo usar los números de «tinta» (`unit`: los px de letra por cada 1 de «letra» en este formato). */
+const inkNote = (unit: number) =>
+  '«tinta»: el texto de la zona medido en los dos (área, centro y reparto, en px del cuadro); arriba, la mediana de los cuadros. ' +
+  'Multiplica la «letra» de tu texto por «letra» y suma «mover» a su x e y a la vez; vuelve a comparar (la segunda vuelta afina). ' +
+  '«grosor»: el peso que lo deja más cerca de 1 (un paso de 100 lo cambia cerca de un 19 %; la aplicación pinta algo más de tinta que un video comprimido, y 0,9 suele ser el mismo peso). Después, «anchoPx» (lo que el original es más ancho): ' +
+  `suma a «espaciado» anchoPx ÷ √(letras² − 1) ÷ (letra × ${unit}) emes. Si el texto no es el mismo en los dos, no vale.`
+
 /** El original, tu proyecto y la diferencia en los mismos cuadros, con sus números. */
 export function compare(
   project: string,
   video: string,
-  how: { times?: number[]; frames?: number[]; from?: number; to?: number; every?: number; count?: number; crop?: string; zone?: string; width?: number; difference?: boolean } = {},
+  how: { times?: number[]; frames?: number[]; from?: number; to?: number; every?: number; count?: number; crop?: string; zone?: string; width?: number; difference?: boolean; ink?: boolean } = {},
 ) {
+  if (how.ink && !how.zone) fail('«tinta» mide el texto de una «zona»: ciñe una a ese texto, con fondo liso alrededor y sin nada más dentro.')
   const session = load(project)
   const posiblesRecortes = cheatFindings(project, video, session)
   const info = videoInfo(video)
@@ -230,9 +249,9 @@ export function compare(
   // Solo hasta donde llegan los dos.
   const most = Math.min(seconds(session), info.segundosDeImagen)
   const moments = momentsFor(session, info.fotogramasPorSegundo, most, how, 9)
-  // Con zona se pinta más grande, para que lo ampliado tenga detalle.
-  const renderWidth = Math.min(2160, Math.max(width * 2, Math.round((width * 1.5) / zone.w)))
-  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: true, difference, renderWidth, size: [w, h] })
+  // Con zona se pinta más grande, para que lo ampliado tenga detalle; la tinta se mide en los píxeles del cuadro entero.
+  const renderWidth = Math.min(2160, Math.max(width * 2, Math.round((width * 1.5) / zone.w), how.ink ? w : 0))
+  const done = comparePairs(project, video, { moments, width, height, crop: how.crop, zone, draw: true, difference, renderWidth, size: [w, h], ink: how.ink })
   try {
     // Seis parejas por hoja: en vertical caben dos por fila; en horizontal, una.
     const perRow = aspect >= 1 ? 1 : 2
@@ -247,16 +266,19 @@ export function compare(
       const last = done.pairs[Math.min(done.pairs.length, (page + 1) * perPage) - 1].cuadro
       images.push(tile(folder, part.length, Math.min(perRow, part.length), join(workFolder(info.archivo), `comparacion-${own}-c${first}-c${last}.jpg`)))
     }
+    const inks = done.pairs.map((p) => p.tinta).filter((t): t is InkComparison => t !== undefined && 'letra' in t)
     return {
       imagenes: images,
       pares: done.pairs,
       ...summary(done.pairs),
+      ...(how.ink ? { tinta: inkSummary(inks) ?? (inks.length ? INK_CUT : 'No hay texto en la zona de los dos en ningún cuadro: ciñe la zona al texto, con fondo alrededor.') } : {}),
       ...(posiblesRecortes.length ? { posiblesRecortes, aviso: CHEAT } : {}),
       nota:
         `En cada fila: el cuadro del original, tu proyecto pintado en el instante en que lo pinta la exportación (${moments.fps} cuadros por segundo)` +
         `${difference ? ' y la diferencia ×4 (blanco = distinto; un contorno doble es algo corrido)' : ''}. «dif» va de 0 a 255: menos de 3 es casi igual. ` +
         'Con «zona» se amplía la misma parte de los dos; con «cuadros», se piden cuadros exactos del original (mira primecut_cadencia).' +
-        `${done.pairs.some((p) => p.mover) ? ' «mover»: lo que hay que sumar a la x y la y de la capa de esa zona (pico de 0 a 1: menos de 0,2 es dudoso; con varias cosas en la zona, manda la más marcada).' : ''}`,
+        `${done.pairs.some((p) => p.mover) ? ' «mover»: lo que hay que sumar a la x y la y de la capa de esa zona (pico de 0 a 1: menos de 0,2 es dudoso; con varias cosas en la zona, manda la más marcada).' : ''}` +
+        `${inks.length ? ` ${inkNote(Math.round(Math.min(h, 1.2 * w)))}` : ''}`,
     }
   } finally {
     rmSync(done.folder, { recursive: true, force: true })

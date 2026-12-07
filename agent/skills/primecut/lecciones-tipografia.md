@@ -10,7 +10,7 @@ Cada texto del video de referencia tiene que salir con **su tipografía** (o la 
 4. **Decide el peso con el grosor**: mide lo mismo en el ejemplo (ancho de un tallo a media altura ÷ altura de la mayúscula) y elige el peso cuyo número coincida (Playfair Display: 400 = 0,13 · 700 = 0,225 · 900 = 0,29; el ejemplo daba 0,225 → 700).
 5. **Mira si es cursiva de verdad o un recto inclinado**: pies planos en «n», «p», «i» y «f» que no bajan de la línea = recto inclinado. La aplicación solo **inclina** (`cursiva: true`); no tiene la cursiva dibujada: usa la familia recta y `cursiva`, y dilo si el original era una cursiva dibujada.
 6. **Pon la fuente en el proyecto**: las de la aplicación salen de `primecut_catalogo` con `que: "fuentes"`; las de Google Fonts se pasan como `web:<familia>:latin:<pesos>:<Nombre>` (p. ej. `web:playfair-display:latin:400-700:Playfair Display`). `sys:<nombre>` solo existe en este equipo: no la uses en nada que se comparta.
-7. **Comprueba en pantalla** con `primecut_comparar` en el mismo instante (anchura, remates, inclinación) y ajusta `letra`.
+7. **Comprueba en pantalla** con `primecut_comparar` en el mismo instante (anchura, remates, inclinación). Con `zona` ceñida al texto entero y `tinta: true` da con números la `letra`, cuánto moverlo, el peso («grosor») y el espaciado («anchoPx»).
 8. **Déjalo escrito**: en el `LEEME` del proyecto, qué fuente se usó para qué y si es exacta o aproximada (y por qué), para que quien siga la repita sin medir otra vez.
 
 Equivalencias habituales cuando el original usa una tipografía de pago o del sistema (aproximadas: confirma con la hoja):

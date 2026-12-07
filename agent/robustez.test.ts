@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
-import { toolsForList } from './mcp-compact.ts'
+import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
 import { crashReason } from './render.ts'
 import { call, TOOLS } from './tools.ts'
@@ -185,7 +185,7 @@ interface ListedTool {
   inputSchema: {
     type: string
     properties: Record<string, { type?: unknown; description?: unknown; enum?: unknown }>
-    required: string[]
+    required?: string[]
   }
 }
 
@@ -207,11 +207,14 @@ test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca 
   assert.equal(listed.length, toolsForList(TOOLS).length)
   assert.equal(toolsForList(TOOLS, true).length, TOOLS.length)
   assert.ok(listed.some((t) => t.name === 'primecut_mas'))
-  // Cada orden tiene descripción y un esquema que un cliente puede usar.
+  // Cada orden tiene descripción y un esquema que un cliente puede usar: JSON Schema sin claves propias (Gemini rechaza
+  // «aliases») ni «required» vacío.
+  assert.doesNotMatch(JSON.stringify(listed), /"aliases"|"required":\[\]/)
+  assert.doesNotMatch(JSON.stringify(TOOLS.map(inputSchemaOf)), /"aliases"/)
   for (const tool of listed) {
     assert.ok(tool.description.length > 20, tool.name)
     assert.equal(tool.inputSchema.type, 'object')
-    for (const key of tool.inputSchema.required) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
+    for (const key of tool.inputSchema.required ?? []) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
     for (const [key, schema] of Object.entries(tool.inputSchema.properties)) assert.ok(schema.type && (schema.description || schema.enum || ['proyecto'].includes(key) || key.length), `${tool.name}.${key}`)
   }
 })
