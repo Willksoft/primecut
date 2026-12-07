@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Agente } from '@/components/Agente'
 import { Animaciones } from '@/components/Animaciones'
+import { Destacados } from '@/components/Avanzado'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { Checks, TarjetaFuncion } from '@/components/Bloques'
 import { JsonLd } from '@/components/JsonLd'
@@ -97,6 +98,20 @@ export default async function PaginaFuncion({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {funcion.slug === 'quitar-fondo' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="en-video">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="en-video" className="titulo-seccion">
+                Así queda
+              </h2>
+              <p className="entrada">La misma toma con el fondo quitado y un texto detrás, y con un rótulo que la sigue. Recorte y seguimiento hechos con Prime Cut Pro.</p>
+            </div>
+            <Destacados />
+          </div>
+        </section>
+      )}
 
       {funcion.slug === 'motion-graphics' && (
         <section className="seccion seccion--sin-abajo" aria-labelledby="piezas">

@@ -1,0 +1,49 @@
+/* Herramientas avanzadas: dos destacados en video y una rejilla con el resto. */
+
+.destacados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.destacado {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 18px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+.destacado__video { aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000; }
+.destacado__video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.destacado h3 { margin: 0 0 10px; font-size: clamp(20px, 2vw, 26px); line-height: 1.15; font-weight: 600; }
+.destacado p { margin: 0; color: var(--texto-2); line-height: 1.55; }
+
+.destacados__nota { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--texto-3); }
+.destacados__nota a { display: inline-flex; align-items: center; gap: 4px; color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+.destacados__nota svg { width: 14px; height: 14px; }
+
+.herramientas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--linea);
+  overflow: hidden;
+}
+.herramienta { padding: 22px 20px 24px; background: var(--carbon); }
+.herramienta svg { width: 24px; height: 24px; }
+.herramienta h3 { margin: 14px 0 6px; font-size: 16px; font-weight: 600; }
+.herramienta p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+
+@media (max-width: 1000px) {
+  .destacados { grid-template-columns: 1fr; }
+  .herramientas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .destacado { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: 16px; padding: 12px; }
+  .destacado h3 { font-size: 18px; }
+  .destacado p { font-size: 14px; }
+  .herramientas { grid-template-columns: 1fr; }
+}

@@ -179,6 +179,51 @@ export const funciones: Funcion[] = [
     ],
   },
   {
+    slug: 'quitar-fondo',
+    nombre: 'Quitar fondo',
+    titulo: 'Quita el fondo sin pantalla verde',
+    resumen:
+      'Separa a una persona del fondo en tu equipo, sin internet ni GPU, y pon textos por detrás de ella. Con el seguimiento, un rótulo va pegado a lo que se mueve.',
+    seoTitulo: 'Quitar el fondo de un video sin pantalla verde, en Windows',
+    seoDescripcion:
+      'Quita el fondo de un video sin croma, sin internet y sin GPU, con el pelo y las manos suaves. Pon textos detrás de la persona y haz que un rótulo siga a lo que se mueve.',
+    claves: ['quitar fondo de video', 'eliminar fondo de video', 'texto detrás de una persona', 'seguimiento de movimiento', 'croma'],
+    captura: 'quitarFondo',
+    alt: 'Tres cuadros de la misma toma: el original, la persona con el fondo quitado y la palabra «Hogar» por detrás de ella, y un rótulo que la sigue.',
+    oscura: true,
+    puntos: ['Sin pantalla verde, sin internet y sin GPU', 'Textos, formas y fotos por detrás de la persona', 'Seguimiento: un rótulo pegado a lo que se mueve'],
+    apartados: [
+      {
+        titulo: 'Sin pantalla verde',
+        texto:
+          'Separa a una persona del fondo con el pelo, las manos y las telas finas con transparencia suave y estable de un cuadro al siguiente. Se analiza una vez, en segundo plano (unos minutos en un video de 40 s), y luego quitas y vuelves a poner el fondo al instante.',
+      },
+      {
+        titulo: 'Por detrás de la persona',
+        texto:
+          'Un texto, una forma, una pieza, una foto o un video pueden ir «Detrás de» la persona: la palabra pasa por detrás de ella, también con varias capas y con el movimiento y las claves del video.',
+      },
+      {
+        titulo: 'Bordes a tu medida',
+        texto: 'Contrae o expande el borde, suavízalo, difumínalo y quita el halo de color. Lo que ves en el visor es lo que se exporta.',
+      },
+      {
+        titulo: 'Seguimiento',
+        texto:
+          'En la pestaña Animar de un texto, un sticker o una imagen, pon el recuadro sobre algo del video y lo sigue cuadro a cuadro, también si se acerca. Funciona mejor si lo elegido tiene dibujo propio y no queda tapado.',
+      },
+      {
+        titulo: 'Croma, si lo tienes',
+        texto: 'Con fondo verde o azul, el color se detecta solo y ajustas la tolerancia, el borde y el reflejo.',
+      },
+      {
+        titulo: 'Lo que no hace',
+        texto:
+          'Es un modelo de retrato, pensado para personas: no se ha probado con objetos, animales ni grupos, y no sustituye a un croma bien hecho.',
+      },
+    ],
+  },
+  {
     slug: 'agentes-de-ia',
     nombre: 'Agentes de IA',
     titulo: 'Pídelo por escrito',
