@@ -45,7 +45,7 @@ El *whoosh* empieza 0,1 s antes del corte y el golpe cae en el corte. Nada de co
 ## Rótulos, logos y llamadas
 
 - **Rótulo inferior:** piezas `low-bar`, `low-box`, `low-line`, `low-glass`, `low-tag`. A mano: la barra crece con `animar.escalaX` de 0 a 1 desde su borde (`"valores":{"anclaX":…}`, en fracciones del ancho del cuadro desde el centro de la capa: el borde izquierdo es −ancho·0,889 en 9:16 y −ancho·0,281 en 16:9); el texto entra 0,1 s después (`up-word`) y sale al revés, más rápido (0,25–0,35 s).
-- **Logo:** `pn-logo`, `mf-logo` (un trazo que se vuelve tu logo), `mo-logoburst`, `logo`, `ct-logo`; `primecut_logo` pone la marca en todas las piezas. A mano: el trazo se dibuja (`vacia` y `animar.recorteFin` de 0 a 1), entra el relleno, se asienta pasándose un poco y cierra con `enfasis: "pulse"`; el golpe de sonido, en el asiento.
+- **Logo:** `pn-logo`, `mf-logo` (un trazo que se vuelve tu logo), `mo-logoburst`, `logo`, `ct-logo`; `primecut_logo` pone la marca en todas las piezas. Con nombre, `pn-logo` y las piezas de la promo de Prime Cut (`pc-open`, `pc-end`, `pn-reveal`, `pn-end`) ponen la marca como en la web: el isotipo **al lado** del nombre (nunca encima) y un «Pro» al final del nombre sale como la etiqueta holográfica; con tu logo, el nombre se escribe tal cual. A mano: el trazo se dibuja (`vacia` y `animar.recorteFin` de 0 a 1), entra el relleno, se asienta pasándose un poco y cierra con `enfasis: "pulse"`; el golpe de sonido, en el asiento.
 - **Llamadas y cifras:** `cta`, `counter`, `mo-odometer`, `progress`, `wf-progress`; en contadores de texto, `cifras: true` para que no bailen.
 - **Subrayados:** `underline`, `mo-marker`, `sub-subrayado`, o una línea con `animar.recorteFin`.
 

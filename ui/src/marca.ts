@@ -23,6 +23,20 @@ export const LARGO_PETALO = 500
 export const EN_FICHA = { x: 63.7, y: 54.6, escala: 0.3136, radio: 54 } as const
 
 /**
+ * El degradado holográfico de la marca (--holo en styles/00-base.css, el mismo de la web) con sus paradas, para los
+ * lienzos: la etiqueta «Pro» de la intro y la de las piezas de la promo.
+ */
+export const DEGRADADO_HOLO: [number, string][] = [
+  [0, '#c9b8ff'],
+  [0.22, '#9fd8ff'],
+  [0.4, '#b8ffe4'],
+  [0.55, '#ffe9b0'],
+  [0.72, '#ffc2ea'],
+  [0.88, '#b9a6ff'],
+  [1, '#c9b8ff'],
+]
+
+/**
  * Los tonos del degradado de los iconos: los de --holo más saturados (en un trazo de dos píxeles los pasteles se
  * pierden). Con tema claro van más hondos para que se lean sobre blanco.
  */

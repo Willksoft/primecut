@@ -32,7 +32,7 @@ Comprueba lo que prometa el cierre: no escribas que funciona en un sistema o que
 | Ráfagas | Mucho catálogo o muchos resultados, un cambio cada golpe | 2 a 12 s |
 | Antes y después | Si ayuda a entender el valor | 4 + 8 s |
 | Cifras | Dos o tres números reales que suben contando | 4 a 8 s |
-| Cierre | Fondo claro, logo y nombre en horizontal, lema y a dónde ir | 6 s |
+| Cierre | Fondo claro, logo y nombre en horizontal (nunca el logo encima del nombre), lema y a dónde ir; las piezas `pc-end` y `pn-end` ya lo hacen | 6 s |
 
 ## 4. Línea gráfica
 

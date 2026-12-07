@@ -3,7 +3,6 @@
  * aplicación de verdad; lo que se mueve dentro (visor, fichas, transiciones, efectos, LUTs y
  * piezas) se dibuja con el mismo código que usa el editor.
  */
-import { EN_FICHA, TRAZO_LOGO } from '../marca'
 import { ANIMATED_ENTRIES } from '../model/animfx'
 import { defaultAmount, filterGrade, FILTERS, TRANSITIONS } from '../model/fx'
 import { graphicKind } from '../model/graphics'
@@ -13,35 +12,17 @@ import { tableOf } from '../model/luts'
 import { smartInbox } from '../model/motionplans'
 import { box, circle, flat, glow, line, measure, pair, soft, write, type Space } from './agents'
 import { wide } from './architect'
-import { ownLogo } from './brand'
 import { clamp, DRAW } from './elements'
 import { process, transition } from './gl'
+import { drawNameplate, nameplate } from './logomotion'
 import { mock, shot, warm } from './promoassets'
 import {
   appWindow, BLUE, camera, caption, cover, cursor, INK, kindNamed, letters, live, MUTED, opening, paper, PAPER, piece, pieceTitle,
-  WHOLE, windowScale, type Cam, type Rect,
+  WHOLE, windowScale, wordByWord, type Cam, type Rect,
 } from './promokit'
 import { expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 type C = OffscreenCanvasRenderingContext2D
-
-/** El logo de la aplicación (ui/src/marca.ts): el isotipo en blanco sobre su ficha negra. */
-function logo(p: Space, x: number, y: number, side: number): void {
-  const { g } = p
-  if (side <= 1) return
-  if (ownLogo(g, p.b.title.graphic, x, y, side, 1.2)) return
-  g.save()
-  g.translate(x - side / 2, y - side / 2)
-  g.scale(side / 260, side / 260)
-  soft(p, side * 0.3, 'rgba(10,12,30,0.32)', side * 0.1)
-  box(g, 0, 0, 260, 260, EN_FICHA.radio, '#000000')
-  flat(g)
-  g.translate(EN_FICHA.x, EN_FICHA.y)
-  g.scale(EN_FICHA.escala, EN_FICHA.escala)
-  g.fillStyle = '#ffffff'
-  g.fill(new Path2D(TRAZO_LOGO))
-  g.restore()
-}
 
 const font = (g: Space['g'], size: number, weight: number, face = 'Inter Variable') => {
   g.font = `${weight} ${size}px "${face}", Inter, system-ui`
@@ -74,12 +55,11 @@ DRAW['pc-open'] = scene((p) => {
   }
   words.forEach((word, i) => letters(p, word, 0, 0, 96, flicker ? '#ffffff' : INK, i * 2, { out: 1.68 + i * 2, step: 0.035 }))
   const end = words.length * 2
-  const k = overshoot(phase(t, end, 0.6))
-  if (k <= 0) return
-  const w = measure(p, b.title.text, 54, 700)
-  const left = -(68 + 22 + w) / 2
-  logo(p, mixed(0, left + 34, expoInOut(phase(t, end + 0.25, 0.55))), 0, 68 * k)
-  letters(p, b.title.text, left + 90, 2, 54, INK, end + 0.5, { weight: 700, align: 'left' })
+  if (t < end) return
+  // La marca como en la web: el logo se dibuja en el centro y se aparta para dejar sitio al nombre.
+  const plate = nameplate(p, b.title.text, 60)
+  const slide = expoInOut(phase(t, end + 0.2, 0.5))
+  drawNameplate(p, plate, 0, { mark: end, name: end + 0.55, tag: end + 0.85, markX: mixed(0, plate.mark, slide), markScale: mixed(1.25, 1, slide) })
 })
 
 // ---------- Contenido vivo del visor ----------
@@ -629,26 +609,24 @@ DRAW['pc-export'] = scene((p) => {
 })
 
 // ---------- 11. Cierre ----------
+/** La marca como en la web, con el logo al lado del nombre (nunca encima); debajo, el lema y el detalle. */
 DRAW['pc-end'] = scene((p) => {
   const { g, t, b } = p
   paper(p)
-  const [claim = '', detail = ''] = rows(b.second)
-  logo(p, 0, -112, 108 * overshoot(phase(t, 0, 0.5)))
-  letters(p, b.title.text, 0, 12, 72, INK, 0.5, { weight: 700, step: 0.035 })
-  // Una palabra del lema por pulso.
-  claim.split(' ').forEach((word, i, all) => {
-    const width = measure(p, claim, 32, 500)
-    const before = all.slice(0, i).join(' ')
-    letters(p, word, -width / 2 + (before ? measure(p, `${before} `, 32, 500) : 0), 92, 32, MUTED, 1 + i * 0.5, { weight: 500, step: 0.016, align: 'left' })
-  })
-  const k = expoOut(phase(t, 2.5, 0.6))
-  if (k <= 0) return
+  const [slogan = '', detail = ''] = rows(b.second)
+  const plate = nameplate(p, b.title.text, 76)
+  drawNameplate(p, plate, -60, { mark: 0.05, name: 0.4, tag: 0.85 })
+  // El lema, una palabra por corchea.
+  wordByWord(p, slogan, 0, 28, 34, MUTED, 1.3, 0.25, { weight: 500, step: 0.016 })
+  const k = expoOut(phase(t, 3, 0.6))
+  if (k <= 0 || !detail) return
+  g.save()
   g.globalAlpha = k
-  g.translate(0, (1 - k) * 20)
+  g.translate(0, 122 + (1 - k) * 20)
   const w = measure(p, detail, 22, 600) + 56
-  box(g, -w / 2, 150, w, 48, 24, INK)
-  write(p, detail, 0, 175, 22, '#ffffff', 600)
-  g.globalAlpha = 1
+  box(g, -w / 2, -24, w, 48, 24, INK)
+  write(p, detail, 0, 1, 22, '#ffffff', 600)
+  g.restore()
 })
 
 // ---------- 12. Destellos: donde la música corre ----------

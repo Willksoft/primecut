@@ -73,6 +73,21 @@ export function letters(p: Space, text: string, x: number, y: number, size: numb
   return total
 }
 
+/** Una frase que entra palabra a palabra, `every` segundos entre una y otra, alineada como la frase entera. Devuelve su ancho. */
+export function wordByWord(p: Space, text: string, x: number, y: number, size: number, color: string, from: number, every: number, how: Type = {}): number {
+  const { g } = p
+  const { weight = 600, align = 'center', tracking = -0.022 } = how
+  const words = text.split(' ')
+  g.save()
+  g.letterSpacing = `${size * tracking}px`
+  const total = measure(p, text, size, weight)
+  const starts = words.map((_, i) => (i ? measure(p, `${words.slice(0, i).join(' ')} `, size, weight) : 0))
+  g.restore()
+  const left = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x
+  words.forEach((word, i) => letters(p, word, left + starts[i], y, size, color, from + i * every, { ...how, align: 'left' }))
+  return total
+}
+
 /** Una píldora blanca abajo con una frase corta. */
 export function caption(p: Space, text: string, from: number, to: number, y = 312): void {
   const { g, t } = p

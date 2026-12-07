@@ -7,10 +7,10 @@ import { architect, buildYourApp, ideaToApp, noMorePrompting, oneDesk, smartInbo
 import { box, circle, flat, line, measure, soft, write, type Space } from './agents'
 import { wide } from './architect'
 import { clamp, DRAW } from './elements'
-import { animatedLogo } from './logomotion'
+import { animatedLogo, drawNameplate, nameplate } from './logomotion'
 import { dragScene } from './promo'
 import { mock, warm } from './promoassets'
-import { appWindow, BLUE, cover, INK, letters, live, MUTED, paper, piece, pieceTitle, windowScale } from './promokit'
+import { appWindow, BLUE, cover, INK, letters, live, MUTED, paper, piece, pieceTitle, windowScale, wordByWord } from './promokit'
 import { expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
 type C = OffscreenCanvasRenderingContext2D
@@ -293,13 +293,6 @@ DRAW['pn-alive'] = wide((p) => {
 })
 
 // ---------- 5. Presentamos Prime Cut Pro ----------
-/** El logo y, a su derecha, el nombre: [centro del logo, borde izquierdo del texto]. */
-function lockup(p: Space, name: string, side: number, size: number): [number, number] {
-  const gap = side * 0.28
-  const total = side + gap + measure(p, name, size, 800)
-  return [-total / 2 + side / 2, -total / 2 + side + gap]
-}
-
 DRAW['pn-reveal'] = wide((p) => {
   const { g, t, b } = p
   warm()
@@ -309,10 +302,10 @@ DRAW['pn-reveal'] = wide((p) => {
     g.save()
     g.translate(0, -leave * 120)
     g.globalAlpha = 1 - leave
-    const [mark, left] = lockup(p, b.title.text, 118, 74)
-    // El logo se dibuja en el centro y se aparta para dejar sitio al nombre.
-    animatedLogo(p, mixed(0, mark, expoInOut(phase(t, 1.9, 0.6))), -6, 118, t - 0.35)
-    letters(p, b.title.text, left, -4, 74, INK, 2.2, { weight: 800, step: 0.035, align: 'left' })
+    // La marca como en la web: el logo se dibuja grande en el centro y se aparta para dejar sitio al nombre.
+    const plate = nameplate(p, b.title.text, 80)
+    const slide = expoInOut(phase(t, 1.9, 0.6))
+    drawNameplate(p, plate, -6, { mark: 0.35, name: 2.2, tag: 2.55, markX: mixed(0, plate.mark, slide), markScale: mixed(1.6, 1, slide) })
     letters(p, rows(b.second)[0] ?? '', 0, -160, 32, MUTED, 0.15, { weight: 500, out: 3.9 })
     g.restore()
   }
@@ -552,18 +545,11 @@ DRAW['pn-end'] = wide((p) => {
   const { g, t, b } = p
   paper(p)
   const [slogan = '', platforms = ''] = rows(b.second)
-  const side = 128
-  const size = 76
-  const [mark, left] = lockup(p, b.title.text, side, size)
-  animatedLogo(p, mixed(0, mark, expoInOut(phase(t, 1.1, 0.6))), -28, side, t)
-  letters(p, b.title.text, left, -50, size, INK, 1.35, { weight: 800, step: 0.035, align: 'left' })
-  // El lema, una palabra tras otra, bajo el nombre.
-  let before = ''
-  slogan.split(' ').forEach((word, i) => {
-    const x = left + 3 + (before ? measure(p, `${before} `, 32, 500) : 0)
-    before = before ? `${before} ${word}` : word
-    letters(p, word, x, 14, 32, MUTED, 2.1 + i * 0.22, { weight: 500, step: 0.018, align: 'left' })
-  })
+  // La marca como en la web: el logo se dibuja en el centro y se aparta; el lema entra bajo el nombre, a su altura.
+  const plate = nameplate(p, b.title.text, 76)
+  const slide = expoInOut(phase(t, 1.1, 0.6))
+  drawNameplate(p, plate, -50, { mark: 0, name: 1.35, tag: 1.7, markX: mixed(0, plate.mark, slide), markScale: mixed(1.4, 1, slide) })
+  wordByWord(p, slogan, plate.left + 2, 26, 32, MUTED, 2.1, 0.22, { weight: 500, step: 0.018, align: 'left' })
   const k = expoOut(phase(t, 3.3, 0.5))
   if (k <= 0 || !platforms) return
   g.save()
@@ -575,12 +561,19 @@ DRAW['pn-end'] = wide((p) => {
   g.restore()
 })
 
-/** El logo animado solo, sin fondo: con nombre, a su derecha. */
+/**
+ * El logo animado solo, sin fondo. Con nombre, la marca como en la web: el isotipo se dibuja en el centro y se aparta
+ * para dejar sitio al nombre (un «Pro» al final sale como la etiqueta); debajo, una frase si la hay.
+ */
 DRAW['pn-logo'] = wide((p) => {
   const { t, b } = p
   const name = b.title.text.trim()
   if (!name) return animatedLogo(p, 0, 0, 220, t)
-  const [mark, left] = lockup(p, name, 140, 84)
-  animatedLogo(p, mixed(0, mark, expoInOut(phase(t, 1.5, 0.6))), 0, 140, t)
-  letters(p, name, left, 2, 84, b.title.graphic?.colors?.[2] ?? INK, 1.8, { weight: 800, step: 0.035, align: 'left' })
+  const color = b.title.graphic?.colors?.[2] ?? INK
+  const line = rows(b.second)[0]?.trim() ?? ''
+  const y = line ? -30 : 0
+  const plate = nameplate(p, name, 84)
+  const slide = expoInOut(phase(t, 1.5, 0.6))
+  drawNameplate(p, plate, y, { mark: 0, name: 1.8, tag: 2.15, color, markX: mixed(0, plate.mark, slide), markScale: mixed(1.6, 1, slide) })
+  if (line) wordByWord(p, line, 0, y + 92, 36, color, 2.6, 0.2, { weight: 500, step: 0.016 })
 })

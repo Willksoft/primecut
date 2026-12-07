@@ -1,4 +1,5 @@
 /** Intro al abrir la aplicación, la misma de la web (web/components/introLogo.ts): tiempos y colores del degradado de PRO. */
+import { DEGRADADO_HOLO } from '../marca'
 
 /**
  * Tiempos de la intro (s), como el vidrio líquido de la web: aparece una gota y crece como una burbuja que refracta el
@@ -12,12 +13,4 @@ export const VUELO = 3.3
 export const DURACION_VUELO = 1.6
 
 /** Degradado de la etiqueta PRO, el mismo de --holo (styles/00-base.css). */
-export const DEGRADADO: [number, string][] = [
-  [0, '#c9b8ff'],
-  [0.22, '#9fd8ff'],
-  [0.4, '#b8ffe4'],
-  [0.55, '#ffe9b0'],
-  [0.72, '#ffc2ea'],
-  [0.88, '#b9a6ff'],
-  [1, '#c9b8ff'],
-]
+export const DEGRADADO = DEGRADADO_HOLO
