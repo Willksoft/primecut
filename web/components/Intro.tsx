@@ -71,6 +71,17 @@ export function Intro() {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const marca = useRef<HTMLSpanElement>(null)
 
+  // Al cargar o recargar la portada se empieza arriba, donde está la intro, y no donde se dejó la página
+  // (salvo que el enlace lleve a una sección, como «/#demo»). Navegando dentro de la web ya lo hace Next.
+  useEffect(() => {
+    if (document.documentElement.dataset.navegado || location.hash) return
+    history.scrollRestoration = 'manual'
+    scrollTo(0, 0)
+    return () => {
+      history.scrollRestoration = 'auto'
+    }
+  }, [])
+
   useEffect(() => {
     // Llegando desde otra página de la web (o con menos animaciones) el CSS la oculta y no hace falta prepararla.
     const html = document.documentElement
