@@ -1,10 +1,25 @@
 import { useRef, useState } from 'react'
+import { Circle, Heart, MaskBand, MaskFree, MaskHalf, MaskNone, MaskRect, Star, Type, type Icon } from '../icons'
 import { commands } from '../commands'
-import { FLAT, MASK, MAX_MORE, maskAt, MODES, REACH, SHAPES, type Mask, type MaskMode } from '../model/mask'
+import { FLAT, MASK, MAX_MORE, maskAt, MODES, REACH, SHAPES, type Mask, type MaskMode, type MaskShape } from '../model/mask'
 import type { Clip } from '../model/timeline'
 import { beginChange, useStore } from '../store'
 import { FontPicker } from './FontPicker'
 import { Slider } from './Slider'
+import { ResetButton } from './ResetButton'
+
+/** El dibujo de cada forma, para reconocerla sin leer. */
+const SHAPE_ICONS: Record<MaskShape, Icon> = { ellipse: Circle, rect: MaskRect, half: MaskHalf, band: MaskBand, star: Star, heart: Heart, text: Type, free: MaskFree }
+
+function ShapeName({ shape, name }: { shape?: MaskShape; name: string }) {
+  const Drawing = shape ? SHAPE_ICONS[shape] : MaskNone
+  return (
+    <>
+      <Drawing size={19} aria-hidden />
+      <span>{name}</span>
+    </>
+  )
+}
 
 /** Un cambio de arrastre cuenta como un solo paso de deshacer. */
 function useDrag() {
@@ -63,7 +78,7 @@ export function MaskSection({ clip }: { clip: Clip }) {
         <div className="mask-shapes" role="group" aria-label="Máscara que se ajusta">
           {Array.from({ length: count }, (_, i) => (
             <button key={i} aria-pressed={i === index} onClick={() => setChosen(i)}>
-              Máscara {i + 1}
+              <ShapeName shape={maskAt(clip.mask, i)?.shape} name={`Máscara ${i + 1}`} />
             </button>
           ))}
         </div>
@@ -82,11 +97,11 @@ export function MaskSection({ clip }: { clip: Clip }) {
       )}
       <div className="mask-shapes" role="group" aria-label="Forma de la máscara">
         <button aria-pressed={!mask} onClick={() => commands.clearMask(clip.id)}>
-          Ninguna
+          <ShapeName name="Ninguna" />
         </button>
         {SHAPES.map((s) => (
           <button key={s.id} aria-pressed={mask?.shape === s.id} onClick={() => commands.pickMask(clip.id, s.id, index)}>
-            {s.label}
+            <ShapeName shape={s.id} name={s.label} />
           </button>
         ))}
       </div>
@@ -129,9 +144,7 @@ export function MaskSection({ clip }: { clip: Clip }) {
             <span>Invertir</span>
             <input type="checkbox" checked={Boolean(mask.invert)} onChange={(e) => set({ invert: e.target.checked || undefined })} />
           </label>
-          <button className="link" onClick={() => set({ ...MASK, shape: mask.shape })}>
-            Volver a los valores de siempre
-          </button>
+          <ResetButton label="Restablecer la máscara" onClick={() => set({ ...MASK, shape: mask.shape })} />
           <div className="fx-actions">
             <button
               className="secondary"
@@ -172,7 +185,7 @@ export function CornersSection({ clip }: { clip: Clip }) {
   return (
     <div className="section-body">
       <button className="secondary" aria-pressed={dragging} onClick={() => useStore.setState({ cornerEdit: dragging ? null : clip.id })}>
-        {dragging ? 'Terminar de arrastrar' : 'Arrastrar sobre el video'}
+        {dragging ? 'Terminar de arrastrar' : 'Marcar en el video'}
       </button>
       {CORNERS.map((label, corner) =>
         ['horizontal', 'vertical'].map((axis, i) => (

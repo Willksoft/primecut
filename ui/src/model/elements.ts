@@ -30,8 +30,8 @@ export const ELEMENTS: ElementKind[] = [
     ['like', 'Me gusta', 2.4, 1.8, '', undefined, 1250],
     ['follow', 'Seguir', 2.2, 2, 'Seguir', 'Siguiendo'],
     ['download', 'Descargar', 1.8, 2.8, 'Descargar', 'Listo'],
-    ['toggle', 'Interruptor', 1.4, 1.4, 'Modo automático'],
-    ['cta', 'Llamada a la acción', 1.7, undefined, 'Compra ahora'],
+    ['toggle', 'Interruptor de ajustes', 1.4, 1.4, 'Modo automático'],
+    ['cta', 'Botón de llamada a la acción', 1.7, undefined, 'Compra ahora'],
     ['buy', 'Precio y comprar', 1.5, 1.4, 'Comprar', '$29'],
     ['play', 'Botón de play', 2.1, undefined, ''],
   ]),
@@ -50,7 +50,7 @@ export const ELEMENTS: ElementKind[] = [
   ...make('Gráficas', [
     ['linechart', 'Línea que sube', 1.2, 2, 'Ingresos', '10, 22, 18, 40, 35, 62, 80'],
     ['area', 'Área', 1.2, 2, 'Visitas', '30, 28, 45, 40, 58, 66, 72'],
-    ['gauge', 'Velocímetro', 1.6, 2, 'Rendimiento', undefined, 82],
+    ['gauge', 'Velocímetro de aguja', 1.6, 2, 'Rendimiento', undefined, 82],
     ['stat', 'Dato destacado', 1.6, 2, 'Crecimiento', '+', 37],
     ['versus', 'Comparación', 1.2, 2, 'Antes|Después', undefined, 35],
     ['pie', 'Pastel', 1.5, 1.8, 'Reparto', '45, 30, 15, 10'],
@@ -65,7 +65,7 @@ export const ELEMENTS: ElementKind[] = [
     ['gradient', 'Título en degradado', 1.4, undefined, 'Increíble'],
     ['countdown', 'Cuenta atrás', 2, (_, __, value) => Math.max(1, Math.min(9, value)) + 0.5, '¡Ya!', undefined, 3],
     ['steps', 'Pasos numerados', 1.2, (_, second) => 0.5 + lines(second) * 0.5, 'Cómo funciona', 'Sube tu video\nElige el estilo\nExporta'],
-    ['typewriter', 'Máquina de escribir', 1.3, (text) => 0.8 + text.length / 14, 'Había una vez una idea…'],
+    ['typewriter', 'Máquina de escribir (elemento)', 1.3, (text) => 0.8 + text.length / 14, 'Había una vez una idea…'],
   ]),
   ...make('Redes', [
     ['heartburst', 'Corazones', 1.4, undefined, ''],
@@ -90,7 +90,7 @@ export const ELEMENTS: ElementKind[] = [
     ['failure', 'Error', 2.2, 1.4, 'Algo falló'],
   ]),
   ...make('Decoración', [
-    ['confetti', 'Confeti', 1, 3, ''],
+    ['confetti', 'Confeti de celebración', 1, 3, ''],
     ['sparkles', 'Destellos', 1.4, undefined, ''],
     ['sunburst', 'Rayos', 1.2, undefined, ''],
     ['equalizer', 'Ondas de sonido', 1.6, undefined, ''],

@@ -59,7 +59,7 @@
   padding: 7px 2px;
 }
 
-.sections.rail span:not(.fx-icon) {
+.sections.rail span {
   display: inline;
   max-width: 100%;
   overflow: hidden;

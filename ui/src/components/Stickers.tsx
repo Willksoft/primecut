@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { EMOJI_COUNT, EMOJI_GROUPS, ICON_MOVES, ICON_STYLES, iconPaths, searchIcons } from '../model/icons'
 import { stickerTitle } from '../model/graphics'
 import { addGraphic, type TextDrag } from '../store'
 import { Dropdown, Dropdowns } from './Dropdown'
-import { Pager, TILE_PAGE, usePager } from './Pager'
+import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 import { TEXT_DRAG } from './Timeline'
 
 const COLORS = ['#c6f432', '#37e8de', '#0a84ff', '#8b5cf6', '#ff3d81', '#ff7a45', '#ffc247', '#ffffff', '#111312']
@@ -20,8 +20,7 @@ export function Stickers({ kind, query = '' }: { kind: 'icon' | 'emoji'; query?:
     () => (kind === 'icon' ? searchIcons(query) : [...new Set(EMOJI_GROUPS.filter((g) => !group || g.name === group).flatMap((g) => g.emojis))].filter((emoji) => !query.trim() || emoji.includes(query.trim()))),
     [kind, query, group],
   )
-  const top = useRef<HTMLDivElement>(null)
-  const pager = usePager(found.length, TILE_PAGE, `${kind}|${query}|${group}`, top)
+  const scroll = useScrollLoad(found.length, TILE_STEP, `${kind}|${query}|${group}`)
 
   return (
     <>
@@ -57,9 +56,9 @@ export function Stickers({ kind, query = '' }: { kind: 'icon' | 'emoji'; query?:
           <button key={c} aria-pressed={color === c} aria-label={`Color ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
         ))}
       </div>
-      <div ref={top}>
+      <div>
       <div className="stickers">
-        {found.slice(pager.from, pager.to).map((item) => {
+        {found.slice(0, scroll.shown).map((item) => {
           const title = () => stickerTitle(kind, item, style, move, color)
           return (
             <button
@@ -87,7 +86,7 @@ export function Stickers({ kind, query = '' }: { kind: 'icon' | 'emoji'; query?:
           )
         })}
       </div>
-      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+      <LoadMore {...scroll} />
       {!found.length && <p className="note">No hay ningún icono que se llame así.</p>}
       </div>
     </>

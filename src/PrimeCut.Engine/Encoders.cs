@@ -46,9 +46,10 @@ public static class Encoders
     }
 
     /// <param name="megabits">Tasa de bits fija en Mbit/s; 0 = según la calidad.</param>
-    public static string[] Arguments(string encoder, Quality quality, double megabits)
+    /// <param name="alpha">Guardar la transparencia del cuadro (solo donde el códec lo admite).</param>
+    public static string[] Arguments(string encoder, Quality quality, double megabits, bool alpha = false)
     {
-        var arguments = Arguments(encoder, quality);
+        var arguments = Arguments(encoder, quality, alpha);
         // ProRes y DNxHR fijan su tasa con el perfil.
         if (megabits <= 0 || encoder is "prores_ks" or "dnxhd") return arguments;
 
@@ -62,10 +63,15 @@ public static class Encoders
         return [.. kept];
     }
 
-    public static string[] Arguments(string encoder, Quality quality)
+    public static string[] Arguments(string encoder, Quality quality, bool alpha = false)
     {
         string Q(int high, int medium, int light) =>
             (quality switch { Quality.High => high, Quality.Medium => medium, _ => light }).ToString();
+
+        // ProRes 4444 y VP9 con alfa: los perfiles y el formato de píxel cambian.
+        if (alpha && encoder == "prores_ks") return ["-c:v", encoder, "-profile:v", "4", "-pix_fmt", "yuva444p10le"];
+        if (alpha && encoder == "libvpx-vp9")
+            return ["-c:v", encoder, "-deadline", "realtime", "-cpu-used", "7", "-row-mt", "1", "-b:v", "0", "-crf", Q(28, 34, 41), "-pix_fmt", "yuva420p"];
 
         return encoder switch
         {

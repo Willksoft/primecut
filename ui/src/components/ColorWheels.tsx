@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw } from '../icons'
 import { useRef, type PointerEvent } from 'react'
 import { ZONES, type Color, type Wheel } from '../model/color'
 import { Slider } from './Slider'

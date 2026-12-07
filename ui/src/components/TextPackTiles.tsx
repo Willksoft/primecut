@@ -11,7 +11,7 @@ import { CANVAS_BLEND } from '../model/blend'
 import { myPackItems, type MyPack } from '../model/mylibrary'
 import { packItems, type TextPack } from '../model/textpacks'
 import type { Title } from '../model/title'
-import { dropText, insertElement, player } from '../store'
+import { dropText, insertElement, player, projectCanvas } from '../store'
 import { TEXT_DRAG } from './Timeline'
 import { Tile } from './Tile'
 
@@ -48,16 +48,20 @@ function paintAll(g: CanvasRenderingContext2D, titles: Title[], time: number, bl
 const bigger = (title: Title): Title => ({ ...title, size: Math.min(0.3, title.size * 1.25) })
 
 export function PackTile({ pack, animated }: { pack: TextPack; animated: boolean }) {
-  const made = useMemo(() => packItems(pack, animated), [pack, animated])
-  const titles = useMemo(() => made.items.map((i) => bigger(i.title!)), [made])
+  // La ficha es cuadrada; los medidos en 16:9 ya llenan su ancho y no se agrandan.
+  const titles = useMemo(() => packItems(pack, animated, 1).items.map((i) => (pack.fit ? i.title! : bigger(i.title!))), [pack, animated])
   useFonts(titles)
+  const layers = pack.parts.length === 1 ? 'Un texto con su acabado' : `${pack.parts.length} textos: salen como ${pack.parts.length} capas`
   return (
     <Tile
       name={pack.name}
       loop={animated}
       rest={LENGTH / 2}
-      hint={animated ? 'Dos textos que entran uno tras otro: salen como dos capas' : 'Dos textos con su propia letra: salen como dos capas'}
-      onClick={() => void insertElement(made)}
+      hint={animated ? `${layers}, y entran animados` : layers}
+      onClick={() => {
+        const size = projectCanvas()
+        void insertElement(packItems(pack, animated, size.width / size.height))
+      }}
       paint={(g, seconds) => paintAll(g, titles, animated ? seconds % (LENGTH + 0.4) : LENGTH / 2)}
     />
   )

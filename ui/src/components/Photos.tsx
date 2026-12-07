@@ -2,7 +2,7 @@
  * Las fotos de una pieza (carrusel, producto, escena…). En el panel derecho se ven en orden
  * y se arrastran; el editor grande sirve para añadir, cambiar y encuadrar viendo el resultado.
  */
-import { ArrowDownAZ, ArrowLeftRight, ImagePlus, Images, Pencil, Replace, Trash2, X } from 'lucide-react'
+import { ArrowDownAZ, ArrowLeftRight, ImagePlus, Images, Pencil, Replace, Trash2, X } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { drawGraphic } from '../media/graphics'
 import { graphicClock, type Graphic } from '../model/graphics'
@@ -117,7 +117,7 @@ export function PhotoList({ graphic, set, id }: { graphic: Graphic; set: (change
         }}
       />
       <button className="primary" onClick={() => useStore.setState({ dialog: 'photos', photoItem: id })}>
-        <Pencil size={13} /> Elegir y encuadrar fotos…
+        <Pencil size={13} /> Elegir fotos…
       </button>
     </>
   )

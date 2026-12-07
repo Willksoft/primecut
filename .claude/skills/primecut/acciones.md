@@ -1,0 +1,31 @@
+# Lo que hace la aplicación (primecut_acciones)
+
+## Lo que hace la aplicación (`primecut_acciones`)
+
+La aplicación se abre fuera de la pantalla, hace las acciones en orden con las mismas funciones que sus botones y guarda el proyecto. Si una falla, no se guarda nada; la versión anterior queda en `<proyecto>.antes`. `capa` es un número de `primecut_ver` o su nombre; `principal`, el número de clip de la pista principal (la numeración vale para el momento de cada acción).
+
+```json
+[
+  {"accion":"quitarSilencios","minimo":0.5},
+  {"accion":"subtitulos","idioma":"es","estilo":"sub-one","color":"#c6f432"},
+  {"accion":"estabilizar","principal":1,"suavizado":30},
+  {"accion":"exportar","preajuste":"reels","nombre":"Final"}
+]
+```
+
+| Para | Acciones |
+|---|---|
+| Saber qué se dice (tú no oyes) | `transcribir` |
+| Subtítulos | `subtitulos`, `ponerSubtitulos` (`lineas` o `srt`), `leerSubtitulos`, `guardarSubtitulos` |
+| Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
+| Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido`, `bajarMusica`, `separarAudio`, `marcarRitmo` |
+| Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |
+| Organizar | `compuesto`, `deshacerCompuesto`, `agrupar`, `sincronizarAudio`, `camara`, `pista` |
+| Sacar el video | `exportar` (o `primecut_exportar`) |
+
+- Los datos de cada una están en la descripción de `primecut_acciones`.
+- Subtítulos y `transcribir` necesitan el modelo de voz: si falta, pide a la persona que lo descargue en Texto → Subtítulos.
+- Tardan: transcribir, cerca del doble de lo que dura el video.
+- **Exporta solo cuando te lo pidan.** Nunca sobrescribe: numera.
+- Lo que crea la aplicación (voz, video al revés, fotos congeladas) queda en `generados`, junto al proyecto. No borres esa carpeta.
+

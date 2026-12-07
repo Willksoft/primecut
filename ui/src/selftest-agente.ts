@@ -1,0 +1,147 @@
+/**
+ * «agente»: la pantalla «Agente» de punta a punta con el harness de verdad y el guion simulado (sin
+ * red ni clave): un video nuevo, otro encargo sobre él, abrirlo en el editor, un cambio sobre el
+ * proyecto abierto que entra solo, «Deshacer lo del agente» y qué pasa si la persona toca el proyecto
+ * mientras trabaja. Parte de la autoprueba de la aplicación (selftest.ts, que la llama).
+ */
+import { startAgente, useAgente, vista } from './agente'
+import { platform } from './platform'
+import { setPref } from './preferences'
+import { currentStep, markStep, sleep, state, until } from './selftest-shared'
+import { useStore } from './store'
+
+const boton = (texto: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('.agente button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === texto)
+
+/** Escribe en el campo de abajo como la persona y lo manda con el botón redondo. */
+async function escribir(texto: string): Promise<void> {
+  const campo = document.querySelector<HTMLTextAreaElement>('.agente textarea')!
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(campo, texto)
+  campo.dispatchEvent(new Event('input', { bubbles: true }))
+  await sleep(150)
+  boton('Enviar')!.click()
+}
+
+const textos = () => state().items.flatMap((it) => (it.title?.text ? [it.title.text] : []))
+const v = () => vista(useAgente.getState())
+const turnos = () => v().turnos
+const terminado = (n: number) => () => turnos().length === n && !v().trabajando && Boolean(turnos()[n - 1]?.resumen)
+const bitacora = () => document.querySelector('.agente-lista')?.textContent ?? ''
+
+export async function agentScreen(): Promise<object> {
+  const checks: Record<string, boolean | string> = {}
+  // Lo comprobado hasta un fallo también va en el informe.
+  try {
+    // En la autoprueba el canal del agente no arranca solo (main.tsx): se abre aquí.
+    // Sin lo que dejaron otras pasadas: las conversaciones se guardan en el perfil de la ventana.
+    localStorage.removeItem('primecut.agente.conversaciones')
+    startAgente()
+    // Sin preguntas al cambiar de proyecto: se guarda solo.
+    setPref('saveMode', 'auto')
+    await platform.agentSaveSettings('simulado', 'guion')
+
+    markStep('abrir la pantalla')
+    document.querySelector<HTMLButtonElement>('header .agente-boton')!.click()
+    await until(() => Boolean(document.querySelector('.agente')), 'que se abra la pantalla del agente')
+    await until(() => Boolean(useAgente.getState().ajustes), 'leer los ajustes del agente')
+    // Con un proyecto guardado y con algo, la conversación nueva es sobre él; si no, un proyecto nuevo.
+    const conAlgo = Boolean(state().projectId) && state().items.length + state().clips.length > 0
+    checks['la conversación nueva empieza sobre lo abierto'] = v().modo === (conAlgo ? 'proyecto' : 'nuevo') || `${v().modo} (proyecto ${String(state().projectId)})`
+    checks['el modelo elegido se ve abajo'] = document.querySelector('.agente-modelo')?.textContent?.includes('guion') || document.querySelector('.agente-modelo')?.textContent || 'sin botón'
+    await platform.snap('agente-vacio')
+
+    markStep('video nuevo')
+    ;[...document.querySelectorAll<HTMLButtonElement>('.agente-accion')].find((b) => b.textContent?.trim() === 'Proyecto nuevo')!.click()
+    await sleep(200)
+    const abiertoAntes = state().projectId
+    const itemsAntes = state().items.length
+    await escribir('Un video de prueba para la cafetería')
+    await until(() => v().trabajando || turnos().length > 0, 'que el agente empiece')
+    await until(terminado(1), 'que el agente termine el video nuevo', 180_000)
+    const primero = turnos()[0].resumen!
+    checks['el video nuevo termina revisado'] = (primero.estado === 'terminado' && primero.existeProyecto) || JSON.stringify(primero).slice(0, 300)
+    checks['la bitácora lo cuenta en frases'] = (bitacora().includes('Creó el proyecto') && bitacora().includes('Listo y revisado')) || bitacora().slice(0, 300)
+    checks['enseña lo que miró'] = Boolean(document.querySelector('.agente-visor img')) || 'sin imagen'
+    checks['el timeline pequeño trae sus capas'] = document.querySelectorAll('.agente-carril span').length > 0 || 'vacío'
+    checks['el proyecto abierto no se tocó'] = (state().projectId === abiertoAntes && state().items.length === itemsAntes) || 'cambió'
+    checks['la conversación sale en «Ahora» de la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
+    checks['ofrece abrirlo o descartarlo'] = (Boolean(boton('Abrir en el editor')) && Boolean(boton('Descartar'))) || 'faltan botones'
+    await platform.snap('agente-nuevo')
+
+    markStep('otro encargo sobre el video nuevo')
+    await escribir('Ahora con el horario abajo')
+    await until(terminado(2), 'que termine el segundo encargo', 180_000)
+    const segundo = turnos()[1].resumen!
+    checks['el segundo encargo sigue sobre el mismo video'] = (segundo.estado === 'terminado' && bitacora().includes('Leyó el proyecto')) || bitacora().slice(-300)
+
+    markStep('abrir en el editor')
+    const resultado = v().resultado
+    boton('Abrir en el editor')!.click()
+    await until(() => !useAgente.getState().abierta && state().projectId !== abiertoAntes, 'que se abra el video del agente', 60_000)
+    checks['se abre como proyecto y la conversación queda dentro de él'] = (v().modo === 'proyecto' && v().proyectoId === state().projectId) || `${v().modo} ${String(v().proyectoId)}`
+    checks['trae lo que montó, con los dos encargos'] = textos().some((t) => /horario abajo/i.test(t)) || textos().join(' | ')
+    await until(() => state().projects.some((p) => p.id === state().projectId), 'que salga en «Tus proyectos»', 10_000).catch(() => undefined)
+    checks['está en «Tus proyectos»'] = state().projects.some((p) => p.id === state().projectId) || 'no aparece'
+    checks['el resultado sigue en la carpeta del agente'] = Boolean(resultado)
+
+    markStep('cambio sobre el proyecto abierto')
+    document.querySelector<HTMLButtonElement>('header .agente-boton')!.click()
+    await until(() => Boolean(document.querySelector('.agente')), 'volver a abrir la pantalla')
+    const antes = textos().join(' | ')
+    const cuantas = state().items.length
+    const pasado = state().past.length
+    await escribir('Pon el precio grande')
+    await until(terminado(3), 'que termine el cambio sobre el proyecto', 180_000)
+    await until(() => v().aplicado, 'que el cambio entre en el proyecto', 20_000)
+    checks['entra solo en el proyecto abierto'] = textos().some((t) => /precio/i.test(t)) || textos().join(' | ')
+    checks['como un solo paso de deshacer'] = state().past.length === pasado + 1 || `${pasado} → ${state().past.length}`
+    checks['la barra lateral lista el proyecto con su conversación'] = [...document.querySelectorAll('.agente-proyecto[data-elegido] .agente-proyecto-nombre span')].some((e) => e.textContent === state().project) || 'no aparece'
+    checks['ofrece deshacerlo'] = Boolean(boton('Deshacer lo del agente')) || 'sin botón'
+    await platform.snap('agente-proyecto')
+    boton('Deshacer lo del agente')!.click()
+    await until(() => !v().aplicado, 'deshacer lo del agente')
+    checks['«Deshacer lo del agente» lo deja como estaba'] = (textos().join(' | ') === antes && state().items.length === cuantas) || textos().join(' | ')
+
+    markStep('la persona toca el proyecto mientras trabaja')
+    await escribir('Cambia el color del fondo')
+    await until(() => v().trabajando, 'que empiece el cuarto encargo')
+    // Un marcador puesto a mano mientras trabaja.
+    useStore.setState((s) => ({ markers: [...s.markers, { id: 9001, at: 0.5, name: 'mío' }] }))
+    await until(terminado(4), 'que termine el cuarto encargo', 180_000)
+    await sleep(500)
+    checks['si la persona cambió algo, pregunta'] = (v().conflicto && Boolean(boton('Dejar el mío'))) || `conflicto=${v().conflicto}`
+    const marcadores = state().markers.length
+    boton('Dejar el mío')?.click()
+    await sleep(300)
+    checks['«Dejar el mío» no toca nada'] = (state().markers.length === marcadores && !textos().some((t) => /color del fondo/i.test(t))) || textos().join(' | ')
+    await platform.snap('agente-conflicto')
+
+    markStep('otra conversación en el mismo proyecto')
+    const proyecto = state().projectId
+    ;[...document.querySelectorAll<HTMLButtonElement>('.agente-proyecto-fila .icon')].find((b) => b.getAttribute('aria-label')?.includes(state().project ?? '-'))!.click()
+    await sleep(200)
+    checks['«+» del proyecto empieza otra conversación sobre él'] = (v().conversacion === null && v().proyectoId === proyecto) || `${String(v().conversacion?.id)} ${String(v().proyectoId)}`
+    await escribir('Añade el teléfono')
+    await until(terminado(1), 'que termine la segunda conversación', 180_000)
+    await until(() => v().aplicado, 'que el cambio de la segunda conversación entre', 20_000)
+    const suyas = useAgente.getState().conversaciones.filter((c) => c.proyectoId === proyecto)
+    checks['el proyecto tiene sus dos conversaciones'] = suyas.length === 2 || String(suyas.length)
+    checks['y se ven dentro del proyecto en la barra lateral'] = document.querySelectorAll('.agente-proyecto[data-elegido] .agente-conv').length === 2 || String(document.querySelectorAll('.agente-proyecto[data-elegido] .agente-conv').length)
+    checks['volver a la primera la enseña con su historia'] = await (async () => {
+      ;[...document.querySelectorAll<HTMLButtonElement>('.agente-conv > button')].find((b) => /cafeter/i.test(b.textContent ?? ''))!.click()
+      await sleep(200)
+      return turnos().length === 4 || String(turnos().length)
+    })()
+    await sleep(900)
+    checks['las conversaciones se guardan en este equipo'] = (localStorage.getItem('primecut.agente.conversaciones')?.length ?? 0) > 100 || 'no se guardaron'
+    await platform.snap('agente-conversaciones')
+
+    markStep('volver al editor')
+    document.querySelector<HTMLButtonElement>('.agente-marca button[aria-label="Volver al editor"]')!.click()
+    await sleep(200)
+    checks['«Volver al editor» cierra la pantalla'] = !document.querySelector('.agente') || 'sigue abierta'
+    return { checks }
+  } catch (e) {
+    return { checks, error: (e as Error).message, paso: currentStep() }
+  }
+}

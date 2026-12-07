@@ -3,6 +3,7 @@ import { COMPOUND, everyClip } from './compound.ts'
 import { CHANNELS } from './channels.ts'
 const MASK_NUMBERS = ['x', 'y', 'width', 'height', 'turn', 'feather', 'round']
 import { madeGlass } from './glass.ts'
+import { sanearAjustes } from './ownpiece-adjust.ts'
 import { tidyTracks } from './props.ts'
 import { tidyCorners, tidyMask } from './mask.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
@@ -29,6 +30,8 @@ interface SavedClip {
   maskKeys?: Clip['maskKeys']
   orient?: boolean
   motionBlur?: boolean
+  /** Desenfoque de movimiento de la capa, 0 a 6 (ver blur.ts). */
+  estela?: number
   cam?: boolean
   media: number
   from: number
@@ -74,6 +77,15 @@ type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLev
 /** Las fotos de muestra y las de la biblioteca propia («mi-img:nombre») no son archivos del equipo: se guardan tal cual. */
 const isSample = (id: string) => /^(muestra|cara|mi-img):/.test(id)
 
+/** Los ajustes de una pieza, sin lo que no tenga forma segura; si no queda ninguno, se quitan. */
+function tidyAjustes<T extends Title>(title: T): T {
+  if (!title.graphic || title.graphic.ajustes === undefined) return title
+  const ajustes = sanearAjustes(title.graphic.ajustes)
+  if (Object.keys(ajustes).length) return { ...title, graphic: { ...title.graphic, ajustes } }
+  const { ajustes: _, ...graphic } = title.graphic
+  return { ...title, graphic }
+}
+
 export interface ProjectFile {
   version: 1
   /** Rutas de los originales. */
@@ -88,9 +100,15 @@ export interface ProjectFile {
   /** Fotogramas por segundo y lado corto del cuadro; sin definir, automáticos. */
   fps?: number
   resolution?: number
+  /** Desenfoque de movimiento de todo el proyecto: 1 = como siempre. */
+  blur?: number
   markers?: { at: number; name: string }[]
   /** Entrada y salida marcadas en la biblioteca: número de archivo → [desde, hasta]. */
   marks?: Record<number, [number, number]>
+  /** Tema de los componentes de interfaz (ver interfaz.ts). */
+  interfaz?: { tema?: unknown }
+  /** Letras propias que usa el proyecto, con su archivo, para que viajen a otro equipo. */
+  fonts?: { id: string; name: string; weight: number; data: string }[]
 }
 
 /** Marca con nombre en un momento del timeline. */
@@ -109,7 +127,7 @@ export function serialize(
   format: Ratio = 'auto',
   markers: Marker[] = [],
   marksOf: (mediaId: string) => [number, number] | undefined = () => undefined,
-  quality: { fps?: number; resolution?: number } = {},
+  quality: { fps?: number; resolution?: number; blur?: number } = {},
 ): ProjectFile {
   // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
   const all = everyClip([...clips, ...items])
@@ -131,16 +149,18 @@ export function serialize(
     const shaped =
       filled && !isSample(filled) ? { ...own, shape: { ...own.shape!, photo: ids.includes(filled) ? String(ids.indexOf(filled)) : undefined } } : own
     const title = logo ? { ...shaped, graphic: { ...shaped.graphic!, logo: ids.includes(logo) ? String(ids.indexOf(logo)) : undefined } } : shaped
-    return title.graphic?.images
-      ? {
-          ...title,
-          graphic: {
-            ...title.graphic,
-            images: title.graphic.images.filter(known).map((id) => (isSample(id) ? id : String(ids.indexOf(id)))),
-            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, i) => known(title.graphic!.images![i])) } : {}),
-          },
-        }
-      : title
+    return tidyAjustes(
+      title.graphic?.images
+        ? {
+            ...title,
+            graphic: {
+              ...title.graphic,
+              images: title.graphic.images.filter(known).map((id) => (isSample(id) ? id : String(ids.indexOf(id)))),
+              ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, i) => known(title.graphic!.images![i])) } : {}),
+            },
+          }
+        : title,
+    )
   }
   const kept = (c: Clip) => isGap(c) || Boolean(c.title) || c.mediaId === ADJUSTMENT || Boolean(c.inner) || ids.includes(c.mediaId)
   const savedItem = (c: Item): SavedItem => ({
@@ -165,6 +185,7 @@ export function serialize(
     ...(c.maskKeys ? { maskKeys: c.maskKeys } : {}),
     ...(c.orient ? { orient: true } : {}),
     ...(c.motionBlur ? { motionBlur: true } : {}),
+    ...(typeof c.estela === 'number' && Number.isFinite(c.estela) ? { estela: Math.max(0, Math.min(6, c.estela)) } : {}),
     ...(c.cam ? { cam: true } : {}),
     ...(c.group ? { group: c.group } : {}),
     ...(c.follow ? { follow: c.follow } : {}),
@@ -205,6 +226,7 @@ export function serialize(
     ...(format !== 'auto' ? { format } : {}),
     ...(quality.fps ? { fps: quality.fps } : {}),
     ...(quality.resolution ? { resolution: quality.resolution } : {}),
+    ...(quality.blur !== undefined && Math.abs(quality.blur - 1) > 0.001 ? { blur: Math.round(quality.blur * 1000) / 1000 } : {}),
     ...(markers.length ? { markers: markers.map(({ at, name }) => ({ at, name })) } : {}),
     ...(ids.some(marksOf) ? { marks: Object.fromEntries(ids.flatMap((id, i) => (marksOf(id) ? [[i, marksOf(id)!]] : []))) } : {}),
   }
@@ -232,23 +254,25 @@ export function parse(data: unknown): ProjectFile {
 export function restore(
   file: ProjectFile,
   ids: (string | null)[],
-): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number } {
+): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number; blur: number } {
   // Las posiciones guardadas vuelven a ser los identificadores de ahora.
   const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
     const logo = saved.graphic?.logo
     const filled = saved.shape?.photo
     const shaped = filled && !isSample(filled) ? { ...saved, shape: { ...saved.shape!, photo: ids[Number(filled)] ?? undefined } } : saved
     const title = logo ? { ...shaped, graphic: { ...shaped.graphic!, logo: ids[Number(logo)] ?? undefined } } : shaped
-    return title.graphic?.images
-      ? {
-          ...title,
-          graphic: {
-            ...title.graphic,
-            images: title.graphic.images.map((i) => (isSample(i) ? i : ids[Number(i)])).filter(Boolean) as string[],
-            ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, k) => isSample(title.graphic!.images![k]) || ids[Number(title.graphic!.images![k])]) } : {}),
-          },
-        }
-      : title
+    return tidyAjustes(
+      title.graphic?.images
+        ? {
+            ...title,
+            graphic: {
+              ...title.graphic,
+              images: title.graphic.images.map((i) => (isSample(i) ? i : ids[Number(i)])).filter(Boolean) as string[],
+              ...(title.graphic.fit ? { fit: title.graphic.fit.filter((_, k) => isSample(title.graphic!.images![k]) || ids[Number(title.graphic!.images![k])]) } : {}),
+            },
+          }
+        : title,
+    )
   }
   const build = (c: SavedClip): Clip[] => {
     // El fondo por defecto es un hueco con `canvas`; el de los proyectos antiguos era un archivo «Base 16x9.png».
@@ -292,6 +316,7 @@ export function restore(
         ...(tidyTracks(c.maskKeys, MASK_NUMBERS) ? { maskKeys: tidyTracks(c.maskKeys, MASK_NUMBERS) } : {}),
         ...(c.orient ? { orient: true } : {}),
         ...(c.motionBlur ? { motionBlur: true } : {}),
+        ...(typeof c.estela === 'number' && Number.isFinite(c.estela) ? { estela: Math.max(0, Math.min(6, c.estela)) } : {}),
         ...(c.cam && c.media === -3 ? { cam: true } : {}),
         ...(c.group ? { group: c.group } : {}),
         ...(c.points?.length ? { points: c.points } : {}),
@@ -329,5 +354,6 @@ export function restore(
     format: file.format ?? 'auto',
     fps: Number(file.fps) > 0 ? Number(file.fps) : 0,
     resolution: Number(file.resolution) > 0 ? Number(file.resolution) : 0,
+    blur: typeof file.blur === 'number' && Number.isFinite(file.blur) ? Math.max(0, Math.min(2, file.blur)) : 1,
   }
 }

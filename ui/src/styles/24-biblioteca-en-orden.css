@@ -1,0 +1,476 @@
+/* ---------- La biblioteca de la izquierda, con el mismo orden que el panel derecho ---------- */
+
+.library {
+  --ground: light-dark(#f6f6f8, #1b1b1f);
+  --card: light-dark(#ffffff, #26262b);
+  --edge: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.07));
+  --well: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+  --lifted: light-dark(#ffffff, #3a3a41);
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  padding: 0 12px 10px;
+}
+
+.library > * {
+  flex: none;
+}
+
+/* La cabecera se queda arriba mientras la lista baja. */
+.library .module-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -12px 8px;
+  padding: 11px 12px 0;
+  background: var(--ground);
+  box-shadow: 0 8px 8px -8px rgb(0 0 0 / 0.35);
+}
+
+.library .module-head-row {
+  min-height: 28px;
+}
+
+.library .module-head h2 {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.library .module-count {
+  margin-left: 0;
+  background: var(--well);
+}
+
+.module-hint {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: help;
+}
+
+.module-hint:hover,
+.module-hint:focus-visible {
+  background: var(--well);
+  color: var(--text);
+}
+
+.library .module-head .dropdown.filter-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+.library .module-head .dropdown.filter-button:hover {
+  background: var(--well);
+}
+
+.library .module-head .dropdown.filter-button.active {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+.library .module-head .module-search {
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--well);
+}
+
+.library .module-head .module-actions:has(> .menu-button) .menu-button {
+  height: 28px;
+  border: 0;
+  background: var(--well);
+}
+
+.library .module-head .filter-chip {
+  align-self: flex-start;
+  background: var(--well);
+}
+
+/* Categorías en pestañas: la elegida lleva fondo, sin raya (las esquinas son redondas). */
+.module-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.module-strip {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.module-strip button,
+.module-tabs .module-star,
+.module-pages button,
+.library .segmented.text-tabs button,
+.library .segmented.module-modes button {
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.module-strip button {
+  padding: 5px 9px;
+}
+
+.module-tabs .module-star,
+.module-pages button {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  padding: 0;
+}
+
+.module-tabs .module-star {
+  width: 28px;
+}
+
+.module-pages {
+  display: flex;
+  flex: none;
+  padding: 0 1px;
+  border-radius: 999px;
+  background: var(--well);
+}
+
+.module-pages button {
+  width: 22px;
+}
+
+.module-strip button:hover,
+.module-tabs .module-star:hover,
+.module-pages button:hover,
+.library .segmented.text-tabs button:hover,
+.library .segmented.module-modes button:hover {
+  color: var(--text);
+}
+
+.module-strip button[aria-selected='true'],
+.module-tabs .module-star[aria-pressed='true'],
+.library .segmented.text-tabs button[aria-selected='true'],
+.library .segmented.module-modes button[aria-selected='true'] {
+  background: var(--lifted);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.module-tabs .module-star[aria-pressed='true'] {
+  color: #ffd60a;
+}
+
+.library .segmented.text-tabs,
+.library .segmented.module-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 3px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--well);
+}
+
+.library .segmented.text-tabs button,
+.library .segmented.module-modes button {
+  flex: 1 1 auto;
+  min-width: max-content;
+  padding: 5px 8px;
+}
+
+/* Fichas. */
+.library .fx-grid {
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 10px 7px;
+}
+
+.library .fx-tile {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.library .fx-tile canvas {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.library .fx-tile:hover canvas {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
+}
+
+.library .fx-tile[aria-pressed='true'] {
+  background: none;
+}
+
+.library .fx-tile[aria-pressed='true'] canvas {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.library .fx-grid:not(.poses) .fx-tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.library .fx-tile:hover > span,
+.library .fx-tile[aria-pressed='true'] > span {
+  color: var(--text);
+}
+
+.library section h3,
+.library .panel-title,
+.library .text-block {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Sonidos en lista: cuadro de color con su onda, nombre, categoría y lo que dura. */
+.library ul.sound-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.library ul.sound-list[hidden] {
+  display: none;
+}
+
+.library ul.sound-list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  min-height: 50px;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.library ul.sound-list li:hover {
+  background: var(--well);
+}
+
+.library ul.sound-list li.active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.library .sound-list .sound-tile {
+  contain-intrinsic-size: auto 50px;
+}
+
+.library ul.sound-list .poster {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #34c77b, #14804a);
+}
+
+.library ul.sound-list li:nth-child(4n + 2) .poster {
+  background: linear-gradient(145deg, #5e8bff, #3345c4);
+}
+
+.library ul.sound-list li:nth-child(4n + 3) .poster {
+  background: linear-gradient(145deg, #b57bff, #6c2fc4);
+}
+
+.library ul.sound-list li:nth-child(4n) .poster {
+  background: linear-gradient(145deg, #ff9f5a, #d4532a);
+}
+
+.library ul.sound-list .poster canvas {
+  box-sizing: border-box;
+  padding: 0 3px;
+}
+
+.library ul.sound-list .poster b,
+.library ul.sound-list .poster .kind {
+  display: none;
+}
+
+.library ul.sound-list .listen {
+  top: 50%;
+  left: 12px;
+  width: 26px;
+  height: 26px;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.library ul.sound-list li:hover .listen,
+.library ul.sound-list li:focus-within .listen,
+.library ul.sound-list .listen[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.library ul.sound-list .name {
+  grid-column: 2;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.library ul.sound-list .name:last-of-type {
+  align-self: center;
+}
+
+.library ul.sound-list .detail,
+.library ul.sound-list .error,
+.library ul.sound-list progress,
+.library ul.sound-list .locate {
+  grid-column: 2;
+}
+
+/* Sin segunda línea (un audio del proyecto sin avisos), el nombre queda centrado. */
+.library ul.sound-list .name:not(:has(~ .detail, ~ .error, ~ progress)) {
+  grid-row: 1 / 3;
+}
+
+.library ul.sound-list .tile-actions,
+.library ul.sound-list .remote-working,
+.library ul.sound-list li > button.secondary {
+  position: static;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.library ul.sound-list .tile-actions {
+  opacity: 1;
+}
+
+.library ul.sound-list .tile-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--text);
+}
+
+.library ul.sound-list .tile-actions button:not([aria-label^='Añadir']):not(:focus-visible) {
+  display: none;
+}
+
+.library ul.sound-list li:hover .tile-actions button,
+.library ul.sound-list li:focus-within .tile-actions button {
+  display: grid;
+}
+
+/* Las acciones principales, flotando al pie. */
+.library .library-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 10px;
+  pointer-events: none;
+}
+
+.library .library-dock:empty {
+  display: none;
+}
+
+.module-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 95%, transparent);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.32);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.module-dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.module-dock button:not(.primary) {
+  background: var(--well);
+  color: var(--text);
+}
+
+/* Los botones y avisos sueltos de un módulo no se pegan a lo que viene debajo. */
+.library > .secondary,
+.library > .segmented:not(.module-modes):not(.text-tabs) {
+  margin-bottom: 8px;
+}
+
+.library > .row.switch {
+  margin-bottom: 10px;
+}
+
+.library > .note {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* El aspa que cierra el panel, siempre en la esquina de la cabecera. */
+.library .module-head .module-close {
+  order: 10;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.library .module-head .module-close:hover {
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+  color: var(--text);
+}

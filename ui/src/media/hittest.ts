@@ -40,6 +40,15 @@ export function drawnAt(x: number, y: number, frame: { width: number; height: nu
   return null
 }
 
+/** Dónde pone la composición el dibujo de una capa en ese instante: centro y tamaño, en fracciones del cuadro, y giro. */
+export function layerGeometry(id: number, time: number) {
+  const layer = currentComposition()
+    .tracks.flat()
+    .filter((l) => l.clipId === id && l.at <= time + 0.002)
+    .sort((a, b) => b.at - a.at)[0]
+  return layer ? (layer.keyed ? layer.keyed(time - layer.at).geometry : layer.geometry) : { x: 0.5, y: 0.5, width: 1, height: 1, rotate: 0 }
+}
+
 /** Dónde está lo que pinta una capa de texto, forma o pieza: su caja, en fracciones del cuadro, y lo que está girada. */
 export interface LayerBox {
   x: number
@@ -58,11 +67,7 @@ export function layerBox(id: number, frame: { width: number; height: number }): 
   const time = player.time
   if (!item?.title || item.hidden || time < item.at || time >= item.at + item.to - item.from) return null
   const size = { width: 384, height: Math.max(2, Math.round((384 * frame.height) / frame.width)) }
-  const layer = currentComposition()
-    .tracks.flat()
-    .filter((l) => l.clipId === id && l.at <= time + 0.002)
-    .sort((a, b) => b.at - a.at)[0]
-  const geometry = layer ? (layer.keyed ? layer.keyed(time - layer.at).geometry : layer.geometry) : { x: 0.5, y: 0.5, width: 1, height: 1, rotate: 0 }
+  const geometry = layerGeometry(id, time)
   const inside = time - item.at
   const picture = drawTitle(titleAt(item.title, inside), size, { time: inside, length: item.to - item.from })
   const g = new OffscreenCanvas(size.width, size.height).getContext('2d', { willReadFrequently: true })!

@@ -5,6 +5,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { resetWaves } from '../media/waves'
 import { platform, type LibrarySound, type RemoteSound } from '../platform'
 import { useStore } from '../store'
 import { SoundGrid } from './SoundGrid'
@@ -13,6 +14,7 @@ let root: Root | null = null
 let host: HTMLElement | null = null
 
 beforeEach(() => {
+  resetWaves()
   vi.spyOn(platform, 'soundLibrary').mockResolvedValue({ folder: '', sounds: [] })
   vi.spyOn(platform, 'remoteSounds').mockResolvedValue({ sounds: [], error: null })
   useStore.setState({ toasts: [] })
@@ -230,8 +232,8 @@ describe('SoundGrid importar carpeta', () => {
   })
 })
 
-describe('SoundGrid local paginado', () => {
-  test('5.000 sonidos se dibujan de 100 en 100 con un solo paginador', async () => {
+describe('SoundGrid carga al bajar', () => {
+  test('5.000 sonidos se dibujan de 100 en 100 según se baja', async () => {
     const sounds: LibrarySound[] = []
     for (let category = 1; category <= 90 && sounds.length < 5000; category++) {
       const group = `Categoría ${String(category).padStart(2, '0')}`
@@ -245,27 +247,25 @@ describe('SoundGrid local paginado', () => {
     const sections = [...element.querySelectorAll('section')]
     expect(sections.length).toBeLessThanOrEqual(2)
     expect(element.querySelectorAll('.sound-tile').length).toBe(100)
-    expect(element.textContent).toContain('Página 1 de 51')
+    expect(element.textContent).toContain('Cargar más (100 de 5000)')
     expect(contains(element, 'Ver más categorías')).toBeUndefined()
   })
 
-  test('al cambiar de categoría vuelve a la página 1 y el paginador sigue la secuencia', async () => {
+  test('al pedir más llegan todos y al cambiar de categoría vuelve al primer tramo', async () => {
     const sounds = Array.from({ length: 150 }, (_, i) => localSound('Cat Grande', i + 1))
     vi.mocked(platform.soundLibrary).mockResolvedValue({ folder: '', sounds })
 
     const element = await render()
     await settle()
     expect(element.querySelectorAll('.sound-tile').length).toBe(100)
-    expect(element.textContent).toContain('Página 1 de 2')
-
-    await act(async () => exact(element, 'Siguiente ›')!.click())
+    await act(async () => exact(element, 'Cargar más (100 de 150)')!.click())
     await settle()
-    expect(element.querySelectorAll('.sound-tile').length).toBe(72)
-    expect(element.textContent).toContain('Página 2 de 2')
+    expect(element.querySelectorAll('.sound-tile').length).toBe(150)
+    expect(element.querySelector('.load-more')).toBeNull()
 
     await chooseFilter(element, 'Cat Grande')
     expect(element.querySelectorAll('.sound-tile').length).toBe(100)
-    expect(element.textContent).toContain('Página 1 de 2')
+    expect(element.textContent).toContain('Cargar más (100 de 150)')
   })
 
   test('el buscador encuentra uno que no estaba dibujado', async () => {
@@ -286,5 +286,121 @@ describe('SoundGrid local paginado', () => {
     const filtered = await render('aguja')
     await settle()
     expect(filtered.textContent).toContain('Aguja')
+  })
+})
+
+/** Un IntersectionObserver de mentira: los cuadros se hacen visibles cuando la prueba lo pide. */
+class VisibleObserver {
+  static all: VisibleObserver[] = []
+  root = null
+  rootMargin = '0px'
+  thresholds: number[] = []
+  private readonly targets = new Set<Element>()
+
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    VisibleObserver.all.push(this)
+  }
+
+  observe(target: Element): void {
+    this.targets.add(target)
+  }
+
+  unobserve(target: Element): void {
+    this.targets.delete(target)
+  }
+
+  disconnect(): void {
+    this.targets.clear()
+  }
+
+  takeRecords(): IntersectionObserverEntry[] {
+    return []
+  }
+
+  static show(): void {
+    for (const observer of [...VisibleObserver.all]) {
+      const entries = [...observer.targets].map((target) => ({ isIntersecting: true, target }) as unknown as IntersectionObserverEntry)
+      if (entries.length) observer.callback(entries, observer as unknown as IntersectionObserver)
+    }
+  }
+}
+
+async function showVisible(): Promise<void> {
+  await act(async () => {
+    VisibleObserver.show()
+    await new Promise((resolve) => setTimeout(resolve, 80))
+  })
+  await settle(4)
+}
+
+const peakBars = (value: number): string => btoa(String.fromCharCode(...new Array(85).fill(value)))
+
+describe('SoundGrid ondas por tandas', () => {
+  const original = globalThis.IntersectionObserver
+
+  beforeEach(() => {
+    VisibleObserver.all = []
+    globalThis.IntersectionObserver = VisibleObserver as unknown as typeof IntersectionObserver
+  })
+
+  afterEach(() => {
+    globalThis.IntersectionObserver = original
+  })
+
+  test('pide en una sola llamada las ondas de los cuadros visibles', async () => {
+    const sounds = Array.from({ length: 4 }, (_, i) => localSound('Ondas', i + 1))
+    vi.mocked(platform.soundLibrary).mockResolvedValue({ folder: '', sounds })
+    const ask = vi.spyOn(platform, 'soundPeaks').mockImplementation(async (paths) =>
+      paths.map((path, i) => ({ path, peaks: peakBars(64 + i), seconds: i + 1 })),
+    )
+
+    const element = await render()
+    await settle()
+    await showVisible()
+
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect([...ask.mock.calls[0][0]].sort()).toEqual(sounds.map((sound) => sound.path).sort())
+    expect(element.textContent).toContain('1.0 s')
+    expect(element.textContent).toContain('4.0 s')
+  })
+
+  test('lo ya pedido se recuerda y no se vuelve a pedir', async () => {
+    const sounds = Array.from({ length: 3 }, (_, i) => localSound('Ondas', i + 1))
+    vi.mocked(platform.soundLibrary).mockResolvedValue({ folder: '', sounds })
+    const ask = vi.spyOn(platform, 'soundPeaks').mockImplementation(async (paths) =>
+      paths.map((path, i) => ({ path, peaks: peakBars(80), seconds: i + 3 })),
+    )
+
+    await render()
+    await settle()
+    await showVisible()
+    expect(ask).toHaveBeenCalledTimes(1)
+
+    await act(async () => root?.unmount())
+    host?.remove()
+    const again = await render()
+    await settle()
+    expect(again.textContent).toContain('3.0 s')
+
+    await showVisible()
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  test('si falla la llamada, el cuadro queda sin onda y no se reintenta en bucle', async () => {
+    const sounds = [localSound('Ondas', 1)]
+    vi.mocked(platform.soundLibrary).mockResolvedValue({ folder: '', sounds })
+    const ask = vi.spyOn(platform, 'soundPeaks').mockRejectedValue(new Error('sin ffmpeg'))
+
+    const element = await render()
+    await settle()
+    await showVisible()
+
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(element.querySelector('.sound-tile .detail')?.textContent).toBe('Ondas')
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    })
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 })

@@ -237,3 +237,24 @@ progress::-webkit-progress-value {
   background: var(--accent);
   border-radius: 999px;
 }
+
+/* «Restablecer» va solo con su icono, en un cuadro a la derecha. */
+.reset-button.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--well, var(--raised));
+}
+
+.row > .reset-button.icon {
+  align-self: center;
+}
+
+.reset-button.icon[hidden] {
+  display: none;
+}

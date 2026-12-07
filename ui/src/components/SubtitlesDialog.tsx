@@ -1,8 +1,8 @@
-import { Download, FileDown, FileUp, Mic } from 'lucide-react'
+import { Download, FileDown, FileUp, Mic } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { allCaptionLooks, CAPTION_GROUPS, captionKind } from '../model/captionlooks'
 import { parseSrt } from '../model/srt'
-import { platform } from '../platform'
+import { hosted, platform } from '../platform'
 import { notify, saveSubtitles, setSubtitles, subtitles, transcribe, useStore } from '../store'
 import { Sheet } from './Sheet'
 
@@ -86,7 +86,8 @@ export function SubtitlesDialog() {
           </>
         )}
       </div>
-      {model && !model.ready && (
+      {!hosted && <p className="summary">Escribirlos solos usa el reconocimiento de voz de la aplicación de Windows. Aquí, en el navegador, puedes traerlos de un .srt.</p>}
+      {hosted && model && !model.ready && (
         <>
           <p className="summary">
             Para escribirlos solos, sin internet después, hace falta descargar una vez el modelo de voz «{model.name}» (

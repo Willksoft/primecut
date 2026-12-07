@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play } from '../icons'
 import { useSyncExternalStore } from 'react'
 import { previewing, watchPreview } from '../media/preview'
 import { player } from '../store'

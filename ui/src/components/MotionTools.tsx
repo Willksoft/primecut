@@ -1,5 +1,5 @@
 /** Lo que se calcula mirando el video: estabilizar, seguir algo y reencuadrar. */
-import { Crosshair, Smartphone } from 'lucide-react'
+import { Crosshair, Smartphone } from '../icons'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Clip } from '../model/timeline'
 import { applySteady, followTracked, player, reframeVertical, startFollow, useStore } from '../store'
@@ -49,7 +49,7 @@ export function SteadySection({ clip }: { clip: Clip }) {
       </button>
       {done && (
         <button className="link" disabled={busy} onClick={() => void run(0, 0)}>
-          Volver al video original
+          Video original
         </button>
       )}
       <p className="note">

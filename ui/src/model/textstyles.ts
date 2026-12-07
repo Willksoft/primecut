@@ -27,10 +27,12 @@ export interface TextStyles {
 }
 
 let known: TextStyles | null = null
+let knownFrom: ProjectText[] | null = null
 
 export function projectTextStyles(): TextStyles {
-  if (known) return known
   const all = projectLibrary().texts
+  if (known && knownFrom === all) return known
+  knownFrom = all
   const latest = new Set(all.filter((t) => t.id.startsWith(`${LATEST_PROJECT}-`)).map((t) => t.id))
   // Lo más reciente primero: si un aspecto se repite, se queda el del proyecto más nuevo.
   const texts = [...all.filter((t) => latest.has(t.id)), ...all.filter((t) => !latest.has(t.id))]

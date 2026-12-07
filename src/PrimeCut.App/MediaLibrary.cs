@@ -73,6 +73,9 @@ public sealed class MediaLibrary : IDisposable
 {
     private static readonly string CacheRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "Cache");
+
+    /// <summary>La carpeta de cache normal, para compartirla con otras cachés de la aplicación.</summary>
+    public static string DefaultCacheRoot => CacheRoot;
     /// <summary>Al pasar de aquí se borra lo que lleva más tiempo sin usarse.</summary>
     private const long CacheLimit = 2L * 1024 * 1024 * 1024;
     /// <summary>Cambia si cambia la forma de preparar los archivos: lo viejo deja de valer.</summary>

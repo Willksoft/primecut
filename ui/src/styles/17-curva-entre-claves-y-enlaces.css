@@ -406,6 +406,29 @@
   pointer-events: none;
 }
 
+/* Con varias capas elegidas: el contorno de cada una, el del conjunto (a trazos) y el recuadro de elegir. */
+.multi-box,
+.multi-union,
+.multi-marquee {
+  position: absolute;
+  pointer-events: none;
+}
+
+.multi-box {
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+.multi-union {
+  outline: 1px dashed var(--accent);
+  outline-offset: 5px;
+}
+
+.multi-marquee {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
 .sel-box {
   position: absolute;
   border: 1.5px solid var(--accent);
@@ -508,19 +531,49 @@
   color: var(--accent);
 }
 
-.sel-write {
+/* Escribir sobre el video: una caja transparente justo encima de las letras; lo que se ve es el propio video. */
+.writing-layer {
   position: absolute;
   z-index: 4;
-  min-height: 64px;
-  padding: 8px 10px;
-  color: var(--text);
-  font: inherit;
-  background: var(--surface);
-  border: 1.5px solid var(--accent);
-  border-radius: 10px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+
+.writing-frame {
+  position: absolute;
+  border: 1.5px dashed var(--accent);
+  border-radius: 4px;
+}
+
+.viewer-writing {
+  position: absolute;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  white-space: pre-wrap;
   pointer-events: auto;
-  resize: both;
+}
+
+.viewer-writing:focus,
+.viewer-writing:focus-visible {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.viewer-writing::selection {
+  color: transparent;
+  background: rgb(10 132 255 / 38%);
+}
+
+.viewer-writing::placeholder {
+  color: rgb(255 255 255 / 60%);
+  text-shadow: 0 1px 4px rgb(0 0 0 / 70%);
 }
 
 /* El menú de opciones cuelga de la capa del selector (que no recibe clics): él sí. */

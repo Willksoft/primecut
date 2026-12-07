@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.IO;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
 using PrimeCut.Engine;
@@ -21,6 +25,7 @@ public partial class MainWindow : Window
 
     private readonly MediaServer server = new(Path.Combine(AppContext.BaseDirectory, "ui"));
     private readonly MediaLibrary library;
+    private readonly SoundPeaks peaks;
     private readonly ProjectFiles projects;
     private readonly string[] arguments = Environment.GetCommandLineArgs();
 
@@ -39,24 +44,31 @@ public partial class MainWindow : Window
         }
         FitScreen();
         if (Headless) HideForStills();
+        if (Persistent) StartPainter();
         if (Selftest)
         {
             Title = "Prime Cut Pro · PRUEBA AUTOMÁTICA (se cierra sola)";
         }
-        library = new MediaLibrary(server, Selftest ? SelftestCache() : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : null) { Rasterize = RasterizeSvgAsync };
+        var cacheRoot = Selftest ? SelftestCache() : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros-cache") : MediaLibrary.DefaultCacheRoot;
+        library = new MediaLibrary(server, cacheRoot) { Rasterize = RasterizeSvgAsync };
+        // La autoprueba guarda las ondas junto a su carpeta temporal de sonidos, nunca en la del usuario.
+        peaks = new SoundPeaks(Selftest ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "ondas-sonidos") : cacheRoot);
         // En la autoprueba los proyectos van junto al informe, no a los Documentos del usuario.
         projects = new ProjectFiles(Selftest
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
             // Sacar cuadros o hacer una tarea no añade nada a «Tus proyectos».
-            : Headless ? Path.Combine(StillsFolder(), "_proyecto")
+            : Headless ? Path.Combine(Persistent ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-pintor") : StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
         if (!Selftest && !Headless) projects.MigrateAutosave();
-        // En la autoprueba solo la de ajustes lo comprueba: las demás esperan una biblioteca vacía.
-        if (!Headless && (!Selftest || arguments[2] == "ajustes"))
+        // En la autoprueba solo ajustes y sonido necesitan biblioteca; las demás esperan una vacía.
+        if (!Headless && (!Selftest || arguments[2] is "ajustes" or "sound"))
         {
             SoundLibrary.Seed(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios-plantillas"));
-            SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
-            SoundLibrary.SeedPack(SoundFolder, Path.Combine(AppContext.BaseDirectory, "sonidos-plantillas"));
+            if (!Selftest || arguments[2] == "ajustes")
+            {
+                SoundLibrary.SeedEffects(SoundFolder, Path.Combine(AppContext.BaseDirectory, "audios"));
+                SoundLibrary.SeedPack(SoundFolder, Path.Combine(AppContext.BaseDirectory, "sonidos-plantillas"));
+            }
         }
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
         SourceInitialized += (_, _) => TitleBar(dark: true);
@@ -64,7 +76,9 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closing.Cancel();
+            AgentClose();
             ai?.Dispose();
+            peaks.Dispose();
             library.Dispose();
         };
         Loaded += async (_, _) =>
@@ -92,13 +106,125 @@ public partial class MainWindow : Window
     private bool Job => arguments.Length == 3 && arguments[1] == "--tarea";
 
     /// <summary>Sin nadie delante: fuera de la pantalla y sin abrir ninguna ventana de elegir.</summary>
-    private bool Headless => Stills || Job;
+    private bool Headless => Stills || Job || Persistent;
 
     private JsonDocument? stillsRequest;
 
-    private JsonElement StillsRequest() => (stillsRequest ??= JsonDocument.Parse(File.ReadAllText(arguments[2]))).RootElement;
+    /// <summary><c>--pintor \\.\pipe\nombre</c>: una sola aplicación sin ventana atiende muchos pedidos por una tubería local.</summary>
+    private bool Persistent => arguments.Length == 3 && arguments[1] == "--pintor";
 
-    private string StillsFolder() => Directory.CreateDirectory(Path.GetFullPath(StillsRequest().GetProperty("out").GetString()!)).FullName;
+    private readonly ConcurrentQueue<string> painterRequests = new();
+    private JsonDocument? painterJob;
+    private int painterId;
+    private string? painterOut;
+    private DateTime painterLast = DateTime.UtcNow;
+
+    private JsonElement StillsRequest() => Persistent
+        ? (painterJob ?? throw new InvalidOperationException("No hay ningún pedido de cuadros en marcha.")).RootElement
+        : (stillsRequest ??= JsonDocument.Parse(File.ReadAllText(arguments[2]))).RootElement;
+
+    private string StillsFolder() => Directory.CreateDirectory(Path.GetFullPath(Persistent ? painterOut ?? throw new InvalidOperationException("El pedido no dice dónde guardar.") : StillsRequest().GetProperty("out").GetString()!)).FullName;
+
+    /// <summary>El siguiente pedido de la cola, o null mientras no llegue otro.</summary>
+    private object? NextPainterJob()
+    {
+        while (painterRequests.TryDequeue(out var line))
+        {
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(line);
+            }
+            catch (JsonException)
+            {
+                continue; // Una línea mala no puede tumbar al pintor: se salta.
+            }
+            var request = document.RootElement;
+            if (!request.TryGetProperty("project", out var project) || !request.TryGetProperty("out", out var output)) continue;
+            painterJob = document;
+            painterId = request.TryGetProperty("id", out var id) ? id.GetInt32() : 0;
+            painterOut = Path.GetFullPath(output.GetString()!);
+            painterLast = DateTime.UtcNow;
+            try
+            {
+                var wanted = projects.Import(Path.GetFullPath(project.GetString()!));
+                return new
+                {
+                    id = wanted,
+                    project = projects.Open(wanted),
+                    times = request.GetProperty("times").EnumerateArray().Select(t => t.GetDouble()).ToArray(),
+                    width = request.GetProperty("width").GetInt32(),
+                    reusar = true,
+                };
+            }
+            catch (Exception e)
+            {
+                // El fallo es de este pedido: se contesta y se sigue con el siguiente.
+                FinishPainterJob(e.Message);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Cierra el pedido en curso: deja su resultado y avisa al agente por la salida estándar.</summary>
+    private void FinishPainterJob(string error)
+    {
+        if (painterJob is null) return;
+        var id = painterId;
+        File.WriteAllText(Path.Combine(StillsFolder(), "resultado.json"), JsonSerializer.Serialize(new { ok = error.Length == 0, error }));
+        Console.Out.WriteLine(JsonSerializer.Serialize(new { id, ok = error.Length == 0, error }));
+        Console.Out.Flush();
+        painterJob = null;
+        painterId = 0;
+        painterOut = null;
+        stillsEnded = false;
+        painterLast = DateTime.UtcNow;
+    }
+
+    /// <summary>Lee los pedidos de la tubería local y cierra la aplicación cuando el agente se va.</summary>
+    private void StartPainter()
+    {
+        painterLast = DateTime.UtcNow;
+        var pipe = arguments[2];
+        var reader = new Thread(() =>
+        {
+            try
+            {
+                using var server = new NamedPipeServerStream(pipe, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                server.WaitForConnection();
+                using var input = new StreamReader(server, Encoding.UTF8);
+                string? line;
+                while ((line = input.ReadLine()) is not null)
+                    if (!string.IsNullOrWhiteSpace(line)) painterRequests.Enqueue(line);
+            }
+            catch (IOException)
+            {
+                // El agente se fue: la tubería se cierra y con ella la aplicación.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Otra aplicación con el mismo nombre: se abandona el modo pintor.
+            }
+            // Al cerrarse la conexión, el agente ya no está: la aplicación se cierra.
+            Dispatcher.Invoke(() => Close());
+        }) { IsBackground = true, Name = "primecut-pintor" };
+        reader.Start();
+        // Sin pedidos durante unos minutos, se cierra sola; no deja una ventana oculta para siempre.
+        var idle = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        idle.Tick += (_, _) =>
+        {
+            // Mientras hay un pedido en marcha no se cierra, aunque tarde.
+            if (painterJob is not null)
+            {
+                painterLast = DateTime.UtcNow;
+                return;
+            }
+            if ((DateTime.UtcNow - painterLast).TotalMinutes < 3) return;
+            idle.Stop();
+            Close();
+        };
+        idle.Start();
+    }
 
     /// <summary>Fuera de la pantalla y sin quitar el foco: quien esté usando el equipo no la nota.</summary>
     private void HideForStills()
@@ -112,6 +238,8 @@ public partial class MainWindow : Window
         Top = 0;
         // Si algo se atasca, no se queda abierta para siempre.
         // Transcribir o exportar tarda mucho más que sacar unas imágenes.
+        // El pintor que atiende varios pedidos se cierra por su cuenta al quedarse sin trabajo (StartPainter).
+        if (Persistent) return;
         var minutes = !Job ? 4 : StillsRequest().TryGetProperty("minutes", out var wanted) ? Math.Clamp(wanted.GetDouble(), 1, 240) : 60;
         var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(minutes) };
         limit.Tick += (_, _) =>
@@ -127,6 +255,11 @@ public partial class MainWindow : Window
 
     private void StillsEnd(string error)
     {
+        if (Persistent)
+        {
+            FinishPainterJob(error);
+            return;
+        }
         if (stillsEnded) return;
         stillsEnded = true;
         File.WriteAllText(Path.Combine(StillsFolder(), "resultado.json"), JsonSerializer.Serialize(new { ok = error.Length == 0, error }));
@@ -177,7 +310,7 @@ public partial class MainWindow : Window
         web.NewWindowRequested += (_, e) => e.Handled = true;
         web.WebMessageReceived += async (_, e) => await HandleAsync(e);
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
-        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
+        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Persistent ? "?cuadros&pintor" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
     }
 
     private (WindowStyle Style, WindowState State)? beforeFullScreen;
@@ -204,7 +337,13 @@ public partial class MainWindow : Window
         if (!e.Source.StartsWith(MediaServer.Origin + "/")) return;
         using var message = JsonDocument.Parse(e.WebMessageAsJson);
         var root = message.RootElement;
-        var id = root.GetProperty("id").GetInt32();
+        // Sin número de petición no hay a quién responder: se ignora el mensaje en vez de tirar la aplicación
+        // (pasaba con «fontData», cuyo dato se llamaba también «id» y pisaba el número).
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("id", out var number) || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var id))
+        {
+            System.Diagnostics.Debug.WriteLine($"Mensaje de la interfaz sin número de petición: {e.WebMessageAsJson}");
+            return;
+        }
         try
         {
             object? result = null;
@@ -244,6 +383,21 @@ public partial class MainWindow : Window
                 case "fonts":
                     result = InstalledFonts();
                     break;
+                case "installedFonts":
+                    result = SystemFonts.Families();
+                    break;
+                case "ownFonts":
+                    result = fontLibrary.List();
+                    break;
+                case "fontData":
+                    result = fontLibrary.Data(root.GetProperty("font").GetString()!);
+                    break;
+                case "importFont":
+                    result = ImportFont();
+                    break;
+                case "saveFont":
+                    result = SaveFont(root);
+                    break;
                 case "zoom":
                     Web.ZoomFactor = Math.Clamp(root.GetProperty("factor").GetDouble(), 0.6, 1.5);
                     break;
@@ -256,8 +410,8 @@ public partial class MainWindow : Window
                     break;
                 case "reveal":
                     var target = root.GetProperty("path").GetString()!;
-                    // Solo se enseñan archivos que existen; el argumento va entre comillas.
-                    if (File.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
+                    // Solo se enseñan archivos o carpetas que existen; el argumento va entre comillas.
+                    if (File.Exists(target) || Directory.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
                     return;
                 case "saveText":
                     result = SaveText(root.GetProperty("name").GetString()!, root.GetProperty("text").GetString()!);
@@ -306,7 +460,34 @@ public partial class MainWindow : Window
                     break;
                 case "soundLibrary":
                     result = new { folder = SoundFolder, sounds = SoundLibrary.List(SoundFolder).ToList() };
+                    // Ni en la autoprueba ni en las tareas sin ventana: allí competiría con el trabajo pedido.
+                    if (!Selftest && !Headless)
+                    {
+                        var soundFolder = SoundFolder;
+                        _ = Task.Run(() => peaks.Prepare(SoundLibrary.PathList(soundFolder)));
+                    }
                     break;
+                case "soundPeaks":
+                {
+                    var requested = new List<string>();
+                    if (root.TryGetProperty("paths", out var paths) && paths.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in paths.EnumerateArray().Take(200))
+                        {
+                            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { } text) continue;
+                            try
+                            {
+                                requested.Add(SoundLibrary.Inside(SoundFolder, text));
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                // Una ruta fuera de la biblioteca se ignora, como las que no salen bien.
+                            }
+                        }
+                    }
+                    result = await peaks.GetAsync(requested, closing.Token);
+                    break;
+                }
                 case "soundAdd":
                     var choose = new OpenFileDialog
                     {
@@ -420,6 +601,30 @@ public partial class MainWindow : Window
                 case "aiGuide":
                     result = await AiGuideAsync(root.GetProperty("name").GetString()!);
                     break;
+                case "agentSettings":
+                    result = AgentSettings();
+                    break;
+                case "agentSaveSettings":
+                    result = AgentSaveSettings(root);
+                    break;
+                case "agentPick":
+                    result = AgentPick(root);
+                    break;
+                case "agentStart":
+                    result = await AgentStartAsync(root);
+                    break;
+                case "agentSay":
+                    AgentSay(root.GetProperty("texto").GetString() ?? "");
+                    break;
+                case "agentStop":
+                    AgentStop();
+                    break;
+                case "agentProject":
+                    result = AgentProject(root.GetProperty("ruta").GetString()!);
+                    break;
+                case "agentOpen":
+                    result = AgentOpen(root.GetProperty("ruta").GetString()!);
+                    break;
                 case "aiReply":
                     AiAnswered(root);
                     return;
@@ -459,7 +664,12 @@ public partial class MainWindow : Window
                 case "startupProject":
                     result = StartupProject();
                     break;
-                case "stillsJob" when Stills:
+                case "stillsJob" when Stills || Persistent:
+                    if (Persistent)
+                    {
+                        result = NextPainterJob();
+                        break;
+                    }
                     var request = StillsRequest();
                     var wantedProject = projects.Import(Path.GetFullPath(request.GetProperty("project").GetString()!));
                     result = new
@@ -470,16 +680,20 @@ public partial class MainWindow : Window
                         width = request.GetProperty("width").GetInt32(),
                     };
                     break;
-                case "stillsSave" when Stills:
+                case "stillsSave" when Stills || Persistent:
                     var picture = root.GetProperty("data").GetString()!;
                     await File.WriteAllBytesAsync(
                         Path.Combine(StillsFolder(), $"cuadro-{root.GetProperty("index").GetInt32() + 1:000}.png"),
                         Convert.FromBase64String(picture[(picture.IndexOf(',') + 1)..]));
                     break;
-                case "stillsDone" when Stills:
+                case "stillsDone" when Stills || Persistent:
                     StillsEnd(root.GetProperty("error").GetString() ?? "");
-                    Close();
-                    return;
+                    if (!Persistent)
+                    {
+                        Close();
+                        return;
+                    }
+                    break;
                 case "taskJob" when Job:
                     var order = StillsRequest();
                     var chosen = projects.Import(Path.GetFullPath(order.GetProperty("project").GetString()!));
@@ -743,24 +957,12 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Las familias de Windows y las que el usuario instaló solo para sí.</summary>
-    private static List<string> InstalledFonts()
-    {
-        var families = System.Windows.Media.Fonts.SystemFontFamilies.ToList();
-        var own = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Fonts");
-        if (Directory.Exists(own)) families.AddRange(System.Windows.Media.Fonts.GetFontFamilies(own + Path.DirectorySeparatorChar));
-        var english = System.Windows.Markup.XmlLanguage.GetLanguage("en-us");
-        return families
-            .Select(f => f.FamilyNames.TryGetValue(english, out var name) ? name : f.FamilyNames.Values.FirstOrDefault())
-            .OfType<string>()
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-    }
+    private static List<string> InstalledFonts() => SystemFonts.Families().Select(f => f.Name).ToList();
 
     private void ConfirmClose(object? sender, CancelEventArgs e)
     {
         // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
-        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Stills)
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Headless)
         {
             export?.Cancel();
             return;

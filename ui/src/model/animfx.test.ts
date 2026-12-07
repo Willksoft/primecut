@@ -52,6 +52,20 @@ test('una capa de efectos no suena, no tapa y se guarda', () => {
   assert.deepEqual(back.effects, layer.effects)
 })
 
+test('una capa de efectos con claves se funde, pero no se mueve ni crece', () => {
+  const keys = [
+    { at: 0, x: 0.3, y: 0, zoom: 2, rotate: 0, opacity: 0 },
+    { at: 2, x: 0.3, y: 0, zoom: 2, rotate: 0, opacity: 1 },
+  ]
+  const layer: Item = { ...newClip(ADJUSTMENT, 3), muted: true, at: 1, lane: 1, keys, keyEase: 'linear', effects: [{ id: 'a-glitch', amount: 1 }] }
+  const size = () => ({ width: 100, height: 100 })
+  const { segments } = compose([newClip('a', 6)], [layer], { width: 100, height: 100 }, size)
+  const adjust = segments.find((s) => s.at === 1)!.layers[1]
+  assert.ok(adjust.adjust && adjust.keyed)
+  assert.equal(adjust.keyed!(1).opacity, 0.5)
+  assert.deepEqual(adjust.keyed!(1).geometry, adjust.geometry)
+})
+
 test('un apartado apagado no se ve pero no se pierde', () => {
   const clip: Clip = { ...newClip('a', 5), look: { zoom: 2, crop: [0.1, 0, 0, 0] }, color: { contrast: 0.5 }, off: ['transform', 'color'] }
   const seen = effective(clip)
@@ -68,10 +82,10 @@ test('cada efecto animado se puede ajustar: velocidad, pesos y color', () => {
     assert.deepEqual(paramsAt(id, 0.7, 0.8, { speed: 2 }), paramsAt(id, 1.4, 0.8), id)
     // Sin cambiar nada, sale lo de siempre.
     assert.deepEqual(paramsAt(id, 0.9, 0.8, {}), paramsAt(id, 0.9, 0.8), id)
-    // Con todo a cero, lo ajustable queda en reposo.
+    // Con todo a cero, lo ajustable queda en reposo (menos las cuentas, que no bajan de su mínimo).
     const off = paramsAt(id, 0.9, 0.8, { tune: Object.fromEntries(tunableOf(id).map(([name]) => [name, 0])) })
     for (const [name] of tunableOf(id))
-      if (name !== 'bands' && name !== 'waves') assert.ok(Math.abs(at(off, name) - REST[name]) < 1e-5, `${id}.${name} = ${at(off, name)}`)
+      if (name !== 'bands' && name !== 'waves' && name !== 'flutes') assert.ok(Math.abs(at(off, name) - REST[name]) < 1e-5, `${id}.${name} = ${at(off, name)}`)
   }
   assert.equal(tintOf('a-glitch'), null)
   assert.equal(tintOf('a-leakwarm'), '#ff8c33')

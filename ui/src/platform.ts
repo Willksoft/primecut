@@ -15,6 +15,27 @@ export interface LibrarySound {
   group: string
 }
 
+/** Una letra importada por la persona (ver media/ownfonts.ts). */
+export interface OwnFont {
+  id: string
+  name: string
+  weight: number
+}
+
+/** Una familia instalada en Windows, con los pesos y la cursiva que trae de verdad. */
+export interface InstalledFont {
+  name: string
+  weights: number[]
+  italic: boolean
+}
+
+/** Las barras de un sonido (85 bytes en base64) y su duración, para dibujar la onda. */
+export interface SoundPeak {
+  path: string
+  peaks: string
+  seconds: number
+}
+
 /** Un sonido del catálogo remoto: se ve sin tenerlo y se baja cuando se pide. */
 export interface RemoteSound {
   /** La ruta `file` del catálogo, que hace de identificador. */
@@ -115,6 +136,8 @@ export interface ExportLayer {
   /** Cristal: número del dibujo con su silueta y cuánto desenfoca (en fracción del alto). */
   glass?: string
   frost?: number
+  /** El cristal solo desenfoca, sin avivar ni aclarar lo de detrás. */
+  clearGlass?: boolean
   /** Quitar el fondo: el recorte (un video o foto en gris) y el ajuste de su borde (ver cutout.ts). */
   matte?: { media: string; sigma?: number; low?: number; high?: number; halo?: number }
   /** Croma (ver chroma.ts). */
@@ -187,6 +210,7 @@ type HostMessage =
   | { type: 'notice'; text: string }
   | { type: 'confirmClose' }
   | { type: 'ai'; request: number; order: AiOrder }
+  | { type: 'agent'; evento: unknown }
 
 export interface AiStatus {
   node: { path: string; version: string; included: boolean } | null
@@ -214,10 +238,33 @@ export interface AiGuide {
   texto: string
 }
 
+/** El modelo del agente: proveedor, modelo y si hay clave (la clave nunca vuelve a la interfaz). */
+export interface AgentSettings {
+  /** Si la aplicación trae el agente. */
+  available: boolean
+  proveedor: string
+  modelo: string
+  proveedores: { id: string; nombre: string; variable: string; guardada: boolean; entorno: boolean }[]
+}
+
+/** Un encargo para el agente (ver agent/harness). */
+export interface AgentRequest {
+  encargo: string
+  archivos?: string[]
+  referencia?: string
+  /** El proyecto abierto, para cambiarlo encima (va una copia). */
+  base?: unknown
+  /** O un proyecto que hizo el agente antes. */
+  baseRuta?: string
+  nombre?: string
+  historial?: { encargo: string; resumen?: string }[]
+}
+
 /** Una orden de la IA que maneja la aplicación (ver ia.ts). */
 export type AiOrder = { orden: string } & Record<string, unknown>
 
 let aiHandler: (request: number, order: AiOrder) => void = () => {}
+let agentHandler: (evento: unknown) => void = () => {}
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
 
@@ -235,6 +282,7 @@ webview?.addEventListener('message', ({ data }) => {
   else if (data.type === 'notice') events.notice(data.text)
   else if (data.type === 'confirmClose') events.confirmClose()
   else if (data.type === 'ai') aiHandler(data.request, data.order)
+  else if (data.type === 'agent') agentHandler(data.evento)
   else {
     const request = waiting.get(data.id)
     waiting.delete(data.id)
@@ -248,7 +296,8 @@ function call<T>(type: string, payload: object = {}): Promise<T> {
   const id = ++counter
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve, reject })
-    webview.postMessage({ id, type, ...payload })
+    // El número de la petición y la orden van detrás: un dato que se llame igual no los puede pisar.
+    webview.postMessage({ ...payload, id, type })
   })
 }
 
@@ -309,6 +358,21 @@ export const platform = {
     aiHandler = handler
   },
   aiReply: (request: number, data?: unknown, error?: string) => webview?.postMessage({ id: 0, type: 'aiReply', request, data: data ?? null, error: error ?? null }),
+  /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
+  agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
+  /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */
+  agentSaveSettings: (proveedor: string, modelo: string, clave?: string) => call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}) }),
+  agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
+  agentStart: (request: AgentRequest) => call<{ carpeta: string; proveedor: string; modelo: string }>('agentStart', request),
+  agentSay: (texto: string) => call<null>('agentSay', { texto }),
+  agentStop: () => call<null>('agentStop'),
+  /** Un proyecto que hizo el agente, tal como está en el disco. */
+  agentProject: (ruta: string) => call<unknown>('agentProject', { ruta }),
+  /** Mete en «Tus proyectos» el proyecto que hizo el agente y lo devuelve para abrirlo. */
+  agentOpen: (ruta: string) => call<{ id: string; project: unknown }>('agentOpen', { ruta }),
+  onAgent: (handler: (evento: unknown) => void) => {
+    agentHandler = handler
+  },
   listen: (listener: Events) => {
     events = listener
   },
@@ -353,6 +417,16 @@ export const platform = {
     webview ? call<string>('frame', { png: jpeg, width, height }) : Promise.resolve(jpeg),
   /** Familias de letra instaladas en Windows. */
   fonts: () => (webview ? call<string[]>('fonts') : Promise.resolve([])),
+  /** Las instaladas con sus pesos y su cursiva; se vuelve a pedir al abrir el selector. */
+  installedFonts: () => (webview ? call<InstalledFont[]>('installedFonts') : Promise.resolve([])),
+  /** Las letras que la persona importó a su biblioteca. */
+  ownFonts: () => (webview ? call<OwnFont[]>('ownFonts') : Promise.resolve([])),
+  /** El archivo de una letra importada, en base64. */
+  fontData: (id: string) => call<string>('fontData', { font: id }),
+  /** Elegir un archivo de letra (.ttf, .otf, .woff, .woff2) e importarlo. */
+  importFont: () => (webview ? call<OwnFont | null>('importFont') : Promise.resolve(null)),
+  /** Guardar una letra que se arrastró hasta el selector. */
+  saveFont: (name: string, data: string) => call<OwnFont>('saveFont', { name, data }),
   /** Tamaño de toda la interfaz: 1 = el normal de Windows. */
   zoom: (factor: number) => {
     if (webview) void call<null>('zoom', { factor })
@@ -390,6 +464,9 @@ export const platform = {
     webview
       ? call<{ folder: string; sounds: LibrarySound[] }>('soundLibrary')
       : Promise.resolve({ folder: '', sounds: [] as LibrarySound[] }),
+  /** Las ondas de los sonidos pedidos, sin traer el audio entero; fuera de la aplicación, ninguna. */
+  soundPeaks: (paths: string[]) =>
+    webview ? call<SoundPeak[]>('soundPeaks', { paths }) : Promise.resolve<SoundPeak[]>([]),
   /** Catálogo de sonidos remotos sin descargar; sin catálogo, la lista sale vacía. */
   remoteSounds: () =>
     webview
@@ -452,8 +529,8 @@ export const platform = {
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
   /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
-  /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. */
-  stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number }>('stillsJob'),
+  /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. null si el pintor espera otro pedido. */
+  stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number; reusar?: boolean } | null>('stillsJob'),
   stillsSave: (index: number, data: string) => call<null>('stillsSave', { index, data }),
   stillsDone: (error: string) => call<null>('stillsDone', { error }),
   /** Modo «tarea»: qué proyecto abrir y qué hacerle; el resultado se entrega al acabar. */

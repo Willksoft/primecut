@@ -25,10 +25,10 @@ export type SpatialPath = [outX: number, outY: number, inX: number, inY: number]
 export type Bezier = [x1: number, y1: number, x2: number, y2: number]
 
 export type Pose = Omit<Keyframe, 'at' | 'curve' | 'path'>
-export type KeyEase = 'smooth' | 'linear' | 'brake' | 'speed' | 'back' | 'elastic' | 'bounce'
+export type KeyEase = 'smooth' | 'linear' | 'brake' | 'speed' | 'back' | 'elastic' | 'bounce' | 'hold'
 
 export const KEY_EASES: [id: KeyEase, name: string][] = [
-  ['smooth', 'Suave'], ['linear', 'Constante'], ['brake', 'Frena al llegar'], ['speed', 'Arranca despacio'], ['back', 'Se pasa y vuelve'], ['elastic', 'Muelle'], ['bounce', 'Rebota'],
+  ['smooth', 'Suave'], ['linear', 'Constante'], ['brake', 'Frena al llegar'], ['speed', 'Arranca despacio'], ['back', 'Se pasa y vuelve'], ['elastic', 'Muelle'], ['bounce', 'Rebota'], ['hold', 'Mantener'],
 ]
 
 function bounce(p: number): number {
@@ -48,6 +48,8 @@ const CURVES: Record<KeyEase, (p: number) => number> = {
   back: (p) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2,
   elastic: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-9 * p) * Math.sin((p * 9 - 0.75) * ((2 * Math.PI) / 3)) + 1),
   bounce,
+  // Como la clave «mantener» de After Effects: se queda quieta y salta al llegar a la siguiente (animación a saltos).
+  hold: (p) => (p >= 1 ? 1 : 0),
 }
 
 /** Curva de dos tiradores (como en CSS): se busca el punto cuya x es `p` y se devuelve su altura. */
@@ -134,8 +136,9 @@ export function simplify(keys: Keyframe[], tolerance = 0.004): Keyframe[] {
   if (keys.length < 3) return keys
   const off = (k: Keyframe, a: Keyframe, b: Keyframe) => {
     const p = (k.at - a.at) / Math.max(1e-6, b.at - a.at)
-    const mix = (name: 'x' | 'y' | 'zoom' | 'rotate') => a[name] + (b[name] - a[name]) * p
-    return Math.max(Math.abs(k.x - mix('x')), Math.abs(k.y - mix('y')), Math.abs(k.zoom - mix('zoom')), Math.abs(k.rotate - mix('rotate')) / 90)
+    const mix = (name: 'x' | 'y' | 'zoom' | 'rotate' | 'opacity') => a[name] + (b[name] - a[name]) * p
+    // La opacidad también cuenta: una clave que solo cambia la opacidad no se pierde.
+    return Math.max(Math.abs(k.x - mix('x')), Math.abs(k.y - mix('y')), Math.abs(k.zoom - mix('zoom')), Math.abs(k.rotate - mix('rotate')) / 90, Math.abs(k.opacity - mix('opacity')))
   }
   const keep = new Set([0, keys.length - 1])
   const split = (from: number, to: number) => {

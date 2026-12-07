@@ -3,7 +3,7 @@ import { projectLibrary } from './model/library'
 import { PROPS } from './model/props'
 import { applyMaterial } from './media/material'
 import { platform } from './platform'
-import { READY } from './model/ready'
+import { loadReady, READY } from './model/ready'
 import type {} from './model/connected'
 import { currentComposition, enterCompound, leaveCompound, wholeTimeline } from './store'
 import {
@@ -22,22 +22,21 @@ import { dropFx } from './commands'
 import { materialOf } from './model/material'
 import { paint as paintPlan } from './components/ProjectGallery'
 import { serialize } from './model/project'
+import { useEditor } from './textStudio'
+import { viewerWriting } from './selftest-writing'
+import { arranging } from './selftest-arrange'
 import { PRESETS } from './model/export'
 import { timelineView } from './timelineView'
 
 import { graphicTitle } from './model/graphics'
-import { chooseOption, sleep, state, until } from './selftest-shared'
+import { chooseOption, sleep, state, until, cardTitles, openCards } from './selftest-shared'
 
-/** El panel derecho: qué pestañas salen con cada cosa y que nada se salga ni se pierda. No exporta. */
+/** El panel derecho: qué tarjetas salen con cada cosa y que nada se salga ni se pierda. No exporta. */
 export async function rightPanel(): Promise<object> {
+  await loadReady()
   const checks: Record<string, boolean | string> = {}
   await until(() => state().clips.length === 1, 'que entre al timeline')
   const panel = () => document.querySelector<HTMLElement>('aside.inspector')!
-  const tabs = () => [...panel().querySelectorAll('[role=tab]')].map((t) => t.textContent!.trim())
-  const open = async (name: string) => {
-    panel().querySelector<HTMLButtonElement>(`[role=tab][aria-label="${name}"]`)!.click()
-    await sleep(350)
-  }
   const seen = (text: string) => [...panel().querySelectorAll<HTMLElement>('summary, h3, .section-title, label, label span, .field span, button')].some((el) => el.offsetParent && el.textContent!.trim().startsWith(text))
   const spilled = () => {
     const box = panel().getBoundingClientRect()
@@ -45,50 +44,56 @@ export async function rightPanel(): Promise<object> {
       .filter((el) => el.offsetParent && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > box.right + 1)
       .map((el) => `${el.tagName} «${el.textContent?.trim().slice(0, 24)}»`)
   }
+  /** Están las tarjetas esperadas y, con todas abiertas, nada se sale del panel. */
   const walk = async (what: string, expected: string[]) => {
-    checks[`${what}: pestañas`] = tabs().join() === expected.join() || tabs().join()
-    const bad: string[] = []
-    for (const name of expected) {
-      await open(name)
-      bad.push(...spilled().map((x) => `${name}: ${x}`))
-      await platform.snap(`${what}-${name.normalize('NFD').replace(/[^A-Za-z]/g, '')}`)
-    }
+    const missing = expected.filter((title) => !cardTitles().includes(title))
+    checks[`${what}: tarjetas`] = missing.length === 0 || `faltan ${missing.join()}; hay ${cardTitles().join()}`
+    await openCards()
+    const bad = spilled()
+    await platform.snap(`${what}-tarjetas`)
     checks[`${what}: nada se sale`] = bad.length === 0 || bad.slice(0, 6).join(' | ')
-    await open(expected[0])
   }
-  localStorage.removeItem('inspector-framing')
+  // El panel de texto se prueba en «Avanzado», que es donde está todo.
+  useEditor.getState().setMode('advanced')
+  // Cada prueba parte de las tarjetas como vienen: sin recordar cuáles se dejaron abiertas.
+  for (const key of Object.keys(localStorage)) if (key.startsWith('inspector-')) localStorage.removeItem(key)
   await platform.device(1366, 760, 1)
   await sleep(700)
 
+  // Se suelta y se vuelve a elegir para que las tarjetas se monten sin lo recordado.
+  useStore.setState({ selection: [] })
+  await sleep(200)
   useStore.setState({ selection: [state().clips[0].id], inspectorTab: 'video' })
   await sleep(600)
-  await walk('video', ['Básico', 'Color', 'Audio', 'Animar', 'Más'])
-  checks['video: lo común a la vista'] = seen('Posición y tamaño') && seen('Velocidad') && seen('Volumen') && !seen('Croma')
-  await open('Más')
-  checks['video: lo avanzado en Más'] = seen('Croma') && seen('Máscara') && seen('Curva de velocidad')
-  // «Velocidad…» del menú del timeline lleva a la primera pestaña.
+  const closed = (card: string) => Boolean(panel().querySelector(`.section[data-card="${card}"] .section-title[aria-expanded="false"]`))
+  checks['video: lo común a la vista'] = (seen('Transformar') && seen('Sonido') && seen('Velocidad') && closed('chroma')) || cardTitles().join()
+  await walk('video', ['Transformar', 'Sonido', 'Velocidad', 'Máscara', 'Color', 'Animar', 'Información'])
+  await openCards('Curva')
+  checks['video: lo avanzado en sus tarjetas'] = (seen('Croma') && seen('Máscara') && Boolean(panel().querySelector('.curve'))) || cardTitles().join()
+  // «Velocidad…» del menú del timeline baja hasta su tarjeta.
+  panel().querySelector('.inspector-body')!.scrollTop = 0
   useStore.setState({ inspectorTab: 'speed' })
-  await sleep(300)
-  checks['velocidad lleva a Básico'] = panel().querySelector('[role=tab][aria-selected=true]')!.textContent!.trim() === 'Básico'
+  await sleep(400)
+  const speed = panel().querySelector('.section[data-ask~="speed"]')!.getBoundingClientRect()
+  const view = panel().querySelector('.inspector-body')!.getBoundingClientRect()
+  checks['velocidad lleva a su tarjeta'] = (speed.top >= view.top - 4 && speed.top < view.bottom - 40) || `${speed.top} en ${view.top}–${view.bottom}`
 
   await addGraphic(graphicTitle('prod-card'), 0)
   await sleep(1200)
   useStore.setState({ inspectorTab: 'text' })
   await sleep(400)
-  await walk('pieza', ['Contenido', 'Estilo', 'Animar', 'Más'])
+  checks['pieza: el contenido es lo primero'] = cardTitles()[0] === 'Contenido' || cardTitles().join()
+  await walk('pieza', ['Contenido', 'Aspecto de la pieza', 'Movimiento de la pieza', 'Perspectiva', 'Mezcla y opacidad'])
   const first = panel().querySelector<HTMLTextAreaElement>('.inspector-body textarea')!
-  checks['pieza: el texto es lo primero'] = Boolean(first) && first.getBoundingClientRect().bottom < panel().getBoundingClientRect().bottom && !seen('Perspectiva')
+  checks['pieza: hay dónde escribir'] = Boolean(first)
   const before = state().items.find((i) => i.id === state().selection[0])!.title!.text
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(first, 'Otro nombre')
   first.dispatchEvent(new Event('input', { bubbles: true }))
   await sleep(400)
   checks['pieza: escribir cambia la pieza'] = (state().items.find((i) => i.id === state().selection[0])!.title!.text === 'Otro nombre' && before !== 'Otro nombre') || before
-  await open('Estilo')
-  checks['pieza: colores y posición en Estilo'] = Boolean(panel().querySelector('.swatches')) && seen('Posición y tamaño')
-  await open('Animar')
-  checks['pieza: entrada, salida y sonido en Animar'] = seen('Entrada') && seen('Salida') && seen('Mientras dura') && seen('Sonido')
-  await open('Más')
-  checks['pieza: lo avanzado en Más'] = seen('Perspectiva') && seen('Mezcla y opacidad')
+  checks['pieza: colores y posición'] = (Boolean(panel().querySelector('.swatches')) && seen('Posición y tamaño')) || cardTitles().join()
+  checks['pieza: entrada, salida y sonido'] = (seen('Entrada') && seen('Salida') && seen('Mientras dura') && seen('Sonido')) || cardTitles().join()
+  checks['pieza: lo avanzado'] = (seen('Perspectiva') && seen('Mezcla y opacidad')) || cardTitles().join()
 
   const count = state().items.length
   panel().querySelector<HTMLButtonElement>('[aria-label="Más acciones"]')!.click()
@@ -104,11 +109,13 @@ export async function rightPanel(): Promise<object> {
   await sleep(900)
   useStore.setState({ inspectorTab: 'text' })
   await sleep(300)
-  await walk('texto', ['Contenido', 'Estilo', 'Animar', 'Más'])
+  await walk('texto', ['Texto', 'Posición y espaciado', 'Efectos de capa', 'Animar', 'Mezcla y opacidad'])
+
+  await viewerWriting(checks)
 
   // Propiedades añadidas: cada una cambia lo que se dibuja y se quita sin dejar rastro.
   const chosen = () => state().items.find((i) => i.id === state().selection[0])!
-  await open('Estilo')
+  await openCards()
   const add = async (id: string) => {
     const select = panel().querySelector<HTMLSelectElement>('[aria-label="Añadir propiedad"]')!
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, id)
@@ -180,6 +187,7 @@ export async function rightPanel(): Promise<object> {
   await platform.snap('animada-despues')
 
   // Una clave a mano con el rombo y su valor desde el deslizador.
+  await openCards()
   const diamond = () => panel().querySelector<HTMLButtonElement>('.key-toggle')!
   diamond().click()
   await sleep(500)
@@ -237,6 +245,7 @@ export async function rightPanel(): Promise<object> {
   player.seek(word().at + 0.05)
   await sleep(600)
   await add('color:color')
+  await openCards()
   const swatch = () => panel().querySelector<HTMLInputElement>('input[type=color][aria-label="Color en el cursor"]')!
   const paintWith = async (input: HTMLInputElement, color: string) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, color)
@@ -271,6 +280,8 @@ export async function rightPanel(): Promise<object> {
   player.seek(0.05)
   await sleep(900)
   const clean = stage()
+  // En un video, las propiedades están en la tarjeta «Color», pestaña «Efectos de capa».
+  await openCards('Efectos de capa')
   const offered = [...panel().querySelectorAll<HTMLOptionElement>('[aria-label="Añadir propiedad"] option')].map((o) => o.value).filter(Boolean)
   checks['en video se ofrecen las de luz, color y desenfoque'] = offered.join() === 'blur,brightness,contrast,saturation,hue' || offered.join()
   const changed: string[] = []
@@ -407,7 +418,7 @@ export async function rightPanel(): Promise<object> {
 
   await addGraphic(graphicTitle('bg-waves'), 0)
   await sleep(1200)
-  checks['fondo: sin pestaña vacía'] = (!tabs().includes('Contenido') && tabs()[0] === 'Estilo') || tabs().join()
+  checks['fondo: sin tarjeta vacía'] = !cardTitles().includes('Contenido') || cardTitles().join()
 
   // El anuncio de música en capas: las fotos son formas y se cambian en «Contenido».
   const music = READY.find((r) => r.id === 'music')!
@@ -421,7 +432,8 @@ export async function rightPanel(): Promise<object> {
   player.seek(cover.at + 0.6)
   useStore.setState({ section: 'media', selection: [cover.id], inspectorTab: 'text' })
   await sleep(1500)
-  checks['la foto de una forma sale en «Contenido»'] = Boolean(panel().querySelector('.photo-grid.numbered canvas')) || tabs().join()
+  await openCards()
+  checks['la foto de una forma sale en «Contenido»'] = Boolean(panel().querySelector('.photo-grid.numbered canvas')) || cardTitles().join()
   const choice = [...panel().querySelectorAll<HTMLButtonElement>('[aria-label="Ejemplos"] button')].find((b) => b.getAttribute('aria-label') === 'ramo-flores')
   choice?.click()
   await sleep(900)
@@ -463,7 +475,8 @@ export async function rightPanel(): Promise<object> {
   player.seek(1.4)
   useStore.setState({ selection: [line.id], inspectorTab: 'style' })
   await sleep(1200)
-  checks['el material se elige en «Estilo»'] = Boolean(panel().querySelector('[aria-label="Material"] select')) || tabs().join()
+  await openCards()
+  checks['el material se elige en «Estilo»'] = Boolean(panel().querySelector('[aria-label="Material"] select')) || cardTitles().join()
   const plain = stage()
   commands.setTitle(new Set([line.id]), { material: materialOf('metal') })
   await sleep(1200)
@@ -488,6 +501,7 @@ export async function rightPanel(): Promise<object> {
   // El rombo del material: una clave en el cursor.
   commands.setTitle(new Set([line.id]), { material: materialOf('metal') })
   await sleep(600)
+  await openCards()
   panel().querySelector<HTMLButtonElement>('[aria-label="Poner clave: Relieve"]')?.click()
   await sleep(500)
   const keyed = state().items.find((i) => i.id === line.id)!.title!
@@ -498,6 +512,7 @@ export async function rightPanel(): Promise<object> {
   await sleep(1500)
   useStore.setState({ inspectorTab: 'style' })
   await sleep(700)
+  await openCards()
   const lit = state().items.find((i) => i.title?.graphic?.kind === 'ui-button')!
   checks['la pieza nueva trae su letra'] = lit.title!.graphic!.font?.includes('inter') || lit.title!.graphic!.font || 'sin letra'
   checks['y deja elegir el diseño'] = [...panel().querySelectorAll('option')].some((o) => o.textContent === 'Oro') || 'no'
@@ -516,8 +531,9 @@ export async function rightPanel(): Promise<object> {
   player.seek(child.at + 0.1)
   useStore.setState({ section: 'media', selection: [child.id], inspectorTab: 'more' })
   await sleep(1000)
+  await openCards()
   const rowOf = (label: string) => [...panel().querySelectorAll<HTMLElement>('.link-controls label')].find((l) => l.textContent!.startsWith(label))
-  checks['salen «Seguir a» y «Recortar con»'] = Boolean(rowOf('Seguir a') && rowOf('Recortar con')) || tabs().join()
+  checks['salen «Seguir a» y «Recortar con»'] = Boolean(rowOf('Seguir a') && rowOf('Recortar con')) || cardTitles().join()
   commands.setFollow(child.id, guide.id)
   commands.setMatte(child.id, guide.id, true)
   await sleep(700)
@@ -530,7 +546,8 @@ export async function rightPanel(): Promise<object> {
   commands.setMatte(child.id, null)
   useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, keys: [{ at: 0, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }, { at: Math.max(0.1, i.to - i.from), x: 0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }] } : i)), inspectorTab: 'motion' })
   await sleep(1000)
-  checks['sale la curva entre claves'] = Boolean(panel().querySelector('.key-curve svg')) || tabs().join()
+  await openCards()
+  checks['sale la curva entre claves'] = Boolean(panel().querySelector('.key-curve svg')) || cardTitles().join()
   ;[...panel().querySelectorAll<HTMLButtonElement>('.key-curve .chip')].find((c) => c.textContent === 'Golpe seco')?.click()
   await sleep(600)
   checks['la curva elegida queda en la clave'] = state().items.find((i) => i.id === child.id)!.keys![0].curve?.[0] === 0.87 || 'no'
@@ -540,9 +557,10 @@ export async function rightPanel(): Promise<object> {
   await platform.snap('curva')
 
   // Cualquier propiedad, desde «Propiedades»: elegirla, animarla y darle su curva.
+  await openCards()
   const propBox = () => panel().querySelector<HTMLElement>('.properties')
   const propPick = () => propBox()?.querySelector('select')
-  checks['sale la sección de propiedades'] = Boolean(propPick()) || tabs().join()
+  checks['sale la sección de propiedades'] = Boolean(propPick()) || cardTitles().join()
   const edited = () => state().items.find((i) => i.id === child.id)!
   const propSelect = propPick()!
   Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(propSelect, 'shape.width')
@@ -575,6 +593,7 @@ export async function rightPanel(): Promise<object> {
   useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, channels: undefined, keys: [{ at: 0, x: -0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }, { at: Math.max(0.2, i.to - i.from), x: 0.2, y: 0, zoom: 1, rotate: 0, opacity: 1 }] } : i)) })
   player.seek(child.at + Math.min(0.3, (child.to - child.from) / 3))
   await sleep(900)
+  await openCards()
   const routes = () => [...panel().querySelectorAll<HTMLButtonElement>('.key-path .chip')]
   checks['salen las formas del recorrido'] = routes().length >= 4 || String(routes().length)
   routes().find((c) => c.textContent === 'Curva a un lado')?.click()
@@ -600,12 +619,13 @@ export async function rightPanel(): Promise<object> {
   useStore.setState({ items: state().items.map((i) => (i.id === child.id ? { ...i, keys: undefined, orient: undefined, motionBlur: undefined, look: undefined, title: { ...i.title!, x: 0.5, y: 0.5, propKeys: undefined, shape: { kind: 'rect', width: 0.4, height: 0.3 } } } : i)), inspectorTab: 'style', penEdit: null })
   player.seek(child.at + 0.05)
   await sleep(900)
-  checks['sale el control de cristal en Estilo'] = [...panel().querySelectorAll('label')].some((l) => l.textContent!.startsWith('Cristal: desenfocar')) || tabs().join()
+  await openCards()
+  checks['sale el control de cristal en Estilo'] = [...panel().querySelectorAll('label')].some((l) => l.textContent!.startsWith('Cristal: desenfocar')) || cardTitles().join()
   const penButton = (text: string) => [...panel().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text)
-  penButton('Convertir en figura editable punto a punto')?.click()
+  penButton('Convertir a puntos')?.click()
   await sleep(600)
   checks['el rectángulo pasa a figura de pluma'] = edited().title!.shape!.kind === 'free' || edited().title!.shape!.kind
-  penButton('Editar los puntos (pluma)')?.click()
+  penButton('Editar puntos')?.click()
   await sleep(700)
   const dots = () => document.querySelectorAll<HTMLButtonElement>('.pen-handles .point')
   checks['salen los cuatro puntos en el visor'] = dots().length === 4 || String(dots().length)
@@ -636,7 +656,7 @@ export async function rightPanel(): Promise<object> {
   // Los módulos «Materiales» y «Animaciones».
   const shelf = () => document.querySelector<HTMLElement>('.library')!
   const card = (name: string) => [...shelf().querySelectorAll<HTMLButtonElement>('button.fx-tile')].find((b) => b.querySelector('span')?.textContent === name)
-  /** Con la paginación, se busca la ficha antes de pulsarla y se deja el buscador limpio. */
+  /** Como la lista llega por tramos, se busca la ficha antes de pulsarla y se deja el buscador limpio. */
   const findCard = async (name: string) => {
     const input = shelf().querySelector<HTMLInputElement>('.module-head input[type="search"]')
     const setter = input ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set! : null
@@ -652,7 +672,7 @@ export async function rightPanel(): Promise<object> {
       await sleep(200)
     }
   }
-  const openModule = (name: string) => document.querySelector<HTMLButtonElement>(`nav.sections button[title="${name}"]`)?.click()
+  const openModule = (name: string) => document.querySelector<HTMLButtonElement>(`nav.sections button:is([title="${name}"], [aria-label="${name}"])`)?.click()
   useStore.setState({ selection: [child.id], inspectorTab: 'style' })
   openModule('Materiales')
   await sleep(2500)
@@ -686,7 +706,8 @@ export async function rightPanel(): Promise<object> {
     player.seek(lettered.at + 0.3)
     useStore.setState({ selection: [lettered.id], inspectorTab: 'motion' })
     await sleep(1200)
-    checks['el texto enseña sus animadores'] = Boolean(panel().querySelector('.text-animators details.animator')) || tabs().join()
+    await openCards()
+    checks['el texto enseña sus animadores'] = Boolean(panel().querySelector('.text-animators details.animator')) || cardTitles().join()
     const add = panel().querySelector<HTMLSelectElement>('.text-animators select')!
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(add, 'an-wave-color')
     add.dispatchEvent(new Event('change', { bubbles: true }))
@@ -767,10 +788,10 @@ export async function rightPanel(): Promise<object> {
   useStore.setState({ selection: [] })
   openModule('Gráficos')
   await sleep(900)
-  await chooseOption('De proyectos')
+  await chooseOption('De plantillas')
   await sleep(3500)
   const projectTiles = [...document.querySelectorAll<HTMLButtonElement>('.library button.fx-tile')]
-  checks['«De proyectos» enseña sus elementos'] = projectTiles.length > 20 || String(projectTiles.length)
+  checks['«De plantillas» enseña sus elementos'] = projectTiles.length > 20 || String(projectTiles.length)
   const beforeElement = state().items.length
   // Un elemento con varias capas (la ficha dice «nombre · proyecto»).
   const wide = new Set(projectLibrary().elements.filter((e) => e.items.length > 3).map((e) => `${e.name} · ${e.project}`))
@@ -778,6 +799,7 @@ export async function rightPanel(): Promise<object> {
   await sleep(1800)
   checks['un elemento de un proyecto entra con todas sus capas'] = state().items.length - beforeElement > 3 || String(state().items.length - beforeElement)
   await platform.snap('de-proyectos')
+  await arranging(checks)
 
   useStore.setState({ penEdit: null })
   return { checks }

@@ -29,3 +29,12 @@ export function setPanel(panel: Panel, size: number | null): void {
   else localStorage.setItem(`panel-${panel}`, String(next))
   useLayout.setState({ [panel]: next })
 }
+
+/** El panel de la izquierda se puede cerrar con su aspa; pulsar un módulo lo vuelve a abrir. */
+export const useLibraryPanel = create<{ closed: boolean }>()(() => ({ closed: localStorage.getItem('library-closed') === '1' }))
+
+export function showLibrary(shown: boolean): void {
+  if (shown) localStorage.removeItem('library-closed')
+  else localStorage.setItem('library-closed', '1')
+  useLibraryPanel.setState({ closed: !shown })
+}

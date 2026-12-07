@@ -17,9 +17,22 @@ export const base = (seconds = DEFAULT_SECONDS, minimum = seconds): Clip => ({ .
 /** La cola negra que se añade sola detrás de un video cuando algo encima pasa de su final. */
 export const tail = (seconds: number): Clip => ({ ...gap(seconds), muted: true, canvas: 0 })
 
-/** Hasta dónde llega lo que se ve encima (la música más larga que el video se sigue cortando). */
-export const reach = (items: Item[]): number =>
-  items.filter((i) => i.lane > 0 && i.mediaId !== ADJUSTMENT).reduce((most, i) => Math.max(most, i.at + length(i)), 0)
+/** Un sonido de hasta estos segundos es un efecto; más largo, es música. */
+export const MUSIC_SECONDS = 15
+
+const seen = (item: Item) => item.lane > 0 && item.mediaId !== ADJUSTMENT
+
+/** Si en las pistas no hay nada que mirar: el proyecto es solo sonido. */
+export const nothingToSee = (items: Item[]): boolean => !items.some(seen)
+
+/**
+ * Hasta dónde tiene que llegar el proyecto para que quepa lo de las pistas: lo que se ve y los efectos
+ * de sonido. La música más larga que el video se corta con él, salvo la que `whole` diga que va entera.
+ */
+export const reach = (items: Item[], whole: (item: Item) => boolean = () => false): number =>
+  items
+    .filter((i) => seen(i) || (i.lane < 0 && (length(i) <= MUSIC_SECONDS || whole(i))))
+    .reduce((most, i) => Math.max(most, i.at + length(i)), 0)
 
 /** No hay nada montado: solo el fondo por defecto, sin capas ni sonidos. */
 export const isBlank = (clips: Clip[], items: Item[]): boolean => items.length === 0 && clips.every(isBase)
@@ -30,7 +43,8 @@ export const isBlank = (clips: Clip[], items: Item[]): boolean => items.length =
  */
 export function withBase(clips: Clip[], items: Item[]): Clip[] {
   const lonely = clips.every((c) => isBase(c) && c.canvas === 0)
-  if (!clips.length || lonely) return [base(Math.max(DEFAULT_SECONDS, Math.ceil(reach(items) * 100) / 100))]
+  const quiet = nothingToSee(items)
+  if (!clips.length || lonely) return [base(Math.max(DEFAULT_SECONDS, Math.ceil(reach(items, () => quiet) * 100) / 100))]
   // Un fondo acortado a mano no vuelve a crecer: su mínimo es lo que quedó.
   const shortened = (c: Clip) => isBase(c) && c.canvas! > length(c) + 0.0005
   return clips.some(shortened) ? clips.map((c) => (shortened(c) ? { ...c, canvas: length(c) } : c)) : clips

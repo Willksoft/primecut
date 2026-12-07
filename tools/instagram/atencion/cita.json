@@ -1,0 +1,38 @@
+{
+ "nota": "Escena 12 de «Atención» (cuadros 776 a 930), medida en el video de 1920×1080. Fondo: bandas del cuadro 930 (filas de 1080) y su movimiento en línea recta (y = y930·escala + desplaza, en altos del cuadro) ajustado con «ajustar degradado» en 17 cuadros. Cita: Inter Display ExtraLight con la «l» de cola (opsz 32, wght 200 y cv05 congelados con congelar-fuente.py; viene con la aplicación, tools/letras/incluir-letra.mjs), tamaño por la altura de la x y espaciado por los bordes de las palabras; centro del em de cada renglón al salir y al llegar, y el tramo con su curva ajustada a 110 cuadros (se aparta 0,02 px de media). Firma: el cuadro en que aparece cada letra.",
+ "inicio": 776,
+ "fondo": {
+  "base": "#0f1013",
+  "bandas": [
+   [422.75, 551.5, "#0f1013", "#18191c"],
+   [550.5, 743.25, "#18191c", "#2e2d31"],
+   [742.25, 978.75, "#2e2d31", "#525152"],
+   [977.75, 1080.0, "#515152", "#636363"]
+  ],
+  "cuadros": [776, 930],
+  "escala": [1.13839, 0.99823],
+  "desplaza": [0.23119, 0.00153]
+ },
+ "cita": {
+  "tamano": 69.2,
+  "espaciado": 0.0156,
+  "fuente": "own:1aef7062814325b5:200:Inter Display ExtraLight Cola",
+  "peso": 200,
+  "izquierda": 311.0,
+  "color": "#ffffff",
+  "renglones": [
+   { "texto": "Your life, in a real sense,", "desde": 776, "y": [501.28, 463.3] },
+   { "texto": "is what you pay attention to.", "desde": 779, "y": [569.91, 531.98] }
+  ],
+  "curva": { "desde": 776, "hasta": 830.547, "bezier": [0.0053, 0.1801, 0.0977, 0.9755] }
+ },
+ "firma": {
+  "raya": { "texto": "—", "izquierda": 1273.3 },
+  "nombre": { "texto": "Winifred Gallagher", "izquierda": 1326.2, "espaciadoPalabras": 0.064 },
+  "tamano": 46.9,
+  "espaciado": -0.0228,
+  "y": 637.2,
+  "color": "#ffffff",
+  "cuadros": [810, 819, 821, 823, 825, 826, 828, 829, 830, 832, 834, 835, 837, 839, 841, 844, 847, 853]
+ }
+}

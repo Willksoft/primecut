@@ -45,6 +45,9 @@ public sealed record RenderLayer(
 
     public double Frost { get; init; }
 
+    /// <summary>El cristal solo desenfoca lo de detrás, sin avivar ni aclarar su color.</summary>
+    public bool ClearGlass { get; init; }
+
     /// <summary>PNG cuya transparencia dice qué parte de la capa se ve.</summary>
     public string? Mask { get; init; }
 
@@ -125,6 +128,7 @@ public sealed record RenderMix(string Id, double Duration, double Offset, Render
 /// <param name="VideoMegabits">0 = según la calidad.</param>
 /// <param name="AudioKilobits">0 = la habitual del formato.</param>
 /// <param name="CanvasWidth">Forma del cuadro del proyecto; 0 = la de la salida.</param>
+/// <param name="Transparent">Guardar el fondo sin pintar: el cuadro queda con transparencia (alfa).</param>
 public sealed record RenderSettings(
     string Format,
     string VideoCodec = "h264",
@@ -136,7 +140,8 @@ public sealed record RenderSettings(
     double VideoMegabits = 0,
     int AudioKilobits = 0,
     int CanvasWidth = 0,
-    int CanvasHeight = 0);
+    int CanvasHeight = 0,
+    bool Transparent = false);
 
 public sealed record RenderResult(TimeSpan Elapsed, string? Encoder, int Frames, int Width, int Height, double Fps);
 
@@ -168,6 +173,10 @@ public static class Renderer
 
     public static bool IsAudioOnly(string format) => AudioFormats.Contains(format);
 
+    /// <summary>Combinaciones de formato y códec que guardan el alfa.</summary>
+    public static bool AlphaCodec(string format, string codec) =>
+        format == "png" || (format == "mov" && codec == "prores") || (format == "webm" && codec == "vp9");
+
     public static async Task<RenderResult> RenderAsync(
         IReadOnlyList<RenderClip> clips,
         RenderSettings settings,
@@ -181,7 +190,14 @@ public static class Renderer
         var format = settings.Format;
         var audioOnly = IsAudioOnly(format);
         var gif = format == "gif";
-        if (!audioOnly && (!VideoCodecs.TryGetValue(format, out var allowed) || !allowed.Contains(gif ? "gif" : settings.VideoCodec)))
+        var png = format == "png";
+        var transparent = settings.Transparent && !audioOnly;
+        if (transparent && !AlphaCodec(format, settings.VideoCodec))
+            throw new NotSupportedException("El fondo transparente necesita ProRes 4444 en .mov, VP9 en .webm o una secuencia de PNG.");
+        // Las transiciones y los modos de fusión no conservan el alfa: se avisa antes de exportar.
+        if (transparent && clips.Any(c => c.Mix is not null))
+            throw new NotSupportedException("Las transiciones no conservan la transparencia. Quítalas o exporta sin fondo transparente.");
+        if (!audioOnly && !png && (!VideoCodecs.TryGetValue(format, out var allowed) || !allowed.Contains(gif ? "gif" : settings.VideoCodec)))
             throw new NotSupportedException($"{settings.VideoCodec} no se puede guardar en .{format}.");
 
         var used = clips.SelectMany(Sources).ToList();
@@ -227,13 +243,35 @@ public static class Renderer
             }
             var total = Math.Max(1, counts.Sum());
 
+            if (png)
+            {
+                // Secuencia de PNG: una carpeta con fotogramas numerados (frame_00001.png…).
+                Directory.CreateDirectory(output);
+                var pattern = Path.Combine(output, "frame_%05d.png");
+                var video = new[] { "-c:v", "png", "-pix_fmt", transparent ? "rgba" : "rgb24" };
+                var doneFrames = 0;
+                for (var i = 0; i < clips.Count; i++)
+                {
+                    if (counts[i] == 0) continue;
+                    var before = doneFrames;
+                    var frames = counts[i];
+                    var inner = new InlineProgress(value => progress?.Report((before + value * frames) / total));
+                    await WriteClipAsync(clips[i], "png", video, width, height, fps, settings, frames, pattern,
+                        inner, ct, transparent, startNumber: doneFrames + 1, scratch: Path.Combine(work, $"png{doneFrames + 1}"));
+                    doneFrames += frames;
+                }
+                progress?.Report(1);
+                return new RenderResult(watch.Elapsed, "png", total, width, height, fps.Value);
+            }
+
             // El audio es rápido y va primero: un error de lectura aparece enseguida.
             var audioPath = Path.Combine(work, format is "webm" ? "audio.webm" : "audio.mka");
             if (hasAudio)
                 await AudioRenderer.RenderAsync(sound, Path.Combine(work, "audio"), [.. AudioCodec(format, settings.VideoCodec, settings.AudioKilobits), audioPath], ct);
 
             var extension = gif || settings.VideoCodec is "h264" or "hevc" ? "ts"
-                : settings.VideoCodec is "prores" or "dnxhr" ? "mov" : "mp4";
+                : settings.VideoCodec is "prores" or "dnxhr" ? "mov"
+                : transparent && settings.VideoCodec == "vp9" ? "webm" : "mp4";
             var files = new List<(string Path, double Duration)>();
             var done = 0;
             for (var i = 0; i < clips.Count; i++)
@@ -243,8 +281,8 @@ public static class Renderer
                 var before = done;
                 var frames = counts[i];
                 var inner = new InlineProgress(value => progress?.Report(0.95 * (before + value * frames) / total));
-                var video = Encoders.Arguments(encoder, gif ? Quality.High : settings.Quality, gif ? 0 : settings.VideoMegabits);
-                await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct);
+                var video = Encoders.Arguments(encoder, gif ? Quality.High : settings.Quality, gif ? 0 : settings.VideoMegabits, transparent);
+                await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct, transparent);
                 await Pieces.PadAsync(file, ct);
                 done += frames;
                 files.Add((file, frames / fps.Value));
@@ -280,10 +318,10 @@ public static class Renderer
             yield return (clip.Path, source);
     }
 
-    /// <summary>Ajusta la imagen a un tamaño: con franjas o recortando.</summary>
-    private static string Resize(int width, int height, bool fill) => fill
-        ? $"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
-        : $"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2";
+    /// <summary>Ajusta la imagen a un tamaño: con franjas o recortando. Con alfa, las franjas no se pintan.</summary>
+    private static string Resize(int width, int height, bool fill, bool transparent = false) => fill
+        ? $"{(transparent ? "format=rgba," : "")}scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+        : $"{(transparent ? "format=rgba," : "")}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2{(transparent ? ":color=black@0" : "")}";
 
     /// <summary>
     /// Tamaño al que se monta la imagen: el de la salida si tiene la forma del proyecto;
@@ -299,35 +337,40 @@ public static class Renderer
 
     private static async Task WriteClipAsync(
         RenderClip clip, string encoder, string[] video, int width, int height, Rate fps, RenderSettings settings, int frames,
-        string output, IProgress<double> progress, CancellationToken ct)
+        string output, IProgress<double> progress, CancellationToken ct, bool transparent = false, int startNumber = 0,
+        string? scratch = null)
     {
         var canvas = Canvas(settings, width, height);
         var framed = canvas == (width, height);
+        var png = settings.Format == "png";
         var size = framed
-            ? Resize(width, height, settings.Fill)
-            : $"{Resize(canvas.Width, canvas.Height, false)},{Resize(width, height, settings.Fill)}";
+            ? Resize(width, height, settings.Fill, transparent)
+            : $"{Resize(canvas.Width, canvas.Height, false, transparent)},{Resize(width, height, settings.Fill, transparent)}";
         var count = frames.ToString(CultureInfo.InvariantCulture);
         var seconds = frames / fps.Value;
+        var sequence = png ? new[] { "-f", "image2", "-start_number", startNumber.ToString(CultureInfo.InvariantCulture) } : [];
         if (clip.Layers is { } layers)
         {
-            var after = framed ? "" : $",{Resize(width, height, settings.Fill)}";
-            var (ready, mix) = await PrepareAsync(layers, clip.Mix, canvas.Width, canvas.Height, fps, frames, output, ct);
+            var after = framed ? "" : $",{Resize(width, height, settings.Fill, transparent)}";
+            var (ready, mix) = await PrepareAsync(layers, clip.Mix, canvas.Width, canvas.Height, fps, frames, output, ct, transparent, scratch);
             await FFmpeg.RunBackgroundAsync(
-                [.. Compose(ready, mix, canvas.Width, canvas.Height, fps, after), "-frames:v", count, .. video, output],
+                [.. Compose(ready, mix, canvas.Width, canvas.Height, fps, after, transparent: transparent, png: png), .. sequence, "-frames:v", count, .. video, output],
                 seconds, progress, ct);
             return;
         }
         if (clip.Source is not { } source)
         {
+            var ground = transparent ? "color=c=black@0.0" : "color=c=black";
             await FFmpeg.RunBackgroundAsync(
-                ["-f", "lavfi", "-i", $"color=c=black:s={width}x{height}:r={fps.Text}", "-frames:v", count, .. video, output],
+                ["-f", "lavfi", "-i", $"{ground}:s={width}x{height}:r={fps.Text}", .. sequence, "-frames:v", count, .. video, output],
                 seconds, progress, ct);
             return;
         }
         if (source.IsImage)
         {
+            var stillFormat = transparent ? "rgba" : png ? "rgb24" : "yuv420p";
             await FFmpeg.RunBackgroundAsync(
-                ["-loop", "1", "-framerate", fps.Text, "-i", clip.Path, "-vf", $"{Colors(clip.Path)}{size},setsar=1,format=yuv420p", "-frames:v", count, .. video, output],
+                ["-loop", "1", "-framerate", fps.Text, "-i", clip.Path, "-vf", $"{Colors(clip.Path)}{size},setsar=1,format={stillFormat}", .. sequence, "-frames:v", count, .. video, output],
                 seconds, progress, ct);
             return;
         }
@@ -344,7 +387,7 @@ public static class Renderer
             .. hardwareDecode ? new[] { "-hwaccel", "d3d11va" } : [],
             "-ss", FFmpeg.Seconds(from), "-i", clip.Path,
             "-map", "0:v:0", "-an", "-sn", "-dn",
-            "-vf", filter, "-frames:v", count,
+            "-vf", filter, .. sequence, "-frames:v", count,
             .. video,
             output,
         ];
@@ -379,10 +422,11 @@ public static class Renderer
     /// las capas con efectos animados, y lo que queda debajo de cada capa de efectos.
     /// </summary>
     private static async Task<(IReadOnlyList<RenderLayer> Layers, RenderMix? Mix)> PrepareAsync(
-        IReadOnlyList<RenderLayer> layers, RenderMix? mix, int width, int height, Rate fps, int frames, string output, CancellationToken ct)
+        IReadOnlyList<RenderLayer> layers, RenderMix? mix, int width, int height, Rate fps, int frames, string output, CancellationToken ct,
+        bool transparent = false, string? scratch = null)
     {
         var made = 0;
-        string Next() => $"{output}.{made++}.mkv";
+        string Next() => $"{scratch ?? output}.{made++}.mkv";
         static MediaSummary Rendered(int w, int h, double rate) => new("matroska", 0, "utvideo", "gbrap", w, h, rate, null, 0, 0);
 
         // Una capa con efectos animados se dibuja sola, a su tamaño, y se anima.
@@ -411,7 +455,7 @@ public static class Renderer
         async Task<RenderLayer> Ready(RenderLayer layer, int count)
         {
             var ready = await Moved(layer, count);
-            return layer.Backdrop is { } shape ? ready with { Backdrop = await Moved(shape, count), Frost = layer.Frost } : ready;
+            return layer.Backdrop is { } shape ? ready with { Backdrop = await Moved(shape, count), Frost = layer.Frost, ClearGlass = layer.ClearGlass } : ready;
         }
 
         // Con fotogramas clave: la imagen se prepara sola, a lo más grande que llega a verse, y cada
@@ -500,7 +544,7 @@ public static class Renderer
             // Todo lo de debajo, ya montado, pasa a ser la imagen sobre la que actúa la capa.
             var below = Next();
             await FFmpeg.RunBackgroundAsync(
-                [.. Compose(done, mix, width, height, fps, ""), "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-c:v", Animate.Lossless(width, height, frames), "-pix_fmt", "gbrp", below],
+                [.. Compose(done, mix, width, height, fps, "", transparent: transparent), "-frames:v", frames.ToString(CultureInfo.InvariantCulture), "-c:v", Animate.Lossless(width, height, frames), "-pix_fmt", transparent ? "gbrap" : "gbrp", below],
                 frames / fps.Value, null, ct);
             mix = null;
             var full = new RenderLayer(below, Rendered(width, height, fps.Value), 0, 1, new LayerBox(0, 0, 0, 0, 1, 1, 0.5, 0.5, 0), layer.Color)
@@ -511,11 +555,13 @@ public static class Renderer
                 Motion = layer.Motion,
                 Move = layer.Move,
                 Opacity = layer.Opacity,
+                // Fundida con claves: cada cuadro con su opacidad.
+                Boxes = layer.Boxes,
             };
             // A medias, lo de debajo se sigue viendo sin tocar.
             var untouched = new RenderLayer(below, full.Source, 0, 1, full.Box);
             var changed = await Moved(full, frames);
-            done = layer.Opacity < 1 ? [untouched, changed] : [changed];
+            done = layer.Opacity < 1 || layer.Boxes is not null ? [untouched, changed] : [changed];
         }
         return (done, mix);
     }
@@ -532,13 +578,13 @@ public static class Renderer
 
     private static int Even(double value) => Math.Max(2, (int)Math.Round(value / 2) * 2);
 
-    /// <summary>Entradas y filtro que apilan las capas sobre negro, con la transición debajo.</summary>
+    /// <summary>Entradas y filtro que apilan las capas sobre negro (o sin fondo, con alfa), con la transición debajo.</summary>
     private static List<string> Compose(
         IReadOnlyList<RenderLayer> layers, RenderMix? mix, int width, int height, Rate fps, string after, bool alone = false,
-        double hold = 1)
+        double hold = 1, bool transparent = false, bool png = false)
     {
         var black = $"color=c=black:s={width}x{height}:r={fps.Text}";
-        var ground = alone ? $"color=c=black@0.0:s={width}x{height}:r={fps.Text},format=rgba" : black;
+        var ground = alone || transparent ? $"color=c=black@0.0:s={width}x{height}:r={fps.Text},format=rgba" : black;
         List<string> args = ["-f", "lavfi", "-i", ground];
         var filter = new StringBuilder();
         var top = "0:v";
@@ -572,14 +618,15 @@ public static class Renderer
             top = "mixed";
         }
         foreach (var layer in layers) top = Add(layer, top, hold);
-        filter.Append(alone ? $"[{top}]format=rgba[v]" : $"[{top}]format=yuv420p{after},setsar=1[v]");
+        var tail = alone || transparent ? "rgba" : png ? "rgb24" : "yuv420p";
+        filter.Append($"[{top}]format={tail}{after},setsar=1[v]");
         args.AddRange(["-filter_complex", filter.ToString(), "-map", "[v]", "-an"]);
         return args;
 
         // Añade una capa sobre `under` y devuelve el nombre del resultado.
         string Add(RenderLayer layer, string under, double hold)
         {
-            if (layer.Backdrop is { } shape && !alone) under = Frosted(shape, layer.Frost, under, hold);
+            if (layer.Backdrop is { } shape && !alone) under = Frosted(shape, layer.Frost, under, hold, layer.ClearGlass);
             var box = layer.Box;
             double left = box.CropLeft, up = box.CropTop, right = box.CropRight, down = box.CropBottom;
             double w = box.Width, h = box.Height, x = box.X, y = box.Y;
@@ -641,7 +688,7 @@ public static class Renderer
             var opacity = Math.Clamp(layer.Opacity, 0, 1);
             if (layer.Blend is not null || opacity < 0.999)
                 filter.Append(CultureInfo.InvariantCulture, $"format=rgba,colorchannelmixer=aa={FFmpeg.Seconds(opacity)},");
-            filter.Append(layer.Blend is null && !alone ? "format=yuva420p" : "format=rgba");
+            filter.Append(layer.Blend is null && !alone && !transparent ? "format=yuva420p" : "format=rgba");
             if (Math.Abs(box.Rotate) >= 0.01)
             {
                 var angle = FFmpeg.Seconds(box.Rotate * Math.PI / 180);
@@ -731,7 +778,7 @@ public static class Renderer
         }
 
         // Cristal: la silueta se coloca sobre negro y por ahí entra una copia desenfocada de lo de debajo.
-        string Frosted(RenderLayer shape, double frost, string under, double hold)
+        string Frosted(RenderLayer shape, double frost, string under, double hold, bool clear)
         {
             args.AddRange(["-f", "lavfi", "-i", $"color=c=black:s={width}x{height}:r={fps.Text}"]);
             var board = input++;
@@ -739,9 +786,9 @@ public static class Renderer
             var sigma = FFmpeg.Seconds(Math.Max(0.5, frost * height));
             filter.Append(CultureInfo.InvariantCulture, $"[{placed}]format=gbrp[gm{board}];");
             filter.Append(CultureInfo.InvariantCulture, $"[{under}]format=gbrp,split[gu{board}][gb{board}];");
-            // Desenfoque, color más vivo y un poco más de luz, como en la vista previa.
-            filter.Append(CultureInfo.InvariantCulture,
-                $"[gb{board}]gblur=sigma={sigma},colorchannelmixer=rr=1.4495:rg=-0.3718:rb=-0.0376:gr=-0.1105:gg=1.1881:gb=-0.0376:br=-0.1105:bg=-0.3718:bb=1.5223[gf{board}];");
+            // Desenfoque y, salvo en el cristal sin tinte, color más vivo y un poco más de luz, como en la vista previa.
+            var tone = clear ? "" : ",colorchannelmixer=rr=1.4495:rg=-0.3718:rb=-0.0376:gr=-0.1105:gg=1.1881:gb=-0.0376:br=-0.1105:bg=-0.3718:bb=1.5223";
+            filter.Append(CultureInfo.InvariantCulture, $"[gb{board}]gblur=sigma={sigma}{tone}[gf{board}];");
             filter.Append(CultureInfo.InvariantCulture, $"[gu{board}][gf{board}][gm{board}]maskedmerge[gx{board}];");
             return $"gx{board}";
         }

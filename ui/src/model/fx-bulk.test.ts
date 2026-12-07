@@ -183,6 +183,32 @@ test('ninguna transición nueva repite la forma de otra, nueva o antigua', () =>
 
 test('las operaciones nuevas van al final de PARAMS, en su sitio fijo', () => {
   const added = ['kaleido', 'mirrorx', 'mirrory', 'blocks', 'poster', 'halftone', 'contour', 'tunnel', 'skew', 'dither', 'vslice', 'vbands', 'polar']
-  assert.deepEqual(PARAMS.slice(76), added)
-  assert.equal(COUNT, 89)
+  assert.deepEqual(PARAMS.slice(76, 89), added)
+  // El cristal acanalado y el velo y las costuras de la zona, detrás: el motor (Animate.cs) los lee en estos mismos sitios.
+  assert.deepEqual(PARAMS.slice(89), ['flute', 'flutes', 'flutep', 'flutedir', 'mveil', 'mseam'])
+  assert.equal(COUNT, 95)
+})
+
+test('el cristal acanalado da la vuelta a cada franja y la encoge; a 0 no hace nada', () => {
+  const at = (id: string, a: number) => {
+    const values = paramsAt(id, 0.5, a)
+    return Object.fromEntries(['flute', 'flutes', 'flutep', 'flutedir'].map((name) => [name, values[PARAMS.indexOf(name as (typeof PARAMS)[number])]]))
+  }
+  assert.deepEqual(at('a-fluted', 1), { flute: 3.7, flutes: 4.19, flutep: 0.58, flutedir: 0 })
+  assert.equal(at('a-fluted', 0).flute, 0)
+  assert.equal(at('a-reeded', 1).flutedir, 1)
+  // El que corre: las estrías avanzan con el tiempo.
+  assert.ok(paramsAt('a-flutedrun', 1, 1)[PARAMS.indexOf('flutep')] > paramsAt('a-flutedrun', 0, 1)[PARAMS.indexOf('flutep')])
+})
+
+test('las baldosas que se ordenan desenfocan por baldosas y el frente avanza al bajar la intensidad', () => {
+  const at = (a: number, name: (typeof PARAMS)[number]) => paramsAt('a-tilesort', 0, a)[PARAMS.indexOf(name)]
+  assert.equal(at(1, 'mkind'), 4)
+  // La baldosa sin ordenar: borrosa, aclarada y con su costura.
+  assert.ok(at(1, 'mblur') > 0 && at(1, 'mveil') > 0 && at(1, 'mseam') > 0)
+  // En baldosas el frente va en fracciones del cuadro: con 1 todas sin ordenar (antes de la primera, con su azar
+  // de media baldosa); al bajar, el frente pasa por encima de ellas y con casi 0 ya ha pasado la última.
+  assert.ok(at(1, 'msize') < -0.05 && at(0.5, 'msize') > at(1, 'msize') && at(0.01, 'msize') > 1.05)
+  // A 0 no queda nada que dibujar.
+  assert.ok(isStill(paramsAt('a-tilesort', 0, 0)))
 })

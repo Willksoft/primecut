@@ -1,12 +1,31 @@
-/** La cabecera de todos los módulos: nombre, buscador, filtros y la acción principal. */
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+/** La cabecera de todos los módulos: nombre, filtros y acciones; debajo el buscador y las categorías. */
+import { AudioLines, Blend, Blocks, Captions, Info, MediaStack, Motion, Search, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Video, X } from '../icons'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { showLibrary } from '../layout'
 import { Dropdown, type Choice } from './Dropdown'
+import { ModuleTabs } from './ModuleTabs'
 
 type Place = { left: number; top: number; width: number; up: boolean; maxHeight: number }
 
-/** Nombre del módulo, buscador ancho, botón de filtros con su chip y la acción principal. */
+/** El mismo icono que el módulo tiene en la barra de arriba. */
+const ICONS: Record<string, typeof Type> = {
+  Medios: MediaStack,
+  Audio: AudioLines,
+  Texto: Type,
+  Subtítulos: Captions,
+  Transiciones: Transition,
+  Efectos: Sparkles,
+  Formas: Shapes,
+  Materiales: Sphere,
+  Animaciones: Motion,
+  Cámaras: Video,
+  Gráficos: Blocks,
+  LUTs: Blend,
+  Plantillas: Templates,
+}
+
+/** Nombre del módulo, botón de filtros y acciones; el buscador a todo lo ancho y las categorías en pestañas. */
 export function ModuleHeader({
   title,
   count,
@@ -20,6 +39,8 @@ export function ModuleHeader({
   filterTitle = 'Elegir una categoría, tus favoritos o lo último que usaste',
   action,
   allValue = '',
+  tabs = true,
+  hint,
 }: {
   title: string
   count?: number
@@ -34,27 +55,34 @@ export function ModuleHeader({
   action?: ReactNode
   /** El valor de «todo»: con él no se enseña el chip del filtro. */
   allValue?: string
+  /** Sin pestañas de categorías (el módulo ya tiene las suyas): el filtro elegido sale en un chip. */
+  tabs?: boolean
+  /** Cómo se usa el módulo: se lee al pasar por encima del icono de ayuda. */
+  hint?: string
 }) {
   const chosen = filterOptions?.find((option) => option.id === filterValue)
+  const Icon = ICONS[title]
   return (
     <div className="module-head">
       <div className="module-head-row">
         <h2>
+          {Icon && <Icon size={17} aria-hidden />}
           {title}
           {count !== undefined && (
             <span className="module-count" aria-label={`${count} elementos`}>
-              {count}
+              {count.toLocaleString('es')}
             </span>
           )}
         </h2>
-        <label className="search module-search">
-          <Search size={13} aria-hidden />
-          <input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={searchPlaceholder} aria-label={searchLabel ?? `Buscar en ${title}`} />
-        </label>
+        {hint && (
+          <span className="module-hint" role="img" aria-label={hint} title={hint} tabIndex={0}>
+            <Info size={14} aria-hidden />
+          </span>
+        )}
         {filterOptions && onFilter && (
           <Dropdown
             label="Filtros"
-            icon={<SlidersHorizontal size={14} aria-hidden />}
+            icon={<SlidersHorizontal size={15} aria-hidden />}
             title={filterTitle}
             className={`filter-button${filterValue !== allValue ? ' active' : ''}`}
             options={filterOptions}
@@ -62,16 +90,24 @@ export function ModuleHeader({
             onPick={onFilter}
           />
         )}
-        {chosen && filterValue !== allValue && onFilter && (
-          <span className="filter-chip">
-            <span>{chosen.label}</span>
-            <button type="button" aria-label={`Quitar el filtro ${chosen.label}`} title="Quitar el filtro" onClick={() => onFilter(allValue)}>
-              <X size={11} aria-hidden />
-            </button>
-          </span>
-        )}
         {action && <div className="module-actions">{action}</div>}
+        <button type="button" className="icon module-close" onClick={() => showLibrary(false)} aria-label="Cerrar el panel" title="Cerrar el panel (se abre pulsando un módulo)">
+          <X size={14} aria-hidden />
+        </button>
       </div>
+      <label className="search module-search">
+        <Search size={13} aria-hidden />
+        <input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={searchPlaceholder} aria-label={searchLabel ?? `Buscar en ${title}`} />
+      </label>
+      {tabs && filterOptions && onFilter && <ModuleTabs label={`Categorías de ${title}`} options={filterOptions} value={filterValue} onPick={onFilter} />}
+      {!tabs && chosen && filterValue !== allValue && onFilter && (
+        <span className="filter-chip">
+          <span>{chosen.label}</span>
+          <button type="button" aria-label={`Quitar el filtro ${chosen.label}`} title="Quitar el filtro" onClick={() => onFilter(allValue)}>
+            <X size={11} aria-hidden />
+          </button>
+        </span>
+      )}
     </div>
   )
 }

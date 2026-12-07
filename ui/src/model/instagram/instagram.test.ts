@@ -16,6 +16,9 @@ test('un proyecto de agente se vuelve un proyecto listo con sus capas', () => {
   assert.equal(plan.items.length, 1)
   assert.equal(plan.items[0].title?.text, 'Hola')
   assert.equal(plan.original, 'Prueba')
+  assert.equal(plan.fps, undefined, 'sin fotogramas guardados, automáticos')
+  const at60 = serialize([], [base], [text], () => undefined, { video: {}, audio: {} } as never, '9:16', [], () => undefined, { fps: 60 })
+  assert.equal(fromPrimecut(JSON.parse(JSON.stringify({ ...at60, name: 'x', duration: 6 })), { id: 'ig-60', name: 'A 60', note: 'n', poster: 1 }).plan([]).fps, 60)
 })
 
 test('las recreaciones hechas tienen id único y su plan se arma sin errores', () => {

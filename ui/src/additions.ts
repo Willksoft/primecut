@@ -139,7 +139,7 @@ export async function makeRoom(previous: Item[]): Promise<void> {
   const changed = items.filter((i) => !previous.includes(i))
   if (!changed.length) return
   // La cola es un fondo negro sin archivo: no hay nada que preparar ni que pueda fallar.
-  const next = room(clips, items, changed, () => tail(1))
+  const next = room(clips, items, changed, () => tail(1), previous)
   if (next !== clips) set({ clips: next })
 }
 

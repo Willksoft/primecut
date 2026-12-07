@@ -49,19 +49,21 @@ export interface VideoInfo {
   ancho: number
   alto: number
   segundos: number
+  /** Lo que dura la imagen: puede acabar antes que el sonido, y después ya no hay cuadros que sacar. */
+  segundosDeImagen: number
   fotogramasPorSegundo: number
   audio: boolean
 }
 
 /** Lo que ffprobe cuenta de un archivo (solo lo que se pide arriba). */
 interface Probe {
-  streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; side_data_list?: { rotation?: number }[] }[]
+  streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; duration?: string; side_data_list?: { rotation?: number }[] }[]
   format?: { duration?: string }
 }
 
 export function videoInfo(path: string): VideoInfo {
   const full = existing(path)
-  const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', full])
+  const out = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate,duration:stream_side_data=rotation:format=duration', '-of', 'json', full])
   if (out.status !== 0) fail(`No pude leer ${full}.`)
   const data = JSON.parse(out.stdout.toString()) as Probe
   const video = data.streams?.find((s) => s.codec_type === 'video') ?? fail('Ese archivo no tiene imagen.')
@@ -72,10 +74,37 @@ export function videoInfo(path: string): VideoInfo {
     ancho: (turned ? video.height : video.width) ?? 0,
     alto: (turned ? video.width : video.height) ?? 0,
     segundos: round(Number(data.format?.duration ?? 0)),
+    segundosDeImagen: round(Math.min(Number(video.duration) || Infinity, Number(data.format?.duration ?? 0))),
     fotogramasPorSegundo: bottom ? Math.round((top / bottom) * 100) / 100 : 0,
     audio: data.streams?.some((s) => s.codec_type === 'audio') ?? false,
   }
 }
+
+/** Los cuadros por segundo de cada archivo ya mirado: no se pregunta a ffprobe cada vez. */
+const rates = new Map<string, number>()
+
+/** Los cuadros por segundo de un video (0 si es una imagen o no se sabe). */
+export function fpsOf(path: string): number {
+  const full = resolve(path)
+  const known = rates.get(full)
+  if (known !== undefined) return known
+  const fps = /\.(png|jpe?g|webp|avif|bmp|tiff?|svg)$/i.test(full) ? 0 : videoInfo(full).fotogramasPorSegundo
+  rates.set(full, fps)
+  return fps
+}
+
+/**
+ * Lo que se pasa a FFmpeg para sacar el cuadro más cercano al segundo `at`: medio cuadro antes. FFmpeg da el primer
+ * cuadro que empieza en ese segundo o después, y los segundos llegan redondeados: a 60 cuadros por segundo, 10,067 cae
+ * justo después del cuadro 604 (10,0667) y salía el 605. Con un video de prueba, la mitad de los cuadros salían corridos.
+ */
+export function seekArgs(at: number, fps: number): string[] {
+  const back = fps > 0 ? 0.5 / fps : 0
+  return ['-ss', String(Math.max(0, Math.round((at - back) * 1e6) / 1e6))]
+}
+
+/** El número del cuadro (desde 0) más cercano a un segundo. */
+export const frameNumber = (at: number, fps: number): number => (fps > 0 ? Math.round(at * fps) : 0)
 
 /** «x,y,ancho,alto» en partes del cuadro (0 a 1): la zona que interesa. */
 export function cropFilter(crop?: string): string[] {
@@ -83,13 +112,77 @@ export function cropFilter(crop?: string): string[] {
   const [x, y, w, h] = crop.split(',').map(Number)
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > 1.001 || y + h > 1.001)
     fail('El recorte es «x,y,ancho,alto» en partes del cuadro, de 0 a 1. Por ejemplo 0.16,0.11,0.68,0.47.')
-  return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}`]
+  // «exact»: en yuv420p, sin él, FFmpeg lleva esquina y tamaño al par de abajo (1 px de error al medir dentro).
+  return [`crop=iw*${w}:ih*${h}:iw*${x}:ih*${y}:exact=1`]
 }
 
-/** Dónde cambia de golpe la imagen. */
-export function cuts(path: string, crop?: string): number[] {
-  const out = ffmpeg(['-i', existing(path), '-vf', [...cropFilter(crop), "select='gt(scene,0.18)'", 'showinfo'].join(','), '-an', '-f', 'null', '-'])
+/** Dónde cambia de golpe la imagen. Un umbral más bajo (0.12) ve también los cambios grandes de color. */
+export function cuts(path: string, crop?: string, threshold = 0.18): number[] {
+  const out = ffmpeg(['-i', existing(path), '-vf', [...cropFilter(crop), `select='gt(scene,${threshold})'`, 'showinfo'].join(','), '-an', '-f', 'null', '-'])
   return [...out.stderr.toString().matchAll(/pts_time:([\d.]+)/g)].map((m) => round(Number(m[1])))
+}
+
+export interface ChangePoint {
+  at: number
+  fuerza: number
+}
+
+/**
+ * Cuánto cambia la imagen entre un cuadro y el siguiente, a pocos cuadros por segundo y en gris.
+ * Ve también los cambios suaves (fundidos, barridos, contenido que cambia sobre el mismo fondo),
+ * que `cuts` no siempre marca. `fuerza` es la diferencia media de 0 a 255.
+ */
+export function changeSignal(path: string, crop?: string, every = 4): ChangePoint[] {
+  const full = existing(path)
+  const width = 48
+  const height = 48
+  const size = width * height
+  const out = run('ffmpeg', ['-hide_banner', '-nostdin', '-i', full, '-vf', [...cropFilter(crop), `fps=${every}`, `scale=${width}:${height}`, 'format=gray'].join(','), '-f', 'rawvideo', '-'])
+  if (out.status !== 0) fail(`FFmpeg no pudo medir los cambios de imagen: ${out.stderr.toString().trim().split('\n').slice(-2).join(' ')}`)
+  const data = out.stdout
+  const total = Math.floor(data.length / size)
+  const points: ChangePoint[] = []
+  let previous: Buffer | undefined
+  for (let i = 0; i < total; i++) {
+    const current = data.subarray(i * size, (i + 1) * size)
+    if (previous) {
+      let sum = 0
+      for (let j = 0; j < size; j++) sum += Math.abs(current[j] - previous[j])
+      points.push({ at: round(i / every), fuerza: Math.round((sum / size) * 10) / 10 })
+    }
+    previous = current
+  }
+  return points
+}
+
+/**
+ * Los instantes donde más cambia la imagen, agrupando los cuadros de un mismo cambio (un fundido
+ * ocupa varios) y separando los que van seguidos. `fuerza` sirve para elegir por dónde partir.
+ */
+export function changePeaks(points: ChangePoint[], options: { fuerzaMinima?: number; prominencia?: number; separacion?: number } = {}): ChangePoint[] {
+  const min = options.fuerzaMinima ?? 2.5
+  const prom = options.prominencia ?? 1.4
+  const gap = options.separacion ?? 1.1
+  // Una media de tres muestras: quita el ruido de un solo cuadro y mantiene los fundidos.
+  const smooth = points.map((p, i) => {
+    const around = [points[i - 1], p, points[i + 1]].filter((x): x is ChangePoint => x !== undefined)
+    return { at: p.at, fuerza: around.reduce((sum, x) => sum + x.fuerza, 0) / around.length }
+  })
+  const peaks: ChangePoint[] = []
+  for (let i = 1; i < smooth.length - 1; i++) {
+    const point = smooth[i]
+    if (point.fuerza < min) continue
+    let left = Infinity
+    let right = Infinity
+    for (let j = i - 1; j >= 0 && smooth[i].at - smooth[j].at <= 1.5; j--) left = Math.min(left, smooth[j].fuerza)
+    for (let j = i + 1; j < smooth.length && smooth[j].at - smooth[i].at <= 1.5; j++) right = Math.min(right, smooth[j].fuerza)
+    if (point.fuerza - Math.max(left, right) < prom) continue
+    const last = peaks.at(-1)
+    if (last && point.at - last.at < gap) {
+      if (point.fuerza > last.fuerza) peaks[peaks.length - 1] = point
+    } else peaks.push(point)
+  }
+  return peaks
 }
 
 /** Los golpes de sonido: sirven para hacer coincidir las entradas con la música. */
@@ -128,6 +221,14 @@ function still(args: string[], filters: string[], text: string, target: string):
   if (attempt.status !== 0 || !existsSync(target)) ffmpeg([...args, '-frames:v', '1', '-vf', filters.join(',') || 'null', target])
 }
 
+/** Un cuadro del video en un instante, sin rótulo (para leerlo con OCR o mirarlo de cerca). */
+export function frameAt(path: string, at: number, target: string, filters: string[] = []): string {
+  const full = existing(path)
+  mkdirSync(dirname(target), { recursive: true })
+  ffmpeg([...seekArgs(at, fpsOf(full)), '-i', full, '-frames:v', '1', ...(filters.length ? ['-vf', filters.join(',')] : []), target])
+  return target
+}
+
 /** Junta los cuadros numerados de `folder` en una rejilla. */
 export function tile(folder: string, count: number, columns: number, target: string): string {
   const rows = Math.ceil(count / columns)
@@ -147,13 +248,35 @@ export function timesFor(total: number, how: { times?: number[]; from?: number; 
   return Array.from({ length: Math.max(1, count) }, (_, i) => round(from + step * i))
 }
 
-/** Una o varias hojas de cuadros del video, cada uno con su segundo. */
+/**
+ * Los cuadros que se enseñan, por número: los pedidos (`frames`), uno de cada `stepFrames` entre `from` y `to` (1 = todos,
+ * para ver una transición o un gesto cuadro a cuadro) o los de los segundos de siempre.
+ */
+function framesFor(info: VideoInfo, how: { times?: number[]; frames?: number[]; stepFrames?: number; from?: number; to?: number; every?: number; count?: number }): number[] {
+  const fps = info.fotogramasPorSegundo || 30
+  const lastFrame = Math.max(0, Math.floor((info.segundosDeImagen - 0.5 / fps) * fps))
+  const clamp = (n: number) => Math.max(0, Math.min(lastFrame, Math.round(n)))
+  let list: number[]
+  if (how.frames?.length) list = how.frames.map(clamp)
+  else if (how.stepFrames && how.stepFrames >= 1) {
+    const first = clamp((how.from ?? 0) * fps)
+    const end = clamp((how.to ?? info.segundosDeImagen) * fps)
+    const step = Math.round(how.stepFrames)
+    list = Array.from({ length: Math.floor((end - first) / step) + 1 }, (_, i) => first + i * step)
+  } else list = timesFor(info.segundosDeImagen, how).map((t) => clamp(t * fps))
+  if (list.length > 80) fail('Son demasiados cuadros de una vez: máximo 80. Pide un tramo más corto o un paso mayor.')
+  return list
+}
+
+/** Una o varias hojas de cuadros del video, cada uno con su número de cuadro y su segundo. */
 export function sheet(
   path: string,
-  how: { times?: number[]; from?: number; to?: number; every?: number; count?: number; crop?: string; width?: number; columns?: number; folder?: string } = {},
-): { imagenes: string[]; segundos: number[] } {
+  how: { times?: number[]; frames?: number[]; stepFrames?: number; from?: number; to?: number; every?: number; count?: number; crop?: string; width?: number; columns?: number; folder?: string } = {},
+): { imagenes: string[]; segundos: number[]; cuadros: number[]; cuadrosPorSegundo: number } {
   const info = videoInfo(path)
-  const times = timesFor(info.segundos, how)
+  const fps = info.fotogramasPorSegundo || 30
+  const numbers = framesFor(info, how)
+  const times = numbers.map((n) => n / fps)
   const width = Math.max(80, Math.min(960, Math.round(how.width ?? 270)))
   const columns = Math.max(1, Math.min(12, Math.round(how.columns ?? 6)))
   const folder = workFolder(info.archivo, how.folder)
@@ -163,14 +286,16 @@ export function sheet(
     const part = times.slice(page * per, (page + 1) * per)
     const frames = mkdtempSync(join(tmpdir(), 'primecut-cuadros-'))
     try {
-      part.forEach((at, i) => still(['-ss', String(at), '-i', info.archivo], [...cropFilter(how.crop), `scale=${width}:-2`], `${at.toFixed(2)} s`, join(frames, `c${String(i + 1).padStart(3, '0')}.png`)))
-      const name = `cuadros-${times[0].toFixed(2)}-${times.at(-1)!.toFixed(2)}-${page + 1}.jpg`.replaceAll(' ', '')
+      part.forEach((at, i) =>
+        still([...seekArgs(at, fps), '-i', info.archivo], [...cropFilter(how.crop), `scale=${width}:-2`], `${numbers[page * per + i]} · ${at.toFixed(3)} s`, join(frames, `c${String(i + 1).padStart(3, '0')}.png`)),
+      )
+      const name = `cuadros-${numbers[page * per]}-${numbers[page * per + part.length - 1]}-${page + 1}.jpg`
       images.push(tile(frames, part.length, Math.min(columns, part.length), join(folder, name)))
     } finally {
       rmSync(frames, { recursive: true, force: true })
     }
   }
-  return { imagenes: images, segundos: times }
+  return { imagenes: images, segundos: times.map(round), cuadros: numbers, cuadrosPorSegundo: fps }
 }
 
 /** El color exacto en unos puntos («x,y» de 0 a 1) de un instante. */
@@ -181,7 +306,7 @@ export function colorsAt(path: string, at: number, points: string[], crop?: stri
     if (![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) fail('Cada punto es «x,y» de 0 a 1.')
     // Un cuadrado pequeño promediado: un píxel suelto engaña por la compresión.
     const filters = [...cropFilter(crop), `crop=8:8:min(max(iw*${x}-4\\,0)\\,iw-8):min(max(ih*${y}-4\\,0)\\,ih-8)`, 'scale=1:1:flags=area']
-    const out = ffmpeg(['-ss', String(Math.max(0, at)), '-i', full, '-frames:v', '1', '-vf', filters.join(','), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+    const out = ffmpeg([...seekArgs(at, fpsOf(full)), '-i', full, '-frames:v', '1', '-vf', filters.join(','), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
     if (out.stdout.length < 3) fail('No hay imagen en ese segundo.')
     return { punto: point, color: `#${[...out.stdout.subarray(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}` }
   })

@@ -5,6 +5,7 @@
 
 import { AGENT_KIT } from './kit-agents.ts'
 import { ARCHITECT_KIT } from './kit-architect.ts'
+import { NEW_KIT } from './kit-nuevos.ts'
 import { LAUNCH_KIT } from './kit-launches.ts'
 import { BUTTON_KIT, EMITTER_KIT, SWARM_KIT } from './kit-buttons.ts'
 import { LIGHT_KIT } from './kit-light.ts'
@@ -76,6 +77,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...NEW_KIT,
   ...BUTTON_KIT,
   ...SWARM_KIT,
   ...EMITTER_KIT,
@@ -126,10 +128,10 @@ export const KIT: KitKind[] = [
     ['car-grid', 'Cuadrícula que destaca', 'Nuestro trabajo', { every: 1.3 }],
     ['car-full', 'Pantalla completa con fundido', 'Historias', { every: 2.4, zoom: 1 }],
     ['car-flip', 'Tarjeta que se voltea', 'Antes de irte', { every: 1.7 }],
-    ['car-blinds', 'Persianas', 'Proyecto', { every: 1.9 }],
+    ['car-blinds', 'Persiana de fotos', 'Proyecto', { every: 1.9 }],
     ['car-thumbs', 'Con miniaturas', '', { every: 1.6 }],
     ['car-compare', 'Antes y después', 'El cambio', { every: 3, second: 'Antes\nDespués', hint: 'Los dos letreros' }],
-    ['car-fan', 'Abanico', 'Elige uno', { every: 1.2 }],
+    ['car-fan', 'Abanico de fotos', 'Elige uno', { every: 1.2 }],
     ['car-phone', 'En un teléfono', '@valeriarios', { every: 1.4, zoom: 0.7 }],
     ['car-stories', 'Historias con barras', '@valeriarios', { every: 2, zoom: 0.65 }],
     ['car-mosaic', 'Mosaico que se turna', 'Portafolio', { every: 1.8, zoom: 0.65 }],
@@ -151,9 +153,9 @@ export const KIT: KitKind[] = [
   ...group('Cristal', { glass: true, seconds: 5 })([
     ['lg-button', 'Botón de cristal', 'Empezar gratis', { icon: 'sparkles', zoom: 1.4 }],
     ['lg-buttons', 'Menú de botones', '', { second: 'Inicio\nExplorar\nFavoritos\nPerfil', hint: 'Un botón por línea', zoom: 1.1 }],
-    ['lg-circles', 'Botones redondos', '', { second: 'heart\nmessage-circle\nsend\nbookmark', hint: 'Un icono por línea (en inglés)', zoom: 1.2 }],
+    ['lg-circles', 'Botones redondos de cristal', '', { second: 'heart\nmessage-circle\nsend\nbookmark', hint: 'Un icono por línea (en inglés)', zoom: 1.2 }],
     ['lg-fab', 'Botón que se abre', '', { second: 'camera\nimage\nmic\nfile-text', hint: 'Un icono por línea', zoom: 1.2 }],
-    ['lg-toggle', 'Interruptor', 'Modo enfoque', { zoom: 1.3 }],
+    ['lg-toggle', 'Interruptor de cristal', 'Modo enfoque', { zoom: 1.3 }],
     ['lg-segmented', 'Selector que se desliza', '', { second: 'Día\nSemana\nMes', hint: 'Una opción por línea', every: 1.2, zoom: 1.2 }],
     ['lg-tabbar', 'Barra de pestañas', '', { second: 'house|Inicio\nsearch|Buscar\nplus|Crear\nbell|Avisos\nuser|Yo', hint: 'icono|nombre por línea', every: 1.1, zoom: 1 }],
     ['lg-dock', 'Dock con ola', '', { second: 'camera\nmessage-circle\nlist-music\nmap-pin\ncalendar\nsettings', hint: 'Un icono por línea', zoom: 0.85 }],
@@ -161,14 +163,14 @@ export const KIT: KitKind[] = [
     ['lg-searchpill', 'Buscador que sugiere', 'Buscar', { second: 'fotos\nvideos\nmúsica\nplantillas', hint: 'Sugerencias que van pasando', every: 1.3, zoom: 1.05 }],
     ['lg-login', 'Inicio de sesión', 'Bienvenido', { second: 'valeria@correo.com\n••••••••••\nEntrar', hint: 'Correo, clave y botón', photos: 'caras', zoom: 1 }],
     ['lg-notify', 'Notificación de cristal', 'Mensajes', { second: 'Ana te envió un video\nahora', hint: 'Mensaje y hora', icon: 'bell', zoom: 0.95 }],
-    ['lg-stackednotes', 'Avisos que se apilan', '', { second: 'Ana|¿Nos vemos hoy?\nBanco|Pago recibido\nAgenda|Reunión a las 4', hint: 'quién|qué por línea', photos: 'caras', zoom: 0.95 }],
+    ['lg-stackednotes', 'Avisos apilados de cristal', '', { second: 'Ana|¿Nos vemos hoy?\nBanco|Pago recibido\nAgenda|Reunión a las 4', hint: 'quién|qué por línea', photos: 'caras', zoom: 0.95 }],
     ['lg-card', 'Tarjeta con texto', 'Ultrarrápido', { second: 'Edita, anima y exporta sin esperar. Todo en un solo lugar.', hint: 'El párrafo', icon: 'zap', zoom: 1 }],
     ['lg-features', 'Tres ventajas', 'Por qué elegirnos', { second: 'zap|Rápido\nshield|Seguro\nsparkles|Fácil', hint: 'icono|texto por línea', zoom: 0.75 }],
     ['lg-title', 'Título en cristal', 'Diseño líquido', { second: 'Presentamos', hint: 'Subtítulo', zoom: 1 }],
     ['lg-stat', 'Cifra destacada', 'Seguidores', { second: '+', hint: 'Delante del número', value: 12500, valueName: 'Número', zoom: 1.2 }],
     ['lg-profile', 'Perfil con seguir', 'Valeria Ríos', { second: 'Creador de contenido\nSeguir\nSiguiendo', hint: 'Cargo, botón y texto al pulsar', value: 12400, valueName: 'Seguidores', photos: 'caras', zoom: 0.95 }],
     ['lg-chat', 'Conversación', '', { second: '¿Viste el video nuevo?\n*¡Sí! Quedó brutal\n¿Cómo lo hiciste?\n*Con Prime Cut Pro', hint: 'Una línea por mensaje (* = tuyo)', zoom: 0.9, seconds: 6 }],
-    ['lg-player', 'Reproductor de música', 'Noche de verano', { second: 'Los Faros', hint: 'Artista', value: 194, valueName: 'Duración (s)', photos: 'si', zoom: 0.95, seconds: 7 }],
+    ['lg-player', 'Reproductor de música de cristal', 'Noche de verano', { second: 'Los Faros', hint: 'Artista', value: 194, valueName: 'Duración (s)', photos: 'si', zoom: 0.95, seconds: 7 }],
     ['lg-control', 'Centro de control', 'Noche de verano', { second: 'Sonando ahora', hint: 'Bajo la canción', photos: 'caras', zoom: 0.95 }],
     ['lg-slider', 'Deslizador', 'Intensidad', { value: 70, valueName: 'Llega al %', zoom: 1.1 }],
     ['lg-menu', 'Menú que se abre', '', { second: 'copy|Copiar\nshare-2|Compartir\nstar|Favorito\ntrash|Eliminar', hint: 'icono|texto por línea', zoom: 1.05 }],
@@ -179,7 +181,7 @@ export const KIT: KitKind[] = [
     ['lg-blobs', 'Gotas flotando', 'Líquido', { zoom: 0.85 }],
   ]),
   ...group('Llamadas', { photos: 'caras', seconds: 6 })([
-    ['call-incoming', 'Llamada entrante', 'Mamá', { second: 'Llamada entrante…', hint: 'Bajo la foto', zoom: 0.65 }],
+    ['call-incoming', 'Llamada entrante (pantalla)', 'Mamá', { second: 'Llamada entrante…', hint: 'Bajo la foto', zoom: 0.65 }],
     ['call-active', 'Llamada en curso', 'Carlos', { value: 0, valueName: 'Empieza en (s)', zoom: 0.65 }],
     ['call-video', 'Videollamada', 'Sofía', { photos: 'si', zoom: 0.6 }],
     ['call-group', 'Llamada en grupo', 'Reunión semanal', { second: 'Ana\nLuis\nMarta\nTú', hint: 'Un nombre por línea', zoom: 0.65 }],
@@ -203,7 +205,7 @@ export const KIT: KitKind[] = [
     ['mo-odometer', 'Contador de rodillos', 'descargas', { value: 125000, valueName: 'Hasta', settle: 2.8, zoom: 0.85 }],
     ['mo-countring', 'Cuenta atrás en anillo', '¡Ya!', { value: 3, valueName: 'Desde', zoom: 1.1 }],
     ['mo-activity', 'Anillos de progreso', 'Meta', { second: 'Ventas|82\nVisitas|64\nClientes|45', hint: 'nombre|porcentaje por línea', settle: 2.2, zoom: 0.9 }],
-    ['mo-roadmap', 'Hoja de ruta', 'El plan', { second: 'Idea|Semana 1\nDiseño|Semana 2\nPrueba|Semana 3\nLanzamiento|Semana 4', hint: 'paso|cuándo por línea', settle: 3, zoom: 0.65 }],
+    ['mo-roadmap', 'Hoja de ruta de pasos', 'El plan', { second: 'Idea|Semana 1\nDiseño|Semana 2\nPrueba|Semana 3\nLanzamiento|Semana 4', hint: 'paso|cuándo por línea', settle: 3, zoom: 0.65 }],
     ['mo-checklist', 'Lista que se marca', 'Pendientes', { second: 'Grabar el video\nEditar en minutos\nAñadir música\nPublicar', hint: 'Una tarea por línea', settle: 4, zoom: 0.9 }],
     ['mo-pricing', 'Tres planes', 'Elige tu plan', { second: 'Básico|$0|3 videos|Con marca\nPro|$12|Sin límite|4K\nEquipo|$29|5 personas|Soporte', hint: 'nombre|precio|ventajas…', settle: 2.5, zoom: 0.65 }],
     ['mo-testimonial', 'Opiniones que pasan', 'Lo que dicen', { second: 'Me ahorra horas cada semana.|Laura M.\nFácil y muy rápido.|Pedro S.\nEl mejor cambio del año.|Inés R.', hint: 'frase|quién por línea', every: 2.4, photos: 'caras', seconds: 8, zoom: 0.85 }],
@@ -298,7 +300,7 @@ export const KIT: KitKind[] = [
     ['data-lines', 'Líneas comparadas', 'Seguidores', { second: 'Este año|20,34,30,52,61,80\nAño pasado|15,22,27,31,36,44', hint: 'nombre|valores separados por comas', settle: 3 }],
     ['data-donutlegend', 'Dona con leyenda', 'De dónde vienen', { second: 'Videos|45\nFotos|28\nDirectos|17\nOtros|10', hint: 'nombre|valor por línea', settle: 2.5 }],
     ['data-people', 'Personas de cada cien', 'Lo prefieren', { second: 'de las personas', hint: 'Debajo', value: 73, valueName: 'Porcentaje', settle: 2.5 }],
-    ['data-delta', 'Cifra que sube', 'Ingresos', { second: '+24,5 %\nfrente al mes pasado', hint: 'Cambio y frente a qué', value: 48250, valueName: 'Cifra', settle: 2.2, zoom: 1.15 }],
+    ['data-delta', 'Variación de cifra', 'Ingresos', { second: '+24,5 %\nfrente al mes pasado', hint: 'Cambio y frente a qué', value: 48250, valueName: 'Cifra', settle: 2.2, zoom: 1.15 }],
     ['data-goal', 'Meta de recaudo', 'Vamos por la meta', { second: '10000\nRD$', hint: 'Meta y moneda', value: 7400, valueName: 'Recaudado' }],
     ['data-funnel', 'Embudo', 'Del clic a la compra', { second: 'Visitas|12000\nInteresados|4800\nCarrito|1900\nCompras|760', hint: 'paso|cantidad por línea', settle: 2.5 }],
     ['data-table', 'Tabla comparativa', 'Compara', { second: 'Plan|Precio|Videos\nBásico|$0|3\nPro|$12|Sin límite\nEquipo|$29|Sin límite', hint: 'Columnas separadas por |', settle: 3 }],
@@ -351,7 +353,7 @@ export const KIT: KitKind[] = [
     ['lg-icon', 'Icono de cristal', 'Inicio', { icon: 'house', zoom: 2.1, size: 1.5 }],
     ['lg-input', 'Campo que se escribe', 'Tu correo', { second: 'valeria@correo.com', hint: 'Lo que se escribe', icon: 'mail', zoom: 1.1 }],
     ['lg-toast', 'Aviso corto', 'Guardado', { icon: 'check', zoom: 1.5, size: 1.4 }],
-    ['lg-cta', 'Llamada a la acción', 'Compra ahora', { second: 'Toca aquí', hint: 'Debajo', icon: 'shopping-bag', zoom: 1.2 }],
+    ['lg-cta', 'Llamada a la acción de cristal', 'Compra ahora', { second: 'Toca aquí', hint: 'Debajo', icon: 'shopping-bag', zoom: 1.2 }],
     ['lg-follow', 'Seguir con foto', 'Valeria Ríos', { second: '@valeriarios\nSeguir\nSiguiendo', hint: 'Usuario, botón y texto al pulsar', photos: 'caras', zoom: 1 }],
     ['lg-banner', 'Anuncio ancho', 'Gran lanzamiento', { second: 'Este viernes a las 8', hint: 'Debajo', icon: 'rocket', zoom: 0.7 }],
     ['lg-countdown', 'Cuenta regresiva de cristal', 'Faltan', { value: 93784, valueName: 'Segundos que faltan', zoom: 1.1 }],

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 
 namespace PrimeCut.Engine;
 
@@ -10,7 +11,7 @@ namespace PrimeCut.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 89;
+    public const int Count = 95;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
@@ -21,7 +22,8 @@ public static class Animate
         ZoneKind = 46, ZoneBlur = 47, ZoneFade = 48, ZoneX = 49, ZoneY = 50, ZoneAngle = 51, ZoneSize = 52, ZoneSoft = 53, ZoneInvert = 54,
         Rx = 55, Ry = 56, Persp = 57, Cyl = 58, CylTurn = 59, Sph = 60, SphTurn = 61, Mon = 62, M0 = 63, Rip = 72, RipF = 73, RipPh = 74, BendY = 75,
         Kaleido = 76, MirrorX = 77, MirrorY = 78, Blocks = 79, Poster = 80, Halftone = 81, Contour = 82,
-        Tunnel = 83, Skew = 84, Dither = 85, VSlice = 86, VBands = 87, Polar = 88;
+        Tunnel = 83, Skew = 84, Dither = 85, VSlice = 86, VBands = 87, Polar = 88,
+        Flute = 89, Flutes = 90, FluteP = 91, FluteDir = 92, ZoneVeil = 93, ZoneSeam = 94;
 
     /// <summary>Número entre 0 y 1 a partir de dos enteros; idéntico en el sombreador.</summary>
     private static float Hash(int a, int b)
@@ -82,6 +84,8 @@ public static class Animate
             var spread = p[ZoomBlur] > 0 || p[SpinBlur] != 0 || p[DragBlur] > 0;
             var flat = p[ZoneKind] < 0.5f;
             var plain = p[ZoneBlur] <= 0 && p[Chroma] == 0 && p[Split] == 0;
+            // En 3D cada punto se lee entre sus vecinos (como la vista previa): los bordes inclinados salen suaves.
+            var smooth = plain && Smooth3D(p);
             var dragCos = MathF.Cos(p[DragAngle]);
             var dragSin = MathF.Sin(p[DragAngle]);
             float[]? stepNear = null, stepCos = null, stepSin = null, stepDx = null, stepDy = null;
@@ -281,6 +285,25 @@ public static class Animate
                     u = u + (ox + pa * w - u) * amount;
                     v = v + (oy + pr * h - v) * amount;
                 }
+                if (p[Flute] != 0)
+                {
+                    // Cristal acanalado: cada estría es una lente que estira lo de detrás (o le da la vuelta, de 1 en adelante).
+                    var cols = p[FluteDir] > 0.5f;
+                    var len = cols ? w : h;
+                    var size = len / Math.Max(0.5f, p[Flutes]);
+                    var q = cols ? u : v;
+                    var mid = (MathF.Floor(q / size - p[FluteP]) + 0.5f + p[FluteP]) * size;
+                    q = mid + (q - mid) * (1 - p[Flute]);
+                    // Lo que caería fuera del cuadro, ya apretado por el zoom y el estirado de abajo, se toma en espejo:
+                    // así no se repite una fila.
+                    var span = Math.Max(0.01f, p[Zoom]) * Math.Max(0.001f, cols ? p[Sx] : p[Sy]);
+                    var lo = (cols ? p[Cx] + p[Dx] : p[Cy] + p[Dy]) * len - (cols ? p[Cx] : p[Cy]) * len * span;
+                    var room = len * span;
+                    q = MathF.Abs(q - lo);
+                    q = room - MathF.Abs(room - (q - 2 * room * MathF.Floor(q / (2 * room))));
+                    if (cols) u = q + lo;
+                    else v = q + lo;
+                }
                 var du = u - p[Cx] * w - p[Dx] * w;
                 var dv = v - p[Cy] * h - p[Dy] * h;
                 var su = (du * cos + dv * sin) / (zoom * Math.Max(0.001f, p[Sx])) + p[Cx] * w;
@@ -323,7 +346,8 @@ public static class Animate
                             ay = (qx * ts + qy * tc) * near + oy + dragSin * drag;
                         }
                         float tr, tg, tb, ta;
-                        if (plain) TakeFast(sharp, ax, ay, width, height, out tr, out tg, out tb, out ta);
+                        if (smooth) TakeSmooth(sharp, ax, ay, width, height, out tr, out tg, out tb, out ta);
+                        else if (plain) TakeFast(sharp, ax, ay, width, height, out tr, out tg, out tb, out ta);
                         else Take(sharp, third, whole, p, ax, ay, zw, width, height, out tr, out tg, out tb, out ta);
                         sr += tr;
                         sg += tg;
@@ -332,6 +356,7 @@ public static class Animate
                     }
                     (r, g, b, opaque) = (sr / Steps, sg / Steps, sb / Steps, sa / Steps);
                 }
+                else if (smooth) TakeSmooth(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else if (plain) TakeFast(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else Take(sharp, third, whole, p, su, sv, zw, width, height, out r, out g, out b, out opaque);
                 var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) + 0.5f);
@@ -455,6 +480,14 @@ public static class Animate
                     b += n;
                 }
                 if (p[Particles] > 0) Particle(p, x, y, height, ref r, ref g, ref b);
+                if (p[ZoneVeil] > 0 || p[ZoneSeam] > 0)
+                {
+                    // Velo y costuras: lo que tapa la zona se aclara y, en baldosas, sus bordes llevan una línea clara.
+                    var lift = Math.Clamp((p[ZoneVeil] + p[ZoneSeam] * TileSeam(p, x, y, width, height)) * zw, 0, 1);
+                    r += (1 - r) * lift;
+                    g += (1 - g) * lift;
+                    b += (1 - b) * lift;
+                }
                 if (p[Flash] != 0)
                 {
                     r += (1 - r) * p[Flash];
@@ -490,13 +523,46 @@ public static class Animate
     {
         var kind = Floor(p[ZoneKind] + 0.5f);
         if (kind == 0) return 1;
-        float zx = (x + 0.5f - p[ZoneX] * width) / height, zy = (y + 0.5f - p[ZoneY] * height) / height;
-        var s = kind == 2 ? MathF.Sqrt(zx * zx + zy * zy) : zx * MathF.Cos(p[ZoneAngle]) + zy * MathF.Sin(p[ZoneAngle]);
+        float px = x + 0.5f, py = y + 0.5f, jitter = 0;
+        float zx = (px - p[ZoneX] * width) / height, zy = (py - p[ZoneY] * height) / height;
+        if (kind == 4)
+        {
+            // Baldosas: la zona lineal, pero entera por baldosas (cuatro filas y las columnas que quepan, siete en 16:9),
+            // cada una con un poco de azar. Se mide en fracciones del cuadro: va de 0 a 1 en cualquier formato.
+            var (tw, th) = TileSize(width, height);
+            var bx = Floor(px / tw);
+            var by = Floor(py / th);
+            zx = (bx + 0.5f) * tw / width - p[ZoneX];
+            zy = (by + 0.5f) * th / height - p[ZoneY];
+            jitter = (Hash(bx + 41, by + 7) - 0.5f) * tw / width;
+        }
+        var s = kind == 2 ? MathF.Sqrt(zx * zx + zy * zy) : zx * MathF.Cos(p[ZoneAngle]) + zy * MathF.Sin(p[ZoneAngle]) + jitter;
         if (kind == 3) s = MathF.Abs(s);
         var t = Math.Clamp((s - p[ZoneSize]) / Math.Max(0.001f, p[ZoneSoft]) + 0.5f, 0, 1);
         t = t * t * (3 - 2 * t);
         return p[ZoneInvert] > 0.5f ? 1 - t : t;
     }
+
+    /// <summary>Las baldosas de la zona: cuatro filas y tantas columnas como quepan casi cuadradas (igual que en el sombreador).</summary>
+    private static (float Width, float Height) TileSize(int width, int height)
+    {
+        var th = height * 0.25f;
+        return (width / Math.Max(1f, MathF.Floor(width / th + 0.5f)), th);
+    }
+
+    /// <summary>1 sobre el borde de una baldosa (una línea de dos píxeles a 720), 0 lejos de él.</summary>
+    private static float TileSeam(ReadOnlySpan<float> p, int x, int y, int width, int height)
+    {
+        if (Floor(p[ZoneKind] + 0.5f) != 4) return 0;
+        var (tw, th) = TileSize(width, height);
+        float fx = Mod(x + 0.5f, tw), fy = Mod(y + 0.5f, th);
+        var d = Math.Min(Math.Min(fx, tw - fx), Math.Min(fy, th - fy));
+        var line = height / 720f;
+        return 1 - Smoothstep(line * 0.5f, line * 1.5f, d);
+    }
+
+    /// <summary>El resto como mod() del sombreador: siempre del signo del divisor.</summary>
+    private static float Mod(float a, float b) => a - b * MathF.Floor(a / b);
 
     /// <summary>Cuántos instantes se promedian en un desenfoque de zoom, giro o arrastre.</summary>
     private const int Steps = 24;
@@ -510,6 +576,35 @@ public static class Animate
         g = sharp[at + 1] / 255f;
         b = sharp[at + 2] / 255f;
         a = sharp[at + 3] / 255f;
+    }
+
+    /// <summary>Si el cuadro va en 3D: un plano inclinado o girado, un cilindro o una esfera.</summary>
+    private static bool Smooth3D(ReadOnlySpan<float> p) => p[Rx] != 0 || p[Ry] != 0 || p[Mon] > 0.5f || p[Cyl] > 0 || p[Sph] > 0;
+
+    /// <summary>
+    /// Un punto entre sus cuatro vecinos, con el alfa premultiplicado (sin halo oscuro), como `atSmooth` del sombreador:
+    /// los centros de los píxeles caen en x + 0,5, así que sin girar sale el mismo píxel.
+    /// </summary>
+    private static void TakeSmooth(byte[] sharp, float ax, float ay, int width, int height, out float r, out float g, out float b, out float a)
+    {
+        float fxs = ax - 0.5f, fys = ay - 0.5f;
+        int i = Floor(fxs), j = Floor(fys);
+        float fx = fxs - i, fy = fys - j;
+        float sr = 0, sg = 0, sb = 0, sa = 0;
+        for (var k = 0; k < 4; k++)
+        {
+            int dx = k & 1, dy = k >> 1;
+            var weight = (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy);
+            var at = (Math.Clamp(j + dy, 0, height - 1) * width + Math.Clamp(i + dx, 0, width - 1)) * 4;
+            var alpha = sharp[at + 3] / 255f * weight;
+            sr += sharp[at] / 255f * alpha;
+            sg += sharp[at + 1] / 255f * alpha;
+            sb += sharp[at + 2] / 255f * alpha;
+            sa += alpha;
+        }
+        if (sa > 0) (r, g, b) = (sr / sa, sg / sa, sb / sa);
+        else (r, g, b) = (0, 0, 0);
+        a = sa;
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -552,14 +647,43 @@ public static class Animate
         var first = offsets[0];
         var last = offsets[^1];
         var stride = (dx + dy * width) * 4;
+        // Con muchos puntos, los cuatro canales avanzan a la vez (misma cuenta, cuatro de golpe).
+        // Con pocos, la cuenta de siempre: montar el vector costaría más de lo que ahorra.
+        var wide = offsets.Length >= 40;
         Parallel.For(0, height, y =>
         {
             for (var x = 0; x < width; x++)
             {
-                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
                 var here = (y * width + x) * 4;
                 // Lejos de los bordes no hace falta ajustar cada punto a la imagen.
                 var inside = dx == 1 ? x + first >= 0 && x + last < width : y + first >= 0 && y + last < height;
+                if (wide)
+                {
+                    var sum = Vector4.Zero;
+                    if (inside)
+                    {
+                        for (var t = 0; t < offsets.Length; t++)
+                        {
+                            var at = here + offsets[t] * stride;
+                            sum += new Vector4(source[at], source[at + 1], source[at + 2], source[at + 3]) * weights[t];
+                        }
+                    }
+                    else
+                    {
+                        for (var t = 0; t < offsets.Length; t++)
+                        {
+                            var at = (Math.Clamp(y + offsets[t] * dy, 0, height - 1) * width + Math.Clamp(x + offsets[t] * dx, 0, width - 1)) * 4;
+                            sum += new Vector4(source[at], source[at + 1], source[at + 2], source[at + 3]) * weights[t];
+                        }
+                    }
+                    var pixel = sum / total + new Vector4(0.5f);
+                    target[here] = (byte)pixel.X;
+                    target[here + 1] = (byte)pixel.Y;
+                    target[here + 2] = (byte)pixel.Z;
+                    target[here + 3] = (byte)pixel.W;
+                    continue;
+                }
+                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
                 if (inside)
                 {
                     for (var t = 0; t < offsets.Length; t++)
@@ -749,12 +873,29 @@ public static class Animate
         var one = samples > 1 ? new byte[target.Length] : null;
         var sum = samples > 1 ? new float[target.Length] : null;
         var n = 0;
+        // La última colocación: se reutiliza solo si coinciden la posición Y la imagen de entrada.
+        // Un video quieto en su sitio sigue cambiando por dentro: sin mirar la imagen se congelaba.
+        var placed = -1;
+        var shown = new byte[source.Length];
         while (n < frames && await FillAsync(reader.StandardOutput.BaseStream, source, ct))
         {
             var row = Math.Min(n, rows - 1) * samples;
             // En los cuadros en los que la capa no se mueve basta con colocarla una vez.
-            if (samples == 1 || Still(boxes, row, samples)) Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(row * 6, 6).ToArray());
-            else Average(source, sourceWidth, sourceHeight, target, one!, sum!, width, height, boxes, row, samples);
+            if (samples == 1 || Still(boxes, row, samples))
+            {
+                if (placed < 0 || !Same(boxes, placed, row) || !source.AsSpan().SequenceEqual(shown))
+                {
+                    Place(source, sourceWidth, sourceHeight, target, width, height, boxes.AsSpan(row * 6, 6).ToArray());
+                    // La imagen colocada se guarda cambiando de búfer: la siguiente se lee en el otro, sin copiar.
+                    (source, shown) = (shown, source);
+                    placed = row;
+                }
+            }
+            else
+            {
+                Average(source, sourceWidth, sourceHeight, target, one!, sum!, width, height, boxes, row, samples);
+                placed = -1;
+            }
             await writer.StandardInput.BaseStream.WriteAsync(target, ct);
             n++;
         }
@@ -804,6 +945,14 @@ public static class Animate
         for (var s = 1; s < samples; s++)
             for (var v = 0; v < 6; v++)
                 if (Math.Abs(boxes[(row + s) * 6 + v] - boxes[row * 6 + v]) > 1e-5f) return false;
+        return true;
+    }
+
+    /// <summary>¿Los dos cuadros piden exactamente la misma colocación?</summary>
+    private static bool Same(float[] boxes, int a, int b)
+    {
+        for (var v = 0; v < 6; v++)
+            if (boxes[a * 6 + v] != boxes[b * 6 + v]) return false;
         return true;
     }
 

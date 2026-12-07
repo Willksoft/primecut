@@ -9,7 +9,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
-import { ANIMATED_ENTRIES, centreOf, zoneOf } from '../ui/src/model/animfx.ts'
+import { ANIMATED_ENTRIES, centreOf, tunableOf, zoneOf } from '../ui/src/model/animfx.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
 import { base as defaultBase, isLegacyBase } from '../ui/src/model/background.ts'
@@ -18,16 +18,24 @@ import { kindName } from '../ui/src/model/cameras.ts'
 import { AUDIO_LANES, connect, VIDEO_LANES, type Item, type Tracks } from '../ui/src/model/connected.ts'
 import { soundFor } from '../ui/src/model/elementsounds.ts'
 import { defaultAmount, EFFECTS, FILTERS, type Applied, type Zone, type ZoneKind } from '../ui/src/model/fx.ts'
-import { GRAPHICS, graphicTitle, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { MOST_SHUTTER } from '../ui/src/model/shutter.ts'
+import { layerBlur } from '../ui/src/model/blur.ts'
+import { GRAPHICS, graphicTitle, withSize, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { PIEZA_PROPIA, validarPieza } from '../ui/src/model/ownpiece.ts'
+import { aliasesOf, closest, search as searchCatalog } from '../ui/src/model/search.ts'
 import { isBase } from '../ui/src/model/gaps.ts'
 import { freshLink } from '../ui/src/model/links.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { LIBRARY, MUSIC, REAL, type MotionPlan } from '../ui/src/model/motionplans.ts'
 import { parse, restore, serialize, type Marker } from '../ui/src/model/project.ts'
-import { READY } from '../ui/src/model/ready.ts'
+import { loadReady, READY } from '../ui/src/model/ready.ts'
 import { length, newClip, nextId, type Clip } from '../ui/src/model/timeline.ts'
 import { STYLES, styled, TITLE } from '../ui/src/model/title.ts'
 import { snapshot } from './snapshots.ts'
+
+// En la aplicación las recreaciones de Instagram llegan aparte; aquí hacen falta desde el principio
+// (plantillas, desde_plantilla y la biblioteca sacada de los proyectos). Sin esto desaparecen.
+await loadReady()
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -55,7 +63,7 @@ export interface PieceInfo {
 const infoOf = (g: (typeof GRAPHICS)[number]): PieceInfo => ({
   tipo: g.kind,
   nombre: g.name,
-  grupo: g.group,
+  grupo: g.useGroup ?? g.group,
   segundos: round(kitKind(g.kind)?.seconds ?? 5),
   logo: TAKES_LOGO.has(g.kind),
   fotos: USES_IMAGES.includes(g.kind),
@@ -63,18 +71,31 @@ const infoOf = (g: (typeof GRAPHICS)[number]): PieceInfo => ({
 
 export const groups = (): { grupo: string; piezas: number }[] => {
   const count = new Map<string, number>()
-  for (const g of GRAPHICS) count.set(g.group, (count.get(g.group) ?? 0) + 1)
+  for (const g of GRAPHICS) {
+    const group = g.useGroup ?? g.group
+    count.set(group, (count.get(group) ?? 0) + 1)
+  }
   return [...count].map(([grupo, piezas]) => ({ grupo, piezas }))
 }
 
-/** Piezas cuyo tipo, nombre o grupo contienen todas las palabras buscadas. */
-export function catalog(search = '', group = '', limit = 60): { total: number; piezas: PieceInfo[] } {
-  const words = plain(search).split(/\s+/).filter(Boolean)
-  const found = GRAPHICS.filter((g) => !group || plain(g.group) === plain(group)).filter((g) => {
-    const text = plain(`${g.kind} ${g.name} ${g.group}`)
-    return words.every((w) => text.includes(w))
-  })
-  return { total: found.length, piezas: found.slice(0, Math.max(1, limit)).map(infoOf) }
+/**
+ * Piezas cuyo tipo, nombre, grupo o alias visual contestan a lo buscado. Si ninguna contesta a
+ * todas las palabras, devuelve las que más se acercan y lo dice: una lista vacía hace creer que
+ * no existe nada parecido.
+ */
+export function catalog(search = '', group = '', limit = 60): { total: number; piezas: PieceInfo[]; nota?: string } {
+  const pool = group ? GRAPHICS.filter((g) => plain(g.useGroup ?? g.group) === plain(group)) : GRAPHICS
+  const textOf = (g: (typeof GRAPHICS)[number]) => `${g.kind} ${g.name} ${g.useGroup ?? g.group} ${aliasesOf(g.kind)}`
+  const found = searchCatalog(pool, search, textOf)
+  // Sin ninguna que lo tenga todo, van primero las de las palabras raras: no se esconde la única de «whatsapp».
+  if (!found.all && found.any) found.items = closest(pool, search, textOf)
+  let nota: string | undefined
+  if (!found.all && search.trim()) {
+    nota = found.any
+      ? 'Ninguna pieza tiene todas las palabras: estas coinciden en parte, primero las más parecidas. Si ninguna sirve, créala con primecut_crear_pieza (guía «crear»).'
+      : 'No hay nada parecido en el catálogo. Prueba con una sola palabra de lo que se ve o créala con primecut_crear_pieza (guía «crear»).'
+  }
+  return { total: found.items.length, piezas: found.items.slice(0, Math.max(1, limit)).map(infoOf), ...(nota ? { nota } : {}) }
 }
 
 const kindOf = (kind: string) =>
@@ -102,22 +123,73 @@ export function pieceInfo(kind: string) {
   }
 }
 
-/** Todas las piezas del catálogo, por grupos, en una guía de lectura (se genera sola: no se queda atrás). */
-export function piecesGuide(): string {
-  const groups = new Map<string, string[]>()
-  for (const g of GRAPHICS) {
+interface PieceGuideEntry {
+  kind: string
+  name: string
+  group: string
+  seconds: number
+  logo: boolean
+  photos: boolean
+  designs: number
+  font?: string
+}
+
+const pieceGuideEntries = (): PieceGuideEntry[] =>
+  GRAPHICS.map((g) => {
     const kit = kitKind(g.kind)
-    const marks = [`${round(kit?.seconds ?? 5)} s`, TAKES_LOGO.has(g.kind) ? 'logo' : '', USES_IMAGES.includes(g.kind) ? 'fotos' : '', kit?.styles ? `${kit.styles.length} diseños` : '', kit?.font ? `letra ${kit.font}` : ''].filter(Boolean)
-    groups.set(g.group, [...(groups.get(g.group) ?? []), `- \`${g.kind}\` ${g.name} · ${marks.join(' · ')}`])
+    return {
+      kind: g.kind,
+      name: g.name,
+      group: g.useGroup ?? g.group,
+      seconds: round(kit?.seconds ?? 5),
+      logo: TAKES_LOGO.has(g.kind),
+      photos: USES_IMAGES.includes(g.kind),
+      designs: kit?.styles?.length ?? 0,
+      ...(kit?.font ? { font: kit.font } : {}),
+    }
+  })
+
+const guideLine = (e: PieceGuideEntry, short: boolean): string => {
+  const marks = [`${e.seconds} s`, e.logo ? 'logo' : '', e.photos ? 'fotos' : '', e.designs ? `${e.designs} diseños` : '', !short && e.font ? `letra ${e.font}` : ''].filter(Boolean)
+  return `- \`${e.kind}\` ${e.name} · ${marks.join(' · ')}`
+}
+
+/**
+ * Las piezas del catálogo. Sin familia, un índice por grupos (corto, para no llenar el contexto);
+ * con una familia o una búsqueda, solo esas piezas. Se genera sola: no se queda atrás.
+ */
+export function piecesGuide(family?: string): string {
+  const entries = pieceGuideEntries()
+  const groups = new Map<string, PieceGuideEntry[]>()
+  for (const entry of entries) groups.set(entry.group, [...(groups.get(entry.group) ?? []), entry])
+  const wanted = family?.trim()
+  if (wanted) {
+    const said = plain(wanted)
+    const exact = [...groups.keys()].find((group) => plain(group) === said)
+    const partial = exact ?? [...groups.keys()].find((group) => plain(group).includes(said))
+    const found = partial ? groups.get(partial)! : entries.filter((entry) => plain(`${entry.kind} ${entry.name} ${entry.group}`).includes(said))
+    if (!found.length) fail(`No hay piezas de «${wanted}». Familias: ${[...groups.keys()].join(', ')}.`)
+    const title = partial ? `# ${partial} (${found.length} piezas)` : `# Piezas que coinciden con «${wanted}» (${found.length})`
+    return [
+      title,
+      '',
+      `${partial ? 'Esta familia' : 'Estas piezas'} son capas \`pieza\` en \`primecut_capas\`: \`pieza\` = su tipo, \`texto\`, \`segundoTexto\`, \`colores\`, \`fuente\`, \`diseno\` y lo demás de una capa. Mira una con \`primecut_pieza\` (textos de ejemplo, colores, diseños y letra) y búscalas todas con \`primecut_catalogo\` (\`grupo\` o \`buscar\`).`,
+      '',
+      ...found.map((entry) => guideLine(entry, false)),
+      '',
+      `Si no está lo que hace falta, dibújala con \`primecut_crear_pieza\` (guía «crear»).`,
+    ].join('\n')
   }
   return [
     '# Piezas del catálogo (motion graphics)',
     '',
-    'Cada pieza es una capa `pieza` en `primecut_capas`: `pieza` = su tipo (la palabra entre comillas), `texto`, `segundoTexto`, `colores`, `fuente` (la letra de todos sus textos; vacío = la de la pieza), `diseno` (si tiene variantes) y lo demás de una capa. Mira una con `primecut_pieza` (sus textos de ejemplo, colores, diseños, lo que es el segundo texto y la letra con que viene) y búscalas por palabras con `primecut_catalogo`.',
+    'Cada pieza es una capa `pieza` en `primecut_capas`: `pieza` = su tipo (la palabra entre comillas), `texto`, `segundoTexto`, `colores`, `fuente` (la letra de todos sus textos; vacío = la de la pieza), `diseno` (si tiene variantes) y lo demás de una capa.',
+    '',
+    'Esto es el índice: para ver una familia, pide `primecut_guia` con `tema: "piezas"` y `grupo: "Cristal"` (o el nombre que salga aquí); para buscar por palabra, con `buscar: "orbe"`. Mira una con `primecut_pieza` y búscalas por palabras con `primecut_catalogo`. Ejemplos: `tx-swarm`, `nt-stack`, `se-orb`.',
     '',
     'Cuándo usar cada familia: **Efectos de texto** (`tx-*`): un texto que se forma, se descifra o se deshace; **Botones**: botones animados con icono; **Notificaciones** y **Mensajes**: avisos y chats de una aplicación; **Datos**: cifras, barras y gráficos; **Fondos**: lo que va debajo de todo; **Cristal**: paneles de cristal; **Iconos** y **Emojis**: símbolos sueltos. Si el original es una interfaz, mejor formas y textos sueltos con nombre (se reutilizan en la biblioteca); las piezas, para lo que no se dibuja con formas (motas, partículas, botones animados).',
     '',
-    ...[...groups].flatMap(([group, list]) => [`## ${group} (${list.length})`, '', ...list, '']),
+    ...[...groups].map(([group, list]) => `- **${group}** (${list.length}): ${list.slice(0, 3).map((entry) => entry.kind).join(', ')}${list.length > 3 ? ', …' : ''}`),
   ].join('\n')
 }
 
@@ -130,7 +202,7 @@ export const readyProjects = () =>
 export const textStyles = () => STYLES.map((s) => ({ id: s.id, nombre: s.label, grupo: s.group }))
 export const notificationApps = () => APPS.map((a) => ({ id: a.id, nombre: a.name }))
 
-const ZONE_SHAPES: Record<string, ZoneKind> = { todo: 'all', lineal: 'linear', radial: 'radial', franja: 'band' }
+const ZONE_SHAPES: Record<string, ZoneKind> = { todo: 'all', lineal: 'linear', radial: 'radial', franja: 'band', baldosas: 'tiles' }
 const ZONE_NUMBERS = { x: 'x', y: 'y', angulo: 'angle', desde: 'size', suavidad: 'soft', desvanecer: 'fade' } as const
 
 /** La zona de un efecto descrita en español. */
@@ -146,18 +218,37 @@ function zoneFrom(given: Record<string, unknown>): Zone {
   return zone
 }
 
+/**
+ * Los números de un efecto que se cambian, como en el panel: cada uno por su nombre del panel
+ * («Núm. de estrías») o su id («flutes»), y cuánto se multiplica lo que trae (1 = como viene).
+ */
+function tuneFrom(id: string, name: string, given: unknown): Record<string, number> | undefined {
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) fail('«ajustes» es un objeto: { "Núm. de estrías": 1.5 }.')
+  const offered = tunableOf(id)
+  if (!offered.length) fail(`«${name}» no tiene números que ajustar.`)
+  const tune: Record<string, number> = {}
+  for (const [key, value] of Object.entries(given as Record<string, unknown>)) {
+    const param = offered.find(([p, label]) => p === key || plain(label) === plain(key))?.[0]
+    if (!param) return fail(`«${name}» no tiene «${key}». Tiene: ${offered.map(([p, label]) => `${label} (${p})`).join(', ')}.`)
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fail(`«ajustes.${key}» tiene que ser un número (1 = como viene).`)
+    tune[param] = Math.max(-4, Math.min(8, value))
+  }
+  return Object.keys(tune).length ? tune : undefined
+}
+
 /** Los efectos de una capa: cada uno es un nombre o un objeto con sus ajustes. */
 export function effectsFrom(list: unknown[]): Applied[] {
   return list.map((entry) => {
     const spec = (typeof entry === 'string' ? { efecto: entry } : entry) as Record<string, unknown>
     const name = String(spec?.efecto ?? '')
     const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => e.id === name || plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
-    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona'].includes(k))
-    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona.`)
+    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona', 'ajustes'].includes(k))
+    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona, ajustes.`)
     const out: Applied = { id: found.id, amount: defaultAmount(found.id) }
     if (spec.fuerza !== undefined) out.amount = Math.max(0, Math.min(1, Number(spec.fuerza)))
     if (spec.velocidad !== undefined) out.speed = Math.max(0.1, Math.min(4, Number(spec.velocidad)))
     if (spec.color !== undefined) out.tint = color(String(spec.color))
+    if (spec.ajustes !== undefined) out.tune = tuneFrom(found.id, found.name, spec.ajustes)
     if (spec.zona !== undefined) {
       if (!zoneOf(found.id) && !centreOf(found.id)) fail(`«${found.name}» no admite zona: usa uno de los grupos «Cámara» o «Desenfoque por zonas».`)
       out.zone = zoneFrom(spec.zona as Record<string, unknown>)
@@ -174,21 +265,21 @@ export function effectWords(effect: Applied): unknown {
     ...(zone.invert !== undefined ? { invertir: zone.invert } : {}),
     ...Object.fromEntries(Object.entries(ZONE_NUMBERS).flatMap(([name, key]) => (zone[key] === undefined ? [] : [[name, zone[key]]]))),
   }
-  if (!words && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
+  const tune = effect.tune && Object.keys(effect.tune).length ? effect.tune : undefined
+  if (!words && !tune && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
   return {
     efecto: effect.id,
     fuerza: effect.amount,
     ...(effect.speed ? { velocidad: effect.speed } : {}),
     ...(effect.tint ? { color: effect.tint } : {}),
     ...(words ? { zona: words } : {}),
+    ...(tune ? { ajustes: { ...tune } } : {}),
   }
 }
 
 export function looks(search = '', limit = 60) {
-  const words = plain(search)
-  const match = (name: string) => !words || plain(name).includes(words)
-  const filters = FILTERS.filter((f) => match(`${f.name} ${f.group ?? ''}`))
-  const effects = [...EFFECTS, ...ANIMATED_ENTRIES].filter((e) => match(`${e.name} ${e.group ?? ''}`))
+  const filters = searchCatalog(FILTERS, search, (f) => `${f.name} ${f.group ?? ''}`).items
+  const effects = searchCatalog([...EFFECTS, ...ANIMATED_ENTRIES], search, (e) => `${e.name} ${e.group ?? ''}`).items
   return {
     filtros: { total: filters.length, lista: filters.slice(0, limit).map((f) => f.name) },
     efectos: { total: effects.length, lista: effects.slice(0, limit).map((e) => e.name) },
@@ -349,11 +440,14 @@ const remember = (s: Session, path: string) => {
   if (!s.media.includes(path)) s.media.push(path)
 }
 
+/** Una foto que se nombra (de ejemplo o de la biblioteca propia) en vez de dar su ruta. */
+export const FOTO_CON_NOMBRE = /^(muestra|cara|mi-img):/
+
 /** Para quien monta capas desde fuera de este archivo. */
 export const fitTo = (s: Session, end: number) => fit(s, end)
 
 /** Nombre, formato, duración, resolución y fotogramas por segundo de un proyecto ya hecho. */
-export function settings(s: Session, how: { name?: string; format?: string; seconds?: number; fps?: number; resolution?: number; markers?: { en?: unknown; nombre?: unknown }[] }): void {
+export function settings(s: Session, how: { name?: string; format?: string; seconds?: number; fps?: number; resolution?: number; blur?: number; markers?: { en?: unknown; nombre?: unknown }[] }): void {
   if (how.markers !== undefined)
     s.markers = how.markers.map((m) => {
       if (typeof m.en !== 'number' || !Number.isFinite(m.en)) fail('Cada marcador es { en: segundo, nombre }.')
@@ -369,6 +463,13 @@ export function settings(s: Session, how: { name?: string; format?: string; seco
     const rest = { ...s.rest }
     if (value) rest[key] = value
     else delete rest[key]
+    s.rest = rest
+  }
+  if (how.blur !== undefined) {
+    if (!(how.blur >= 0 && how.blur <= 2)) fail('«desenfoque» va de 0 a 2: 1 es como siempre.')
+    const rest = { ...s.rest }
+    if (Math.abs(how.blur - 1) > 0.001) rest.blur = round(how.blur)
+    else delete rest.blur
     s.rest = rest
   }
 }
@@ -420,11 +521,17 @@ export interface Change {
   y?: number
   size?: number
   speed?: number
+  /** Desenfoque de movimiento de una pieza: 1 = normal, 0 = sin él, hasta 6. */
+  shutter?: number
+  /** La estela de la capa entera: 0 a 6 (1 = normal). Vale para claves, animaciones y piezas. */
+  estela?: number
   value?: number
   images?: string[]
   logo?: string | null
   logoColor?: string | null
   app?: string
+  /** El guion de una pieza propia. */
+  code?: string | null
   opacity?: number
   filter?: string | null
   /** Nombres, o { efecto, fuerza, velocidad, color, zona }. */
@@ -464,9 +571,13 @@ function apply(s: Session, item: Item, change: Change): void {
     }
   }
   if (change.effects !== undefined) item.effects = effectsFrom(change.effects)
+  if (change.estela !== undefined) {
+    if (!(change.estela >= 0 && change.estela <= 6)) fail('«estela» va de 0 (sin desenfoque) a 6 (estela larga); 1 es la normal.')
+    item.estela = change.estela
+  }
 
   const title = item.title
-  const wantsPiece = ['second', 'colors', 'speed', 'value', 'images', 'logo', 'logoColor', 'app'].some((k) => change[k as keyof Change] !== undefined)
+  const wantsPiece = ['second', 'colors', 'speed', 'shutter', 'value', 'images', 'logo', 'logoColor', 'app', 'code'].some((k) => change[k as keyof Change] !== undefined)
   if (!title) {
     if (wantsPiece || change.text !== undefined || change.size !== undefined) fail('Esa capa no es una pieza ni un texto.')
     return
@@ -482,10 +593,15 @@ function apply(s: Session, item: Item, change: Change): void {
     return
   }
   const graphic: Graphic = { ...title.graphic }
-  if (change.size !== undefined) graphic.size = change.size
+  if (change.size !== undefined) Object.assign(graphic, withSize(graphic, change.size))
   if (change.second !== undefined) graphic.second = change.second
   if (change.colors !== undefined) graphic.colors = change.colors.map(color)
   if (change.speed !== undefined) graphic.speed = change.speed
+  if (change.shutter !== undefined) {
+    if (!(change.shutter >= 0 && change.shutter <= MOST_SHUTTER)) fail(`«estela» va de 0 (sin desenfoque) a ${MOST_SHUTTER}; 1 es el normal.`)
+    graphic.shutter = change.shutter
+    delete graphic.blur
+  }
   if (change.value !== undefined) graphic.value = change.value
   if (change.app !== undefined) {
     if (!APPS.some((a) => a.id === change.app)) fail(`No existe la app «${change.app}».`)
@@ -493,8 +609,10 @@ function apply(s: Session, item: Item, change: Change): void {
   }
   if (change.images !== undefined) {
     if (change.images.length && !USES_IMAGES.includes(graphic.kind)) fail('Esa pieza no usa fotos.')
-    graphic.images = change.images.map(file)
-    graphic.images.forEach((path) => remember(s, path))
+    // Las fotos de ejemplo («muestra:…», «cara:…») y las propias («mi-img:…») no son archivos: van tal cual.
+    const named = (path: string) => FOTO_CON_NOMBRE.test(path)
+    graphic.images = change.images.map((path) => (named(path) ? path : file(path)))
+    graphic.images.filter((path) => !named(path)).forEach((path) => remember(s, path))
     delete graphic.auto
   }
   if (change.logo !== undefined) {
@@ -505,6 +623,14 @@ function apply(s: Session, item: Item, change: Change): void {
     } else delete graphic.logo
   }
   if (change.logoColor !== undefined) graphic.logoColor = change.logoColor ? color(change.logoColor) : undefined
+  if (change.code !== undefined) {
+    if (graphic.kind !== PIEZA_PROPIA) fail('Solo una pieza propia lleva código: crea una con primecut_crear_pieza o cambia su «pieza» a «propia».')
+    if (change.code) {
+      const problema = validarPieza(change.code)
+      if (problema) fail(`El guion no vale (línea ${problema.linea}, columna ${problema.columna}): ${problema.mensaje}`)
+      graphic.code = change.code
+    } else delete graphic.code
+  }
   item.title = { ...next, graphic }
 }
 
@@ -600,6 +726,35 @@ export function removeLayer(s: Session, number: number): void {
   s.items = s.items.filter((i) => i !== item && !(item.link !== undefined && i.sfxOf === item.link))
 }
 
+/** El número de una capa dada por número o por nombre. */
+export function layerNumber(s: Session, what: number | string): number {
+  if (typeof what === 'number' || /^\s*\d+\s*$/.test(what)) return Number(what)
+  const found = ordered(s).flatMap((item, i) => (item.name === what ? [i + 1] : []))
+  if (!found.length) throw new UsageError(`No hay ninguna capa «${what}». Mira los nombres con primecut_ver.`)
+  if (found.length > 1) throw new UsageError(`Hay ${found.length} capas llamadas «${what}» (números ${found.join(', ')}): di el número.`)
+  return found[0]
+}
+
+/** Quita varias capas por número o nombre, resueltas todas antes de quitar la primera. Devuelve sus nombres. */
+export function removeLayers(s: Session, which: (number | string)[]): string[] {
+  if (!which.length) throw new UsageError('Di qué capa quitar: «capa» (número o nombre) o «capas» (varias).')
+  const all = ordered(s)
+  const found = new Set<Item>()
+  for (const what of which) {
+    if (typeof what === 'number' || /^\s*\d+\s*$/.test(what)) {
+      found.add(layerOf(s, Number(what)))
+      continue
+    }
+    const exact = all.filter((i) => i.name === what)
+    const parts = exact.length ? exact : all.filter((i) => i.name?.startsWith(`${what}:`))
+    if (!parts.length) throw new UsageError(`No hay ninguna capa «${what}». Mira los nombres con primecut_ver.`)
+    if (exact.length > 1) throw new UsageError(`Hay ${exact.length} capas llamadas «${what}» (números ${exact.map((i) => all.indexOf(i) + 1).join(', ')}): di el número.`)
+    for (const item of parts) found.add(item)
+  }
+  for (const item of found) if (s.items.includes(item)) removeLayer(s, ordered(s).indexOf(item) + 1)
+  return [...found].map((i) => i.name ?? '(sin nombre)')
+}
+
 /** Tu logo en todas las piezas con marca. Devuelve en cuántas. */
 export function setLogo(s: Session, path: string, logoColor?: string): number {
   const full = file(path)
@@ -665,11 +820,11 @@ export function addMedia(s: Session, path: string, how: { at?: number; seconds?:
 
 /** Monta un proyecto listo en un archivo nuevo, con su audio si está en la biblioteca. */
 export function fromTemplate(id: string, target: string, how: { name?: string; overwrite?: boolean; photos?: string[] } = {}) {
-  const ready = READY.find((r) => r.id === id) ?? fail(`No existe el proyecto listo «${id}».`)
+  const ready = READY.find((r) => r.id === id) ?? fail(`No existe la plantilla «${id}».`)
   const plan: MotionPlan = ready.plan((how.photos ?? []).map(file))
   const full = projectPath(target)
   if (existsSync(full) && !how.overwrite) fail(`Ya existe ${full}. Elige otro nombre o pide sobrescribirlo.`)
-  const s: Session = { file: full, name: how.name || ready.name, format: ratioOf(plan.ratio), media: [], clips: [], items: [], tracks: {}, markers: [] }
+  const s: Session = { file: full, name: how.name || ready.name, format: ratioOf(plan.ratio), media: [], clips: [], items: [], tracks: {}, markers: [], ...(plan.fps ? { rest: { fps: plan.fps } } : {}) }
   fit(s, plan.seconds)
   ;(how.photos ?? []).forEach((p) => remember(s, resolve(p)))
   s.items = plan.items.map((i) => ({ ...i }))
@@ -747,6 +902,7 @@ export function describe(s: Session) {
         en: item.at,
         segundos: round(length(item)),
         pista: item.lane,
+        ...(layerBlur(item) > 0 ? { estela: Math.round(layerBlur(item) * 100) / 100 } : {}),
         ...(item.cutout ? { sinFondo: cutoutWords(s, item) } : {}),
         ...(item.behind ? { detras: item.behind.link === undefined ? true : ordered(s).findIndex((x) => x.link === item.behind!.link) + 1 } : {}),
         ...(graphic
@@ -775,16 +931,34 @@ export function appCommands(): [string, string[]][] {
   const found: [string, string[]][] = []
   const dotnet = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'dotnet', 'dotnet.exe')
   const through = (library: string): [string, string[]] => [existsSync(dotnet) ? dotnet : 'dotnet', [library]]
+  // Un .exe compilado que necesita el .NET del equipo se lanza con el de Program Files: lanzado
+  // solo, obedece a DOTNET_ROOT y, si apunta a otra versión, se queda esperando en un aviso.
+  const direct = (exe: string): [string, string[]] => {
+    const library = exe.replace(/\.exe$/i, '.dll')
+    return needsDotnet(exe) && existsSync(library) && existsSync(dotnet) ? through(library) : [exe, []]
+  }
   const own = process.env.PRIMECUT_APP
-  if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : [own, []])
+  if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : direct(own))
   const built = join(ROOT, 'src', 'PrimeCut.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
   if (existsSync(built)) found.push(through(built))
   // Cuando esto viaja con la aplicación, la tiene al lado.
   const beside = join(ROOT, 'Prime Cut Pro.exe')
-  if (existsSync(beside)) found.push([beside, []])
+  if (existsSync(beside)) found.push(direct(beside))
   const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'Prime Cut Pro.exe')
-  if (existsSync(installed)) found.push([installed, []])
+  if (existsSync(installed)) found.push(direct(installed))
   return found
+}
+
+/** ¿Esa aplicación necesita el .NET instalado? La publicada lo lleva dentro. */
+function needsDotnet(exe: string): boolean {
+  try {
+    const config: unknown = JSON.parse(readFileSync(exe.replace(/\.exe$/i, '.runtimeconfig.json'), 'utf8'))
+    const options = (config as { runtimeOptions?: Record<string, unknown> } | null)?.runtimeOptions
+    return Boolean(options?.framework ?? options?.frameworks)
+  } catch {
+    // Sin ese archivo al lado (publicada en un solo .exe) no hay nada que preparar.
+    return false
+  }
 }
 
 export const appCommand = (): [string, string[]] | null => appCommands()[0] ?? null

@@ -8,10 +8,16 @@ import { CLASSIC, ELEMENTS } from './elements.ts'
 import { BACKGROUND_NAMES, KIT, kitKind, type KitGroup } from './kit.ts'
 import { BACKGROUND2_NAMES } from './background-names.ts'
 import { PIECES, type Preset } from './presets.ts'
+import { EJEMPLO_PIEZA, PIEZA_PROPIA } from './ownpiece.ts'
+import type { AjustesGuardados } from './ownpiece-types.ts'
 import type { Title } from './title.ts'
 
 export interface Graphic {
   kind: string
+  /** Pieza propia: el guion que la dibuja (ver ownpiece.ts). */
+  code?: string
+  /** Pieza propia: los valores que la persona cambió en los controles del inspector. */
+  ajustes?: AjustesGuardados
   /** 1 = como viene. */
   size?: number
   speed?: number
@@ -33,6 +39,8 @@ export interface Graphic {
   app?: string
   /** Sin su fondo: ni tarjetas grandes ni el mar de los mapas. */
   bare?: boolean
+  /** El tamaño se eligió a propósito (ver `framesItself`). */
+  sized?: boolean
   /** Cómo entra y cómo sale (ver poses.ts) y cuántos segundos tarda. */
   enter?: string
   leave?: string
@@ -59,6 +67,10 @@ export interface Graphic {
   cues?: number[]
   /** Desenfoque de movimiento; solo `false` lo quita. */
   blur?: boolean
+  /** Lo larga que sale la estela (1 = normal, 0 a 6); sin poner, la que trae la pieza. */
+  shutter?: number
+  /** Solo mientras se reproduce: dibujar el desenfoque con menos instantes. No se guarda. */
+  draft?: boolean
   /** Icono de la biblioteca (si el gráfico es un icono). En un botón, 'none' lo quita. */
   icon?: string
   /** A qué lado del texto va el icono de un botón (sin él, donde viene). */
@@ -99,10 +111,17 @@ const OWN_PALETTE: Record<string, string> = {
   'bg-nube': 'bosque', 'bg-nubeclara': 'papel', 'bg-papel': 'papel',
 }
 
+/** Los grupos nuevos que salen de repartir «Nuevos» por uso. */
+export type UseGroup = 'Promo' | 'Agentes' | 'Aplicaciones' | 'Escaparate'
+
 export interface Kind {
   kind: string
   name: string
   group: 'Fondos' | 'Elementos' | 'Escenas' | 'Iconos' | 'Emojis' | 'Piezas' | 'Subtítulos' | KitGroup
+  /** El grupo por uso con el que se ofrece (salió de repartir «Nuevos»); su grupo interno no cambia. */
+  useGroup?: UseGroup | 'Redes' | 'Mensajes' | 'Motion' | 'Rótulos' | 'Elementos'
+  /** Era del grupo «Nuevos»: la marca y el filtro que sigue saliendo primero. */
+  nuevo?: boolean
   /** Dentro de Elementos. */
   category?: string
   /** Cuánto se amplía en la miniatura. */
@@ -118,6 +137,7 @@ export interface Kind {
 const lines = (value: string | undefined) => (value ?? '').split('\n').filter((l) => l.trim()).length
 
 const BASE: Kind[] = [
+  { kind: PIEZA_PROPIA, name: 'Pieza propia con código', group: 'Nuevos', text: 'Hecho a medida', start: { second: 'Segundo texto' } },
   // Los del último video, delante.
   { kind: 'bg-nube', name: 'Nube de color', group: 'Fondos' },
   { kind: 'bg-nubeclara', name: 'Nube sobre claro', group: 'Fondos' },
@@ -192,9 +212,31 @@ const BASE: Kind[] = [
   { kind: 'callout', name: 'Señalar algo', group: 'Elementos', text: 'Aquí', x: 0.42, y: 0.55, settles: () => 1.2 },
 ]
 
+/** Dónde va cada pieza del grupo «Nuevos»: por uso, no por el video del que salió. */
+function useGroupOf(kind: string): UseGroup | 'Redes' | 'Mensajes' | 'Motion' | 'Rótulos' | 'Elementos' | undefined {
+  if (kind === PIEZA_PROPIA) return 'Elementos'
+  if (kind === 'se-bubble') return 'Mensajes'
+  if (kind === 'nv-appicon' || /^on-/.test(kind)) return 'Redes'
+  if (/^nv-/.test(kind)) return 'Motion'
+  if (/^sz-/.test(kind)) return 'Rótulos'
+  if (/^(pn|pc|gl)-/.test(kind)) return 'Promo'
+  if (/^(ag|ar|se)-/.test(kind)) return 'Agentes'
+  if (/^(dk|fm|cd|wf|bd|ib)-/.test(kind)) return 'Aplicaciones'
+  if (/^(mu)-/.test(kind)) return 'Escaparate'
+  return undefined
+}
+
 /** Los de siempre más el catálogo de elementos. */
 export const GRAPHICS: Kind[] = [
-  ...BASE.map((k) => (k.group === 'Elementos' ? { ...k, category: CLASSIC[k.kind] } : k)),
+  ...BASE.map((k) => {
+    const use = k.group === 'Nuevos' ? useGroupOf(k.kind) : undefined
+    return {
+      ...k,
+      ...(use ? { useGroup: use } : {}),
+      ...(k.group === 'Nuevos' ? { nuevo: true } : {}),
+      ...(k.group === 'Elementos' ? { category: CLASSIC[k.kind] } : {}),
+    }
+  }),
   ...ELEMENTS.map((e): Kind => {
     const settle = e.settle
     return {
@@ -215,10 +257,13 @@ export const GRAPHICS: Kind[] = [
 ]
 
 for (const k of KIT) {
+  const use = k.group === 'Nuevos' ? useGroupOf(k.kind) : undefined
   GRAPHICS.push({
     kind: k.kind,
     name: k.name,
     group: k.group,
+    ...(use ? { useGroup: use } : {}),
+    ...(k.group === 'Nuevos' ? { nuevo: true } : {}),
     zoom: k.zoom,
     text: k.text,
     x: k.x,
@@ -260,15 +305,20 @@ export function presetTitle(preset: Preset, colors: string[]): Title {
 }
 
 /** Los que enseñan fotos de la biblioteca. */
-export const USES_IMAGES = ['cascade', 'ring', 'cards', 'logo', ...KIT.filter((k) => k.photos).map((k) => k.kind)]
+export const USES_IMAGES = ['cascade', 'ring', 'cards', 'logo', PIEZA_PROPIA, ...KIT.filter((k) => k.photos).map((k) => k.kind)]
 /** Los que al ponerlos toman solos las fotos de la biblioteca. */
-export const TAKES_PHOTOS = ['cascade', 'ring', 'cards', ...KIT.filter((k) => k.photos === 'si').map((k) => k.kind)]
+export const TAKES_PHOTOS = ['cascade', 'ring', 'cards', PIEZA_PROPIA, ...KIT.filter((k) => k.photos === 'si').map((k) => k.kind)]
 /** Las piezas que enseñan una marca y aceptan tu logo en su lugar. */
 export const TAKES_LOGO = new Set([
   'logo', 'gl-logo', 'gl-greet', 'gl-input', 'gl-mark', 'gl-endmark', 'ag-wordmark', 'ag-closing', 'ar-mark', 'se-brand', 'se-signoff',
   'bd-brand', 'bd-ask', 'bd-sign', 'cd-sign', 'wf-logo', 'dk-icon', 'dk-boxes', 'dk-sign', 'fm-brand', 'fm-home', 'fm-plan',
   'pc-open', 'pc-end', 'pn-reveal', 'pn-end', 'pn-logo', 'mu-sign', 'on-tabs', 'on-friends', 'on-sign',
 ])
+/** Estas piezas se encuadran solas en el cuadro. El tamaño que les dejaba el panel al ponerlas no hacía nada. */
+export const framesItself = (kind: string) => /^(ag|se)-/.test(kind) || kind === 'nv-appicon' || kind === 'nv-orb'
+/** El tamaño que cuenta: en las que se encuadran solas, solo el elegido a propósito, para no cambiar lo ya hecho. */
+export const chosenSize = (graphic: Graphic) => (framesItself(graphic.kind) && !graphic.sized ? 1 : (graphic.size ?? 1))
+export const withSize = (graphic: Graphic, size: number): Graphic => ({ ...graphic, size, ...(framesItself(graphic.kind) ? { sized: true } : {}) })
 export const hasGlass = (kind: string) => Boolean(kitKind(kind)?.glass)
 
 export const graphicKind = (kind: string) => GRAPHICS.find((g) => g.kind === kind) ?? GRAPHICS[0]
@@ -308,7 +358,7 @@ export function graphicTitle(kind: string, palette = 'menta'): Title {
     align: 'center',
     x: found.x ?? 0.5,
     y: found.y ?? 0.5,
-    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...(kitKind(kind)?.font ? { font: kitKind(kind)!.font } : {}), ...found.start },
+    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...(kitKind(kind)?.font ? { font: kitKind(kind)!.font } : {}), ...found.start, ...(kind === PIEZA_PROPIA ? { code: EJEMPLO_PIEZA } : {}) },
   }
 }
 
@@ -350,6 +400,6 @@ export function graphicClock(title: { text: string; graphic?: Graphic }, time: n
 /** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics y subtítulos no. */
 export function lively<T extends { graphic?: Graphic }>(title: T): T {
   const graphic = title.graphic
-  if (!graphic || graphic.enter !== undefined || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind)) return title
+  if (!graphic || graphic.enter !== undefined || graphic.kind === PIEZA_PROPIA || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind)) return title
   return { ...title, graphic: { ...graphic, enter: 'golpe', leave: 'alejar' } }
 }

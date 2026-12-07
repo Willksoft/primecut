@@ -8,6 +8,7 @@ import type { Material, MaterialKind } from '../ui/src/model/material.ts'
 import type { Slot } from '../ui/src/model/motion.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
+import { LIMITE_TEXTO_AJUSTE } from '../ui/src/model/ownpiece-types.ts'
 import { propsFor, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import { TAGS } from '../ui/src/model/tags.ts'
 import { length } from '../ui/src/model/timeline.ts'
@@ -17,6 +18,18 @@ export type Spec = Record<string, unknown>
 
 export const fail = (message: string): never => {
   throw new core.UsageError(message)
+}
+
+/**
+ * Los ajustes de texto de una pieza propia se guardan con 500 caracteres como mucho: uno más largo se cortaría sin
+ * avisar (en una lista de claves se perdían las últimas y la flor desaparecía). Mejor decirlo antes de guardar.
+ */
+export function sinTextosLargos(valores: Record<string, unknown>, que: string): void {
+  for (const [nombre, valor] of Object.entries(valores)) {
+    if (typeof valor === 'string' && valor.length > LIMITE_TEXTO_AJUSTE) {
+      fail(`«${que}.${nombre}» tiene ${valor.length} caracteres y un ajuste de texto guarda ${LIMITE_TEXTO_AJUSTE}: se cortaría y perdería lo del final. Quita lo que sobra (en una lista de claves, las que caen en línea recta entre sus vecinas) o acórtalo.`)
+    }
+  }
 }
 export const round = (v: number) => Math.round(v * 10000) / 10000
 
@@ -32,8 +45,8 @@ export const color = (value: unknown, name: string): string =>
 /** Paints de relleno: los de la aplicación, con su nombre aquí. */
 export const PAINTS: Record<string, string> = { degradado: 'angulo', angulo: 'angulo', radial: 'radial', esfera: 'esfera', marmol: 'marmol', cristal: 'cristal' }
 export const EASES: Record<string, KeyEase> = {
-  suave: 'smooth', constante: 'linear', frena: 'brake', arranca: 'speed', vuelve: 'back', muelle: 'elastic', rebota: 'bounce',
-  smooth: 'smooth', linear: 'linear', brake: 'brake', speed: 'speed', back: 'back', elastic: 'elastic', bounce: 'bounce',
+  suave: 'smooth', constante: 'linear', frena: 'brake', arranca: 'speed', vuelve: 'back', muelle: 'elastic', rebota: 'bounce', mantener: 'hold',
+  smooth: 'smooth', linear: 'linear', brake: 'brake', speed: 'speed', back: 'back', elastic: 'elastic', bounce: 'bounce', hold: 'hold',
 }
 export const ALIGN: Record<string, 'left' | 'center' | 'right' | 'justify'> = { izquierda: 'left', centro: 'center', derecha: 'right', justificar: 'justify' }
 export const ANCHORS_ES: Record<string, Origin> = { centro: 'center', arriba: 'top', abajo: 'bottom', izquierda: 'left', derecha: 'right', arribaIzquierda: 'top-left', arribaDerecha: 'top-right', abajoIzquierda: 'bottom-left', abajoDerecha: 'bottom-right' }
@@ -57,18 +70,18 @@ export const MATERIAL_NUMBERS: Record<string, keyof Material> = {
 /** «recorrido» con nombre → la forma de los tiradores. */
 export const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', curva: 'arc', curva2: 'arc2', ese: 'wave', suave: 'smooth' }
 
-const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'colorTarjeta', 'en', 'hasta', 'segundos', 'pista', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
+const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'colorTarjeta', 'en', 'hasta', 'segundos', 'pista', 'encima', 'debajo', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
 const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
 /** Lo que admite un video o una foto además de sus propiedades. */
 export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar']
 export const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
-const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara']
+const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara', 'sinTinte']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
 const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'enfasis', 'enfasisEn', 'enfasisDura', 'tiempoAnim', 'ajustes', 'animadores']
 export const KEYS: Record<string, string[]> = {
-  forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
-  texto: [...MADE, ...BLOCK_MOTION, 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
-  pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente'],
+  forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'contornos', 'huecos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
+  texto: [...MADE, ...BLOCK_MOTION, 'izquierda', 'derecha', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'cifras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
+  pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente', 'codigo', 'controles', 'estela', 'fondoDeLaPieza'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
@@ -187,6 +200,15 @@ export function propsOf(value: Spec, current: LayerFx | undefined, pictureOnly: 
   return Object.keys(fx).length ? (fx as LayerFx) : undefined
 }
 
+/**
+ * Las claves van en segundos del video. Si todas caen antes de que la capa empiece, casi seguro se
+ * contaron desde la capa y no se vería ningún movimiento: mejor decirlo que guardarlo.
+ */
+function beforeStart(times: number[], start: number, what: string): void {
+  if (times.length < 2 || !times.every((t) => t < start - 0.05)) return
+  fail(`${what}: las claves van en segundos del video y esta capa empieza en ${round(start)}; las tuyas (${Math.min(...times)} a ${Math.max(...times)}) caen antes y no se verían. Si las contaste desde la capa, súmales ${round(start)}.`)
+}
+
 /** Pistas de claves de propiedades y colores: `{ nombre: [[segundo del video, valor], ...] }`. */
 export function tracksOf<T>(value: Spec, names: Record<string, string>, start: number, ease: KeyEase | undefined, read: (v: unknown, name: string) => T) {
   const out: Record<string, { keys: [number, T][]; ease?: KeyEase }> = {}
@@ -202,6 +224,7 @@ export function tracksOf<T>(value: Spec, names: Record<string, string>, start: n
       const [at, v] = pair as [unknown, unknown]
       return [round(number(at, name) - start), read(v, name)]
     })
+    beforeStart(keys.map(([at]) => round(at + start)), start, `«${name}»`)
     out[param] = { keys: keys.sort((a, b) => a[0] - b[0]), ...(ease ? { ease } : {}) }
   }
   return out
@@ -213,12 +236,22 @@ export function merged(before: object | undefined, added: Record<string, unknown
   return Object.keys(all).length ? all : undefined
 }
 
-/** Las claves de posición: lo que no diga una clave sigue como en la anterior. */
-export function keysOf(list: unknown, item: Item, base: { x: number; y: number }, aspect: number): Keyframe[] | undefined {
+/**
+ * Las claves de posición: lo que no diga una clave sigue como en la anterior y, la primera, como
+ * está puesta la capa (`initial`: en fotos, videos y clips de la principal, su sitio, tamaño y giro).
+ */
+export function keysOf(
+  list: unknown,
+  item: Item,
+  base: { x: number; y: number },
+  aspect: number,
+  initial: { x: number; y: number; zoom: number; rotate: number; opacity: number } = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 },
+): Keyframe[] | undefined {
   if (!Array.isArray(list)) fail('«claves» es una lista.')
   if (!(list as unknown[]).length) return undefined
   const sorted = [...(list as Spec[])].sort((a, b) => number(a.en, 'claves.en') - number(b.en, 'claves.en'))
-  let pose = { x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }
+  beforeStart(sorted.map((k) => number(k.en, 'claves.en')), item.at, '«claves»')
+  let pose = { ...initial }
   const keys = sorted.map((k): Keyframe => {
     const extra = Object.keys(k).filter((name) => !['en', 'x', 'y', 'escala', 'giro', 'opacidad', 'bezier', 'recorrido'].includes(name))
     if (extra.length) fail(`En una clave no existe «${extra[0]}». Son: en, x, y, escala, giro, opacidad, bezier, recorrido.`)

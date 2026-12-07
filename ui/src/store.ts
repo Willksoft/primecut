@@ -1,5 +1,5 @@
 import { room } from './model/room'
-import { base, tail, withBase } from './model/background'
+import { base, MUSIC_SECONDS, nothingToSee, tail, withBase } from './model/background'
 import { loadFontsIn } from './media/webfonts'
 import { onArrival } from './media/stored'
 import { prepare } from './media/pictures'
@@ -25,6 +25,7 @@ import { parseQueue, type Queued } from './model/queue'
 import { cropRange } from './model/range'
 import { ADJUSTMENT } from './model/fx'
 import { TITLE } from './model/title'
+import { TEMAS, type InterfazTema } from './model/interfaz'
 import { pictures } from './media/graphics'
 import { forgetTitles } from './media/titles'
 import { forgetThumbnails } from './media/titleThumbnails'
@@ -35,6 +36,7 @@ import { watchQueue } from './exporting'
 import { saveNow, scheduleAutosave } from './projectFiles'
 import { ensureCanvas, makeRoom } from './additions'
 import { wholeTimeline } from './compounds'
+import type { Level, Snapshot } from './storeTypes'
 
 export interface Media {
   info: MediaDto
@@ -71,29 +73,8 @@ const presetSettings = (id: string) => (PRESETS.find((p) => p.id === id) ?? PRES
 /** Preferencias que se recuerdan entre sesiones. */
 const preference = (key: string, usual: boolean) => (localStorage.getItem(key) ?? String(usual)) === 'true'
 
-export interface Snapshot {
-  clips: Clip[]
-  items: Item[]
-  tracks: Tracks
-  markers: Marker[]
-  selection: number[]
-}
-
-/** Lo de fuera mientras se edita dentro de un compuesto. */
-export interface Level {
-  compound: number
-  canvas: Size
-  clips: Clip[]
-  items: Item[]
-  markers: Marker[]
-  tracks: Tracks
-  selection: number[]
-  past: Snapshot[]
-  future: Snapshot[]
-  markIn: number | null
-  markOut: number | null
-  time: number
-}
+/** Lo que se ve en el módulo «Texto»: todo junto o una de sus partes. */
+export type TextTab = 'all' | 'styles' | 'animations' | 'moves'
 
 export interface State {
   media: Record<string, Media>
@@ -106,6 +87,8 @@ export interface State {
   tracks: Tracks
   /** Forma del cuadro del proyecto. */
   format: Ratio
+  /** Tema de los componentes de interfaz. */
+  tema: InterfazTema
   markers: Marker[]
   /** Exportaciones pendientes. */
   queue: Queued[]
@@ -117,6 +100,8 @@ export interface State {
   source: string | null
   /** Identificadores elegidos, de cualquier pista. */
   selection: number[]
+  /** Grupo en el que se entró con doble clic: sus capas se eligen de una en una. */
+  openGroup: number | null
   /** Video o audio elegido en la biblioteca. */
   activeMedia: string | null
   past: Snapshot[]
@@ -143,14 +128,14 @@ export interface State {
   elementSounds: boolean
   /** Ajuste: lo que se arrastra se pega a los cortes y al cursor. */
   snapping: boolean
-  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | null
+  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | 'fonts' | null
   /** La pieza cuyas fotos se están eligiendo. */
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
   section: 'media' | 'audio' | 'text' | 'captions' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
   /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
-  textTab: 'styles' | 'animations'
+  textTab: TextTab
   /** Pestaña elegida en el panel derecho. */
   inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */
@@ -177,6 +162,8 @@ export interface State {
   /** Fotogramas por segundo y lado corto del cuadro del proyecto; 0 = automáticos. */
   fps: number
   resolution: number
+  /** Desenfoque de movimiento de todo el proyecto: 1 = como ahora (0 a 2). */
+  blur: number
   /** Hay cambios sin guardar (solo cuando se pregunta antes de guardar). */
   unsaved: boolean
   /** Compuestos en los que se ha entrado, de fuera adentro: cada uno guarda cómo estaba lo de fuera. */
@@ -193,10 +180,13 @@ export const emptyTimeline = {
   items: [],
   tracks: {},
   format: 'auto',
+  tema: TEMAS[0],
   fps: 0,
   resolution: 0,
+  blur: 1,
   markers: [],
   selection: [],
+  openGroup: null,
   naming: null,
   past: [],
   future: [],
@@ -227,9 +217,10 @@ export const useStore = create<State>()(() => ({
   snapping: preference('snapping', true),
   dialog: null,
   photoItem: null,
-  screen: location.search.includes('selftest') || !hosted ? 'editor' : 'home',
+  // Sacar cuadros u obedecer a un agente no enseña la portada: así no se cargan sus catálogos.
+  screen: /[?&](selftest|cuadros|tarea)/.test(location.search) || !hosted ? 'editor' : 'home',
   section: 'media',
-  textTab: 'styles',
+  textTab: 'all',
   scope: false,
   inspectorTab: 'video',
   liveFx: true,
@@ -305,12 +296,12 @@ export function viewerComposition(): Composition {
   const { media, format, tracks } = state
   const canvas = projectCanvas(state)
   const camera = viewCamera(looking.view, looking.orbit, canvas.width / canvas.height)
-  const key = [state.clips, state.items, media, format, tracks, state.nestContext, looking.view, looking.orbit]
+  const key = [state.clips, state.items, media, format, tracks, state.nestContext, looking.view, looking.orbit, state.blur]
   if (viewedAs && viewedAs.key.every((k, i) => k === key[i])) return viewedAs.value
   const view = viewed()
   const seen = shown(view.clips, view.items, view.tracks)
   const { clips, items } = flatten(seen.clips, seen.items, view.tracks, canvas)
-  const value = compose(clips, items, canvas, sizeOf(media, canvas), camera)
+  const value = compose(clips, items, canvas, sizeOf(media, canvas), camera, state.blur)
   viewedAs = { key, value }
   return value
 }
@@ -319,13 +310,13 @@ export function viewerComposition(): Composition {
 export function currentComposition(): Composition {
   const state = get()
   const { media, format, tracks } = state
-  const key = [state.clips, state.items, media, format, tracks, state.nestContext]
+  const key = [state.clips, state.items, media, format, tracks, state.nestContext, state.blur]
   if (composed && composed.key.every((k, i) => k === key[i])) return composed.value
   const canvas = projectCanvas(state)
   const view = viewed()
   const seen = shown(view.clips, view.items, view.tracks)
   const { clips, items } = flatten(seen.clips, seen.items, view.tracks, canvas)
-  const value = compose(clips, items, canvas, sizeOf(media, canvas))
+  const value = compose(clips, items, canvas, sizeOf(media, canvas), null, state.blur)
   composed = { key, value }
   return value
 }
@@ -391,9 +382,10 @@ useStore.subscribe((state, previous) => {
     state.tracks !== previous.tracks ||
     state.format !== previous.format ||
     state.resolution !== previous.resolution ||
-    state.fps !== previous.fps
+    state.fps !== previous.fps ||
+    state.blur !== previous.blur
   if (edited || state.nestContext !== previous.nestContext) updatePlayer()
-  const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media
+  const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media || state.tema !== previous.tema
   if (edited || kept) scheduleAutosave()
 })
 // El proyecto de partida ya trae su fondo: el reproductor lo monta sin esperar a ningún cambio.
@@ -572,8 +564,6 @@ export function setPreference(key: 'magnet' | 'snapping' | 'elementSounds', valu
   set(key === 'magnet' ? { magnet: value } : key === 'snapping' ? { snapping: value } : { elementSounds: value })
 }
 
-const MUSIC_SECONDS = 15
-
 const defaultLength = (asset: Asset) => (asset.image ? usePrefs.getState().photoSeconds : asset.media.duration)
 
 /** Aplica la entrada y salida marcadas al revisar el archivo. */
@@ -598,45 +588,6 @@ export function replaceWith(clipId: number, mediaId: string): void {
   const next = replaced(old, mediaId, source.marks?.[0] ?? 0, source.asset.media.duration)
   const swap = <T extends Clip>(list: T[]) => (list.some((c) => c.id === old.id) ? list.map((c) => (c.id === old.id ? { ...next, id: c.id } as T : c)) : list)
   commit(swap(clips), { items: swap(items), selection: [old.id], time: player.time })
-}
-
-export function addMarker(): void {
-  // Sin videos se pone antes el lienzo: un marcador también se puede poner.
-  if (!get().clips.length) ensureCanvas()
-  const { markers } = get()
-  const at = snapTime(player.time)
-  if (markers.some((m) => Math.abs(m.at - at) < 0.05)) return
-  const before = snapshot()
-  const marker = { id: nextId(), at, name: `Marcador ${markers.length + 1}` }
-  set((s) => ({ markers: [...s.markers, marker].sort((a, b) => a.at - b.at), past: [...s.past, before], future: [] }))
-}
-
-const changeMarkers = (markers: Marker[]) => {
-  const before = snapshot()
-  set((s) => ({ markers, past: [...s.past, before], future: [], dialog: null, marker: null }))
-}
-
-export const renameMarker = (id: number, name: string) =>
-  changeMarkers(get().markers.map((m) => (m.id === id ? { ...m, name } : m)))
-export const removeMarker = (id: number) => changeMarkers(get().markers.filter((m) => m.id !== id))
-
-/** Lo elegido más los demás clips de sus grupos. */
-export function withGroups(ids: number[]): number[] {
-  const { clips, items } = get()
-  const all = [...clips, ...items]
-  const groups = new Set(all.filter((c) => c.group && ids.includes(c.id)).map((c) => c.group))
-  if (!groups.size) return ids
-  return [...new Set([...ids, ...all.filter((c) => c.group && groups.has(c.group)).map((c) => c.id)])]
-}
-
-/** Agrupa lo elegido; con `join` en false lo separa. */
-export function group(join: boolean): void {
-  const { clips, items, selection } = get()
-  if (selection.length < (join ? 2 : 1)) return notify('Elige con Ctrl+clic los clips que quieres agrupar.')
-  const next = join ? 1 + Math.max(0, ...[...clips, ...items].map((c) => c.group ?? 0)) : undefined
-  const apply = <T extends Clip>(list: T[]) =>
-    list.some((c) => selection.includes(c.id)) ? list.map((c) => (selection.includes(c.id) ? { ...c, group: next } : c)) : list
-  commit(apply(clips), { items: apply(items), time: player.time })
 }
 
 /**
@@ -730,11 +681,14 @@ export function connectMedia(id: string, at = player.time, audioOnly = false, la
   // Con el timeline vacío se pone antes el lienzo: una música o un efecto se pueden colocar sin tener video.
   if (!get().clips.length) ensureCanvas()
   const { clips, items } = get()
-  const start = snapTime(Math.min(at, Math.max(0, duration(clips) - 0.1)))
   // Una foto no suena: siempre va a las pistas de video.
   const sound = !media.info.image && (audioOnly || media.info.audioOnly)
   const chosen = marked(newClip(id, defaultLength(media.asset)), media)
   const length = chosen.to - chosen.from
+  // Un efecto, o el audio de un proyecto sin nada que ver, se queda en el cursor aunque esté al final:
+  // el proyecto crece. Lo demás entra dentro de lo que ya dura.
+  const grows = sound && (length <= MUSIC_SECONDS || (clips.every(isBase) && nothingToSee(items)))
+  const start = snapTime(Math.min(at, Math.max(0, duration(clips) - (grows ? 0 : 0.1))))
   const result = avoiding(get().tracks, items, (list) => connect(list, id, length, (lane ? flush(list, lane, start, length) : null) ?? start, sound, lane))
   // Se conecta solo el trozo marcado.
   const added = { ...result.added, from: chosen.from, to: chosen.to }
@@ -753,7 +707,7 @@ export function connectMedia(id: string, at = player.time, audioOnly = false, la
 // Las letras del catálogo que usa el proyecto se traen en cuanto aparecen.
 useStore.subscribe((state, previous) => {
   if (state.clips === previous.clips && state.items === previous.items) return
-  void loadFontsIn([state.clips.map((c) => [c.title?.font, c.title?.graphic?.font, c.mask, c.inner]), state.items.map((i) => [i.title?.font, i.title?.graphic?.font, i.mask, i.inner])]).catch((e: Error) =>
+  void loadFontsIn([state.clips.map((c) => [c.title, c.mask, c.inner]), state.items.map((i) => [i.title, i.mask, i.inner])]).catch((e: Error) =>
     notify(e.message, { kind: 'error', key: 'font' }),
   )
 })
@@ -783,6 +737,21 @@ useStore.subscribe((state, previous) => {
   }, 120)
 })
 let photoRefresh = 0
+
+useStore.subscribe((state, previous) => {
+  if (state.openGroup === null || (state.selection === previous.selection && state.clips === previous.clips && state.items === previous.items)) return
+  const inside = [...state.clips, ...state.items].some((c) => c.group === state.openGroup && state.selection.includes(c.id))
+  if (!inside) set({ openGroup: null })
+})
+
+/** Los tipos de deshacer y de compuesto viven en storeTypes.ts; se vuelven a exportar aquí. */
+export type { Level, Snapshot } from './storeTypes'
+
+/** Los marcadores viven en markers.ts; se vuelven a exportar aquí para que quien los pedía siga importándolos del almacén. */
+export * from './markers'
+
+/** Los grupos de capas viven en groups.ts; se vuelven a exportar aquí. */
+export * from './groups'
 
 /** Lo que se sacó de aquí vive en exporting.ts; se vuelve a exportar para que quien lo pedía siga importándolo de store.ts. */
 export * from './exporting'

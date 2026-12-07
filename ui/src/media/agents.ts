@@ -7,6 +7,7 @@ import { unit } from './parts'
 import { clamp, DRAW, hash, icon, rgba, TAU, type Brush } from './elements'
 import { glass } from './kit'
 import { counted, curve, expoIn, expoInOut, expoOut, font, mixed, overshoot, phase, rows } from './stage'
+import { chosenSize, framesItself } from '../model/graphics.ts'
 
 type G = Brush['g']
 export interface Space {
@@ -23,7 +24,8 @@ export interface Space {
 }
 
 export const piece = (draw: (p: Space) => void) => (b: Brush) => {
-  const k = Math.min(b.frame.w / 720, b.frame.h / 900)
+  const graphic = b.title.graphic
+  const k = Math.min(b.frame.w / 720, b.frame.h / 900) * (graphic && framesItself(graphic.kind) ? chosenSize(graphic) : 1)
   b.g.save()
   b.g.scale(k, k)
   const m = b.g.getTransform()

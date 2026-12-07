@@ -1,0 +1,49 @@
+/* ---------- Ningún botón parte su texto en dos líneas ---------- */
+
+.inspector :is(.toggle, .secondary, .link, .segmented button, .curve-presets button),
+.library :is(.secondary, .link, .segmented button) {
+  white-space: nowrap;
+}
+
+.inspector :is(.toggle, .secondary, .link),
+.library :is(.secondary, .link) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Cada pestaña ocupa lo que pide su palabra, no todas lo mismo. */
+.inspector .segmented {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.inspector .segmented > button {
+  flex: 1 1 auto;
+}
+
+.inspector .curve-presets {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+/* El nombre de una ficha va en una línea; entero se lee al pasar por encima. */
+.inspector .fx-grid:not(.poses) .fx-tile > span,
+dialog .fx-grid:not(.poses) .fx-tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Las animaciones, de dos en dos y apaisadas: así caben sus nombres. */
+.inspector .motion .fx-grid {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+
+.inspector .motion .fx-grid .fx-tile canvas {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.presets button {
+  white-space: nowrap;
+}

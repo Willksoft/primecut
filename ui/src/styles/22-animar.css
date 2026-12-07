@@ -1,0 +1,159 @@
+/* Organizar capas, «Animar esto» y la transición entre estados. */
+
+.animation-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.animation-dialog .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Cada vista del cuadro reparte sus bloques con el mismo aire. */
+.organizar,
+.intencion,
+.estados {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.animation-dialog .sheet-body {
+  padding-bottom: 18px;
+}
+
+.animation-dialog .row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+}
+
+.animation-dialog .row select {
+  grid-column: 2 / -1;
+}
+
+.align-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.align-grid button {
+  justify-content: flex-start;
+}
+
+.proposals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 12px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid var(--line, #ffffff20);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.proposal:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.proposal strong {
+  font-size: 0.86rem;
+}
+
+.proposal span {
+  font-size: 0.74rem;
+  opacity: 0.7;
+  line-height: 1.35;
+}
+
+.proposal-demo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7ee787, #4f8cff);
+  box-shadow: 0 6px 16px #4f8cff40;
+  animation: proposal-in 1.8s ease-in-out infinite;
+}
+
+.proposal-demo.destacar {
+  animation-name: proposal-beat;
+}
+
+.proposal-demo.salir {
+  animation-name: proposal-out;
+}
+
+@keyframes proposal-in {
+  0% { transform: translateY(12px) scale(0.7); opacity: 0; }
+  35%, 70% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes proposal-beat {
+  0%, 100% { transform: scale(1); }
+  18% { transform: scale(1.25); }
+  36% { transform: scale(1); }
+}
+
+@keyframes proposal-out {
+  0%, 40% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(12px) scale(0.7); opacity: 0; }
+}
+
+.estados .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.motion-blur {
+  padding-top: 2px;
+}
+
+/* La tarjeta «Alinear y repartir»: filas de botones del mismo ancho, con el texto en una sola línea. */
+.arrange-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.arrange-grid.six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.arrange-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.arrange-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.arrange-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.arrange-grid button svg {
+  flex: none;
+}

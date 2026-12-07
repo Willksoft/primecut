@@ -1,0 +1,390 @@
+/* ---------- Panel derecho en tarjetas ---------- */
+
+.editor {
+  --ground: light-dark(#eeeef2, #141417);
+  --card: light-dark(#ffffff, #1f1f23);
+  --edge: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.065));
+  --well: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+  --lifted: light-dark(#ffffff, #3a3a41);
+}
+
+.inspector {
+  --ground: light-dark(#eeeef2, #141417);
+  --card: light-dark(#ffffff, #1f1f23);
+  --edge: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.065));
+  --well: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+  --lifted: light-dark(#ffffff, #3a3a41);
+  background: var(--ground);
+}
+
+.inspector .inspector-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-bottom: 0;
+}
+
+.inspector .inspector-name h2 {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inspector-kind {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.inspector .inspector-name output {
+  margin-left: auto;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--well);
+  font-size: 11px;
+}
+
+.inspector .inspector-search {
+  max-width: none;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--well);
+}
+
+.inspector .inspector-top .editor-switch {
+  margin: 0;
+  background: var(--well);
+}
+
+.inspector .editor-switch button[aria-pressed='true'] {
+  background: var(--lifted);
+}
+
+.inspector .inspector-body {
+  gap: 8px;
+  padding: 0 10px 14px;
+}
+
+.inspector .inspector-body > .cards,
+.inspector .inspector-body > .text-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspector .inspector-body > .cards {
+  flex: 1 0 auto;
+}
+
+.inspector .cards > * {
+  flex: none;
+}
+
+/* ---------- Las tarjetas ---------- */
+
+.inspector .section,
+.inspector .montage:not(.section-body),
+.inspector .studio-touched {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.inspector .montage:not(.section-body),
+.inspector .studio-touched {
+  padding: 10px 12px;
+}
+
+.inspector .section {
+  flex: none;
+  padding: 0 12px;
+}
+
+.inspector .section[data-nomatch] {
+  display: none;
+}
+
+.inspector .section > header {
+  gap: 4px;
+  min-height: 40px;
+}
+
+.inspector .section > header > .section-title {
+  min-width: 0;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.inspector .section-title span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inspector .section-title svg,
+.inspector .section-title[aria-expanded='true'] svg {
+  flex: none;
+  color: var(--text);
+  rotate: none;
+}
+
+.inspector .section > header > .section-chevron {
+  padding: 4px;
+  background: none;
+  color: var(--muted);
+}
+
+.section-chevron svg {
+  transition: rotate 140ms ease;
+}
+
+.section > header > .section-title[aria-expanded='true'] ~ .section-chevron svg {
+  rotate: 180deg;
+}
+
+.inspector .section > .section-body {
+  gap: 10px;
+  padding: 2px 0 13px;
+}
+
+.inspector .section .section-body .section-body {
+  gap: 10px;
+  padding: 0;
+}
+
+.card-value {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--well);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* El título propio de lo que ya tiene el de su tarjeta. */
+.inspector .section:is([data-card^='motion-'], [data-card='text-timing'], [data-card='camera-props']) > .section-body > .section-body > .panel-title:first-child {
+  display: none;
+}
+
+.inspector .section .space-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ---------- Pestañas de dentro de una tarjeta ---------- */
+
+.card-tabs {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--edge);
+  scrollbar-width: none;
+}
+
+.inspector .card-tabs button {
+  flex: none;
+  padding: 0 0 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.inspector .card-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+
+.card-tabs button[data-used]::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin: 0 0 6px 3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.card-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ---------- Controles ---------- */
+
+.inspector .section-body :is(.toggle, .secondary) {
+  justify-content: center;
+  gap: 7px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.inspector .section-body .toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.inspector .section-body :is(select, textarea, input[type='text'], input[type='number']) {
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+}
+
+.inspector .section-body select {
+  min-height: 30px;
+  padding: 3px 8px;
+}
+
+.inspector .section-body select option,
+.inspector .section-body select optgroup {
+  background: var(--card);
+  color: var(--text);
+}
+
+/* Deslizadores: el nombre a la izquierda, el valor en una pastilla y la barra debajo. */
+.inspector .row:has(> .slider) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+}
+
+.inspector .row:has(> .slider) > label {
+  grid-area: 1 / 1;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.inspector .row:has(> .slider) > output {
+  grid-area: 1 / 2;
+  min-width: 40px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--well);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.inspector .row:has(> .slider) > .slider {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+.inspector .slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--well-track) var(--lo, 0%),
+    var(--accent) var(--lo, 0%) var(--hi, var(--filled)),
+    var(--well-track) var(--hi, var(--filled))
+  );
+}
+
+.inspector {
+  --well-track: light-dark(rgb(0 0 0 / 0.13), rgb(255 255 255 / 0.12));
+}
+
+.inspector .slider::-webkit-slider-thumb {
+  width: 4px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.inspector .corners {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.inspector .corners button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+}
+
+.inspector .corners button:last-child {
+  margin-left: auto;
+}
+
+.inspector .segmented {
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--well);
+}
+
+.inspector .segmented button[aria-pressed='true'] {
+  background: var(--lifted);
+}
+
+.inspector .segmented.speeds button {
+  padding-inline: 2px;
+}
+
+.inspector .inspector-foot {
+  background: var(--ground);
+  border-top-color: var(--edge);
+}
+
+/* ---------- El editor sencillo de texto, en las mismas tarjetas ---------- */
+
+.inspector .text-studio {
+  --studio-card: var(--well);
+  --studio-field: var(--well);
+  padding-top: 0;
+}
+
+.inspector .text-studio > * {
+  flex: none;
+}
+
+.inspector .text-studio :is(select, textarea, .font-picker button, input[type='color']) {
+  border-color: transparent;
+}
+
+.inspector .text-studio .row {
+  grid-template-columns: 1fr auto;
+}
+
+.inspector .text-studio .row > label {
+  grid-area: 1 / 1;
+}
+
+.inspector .text-studio .row > output {
+  grid-area: 1 / 2;
+}
+
+.inspector .text-studio .row > .slider {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+/* Las animaciones son muchas: se recorren dentro de su tarjeta sin alejar las que vienen debajo. */
+.inspector .section[data-card='motion-presets'] .fx-grid {
+  max-height: 360px;
+  overflow-y: auto;
+}

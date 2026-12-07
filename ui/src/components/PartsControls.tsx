@@ -1,5 +1,5 @@
 /** Las partes de una pieza: ocultar, cambiar de color o de texto y sacar cada una a su capa. */
-import { Eye, EyeOff, Layers } from 'lucide-react'
+import { Eye, EyeOff, Layers } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { drawGraphic, partsOf } from '../media/graphics'
 import { parted, type Part, type Scan } from '../media/pieceparts'

@@ -1,10 +1,11 @@
 /**
- * El editor de texto sencillo: una vista previa, y tres pestañas (Animación, Tipografía y Apariencia) con controles
+ * El editor de texto sencillo: las tarjetas de Texto (reproducirlo y, debajo, escribir, letra, tamaño y color; se ve
+ * en el visor), Animación, Tipografía y Apariencia, con controles
  * visuales, sin fotogramas clave. Cambia lo mismo que el editor de siempre («Avanzado», que sigue ahí con sus
  * fotogramas clave y todas sus propiedades): lo que se toca aquí se ve allí y al revés.
  */
-import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, ArrowUpRight, Circle, Palette, Pencil, Type, Wand2 } from 'lucide-react'
-import { useMemo, useRef, type ReactNode } from 'react'
+import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, ArrowUpRight, Blend, Circle, HalfCircle, Motion, Pencil, Type } from '../icons'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { expressLoop, expressMotion } from '../model/animexpress'
 import { ANIMATION_TIME, emphasisWindow, KINDS, LOOPS, loopOf, motionId, motionOf, ORDERS, ordersOf, UNITS, type Order, type Unit } from '../model/anim'
@@ -15,22 +16,20 @@ import { FX_START, hasLayerFx, type LayerFx } from '../model/layerfx'
 import type { Clip } from '../model/timeline'
 import type { Title } from '../model/title'
 import { touchedOf } from '../model/touched'
-import { beginChange } from '../store'
-import { useEditor, type MotionMode, type StudioTab } from '../textStudio'
+import { systemFontInfo, systemFonts, type InstalledFont } from '../media/systemfonts'
+import { beginChange, useStore } from '../store'
+import { useShowChanges } from '../textPlayback'
+import { useEditor, type MotionMode } from '../textStudio'
+import { AlignButtons } from './AlignButtons'
 import { FontPicker } from './FontPicker'
+import { Section } from './InspectorParts'
 import { LayerEffects } from './LayerEffects'
 import { BackdropControl, MaterialControls } from './MaterialControls'
 import { Slider } from './Slider'
-import { TextPreview } from './TextPreview'
+import { TextPlayer } from './TextPlayer'
 import '../textStudio.css'
 
 type SliderRow = (id: string, label: string, shown: string, min: number, max: number, step: number, value: number, apply: (value: number) => void) => ReactNode
-
-const TABS: [StudioTab, string, typeof Type][] = [
-  ['motion', 'Animación', Wand2],
-  ['type', 'Tipografía', Type],
-  ['look', 'Apariencia', Palette],
-]
 
 const MODES: [MotionMode, string][] = [
   ['in', 'Entrada'],
@@ -56,12 +55,11 @@ const groups = [...new Set(KINDS.map((k) => k.group))]
 /** Los píxeles de un cuadro de 1080 de alto, para hablar de sombras y brillos sin fracciones. */
 const px = (fraction: number) => Math.round(fraction * 1080)
 
-export function TextStudio({ clip }: { clip: Clip }) {
-  const title = clip.title!
+export function TextStudio({ clip, mask }: { clip: Clip; mask?: ReactNode }) {
   const ids = useMemo(() => new Set([clip.id]), [clip.id])
-  const tab = useEditor((s) => s.tab)
-  const setTab = useEditor((s) => s.setTab)
   const setMode = useEditor((s) => s.setMode)
+  const at = useStore((s) => s.items.find((i) => i.id === clip.id)?.at ?? 0)
+  useShowChanges(clip, at, useEditor((s) => s.motion))
   const finish = useRef<null | (() => void)>(null)
   const start = () => {
     finish.current ??= beginChange()
@@ -101,24 +99,41 @@ export function TextStudio({ clip }: { clip: Clip }) {
 
   return (
     <div className="text-studio">
-      <TextPreview title={title} />
-      <div className="studio-tabs" role="tablist" aria-label="Qué editar del texto">
-        {TABS.map(([id, name, Icon]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            <Icon size={14} aria-hidden /> {name}
-          </button>
-        ))}
-      </div>
-      <div className="studio-body" role="tabpanel">
-        {tab === 'motion' && <MotionTab clip={clip} slider={slider} live={live} set={set} />}
-        {tab === 'type' && <TypeTab clip={clip} ids={ids} slider={slider} live={live} set={set} start={start} end={end} />}
-        {tab === 'look' && <LookTab clip={clip} ids={ids} slider={slider} live={live} set={set} />}
-      </div>
+      <Section id="studio-write" ask="video text" title="Texto" icon={Type} initially keywords="vista previa reproducir muestra visor escribir contenido fuente familia letra tamaño color alineación">
+        <TextPlayer clip={clip} at={at} />
+        <WriteTab clip={clip} slider={slider} live={live} set={set} start={start} end={end} />
+      </Section>
+      <Section id="studio-motion" ask="motion" title="Animación" icon={Motion} initially keywords="entrada salida bucle énfasis duración escalonado curva anclaje">
+        <MotionTab clip={clip} slider={slider} live={live} set={set} />
+      </Section>
+      <Section id="studio-type" title="Tipografía" icon={Type} keywords="peso interlineado espaciado ancho mayúsculas itálica subrayado posición rotación inclinación">
+        <TypeTab clip={clip} ids={ids} slider={slider} live={live} set={set} />
+      </Section>
+      <Section id="studio-look" ask="style color" title="Apariencia" icon={HalfCircle} keywords="color fondo caja relleno degradado contorno sombra brillo textura material efectos">
+        <LookTab clip={clip} ids={ids} slider={slider} live={live} set={set} />
+      </Section>
+      <Section id="studio-blend" ask="more" title="Opacidad y mezcla" icon={Blend} used={Boolean(clip.blend) || (clip.opacity ?? 1) !== 1} keywords="modo de fusión">
+        {slider('studio-opacity', 'Opacidad', `${Math.round((clip.opacity ?? 1) * 100)}%`, 0, 100, 1, Math.round((clip.opacity ?? 1) * 100), (v) => commands.setOpacity(ids, v / 100))}
+        <Field label="Modo de fusión" wide>
+          <select value={clip.blend ?? ''} aria-label="Modo de fusión" onChange={(e) => commands.setBlend(ids, e.target.value || undefined)}>
+            <option value="">Normal</option>
+            {[...new Set(BLENDS.map((b) => b.group))].map((group) => (
+              <optgroup key={group} label={group}>
+                {BLENDS.filter((b) => b.group === group).map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </Field>
+      </Section>
+      {mask}
       <Touches clip={clip} />
       <p className="studio-foot">
-        <span className="dot" aria-hidden /> Vista previa con el mismo dibujo que el video
-        <button className="link" onClick={() => setMode('advanced')}>
-          Fotogramas clave y propiedades: modo Avanzado
+        <button className="link" onClick={() => setMode('advanced')} title="Fotogramas clave y propiedades están en el modo Avanzado">
+          Ir a Avanzado
         </button>
       </p>
     </div>
@@ -396,7 +411,7 @@ function MotionTab({ clip, slider, live, set }: { clip: Clip; slider: SliderRow;
           </button>
         </div>
       )}
-      {!id && <p className="note">{stress ? 'Elige un movimiento: se hace una vez mientras el texto está quieto, entre la entrada y la salida.' : 'Elige una animación de la lista para verla en la vista previa.'}</p>}
+      {!id && <p className="note">{stress ? 'Elige un movimiento: se hace una vez mientras el texto está quieto, entre la entrada y la salida.' : 'Elige una animación de la lista para verla en el visor.'}</p>}
     </div>
   )
 }
@@ -452,6 +467,42 @@ function CurveGraph({ fn }: { fn: ((p: number) => number) | undefined }) {
   )
 }
 
+/* ------------------------------------------------------------------ Texto */
+
+/** Los pesos y la cursiva que trae de verdad una letra instalada; en las demás, todos. */
+function useFamily(font: string | undefined) {
+  const [installed, setInstalled] = useState<InstalledFont[]>([])
+  useEffect(() => {
+    let gone = false
+    void systemFonts().then((list) => !gone && setInstalled(list))
+    return () => {
+      gone = true
+    }
+  }, [font])
+  return systemFontInfo(font, installed)
+}
+
+/** Lo primero que se busca, junto: lo escrito, su letra, el tamaño, el color y la alineación. */
+function WriteTab({ clip, slider, live, set, start, end }: Omit<Edit, 'ids'> & { start: () => void; end: () => void }) {
+  const title = clip.title!
+  // Con degradado, el color de la letra es el primero del degradado.
+  const recolor = (color: string) => live({ color, ...(title.gradient && title.gradient.length > 1 ? { gradient: [color, ...title.gradient.slice(1)] } : {}) })
+  // Compacto, para que al crear un texto se vea entero sin bajar.
+  return (
+    <div className="studio-section studio-write">
+      <textarea rows={2} value={title.text} placeholder="Escribe aquí" aria-label="Texto en pantalla" title="Texto en pantalla" onFocus={start} onChange={(e) => live({ text: e.target.value })} onBlur={end} />
+      <div className="studio-letter">
+        <FontPicker value={title.font} onPick={(font) => set({ font })} text={title.text} />
+        <input type="color" value={title.color} aria-label="Color del texto" title="Color del texto" onChange={(e) => recolor(e.target.value)} />
+      </div>
+      <div className="studio-inline">
+        {slider('studio-size', 'Tamaño', `${Math.round(title.size * 1000) / 10} %`, 2, 25, 0.5, Math.round(title.size * 200) / 2, (v) => live({ size: v / 100 }))}
+      </div>
+      <AlignButtons className="studio-segmented" value={title.align} onPick={(align) => set({ align })} />
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ Tipografía */
 
 interface Edit {
@@ -462,57 +513,36 @@ interface Edit {
   set: (change: Partial<Title>) => void
 }
 
-function TypeTab({ clip, ids, slider, live, set, start, end }: Edit & { start: () => void; end: () => void }) {
+function TypeTab({ clip, ids, slider, live, set }: Edit) {
   const title = clip.title!
   const look = clip.look
+  const family = useFamily(title.font)
+  const currentWeight = title.weight ?? (title.bold ? 700 : 500)
+  const weights = [...new Set([...(family?.weights?.length ? family.weights : WEIGHTS.map(([w]) => w)), currentWeight])].sort((a, b) => a - b)
   return (
     <div className="studio-section">
-      <Field label="Contenido del texto" wide>
-        <textarea
-          rows={3}
-          value={title.text}
-          aria-label="Texto en pantalla"
-          onFocus={start}
-          onChange={(e) => live({ text: e.target.value })}
-          onBlur={end}
-        />
-      </Field>
-      <Field label="Familia tipográfica" wide>
-        <FontPicker value={title.font} onPick={(font) => set({ font })} text={title.text} />
-      </Field>
-      <div className="studio-grid">
-        <Field label="Peso tipográfico">
-          <select
-            value={title.weight ?? (title.bold ? 700 : 500)}
-            aria-label="Peso"
-            onChange={(e) => {
-              const weight = Number(e.target.value)
-              set({ weight: weight === (title.bold ? 700 : 500) ? undefined : weight, bold: weight >= 600 })
-            }}
-          >
-            {WEIGHTS.map(([value, name]) => (
-              <option key={value} value={value}>
-                {name} ({value})
-              </option>
-            ))}
-          </select>
-        </Field>
-        {slider('studio-size', 'Tamaño', `${Math.round(title.size * 1000) / 10} %`, 2, 25, 0.5, Math.round(title.size * 200) / 2, (v) => live({ size: v / 100 }))}
-      </div>
-      <Field label="Alineación" wide>
-        <div className="studio-segmented" role="group" aria-label="Alineación">
-          {(['left', 'center', 'right', 'justify'] as const).map((align) => (
-            <button key={align} aria-pressed={title.align === align} onClick={() => set({ align })}>
-              {{ left: 'Izq.', center: 'Centro', right: 'Der.', justify: 'Justificar' }[align]}
-            </button>
+      <Field label="Peso tipográfico" wide>
+        <select
+          value={title.weight ?? (title.bold ? 700 : 500)}
+          aria-label="Peso"
+          onChange={(e) => {
+            const weight = Number(e.target.value)
+            set({ weight: weight === (title.bold ? 700 : 500) ? undefined : weight, bold: weight >= 600 })
+          }}
+        >
+          {weights.map((value) => (
+            <option key={value} value={value}>
+              {(WEIGHTS.find(([w]) => w === value)?.[1] ?? 'Actual')} ({value})
+            </option>
           ))}
-        </div>
+        </select>
       </Field>
       <div className="studio-grid">
         {slider('studio-leading', 'Interlineado', `${(title.leading ?? 1.25).toFixed(2)}×`, 0.7, 3, 0.05, title.leading ?? 1.25, (v) => live({ leading: v }))}
         {slider('studio-spacing', 'Espaciado de letras', `${Math.round((title.spacing ?? 0) * 100)}`, -10, 100, 1, Math.round((title.spacing ?? 0) * 100), (v) => live({ spacing: v / 100 }))}
         {slider('studio-words', 'Espaciado de palabras', `${Math.round((title.wordSpacing ?? 0) * 100)}`, -30, 150, 1, Math.round((title.wordSpacing ?? 0) * 100), (v) => live({ wordSpacing: v / 100 || undefined }))}
         {slider('studio-width', 'Ancho del bloque', `${Math.round((title.blockWidth ?? 0.9) * 100)} %`, 20, 98, 1, Math.round((title.blockWidth ?? 0.9) * 100), (v) => live({ blockWidth: v === 90 ? undefined : v / 100 }))}
+        {title.figures ? slider('studio-figures', 'Ancho de las cifras', `${Math.round(title.figures * 100)}`, 30, 120, 1, Math.round(title.figures * 100), (v) => live({ figures: v / 100 })) : null}
       </div>
       <div className="studio-grid">
         <Field label="Mayúsculas y minúsculas">
@@ -532,7 +562,13 @@ function TypeTab({ clip, ids, slider, live, set, start, end }: Edit & { start: (
         </Field>
         <Field label="Estilo tipográfico">
           <div className="studio-segmented" role="group" aria-label="Estilo">
-            <button aria-pressed={Boolean(title.italic)} onClick={() => set({ italic: title.italic ? undefined : true })} title="Itálica" aria-label="Itálica">
+            <button
+              aria-pressed={Boolean(title.italic)}
+              disabled={Boolean(family && !family.italic)}
+              onClick={() => set({ italic: title.italic ? undefined : true })}
+              title={family && !family.italic ? `«${family.name}» no trae cursiva` : 'Itálica'}
+              aria-label="Itálica"
+            >
               <i>I</i>
             </button>
             <button aria-pressed={Boolean(title.underline)} onClick={() => set({ underline: title.underline ? undefined : true })} title="Subrayado" aria-label="Subrayado">
@@ -540,6 +576,14 @@ function TypeTab({ clip, ids, slider, live, set, start, end }: Edit & { start: (
             </button>
             <button aria-pressed={Boolean(title.strike)} onClick={() => set({ strike: title.strike ? undefined : true })} title="Tachado" aria-label="Tachado">
               <s>T</s>
+            </button>
+            <button
+              aria-pressed={Boolean(title.figures)}
+              onClick={() => set({ figures: title.figures ? undefined : 0.6 })}
+              title="Cifras de ancho fijo: un contador o un reloj no baila al cambiar"
+              aria-label="Cifras de ancho fijo"
+            >
+              123
             </button>
           </div>
         </Field>
@@ -580,9 +624,6 @@ function LookTab({ clip, ids, slider, live, set }: Edit) {
   return (
     <div className="studio-section">
       <div className="studio-grid">
-        <Field label="Color del texto">
-          <input type="color" value={title.color} aria-label="Color del texto" onChange={(e) => live({ color: e.target.value })} />
-        </Field>
         <Field label="Color del fondo">
           <input
             type="color"
@@ -623,7 +664,6 @@ function LookTab({ clip, ids, slider, live, set }: Edit) {
         </div>
       )}
       <div className="studio-grid">
-        {slider('studio-opacity', 'Opacidad', `${Math.round((clip.opacity ?? 1) * 100)}%`, 0, 100, 1, Math.round((clip.opacity ?? 1) * 100), (v) => commands.setOpacity(ids, v / 100))}
         {slider('studio-outline', 'Grosor del contorno', `${title.outline ? Math.round((title.outlineWidth ?? 0.1) * 100) : 0} px`, 0, 25, 1, title.outline ? Math.round((title.outlineWidth ?? 0.1) * 100) : 0, (v) =>
           live(v ? { outline: title.outline ?? '#000000', outlineWidth: v / 100 } : { outline: undefined }),
         )}
@@ -651,23 +691,8 @@ function LookTab({ clip, ids, slider, live, set }: Edit) {
         {slider('studio-sy', 'Sombra Y', `${px(fx.shadow?.y ?? 0)} px`, -40, 40, 1, px(fx.shadow?.y ?? 0), (v) => moveShadow({ y: v / 1080 }))}
       </div>
 
-      <h3 className="studio-head">Efectos de acabado</h3>
-      <Field label="Modo de fusión" wide>
-        <select value={clip.blend ?? ''} aria-label="Modo de fusión" onChange={(e) => commands.setBlend(ids, e.target.value || undefined)}>
-          <option value="">Normal</option>
-          {[...new Set(BLENDS.map((b) => b.group))].map((group) => (
-            <optgroup key={group} label={group}>
-              {BLENDS.filter((b) => b.group === group).map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </Field>
       <details className="studio-more">
-        <summary>Texturas, materiales y más efectos</summary>
+        <summary title="Texturas, materiales y más efectos">Más efectos</summary>
         <MaterialControls title={title} ids={ids} slider={slider} />
         <BackdropControl title={title} ids={ids} slider={slider} />
         <LayerEffects title={title} ids={ids} slider={slider} />

@@ -1,5 +1,5 @@
 /** El sonido de la pieza elegida: cambiarlo, quitarlo o escucharlo. */
-import { Volume2 } from 'lucide-react'
+import { Volume2 } from '../icons'
 import { useEffect, useState } from 'react'
 import { NOT_EFFECTS, soundFor } from '../model/elementsounds'
 import { graphicKind } from '../model/graphics'

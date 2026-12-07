@@ -12,6 +12,7 @@
  *   finish                        color, HDR, exportar un tramo y cola (tests/finish.sh)
  *   more, queue-save, queue-run   tema, atajos, letras, capítulos y cola guardada (tests/more.sh)
  *   speech                        subtítulos automáticos con el modelo de voz (tests/speech.sh)
+ *   agente                        la pantalla «Agente» con el harness y el guion simulado
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
 import { platform } from './platform'
@@ -22,6 +23,7 @@ import { useStore } from './store'
 
 import { currentStep, sleep, state, until } from './selftest-shared'
 import { aiChannel, aiIncluded, aiSettings } from './selftest-ai'
+import { agentScreen } from './selftest-agente'
 import { editByKeyboard, extras, frame, montage, text, tools, tracks } from './selftest-editing'
 import { fx } from './selftest-fx'
 import { blankCanvas, mediaKinds, promoShots } from './selftest-media'
@@ -57,9 +59,9 @@ export async function selftest(): Promise<void> {
     setTheme('dark')
     // La segunda parte de la prueba de la cola necesita lo que dejó la primera.
     if (script !== 'queue-run') useStore.setState({ queue: [] })
-    const scripts: Record<string, () => Promise<object>> = { ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
+    const scripts: Record<string, () => Promise<object>> = { agente: agentScreen, ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
     const stuck = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'canvas' || script === 'promo' || script === 'ia' ? 400_000 : 150_000),
+      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' || script === 'agente' ? 400_000 : 150_000),
     )
     const report = await Promise.race([scripts[script]?.() ?? preview(script.replace('preview:', '')), stuck])
     await platform.report({ readyMs, cuttableMs, ...report })

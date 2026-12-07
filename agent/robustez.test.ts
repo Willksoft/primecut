@@ -11,7 +11,9 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import * as core from './core.ts'
 import { handle } from './mcp.ts'
+import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
+import { crashReason } from './render.ts'
 import { call, TOOLS } from './tools.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'primecut-robusto-'))
@@ -20,11 +22,14 @@ process.env.PRIMECUT_SOUNDS = join(folder, 'sonidos')
 process.env.PRIMECUT_BRANDS = join(folder, 'marcas')
 process.env.PRIMECUT_RESOURCES = join(folder, 'recursos')
 process.env.PRIMECUT_PROJECTS = join(folder, 'proyectos')
+// Las órdenes con basura también guardan en la biblioteca: nunca en la de la persona.
+process.env.PRIMECUT_LIBRARY = join(folder, 'mi-biblioteca', 'biblioteca.json')
 // Sin la aplicación a mano ni el canal abierto: lo que necesita la aplicación tiene que decirlo, no romperse.
 process.env.PRIMECUT_PIPE = `PrimeCutPro.NoExiste.${process.pid}`
 after(() => {
   process.chdir(here)
-  rmSync(folder, { recursive: true, force: true })
+  // En Windows un antivirus o un archivo recién cerrado puede tardar en soltarse.
+  rmSync(folder, { recursive: true, force: true, maxRetries: 60, retryDelay: 500 })
 })
 
 const names = TOOLS.map((t) => t.name)
@@ -141,6 +146,16 @@ test('lo que necesita la aplicación lo dice en vez de romperse', () => {
     assert.throws(() => call(name, args), (e: Error) => e instanceof core.UsageError && /Prime Cut Pro|aplicación|Agentes/.test(e.message), name)
 })
 
+test('si la aplicación se cae al pintar cuadros, se dice por qué', () => {
+  const app = 'C:/tmp/app-agente/Prime Cut Pro.dll'
+  const sinDll = "Unhandled exception. System.Windows.Markup.XamlParseException: ...\n ---> System.IO.FileNotFoundException: Could not load file or assembly 'Microsoft.Web.WebView2.Wpf, Version=1.0.4370.26'"
+  assert.match(crashReason(sinDll, app) ?? '', /le falta Microsoft\.Web\.WebView2\.Wpf\.dll \(C:\/tmp\/app-agente\).*compilarla/)
+  const otroNet = "You must install or update .NET to run this application.\n\nApp: x\nArchitecture: x64\nFramework: 'Microsoft.NETCore.App', version '10.0.0' (x64)"
+  assert.match(crashReason(otroNet, app) ?? '', /falta Microsoft\.NETCore\.App 10\.0\.0: la variable DOTNET_ROOT/)
+  assert.match(crashReason('Unhandled exception. System.InvalidOperationException: algo', app) ?? '', /falló: System\.InvalidOperationException: algo/)
+  assert.equal(crashReason('', app), undefined)
+})
+
 test('probar comprueba una lista de capas sin guardar nada', () => {
   const file = join(folder, 'probar.primecut')
   core.newProject(file, { format: '9:16', seconds: 4, overwrite: true })
@@ -170,7 +185,7 @@ interface ListedTool {
   inputSchema: {
     type: string
     properties: Record<string, { type?: unknown; description?: unknown; enum?: unknown }>
-    required: string[]
+    required?: string[]
   }
 }
 
@@ -189,12 +204,17 @@ test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca 
   assert.equal(answer({ jsonrpc: '2.0', id: 2, method: 'no/existe' }).error.code, -32601)
   assert.equal(answer({ jsonrpc: '2.0', method: 'notifications/initialized' }), null)
   const listed = answer({ jsonrpc: '2.0', id: 3, method: 'tools/list' }).result.tools
-  assert.equal(listed.length, TOOLS.length)
-  // Cada orden tiene descripción y un esquema que un cliente puede usar.
+  assert.equal(listed.length, toolsForList(TOOLS).length)
+  assert.equal(toolsForList(TOOLS, true).length, TOOLS.length)
+  assert.ok(listed.some((t) => t.name === 'primecut_mas'))
+  // Cada orden tiene descripción y un esquema que un cliente puede usar: JSON Schema sin claves propias (Gemini rechaza
+  // «aliases») ni «required» vacío.
+  assert.doesNotMatch(JSON.stringify(listed), /"aliases"|"required":\[\]/)
+  assert.doesNotMatch(JSON.stringify(TOOLS.map(inputSchemaOf)), /"aliases"/)
   for (const tool of listed) {
     assert.ok(tool.description.length > 20, tool.name)
     assert.equal(tool.inputSchema.type, 'object')
-    for (const key of tool.inputSchema.required) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
+    for (const key of tool.inputSchema.required ?? []) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
     for (const [key, schema] of Object.entries(tool.inputSchema.properties)) assert.ok(schema.type && (schema.description || schema.enum || ['proyecto'].includes(key) || key.length), `${tool.name}.${key}`)
   }
 })

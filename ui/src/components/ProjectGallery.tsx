@@ -1,14 +1,15 @@
-/** Los proyectos listos, como fichas: se ve cómo son y al abrirlos traen todas sus piezas. */
+/** Las plantillas listas, como fichas: se ve cómo son y al abrirlas traen todas sus piezas. */
 import { useEffect, useRef, useState } from 'react'
 import { drawTitle, fontsReady } from '../media/titles'
 import { titleAt } from '../model/fxanim'
 import { fullPose } from '../model/channels'
 import type { MotionPlan } from '../model/motionplans'
 import { READY, type ReadyProject } from '../model/ready'
+import { useReady } from '../useReady'
 import { templateWithMedia, useMyLibrary } from '../myLibrary'
 import { notify, openReady, openTemplateFile } from '../store'
 import { clock } from './format'
-import { Pager, TILE_PAGE, usePager } from './Pager'
+import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 
 const WIDE = 220
 
@@ -106,21 +107,25 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu,
 
 export function ProjectGallery({ search = '' }: { search?: string }) {
   // Las plantillas propias entran y salen de la lista: se repinta cuando cambian.
-  useMyLibrary((s) => s.proyectos)
+  const mine = useMyLibrary((s) => s.proyectos)
+  // Las recreaciones de Instagram llegan aparte (pesan varios MB): al llegar, se repinta.
+  const ready = useReady()
+  // «mine» y «ready» no se leen aquí, pero cambian READY: al cambiar se vuelve a pintar.
+  void mine
+  void ready
   const wanted = plain(search.trim())
   const list = READY.filter((project) => !wanted || plain(`${project.name} ${project.note}`).includes(wanted))
-  const top = useRef<HTMLDivElement>(null)
-  const pager = usePager(list.length, TILE_PAGE, search, top)
+  const scroll = useScrollLoad(list.length, TILE_STEP, search)
   return (
     <>
-      <div ref={top}>
+      <div>
         <div className="ready-grid">
-          {list.slice(pager.from, pager.to).map((project) => (
+          {list.slice(0, scroll.shown).map((project) => (
             <Card key={project.id} project={project} />
           ))}
         </div>
-        {!list.length && <p className="note">No hay ningún proyecto que se llame así.</p>}
-        <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+        {!list.length && <p className="note">No hay ninguna plantilla que se llame así.</p>}
+        <LoadMore {...scroll} />
       </div>
     </>
   )

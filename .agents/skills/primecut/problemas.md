@@ -33,7 +33,7 @@ Los fallos de datos no cambian el archivo: puedes corregir y repetir sin miedo.
 | Síntoma | Qué hacer |
 |---|---|
 | `No encuentro la aplicación` / `La aplicación compilada es antigua` | Instálala o compílala con `run.cmd`; o define `PRIMECUT_APP` con la ruta del .exe. |
-| `No se pudieron sacar los cuadros: …` | Mira el motivo. Si dice que no responde, comprueba que no haya otra copia de Prime Cut Pro trabajando y reintenta con menos segundos. |
+| `No se pudieron sacar los cuadros: …` | Mira el motivo. Si dice que no responde, comprueba que no haya otra copia de Prime Cut Pro trabajando y reintenta con menos segundos. Si le falta una .dll, vuelve a compilarla en esa carpeta (mejor fuera de Temp: la limpieza de Windows la vacía). |
 | `La persona tiene apagado el control por IA` / no hay conexión | Configuración → Agentes → «Permitir que una IA use esta aplicación» (viene encendido de fábrica). Mientras tanto, trabaja sobre archivos. |
 | `La persona cambió algo mientras trabajabas` | La persona tocó el proyecto abierto: vuelve a leerlo con `primecut_ver` y repite. |
 | Un clic no hace nada en `primecut_en_vivo` | Haz `captura` antes y después de cada acción; usa `controles` para el nombre exacto del botón; la rueda desplaza lo que no cabe. |
@@ -43,7 +43,8 @@ Los fallos de datos no cambian el archivo: puedes corregir y repetir sin miedo.
 
 - **La hoja sale en negro o vacía:** el proyecto no tiene nada en esos segundos; mira `primecut_ver` para los tiempos de cada capa.
 - **`primecut_fidelidad` da una nota baja pero a ojo se parece:** si el original lleva fotos o videos que no tienes, esos segundos bajan siempre. Míralos con `primecut_comparar` antes de «corregirlos».
-- **No se ve el movimiento:** una hoja son cuadros quietos. Pide varios segundos seguidos (`desde` y `hasta`) para ver el recorrido.
+- **No se ve el movimiento:** una hoja son cuadros quietos. Pide cuadros seguidos (`desde`, `hasta` y `cadaCuadros: 1`) o los de `primecut_cadencia`, uno por imagen.
+- **Una medida a ojo no cuadra (un degradado, un círculo, una línea, un borde):** `primecut_ajustar` la saca con números a subpíxel y en las unidades de las capas.
 
 ## Descargas, marca y exportación
 

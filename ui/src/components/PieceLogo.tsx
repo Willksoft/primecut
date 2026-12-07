@@ -1,5 +1,5 @@
 /** Tu logo en las piezas con marca: elegirlo, importarlo, pintarlo y ponerlo en todo el proyecto. */
-import { ImagePlus } from 'lucide-react'
+import { ImagePlus } from '../icons'
 import { TAKES_LOGO } from '../model/graphics'
 import { importLogo, setPieceLogo, useStore } from '../store'
 

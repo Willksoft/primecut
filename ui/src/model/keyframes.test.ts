@@ -47,6 +47,20 @@ test('las capas con claves se colocan por instante del original, aunque el clip 
   assert.equal(effective({ ...clip, off: ['transform'] }).keys, undefined)
 })
 
+test('«mantener» se queda quieta hasta la clave siguiente, no se emborrona y se guarda', () => {
+  const keys = [key(1, 0), key(2, 0.4), key(3, 0.1)]
+  assert.equal(poseAt(keys, 1.99, 'hold').x, 0)
+  assert.equal(poseAt(keys, 2, 'hold').x, 0.4)
+  assert.equal(poseAt(keys, 2.5, 'hold').x, 0.4)
+  assert.equal(poseAt(keys, 9, 'hold').x, 0.1)
+  // Un salto no tiene recorrido: el desenfoque de movimiento lo pintaría como dos imágenes.
+  const clip: Clip = { ...newClip('a', 5), keys, keyEase: 'hold', motionBlur: true }
+  const [layer] = compose([clip], [], canvas, size).segments[0].layers
+  assert.ok(layer.keyed && !layer.smear)
+  const [back] = restore(serialize(['a'], [clip], [], () => 'C:/a.mp4'), ['m1']).clips
+  assert.equal(back.keyEase, 'hold')
+})
+
 test('las claves se guardan con el proyecto', () => {
   const clip: Clip = { ...newClip('a', 5), keys: [key(0, 0), key(2, 0.3)], keyEase: 'linear' }
   const file = serialize(['a'], [clip], [], () => 'C:/a.mp4')

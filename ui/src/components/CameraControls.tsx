@@ -1,5 +1,5 @@
 /** Lo que se cambia de una cámara en el inspector: encendida, tipo, lente y cada propiedad con su clave. */
-import { Diamond } from 'lucide-react'
+import { Diamond } from '../icons'
 import { useRef, useSyncExternalStore } from 'react'
 import { applyCameraPreset, commands, keyMoment, setCameraOn } from '../commands'
 import { cameraPreset } from '../model/camera-presets'

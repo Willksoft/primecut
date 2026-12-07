@@ -12,6 +12,7 @@ import { dropText, insertElement, player } from '../store'
 import { TEXT_DRAG } from './Timeline'
 import { Catalog } from './Catalog'
 import { Tile } from './Tile'
+import { useReady } from '../useReady'
 
 const FRAMES = { '16:9': [384, 216], '9:16': [216, 384], '4:5': [256, 320] } as const
 
@@ -170,6 +171,7 @@ type Entry = { id: string; group: string } & ({ element: ProjectElement } | { te
 export function ProjectLibraryPanel({ search = '' }: { search?: string }) {
   // Calcularlo recorre todos los proyectos: se hace una vez al abrir y otra si cambia lo propio.
   const mineElements = useMyLibrary((s) => s.elementos)
+  const ready = useReady()
   const all = useMemo<Entry[]>(() => {
     const { elements, texts } = projectLibrary()
     const order = ['Transiciones', 'Fondos', 'Interfaz', 'Textos']
@@ -178,14 +180,14 @@ export function ProjectLibraryPanel({ search = '' }: { search?: string }) {
       ...texts.map((text) => ({ id: text.id, group: 'Estilos de texto', text })),
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mineElements])
+  }, [mineElements, ready])
   const wanted = search.trim().toLowerCase()
   const entries = wanted
     ? all.filter((entry) => ('element' in entry ? entry.element.name : entry.text.name).toLowerCase().includes(wanted) || entry.group.toLowerCase().includes(wanted))
     : all
   return (
     <>
-      <p className="note">Las partes de cada proyecto listo, sueltas. Un clic las pone en el cursor con sus capas, para cambiar textos y colores.</p>
+      <p className="note">Las partes de cada plantilla, sueltas. Un clic las pone en el cursor con sus capas, para cambiar textos y colores.</p>
       <Catalog
         kind="project-element"
         entries={entries}

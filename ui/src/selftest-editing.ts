@@ -25,7 +25,7 @@ import { valueAt } from './model/audio'
 import { timelineView } from './timelineView'
 import { parseSrt } from './model/srt'
 
-import { sleep, state, until } from './selftest-shared'
+import { sleep, state, until, openCards } from './selftest-shared'
 import { play } from './selftest-rest'
 
 export const describe = (clips: Clip[]) =>
@@ -304,11 +304,6 @@ export async function extras() {
     document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click()
     await sleep(120)
   }
-  /** Abre una pestaña del panel derecho como lo haría una persona. */
-  const tab = async (label: string) => {
-    document.querySelector<HTMLButtonElement>(`.inspector [role=tab][aria-label="${label}"]`)!.click()
-    await sleep(250)
-  }
   const setSlider = async (id: string, value: number) => {
     const input = document.querySelector<HTMLInputElement>(`#${id}`)!
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, String(value))
@@ -354,14 +349,14 @@ export async function extras() {
 
   useStore.setState({ selection: [music.id] })
   await sleep(200)
-  await tab('Audio')
+  await openCards('Volumen')
   checks['el panel ofrece bajar con la voz'] =
-    document.querySelector<HTMLInputElement>('.inspector input[role=switch]')?.checked === true
+    document.querySelector<HTMLInputElement>('.inspector .section[data-ask~="audio"] input[role=switch]')?.checked === true
   await setSlider('fadeIn', 1)
   checks['fundido de entrada desde el panel'] = (state().items[0].fadeIn === 1 && at(0.5) < 0.6) || String(at(0.5))
   useStore.setState({ selection: [state().clips[0].id] })
   await sleep(200)
-  await tab('Audio')
+  await openCards('Volumen')
   await setSlider('fadeOut', 2)
   checks['fundido de salida en la principal'] = state().clips[0].fadeOut === 2
 

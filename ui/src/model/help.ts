@@ -46,10 +46,23 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Solo cambia cómo lo ves: ni el proyecto ni lo que exportas cambian, siempre sale con el fondo del proyecto.'],
       },
       {
+        title: 'Exportar con fondo transparente',
+        about: 'Para montar el video encima de otra imagen, una web o un juego.',
+        steps: [
+          'En «Exportar», marca «Fondo transparente». El fondo del proyecto no se pinta y cada texto, forma y pieza conserva su alfa (los bordes suaves y los brillos, sin halo negro).',
+          'Elige uno de los preajustes: ProRes 4444 (.mov) para editores, WebM (VP9) para web o una secuencia de PNG (una carpeta con los fotogramas numerados).',
+          'La cuadrícula del visor («Transparencia (cuadrícula)») enseña dónde no hay imagen.',
+        ],
+        tips: [
+          'Las transiciones, los modos de fusión, el cristal y las capas de efectos no conservan el alfa: se avisa antes de exportar.',
+          'El GIF no lleva transparencia; el alfa necesita recodificar (no vale «Sin recodificar»).',
+        ],
+      },
+      {
         title: 'Cómo está organizada la ventana',
         steps: [
-          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Proyectos). A la derecha de esa fila, el botón de distribuciones, «Agentes» y «Exportar».',
-          'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas se paginan al final.',
+          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, el de otros programas de IA, «Agente» y «Exportar».',
+          'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas van cargando solas según bajas.',
           'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
           'Abajo, las herramientas y el timeline con sus pistas.',
@@ -58,7 +71,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Cambiar la distribución de la ventana',
-        about: 'El botón de paneles, a la izquierda de «Agentes».',
+        about: 'El botón de paneles, a la izquierda de los de IA.',
         steps: [
           'Púlsalo y elige: «Clásica» (módulos arriba), «Módulos a la izquierda» o «a la derecha» (una barra vertical a toda la altura), «Reels», «Reels a la derecha», «Espejo» o «Visor grande».',
           'En las de barra vertical, Inicio, Configuración, Importar y Guardar van juntos arriba de la barra, en una columna, y los módulos debajo.',
@@ -98,7 +111,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Empezar desde un proyecto ya hecho',
         about: 'La forma más rápida de tener un anuncio animado.',
         steps: [
-          'En el inicio, o en «Proyectos» arriba, pasa el cursor por una ficha para verla moverse.',
+          'En el inicio, o en «Plantillas» arriba, pasa el cursor por una ficha para verla moverse.',
           'Ábrela: quedan todas sus piezas en el timeline.',
           'Elige cada capa: sus textos y fotos están en «Contenido» y sus colores en «Estilo».',
           'Pon tu logo en todas desde Configuración → Proyecto.',
@@ -149,14 +162,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           '«Exportar» guarda en un archivo todo lo tuyo: materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos y plantillas.',
           '«Importar» suma la biblioteca de otra persona o la que dejó una IA (.json o un paquete .zip). Se suma a la tuya, no la pisa.',
-          '«Guardar plantilla» guarda el proyecto abierto como plantilla: sale la primera en «Proyectos».',
+          '«Guardar plantilla» guarda el proyecto abierto como plantilla: sale la primera en «Plantillas».',
           'Debajo ves lo que hay en tu biblioteca y puedes quitar lo que no quieras.',
         ],
         tips: ['El archivo .json no lleva tus videos ni sonidos grandes: para que viajen, una IA exporta un paquete .zip con primecut_biblioteca.', 'Para guardar un elemento, una transición, un movimiento o un estilo de textos: clic derecho sobre capas del timeline.'],
       },
       {
-        title: 'Guardar mis propios proyectos base',
-        steps: ['Monta tu proyecto.', 'Abre «Proyectos» y pulsa «Guardar este montaje».', 'Vuelve a usarlo cuando quieras, si quieres con tus videos y fotos.'],
+        title: 'Guardar mis propias plantillas',
+        steps: ['Monta tu proyecto.', 'Abre «Plantillas» y pulsa «Guardar este montaje».', 'Vuelve a usarla cuando quieras, si quieres con tus videos y fotos.'],
       },
       {
         title: 'Llevar un proyecto a otro equipo',
@@ -229,8 +242,17 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Marcadores y grupos',
-        steps: ['Ctrl+M pone un marcador; doble clic le cambia el nombre.', 'Ctrl+G agrupa lo elegido y Ctrl+Mayús+G lo desagrupa.'],
+        steps: ['Ctrl+M pone un marcador; doble clic le cambia el nombre.', 'Ctrl+G agrupa lo elegido y Ctrl+Mayús+G lo desagrupa.', 'Doble clic en una capa de un grupo (en el timeline o en el visor) entra en el grupo para editarla sola; haz clic fuera para salir.', 'Clic derecho sobre un grupo → «Desagrupar» o «Crear clip compuesto» (la precomposición).'],
         tips: ['Los marcadores se exportan como capítulos en MP4, MOV, MKV, WebM y M4A.'],
+      },
+      {
+        title: 'Elegir varias capas y alinearlas',
+        steps: [
+          'En el visor, Mayús o Ctrl + clic suma o quita una capa, y arrastrar desde un sitio vacío (o con Mayús) dibuja un recuadro que elige las que toca. En el timeline vale igual, y Ctrl+A elige todo.',
+          'Arrastra cualquiera de las elegidas sobre el video para moverlas juntas.',
+          'A la derecha, «Alinear y repartir»: alinear por un borde o por el centro, repartir con huecos iguales y ordenar en fila, columna o cuadrícula. «Entre sí» usa las capas; «Con el cuadro» (o Alt al pulsar), el video.',
+        ],
+        tips: ['Un grupo se mueve entero. Los textos guardan un pequeño margen con el borde del video.'],
       },
       {
         title: 'Multicámara',
@@ -250,12 +272,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['No admite cambio de velocidad, croma, máscara ni animaciones de la lista.'],
       },
       {
-        title: 'Reutilizar lo de los proyectos',
-        about: 'Fondos, partes de interfaz, textos, acabados y movimientos de cada proyecto listo, sueltos.',
+        title: 'Reutilizar lo de las plantillas',
+        about: 'Fondos, partes de interfaz, textos, acabados y movimientos de cada plantilla, sueltos.',
         steps: [
-          '«Gráficos» → «De proyectos»: fondos, partes de interfaz y estilos de texto; un clic los pone en el cursor.',
-          '«Materiales» → «De proyectos»: sus degradados y resplandores.',
-          '«Animaciones» → «De proyectos»: sus movimientos de entrada, para la capa elegida.',
+          '«Gráficos» → «De plantillas»: fondos, partes de interfaz y estilos de texto; un clic los pone en el cursor.',
+          '«Materiales» → «De plantillas»: sus degradados y resplandores.',
+          '«Animaciones» → «De plantillas»: sus movimientos de entrada, para la capa elegida.',
         ],
       },
       {
@@ -269,7 +291,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Empezar con una plantilla',
         steps: [
-          'Abre «Proyectos» y elige una de las tres primeras: lanzamiento, tu app con botones o producto y oferta.',
+          'Abre «Plantillas» y elige una de las tres primeras: lanzamiento, tu app con botones o producto y oferta.',
           'Cada texto, foto y botón es una capa con su nombre: elígela y cambia lo tuyo a la derecha.',
           'Cambia los colores de los fondos en «Estilo», y los botones en «Contenido».',
         ],
@@ -280,7 +302,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Nombres y colores de elementos y pistas',
-        steps: ['Clic derecho sobre un elemento → «Cambiar nombre…» o «Color de la tarjeta» (también arriba del inspector).', 'Clic derecho sobre el nombre de una pista, a la izquierda, para renombrarla o darle color.'],
+        steps: ['Clic derecho sobre una capa, en el timeline o en el visor → «Cambiar nombre…» o uno de los puntos de color.', 'Clic derecho sobre el nombre de una pista, a la izquierda, para renombrarla o darle color.'],
         tips: ['El color es solo para organizarte: no cambia el video.'],
       },
       {
@@ -364,10 +386,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Pedirle un video al agente',
+        about: 'El botón «Agente», arriba junto a «Exportar»: le escribes lo que quieres y monta el video en capas que puedes editar.',
+        steps: [
+          'La primera vez, pulsa el modelo, abajo, elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
+          'A la izquierda están tus proyectos con sus conversaciones. «Proyecto nuevo» monta un video desde cero; «Nueva conversación» o el «+» de un proyecto trabajan sobre ese proyecto. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
+          'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
+          'Un video nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus proyectos. Sobre tu proyecto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+        ],
+        tips: ['Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo y se buscan arriba.', 'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.', 'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.'],
+      },
+      {
         title: 'Que una IA use la aplicación',
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
-          'Arriba, a la derecha, está «Agentes»: ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
+          'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también desde la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
           'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
@@ -514,14 +547,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Haz clic sobre el texto en el visor: se rodea con una caja. Arrástralo para moverlo.',
           'Las esquinas cambian el tamaño, los lados de la izquierda y la derecha lo estiran, los de arriba y abajo lo inclinan y el círculo de arriba lo gira (con Mayús, de 15 en 15 grados).',
-          'Doble clic para escribir el texto allí mismo. Clic derecho, o la barrita de debajo, para duplicar, distorsionar las esquinas, restablecer o eliminar.',
+          'Doble clic (u otro clic sobre un texto ya elegido) para escribir y borrar allí mismo; Esc o un clic fuera termina, y un texto que se deja vacío se quita. Clic derecho, o la barrita de debajo, para duplicar, distorsionar las esquinas, restablecer o eliminar.',
         ],
         tips: ['Un clic en un sitio vacío suelta lo elegido; otro clic reproduce o pausa.'],
       },
       {
         title: 'Cambiar de letra',
-        steps: ['Elige el texto y, a la derecha, «Editor → Tipografía → Familia tipográfica» (o la pestaña «Estilo» en el modo Avanzado).', 'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.'],
-        tips: ['Las letras del catálogo necesitan internet la primera vez.'],
+        steps: [
+          'Elige el texto y, a la derecha, en «Editor → Texto», pulsa la lista de letras que está junto al color (o la pestaña «Estilo» en el modo Avanzado).',
+          'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.',
+          'Pulsa «Importar letra…» o arrastra un archivo .ttf, .otf, .woff o .woff2 al selector: queda en «Mis letras» y viaja dentro del proyecto.',
+        ],
+        tips: [
+          'Las letras del catálogo necesitan internet la primera vez. «Actualizar letras» vuelve a mirar las instaladas sin reiniciar.',
+          'Si un proyecto llega con una letra que falta, se avisa y ese texto se ve con otra; el proyecto conserva su nombre hasta que la cambies (en todas las capas a la vez).',
+        ],
       },
       {
         title: 'Subtítulos automáticos',
@@ -607,7 +647,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
         tips: [
           'El desenfoque solo se nota en lo que se mueve rápido.',
-          'Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto; se quita en la misma casilla.',
+          'Los recorridos hechos, las plantillas y lo que mueve la IA ya lo traen puesto; se quita en la misma casilla.',
           'Exportar con desenfoque tarda más.',
         ],
       },
@@ -620,6 +660,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Ajusta colores, relieve y reflejos en la pestaña «Estilo».',
         ],
         tips: ['El cristal y el liquid glass necesitan algo detrás.', '«Quitar el material» lo deja como era.'],
+      },
+      {
+        title: 'Montar una pantalla de aplicación',
+        about: 'Componentes de interfaz con un tema común y gestos ya hechos.',
+        steps: [
+          'En «Materiales» o «Gráficos», pulsa «Tema e interfaz».',
+          'Elige un tema (claro, oscuro, vidrio, arena, noche o menta) y añade los componentes que necesites.',
+          'Cambia sus textos y colócalos; cada parte es una capa con nombre «Componente: parte».',
+          'Con clic derecho en una capa: «Gesto de interfaz…» para el clic, el toque, escribir, desplazar, acercar, abrir, cerrar, un mensaje, el interruptor o un aviso.',
+        ],
+        tips: [
+          'Al cambiar el tema cambian todos los componentes a la vez; lo que pintaste a mano no se toca.',
+          'Un gesto dura entre 0,2 y 0,5 s y deja fotogramas clave normales: se puede retocar todo.',
+          'En «Plantillas» están «Chat en el móvil» y «Panel web» como ejemplo.',
+        ],
       },
       {
         title: 'Animar desde el módulo Animaciones',
@@ -650,8 +705,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Dibujar y transformar figuras con la pluma',
         steps: [
-          'Elige una forma. Un rectángulo o un círculo: pulsa «Convertir en figura editable».',
-          'Pulsa «Editar los puntos» y arrástralos en el visor.',
+          'Elige una forma. Un rectángulo o un círculo: pulsa «Convertir a puntos».',
+          'Pulsa «Editar puntos» y arrástralos en el visor.',
           'Añade, quita o curva puntos desde el panel.',
           'Para que se transforme: «Animar la figura», muévete en el tiempo y cambia los puntos.',
         ],
@@ -722,7 +777,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Ver cómo está hecho un proyecto en capas',
         about: 'Los proyectos «(en capas)» no usan piezas: cada cosa es una forma o un texto en su capa.',
         steps: [
-          'Ábrelo desde «Proyectos». El nombre de cada capa se ve en el timeline.',
+          'Ábrelo desde «Plantillas». El nombre de cada capa se ve en el timeline.',
           'Elige una capa: en «Estilo» están sus medidas y colores, y en «Animar», sus fotogramas clave.',
           'Cámbiala, quítala o duplícala sin tocar las demás.',
           'Para renombrar una capa: «Más» → «Información» → «Nombre de la capa».',
@@ -745,8 +800,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Elige la pieza: en «Contenido» se ven numeradas las fotos que enseña, también las de ejemplo.',
           'Pulsa una y elige un archivo, una de tu biblioteca o una de ejemplo.',
-          'Para ordenarlas o encuadrarlas, «Elegir y encuadrar fotos…».',
-          '«Volver a las de ejemplo» deja la pieza como venía.',
+          'Para ordenarlas o encuadrarlas, «Elegir fotos…».',
+          '«Fotos de ejemplo» deja la pieza como venía.',
         ],
         tips: ['Se cambia una pieza cada vez.'],
       },
@@ -781,7 +836,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Armar un video sin saber de animación',
         about: '«A mi manera» monta fondos, escenas, cortinas, sonidos y música.',
-        steps: ['«Proyectos → A mi manera».', 'Elige un punto de partida y cambia los textos de cada escena.', 'Elige formato, colores y ritmo y pulsa «Crear video».'],
+        steps: ['«Plantillas → A mi manera».', 'Elige un punto de partida y cambia los textos de cada escena.', 'Elige formato, colores y ritmo y pulsa «Crear video».'],
       },
       {
         title: 'Construir desde cero con formas',
@@ -873,6 +928,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'La exportación tarda mucho',
         steps: ['Los efectos en movimiento, las capas, el croma y las máscaras se calculan cuadro a cuadro.', 'Pon «Mientras está» en «quieta» en las piezas que no necesiten moverse.', 'Cierra programas pesados.'],
       },
+      {
+        title: 'Lottie: importar y exportar',
+        about: 'El JSON de animación que usan las webs y las apps; no es un video.',
+        steps: [
+          'Para importar: en Medios, «Lottie», o arrastra un .json o .lottie a la ventana. Entra en el cursor y se deshace de una vez.',
+          'Para exportar: «Exportar» → «Guardar como Lottie…», o clic derecho sobre las capas elegidas → «Guardar como Lottie…».',
+          'Antes de guardar sale la lista de lo que Lottie no puede llevar. Si aceptas, se guarda el resto.',
+        ],
+        tips: ['Viajan formas, textos, imágenes incrustadas, transformaciones con sus curvas, precomposiciones y máscaras sencillas.', 'No viajan video, audio, efectos, filtros, croma, cristal, piezas por código ni transiciones.'],
+      },
     ],
   },
   {
@@ -917,7 +982,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Hace falta FFmpeg instalado en el equipo.', 'Comprueba que hay sitio en el disco de destino.', 'Si «Sin recodificar» no se deja elegir, la ventana dice por qué: usa «Recodificar».'],
       },
       {
-        title: 'Un proyecto listo suena distinto o no suena',
+        title: 'Una plantilla suena distinto o no suena',
         steps: ['Su audio está en tu carpeta de sonidos, en «Audio original».', 'Configuración → General → «Abrir carpeta de sonidos».'],
         tips: ['Si falta, suena con efectos de repuesto.'],
       },

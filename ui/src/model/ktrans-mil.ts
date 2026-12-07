@@ -120,6 +120,38 @@ const ACCENTS: [id: string, name: string, rhythm: (p: number) => number, extra: 
   ['cine', 'de película', smooth, (h, p) => ({ grain: 0.65 * h, saturation: 1 - 0.7 * h, contrast: 1 + 0.35 * h, time: p })],
 ]
 
+/** Los acabados, para el desplegable de la transición puesta. */
+export const MIL_ACCENTS: [string, string][] = ACCENTS.map(([id, name]) => [id, name])
+
+export interface MilFamily {
+  name: string
+  variants: { moveId: string; name: string }[]
+}
+
+/** Cada movimiento base con sus direcciones y tamaños: una ficha por familia. */
+export const MIL_FAMILIES: MilFamily[] = (() => {
+  const by = new Map<string, MilFamily>()
+  for (const [family, moveId, moveName] of MOVES) {
+    const short = moveName.startsWith(`${family} `) ? moveName.slice(family.length + 1) : moveName
+    const found = by.get(family)
+    if (found) found.variants.push({ moveId, name: short })
+    else by.set(family, { name: family, variants: [{ moveId, name: short }] })
+  }
+  return [...by.values()]
+})()
+
+/** `k-m-empujar-r-limpio` → el movimiento y el acabado. */
+export function milParts(id: string): { moveId: string; accent: string } | null {
+  const clean = id.split('~')[0]
+  if (!clean.startsWith('k-m-')) return null
+  const rest = clean.slice(4)
+  const cut = rest.lastIndexOf('-')
+  return cut < 0 ? null : { moveId: rest.slice(0, cut), accent: rest.slice(cut + 1) }
+}
+
+/** El identificador de un movimiento con un acabado. */
+export const milId = (moveId: string, accent: string) => `k-m-${moveId}-${accent}`
+
 export const THOUSAND: Own[] = MOVES.flatMap(([family, moveId, moveName, at]) =>
   ACCENTS.map(([accent, accentName, rhythm, extra]): Own => ({
     group: `Mil · ${family}`,

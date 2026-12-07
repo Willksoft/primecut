@@ -97,7 +97,8 @@ export function Tile({
           use()
         })
       }
-      title={hint ? `${hint}${drag ? '\n\nClic para ponerlo, o arrástralo al timeline' : ''}` : drag ? 'Clic para ponerlo, o arrástralo al timeline' : undefined}
+      // El nombre va primero: en las fichas estrechas se corta y aquí se lee entero.
+      title={[name, hint, drag && 'Clic para ponerlo, o arrástralo al timeline'].filter(Boolean).join('\n\n')}
       onPointerEnter={animate ? () => setMoving(true) : undefined}
       onPointerLeave={animate ? () => setMoving(false) : undefined}
     >

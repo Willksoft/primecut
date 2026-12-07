@@ -5,7 +5,7 @@ import { ADJUSTMENT } from '../model/fx'
 import { isBase } from '../model/gaps'
 import { namedTrack } from '../model/connected'
 import { newClip } from '../model/timeline'
-import { get, renameTrack, setTrackColor, undo, useStore } from '../store'
+import { enterGroup, get, renameTrack, setTrackColor, undo, useStore, withGroups } from '../store'
 
 const clip = () => ({ ...newClip('m1', 4), name: undefined, tag: undefined })
 
@@ -13,6 +13,25 @@ const reset = () =>
   useStore.setState({ clips: [], items: [], tracks: {}, selection: [], past: [], future: [], media: {}, order: [] })
 
 afterEach(reset)
+
+describe('Grupos', () => {
+  test('el doble clic entra en el grupo, deja elegir una capa sola y se sale al elegir fuera', () => {
+    const first = { ...clip(), group: 1 }
+    const second = { ...clip(), group: 1 }
+    const loose = clip()
+    useStore.setState({ clips: [first, second, loose], selection: [] })
+    expect(withGroups([first.id])).toEqual([first.id, second.id])
+    expect(enterGroup(loose.id)).toBe(false)
+    expect(enterGroup(first.id)).toBe(true)
+    expect(get().selection).toEqual([first.id])
+    expect(withGroups([second.id])).toEqual([second.id])
+    useStore.setState({ selection: [second.id] })
+    expect(get().openGroup).toBe(1)
+    useStore.setState({ selection: [loose.id] })
+    expect(get().openGroup).toBeNull()
+    expect(withGroups([second.id])).toEqual([second.id, first.id])
+  })
+})
 
 describe('Nombre y color', () => {
   test('renombrar un elemento es un solo paso de deshacer', () => {

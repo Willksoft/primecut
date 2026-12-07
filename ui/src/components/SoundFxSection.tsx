@@ -77,7 +77,7 @@ export function SoundFxSection({ clip }: { clip: Clip }) {
             setDraft(FLAT_SOUND)
           }}
         >
-          Volver al sonido original
+          Sonido original
         </button>
       )}
       {!clip.sound && !isFlat(draft) && <p className="note">Pulsa Aplicar para oírlo. Se crea una copia; el original no se toca.</p>}

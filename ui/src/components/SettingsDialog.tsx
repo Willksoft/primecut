@@ -1,4 +1,4 @@
-import { Bot, CircleHelp, Download, FolderOpen, Keyboard, Library, Monitor, Moon, Palette, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from 'lucide-react'
+import { Bot, CircleHelp, Download, FolderOpen, HalfCircle, Keyboard, Library, Monitor, Moon, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from '../icons'
 import { useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
@@ -12,6 +12,7 @@ import { AiSetup } from './AiSetup'
 import { Help } from './Help'
 import { MyLibraryTools } from './MyLibraryTools'
 import { ProjectSettings } from './ProjectDialog'
+import { ResetButton } from './ResetButton'
 
 const GROUPS = ['Reproducir', 'Cortar', 'Organizar', 'Vista y archivo'] as const
 const THEMES: [Theme, string, typeof Moon][] = [
@@ -24,7 +25,7 @@ const SECTIONS = [
   ['project', 'Proyecto', SlidersHorizontal],
   ['library', 'Mi biblioteca', Library],
   ['general', 'General', Settings2],
-  ['look', 'Apariencia', Palette],
+  ['look', 'Apariencia', HalfCircle],
   ['saving', 'Guardado', Save],
   ['editing', 'Edición', Scissors],
   ['export', 'Exportación', Download],
@@ -91,9 +92,7 @@ function General() {
         </button>
       </Row>
       <Row title="Volver a como venía">
-        <button className="secondary" onClick={() => void reset()}>
-          <RotateCcw size={14} /> Restablecer ajustes
-        </button>
+        <ResetButton label="Restablecer ajustes" onClick={() => void reset()} />
       </Row>
     </>
   )
@@ -237,9 +236,7 @@ function Keys() {
         <p className="keys-note" aria-live="polite">
           {capturing ? 'Pulsa la tecla nueva (Esc para dejarlo como está).' : note || 'Pulsa una tecla de la lista para cambiarla.'}
         </p>
-        <button className="secondary" disabled={!Object.keys(overrides).length} onClick={() => (resetKeys(), setNote(''))}>
-          Restablecer atajos
-        </button>
+        <ResetButton label="Restablecer atajos" disabled={!Object.keys(overrides).length} onClick={() => (resetKeys(), setNote(''))} />
       </div>
       <div className="columns">
         {GROUPS.map((group) => (

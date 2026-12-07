@@ -3,7 +3,7 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 846 piezas animadas y 26 proyectos listos para personalizar con tus textos, colores, fotos y logo.
+- 846 piezas animadas y 26 plantillas listas para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
@@ -13,7 +13,7 @@ crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo
 | Empezar | Crear | Sonido y salida | Para desarrollar |
 |---|---|---|---|
 | [Abrir](#abrir) | [Texto y subtítulos](#texto-y-subtítulos) | [Audio](#audio) | [Agentes y consola](#agentes-y-consola) |
-| [Inicio y proyectos](#inicio-y-proyectos) | [Proyectos listos](#proyectos-listos) | [Gráficos y sonidos](#gráficos-y-sonidos) | [Cómo está hecho](#cómo-está-hecho) |
+| [Inicio y proyectos](#inicio-y-proyectos) | [Plantillas](#plantillas) | [Gráficos y sonidos](#gráficos-y-sonidos) | [Cómo está hecho](#cómo-está-hecho) |
 | [Guardado](#guardado) | [Construir desde cero](#construir-desde-cero) | [Exportar](#exportar) | [Pruebas](#pruebas) |
 | [Ajustes y ayuda](#ajustes-y-ayuda) | [Animar sin keyframes](#animar-sin-keyframes) | [Límites](#límites) | [Derechos](#derechos-y-privacidad) |
 
@@ -192,7 +192,7 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
 - **Orbes:** cinco esferas (plateada, veteada, mate, de luz y en abanico) como material.
 - **Materiales que siguen la forma:** degradados y orbes envuelven cada letra y cada figura, como infladas.
 - **Arrastrar materiales:** sobre un texto o una forma en el visor o en el timeline; en un hueco crean la capa.
-- **De proyectos:** los fondos, partes de interfaz, textos, acabados y movimientos de cada proyecto listo, sueltos.
+- **De plantillas:** los fondos, partes de interfaz, textos, acabados y movimientos de cada plantilla, sueltos.
 - **Emisor de partículas** (*Motion*): chispas, fuente, nieve, burbujas u órbitas, con cantidad y colores ajustables.
 - **Enjambre de letras** (*Efectos de texto*): partículas que forman un texto, lo deshacen o dan vueltas.
 - **Luz y cristal** (*Gráficos*): etiquetas, botones, buscadores, tarjetas, reproductor y controles liquid glass, con
@@ -231,7 +231,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   y a lo alto, rotación, opacidad, punto de anclaje e inclinación; ancho, alto, esquinas, borde y giro de las formas;
   tamaño, espaciado y entrelineado de los textos. Cada una con sus claves y su curva.
 - **Trayectorias curvas** entre claves, con tiradores en el visor, girar hacia donde se va y **desenfoque de
-  movimiento**. Los recorridos hechos, los proyectos listos y lo que mueve la IA ya lo traen puesto.
+  movimiento**. Los recorridos hechos, las plantillas y lo que mueve la IA ya lo traen puesto.
 - **3D de verdad:** cada capa tiene **profundidad (eje Z)**, inclinación y giro en 3D (*Animar → Propiedades → 3D*,
   con claves y curvas). Funciona igual en el visor y al exportar.
 - **Cámaras** (módulo propio de la barra superior, con fichas que se arrastran al timeline o se añaden con un clic, como
@@ -292,7 +292,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   con **Volver** regresas con los cambios puestos. **Ver con lo de fuera** enseña cómo queda en el video, y exportar
   desde dentro saca el proyecto entero. No admite cambio de velocidad, croma, máscara ni animaciones de la
   lista.
-- **Plantillas:** en *Proyectos*, las tres primeras (lanzamiento vertical, tu app con botones y producto con oferta)
+- **Plantillas:** en el módulo del mismo nombre, las tres primeras (lanzamiento vertical, tu app con botones y producto con oferta)
   vienen en capas, listas para poner textos, fotos y colores propios.
 
 ## Animar sin keyframes
@@ -307,9 +307,9 @@ se abre desde una línea (o, al salir, se cierra).
 Para que una entrada o una salida vaya **con el sonido**: reproduce y pulsa `Ctrl+M` en cada golpe, elige el clip o la
 capa y pulsa **Golpes en las marcas**. Avanza un paso en cada una. Si luego mueves la capa, hay que volver a pulsarlo.
 
-## Proyectos listos
+## Plantillas
 
-En la barra de arriba, **Proyectos** (y en la pantalla de inicio): fichas que se ven en movimiento al pasar el cursor.
+En la barra de arriba, **Plantillas** (y en la pantalla de inicio): fichas que se ven en movimiento al pasar el cursor.
 Al abrir una, **quedan todas sus piezas en el timeline** para cambiar textos, colores y duración. Si lo que tienes
 abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 
@@ -360,7 +360,7 @@ Las marcas, textos y sellos de ejemplo son genéricos («Tu Marca») y los nombr
 **Fotos de ejemplo:** una pieza sin fotos propias enseña las de `ui/public/muestras` (hechas con IA, de
 `biblioteca-mocks`): productos, lugares, personas y caras para los avatares. Con tus fotos, mandan las tuyas.
 
-**Audio de los proyectos listos:** los que recrean un video suenan con su audio, que está en `audios-plantillas`. Al
+**Audio de las plantillas:** los que recrean un video suenan con su audio, que está en `audios-plantillas`. Al
 compilar desde el código, la aplicación copia a `Documentos\Prime Cut Pro\Sonidos\Audio original` los que falten.
 La mayoría es de quien hizo cada video. Desde el 1/12/2026 entra en el instalador, junto a `audios/` (tus efectos) y `sonidos-plantillas/` (los 54 sonidos y músicas que usan las plantillas): en el primer arranque se copian a `Sonidos` lo que falte. Repartirlos es cosa de quien tiene los derechos.
 «Asistente», «Anuncio de app» y «Palabras al ritmo» usan música generada con ElevenLabs, que no está en el
@@ -436,9 +436,8 @@ En **Audio** todos los sonidos salen como **cuadros verdes**, por **categorías*
 
 - Tu biblioteca: los MP3 de `Documentos\Prime Cut Pro\Sonidos`, una carpeta por categoría. Lo que dejes ahí aparece.
 - **SND** (snd.dev, Dentsu): 82 sonidos de interfaz grabados; gratis también para uso comercial, sin redistribuirlos tal
-  cual, así que viven en tu carpeta y no van dentro del instalador. Los proyectos listos los prefieren para la interfaz.
+  cual, así que viven en tu carpeta y no van dentro del instalador. Las plantillas los prefieren para la interfaz.
 - **Añadir a mi biblioteca…** copia tus audios (por ejemplo los que bajes de Pixabay) a «Mis sonidos».
-- **Básicos**: 22 efectos que genera la propia aplicación.
 - **Premium naranja**, **Premium verde** y **SFX nocturno**: efectos separados de videos de efectos sin música. Los
   nombres de «SFX nocturno» son genéricos (el video no los traía). Son de quien hizo cada video: revisa sus derechos
   antes de usarlos en algo comercial. Viven en tu carpeta y no van en el programa.
@@ -542,7 +541,7 @@ medidas y giro; y como cualquier capa se anima, se funde y se exporta.
 
 ## Motion graphics sin ser técnico
 
-**Proyectos → A mi manera** (o el botón de arriba en *Gráficos*): se elige un punto de partida (anuncio de
+**Plantillas → A mi manera** (o el botón de arriba en *Gráficos*): se elige un punto de partida (anuncio de
 aplicación, solo textos, presentar un producto, explicar cómo se usa o de cero), se cambian los textos de cada escena,
 se reordenan y se pulsa **Crear video**. Monta fondos, escenas, cortinas, sonidos y música en capas que luego se
 retocan. Se eligen formato, colores, ritmo y cómo se pasa de una escena a otra.
@@ -676,7 +675,7 @@ además de lo ya elegido). Al mover, soltar o estirar, las piezas se pegan **al 
 - **Marcar picos o ritmo** (botón de la onda en la barra del timeline, junto a la bandera; o en *Audio*): pone marcadores en la regla
   en los **puntos altos** del audio o en los golpes de la música. Usa el audio elegido; lo que muevas se pega a ellos.
 - **Igualar color con** otro clip (pestaña *Color*).
-- **Mis proyectos base** (*Proyectos → Guardar este montaje*): vuelve a usarlo, si quieres con tus videos y fotos.
+- **Mis plantillas** (*Plantillas → Guardar este montaje*): vuelve a usarlas, si quieres con tus videos y fotos.
 - **Reunir proyecto en una carpeta** (panel *Medios*): copia el proyecto y sus archivos para llevarlo a otro equipo.
 
 ## Clic derecho y pistas
@@ -769,7 +768,7 @@ node agent/cli.ts ayuda
 | `src/PrimeCut.Engine/` | Análisis y exportación con FFmpeg |
 | `src/PrimeCut.Cli/` | Consola de verificación del motor |
 | `agent/` | Consola y servidor MCP para agentes |
-| `audios-plantillas/` | Audio de los proyectos listos |
+| `audios-plantillas/` | Audio de las plantillas |
 | `audios/`, `sonidos-plantillas/` | Tus efectos de sonido y los sonidos que usan las plantillas |
 | `instalador/`, `tools/`, `tests/`, `docs/` | Instalador, utilidades, pruebas y notas de las primeras fases |
 

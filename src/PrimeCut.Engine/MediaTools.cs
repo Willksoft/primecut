@@ -357,6 +357,68 @@ public static class MediaTools
         }
     }
 
+    /// <summary>Barras de la forma de onda que dibuja el módulo Audio.</summary>
+    public const int SoundBars = 85;
+
+    /// <summary>
+    /// Lee un audio y devuelve 85 barras (el máximo absoluto de cada tramo, de 0 a 255) y su duración.
+    /// Decodifica a 8000 Hz mono en un temporal que se borra siempre; va en segundo plano.
+    /// </summary>
+    public static async Task<(byte[] Peaks, double Seconds)> SoundPeaksAsync(string source, CancellationToken ct = default)
+    {
+        const int Rate = 8000;
+        var pcm = Path.Combine(Path.GetTempPath(), $"primecut-ondas-{Guid.NewGuid():N}.pcm");
+        try
+        {
+            // first_pts=0 mantiene el audio alineado con el inicio del archivo.
+            await FFmpeg.RunBackgroundAsync(
+                ["-i", source, "-map", "0:a:0", "-vn", "-af", $"aresample={Rate}:async=1:first_pts=0", "-ac", "1", "-f", "s16le", pcm], ct: ct);
+
+            var total = new FileInfo(pcm).Length / 2;
+            if (total == 0) return (new byte[SoundBars], 0);
+            var bars = new int[SoundBars];
+            await using (var input = File.OpenRead(pcm))
+            {
+                var buffer = new byte[64 * 1024];
+                var carry = 0;
+                long at = 0;
+                int read;
+                // Un byte puede quedar partido entre dos lecturas.
+                while ((read = await input.ReadAsync(buffer.AsMemory(carry), ct)) > 0)
+                {
+                    var count = carry + read;
+                    var usable = count & ~1;
+                    for (var i = 0; i < usable; i += 2)
+                    {
+                        var value = Math.Abs((int)BitConverter.ToInt16(buffer, i));
+                        var bar = (int)Math.Min(SoundBars - 1, at * SoundBars / total);
+                        if (value > bars[bar]) bars[bar] = value;
+                        at++;
+                    }
+                    carry = count - usable;
+                    if (carry > 0) buffer[0] = buffer[count - 1];
+                }
+            }
+
+            // El máximo del archivo manda, pero un archivo casi mudo no debe parecer fuerte.
+            var divisor = Math.Max(327, bars.Max());
+            var peaks = new byte[SoundBars];
+            for (var i = 0; i < SoundBars; i++) peaks[i] = (byte)Math.Min(255, bars[i] * 255L / divisor);
+            return (peaks, total / (double)Rate);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(pcm);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Si otro proceso aún lo tiene abierto, se queda en la carpeta temporal.
+            }
+        }
+    }
+
     /// <summary>Escribe un byte por cada centésima de segundo: la altura de la forma de onda.</summary>
     public static async Task WritePeaksAsync(string source, string output, CancellationToken ct = default)
     {

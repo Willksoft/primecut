@@ -218,7 +218,7 @@ main {
 
 /* En ventanas estrechas quedan solo los iconos (el nombre sale al pasar por encima). */
 @media (max-width: 1180px) {
-  .sections span:not(.fx-icon) {
+  .sections span {
     display: none;
   }
 
@@ -233,16 +233,6 @@ main {
 
 .library .note {
   margin-bottom: 8px;
-}
-
-.fx-icon {
-  display: inline-flex;
-  align-items: center;
-  height: 17px;
-  font-size: 13px;
-  font-weight: 800;
-  font-style: italic;
-  line-height: 1;
 }
 
 .library .segmented {
@@ -438,6 +428,17 @@ main {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+
+.font-import {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.font-import .note {
+  margin: 0;
 }
 
 .font-cards {

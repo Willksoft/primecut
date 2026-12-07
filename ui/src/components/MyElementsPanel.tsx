@@ -1,7 +1,6 @@
 /** Lo que has armado tú: ponerlo, borrarlo y pasarlo a otro equipo. */
-import { Download, Trash2, Upload } from 'lucide-react'
-import { useRef } from 'react'
-import { Pager, TILE_PAGE, usePager } from './Pager'
+import { Download, Trash2, Upload } from '../icons'
+import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 import { drawTitle } from '../media/titles'
 import { SIDE } from '../media/sample'
 import { importElements, removeElement, useMyElements, type MyElement } from '../myElements'
@@ -59,8 +58,7 @@ export function MyElementsPanel({ search = '' }: { search?: string }) {
   const mine = useMyElements((s) => s.list)
   const wanted = search.trim().toLowerCase()
   const list = mine.filter((element) => !wanted || element.name.toLowerCase().includes(wanted))
-  const top = useRef<HTMLDivElement>(null)
-  const pager = usePager(list.length, TILE_PAGE, `${mine.length}|${search}`, top)
+  const scroll = useScrollLoad(list.length, TILE_STEP, `${mine.length}|${search}`)
   return (
     <>
       <p className="note">
@@ -75,9 +73,9 @@ export function MyElementsPanel({ search = '' }: { search?: string }) {
           <Download size={14} /> Guardar en un archivo
         </button>
       </div>
-      <div ref={top}>
+      <div>
         <div className="fx-grid">
-          {list.slice(pager.from, pager.to).map((element) => (
+          {list.slice(0, scroll.shown).map((element) => (
             <div key={element.name} className="my-element">
               <Tile name={element.name} loop rest={1.5} onClick={() => void insertElement(element)} paint={paint(element)} />
               <button className="icon" aria-label={`Borrar ${element.name}`} title="Borrar" onClick={() => removeElement(element.name)}>
@@ -86,7 +84,7 @@ export function MyElementsPanel({ search = '' }: { search?: string }) {
             </div>
           ))}
         </div>
-        <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
+        <LoadMore {...scroll} />
       </div>
     </>
   )

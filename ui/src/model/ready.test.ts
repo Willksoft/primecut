@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AGENT_KIT } from './kit-agents.ts'
-import { architect, buildYourApp, ideaToApp, LIBRARY, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents } from './motionplans.ts'
+import { architect, buildYourApp, fluid, ideaToApp, LIBRARY, type MotionPlan, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents } from './motionplans.ts'
 import { BUILDER_KIT, CODER_KIT, INBOX_KIT, WORKFLOW_KIT } from './kit-launches.ts'
 import { PROMO_KIT, STORY_KIT } from './kit-promo.ts'
 import { DESK_KIT, FORMIA_KIT, MORNING_KIT, ONDA_KIT, QUESTIONS_KIT, SHOWREEL_KIT } from './kit-reels.ts'
@@ -70,6 +70,15 @@ test('las plantillas van primero, con nombres distintos y sus botones y degradad
     // Las claves de entrada caben en lo que dura su capa.
     for (const item of plan.items) assert.ok((item.keys ?? []).every((k) => k.at >= 0 && k.at <= item.to + 0.001), `${project.id}: ${item.name}`)
   }
+})
+
+test('lo que se mueve lleva desenfoque de movimiento, salvo en una recreación medida cuadro a cuadro', () => {
+  const title = { text: 'Hola', x: 0.5, y: 0.5, size: 0.05, color: '#ffffff', box: false, bold: false, align: 'center' as const }
+  const moving = { ...newClip(TITLE, 3600), to: 2, title, at: 0, lane: 1, keys: [{ at: 0, x: 0, y: 0.1, zoom: 1, rotate: 0, opacity: 1 }, { at: 1, x: 0, y: 0, zoom: 1, rotate: 0, opacity: 1 }] }
+  const plan: MotionPlan = { ratio: '16:9', seconds: 2, items: [moving], sounds: [] }
+  assert.equal(fluid(plan).items[0].motionBlur, true)
+  // Medida: el original sale nítido y así se comparó; se abre igual.
+  assert.equal(fluid({ ...plan, measured: true }).items[0].motionBlur, undefined)
 })
 
 test('una forma girada y ampliada se queda en su sitio, y lo que la sigue va con ella', () => {

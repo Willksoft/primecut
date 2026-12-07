@@ -1,5 +1,5 @@
 /** El módulo «Subtítulos»: escribirlos solos, traerlos de un .srt, guardarlos y elegir entre decenas de plantillas. */
-import { Download, FileDown, FileUp, Mic } from 'lucide-react'
+import { Download, FileDown, FileUp, Mic } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { captionLook, setCaptions, useCaptions } from '../captionsUi'
 import { drawGraphic } from '../media/graphics'
@@ -11,6 +11,7 @@ import { hosted, platform } from '../platform'
 import { notify, restyleSubtitles, saveSubtitles, setSubtitles, transcribe, useStore } from '../store'
 import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
+import { Dock } from './Dock'
 import { Tile } from './Tile'
 
 const LANGUAGES: [string, string][] = [
@@ -82,16 +83,10 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
         filterOptions={filterChoices(groupNames(all))}
         filterValue={group}
         onFilter={setGroup}
-        action={
-          <button className="primary" disabled={!hasVideo || !model?.ready} onClick={() => void transcribe(choice.language, choice.kind, choice.accent, captionLook(choice))} title={model?.ready ? 'Escucha el video y pone los subtítulos con la plantilla elegida' : 'Falta el modelo de voz'}>
-            <Mic size={14} aria-hidden /> Escribir
-          </button>
-        }
+        hint="Elige una plantilla y pulsa «Escribir»: se escucha la voz del video y salen palabra por palabra."
       />
-      <p className="note">
-        {count ? `${count} subtítulos en el timeline: elige una plantilla y se cambian todos.` : 'Elige una plantilla y pulsa «Escribir»: se escucha la voz del video y salen palabra por palabra.'}
-      </p>
-      <div className="fx-actions">
+      {count > 0 && <p className="note">{count} subtítulos en el timeline: elige una plantilla y se cambian todos.</p>}
+      <Dock>
         <button className="secondary" onClick={() => file.current?.click()}>
           <FileUp size={14} aria-hidden /> Importar .srt
         </button>
@@ -109,7 +104,10 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
             e.target.value = ''
           }}
         />
-      </div>
+        <button className="primary" disabled={!hasVideo || !model?.ready} onClick={() => void transcribe(choice.language, choice.kind, choice.accent, captionLook(choice))} title={model?.ready ? 'Escucha el video y pone los subtítulos con la plantilla elegida' : 'Falta el modelo de voz'}>
+          <Mic size={14} aria-hidden /> Escribir
+        </button>
+      </Dock>
       {hosted && model && !model.ready && (
         <p className="note">
           Para escribirlos solos hace falta el modelo de voz ({model.megabytes} MB, se baja una vez y funciona sin conexión).{' '}

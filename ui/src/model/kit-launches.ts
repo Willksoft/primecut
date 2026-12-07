@@ -43,7 +43,7 @@ export const BUILDER_KIT = group([
   ['bd-prompt', 'Caja gigante con envío', 'Hazme una app para seguir mis ejercicios', { colors: BLOOM, second: l('Tu App', 'Adjuntar', 'Temas'), hint: 'Marca de fondo y los dos botones', seconds: 3 }],
   ['bd-screens', 'Pantallas que vuelan', '', { colors: ['#c6f432', '#ffffff', '#6a6fd0'], photos: 'caras', seconds: 4.5 }],
   ['bd-ask', 'Caja oscura que escribe', 'Añade registro e inicio de sesión', { colors: ['#8f7bff', '#1a1a1e', '#ffffff'], seconds: 1.9 }],
-  ['bd-signin', 'Formulario que se rellena', 'Iniciar sesión', { colors: BLOOM, second: l('correo@ejemplo.com', 'Entrar'), hint: 'Correo y botón', seconds: 2.2 }],
+  ['bd-signin', 'Formulario de inicio de sesión', 'Iniciar sesión', { colors: BLOOM, second: l('correo@ejemplo.com', 'Entrar'), hint: 'Correo y botón', seconds: 2.2 }],
   ['bd-toolbar', 'Barra de herramientas', '', { colors: ['#3b82f6', '#26262b', '#ffffff'], seconds: 2 }],
   ['bd-editsite', 'Editar una página en vivo', 'Inteligencia que|te impulsa', { colors: ['#4f6bff', '#ffffff', '#141416'], second: l('Movimiento', 'Combina inteligencia artificial y criterio humano', 'Explorar'), hint: 'Palabra nueva, subtítulo y botón', photos: 'caras', seconds: 6.2 }],
   ['bd-publish', 'Botón Publicar', 'Publicar', { colors: ['#2563eb', '#ff4f9a', '#ffffff'], seconds: 1.4 }],

@@ -3,6 +3,16 @@
  * se ven, se animan, se fusionan y se exportan igual.
  */
 import type { Title } from './title.ts'
+import { iconShape } from './icons.ts'
+
+/** Un subtrazado de una figura libre: los huecos de una letra o los trozos de un icono. */
+export interface ShapeContour {
+  /** De -0,5 a 0,5 de su caja. */
+  points: [number, number][]
+  /** [entrada x, entrada y, salida x, salida y] desde su punto; null = esquina. */
+  handles: ([number, number, number, number] | null)[]
+  closed: boolean
+}
 
 export interface Shape {
   kind: string
@@ -18,6 +28,13 @@ export interface Shape {
   /** Segundo borde por dentro, borde a rayas, o relleno en degradado hacia este color. */
   double?: boolean
   dash?: boolean
+  /**
+   * Rayas a medida, en veces el grosor: largo de cada raya, hueco entre dos y desplazamiento (animado, las rayas
+   * corren). Con hueco > 0 el borde va a rayas; con la punta redonda, un largo 0 deja puntos.
+   */
+  dashLength?: number
+  dashGap?: number
+  dashOffset?: number
   color2?: string
   /** Para construir desde cero (ver media/shapepaint.ts): pintura, tercer color y ángulo en grados. */
   paint?: string
@@ -34,6 +51,10 @@ export interface Shape {
   anim?: string
   /** Tiradores de cada punto de una figura libre (ver pen.ts). */
   handles?: ([number, number, number, number] | null)[]
+  /** Varios subtrazados (letras, iconos importados): mandan sobre `points`/`handles`. */
+  contours?: ShapeContour[]
+  /** Cómo se rellenan los subtrazados: los huecos necesitan `evenodd`. */
+  fillRule?: 'nonzero' | 'evenodd'
   /** Deformadores (ver pathops.ts). */
   bloat?: number
   twist?: number
@@ -197,44 +218,35 @@ const basic = (kind: string): boolean => {
   if (!kind.startsWith('p-')) return true
   const [name, [a = 0, b = 0, c = 0]] = parts(kind)
   switch (name) {
-    case 'poly':
-    case 'espiral':
-    case 'cruz':
-    case 'cuadro':
-    case 'super':
-      return b === 0
-    case 'star':
-      return b === 40 && c === 0
-    case 'flor':
-    case 'sello':
-    case 'onda':
-      return b === 2
-    case 'engr':
-      return b === 1
-    case 'mancha':
-      return a <= 12
-    case 'rosa':
-      return b === 3
-    case 'flecha':
-      return a === 2 && b === 2
-    case 'bocad':
-      return b === 1
-    case 'nube':
-      return b === 2 && a % 2 === 1
-    case 'luna':
-      return a % 2 === 1
-    case 'corona':
-      return b === 0 && a % 2 === 1
-    case 'sol':
-      return b === 2 && a % 8 === 0
-    case 'seg':
-      return b === 2 && [2, 4, 8].includes(a)
-    case 'puntos':
-      return a === 3 || a === 6
-    case 'iris':
-      return a % 2 === 1
-    default:
-      return true
+    case 'poly': return b === 0 && (a === 3 || a === 6)
+    case 'star': return b === 40 && c === 0 && (a === 5 || a === 8)
+    case 'flor': return b === 2 && (a === 5 || a === 8)
+    case 'engr': return b === 1 && (a === 6 || a === 12)
+    case 'sello': return b === 2 && (a === 16 || a === 28)
+    case 'mancha': return a === 1 || a === 6
+    case 'rosa': return b === 3 && (a === 5 || a === 8)
+    case 'onda': return b === 2 && c === 0 && (a === 1 || a === 3 || a === 5)
+    case 'espiral': return b === 0 && (a === 3 || a === 5)
+    case 'lisa': return (a === 2 && b === 3) || (a === 5 && b === 4)
+    case 'arco': return b === 0 && (a === 90 || a === 180)
+    case 'flecha': return a === 2 && b === 2 && (c === 0 || c === 1)
+    case 'bocad': return b === 1 && (a === 0 || a === 2)
+    case 'cruz': return b === 0 && (a === 2 || a === 4)
+    case 'cuadro': return b === 0 && (a === 1 || a === 4)
+    case 'super': return b === 0 && (a === 2 || a === 5)
+    case 'nube': return b === 2 && (a === 5 || a === 9)
+    case 'gota': return a === 1 || a === 3
+    case 'luna': return a === 1 || a === 5
+    case 'hoja': return a === 1 || a === 3
+    case 'rayo': return a === 1 || a === 3
+    case 'escudo': return a === 1 || a === 3
+    case 'cinta': return a === 0 || a === 2
+    case 'corona': return b === 0 && (a === 3 || a === 5)
+    case 'sol': return b === 2 && (a === 8 || a === 16)
+    case 'seg': return b === 2 && (a === 2 || a === 8)
+    case 'puntos': return (a === 3 && b === 0) || (a === 6 && b === 1)
+    case 'iris': return (a === 3 && b === 0) || (a === 5 && b === 1)
+    default: return true
   }
 }
 
@@ -255,9 +267,10 @@ export const shapeName = (kind: string) => byKind.get(kind)?.name ?? 'Forma'
 
 /** Una forma recién puesta, centrada y en amarillo, pintada y movida como se pida. */
 export function shaped(kind: string, look = 'relleno', anim?: string): Title {
-  const found = byKind.get(kind) ?? SHAPE_ENTRIES[0]
-  const shape: Shape = { ...found.shape, ...(anim ? { anim } : {}) }
-  const line = found.shape.stroke ?? 0.012
+  const icon = iconShape(kind)
+  const found = icon ? undefined : (byKind.get(kind) ?? SHAPE_ENTRIES[0])
+  const shape: Shape = { ...(icon ?? found!.shape), ...(anim ? { anim } : {}) }
+  const line = shape.stroke ?? 0.012
   if (look === 'contorno') Object.assign(shape, { fill: false, stroke: line })
   if (look === 'doble') Object.assign(shape, { fill: false, double: true, stroke: Math.min(line, 0.01) })
   if (look === 'punteado') Object.assign(shape, { fill: false, dash: true, stroke: line })

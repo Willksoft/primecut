@@ -107,7 +107,7 @@ export async function applyMotion(plan: MotionPlan): Promise<void> {
       // Por debajo del máximo: varios efectos a la vez se suman y saturarían.
       if (id) place(id, cue.at, cue.seconds ?? plan.seconds, { volume: level(id, 0.55 * softer), ...(cue.seconds ? { fadeOut: 0.2 } : {}) })
     }
-    useStore.setState({ items, selection: [] })
+    useStore.setState({ items, selection: [], ...(plan.fps ? { fps: plan.fps } : {}) })
     dismiss('duck-hint')
     player.seek(0)
     timelineView.fit()

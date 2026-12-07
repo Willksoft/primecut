@@ -1,21 +1,30 @@
 /** Los proyectos: guardar solo, recuperar tras un cierre brusco, abrir, crear y guardar copias. Parte del almacén (store.ts, que lo vuelve a exportar). */
 import { base, isBlank, isLegacyBase } from './model/background'
+import { adoptProjectFonts, embeddedFonts } from './media/ownfonts'
+import { missingSystemFonts, systemFonts } from './media/systemfonts'
 import { usePrefs } from './preferences'
 import { parse, restore, serialize, type ProjectFile } from './model/project'
+import { parseTema } from './model/interfaz'
 import { duration, type Clip } from './model/timeline'
 import { hosted, platform, type MediaDto } from './platform'
 import { type Snapshot, appended, askMore, discardVoiceover, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
 export const currentProject = (): ProjectFile => {
-  const { order, media, format, fps, resolution } = get()
+  const { order, media, format, fps, resolution, tema, blur } = get()
   const { clips, items, markers, tracks } = wholeTimeline()
   // El negro que se hace solo para exportar no es del proyecto: no se guarda.
   const own = (id: string) => {
     const path = media[id]?.info.path
     return path && !isLegacyBase(path) ? path : undefined
   }
-  return serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution })
+  const file = { ...serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution, blur }), interfaz: { tema } }
+  // Las letras propias usadas viajan dentro del proyecto, para abrirlo en otro equipo.
+  const fonts = embeddedFonts(file)
+  return fonts.length ? { ...file, fonts } : file
 }
+
+/** El tema que trae un proyecto guardado; sin él, el claro. */
+const themeOf = (file: ProjectFile) => parseTema(file.interfaz?.tema)
 
 /** El proyecto abierto tal como se guardaría. */
 export const projectData = (): ProjectFile => currentProject()
@@ -154,6 +163,7 @@ function reset(projectId: string | null, project: string | null): void {
  */
 export async function replaceProject(data: unknown): Promise<void> {
   const file = parse(data)
+  await warnMissingFonts(await adoptProjectFonts(file.fonts, file))
   leaveAllCompounds()
   const byPath = new Map(get().order.flatMap((id) => (get().media[id]?.info.path ? [[get().media[id].info.path.toLowerCase(), id] as const] : [])))
   // El «Base 16x9.png» de los proyectos antiguos ya no hace falta: el fondo viene con el proyecto.
@@ -174,12 +184,14 @@ export async function replaceProject(data: unknown): Promise<void> {
   const before = snapshot()
   const time = player.time
   player.pause()
-  set((s) => ({ ...next, selection: [], past: [...s.past, before], future: [], markIn: null, markOut: null }))
+  set((s) => ({ ...next, tema: themeOf(file), selection: [], past: [...s.past, before], future: [], markIn: null, markOut: null }))
   player.seek(Math.min(time, duration(next.clips)))
+  warnMissingSystemFonts(file)
 }
 
 export async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
   const file = parse(data)
+  const missingFonts = await adoptProjectFonts(file.fonts, file)
   restoring = true
   try {
     const found = await platform.resolve(file.media)
@@ -198,7 +210,7 @@ export async function loadProject(data: unknown, id: string | null, name: string
       register(info)
     }
     await loading
-    set({ ...restore(file, ids), past: [] })
+    set({ ...restore(file, ids), tema: themeOf(file), past: [] })
     for (const [index, marks] of Object.entries(file.marks ?? {})) setMarks(ids[Number(index)], marks)
     saved = projectText()
     player.seek(0)
@@ -207,9 +219,32 @@ export async function loadProject(data: unknown, id: string | null, name: string
         `${lost.length === 1 ? 'Falta 1 archivo' : `Faltan ${lost.length} archivos`}. Sus clips se conservan: pulsa «Localizar» en la biblioteca.`,
         { kind: 'error' },
       )
+    await warnMissingFonts(missingFonts)
+    warnMissingSystemFonts(file)
   } finally {
     restoring = false
   }
+}
+
+/** Avisa de las letras instaladas en otro equipo y ofrece cambiarlas en todas las capas. */
+function warnMissingSystemFonts(file: ProjectFile): void {
+  void systemFonts().then((list) => {
+    const missing = missingSystemFonts(file, list)
+    if (!missing.length) return
+    notify(
+      `${missing.length === 1 ? 'Falta 1 letra instalada' : `Faltan ${missing.length} letras instaladas`}: ${missing.join(', ')}. Los textos se ven con otra.`,
+      { kind: 'error', key: 'missing-fonts', action: { label: 'Cambiar letra', run: () => set({ dialog: 'fonts' }) } },
+    )
+  })
+}
+
+/** Avisa de las letras propias que no están: su texto se dibuja con otra. */
+async function warnMissingFonts(names: string[]): Promise<void> {
+  if (!names.length) return
+  notify(
+    `${names.length === 1 ? 'Falta 1 letra' : `Faltan ${names.length} letras`}: ${[...new Set(names)].join(', ')}. Esos textos se ven con otra; importa la letra para recuperarlos.`,
+    { kind: 'error' },
+  )
 }
 
 function missingMedia(id: string, path: string): MediaDto {

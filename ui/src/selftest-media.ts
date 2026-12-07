@@ -34,7 +34,7 @@ import { commands } from './commands'
 import { timelineView } from './timelineView'
 
 import { graphicTitle } from './model/graphics'
-import { chooseOption, markStep, sleep, state } from './selftest-shared'
+import { chooseOption, markStep, sleep, state, openCards } from './selftest-shared'
 
 /** Cómo quedó cada archivo importado: foto, video o sonido, y su tamaño. No exporta. */
 export async function mediaKinds(): Promise<object> {
@@ -70,7 +70,7 @@ export async function promoShots(): Promise<object> {
       biblioteca: box(find('aside.library')),
       inspector: box(find('aside.inspector')),
       herramientas: box(find('.toolbar')),
-      secciones: [...document.querySelectorAll('nav.sections button')].map((b) => ({ nombre: b.getAttribute('title'), caja: box(b) })),
+      secciones: [...document.querySelectorAll('nav.sections button')].map((b) => ({ nombre: b.getAttribute('title') ?? b.getAttribute('aria-label'), caja: box(b) })),
       fichas: [...document.querySelectorAll('aside.library .fx-tile')].slice(0, 48).map((t) => ({ nombre: t.querySelector('span')?.textContent, caja: box(t.querySelector('canvas')) })),
       dialogo: box(find('dialog[open]')),
       tiempo: player.time,
@@ -131,6 +131,7 @@ export async function promoShots(): Promise<object> {
   const placed = state().items.find((i) => i.title?.graphic?.kind === 'prod-card')
   useStore.setState({ selection: placed ? [placed.id] : [], inspectorTab: 'text', toasts: [] })
   await sleep(1200)
+  await openCards()
   ;[...document.querySelectorAll('aside.inspector summary')].find((s) => s.textContent?.trim() === 'Sonido')?.parentElement?.scrollIntoView({ block: 'center' })
   await snap('sonido', 2000)
   useStore.setState({ selection: [] })

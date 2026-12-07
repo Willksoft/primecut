@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from '../icons'
 import { useEffect, useRef } from 'react'
 import { useFarewell } from '../farewell'
 import { useStore, type Confirm } from '../store'

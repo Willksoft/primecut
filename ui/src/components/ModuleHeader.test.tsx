@@ -1,4 +1,4 @@
-/** La cabecera común, el menú de Audio y el paginador global. */
+/** La cabecera común, el menú de Audio y la carga al bajar. */
 import { act, useMemo, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -7,7 +7,7 @@ import { AudioActions } from './Panels'
 import { CamerasPanel } from './CamerasPanel'
 import { ModuleHeader } from './ModuleHeader'
 import { ShapesPanel } from './ShapesPanel'
-import { Pager } from './Pager'
+import { LoadMore } from './ScrollLoad'
 import { useStore } from '../store'
 
 let root: Root | null = null
@@ -48,7 +48,7 @@ const ITEMS: Item[] = Array.from({ length: 120 }, (_, i) => ({
   group: i < 60 ? 'Primeras' : 'Segundas',
 }))
 
-function Harness() {
+function Harness({ tabs }: { tabs?: boolean }) {
   const [search, setSearch] = useState('')
   const [chosen, setChosen] = useState(ALL)
   const entries = useMemo(() => ITEMS.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase())), [search])
@@ -62,6 +62,7 @@ function Harness() {
         filterOptions={filterChoices(groupNames(entries))}
         filterValue={chosen}
         onFilter={setChosen}
+        tabs={tabs}
       />
       <Catalog
         kind="prueba"
@@ -80,8 +81,22 @@ function Harness() {
 }
 
 describe('la cabecera de los módulos', () => {
-  test('busca, filtra por categoría y el chip quita el filtro', async () => {
+  test('las categorías van en pestañas y los favoritos en la estrella', async () => {
     const element = await mount(<Harness />)
+    const tab = (name: string) => [...element.querySelectorAll<HTMLButtonElement>('.module-tabs [role="tab"]')].find((one) => one.textContent === name)!
+    expect(tab('Todo').getAttribute('aria-selected')).toBe('true')
+    await act(async () => tab('Segundas').click())
+    expect(element.textContent).not.toContain('Ficha 001')
+    expect(element.querySelector('.filter-chip')).toBeNull()
+    const star = element.querySelector<HTMLButtonElement>('.module-star')!
+    await act(async () => star.click())
+    expect(star.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => tab('Todo').click())
+    expect(element.textContent).toContain('Ficha 001')
+  })
+
+  test('busca, filtra por categoría y sin pestañas el chip quita el filtro', async () => {
+    const element = await mount(<Harness tabs={false} />)
     expect(element.querySelector('.module-count')?.textContent).toBe('120')
     expect(element.querySelectorAll('.fx-tile').length).toBe(48)
 
@@ -110,23 +125,25 @@ describe('la cabecera de los módulos', () => {
     host?.remove()
     element = await mount(<CamerasPanel />)
     expect(element.querySelector('.module-head h2')?.textContent).toContain('Cámaras')
-    expect(element.querySelector('.module-head .module-actions button')?.textContent).toContain('Añadir')
+    expect(element.querySelector('.module-dock button')?.textContent).toContain('Añadir cámara')
   })
 
-  test('al buscar se vuelve a la primera página', async () => {
+  test('se piden más al final y al buscar se vuelve al primer tramo', async () => {
     const element = await mount(<Harness />)
-    await act(async () => buttons(element, 'Siguiente ›')[0].click())
-    expect(element.textContent).toContain('Página 2 de 3')
+    await act(async () => buttons(element, 'Cargar más (48 de 120)')[0].click())
+    expect(element.querySelectorAll('.fx-tile').length).toBe(96)
+    await act(async () => buttons(element, 'Cargar más (96 de 120)')[0].click())
+    expect(element.querySelectorAll('.fx-tile').length).toBe(120)
+    expect(element.querySelector('.load-more')).toBeNull()
 
     const input = element.querySelector<HTMLInputElement>('input[type="search"]')!
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     await act(async () => {
-      setter.call(input, 'Ficha 00')
+      setter.call(input, 'Ficha 0')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    // Con una sola página no se dibuja el paginador.
-    expect(element.querySelector('.pager')).toBeNull()
-    expect(element.querySelectorAll('.fx-tile').length).toBe(9)
+    expect(element.querySelectorAll('.fx-tile').length).toBe(48)
+    expect(element.querySelector('.load-more')?.textContent).toContain('de 99')
   })
 })
 
@@ -163,19 +180,25 @@ describe('el menú de Audio', () => {
   })
 })
 
-describe('el paginador', () => {
-  test('dice la página, pasa a la siguiente y salta a la primera y la última', async () => {
-    const onPage = vi.fn()
-    const element = await mount(<Pager page={2} pages={28} onPage={onPage} />)
-    expect(element.textContent).toContain('Página 2 de 28')
-
-    await act(async () => buttons(element, 'Siguiente ›')[0].click())
-    expect(onPage).toHaveBeenLastCalledWith(3)
-    await act(async () => buttons(element, '‹ Anterior')[0].click())
-    expect(onPage).toHaveBeenLastCalledWith(1)
-    await act(async () => element.querySelector<HTMLButtonElement>('[aria-label="Última página"]')!.click())
-    expect(onPage).toHaveBeenLastCalledWith(28)
-    await act(async () => element.querySelector<HTMLButtonElement>('[aria-label="Primera página"]')!.click())
-    expect(onPage).toHaveBeenLastCalledWith(1)
+describe('la carga al bajar', () => {
+  test('al asomar el final pide el tramo siguiente, sin pulsar nada', async () => {
+    let report: IntersectionObserverCallback | null = null
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    )
+    const more = vi.fn()
+    await mount(<LoadMore shown={48} total={120} more={more} />)
+    await act(async () => report!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver))
+    expect(more).not.toHaveBeenCalled()
+    await act(async () => report!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+    expect(more).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
   })
 })

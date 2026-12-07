@@ -1,12 +1,12 @@
-import { Plus } from 'lucide-react'
+import { Plus } from '../icons'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { previewBuffer } from '../media/preview'
-import { RATE, SOUNDS } from '../model/sfx'
+import { cachedWave, requestWave, type Wave } from '../media/waves'
 import { platform, type LibrarySound, type RemoteSound, type SoundFolderResult } from '../platform'
 import { dropSound, notify, player, type SoundDrag } from '../store'
 import { clock } from './format'
 import { ModuleHeader } from './ModuleHeader'
-import { pageGroups, Pager, SOUND_PAGE, usePager } from './Pager'
+import { firstOfGroups, LoadMore, SOUND_STEP, useScrollLoad } from './ScrollLoad'
 import { AudioActions } from './Panels'
 import { peso, useRemoteSounds } from './RemoteSounds'
 import { ListenButton } from './ListenButton'
@@ -23,7 +23,6 @@ interface Entry {
 // Los propios primero.
 const ORDER = ['Botones e interfaz', 'Transiciones', 'Impactos', 'Brillos', 'Texturas', 'Digital y glitch', 'Por revisar', 'Premium naranja', 'Premium verde', 'SFX nocturno', 'SND Industrial', 'SND Piano', 'SND Sine', 'Mis sonidos', 'Música', 'Golpes', 'Interfaz', 'Reales', 'Ambientes', 'Cine y tecnología', 'Divertidos']
 const PROJECT = 'En este proyecto'
-const OWN = 'Básicos'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -51,79 +50,27 @@ const fromFile = (sound: LibrarySound): Entry => ({
   },
 })
 
-/** Los que fabrica la aplicación: siempre están, aunque la biblioteca esté vacía. */
-const basics: Entry[] = SOUNDS.map((sound) => ({
-  key: `app:${sound.id}`,
-  name: sound.name,
-  group: OWN,
-  drag: { own: sound.id },
-  load: async () => {
-    const samples = sound.samples()
-    const buffer = player.audioContext.createBuffer(1, samples.length, RATE)
-    buffer.getChannelData(0).set(samples)
-    return buffer
-  },
-}))
-
-interface Wave {
-  peaks: number[]
-  seconds: number
-}
-
-const waves = new Map<string, Wave>()
-const queue: (() => Promise<void>)[] = []
-let working = 0
-
-/** De dos en dos: dibujar cientos de ondas a la vez dejaría el equipo parado. */
-function pump(): void {
-  while (working < 2 && queue.length) {
-    working++
-    void queue.shift()!().finally(() => {
-      working--
-      pump()
-    })
-  }
-}
-
-async function measure(entry: Entry): Promise<Wave> {
-  const buffer = await entry.load()
-  const data = buffer.getChannelData(0)
-  const bars = 85
-  const peaks = Array.from({ length: bars }, (_, i) => {
-    let most = 0
-    for (let k = Math.floor((i / bars) * data.length); k < Math.floor(((i + 1) / bars) * data.length); k += 4) most = Math.max(most, Math.abs(data[k]))
-    return most
-  })
-  return { peaks, seconds: buffer.duration }
-}
-
 /** El mismo cuadro verde que los audios importados, con la onda solo de los que se ven. */
 function Tile({ entry }: { entry: Entry }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [wave, setWave] = useState(waves.get(entry.key))
+  const [wave, setWave] = useState<Wave | undefined>(() => cachedWave(entry.key))
 
   useEffect(() => {
     if (wave) return
     let gone = false
+    let stop: (() => void) | undefined
     const watcher = new IntersectionObserver((seen) => {
-      if (!seen.some((s) => s.isIntersecting)) return
+      if (gone || !seen.some((s) => s.isIntersecting)) return
       watcher.disconnect()
-      queue.push(async () => {
-        if (gone) return
-        try {
-          const made = waves.get(entry.key) ?? (await measure(entry))
-          waves.set(entry.key, made)
-          if (!gone) setWave(made)
-        } catch {
-          // Un archivo dañado se queda sin onda; al oírlo se dirá el motivo.
-        }
+      stop = requestWave(entry.key, (made) => {
+        if (!gone && made) setWave(made)
       })
-      pump()
     })
     watcher.observe(canvas.current!)
     return () => {
       gone = true
       watcher.disconnect()
+      stop?.()
     }
   }, [entry, wave])
 
@@ -131,12 +78,11 @@ function Tile({ entry }: { entry: Entry }) {
     if (!wave) return
     const el = canvas.current!
     const g = el.getContext('2d')!
-    g.fillStyle = '#14301f'
-    g.fillRect(0, 0, el.width, el.height)
-    g.fillStyle = '#6fdc9a'
-    const top = Math.max(0.01, ...wave.peaks)
+    g.clearRect(0, 0, el.width, el.height)
+    g.fillStyle = '#eafff2'
+    // La aplicación ya las da escaladas de 0 a 255 (y lo casi mudo, bajo).
     wave.peaks.forEach((peak, i) => {
-      const bar = Math.max(1, (peak / top) * el.height * 0.8)
+      const bar = Math.max(1, (peak / 255) * el.height * 0.8)
       g.fillRect(i * 3, (el.height - bar) / 2, 2, bar)
     })
   }, [wave])
@@ -165,10 +111,13 @@ function Tile({ entry }: { entry: Entry }) {
     >
       <div className="poster">
         <canvas ref={canvas} width={256} height={144} aria-hidden />
-        {wave && <b>{wave.seconds < 10 ? `${wave.seconds.toFixed(1)} s` : clock(wave.seconds)}</b>}
       </div>
       <ListenButton id={entry.key} name={entry.name} className="listen" listen={listen} />
       <span className="name">{entry.name}</span>
+      <span className="detail">
+        {entry.group}
+        {wave && ` · ${wave.seconds < 10 ? `${wave.seconds.toFixed(1)} s` : clock(wave.seconds)}`}
+      </span>
       <div className="tile-actions">
         <button onClick={add} aria-label={`Añadir ${entry.name}`} title="Añadir en el cursor (o arrástralo)">
           <Plus size={13} />
@@ -183,20 +132,22 @@ const megas = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1).r
 
 type Row = { key: string; group: string; local?: Entry; remote?: RemoteSound }
 
-/** Todos los sonidos en una sola secuencia: por categorías, locales y remotos, con un paginador. */
+/** Todos los sonidos en una sola secuencia: por categorías, locales y remotos, que llegan según se baja. */
 export function SoundGrid({ filter, onFilter, project, projectCount }: { filter: string; onFilter?: (value: string) => void; project: ReactNode; projectCount: number }) {
   const [kind, setKind] = useState('Todos')
   const [library, setLibrary] = useState<Entry[]>([])
   const [folder, setFolder] = useState('')
+  /** Hasta que la carpeta contesta no se puede decir que esté vacía. */
+  const [loaded, setLoaded] = useState(false)
   /** Mientras se copia una carpeta entera. */
   const [importingFolder, setImportingFolder] = useState(false)
-  const top = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(
     () =>
       platform.soundLibrary().then((found) => {
         setLibrary(found.sounds.map(fromFile))
         setFolder(found.folder)
+        setLoaded(true)
       }),
     [],
   )
@@ -204,12 +155,11 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
 
   const remote = useRemoteSounds(refresh)
 
-  const all = [...library, ...basics]
-  const place = (group: string) => (ORDER.includes(group) ? ORDER.indexOf(group) : group === OWN ? ORDER.length + 1 : ORDER.length)
+  const place = (group: string) => (ORDER.includes(group) ? ORDER.indexOf(group) : ORDER.length)
   const remoteGroups = [...new Set(remote.sounds.map((sound) => sound.group))]
-  const groups = [...new Set([...all.map((e) => e.group), ...remoteGroups])].sort((a, b) => place(a) - place(b))
+  const groups = [...new Set([...library.map((e) => e.group), ...remoteGroups])].sort((a, b) => place(a) - place(b))
   const wanted = plain(filter.trim())
-  const localFound = all.filter((e) => (kind === 'Todos' || kind === e.group) && plain(`${e.name} ${e.group}`).includes(wanted))
+  const localFound = library.filter((e) => (kind === 'Todos' || kind === e.group) && plain(`${e.name} ${e.group}`).includes(wanted))
   const remoteFound = remote.sounds.filter((sound) => (kind === 'Todos' || kind === sound.group) && plain(`${sound.name} ${sound.group}`).includes(wanted))
   const shownGroups = kind === 'Todos' ? groups : groups.filter((group) => group === kind)
   const sequence: Row[] = shownGroups.flatMap((group) => [
@@ -217,8 +167,8 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
     ...remoteFound.filter((sound) => sound.group === group).map((sound): Row => ({ key: `remote:${sound.id}`, group, remote: sound })),
   ])
   const sequenceGroups: [string, Row[]][] = shownGroups.map((group) => [group, sequence.filter((row) => row.group === group)])
-  const pager = usePager(sequence.length, SOUND_PAGE, `${filter}|${kind}`, top)
-  const page = pageGroups(sequenceGroups, pager.from, pager.to)
+  const scroll = useScrollLoad(sequence.length, SOUND_STEP, `${filter}|${kind}`)
+  const page = firstOfGroups(sequenceGroups, scroll.shown)
   const mine = (kind === 'Todos' || kind === PROJECT) && projectCount > 0
   const count = sequence.length + (mine ? projectCount : 0)
 
@@ -267,7 +217,7 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
           />
         }
       />
-      <div ref={top}>
+      <div>
       {remote.error && <p className="note">{remote.error}</p>}
       {mine && (
         <>
@@ -309,14 +259,14 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
               </div>
             )}
             {local.length > 0 && (
-              <ul>
+              <ul className="sound-list">
                 {local.map((entry) => (
                   <Tile key={entry.key} entry={entry} />
                 ))}
               </ul>
             )}
             {remotes.length > 0 && (
-              <ul className="remote-list">
+              <ul className="remote-list sound-list">
                 {remotes.map((sound) => (
                   <li key={sound.id} className="sound-tile remote-sound" title={`${sound.name} · ${group}`}>
                     <span className="name">{sound.name}</span>
@@ -335,8 +285,16 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
           </section>
         )
       })}
-      <Pager page={pager.page} pages={pager.pages} onPage={pager.go} />
-      {!sequence.length && !mine && <p className="note">No hay ningún sonido que se llame así.</p>}
+      <LoadMore {...scroll} />
+      {loaded && !sequence.length && !mine && (
+        <p className="note">
+          {library.length || remote.sounds.length
+            ? 'No hay ningún sonido que se llame así.'
+            : folder
+              ? 'Tu biblioteca está vacía: usa Acciones para importar una carpeta o añadir audios.'
+              : 'Tus sonidos salen al abrir la aplicación: la vista previa del navegador no puede leer tu disco.'}
+        </p>
+      )}
       </div>
       {folder && (
         <p className="path">

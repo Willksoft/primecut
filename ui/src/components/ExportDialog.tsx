@@ -1,4 +1,4 @@
-import { AudioLines, FolderOpen, Video } from 'lucide-react'
+import { AudioLines, FolderOpen, Video } from '../icons'
 import { useState, useMemo } from 'react'
 import { CHAPTER_FORMATS, chapterList, chaptersFor } from '../model/chapters'
 import { exportName } from '../model/export-name'
@@ -7,6 +7,7 @@ import {
   estimateBytes,
   FORMATS,
   isAudioOnly,
+  keepsAlpha,
   PRESETS,
   SIZES,
   withFormat,
@@ -17,8 +18,9 @@ import {
 import { duration, length } from '../model/timeline'
 import { platform } from '../platform'
 import { usePrefs } from '../preferences'
-import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, unqueue, useStore, wholeTimeline } from '../store'
+import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, transparencyProblem, unqueue, useStore, wholeTimeline } from '../store'
 import { clock } from './format'
+import { saveLottie } from '../lottieSave'
 import { Sheet } from './Sheet'
 import { Slider } from './Slider'
 
@@ -50,6 +52,8 @@ export function ExportDialog() {
     // La base negra vive en una carpeta interna: ahí no se proponen los videos.
     folder: last.folder || usePrefs.getState().exportFolder || (first?.path && !/[\\/]Generados[\\/]/.test(first.path) ? folderOf(first.path) : ''),
   }))
+  // Lo que no puede conservar el alfa se avisa aquí, antes de pulsar Exportar.
+  const alphaProblem = useStore((s) => (settings.transparent ? transparencyProblem(s) : null))
   // La imagen que hay ahora en el visor sirve de portada.
   const [copied, setCopied] = useState(false)
   const [poster] = useState(() => {
@@ -60,6 +64,14 @@ export function ExportDialog() {
   const change = (next: Partial<ExportSettings>) => setSettings((s) => ({ ...s, ...next }))
   /** Cambiar cualquier ajuste de video obliga a recodificar. */
   const video = (next: Partial<ExportSettings>) => change({ ...next, mode: 'full' })
+  /** El fondo transparente necesita un formato con alfa: si no, se cambia a ProRes 4444. */
+  const transparency = (on: boolean) =>
+    video(on && !keepsAlpha(settings) ? { transparent: true, format: 'mov', codec: 'prores' } : { transparent: on })
+  /** Al cambiar de formato, se conserva la transparencia solo si el nuevo la admite. */
+  const formatChange = (value: string) => {
+    const next = withFormat(settings, value)
+    setSettings({ ...next, mode: 'full', transparent: Boolean(next.transparent && keepsAlpha(next)) })
+  }
   const full = settings.mode === 'full'
   const audioOnly = full && isAudioOnly(settings.format)
   const gif = full && settings.format === 'gif'
@@ -96,7 +108,7 @@ export function ExportDialog() {
   const mode = (next: ExportMode) => {
     // Sin recodificar solo se escribe MP4 con el tamaño original.
     if (next === 'full') change({ mode: next })
-    else change({ mode: next, format: 'mp4', codec: 'h264', width: 0, height: 0, fps: 0 })
+    else change({ mode: next, format: 'mp4', codec: 'h264', width: 0, height: 0, fps: 0, transparent: false })
   }
 
   return (
@@ -132,6 +144,10 @@ export function ExportDialog() {
             ))}
           </div>
           {problem && <p className="warning">{problem}</p>}
+          {alphaProblem && <p className="warning">{alphaProblem}</p>}
+          <button type="button" className="secondary lottie-save" onClick={() => void saveLottie()}>
+            Guardar como Lottie…
+          </button>
         </div>
 
         <div className="export-options">
@@ -170,7 +186,7 @@ export function ExportDialog() {
           </h3>
           <div className="fields">
             <label htmlFor="format">Formato</label>
-            <select id="format" value={settings.format} onChange={(e) => setSettings({ ...withFormat(settings, e.target.value), mode: 'full' })}>
+            <select id="format" value={settings.format} onChange={(e) => formatChange(e.target.value)}>
               {FORMATS.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.label}
@@ -179,7 +195,15 @@ export function ExportDialog() {
             </select>
 
             <label htmlFor="codec">Códec</label>
-            <select id="codec" value={settings.codec} disabled={!format.codecs.length} onChange={(e) => video({ codec: e.target.value })}>
+            <select
+              id="codec"
+              value={settings.codec}
+              disabled={!format.codecs.length}
+              onChange={(e) => {
+                const next = { ...settings, codec: e.target.value }
+                video({ codec: e.target.value, ...(next.transparent && !keepsAlpha(next) ? { transparent: false } : {}) })
+              }}
+            >
               {(format.codecs.length ? format.codecs : [settings.codec]).map((c) => (
                 <option key={c} value={c}>
                   {format.codecs.length ? CODEC_NAMES[c] : '—'}
@@ -251,6 +275,22 @@ export function ExportDialog() {
               <input type="checkbox" role="switch" checked={settings.fill} disabled={audioOnly} onChange={(e) => video({ fill: e.target.checked })} />
               Recortar para llenar (sin franjas negras)
             </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={Boolean(settings.transparent)}
+                disabled={audioOnly || gif}
+                onChange={(e) => transparency(e.target.checked)}
+              />
+              Fondo transparente
+            </label>
+            {settings.transparent && (
+              <p className="note">
+                El fondo del proyecto no se pinta. En el visor, «Transparencia (cuadrícula)» enseña dónde no hay imagen. Las
+                transiciones, las fusiones y las capas de efectos pueden no conservarla.
+              </p>
+            )}
             {!full && <p className="note">Al cambiar cualquiera de estos ajustes se recodifica el video.</p>}
           </div>
 
@@ -314,7 +354,7 @@ export function ExportDialog() {
               title="Para pegarla en la descripción de YouTube"
               onClick={() => void navigator.clipboard.writeText(chapterList(chapters)).then(() => setCopied(true))}
             >
-              {copied ? 'Lista copiada' : 'Copiar lista de capítulos'}
+              {copied ? 'Lista copiada' : 'Copiar capítulos'}
             </button>
           </>
         )}

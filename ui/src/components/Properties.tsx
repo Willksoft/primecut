@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Diamond, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Diamond, X } from '../icons'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { commands, keyMoment } from '../commands'
 import { keyIndex } from '../model/fxanim'

@@ -20,6 +20,7 @@ import { drawMask } from './mask'
 import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
 import { familyOf, type Title } from '../model/title'
+import { spacedWords } from '../model/spaces'
 
 const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 const KEPT = 24
@@ -64,14 +65,45 @@ function cased(title: Title): string {
   return title.text
 }
 
-/** Parte el texto en líneas que quepan. */
-function wrap(g: OffscreenCanvasRenderingContext2D, text: string, width: number): string[] {
+const DIGIT = /[0-9]/
+
+/** Lo que avanza un trozo de texto. Con cifras de ancho fijo (`cell`, en puntos), cada cifra mide su hueco. */
+function measurer(g: OffscreenCanvasRenderingContext2D, cell: number): (text: string) => number {
+  if (!cell) return (text) => g.measureText(text).width
+  return (text) =>
+    DIGIT.test(text)
+      ? text.split(/([0-9])/).reduce((sum, part) => sum + (!part ? 0 : DIGIT.test(part) ? cell : g.measureText(part).width), 0)
+      : g.measureText(text).width
+}
+
+/** Lo que se escribe de un trozo: con cifras de ancho fijo, cada cifra va aparte, centrada en su hueco. */
+function figured(g: OffscreenCanvasRenderingContext2D, run: Run, cell: number): Run[] {
+  if (!cell || !DIGIT.test(run.text)) return [run]
+  const out: Run[] = []
+  let x = run.x
+  for (const part of run.text.split(/([0-9])/)) {
+    if (!part) continue
+    const own = g.measureText(part).width
+    if (DIGIT.test(part)) {
+      out.push({ text: part, x: x + (cell - own) / 2, y: run.y })
+      x += cell
+    } else {
+      out.push({ ...run, text: part, x })
+      // En una línea justificada los espacios se abren: el trozo avanza también eso.
+      x += own + (run.gap ?? 0) * (part.match(/\s/g)?.length ?? 0)
+    }
+  }
+  return out
+}
+
+/** Parte el texto en líneas que quepan, con los espacios seguidos que lleve (un rótulo monoespaciado los usa). */
+function wrap(text: string, width: number, measure: (text: string) => number): string[] {
   return text.split('\n').flatMap((paragraph) => {
     const lines: string[] = []
     let line = ''
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word
-      if (line && g.measureText(next).width > width) {
+    for (const { space, word } of spacedWords(paragraph)) {
+      const next = line ? `${line}${space}${word}` : word
+      if (line && measure(next) > width) {
         lines.push(line)
         line = word
       } else line = next
@@ -81,10 +113,18 @@ function wrap(g: OffscreenCanvasRenderingContext2D, text: string, width: number)
   })
 }
 
+/** Un trozo de texto con su esquina izquierda y su línea media; `gap`, lo que se abre cada espacio al justificar. */
+interface Run {
+  text: string
+  x: number
+  y: number
+  gap?: number
+}
+
 /** Una pieza que se mueve por su cuenta: una letra, una palabra, una línea o todo. */
 interface Piece {
-  /** Trozos de texto que la forman, con su esquina izquierda y su línea media. */
-  runs: { text: string; x: number; y: number; gap?: number }[]
+  /** Trozos de texto que la forman. */
+  runs: Run[]
   cx: number
   cy: number
   width: number
@@ -103,7 +143,7 @@ interface Layout {
   height: number
 }
 
-function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit, step: number): Piece[] {
+function pieces(layout: Layout, unit: Unit, step: number, measure: (text: string) => number): Piece[] {
   const piece = (runs: Piece['runs'], x: number, width: number, y: number, line: number, word: number, char: number): Piece => ({
     runs,
     cx: x + width / 2,
@@ -142,27 +182,82 @@ function pieces(g: OffscreenCanvasRenderingContext2D, layout: Layout, unit: Unit
       if (!part.trim()) return []
       const word = words++
       // Se mide el texto de antes entero: así se respeta el espacio entre pares de letras.
-      const x = line.x + g.measureText(start).width + opened(start)
-      const width = line.x + g.measureText(before).width + opened(before) - x
+      const x = line.x + measure(start) + opened(start)
+      const width = line.x + measure(before) + opened(before) - x
       if (unit === 'word') return [piece([{ text: part, x, y: line.y }], x, width, line.y, row, word, 0)]
       let inside = start
       return Array.from(part).map((letter) => {
-        const lx = line.x + g.measureText(inside).width + opened(inside)
+        const lx = line.x + measure(inside) + opened(inside)
         inside += letter
-        return piece([{ text: letter, x: lx, y: line.y }], lx, line.x + g.measureText(inside).width + opened(inside) - lx, line.y, row, word, chars++)
+        return piece([{ text: letter, x: lx, y: line.y }], lx, line.x + measure(inside) + opened(inside) - lx, line.y, row, word, chars++)
       })
     })
   })
 }
 
-/** Los trozos de una pieza con todo su estilo: caja aparte, resplandor, sombra, contorno y relleno. */
-function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['runs'], pixels: number): void {
+/** Rayas de velocidad detrás de un trozo: afiladas hacia fuera, más largas por la izquierda. */
+function speedLines(g: OffscreenCanvasRenderingContext2D, color: string, x: number, y: number, wide: number, pixels: number): void {
+  const clear = `${color.slice(0, 7)}00`
+  // [altura, de dónde sale, hasta dónde llega, grosor], en altos de letra desde el borde del texto.
+  const streaks: [number, number, number, number][] = [
+    [-0.27, -0.95, 0.5, 0.032],
+    [-0.08, -0.62, 0.9, 0.02],
+    [0.13, -1.15, 0.7, 0.042],
+    [0.29, -0.7, 1.1, 0.024],
+  ]
+  const alpha = g.globalAlpha
+  for (const [dy, from, reach, thick] of streaks) {
+    const start = x + from * pixels
+    const end = start + reach * pixels
+    const left = g.createLinearGradient(start, 0, end, 0)
+    left.addColorStop(0, clear)
+    left.addColorStop(1, color)
+    g.fillStyle = left
+    g.fillRect(start, y + dy * pixels, end - start, thick * pixels)
+    const tail = x + wide - 0.2 * pixels
+    const far = tail + (0.35 - from * 0.25) * pixels
+    const right = g.createLinearGradient(tail, 0, far, 0)
+    right.addColorStop(0, color)
+    right.addColorStop(1, clear)
+    g.globalAlpha = alpha * 0.7
+    g.fillStyle = right
+    g.fillRect(tail, y + (dy + 0.06) * pixels, far - tail, thick * pixels * 0.8)
+    g.globalAlpha = alpha
+  }
+}
+
+/** El marco de «texto seleccionado»: un rectángulo fino con un punto en cada esquina. */
+function selectionBox(g: OffscreenCanvasRenderingContext2D, color: string, x: number, y: number, wide: number, pixels: number): void {
+  const left = x - pixels * 0.28
+  const right = x + wide + pixels * 0.28
+  const top = y - pixels * 0.7
+  const bottom = y + pixels * 0.68
+  g.strokeStyle = color
+  g.lineWidth = Math.max(1, pixels * 0.035)
+  g.strokeRect(left, top, right - left, bottom - top)
+  g.fillStyle = color
+  for (const [cx, cy] of [[left, top], [right, top], [left, bottom], [right, bottom]]) {
+    g.beginPath()
+    g.arc(cx, cy, pixels * 0.085, 0, Math.PI * 2)
+    g.fill()
+  }
+}
+
+/**
+ * Los trozos de una pieza con todo su estilo: caja aparte, resplandor, sombra, contorno y relleno. `cell`: el hueco de
+ * cada cifra si van de ancho fijo (las letras se escriben por trozos; lo de alrededor, como un solo trozo).
+ */
+function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['runs'], pixels: number, cell = 0): void {
   const spacing = g.wordSpacing
-  const write = (draw: (text: string, x: number, y: number) => void) =>
+  const measure = measurer(g, cell)
+  /** Cada trozo con su ancho; con `letters`, partido como se escribe, y con el trozo entero al lado. */
+  const write = (draw: (text: string, x: number, y: number, wide: number, whole: { x: number; wide: number }) => void, letters = false) =>
     runs.forEach((r) => {
+      const parts = letters ? figured(g, r, cell) : [r]
       // Una línea justificada reparte lo que le falta entre sus espacios.
       if (r.gap) g.wordSpacing = `${parseFloat(spacing) + r.gap}px`
-      draw(r.text, r.x, r.y)
+      const whole = { x: r.x, wide: measure(r.text) }
+      for (const p of parts) draw(p.text, p.x, p.y, p === r ? whole.wide : measure(p.text), whole)
       if (r.gap) g.wordSpacing = spacing
     })
   const shadow = (color: string, blur: number, offset: number) => {
@@ -172,11 +267,14 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
     g.shadowOffsetY = offset
   }
   g.shadowColor = 'transparent'
-  if (title.mark) {
+  if (title.mark && title.markShape === 'speed') {
+    write((_, x, y, wide) => speedLines(g, title.mark!, x, y, wide, pixels))
+  } else if (title.mark && title.markShape === 'select') {
+    write((_, x, y, wide) => selectionBox(g, title.mark!, x, y, wide, pixels))
+  } else if (title.mark) {
     // La franja va detrás de cada trozo, a su ancho.
     g.fillStyle = title.mark
-    write((text, x, y) => {
-      const wide = g.measureText(text).width
+    write((_, x, y, wide) => {
       const shape = title.markShape ?? 'block'
       const [top, tall, extra] =
         shape === 'half' ? [0.02, 0.52, 0.1] : shape === 'under' ? [0.5, 0.14, 0.02] : shape === 'strike' ? [-0.03, 0.12, 0.08] : [-0.6, 1.2, shape === 'pill' ? 0.4 : 0.16]
@@ -191,7 +289,7 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
     const alpha = g.globalAlpha
     for (let k = 3; k >= 1; k--) {
       g.globalAlpha = alpha * (0.75 - k * 0.18)
-      write((text, x, y) => g.fillText(text, x, y + pixels * 0.2 * k))
+      write((text, x, y) => g.fillText(text, x, y + pixels * 0.2 * k), true)
     }
     g.globalAlpha = alpha
   }
@@ -199,24 +297,24 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
     g.fillStyle = title.extrude
     const depth = pixels * (title.extrudeDepth ?? 0.14)
     const steps = Math.max(2, Math.min(40, Math.ceil(depth / 2)))
-    for (let k = steps; k >= 1; k--) write((text, x, y) => g.fillText(text, x + (depth * k) / steps, y + (depth * k) / steps))
+    for (let k = steps; k >= 1; k--) write((text, x, y) => g.fillText(text, x + (depth * k) / steps, y + (depth * k) / steps), true)
   }
   if (title.glow) {
     // Dos pasadas: una sola se ve floja sobre un fondo claro.
     shadow(title.glow, pixels * 0.45, 0)
     g.fillStyle = title.glow
-    write((t, x, y) => g.fillText(t, x, y))
-    write((t, x, y) => g.fillText(t, x, y))
+    write((t, x, y) => g.fillText(t, x, y), true)
+    write((t, x, y) => g.fillText(t, x, y), true)
     g.shadowColor = 'transparent'
   } else if (title.drop) {
     g.fillStyle = title.drop
-    write((t, x, y) => g.fillText(t, x + pixels * 0.09, y + pixels * 0.09))
+    write((t, x, y) => g.fillText(t, x + pixels * 0.09, y + pixels * 0.09), true)
   }
   if (title.outline2) {
     g.strokeStyle = title.outline2
     g.lineWidth = pixels * ((title.outlineWidth ?? 0.1) * 2 + 0.14)
     g.lineJoin = 'round'
-    write((text, x, y) => g.strokeText(text, x, y))
+    write((text, x, y) => g.strokeText(text, x, y), true)
   }
   if (title.outline) {
     g.strokeStyle = title.outline
@@ -224,12 +322,12 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
     g.lineWidth = pixels * (title.outlineWidth ?? 0.1) * 2
     g.lineJoin = 'round'
     g.shadowColor = 'transparent'
-    write((t, x, y) => g.strokeText(t, x, y))
+    write((t, x, y) => g.strokeText(t, x, y), true)
     // Sin relleno: se borra el interior para que quede solo el contorno.
     if (title.color === '#00000000') {
       g.globalCompositeOperation = 'destination-out'
       g.fillStyle = '#000'
-      write((t, x, y) => g.fillText(t, x, y))
+      write((t, x, y) => g.fillText(t, x, y), true)
       g.globalCompositeOperation = 'source-over'
     }
   }
@@ -237,36 +335,35 @@ function paint(g: OffscreenCanvasRenderingContext2D, title: Title, runs: Piece['
   if (bare) shadow(SOFT, pixels * 0.18, pixels * 0.05)
   else g.shadowColor = 'transparent'
   g.fillStyle = title.color
-  write((text, x, y) => {
+  write((text, x, y, _, whole) => {
     if (title.gradient && title.gradient.length > 1) {
       // De arriba abajo de cada línea: así vale igual letra a letra que todo junto.
       const turn = ((title.gradientAngle ?? 0) * Math.PI) / 180
       const reach = pixels * 0.45
       // El ángulo gira la línea del degradado alrededor del centro de la línea de texto; a lo ancho, abarca la pieza.
-      const along = Math.abs(Math.sin(turn)) > 0.01 ? Math.max(reach, g.measureText(text).width / 2) : reach
+      const along = Math.abs(Math.sin(turn)) > 0.01 ? Math.max(reach, whole.wide / 2) : reach
       const dx = Math.sin(turn) * along
       const dy = Math.cos(turn) * along
-      const cx = x + g.measureText(text).width / 2
+      const cx = whole.x + whole.wide / 2
       const fill = g.createLinearGradient(cx - dx, y - dy, cx + dx, y + dy)
       title.gradient.forEach((color, i) => fill.addColorStop(i / (title.gradient!.length - 1), color))
       g.fillStyle = fill
     }
     g.fillText(text, x, y)
-  })
+  }, true)
   g.shadowColor = 'transparent'
   // Subrayado y tachado: una línea del color de la letra por cada trozo.
   if (title.underline || title.strike) {
     g.fillStyle = title.gradient?.[0] ?? title.color
     const thick = Math.max(1, pixels * (title.bold || (title.weight ?? 0) >= 600 ? 0.075 : 0.055))
-    write((text, x, y) => {
-      const wide = g.measureText(text).width
+    write((_, x, y, wide) => {
       if (title.underline) g.fillRect(x, y + pixels * 0.42, wide, thick)
       if (title.strike) g.fillRect(x, y - thick / 2 - pixels * 0.02, wide, thick)
     })
   }
   if (title.mark && title.markShape === 'strike') {
     g.fillStyle = title.mark
-    write((text, x, y) => g.fillRect(x - pixels * 0.08, y - pixels * 0.03, g.measureText(text).width + pixels * 0.16, pixels * 0.12))
+    write((_, x, y, wide) => g.fillRect(x - pixels * 0.08, y - pixels * 0.03, wide + pixels * 0.16, pixels * 0.12))
   }
 }
 
@@ -466,6 +563,39 @@ function filtered(canvas: OffscreenCanvas, fx: LayerFx | undefined): OffscreenCa
   return out
 }
 
+/**
+ * La letra de un texto y dónde cae su bloque en un cuadro de ese tamaño; deja la letra puesta en `g`. Lo usan el
+ * dibujo y la escritura sobre el visor, que así caen en el mismo sitio.
+ */
+export function textBlock(g: OffscreenCanvasRenderingContext2D, title: Title, size: Size) {
+  // El texto no crece sin límite en cuadros verticales: manda el lado corto. Sin un mínimo fijo en píxeles: un texto
+  // pequeño (las pestañas de una web, un pie de foto) tiene que medir lo mismo en la vista, a 720 y a 1080.
+  const pixels = Math.max(0.5, title.size * Math.min(size.height, size.width * 1.2))
+  const weight = title.weight ? Math.max(100, Math.min(900, Math.round(title.weight / 100) * 100)) : title.bold ? 700 : 500
+  g.font = `${title.italic ? 'italic ' : ''}${weight} ${pixels}px ${familyOf(title)}`
+  g.textBaseline = 'middle'
+  g.textAlign = 'left'
+  g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
+  g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
+  // El hueco de cada cifra de ancho fijo lleva también el espaciado de después, como cualquier letra.
+  const cell = title.figures ? (title.figures + (title.spacing ?? 0)) * pixels : 0
+  const measure = measurer(g, cell)
+  const limit = size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9))
+  const text = cased(title)
+  const wrapped = text.split(/\r?\n/).flatMap((paragraph) => wrap(paragraph, limit, measure).map((line, i, all) => ({ line, last: i === all.length - 1 })))
+  const texts = wrapped.map((w) => w.line)
+  const step = pixels * (title.leading ?? 1.25)
+  const widths = texts.map(measure)
+  const width = Math.max(...widths, 1)
+  const height = step * texts.length
+  const pad = pixels * 0.4
+  // Sujeto por un borde, crece hacia el otro; si no, centrado en x. El bloque nunca se sale del cuadro.
+  const start = title.x * size.width - (title.pin === 'left' ? 0 : title.pin === 'right' ? width : width / 2)
+  const left = Math.min(Math.max(pad, start), Math.max(pad, size.width - width - pad))
+  const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
+  return { pixels, weight, limit, wrapped, texts, step, widths, width, height, pad, left, top, cell, measure }
+}
+
 function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.graphic) {
     // Un fondo es suave: se dibuja a la mitad y se estira, igual en la vista previa y al exportar.
@@ -485,25 +615,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
     drawShape(g, title, size, moment?.time, moment?.length)
     return canvas
   }
-  // El texto no crece sin límite en cuadros verticales: manda el lado corto.
-  const pixels = Math.max(8, title.size * Math.min(size.height, size.width * 1.2))
-  g.font = `${title.italic ? 'italic ' : ''}${title.weight ? Math.max(100, Math.min(900, Math.round(title.weight / 100) * 100)) : title.bold ? 700 : 500} ${pixels}px ${familyOf(title)}`
-  g.textBaseline = 'middle'
-  g.textAlign = 'left'
-  g.letterSpacing = `${(title.spacing ?? 0) * pixels}px`
-  g.wordSpacing = `${(title.wordSpacing ?? 0) * pixels}px`
-  const limit = size.width * Math.max(0.2, Math.min(0.98, title.blockWidth ?? 0.9))
-  const text = cased(title)
-  const wrapped = text.split(/\r?\n/).flatMap((paragraph) => wrap(g, paragraph, limit).map((line, i, all) => ({ line, last: i === all.length - 1 })))
-  const texts = wrapped.map((w) => w.line)
-  const step = pixels * (title.leading ?? 1.25)
-  const widths = texts.map((t) => g.measureText(t).width)
-  const width = Math.max(...widths, 1)
-  const height = step * texts.length
-  const pad = pixels * 0.4
-  // El bloque nunca se sale del cuadro.
-  const left = Math.min(Math.max(pad, title.x * size.width - width / 2), Math.max(pad, size.width - width - pad))
-  const top = Math.min(Math.max(pad, title.y * size.height - height / 2), Math.max(pad, size.height - height - pad))
+  const { pixels, wrapped, texts, step, widths, width, height, pad, left, top, cell, measure } = textBlock(g, title, size)
   const share = title.align === 'left' || title.align === 'justify' ? 0 : title.align === 'right' ? 1 : 0.5
   const layout: Layout = {
     lines: texts.map((text, i) => {
@@ -528,7 +640,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const loop = moment ? loopOf(title.animLoop) : undefined
   const unit = finestUnit(title, motion, loop)
   const lists: Partial<Record<Unit, Piece[]>> = {}
-  for (const u of UNIT_ORDER) if (UNIT_ORDER.indexOf(u) <= UNIT_ORDER.indexOf(unit)) lists[u] = pieces(g, layout, u, step)
+  for (const u of UNIT_ORDER) if (UNIT_ORDER.indexOf(u) <= UNIT_ORDER.indexOf(unit)) lists[u] = pieces(layout, u, step, measure)
   const list = lists[unit]!
   const structure: Structure = {
     unit,
@@ -551,7 +663,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   }
 
   if (!looks) {
-    paint(g, title, pieces(g, layout, 'line', step).flatMap((l) => l.runs), pixels)
+    paint(g, title, pieces(layout, 'line', step, measure).flatMap((l) => l.runs), pixels, cell)
     return canvas
   }
   const shown = looks.pieces.some((l) => l.scramble) ? decoding(g, list, looks.pieces.map((l) => l.scramble), unit, moment?.time ?? 0) : list.map((piece) => piece.runs)
@@ -563,7 +675,7 @@ function drawFlat(title: Title, size: Size, at?: Moment): OffscreenCanvas {
       ...(look.fill ? { color: look.fill, gradient: undefined } : {}),
       ...(look.stroke ? { outline: look.stroke, ...(title.outline ? {} : { outlineWidth: (title.outlineWidth ?? 0.1) * look.strokeAmount }) } : {}),
     }
-    placed(g, look.layers.map((layer) => ({ state: layer.state, piece: groupPiece(layer.unit, layer.group) })), pixels, () => paint(g, style, shown[i], pixels), title.anchor)
+    placed(g, look.layers.map((layer) => ({ state: layer.state, piece: groupPiece(layer.unit, layer.group) })), pixels, () => paint(g, style, shown[i], pixels, cell), title.anchor)
   })
   return canvas
 }

@@ -1,4 +1,4 @@
-import { Pause, Play, X } from 'lucide-react'
+import { Pause, Play, X } from '../icons'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Player } from '../media/player'
 import { geometry } from '../model/compose'

@@ -6,7 +6,8 @@ import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, ti
 import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED, type Point } from '../ui/src/model/ramp.ts'
 import type { Look } from '../ui/src/model/timeline.ts'
-import { FONTS, parseWebFont } from '../ui/src/model/title.ts'
+import { FONTS, parseOwnFont, parseWebFont } from '../ui/src/model/title.ts'
+import { systemFontProblem } from './systemfonts.ts'
 import { mineCurves } from './biblioteca.ts'
 import * as core from './core.ts'
 import { color, COLOR_NAMES, fail, MASK_FIELDS, named, number, record, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
@@ -22,7 +23,11 @@ function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {})
   if (m.texto !== undefined) mask.text = word(m.texto, 'mascara.texto')
   if (m.fuente !== undefined) {
     const font = word(m.fuente, 'mascara.fuente')
-    if (!font.startsWith('sys:') && !parseWebFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (font.startsWith('sys:')) {
+      const problem = systemFontProblem(font)
+      if (problem) fail(problem)
+    }
     mask.font = font
   }
   if (m.puntos !== undefined) {

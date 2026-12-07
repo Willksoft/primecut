@@ -53,7 +53,7 @@ Campos habituales (todos opcionales salvo los primeros):
 
 ## `title`: lo que dibuja una capa `-2`
 
-Un **texto**: `text`, `x`, `y` (el centro, de 0 a 1 del cuadro), `size` (fracción del **alto**), `color`, `bold`, `italic`, `uppercase`, `align`, `font`, `outline`, `gradient`, `animIn`, `animOut`, `animLoop`, `animTime`, `animTune` (ajustes sencillos de `in`, `out`, `loop` y `emphasis`: `intensity`, `distance`, `delay`, `stagger`, `curve`, `blur`, `repeat`), `animEmphasis` con `emphasisAt` y `emphasisTime`, `anchor` (`top-left`, `top`, … `center`), `align` también `justify`, `weight` (100 a 900), `textCase` (`lower` o `capitalize`), `underline`, `strike`, `wordSpacing`, `blockWidth`, `gradientAngle`, `animators`…
+Un **texto**: `text`, `x`, `y` (el centro, de 0 a 1 del cuadro), `size` (fracción del **alto**), `color`, `bold`, `italic`, `uppercase`, `align`, `font`, `outline`, `gradient`, `animIn`, `animOut`, `animLoop`, `animTime`, `animTune` (ajustes sencillos de `in`, `out`, `loop` y `emphasis`: `intensity`, `distance`, `delay`, `stagger`, `curve`, `blur`, `repeat`), `animEmphasis` con `emphasisAt` y `emphasisTime`, `anchor` (`top-left`, `top`, … `center`), `align` también `justify`, `weight` (100 a 900), `textCase` (`lower` o `capitalize`), `underline`, `strike`, `wordSpacing`, `figures` (cifras de ancho fijo, en fracción del alto de la letra), `blockWidth`, `gradientAngle`, `animators`…
 
 - `font`: una del catálogo (`primecut_catalogo` con `que: "fuentes"`), de Google Fonts como `web:<familia>:latin:<pesos>:<Nombre>`, o de Windows como `sys:<nombre>` (solo existe en ese equipo).
 

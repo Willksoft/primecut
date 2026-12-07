@@ -11,7 +11,8 @@ Por cada candidata prueba pesos e inclinaciones y dice cuánto se parece (0 a 1,
 no es decisivo); deja una hoja con la imagen, la máscara que dedujo y las mejores (`--salida`, por defecto `fuentes.png`). Hace falta Python con Pillow y numpy, e internet la primera vez (baja
 las letras de https://github.com/google/fonts y las guarda en `--cache`).
 
-Es una ayuda, no una prueba: mira siempre la hoja. Con un recorte limpio, de una palabra entera y quieta, un parecido de 0,6 o más suele ser la misma tipografía. Si dos empatan, decide con el grosor del trazo y con los detalles (bolas en las «f», pies planos, «y» con cola).
+Con `--instaladas` prueba también las letras .ttf/.otf/.ttc instaladas en Windows (todas o solo las que
+contengan los nombres que se pasen). Es una ayuda, no una prueba: mira siempre la hoja. Con un recorte limpio, de una palabra entera y quieta, un parecido de 0,6 o más suele ser la misma tipografía. Si dos empatan, decide con el grosor del trazo y con los detalles (bolas en las «f», pies planos, «y» con cola).
 Después comprueba en el proyecto con `primecut_comparar`. El id para la aplicación es `web:<familia>:latin:<pesos>:<Nombre>`.
 """
 import argparse, io, json, os, re, sys, tempfile, urllib.request
@@ -49,6 +50,64 @@ def files_of(slug, cache):
     return out
 
 
+def font_variants(files, label=''):
+    """Cada forma de una lista de archivos: (etiqueta, ruta, ejes o None, cursiva)."""
+    result = []
+    for path in files:
+        name = os.path.basename(path)
+        if not name.lower().endswith(('.ttf', '.otf', '.ttc')):
+            continue
+        try:
+            font = ImageFont.truetype(path, 100)
+        except OSError:
+            continue
+        italic = 'italic' in name.lower() or 'oblique' in name.lower()
+        try:
+            axes = font.get_variation_axes()
+        except Exception:
+            axes = None
+        prefix = f'{label}: ' if label else ''
+        if axes:
+            weight = next((i for i, a in enumerate(axes) if a['name'] in (b'Weight', 'Weight')), None)
+            if weight is None:
+                result.append((prefix + name, path, None, italic))
+                continue
+            low, high = axes[weight]['minimum'], axes[weight]['maximum']
+            for w in (300, 400, 500, 600, 700, 800, 900):
+                if low <= w <= high:
+                    values = [a['default'] for a in axes]
+                    values[weight] = w
+                    result.append((f'{prefix}{name} w{w}', path, values, italic))
+        else:
+            result.append((prefix + name, path, None, italic))
+    return result
+
+
+def local_variants(folder):
+    """Las letras importadas a la biblioteca (.ttf, .otf y .ttc; Pillow no lee .woff)."""
+    if not folder or not os.path.isdir(folder):
+        return []
+    return font_variants([os.path.join(folder, name) for name in sorted(os.listdir(folder))])
+
+
+def installed_files(names):
+    """Los archivos .ttf/.otf/.ttc instalados en Windows; con nombres, solo los que los contengan."""
+    folders = [os.path.join(os.environ.get('WINDIR', 'C:\\Windows'), 'Fonts'),
+               os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Microsoft', 'Windows', 'Fonts')]
+    found = []
+    for folder in folders:
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if not os.path.isfile(path) or not name.lower().endswith(('.ttf', '.otf', '.ttc')):
+                continue
+            if names and not any(n.lower() in name.lower() for n in names):
+                continue
+            found.append(path)
+    return found
+
+
 def variants(slug, cache):
     """Cada forma que se puede probar: (etiqueta, ruta, ejes o None)."""
     result = []
@@ -81,12 +140,20 @@ def variants(slug, cache):
 def clean(mask):
     """Quita el ruido suelto (abre y cierra con un filtro de 3×3) y se queda con las manchas grandes."""
     img = Image.fromarray((mask * 255).astype(np.uint8))
-    img = img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    opened = img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    # Una letra fina (trazos de 2 px) desaparece al abrir: entonces solo se cierra, o la máscara sale a trozos.
+    if (np.asarray(opened) > 127).sum() < 0.65 * mask.sum():
+        opened = img
+    img = opened.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     return np.asarray(img) > 127
 
 
 def target_mask(image, color):
     """Qué píxeles de la imagen son letra: parecidos a `color` o, sin color, la clase menos frecuente tras Otsu."""
+    # Un recorte pequeño se amplía antes: a tamaño real, el trazo de una letra fina mide uno o dos píxeles.
+    if image.height < 160:
+        k = int(np.ceil(160 / image.height))
+        image = image.resize((image.width * k, image.height * k), Image.LANCZOS)
     rgb = np.asarray(image.convert('RGB')).astype(float)
     if color:
         c = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], float)
@@ -168,7 +235,9 @@ def main():
         sys.stderr.reconfigure(encoding='utf-8')
     p = argparse.ArgumentParser(description='Identifica una tipografía comparándola con Google Fonts.')
     p.add_argument('imagen'); p.add_argument('texto')
-    p.add_argument('--fuentes', nargs='+', required=True, help='familias de Google Fonts (playfair-display o playfairdisplay: se acepta con o sin guiones)')
+    p.add_argument('--fuentes', nargs='+', default=[], help='familias de Google Fonts (playfair-display o playfairdisplay: se acepta con o sin guiones)')
+    p.add_argument('--letras', default=os.path.join(os.path.expanduser('~'), 'Documents', 'Prime Cut Pro', 'Biblioteca propia', 'Letras'), help='carpeta de letras importadas (.ttf/.otf)')
+    p.add_argument('--instaladas', nargs='*', default=None, metavar='NOMBRE', help='busca también entre las instaladas; con nombres, solo las que los contengan')
     p.add_argument('--color', help='color de las letras, p. ej. #e4babd')
     p.add_argument('--salida', default='fuentes.png'); p.add_argument('--cuantas', type=int, default=8)
     p.add_argument('--cache', default=os.path.join(tempfile.gettempdir(), 'primecut-fuentes'))
@@ -180,12 +249,8 @@ def main():
     if target is None:
         sys.exit('No encuentro letras en la imagen: pasa --color con el color de las letras o un recorte más ajustado.')
     results = []
-    for slug in a.fuentes:
-        try:
-            forms = variants(slug, a.cache)
-        except Exception as e:
-            print(f'{slug}: no se pudo bajar ({e})', file=sys.stderr)
-            continue
+    candidates = [(slug, a.cache) for slug in a.fuentes]
+    def add(family, forms):
         for label, path, axes, italic in forms:
             for slant in ([0] if italic else a.inclinaciones):
                 try:
@@ -194,7 +259,17 @@ def main():
                     continue
                 norm = normalize(mask) if mask is not None else None
                 if norm is not None:
-                    results.append((similarity(target, norm), slug, label, slant, mask, path, axes))
+                    results.append((similarity(target, norm), family, label, slant, mask, path, axes))
+    add('mis letras', local_variants(a.letras))
+    if a.instaladas is not None:
+        add('instalada', font_variants(installed_files(a.instaladas), 'instalada'))
+    for slug, cache in candidates:
+        try:
+            forms = variants(slug, cache)
+        except Exception as e:
+            print(f'{slug}: no se pudo bajar ({e})', file=sys.stderr)
+            continue
+        add(slug, forms)
     results.sort(key=lambda r: -r[0])
     if not results:
         sys.exit('Ninguna candidata se pudo dibujar.')

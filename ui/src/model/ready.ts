@@ -1,7 +1,7 @@
 /** Los proyectos listos para usar: se abren con todas sus piezas puestas en el timeline. */
 import { planButtons, planLaunch, planProduct } from './templates.ts'
 import { planPrism } from './prism.ts'
-import { RECREATIONS, fromPrimecut } from './instagram/index.ts'
+import { fromPrimecut } from './instagram/from-primecut.ts'
 import type { MyProject } from './mylibrary.ts'
 import type { ProjectFile } from './project.ts'
 import { agentAd, appAd, architect, buildYourApp, ideaToApp, kinetic, primePromo, primePromoFull, primePromoStory, showreel, listenTogether, swissPostcards, goodMorning, endlessQuestions, noMorePrompting, oneDesk, proFlow, smartInbox, speechEngine, voiceAgents, type AdTexts, type AgentTexts, type MotionPlan } from './motionplans.ts'
@@ -10,6 +10,7 @@ import { planGreenSounds, planNightSounds, planPremiumSounds } from './layered.t
 import { planMusicPromo } from './musicpromo.ts'
 import { planFocus } from './focus.ts'
 import { planAgentDemo } from './agentdemo.ts'
+import { planChatMovil, planPanelWeb } from './interfaz-ejemplos.ts'
 
 const WORDS = ['Cada', 'palabra/a su', 'golpe', 'sin/grabar', 'nada', 'solo', 'creas', 'mueves', 'cortas', 'exportas', 'ritmo', 'ideas', 'otra vez...']
 
@@ -56,8 +57,6 @@ export interface ReadyProject {
 
 /** Lo más nuevo, primero. */
 const PROJECTS: ReadyProject[] = [
-  // Los videos de Instagram recreados (ver instagram/index.ts): lo más nuevo, primero.
-  ...RECREATIONS,
   { id: 'tpl-lanzamiento', name: 'Plantilla: lanzamiento', note: 'Vertical, 10 s: titular, tarjetas de degradado, ventajas y botón; cambia textos y colores', poster: 5.4, plan: () => planLaunch() },
   { id: 'tpl-botones', name: 'Plantilla: tu app con botones', note: '4:5, 9 s: barra que se abre, descarga, clic y botones redondos animados', poster: 8, plan: () => planButtons() },
   { id: 'tpl-producto', name: 'Plantilla: producto y oferta', note: 'Apaisado, 9 s: foto dentro de las letras, tres fotos, oferta en oro y botón de compra', poster: 7.8, plan: () => planProduct() },
@@ -68,6 +67,8 @@ const PROJECTS: ReadyProject[] = [
   { id: 'sfx-noche', name: 'Biblioteca de sonidos (en capas)', note: 'Vertical, 10 s: tarjetas que corren, cabezal y títulos que suben, todo en capas sueltas', poster: 4, plan: () => planNightSounds() },
   { id: 'sfx-verde', name: 'Sonidos verdes (en capas)', note: 'Vertical, 13 s: título que se escribe, halos desenfocados, tarjetas verdes y 7 sonidos aparte', poster: 5, plan: () => planGreenSounds() },
   { id: 'sfx', name: 'Sonidos premium (en capas)', note: 'Vertical, 11 s: 31 capas sueltas con nombre (formas, textos y claves) y 7 sonidos aparte', poster: 4.4, plan: () => planPremiumSounds() },
+  { id: 'interfaz-chat', name: 'Chat en el móvil (en capas)', note: 'Vertical, 10 s: tema claro, marco de teléfono, burbujas con «escribiendo…» y un aviso; todo en capas con nombre', poster: 2.4, plan: () => planChatMovil() },
+  { id: 'interfaz-panel', name: 'Panel web (en capas)', note: 'Apaisado, 10 s: tema claro, navegador, barra lateral, tarjetas, cursor y acercamientos; todo editable', poster: 4.8, plan: () => planPanelWeb() },
   { id: 'together', name: 'Escuchando juntos', note: 'Apaisado, 12 s: filtros, amigos en directo, reacciones y marca, con su audio original', poster: 2.2, plan: () => listenTogether() },
   { id: 'showreel', name: 'Muestrario', note: 'Apaisado, 19 s: letras que se ordenan, muro en perspectiva, franjas y portátil, con su audio original', poster: 4.8, plan: (photos) => showreel(photos) },
   { id: 'promo-story', name: 'Promo: dale vida a tus ideas', note: 'Apaisado, 2:44: tu guion sobre blanco, con tus proyectos como elementos, la interfaz real y el logo animado', poster: 83.5, plan: () => primePromoStory() },
@@ -95,11 +96,46 @@ const wrap = (project: ReadyProject): ReadyProject => ({ ...project, plan: (phot
 const BASE: ReadyProject[] = PROJECTS.map(wrap)
 export const READY: ReadyProject[] = [...BASE]
 
+let mine: ReadyProject[] = []
+let recreations: ReadyProject[] = []
+let loading: Promise<void> | null = null
+let arrived = 0
+const watchers = new Set<() => void>()
+
+/** Cambia cuando llegan las recreaciones: quien guarda algo sacado de READY lo compara. */
+export const readyVersion = (): number => arrived
+
+/** Avisa cuando llegan las recreaciones; devuelve cómo dejar de escuchar. */
+export function onReadyChange(listener: () => void): () => void {
+  watchers.add(listener)
+  return () => void watchers.delete(listener)
+}
+
+/** El mismo arreglo para todos: se cambia en el sitio y quien lo tenga importado ve lo nuevo. */
+function rebuild(): void {
+  READY.splice(0, READY.length, ...mine, ...recreations, ...BASE)
+}
+
 /**
  * Las plantillas propias (ver mylibrary.ts) pasan a ser proyectos listos, los primeros de la lista. El arreglo es el mismo:
  * quien ya lo tiene importado ve el cambio (la interfaz se vuelve a pintar al cambiar la biblioteca propia).
  */
 export function setMyProjects(list: MyProject[]): void {
-  const mine = list.map((p): ReadyProject => ({ ...wrap(fromPrimecut(p.data, { id: p.id, name: p.name, note: p.note || 'Plantilla propia', poster: p.poster })), ...(p.data.media.length ? { file: p.data } : {}) }))
-  READY.splice(0, READY.length, ...mine, ...BASE)
+  mine = list.map((p): ReadyProject => ({ ...wrap(fromPrimecut(p.data, { id: p.id, name: p.name, note: p.note || 'Plantilla propia', poster: p.poster })), ...(p.data.media.length ? { file: p.data } : {}) }))
+  rebuild()
+}
+
+/**
+ * Los videos de Instagram recreados pesan varios MB de JSON: llegan después, cuando los pide la
+ * portada o un panel que saca cosas de ellos, para que el arranque (y el pintor sin ventana) no los
+ * lea. Solo se piden una vez. El agente los pide nada más empezar (ver agent/core.ts).
+ */
+export function loadReady(): Promise<void> {
+  loading ??= import('./instagram/index.ts').then(({ RECREATIONS }) => {
+    recreations = RECREATIONS.map(wrap)
+    rebuild()
+    arrived++
+    for (const watcher of watchers) watcher()
+  })
+  return loading
 }

@@ -1,3 +1,4 @@
+import { keenShutter, shutterOf } from '../model/shutter'
 import { filled, materialOf, seeThrough, type Material } from '../model/material'
 import { refracted } from './material'
 import { keying } from '../model/chroma'
@@ -13,7 +14,8 @@ import { tableOf } from '../model/luts'
 import { blendOf } from '../model/blend'
 import { isBasicNeutral } from '../model/color'
 import { isOwn, sidesAt } from '../model/ktrans'
-import { blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
+import { BLUR_SAMPLES, blurTimes, smearCount, smearTimes, motionParams, type Motion } from '../model/motion'
+import { average } from './average'
 import { blend, move, process, transition, keyOut, warpCorners, cutOut } from './gl'
 import { edgeSteps } from '../model/cutout'
 import { offsetAfter, sourceAfter, span as lengthOf, type Placed } from '../model/connected'
@@ -60,10 +62,13 @@ interface LayerSpan extends PlacedSpan {
   until?: number
   keyed?: Layer['keyed']
   smear?: boolean
+  smearAmount?: number
+  moveBlur?: number
   chroma?: Layer['chroma']
   cutout?: Layer['cutout']
   mask?: Layer['mask']
   corners?: Layer['corners']
+  group?: Layer['group']
 }
 
 type Picture = VideoFrame | ImageBitmap
@@ -155,6 +160,9 @@ export class Player {
   /** Qué cuadros hay pintados, para no repintar lo mismo. */
   private painted = ''
   private repaint = false
+  /** El montaje y el instante que se compusieron la última vez en el bucle del visor (ver tick). */
+  private composedScene: Scene | null = null
+  private composedTime = -1
   private shown = new Map<string, number>()
   private stalled = false
   private pending = false
@@ -394,10 +402,13 @@ export class Player {
             span.opacity = layer.opacity
             span.keyed = layer.keyed
             span.smear = layer.smear
+            span.smearAmount = layer.smearAmount
+            span.moveBlur = layer.moveBlur
             span.chroma = layer.chroma
             span.cutout = layer.cutout
             span.mask = layer.mask
             span.corners = layer.corners
+            span.group = layer.group
             i++
           }
         }
@@ -716,7 +727,16 @@ export class Player {
       this.pumpAudio()
     }
     for (const reader of this.videos.values()) void reader.pump()
-    this.present()
+    // En pausa, con el mismo montaje, el mismo instante y nada pendiente ni videos abiertos, el cuadro es el de antes:
+    // no se recalcula la firma de todas las capas 60 veces por segundo (con un proyecto grande eran casi dos núcleos
+    // sin hacer nada, también en el pintor sin ventana). Lo que cambia el cuadro pasa por aquí: buscar marca
+    // «pending», editar o el tamaño marcan «repaint», y las letras y fotos que llegan cambian el montaje (refresh).
+    const idle = !this.playing && !this.pending && !this.repaint && !this.blocked && this.videos.size === 0 && this.scene === this.composedScene && this.time === this.composedTime
+    if (!idle) {
+      this.present()
+      this.composedScene = this.scene
+      this.composedTime = this.time
+    }
 
     if (forward && this.time >= this.duration) this.pause()
     else if (this.playing && this.rate < 0 && this.time <= 0) this.pause()
@@ -780,10 +800,12 @@ export class Player {
         const moment = { time: (span.titleAt ?? 0) + Math.max(0, this.viewing - span.at), length: span.titleLength ?? 0 }
         // Mientras reproduce, las piezas se dibujan más ligeras (más pequeñas y sin estela): a tamaño
         // completo tardan más que un cuadro y la imagen se queda por detrás del sonido. En pausa y al
-        // exportar salen enteras.
+        // exportar salen enteras. Las escritas con código, o con el desenfoque puesto a mano, conservan
+        // una estela de pocos instantes: sin ella lo que corre se ve a saltos.
         const light = forward && !this.capturing && span.title.graphic
         const size = light ? { width: Math.round(full.width / 3) * 2, height: Math.round(full.height / 3) * 2 } : full
-        const title = light ? { ...span.title, graphic: { ...span.title.graphic!, blur: false } } : span.title
+        const trail = light && keenShutter(span.title.graphic!) && shutterOf(span.title.graphic!) > 0
+        const title = light ? { ...span.title, graphic: { ...span.title.graphic!, ...(trail ? { draft: true } : { blur: false }) } } : span.title
         layers.push({ span, track, source: titleImage(title, size, moment) })
         signature += `${key}:${titleKey(title, size, moment)};`
         continue
@@ -955,7 +977,38 @@ export class Player {
       // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
       else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
     }
-    for (const layer of over) this.draw(g, layer, width, height)
+    this.drawAll(g, over, width, height)
+  }
+
+  /**
+   * Las capas en orden. Las de un compuesto que se funde entero se pintan juntas en una imagen aparte y esa imagen se
+   * funde con la opacidad del compuesto, como una precomposición: así lo que va encima de otra cosa suya no la deja
+   * ver. Si alguna mira lo de debajo (capas de efectos o cristal), cada una se funde por separado, como antes.
+   */
+  private drawAll(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, layers: Drawn[], width: number, height: number): void {
+    for (let i = 0; i < layers.length; ) {
+      const group = layers[i].span.group
+      let j = i + 1
+      if (group) while (j < layers.length && layers[j].span.group?.id === group.id) j++
+      const run = layers.slice(i, j)
+      i = j
+      const opacity = group ? Math.max(0, Math.min(1, group.opacityAt(Math.max(0, this.viewing - run[0].span.at)))) : 1
+      if (opacity > 0.999) {
+        for (const layer of run) this.draw(g, layer, width, height)
+        continue
+      }
+      if (opacity < 0.001) continue
+      if (run.some((l) => l.span.adjust || (l.span.title && this.lensOf(l.span.title)))) {
+        for (const layer of run) this.draw(g, faded(layer, opacity), width, height)
+        continue
+      }
+      const board = this.work('group', width, height)
+      for (const layer of run) this.draw(board, layer, width, height)
+      g.save()
+      g.globalAlpha = opacity
+      g.drawImage(board.canvas, 0, 0)
+      g.restore()
+    }
   }
 
   /** Una capa sobre lo ya pintado: mezclada según su modo y su opacidad. */
@@ -988,27 +1041,24 @@ export class Player {
   private smeared(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, drawn: Drawn, width: number, height: number): boolean {
     const { span } = drawn
     const now = Math.max(0, this.viewing - span.at)
-    const ends = smearTimes(now, 2).map((t) => span.keyed!(t).geometry)
+    const amount = span.smearAmount ?? 1
+    const ends = smearTimes(now, 2, amount).map((t) => span.keyed!(t).geometry)
     const [from, to] = ends
     // Lo que se desplaza, crece y gira en lo que dura el obturador, en puntos.
     const travel =
       Math.max(Math.abs(to.x - from.x) * width + (Math.abs(to.width - from.width) * width) / 2, Math.abs(to.y - from.y) * height + (Math.abs(to.height - from.height) * height) / 2) +
       ((Math.abs(to.rotate - from.rotate) * Math.PI) / 180) * (Math.hypot(to.width * width, to.height * height) / 2)
-    const count = smearCount(travel)
+    const count = smearCount(travel, amount)
     if (count === 1) return false
-    const poses = smearTimes(now, count).map((t) => span.keyed!(t))
+    const poses = smearTimes(now, count, amount).map((t) => span.keyed!(t))
     this.veil(g, drawn, width, height)
-    const sum = this.work('shutter', width, height)
-    sum.globalCompositeOperation = 'lighter'
-    for (const pose of poses) {
+    const sum = average('claves', poses.length, { width, height }, (board, i) => {
       const one = this.work('shutterone', width, height)
-      this.shape(one, { ...drawn, span: { ...span, geometry: pose.geometry } }, width, height, false)
-      sum.globalAlpha = pose.opacity / poses.length
-      sum.drawImage(one.canvas, 0, 0)
-    }
-    sum.globalAlpha = 1
-    sum.globalCompositeOperation = 'source-over'
-    this.blendOnto(g, sum.canvas, { ...span, opacity: 1 }, width, height)
+      this.shape(one, { ...drawn, span: { ...span, geometry: poses[i].geometry } }, width, height, false)
+      board.globalAlpha = poses[i].opacity
+      board.drawImage(one.canvas, 0, 0)
+    })
+    this.blendOnto(g, sum, { ...span, opacity: 1 }, width, height)
     return true
   }
 
@@ -1039,16 +1089,15 @@ export class Player {
   private animated(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
     const time = (span.moveAt ?? 0) + Math.max(0, this.viewing - span.at)
     const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y])
-    const moved = this.work('moved', width, height)
-    const samples = span.move!.blur ? blurTimes(time).map(at) : [at(time)]
+    const amount = span.moveBlur ?? (span.move!.blur ? 1 : 0)
+    const count = amount > 0 ? Math.max(1, Math.min(16, Math.round(BLUR_SAMPLES * Math.min(6, amount)))) : 1
+    const samples = amount > 0 ? blurTimes(time, amount, count).map(at) : [at(time)]
     // Quieto no hace falta promediar. El tiempo de los efectos no cuenta como movimiento.
     const still = samples.every((s) => s.every((v, i) => i === 30 || Math.abs(v - samples[0][i]) < 1e-5))
     const list = still ? [samples[samples.length >> 1]] : samples
-    moved.globalCompositeOperation = list.length > 1 ? 'lighter' : 'source-over'
-    moved.globalAlpha = 1 / list.length
-    for (const values of list) moved.drawImage(move(source, width, height, values), 0, 0)
-    moved.globalAlpha = 1
-    moved.globalCompositeOperation = 'source-over'
+    if (list.length > 1) return average('animacion', list.length, { width, height }, (board, i) => board.drawImage(move(source, width, height, list[i]), 0, 0))
+    const moved = this.work('moved', width, height)
+    moved.drawImage(move(source, width, height, list[0]), 0, 0)
     return moved.canvas
   }
 
@@ -1186,6 +1235,11 @@ export class Player {
 
   /** Lo que una capa de cristal le hace a lo que tiene detrás: cuánto desenfoca y si además lo tuerce. */
   private lens(title: Title): { amount: number; tone: string; liquid: Material | null } | null {
+    const found = this.lensOf(title)
+    return found && title.clearGlass ? { ...found, tone: '' } : found
+  }
+
+  private lensOf(title: Title): { amount: number; tone: string; liquid: Material | null } | null {
     if (title.graphic) {
       if (!usesGlass(title)) return null
       const amount = frostOf(title.graphic) / 1000
@@ -1270,6 +1324,27 @@ export class Player {
 }
 
 /** El recorte se elige sobre la imagen ya derecha; aquí se lleva a como está en el archivo. */
+/** Una capa con su opacidad multiplicada (también la de sus claves, que usa el desenfoque de movimiento). */
+function faded(layer: Drawn, opacity: number): Drawn {
+  const { span } = layer
+  const keyed = span.keyed
+  return {
+    ...layer,
+    span: {
+      ...span,
+      opacity: (span.opacity ?? 1) * opacity,
+      ...(keyed
+        ? {
+            keyed: (offset: number) => {
+              const now = keyed(offset)
+              return { ...now, opacity: now.opacity * opacity }
+            },
+          }
+        : {}),
+    },
+  }
+}
+
 function fileCrop([left, top, right, bottom]: Geometry['crop'], turn: number): Geometry['crop'] {
   if (turn === 90) return [top, right, bottom, left]
   if (turn === 180) return [right, bottom, left, top]

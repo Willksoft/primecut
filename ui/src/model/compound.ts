@@ -9,7 +9,7 @@ import { follow, type Item, type Tracks } from './connected.ts'
 import { gap, isGap } from './gaps.ts'
 import { poseAt, simplify, type Keyframe, type Pose } from './keyframes.ts'
 import { cropRange } from './range.ts'
-import { duration, length, nextId, sourceAt, type Clip } from './timeline.ts'
+import { duration, length, nextId, offsetOf, sourceAt, type Clip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
 export const COMPOUND = 'compound'
@@ -283,6 +283,70 @@ export function combine(outer: Pose, inner: Pose, canvas: Size): Pose {
 
 const same = (a: Pose, b: Pose) => (Object.keys(a) as (keyof Pose)[]).every((k) => Math.abs(a[k] - b[k]) < 1e-9)
 
+/** Lo que coloca una clave (sin su instante ni su curva); `opaque`: con opacidad 1. */
+const bare = (k: Keyframe, opaque = false): Pose => ({ x: k.x, y: k.y, zoom: k.zoom, rotate: k.rotate, opacity: opaque ? 1 : k.opacity })
+
+/** La opacidad de cada compuesto que se funde, cuadro a cuadro de 60 desde que empieza (se calcula una vez). */
+const fades = new WeakMap<Clip, [number, number][]>()
+const r4 = (v: number) => Math.round(v * 10000) / 10000
+
+/** Su valor en `offset` de una pista [segundos, valor] (en línea recta entre puntos; fuera, el del extremo). */
+export function fadeAt(track: [number, number][], offset: number): number {
+  if (!track.length) return 1
+  if (offset <= track[0][0]) return track[0][1]
+  const next = track.findIndex(([t]) => t > offset)
+  if (next < 0) return track[track.length - 1][1]
+  const [[t0, v0], [t1, v1]] = [track[next - 1], track[next]]
+  return t1 > t0 ? v0 + ((v1 - v0) * (offset - t0)) / (t1 - t0) : v1
+}
+
+/** Quita los puntos que caen en la recta de los de al lado: lo quieto o lo que cambia igual queda en sus extremos. */
+function straight(track: [number, number][]): [number, number][] {
+  if (track.length < 3) return track
+  const out = [track[0]]
+  for (let i = 1; i < track.length - 1; i++) {
+    const [t0, v0] = out[out.length - 1]
+    const [t1, v1] = track[i + 1]
+    const [t, v] = track[i]
+    if (Math.abs(v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) - v) > 0.0015) out.push(track[i])
+  }
+  out.push(track[track.length - 1])
+  return out
+}
+
+/** La opacidad de un compuesto que se funde, vista desde una capa que empieza `at` segundos dentro de él y dura `long`. */
+function fadeTrack(compound: Clip, given: Clip, at: number, long: number): [number, number][] {
+  if (!compound.keys?.length) return [[0, compound.opacity ?? 1]]
+  let full = fades.get(given)
+  if (!full) {
+    // Cada cuadro de 60 (las claves pueden ir muy seguidas y con curva) y cada clave: un cambio a medio cuadro, como el
+    // de una imagen a la siguiente de un video a 24, cae en su sitio y no se reparte entre los dos cuadros de al lado.
+    // Se mira en el instante exacto y se anota redondeado: una clave en 10/60 no se mira en 0,1667, ya pasada.
+    const total = length(compound)
+    const times = new Map<number, number>()
+    for (const k of compound.keys) {
+      const t = offsetOf(compound, k.at)
+      if (t > 0 && t < total) times.set(r4(t), t)
+    }
+    for (let i = 0; i <= Math.ceil(total * 60); i++) {
+      const t = Math.min(total, i / 60)
+      if (!times.has(r4(t))) times.set(r4(t), t)
+    }
+    const list = [...times]
+      .sort((a, b) => a[0] - b[0])
+      .map(([shown, t]): [number, number] => [shown, r4(Math.max(0, Math.min(1, poseOfClip(compound, t).opacity)))])
+    full = straight(list)
+    fades.set(given, full)
+  }
+  return slice(full, at, long)
+}
+
+/** El trozo de una pista [segundos, valor] que va de `at` a `at + long`, contado desde `at`. */
+function slice(track: [number, number][], at: number, long: number): [number, number][] {
+  const inside = track.filter(([t]) => t > at && t < at + long).map(([t, v]): [number, number] => [r4(t - at), v])
+  return [[0, fadeAt(track, at)], ...inside, [r4(long), fadeAt(track, at + long)]]
+}
+
 /** Un hijo con el sonido, el color y la colocación del compuesto. `at`: cuándo empieza dentro de él. */
 function applied(given: Clip, inside: Clip, at: number, total: number, canvas: Size): Clip {
   // Las propiedades con pista propia cuentan como claves.
@@ -306,11 +370,23 @@ function applied(given: Clip, inside: Clip, at: number, total: number, canvas: S
     rotate: compound.look?.rotate ?? 0,
     opacity: compound.opacity ?? 1,
   }
-  const outer = (offset: number) => (compound.keys?.length ? poseOfClip(compound, offset) : still)
-  if (!compound.keys?.length && same(still, TRIVIAL)) return result
+  // Con opacidad, el compuesto se funde entero, como una sola imagen (lo pinta así player.ts): sus capas guardan la
+  // suya y llevan la del compuesto aparte. Si no, una capa encima de otra se transparentaría por separado.
+  // Dentro de otro que ya se funde entero, este pasa su opacidad a cada capa (solo se pinta aparte un nivel).
+  const outerGroup = given.fadeGroup
+  const whole = !outerGroup && (compound.keys?.length ? compound.keys.some((k) => k.opacity < 0.999) : still.opacity < 0.999)
+  if (whole) result = { ...result, fadeGroup: { id: given.id, keys: fadeTrack(compound, given, at, length(child)) } }
+  else if (outerGroup) result = { ...result, fadeGroup: { id: outerGroup.id, keys: slice(outerGroup.keys, at, length(child)) } }
+  const outer = (offset: number): Pose => {
+    const pose = compound.keys?.length ? poseOfClip(compound, offset) : still
+    return whole ? { ...pose, opacity: 1 } : pose
+  }
+  // Lo que queda por pasar a cada capa: dónde va el compuesto (y su opacidad si no se funde entero).
+  const keyed = Boolean(compound.keys?.some((k) => !same(bare(k, whole), TRIVIAL)))
+  if (!keyed && same(outer(0), TRIVIAL)) return result
 
-  if (!compound.keys?.length && !child.keys?.length) {
-    const pose = combine(still, poseOfClip(child, 0), canvas)
+  if (!keyed && !child.keys?.length) {
+    const pose = combine(outer(0), poseOfClip(child, 0), canvas)
     result = {
       ...result,
       look: { ...child.look, x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate },
@@ -318,11 +394,17 @@ function applied(given: Clip, inside: Clip, at: number, total: number, canvas: S
     }
     return result
   }
-  // Algo se anima: se anota cómo queda el conjunto a menudo y donde había claves.
+  // Algo se anima: se anota cómo queda el conjunto en cada cuadro de 60 y en cada clave (de la capa y del compuesto),
+  // así un salto o un cambio de ritmo cae en su sitio; luego se quita lo que la recta entre vecinos ya explica.
   const long = length(child)
   const times = new Set<number>()
-  for (let t = 0; t < long; t += 0.1) times.add(Math.round(t * 1000) / 1000)
-  times.add(Math.round(long * 1000) / 1000)
+  const add = (t: number) => {
+    if (t > -1e-6 && t < long + 1e-6) times.add(Math.round(Math.min(long, Math.max(0, t)) * 10000) / 10000)
+  }
+  for (let i = 0; i / 60 < long; i++) add(i / 60)
+  add(long)
+  for (const k of child.keys ?? []) add(offsetOf(child, k.at))
+  for (const k of compound.keys ?? []) add(offsetOf(compound, k.at) - at)
   const title = pivots(child)
   const keys: Keyframe[] = [...times]
     .sort((a, b) => a - b)
@@ -333,5 +415,6 @@ function applied(given: Clip, inside: Clip, at: number, total: number, canvas: S
       const y = title ? pose.y - (0.5 - title.y) * (pose.zoom - 1) : pose.y
       return { at: Math.round(sourceAt(child, t) * 10000) / 10000, ...pose, x, y }
     })
-  return { ...result, opacity: undefined, keys: simplify(keys), keyEase: 'linear' }
+  // A menos de una décima de píxel: lo de dentro se mueve igual que si no estuviera en el compuesto.
+  return { ...result, opacity: undefined, keys: simplify(keys, 0.0001), keyEase: 'linear' }
 }

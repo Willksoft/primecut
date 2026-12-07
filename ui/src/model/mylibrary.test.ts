@@ -5,6 +5,8 @@ import { materialOf } from './material.ts'
 import { gap } from './gaps.ts'
 import { counts, describeCounts, elementFromItems, emptyLibrary, mergeLibrary, myPackItems, packFromItems, projectFromFile, slugOf, tidyLibrary } from './mylibrary.ts'
 import { serialize } from './project.ts'
+import { graphicTitle } from './graphics.ts'
+import { tidyItem } from './mylibrary.ts'
 
 test('lo que llega de fuera se revisa: solo queda lo que vale', () => {
   const lib = tidyLibrary({
@@ -22,6 +24,16 @@ test('lo que llega de fuera se revisa: solo queda lo que vale', () => {
   assert.deepEqual(lib.estilos.map((s) => s.name), ['Mi estilo'])
   assert.deepEqual(tidyLibrary('basura'), emptyLibrary())
   assert.equal(slugOf('Mi Degradado Ñandú!'), 'mi-degradado-nandu')
+})
+
+test('el guion de una pieza propia viaja en la biblioteca y se revisa al importar', () => {
+  const title = graphicTitle('propia')
+  title.graphic = { ...title.graphic!, code: 'const r = ajuste(\'Radio\', 40, 0, 90)\ncirculo(W / 2, H / 2, r, color)', ajustes: { Radio: 70, Punto: { x: 0.2, y: 0.8 }, Malo: Number.NaN } }
+  const item = layer('Propia', title, 0, 3, 1)
+  assert.equal(tidyItem(item)?.title?.graphic?.code, 'const r = ajuste(\'Radio\', 40, 0, 90)\ncirculo(W / 2, H / 2, r, color)')
+  assert.deepEqual(tidyItem(item)?.title?.graphic?.ajustes, { Radio: 70, Punto: { x: 0.2, y: 0.8 } })
+  const bad = { ...item, title: { ...title, graphic: { ...title.graphic!, code: 'this.x' } } }
+  assert.equal(tidyItem(bad)?.title?.graphic?.code, undefined, 'lo que no pasa la lista blanca no entra')
 })
 
 test('dos textos del timeline se guardan como un estilo y vuelven a salir en sus capas', () => {

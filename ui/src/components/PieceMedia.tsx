@@ -2,7 +2,7 @@
  * Las fotos y los iconos que una pieza enseña, para cambiarlos ahí mismo: se ven los que lleva
  * puestos (aunque sean de ejemplo) y se sustituyen con un clic.
  */
-import { FolderOpen, Pencil, RotateCcw, X } from 'lucide-react'
+import { FolderOpen, Pencil, RotateCcw, X } from '../icons'
 import { commands } from '../commands'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appIcon } from '../media/appicons'
@@ -202,11 +202,11 @@ export function PiecePhotos({ title, id, set }: { title: Title; id: number; set:
         </div>
       )}
       <button type="button" className="secondary" onClick={() => useStore.setState({ dialog: 'photos', photoItem: id })}>
-        <Pencil size={13} /> Elegir y encuadrar fotos…
+        <Pencil size={13} /> Elegir fotos…
       </button>
       {own && (
         <button type="button" className="secondary" onClick={() => (set({ images: undefined, fit: undefined, auto: undefined }), setChosen(null))}>
-          <RotateCcw size={13} /> Volver a las de ejemplo
+          <RotateCcw size={13} /> Fotos de ejemplo
         </button>
       )}
     </div>

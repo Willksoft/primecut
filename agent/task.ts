@@ -17,7 +17,7 @@ const fail = (message: string): never => {
 
 /** Nombre → para qué sirve y con qué datos. Los datos van junto a «accion». */
 export const ACCIONES: Record<string, string> = {
-  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio.',
+  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente.',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
   subtitulos: 'Subtítulos automáticos: idioma; con estilo (una plantilla de plantillasDeSubtitulos: viral, impacto, caja-oscura, karaoke…) van palabra a palabra; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
   ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase).',

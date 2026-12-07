@@ -68,6 +68,13 @@ function fixNumber(key: string, value: unknown): number {
   throw new UsageError(`«${key}» tiene que ser un número (llegó ${show(value)}).`)
 }
 
+/**
+ * Una capa dicha por su número o por su nombre. Se anuncia como texto (todos los clientes lo
+ * entienden), pero un número tiene que llegar como número: se reconoce por ser este mismo objeto.
+ */
+export const layerRef: Record<string, unknown> = { type: 'string', description: 'Número (de primecut_ver) o nombre' }
+export const numberOrName = (schema: Record<string, unknown>): boolean => schema === layerRef
+
 function fixList(key: string, value: unknown, items: Schema | undefined): unknown[] {
   let list: unknown[]
   if (Array.isArray(value)) list = value
@@ -96,9 +103,12 @@ function fixList(key: string, value: unknown, items: Schema | undefined): unknow
         try {
           object = JSON.parse(item)
         } catch {
+          // Donde también vale un nombre suelto (p. ej. las piezas del muestrario), el texto se queda como está.
+          if (types.includes('string')) return item
           throw new UsageError(`${at} tiene que ser un objeto {…}, y llegó el texto ${show(item)}.`)
         }
       }
+      if (types.includes('string') && typeof object === 'string') return object
       if (typeof object !== 'object' || object === null || Array.isArray(object)) throw new UsageError(`${at} tiene que ser un objeto {…} (llegó ${show(item)}).`)
       return object
     }
@@ -138,8 +148,14 @@ export function tidy(tool: Shape, raw: unknown): Record<string, unknown> {
 
   const keys = Object.keys(tool.properties)
   const out: Record<string, unknown> = {}
+  // Algún dato tiene otro nombre corriente («salida» por «destino»): se acepta sin rechazo.
+  const aliasOf = (given: string): string | undefined =>
+    keys.find((key) => {
+      const aliases = tool.properties[key].aliases
+      return Array.isArray(aliases) && aliases.some((alias) => typeof alias === 'string' && sameWord(given, [alias]) === alias)
+    })
   for (const [rawKey, value] of Object.entries(given as Record<string, unknown>)) {
-    const key = keys.includes(rawKey) ? rawKey : sameWord(rawKey, keys)
+    const key = keys.includes(rawKey) ? rawKey : sameWord(rawKey, keys) ?? aliasOf(rawKey)
     if (!key) {
       const guess = nearest(rawKey, keys)
       throw new UsageError(`«${tool.name}» no tiene el dato «${rawKey}».${guess ? ` ¿Quisiste decir «${guess}»?` : ''} Datos: ${keys.join(', ') || '(ninguno)'}.`)
@@ -149,7 +165,11 @@ export function tidy(tool: Shape, raw: unknown): Record<string, unknown> {
     const schema = tool.properties[key]
     const type = schema.type as string | undefined
     let fixed: unknown = value
-    if (type === 'number') fixed = fixNumber(key, value)
+    // Número o nombre (una capa): un número escrito como texto vuelve a ser número.
+    if (numberOrName(schema)) {
+      if (typeof value === 'string' && /^\s*\d+\s*$/.test(value)) fixed = Number(value)
+      else if (typeof value !== 'number' && typeof value !== 'string') throw new UsageError(`«${key}» tiene que ser un número o un nombre (llegó ${show(value)}).`)
+    } else if (type === 'number') fixed = fixNumber(key, value)
     else if (type === 'boolean') {
       if (typeof value === 'boolean') fixed = value
       else if (typeof value === 'number' && (value === 0 || value === 1)) fixed = value === 1

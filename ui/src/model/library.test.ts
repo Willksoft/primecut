@@ -9,9 +9,12 @@ import { elementFromItems, emptyLibrary, projectFromFile, tidyLibrary } from './
 import { serialize } from './project.ts'
 import { dressed } from './material-presets.ts'
 import { adaptFor, materialOf } from './material.ts'
-import { READY } from './ready.ts'
-import { styled } from './title.ts'
+import { loadReady, READY } from './ready.ts'
+import { fontFamilyKey, fontName, styled } from './title.ts'
 import { shaped } from './shapes.ts'
+
+// Las recreaciones llegan aparte, como en la aplicación: aquí se esperan antes de mirar READY.
+await loadReady()
 
 test('cada proyecto en capas aporta lo suyo a la biblioteca', () => {
   const { elements, texts, finishes, moves } = projectLibrary()
@@ -84,6 +87,32 @@ test('las transiciones y los textos con fusión de los reels salen en la bibliot
   assert.ok(blended.every((t) => typeof t.blend === 'string'))
 }
 )
+
+test('las letras de cada proyecto listo salen en la biblioteca, una vez por familia y con quién la usa', () => {
+  const { fonts } = projectLibrary()
+  // Cada letra que lleva un texto o una pieza de un proyecto listo (las recreaciones también) está, con ese proyecto.
+  for (const ready of READY.filter((r) => !r.id.startsWith('mi-'))) {
+    const project = ready.name.replace(/\s*\(en capas\)/, '').replace(/^Plantilla: /, 'Plantilla ')
+    for (const item of ready.plan([]).items) {
+      if (/^Guía\b/.test(item.name ?? '')) continue
+      for (const font of [item.title?.font, item.title?.graphic?.font]) {
+        if (!font) continue
+        const found = fonts.find((f) => fontFamilyKey(f.value) === fontFamilyKey(font) || f.name.toLowerCase() === fontName(font).toLowerCase())
+        assert.ok(found?.projects.includes(project), `${ready.id}: ${font}`)
+      }
+    }
+  }
+  assert.equal(new Set(fonts.map((f) => fontFamilyKey(f.value))).size, fonts.length, 'cada familia una vez')
+  // La Inter de Google y la que trae la aplicación se ven igual: una sola, la de la aplicación (no se descarga).
+  assert.deepEqual(fonts.filter((f) => f.name === 'Inter').map((f) => f.value), ['inter'])
+  // Dos grosores de la misma letra de Google son una; la de Google y la que trae la aplicación, dos.
+  assert.equal(fontFamilyKey('web:anton:latin:400-400:Anton'), fontFamilyKey('web:anton:latin:400-700:Anton'))
+  assert.notEqual(fontFamilyKey('web:inter:latin:400-700:Inter'), fontFamilyKey('inter'))
+  assert.equal(fontFamilyKey('sys:Arial'), fontFamilyKey('sys:arial'))
+  const poppins = fonts.find((f) => f.value.startsWith('web:poppins:'))!
+  assert.ok(poppins.projects.length >= 2 && poppins.weights.includes(700), JSON.stringify(poppins))
+  assert.deepEqual(poppins.weights, [...poppins.weights].sort((a, b) => a - b))
+})
 
 test('lo propio sale en la biblioteca y en Proyectos, y al quitarlo desaparece', () => {
   const titled = layer('Titular', text('HOLA', 0.5, 0.5, 0.1, '#ffffff'), 0, 3, 1)

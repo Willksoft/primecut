@@ -19,7 +19,7 @@ import {
 import { commands } from './commands'
 import { timelineView } from './timelineView'
 
-import { sleep, state, until } from './selftest-shared'
+import { sleep, state, until, openCards } from './selftest-shared'
 
 /** quiet.mp4 y loud.mp4 (tono flojo y fuerte, 8 s) y ruido.wav (tono con soplido). */
 export async function sound() {
@@ -27,11 +27,6 @@ export async function sound() {
   const button = async (label: string) => {
     const found = [...document.querySelectorAll<HTMLButtonElement>('.inspector button')].find((e) => e.textContent!.includes(label))
     found!.click()
-    await sleep(300)
-  }
-  /** Abre la pestaña Audio del panel derecho, donde están «Igualar volumen» y lo demás. */
-  const audioTab = async () => {
-    document.querySelector<HTMLButtonElement>('.inspector [role=tab][aria-label="Audio"]')!.click()
     await sleep(300)
   }
   await until(() => state().clips.length >= 2, 'que entren al timeline')
@@ -42,8 +37,26 @@ export async function sound() {
   useStore.setState({ clips: [first, second], items: [], selection: [first.id, second.id], past: [], future: [] })
   await sleep(300)
 
+  // Las ondas de la biblioteca: 85 barras con su duración, y la segunda vez desde la caché.
+  const library = (await platform.soundLibrary()).sounds
+  const probe = library.slice(0, 3).map((sound) => sound.path)
+  const firstStart = performance.now()
+  const firstPeaks = await platform.soundPeaks(probe)
+  const firstMs = performance.now() - firstStart
+  checks['las ondas de la biblioteca son 85 barras con su duración'] =
+    (probe.length > 0 &&
+      firstPeaks.length === probe.length &&
+      firstPeaks.every((peak) => atob(peak.peaks).length === 85 && peak.seconds > 0)) ||
+    `${firstPeaks.length}/${probe.length}`
+  const secondStart = performance.now()
+  const secondPeaks = await platform.soundPeaks(probe)
+  const secondMs = performance.now() - secondStart
+  checks['la segunda petición de ondas sale de la caché'] =
+    (secondPeaks.length === probe.length && (firstMs < 40 || secondMs * 4 < firstMs)) ||
+    `primera ${Math.round(firstMs)} ms, segunda ${Math.round(secondMs)} ms`
+
   useStore.setState({ notice: null })
-  await audioTab()
+  await openCards('Mejorar')
   await button('Igualar volumen')
   await until(() => state().notice?.startsWith('Volumen igualado') === true, 'medir', 60_000)
   const [a, b] = state().clips
@@ -52,6 +65,7 @@ export async function sound() {
   useStore.setState({ selection: [first.id] })
   player.seek(2)
   await sleep(400)
+  await openCards('Volumen')
   await button('Punto de volumen')
   const timeline = document.querySelector<HTMLCanvasElement>('.timeline canvas')!
   const box = timeline.getBoundingClientRect()

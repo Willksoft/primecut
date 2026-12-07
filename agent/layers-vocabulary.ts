@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import { KINDS, LOOPS } from '../ui/src/model/anim.ts'
 import { expressLoop, expressMotion } from '../ui/src/model/animexpress.ts'
 import { ANIMATOR_PRESETS } from '../ui/src/model/animators.ts'
@@ -16,7 +16,7 @@ import { TRANSITIONS } from '../ui/src/model/fx.ts'
 import '../ui/src/model/ktrans.ts'
 import { GRADIENTS, ORBS } from '../ui/src/model/gradients.ts'
 import type { Graphic } from '../ui/src/model/graphics.ts'
-import { ICON_NAMES } from '../ui/src/model/icons.ts'
+import { ICON_NAMES, iconShape, isIconKind, spanishFor } from '../ui/src/model/icons.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { allMaterials, projectLibrary } from '../ui/src/model/library.ts'
@@ -26,27 +26,57 @@ import { movesOf, type Slot } from '../ui/src/model/motion.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
 import { CAMERA_PROPS, PROPS, propsFor } from '../ui/src/model/props.ts'
 import { CURVES as SPEED_CURVES } from '../ui/src/model/ramp.ts'
-import { MOVES, SHAPE_ENTRIES, type Shape } from '../ui/src/model/shapes.ts'
+import { MOVES, SHAPE_ENTRIES, type Shape, type ShapeContour } from '../ui/src/model/shapes.ts'
 import { fieldOfView, MAX_LENS, MIN_LENS } from '../ui/src/model/solid3d.ts'
 import { PACKS } from '../ui/src/model/textpacks.ts'
 import { newClip } from '../ui/src/model/timeline.ts'
-import { FONTS, styled, TITLE } from '../ui/src/model/title.ts'
+import { fontFamilyKey, FONTS, styled, TITLE } from '../ui/src/model/title.ts'
 import { loadMine, mineCurves, styleId } from './biblioteca.ts'
 import * as core from './core.ts'
-import { color, fail, handlesOf, MATERIALS, MATERIAL_NUMBERS, number, optWord, PAINTS, plain, remember, SLOT_NAMES, within, word, type Spec } from './layers-common.ts'
+import { color, fail, handlesOf, MATERIALS, MATERIAL_NUMBERS, number, optWord, PAINTS, plain, remember, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
 import { ANIMATOR_NUMBERS, ANIMATOR_WORDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES } from './layers-text.ts'
+import { ownFontCatalog } from './tools-letras.ts'
+import { installedFonts } from './systemfonts.ts'
 
 /** Las fotos de ejemplo que se pueden poner en una forma. */
 export function samplePhotos(): string[] {
-  const list = (folder: string, prefix: string) =>
-    // En la aplicación instalada las muestras están con la interfaz compilada.
-    readdirSync([join(core.ROOT, 'ui', 'public', 'muestras', folder), join(core.ROOT, 'ui', 'muestras', folder)].find((path) => existsSync(path))!).filter((f) => f.endsWith('.webp')).map((f) => `${prefix}:${basename(f, extname(f))}`)
+  const list = (folder: string, prefix: string) => {
+    // En la aplicación instalada las muestras están con la interfaz compilada; si esta parte va en
+    // una carpeta aparte, se buscan junto a la aplicación que se use.
+    const places = [
+      join(core.ROOT, 'ui', 'public', 'muestras', folder),
+      join(core.ROOT, 'ui', 'muestras', folder),
+      ...core.appCommands().map(([exe, args]) => join(dirname(args[0] ?? exe), 'ui', 'muestras', folder)),
+    ]
+    const found = places.find((path) => existsSync(path))
+    return found ? readdirSync(found).filter((f) => f.endsWith('.webp')).map((f) => `${prefix}:${basename(f, extname(f))}`) : []
+  }
   return [...list('fotos', 'muestra'), ...list('caras', 'cara')]
+}
+
+/**
+ * Las fotos de una pieza, como las de una forma: rutas del equipo, de ejemplo del catálogo
+ * («muestra:nombre», «cara:c01») o de la biblioteca propia («mi-img:nombre»). Las rutas las
+ * comprueba el núcleo al guardarlas.
+ */
+export function fotosDePieza(valor: unknown): string[] {
+  const lista: unknown[] = Array.isArray(valor) ? valor : fail('«fotos» es una lista: rutas de fotos o fotos del catálogo («muestra:nombre»).')
+  const ejemplo = new Set(samplePhotos())
+  return lista.map((v, i) => {
+    const foto = word(v, `fotos[${i + 1}]`).trim()
+    if (foto.startsWith('mi-img:'))
+      return loadMine().imagenes.some((m) => `mi-img:${m.id}` === foto) ? foto : fail(`No existe la foto propia «${foto}». Mira primecut_biblioteca listar (fotos).`)
+    if (core.FOTO_CON_NOMBRE.test(foto)) return ejemplo.has(foto) ? foto : fail(`No existe la foto de ejemplo «${foto}». Búscalas en el catálogo con «fotos».`)
+    return foto
+  })
 }
 
 /** Formas, animaciones y demás que se pueden nombrar en una capa. */
 export const vocabulary = {
-  formas: () => SHAPE_ENTRIES.map((s) => ({ forma: s.kind, nombre: s.name, grupo: s.group })),
+  formas: () => [
+    ...SHAPE_ENTRIES.map((s) => ({ forma: s.kind, nombre: s.name, grupo: s.group })),
+    ...ICON_NAMES.map((name) => ({ forma: `icon-${name}`, nombre: name, grupo: 'Iconos', ...(spanishFor(name).length ? { palabras: spanishFor(name).join(' ') } : {}) })),
+  ],
   animaciones: () => ({
     entradaYSalida: ['fade', 'fade-char', 'fade-word', 'fade-line', 'up', 'up-char', 'up-word', 'down', 'left', 'right', 'wipe', 'zoom-in', 'zoom-out', 'pop-char', 'pop-word', 'stamp', 'type', 'type-word', 'bounce', 'elastic', 'glitch', 'scatter'],
     bucle: LOOPS.map((l) => l.id),
@@ -61,17 +91,33 @@ export const vocabulary = {
   animacionesDeClip: () => (['in', 'out', 'combo'] as Slot[]).flatMap((slot) => movesOf(slot).map((m) => ({ cuando: SLOT_NAMES[slot], animacion: m.id, nombre: m.name }))),
   curvasDeMovimiento: () => MOTION_CURVES.map((c) => ({ curva: c.id, nombre: c.name, grupo: c.group })),
   curvasDeVelocidad: () => [...SPEED_CURVES, ...mineCurves()].map((c) => ({ curva: c.id, nombre: c.name, ...(c.id.startsWith('mi-') ? { grupo: 'Mis curvas' } : {}) })),
-  fuentes: () => [...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })), { fuente: 'sys:Nombre de la fuente', nombre: 'Cualquiera instalada en Windows' }],
+  fuentes: () => {
+    const base: { fuente: string; nombre: string; grupo?: string }[] = [
+      ...FONTS.map((f) => ({ fuente: f.id, nombre: f.name })),
+      ...ownFontCatalog(),
+      ...installedFonts().map((f) => ({ fuente: `sys:${f.name}`, nombre: f.name, grupo: 'De Windows', pesos: f.weights, cursiva: f.italic })),
+    ]
+    // Las de los proyectos listos van primero, con cuáles la usan. Si ya estaba en otra lista se junta con ella (y
+    // conserva sus pesos de verdad); una instalada o importada que este equipo no tiene no sale, porque se rechazaría.
+    const byKey = new Map(base.map((f) => [fontFamilyKey(f.fuente), f]))
+    const fromProjects = projectLibrary().fonts.flatMap((f) => {
+      const known = byKey.get(fontFamilyKey(f.value))
+      if (!known && /^(sys|own):/.test(f.value)) return []
+      return [{ ...(known ?? { fuente: f.value, nombre: f.name }), grupo: 'De los proyectos', proyectos: f.projects, ...(f.weights.length ? { pesosUsados: f.weights } : {}) }]
+    })
+    const taken = new Set(fromProjects.map((f) => fontFamilyKey(f.fuente)))
+    return [...fromProjects, ...base.filter((f) => !taken.has(fontFamilyKey(f.fuente)))]
+  },
   fotos: () => samplePhotos(),
   rellenos: () => Object.keys(PAINTS),
-  curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota'],
+  curvas: () => ['suave', 'constante', 'frena', 'arranca', 'vuelve', 'muelle', 'rebota', 'mantener'],
   recorridos: () => [
     ...(loadMine(), []),
     ...PATH_PRESETS.map((p) => ({ trayecto: p.id, nombre: p.name })),
-    ...projectLibrary().moves.map((m) => ({ trayecto: m.id, nombre: m.name, grupo: 'De proyectos' })),
+    ...projectLibrary().moves.map((m) => ({ trayecto: m.id, nombre: m.name, grupo: 'De plantillas' })),
   ],
   biblioteca: () => (loadMine(), {
-    uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }. Un estilo de dos textos, con { "estiloDeDosTextos": id, "texto": "…", "segundoTexto": "…", "animado": true, "en": 0, "hasta": 3 }: salen dos capas, «Nombre: título» y «Nombre: texto».',
+    uso: 'Un elemento se pone con { "elemento": id, "en": segundo }: entran todas sus capas, que luego se editan por su nombre. Un texto, con { "estiloDeProyecto": id, "texto": "…", "en": 0, "hasta": 3 }. Un estilo de textos, con { "estiloDeDosTextos": id, "texto": "…", "segundoTexto": "…", "animado": true, "en": 0, "hasta": 3 }: salen dos capas, «Nombre: título» y «Nombre: texto». Los del grupo «Con brillo» (id «brillo-…») tienen de una a tres capas (la tercera se cambia con «tercerTexto» y entonces se llaman «texto 1» y «texto 2») y se recolocan solos en vertical.',
     elementos: projectLibrary().elements.map((e) => ({ elemento: e.id, nombre: e.name, proyecto: e.project, grupo: e.group, capas: e.items.length, formato: e.ratio })),
     textos: projectLibrary().texts.map((t) => ({ estiloDeProyecto: t.id, nombre: t.name, muestra: t.title.text, ...(t.blend ? { fusion: t.blend } : {}) })),
     estilosDeTextoPropios: loadMine().estilos.map((t) => ({ estiloDeProyecto: styleId(t.name), nombre: t.name, ...(t.blend ? { fusion: t.blend } : {}) })),
@@ -143,19 +189,51 @@ export function cameraPreset(value: unknown, groups: CameraGroup[], what: string
   )
 }
 
+/** Un trazo de «contornos»: sus puntos (de -0,5 a 0,5 de la caja), sus tiradores si los lleva y si se cierra. */
+function contourOf(value: unknown, i: number): ShapeContour {
+  const where = `contornos[${i + 1}]`
+  const spec = value && typeof value === 'object' && !Array.isArray(value) ? (value as Spec) : fail(`«${where}» es { puntos, tiradores?, cerrada? }.`)
+  unknownIn(spec, ['puntos', 'tiradores', 'cerrada'], where)
+  const raw = Array.isArray(spec.puntos) ? (spec.puntos as unknown[]) : []
+  if (raw.length < 2) fail(`«${where}.puntos» es una lista de [x, y] entre -0.5 y 0.5 (al menos dos).`)
+  const points = raw.map((p, k): [number, number] => {
+    const pair = Array.isArray(p) ? (p as unknown[]) : fail(`«${where}.puntos[${k + 1}]» es [x, y].`)
+    return [number(pair[0], `${where}.puntos`), number(pair[1], `${where}.puntos`)]
+  })
+  const handles = spec.tiradores === undefined || spec.tiradores === null ? points.map(() => null) : handlesOf(spec.tiradores, points.length)
+  return { points, handles, closed: spec.cerrada !== false }
+}
+
 export function shapeOf(spec: Spec, current: Shape | undefined, session: core.Session): Shape {
   const shape: Shape = { ...(current ?? { kind: 'rect', width: 0.3, height: 0.2 }) }
   const set = <K extends keyof Shape>(key: K, value: Shape[K] | undefined) => {
     if (value === undefined) delete shape[key]
     else shape[key] = value
   }
+  let icon: Shape | undefined
   if (spec.forma !== undefined) {
     const kind = word(spec.forma, 'forma')
-    if (!SHAPE_ENTRIES.some((s) => s.kind === kind)) fail(`No existe la forma «${kind}». Búscalas en el catálogo con «formas».`)
-    shape.kind = kind
+    if (isIconKind(kind)) {
+      icon = iconShape(kind)!
+      if (!current?.contours?.length) Object.assign(shape, { width: icon.width, height: icon.height, stroke: icon.stroke })
+      Object.assign(shape, { kind: 'free', contours: icon.contours, points: icon.points, handles: icon.handles, fill: false })
+    } else if (kind !== shape.kind) {
+      if (!SHAPE_ENTRIES.some((s) => s.kind === kind)) fail(`No existe la forma «${kind}». Búscalas en el catálogo con «formas».`)
+      shape.kind = kind
+      // El dibujo de antes (puntos, trazados de un icono) no vale para otra forma.
+      delete shape.contours
+      delete shape.points
+      delete shape.handles
+    }
   }
+  const before = Math.min(shape.width, shape.height)
   if (spec.ancho !== undefined) shape.width = number(spec.ancho, 'ancho')
   if (spec.alto !== undefined) shape.height = number(spec.alto, 'alto')
+  // Un icono es cuadrado: con una sola medida, la otra la acompaña.
+  if (icon && (spec.ancho === undefined) !== (spec.alto === undefined)) shape.width = shape.height = spec.ancho === undefined ? shape.height : shape.width
+  // Su trazo crece y encoge con él: con el grosor de uno grande, uno pequeño sale como una mancha.
+  const drawn = shape.contours?.length && shape.fill === false && shape.stroke
+  if (drawn && before > 0 && (icon || spec.ancho !== undefined || spec.alto !== undefined)) shape.stroke = Math.round(((shape.stroke! * Math.min(shape.width, shape.height)) / before) * 1e5) / 1e5
   if (spec.color2 !== undefined) set('color2', spec.color2 === null ? undefined : color(spec.color2, 'color2'))
   if (spec.color3 !== undefined) set('color3', spec.color3 === null ? undefined : color(spec.color3, 'color3'))
   if (spec.relleno !== undefined) set('paint', spec.relleno ? (PAINTS[word(spec.relleno, 'relleno')] ?? fail(`No existe el relleno «${spec.relleno}».`)) : undefined)
@@ -172,6 +250,14 @@ export function shapeOf(spec: Spec, current: Shape | undefined, session: core.Se
   if (spec.suave !== undefined) shape.smooth = Boolean(spec.suave)
   if (spec.cerrada !== undefined) shape.closed = Boolean(spec.cerrada)
   if (spec.tiradores !== undefined) set('handles', spec.tiradores === null ? undefined : handlesOf(spec.tiradores, shape.points?.length ?? 0))
+  if (spec.contornos !== undefined) {
+    // Varios trazos en una sola figura: una tarjeta con la ventana de su foto, un aro, un marco… Los de dentro son
+    // huecos con «huecos» (o si van en sentido contrario al de fuera).
+    const lista = spec.contornos === null ? [] : Array.isArray(spec.contornos) ? (spec.contornos as unknown[]) : fail('«contornos» es una lista de trazos: { puntos, tiradores?, cerrada? }.')
+    set('contours', lista.length ? lista.map(contourOf) : undefined)
+    if (lista.length && spec.forma === undefined) shape.kind = 'free'
+  }
+  if (spec.huecos !== undefined) set('fillRule', spec.huecos ? 'evenodd' : undefined)
   if (spec.giro !== undefined) shape.turn = number(spec.giro, 'giro')
   if (spec.sombraSuave !== undefined) set('shadow', spec.sombraSuave ? number(spec.sombraSuave, 'sombraSuave') : undefined)
   if (spec.movimiento !== undefined) {

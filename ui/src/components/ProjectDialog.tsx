@@ -1,12 +1,14 @@
 /** La configuración del proyecto abierto (dentro de Configuración): nombre, formato, resolución, fotogramas, logo y archivos. */
-import { Copy, FolderInput, ImagePlus, PackageOpen } from 'lucide-react'
+import { Copy, FolderInput, ImagePlus, PackageOpen } from '../icons'
 import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { RATIOS } from '../model/compose'
+import { MOST_PROJECT_BLUR } from '../model/blur'
 import { TAKES_LOGO } from '../model/graphics'
 import { duration } from '../model/timeline'
 import { collectProject, importProjectLogo, packProject, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
 import { clock } from './format'
+import { ThemePanel } from './ThemePanel'
 
 export function ProjectSettings() {
   const projectId = useStore((s) => s.projectId)
@@ -21,6 +23,7 @@ export function ProjectSettings() {
 
   const fps = useStore((s) => s.fps)
   const resolution = useStore((s) => s.resolution)
+  const blur = useStore((s) => s.blur)
   const total = duration(clips)
   const size = projectCanvas()
   /** Los del primer video, que es lo que vale mientras no se elija otra cosa. */
@@ -79,6 +82,26 @@ export function ProjectSettings() {
           El cuadro mide {size.width}×{size.height}. Resolución y fotogramas se aplican al exportar recodificando.
         </p>
 
+        <label>Tema de la interfaz</label>
+        <div className="theme-settings"><ThemePanel /></div>
+
+        <label htmlFor="project-blur">Desenfoque de movimiento</label>
+        <div className="value">
+          <input
+            id="project-blur"
+            type="range"
+            min={0}
+            max={Math.round(MOST_PROJECT_BLUR * 100)}
+            step={10}
+            value={Math.round(blur * 100)}
+            onChange={(e) => useStore.setState({ blur: Number(e.target.value) / 100 })}
+          />
+          <output htmlFor="project-blur">{Math.round(blur * 100)} %</output>
+        </div>
+        <p className="note">
+          Multiplica la estela de todas las capas. 100 % es como siempre; por encima, más desenfoque; 0 %, ninguno.
+        </p>
+
         <label htmlFor="project-logo">Logo</label>
         <select id="project-logo" value={logo && media[logo] ? logo : ''} disabled={!branded.length} onChange={(e) => setPieceLogo(0, { logo: e.target.value || undefined }, true)}>
           <option value="">El de cada pieza</option>
@@ -106,7 +129,7 @@ export function ProjectSettings() {
         </button>
         <span />
         <button type="button" className="secondary" disabled={!clips.length} onClick={() => void packProject()} title="Un solo archivo con el proyecto y sus videos, fotos y sonidos: se abre en cualquier equipo">
-          <PackageOpen size={14} /> Exportar empaquetado (un solo archivo)…
+          <PackageOpen size={14} /> Exportar empaquetado…
         </button>
         <span />
         <button type="button" className="secondary" disabled={!clips.length} onClick={() => void saveCopy()}>

@@ -12,34 +12,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.inspector-tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 2px;
-}
-
-.inspector-tabs button {
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 5px 2px;
-  color: var(--muted);
-  font-size: 10.5px;
-}
-
-.inspector-tabs span {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inspector-tabs button[aria-selected='true'] {
-  background: var(--raised);
-  color: var(--accent);
-}
-
 .inspector-name {
   display: flex;
   align-items: center;
@@ -49,10 +21,6 @@
 .inspector-name h2 {
   flex: 1;
   min-width: 0;
-}
-
-.inspector-top .inspector-tabs {
-  margin-top: 8px;
 }
 
 /* Un punto marca los apartados con algo cambiado, estén abiertos o no. */

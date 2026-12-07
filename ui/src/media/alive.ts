@@ -24,7 +24,7 @@ let scratch: OffscreenCanvas | null = null
 export function alive(g: G, title: Title, size: Size, t: number, draw: (target: G) => void): void {
   const graphic = title.graphic!
   // Las escenas, textos, clics, formas y cortinas ya llevan su propio movimiento.
-  const mode = graphic.loop ?? (/^(sc|tx|tf|cl|mf|ct|sub|map|ms|cal|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind) ? 'quieto' : 'vivo')
+  const mode = graphic.loop ?? (/^(sc|tx|tf|cl|mf|ct|sub|map|ms|cal|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on|nv)-/.test(graphic.kind) ? 'quieto' : 'vivo')
   if (mode === 'quieto') return draw(g)
   // Entra poco a poco para no pelearse con la animación de entrada.
   const ramp = clamp((t - 0.5) / 0.8)

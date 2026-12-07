@@ -29,7 +29,7 @@ export const PARAMS = [
   'sx', 'sy', // estirar a lo ancho y a lo alto
   'fish', 'bulge', 'swirl', // lentes: ojo de pez (+) o hundido (-), abombado en el centro y remolino
   'zblur', 'spin', 'dblur', 'dangle', 'chroma', // desenfoques en movimiento y aberración de color
-  // La zona: 0 todo, 1 lineal, 2 radial, 3 franja; dónde, hacia dónde, desde cuánto, cómo de suave e invertida.
+  // La zona: 0 todo, 1 lineal, 2 radial, 3 franja, 4 baldosas; dónde, hacia dónde, desde cuánto, cómo de suave e invertida.
   'mkind', 'mblur', 'mfade', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert',
   // En 3D: el cuadro como un plano que se inclina (rx) y gira (ry) visto con perspectiva (persp: distancia
   // de la cámara en altos del cuadro, 0 = la de siempre), enrollado en un cilindro o sobre una esfera.
@@ -42,6 +42,13 @@ export const PARAMS = [
   // túnel, inclinar, tramado, tiras verticales (con su número) y coordenadas polares.
   'kaleido', 'mirrorx', 'mirrory', 'blocks', 'poster', 'halftone', 'contour',
   'tunnel', 'skew', 'dither', 'vslice', 'vbands', 'polar',
+  // Cristal acanalado: cada estría es una lente. Cuánto tuerce (0 nada; 1, un solo color por estría; más de 1,
+  // lo de detrás al revés y más pequeño), cuántas hay en el alto (o en el ancho), dónde empiezan (en fracción
+  // de una estría; si crece con el tiempo, el cristal corre) y si van de arriba abajo (columnas).
+  'flute', 'flutes', 'flutep', 'flutedir',
+  // Lo que tapa la zona se aclara hacia el blanco (velo) y, si la zona es de baldosas, se marcan sus bordes
+  // con una línea clara (costuras).
+  'mveil', 'mseam',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]
@@ -117,6 +124,11 @@ export const ANIMATED: Animated[] = [
   fx('Distorsión', 'wave', 'Ondas', (t, a) => ({ wave: 0.03 * a, waves: 4, phase: t * 5, zoom: 1 + 0.07 * a })),
   fx('Distorsión', 'water', 'Bajo el agua', (t, a) => ({ wave: 0.012 * a, waves: 11, phase: t * 3, zoom: 1 + 0.04 * a, hue: 0, saturation: 1 - 0.2 * a, leak: 0.45 * a, leakX: 0.5, leakY: 0.2, leakR: 0.1, leakG: 0.7, leakB: 0.9 })),
   fx('Distorsión', 'heat', 'Calor', (t, a) => ({ wave: 0.005 * a, waves: 38, phase: t * 14, saturation: 1 + 0.15 * a })),
+  // Franjas de cristal: cada una da la vuelta a lo de detrás y lo encoge (como el reel de monday.com). Lo de
+  // detrás se aprieta un poco hacia el centro (sy, sx) para que las estrías de los bordes no se salgan del cuadro.
+  fx('Distorsión', 'fluted', 'Cristal acanalado', (_t, a) => ({ flute: 3.7 * a, flutes: 4.19, flutep: 0.58, sy: 1 + 0.61 * a })),
+  fx('Distorsión', 'reeded', 'Cristal estriado', (_t, a) => ({ flute: 3.7 * a, flutes: 16, flutedir: 1, sx: 1 + 0.11 * a })),
+  fx('Distorsión', 'flutedrun', 'Cristal acanalado que corre', (t, a) => ({ flute: 3.7 * a, flutes: 6, flutep: t * 0.4, sy: 1 + 0.61 * a })),
   fx('Distorsión', 'negative', 'Negativo al ritmo', (t, a) => ({ invert: t % 0.8 < 0.16 ? a : 0 })),
   fx('Distorsión', 'bw', 'Color al ritmo', (t, a) => ({ saturation: 1 - a * (1 - beat(t, 0.8, 4)), contrast: 1 + 0.25 * a })),
 
@@ -136,6 +148,14 @@ export const ANIMATED: Animated[] = [
   fx('Desenfoque', 'focus', 'Enfoque que respira', (t, a) => ({ blur: 0.025 * a * (0.5 - 0.5 * Math.cos(t * 2.5)) })),
   fx('Desenfoque', 'blurbeat', 'Golpe borroso', (t, a) => ({ blur: 0.04 * a * beat(t, 0.8, 7), zoom: 1 + 0.15 * a * beat(t, 0.8, 7) })),
   fx('Desenfoque', 'haze', 'Neblina', (t, a) => ({ blur: 0.008 * a, flash: (0.1 + 0.05 * Math.sin(t)) * a, contrast: 1 - 0.2 * a })),
+  // Baldosas que se ordenan: el cuadro borroso, partido en baldosas de un cuarto del alto que se ponen nítidas una tras
+  // otra, de abajo a la izquierda hacia arriba a la derecha (la entrada del cristal del reel de monday.com). Con la
+  // intensidad animada de 1 a 0 se ordenan; quieta en 1, todo borroso.
+  // Medido en el reel de monday: la baldosa sin ordenar va desenfocada (11 px a 720), un 15 % hacia el blanco
+  // y con su borde claro; con 1 están todas así y al bajar se ordenan de izquierda a derecha.
+  fx('Desenfoque', 'tilesort', 'Baldosas que se ordenan', (_t, a) => ({
+    mkind: 4, mblur: a > 0 ? 0.0153 : 0, mveil: a > 0 ? 0.15 : 0, mseam: a > 0 ? 0.08 : 0, mx: 0, my: 0, mangle: 0, msize: 1.1 - 1.2 * a, msoft: 0.02,
+  })),
 
   fx('Color', 'neonpulse', 'Neón vivo', (t, a) => ({ saturation: 1 + a * (0.8 + 0.5 * Math.sin(t * 5)), contrast: 1 + 0.4 * a, hue: Math.sin(t * 2) * 0.5 * a })),
   fx('Color', 'huebeat', 'Cambio de color', (t, a) => ({ hue: Math.floor(t * 2) * 2.1 * a })),
@@ -236,13 +256,14 @@ export const TUNABLE: [ParamName, string][] = [
   ['kaleido', 'Caleidoscopio'], ['mirrorx', 'Espejo horizontal'], ['mirrory', 'Espejo vertical'],
   ['blocks', 'Bloques'], ['poster', 'Póster'], ['halftone', 'Semitono'], ['contour', 'Contorno'],
   ['tunnel', 'Túnel'], ['skew', 'Inclinar'], ['dither', 'Tramado'], ['vslice', 'Tiras verticales'],
-  ['polar', 'Polares'],
+  ['polar', 'Polares'], ['flute', 'Cristal acanalado'], ['flutes', 'Núm. de estrías'], ['flutep', 'Correr las estrías'],
+  ['mveil', 'Velo de la zona'], ['mseam', 'Costuras'],
   ['rx', 'Inclinación 3D'], ['ry', 'Giro 3D'], ['cyl', 'Radio del cilindro'], ['cylturn', 'Giro del cilindro'], ['sph', 'Radio de la esfera'], ['sphturn', 'Giro de la esfera'],
 ]
 
 export type Tuning = Pick<Applied, 'speed' | 'tune' | 'tint' | 'zone'>
 
-const KINDS: Record<ZoneKind, number> = { all: 0, linear: 1, radial: 2, band: 3 }
+const KINDS: Record<ZoneKind, number> = { all: 0, linear: 1, radial: 2, band: 3, tiles: 4 }
 
 /** La zona que usa un efecto tal como viene, para enseñarla y cambiarla. */
 export function zoneOf(id: string): Required<Zone> | null {
@@ -311,6 +332,7 @@ export function tunableOf(id: string): [ParamName, string][] {
   }
   if (!seen.has('slice')) seen.delete('bands')
   if (!seen.has('wave')) seen.delete('waves')
+  if (!seen.has('flute')) for (const name of ['flutes', 'flutep'] as const) seen.delete(name)
   const list = TUNABLE.filter(([name]) => seen.has(name))
   used.set(id, list)
   return list
@@ -331,6 +353,8 @@ function tuned(params: Params, { tune, tint }: Tuning): Params {
     if (value === undefined) continue
     // Los que cuentan cosas se multiplican; los demás, lo que se apartan del reposo.
     if (name === 'bands' || name === 'waves') result[name] = Math.max(1, Math.round(value * weight))
+    // Las estrías no se redondean: su número también dice lo anchas que son.
+    else if (name === 'flutes') result[name] = Math.max(0.5, value * weight)
     else result[name] = REST[name] + (value - REST[name]) * weight
   }
   // Dentro de lo que admiten la vista previa y el motor.
@@ -365,7 +389,7 @@ export function paramsAt(id: string, time: number, given: number, own: Tuning & 
 }
 
 /** Solos no cambian nada: solo acompañan a otro número. */
-const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph', 'vbands']
+const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph', 'vbands', 'flutes', 'flutep', 'flutedir']
 
 /** Con estos números la imagen no cambia: ese cuadro se puede saltar. */
 export const isStill = (params: number[]) =>
