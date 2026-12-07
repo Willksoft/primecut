@@ -1,0 +1,174 @@
+/* Explorador de módulos y galería de animaciones de la portada. */
+
+/* ---------- Módulos ---------- */
+.modulos {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.modulos__barra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+
+.modulo-boton {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--texto-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.modulo-boton svg { grid-row: span 2; width: 18px; height: 18px; opacity: 0.7; transition: opacity 0.2s ease; }
+.modulo-boton__nombre { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.modulo-boton__cifra { font-size: 12px; color: var(--texto-3); line-height: 1.3; }
+.modulo-boton:hover { background: var(--tarjeta-alta); color: var(--texto); }
+.modulo-boton[aria-selected='true'] { background: var(--tarjeta-destacada); color: var(--texto); }
+.modulo-boton:hover svg,
+.modulo-boton[aria-selected='true'] svg { opacity: 1; }
+.modulo-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+/* Cuánto le queda al módulo antes de pasar al siguiente. */
+.modulo-boton__tiempo {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--holo);
+  transform-origin: left;
+  animation: modulo-tiempo linear forwards;
+}
+@keyframes modulo-tiempo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.modulos__escena {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background:
+    radial-gradient(80% 60% at 20% 0%, rgb(150 120 255 / 0.14), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, rgb(90 200 255 / 0.08), transparent 70%),
+    var(--tarjeta);
+  min-height: 560px;
+}
+
+/* El panel de la aplicación, tal cual: alto y estrecho, con su borde. */
+.modulos__panel {
+  justify-self: center;
+  width: min(100%, 360px);
+  aspect-ratio: 374 / 573;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--linea-fuerte);
+  background: #18181b;
+  box-shadow: 0 30px 80px -30px rgb(120 90 255 / 0.45), 0 0 0 6px rgb(255 255 255 / 0.03);
+}
+.modulos__panel video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.modulos__texto { animation: modulo-entra 0.45s var(--t-suave) both; }
+.modulos__cifra { font-size: clamp(1.9rem, 3.6vw, 2.8rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.modulos__texto h3 { margin-top: 10px; font-size: clamp(1.3rem, 2vw, 1.6rem); font-weight: 500; letter-spacing: -0.01em; }
+.modulos__texto > p:not(.modulos__cifra) { margin-top: 12px; color: var(--texto-2); max-width: 46ch; }
+.modulos__partes { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.modulos__partes li {
+  padding: 6px 12px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+@keyframes modulo-entra { from { opacity: 0; transform: translateY(8px); } }
+
+@media (max-width: 900px) {
+  .modulos { grid-template-columns: 1fr; }
+  /* En móvil los módulos son una fila que se desliza, como la barra de arriba de la aplicación. */
+  .modulos__barra {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px;
+    border-radius: var(--radio-boton);
+  }
+  .modulos__barra::-webkit-scrollbar { display: none; }
+  .modulo-boton { flex: none; grid-template-columns: 18px auto; padding: 8px 12px; }
+  .modulo-boton svg { grid-row: auto; }
+  .modulo-boton__cifra { display: none; }
+  .modulos__escena { grid-template-columns: 1fr; min-height: 0; }
+  .modulos__panel { width: min(78vw, 320px); }
+}
+
+/* ---------- Galería de animaciones ---------- */
+.filtros {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.filtros::-webkit-scrollbar { display: none; }
+.filtro {
+  flex: none;
+  padding: 8px 14px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.filtro:hover { color: var(--texto); border-color: rgb(255 255 255 / 0.3); }
+.filtro[aria-pressed='true'] { background: var(--texto); border-color: var(--texto); color: #000; }
+.filtro:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.clips-animados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.clip-animado {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  background: #000;
+}
+.clip-animado video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.clip-animado figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 28px 14px 12px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
+  font-size: 13px;
+  pointer-events: none;
+}
+.clip-animado__nombre { font-weight: 500; color: #fff; }
+.clip-animado__categoria { flex: none; padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / 0.14); color: rgb(255 255 255 / 0.85); font-size: 12px; backdrop-filter: blur(8px); }

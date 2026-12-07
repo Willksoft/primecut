@@ -1,0 +1,44 @@
+/* Intro de la portada: una gota de vidrio líquido crece, refracta el logo y se sale de la ventana; luego el logo vuela a la cabecera. */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  animation: intro-sale 0.7s ease-in 6s forwards;
+}
+.intro--fuera { animation: intro-sale 0.3s ease-in forwards; }
+html[data-navegado] .intro { display: none; }
+
+/* Marca grande: la de la cabecera agrandada (la escala la pone el script cuando ya están las letras). */
+.intro__escena { position: absolute; inset: 0; animation: intro-gota 2s cubic-bezier(0.3, 0.9, 0.4, 1) 0.3s both; }
+.intro__marca {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 2.4px rgb(190 170 255 / 0.55));
+  visibility: hidden;
+}
+.intro--lista .intro__marca { visibility: visible; }
+
+/* Vidrio con WebGL: el lienzo va encima de la marca mientras dura la burbuja y luego se funde. */
+.intro__vidrio { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.intro--gl .intro__vidrio { visibility: visible; }
+.intro--gl .intro__escena { animation: none; }
+
+/* Mientras dura la intro, el logo de la cabecera espera escondido a que llegue el de la intro. */
+html[data-intro] .cabecera .marca { opacity: 0; }
+.cabecera .marca { transition: opacity 0.35s ease; }
+
+/* Revelado sencillo (sin WebGL): la marca se abre desde el centro como una gota. */
+@keyframes intro-gota {
+  0% { clip-path: circle(0% at 50% 50%); }
+  100% { clip-path: circle(75% at 50% 50%); }
+}
+@keyframes intro-sale { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }

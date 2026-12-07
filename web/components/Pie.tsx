@@ -1,0 +1,70 @@
+import Link from 'next/link'
+import { Logo } from './Logo'
+import { EtiquetaPro } from './EtiquetaPro'
+import { funciones } from '@/lib/contenido'
+import { sitio } from '@/lib/sitio'
+
+export function Pie() {
+  return (
+    <footer className="pie">
+      <div className="envoltura">
+        <div className="pie__columnas">
+          <div>
+            <Link href="/" className="marca">
+              <Logo />
+              <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
+            </Link>
+            <p className="pie__lema">Editor de video gratis para Windows. Corta rápido y crea videos animados, todo en tu equipo.</p>
+          </div>
+          <div>
+            <h3>Funciones</h3>
+            <ul>
+              {funciones.map((f) => (
+                <li key={f.slug}>
+                  <Link href={`/funciones/${f.slug}`}>{f.nombre}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3>Producto</h3>
+            <ul>
+              <li>
+                <Link href="/descargar">Descargar</Link>
+              </li>
+              <li>
+                <Link href="/descargar#requisitos">Requisitos</Link>
+              </li>
+              <li>
+                <Link href="/#demo">Pruébalo</Link>
+              </li>
+              <li>
+                <Link href="/#animaciones">Ver animaciones</Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Ayuda</h3>
+            <ul>
+              <li>
+                <Link href="/preguntas">Preguntas frecuentes</Link>
+              </li>
+              <li>
+                <Link href="/funciones">Todas las funciones</Link>
+              </li>
+              <li>
+                <a href="https://ffmpeg.org" rel="noopener">
+                  FFmpeg
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="pie__base">
+          <span>© 2026 {sitio.nombre}. Versión {sitio.version}.</span>
+          <span>Sin cuenta, sin nube y sin telemetría.</span>
+        </div>
+      </div>
+    </footer>
+  )
+}
