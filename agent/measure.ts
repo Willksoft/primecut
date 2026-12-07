@@ -28,6 +28,8 @@ export interface Found {
   tipo: Shape
   /** El número de la tarjeta o caja que lo contiene. */
   dentroDe?: number
+  /** Sin filo: un resplandor o una mancha desenfocada (su tamaño depende de dónde se corte). */
+  suave?: true
 }
 
 export interface MeasureResult {
@@ -42,6 +44,8 @@ export interface MeasureResult {
 }
 
 interface Region {
+  /** Su número en la lista de `regions` (el de la primera, si se juntaron letras). */
+  id: number
   minX: number
   maxX: number
   minY: number
@@ -61,6 +65,7 @@ const binColor = (value: number) => [(value >> 8) * 17, ((value >> 4) & 15) * 17
 
 /** Cuánto tiene que cambiar un píxel: [suma de los tres canales, canal que más cambia]. */
 type Threshold = readonly [number, number]
+type Color = readonly [number, number, number]
 /** Sobre un fondo con degradado o ruido hace falta un cambio claro. */
 const STRICT: Threshold = [42, 22]
 /** Sobre un color liso se ven también las tarjetas blancas sobre gris claro. */
@@ -113,20 +118,21 @@ function background(data: Buffer, width: number, height: number): [number, numbe
   return best ? [best.r / best.n, best.g / best.n, best.b / best.n] : [0, 0, 0]
 }
 
-/** Los grupos de píxeles que se tocan, con su caja y su color. */
-function regions(mask: Uint8Array, width: number, height: number, data: Buffer): Region[] {
+/** Los grupos de píxeles que se tocan, con su caja y su color; en `labels`, el de cada píxel (`id + 1`). */
+function regions(mask: Uint8Array, width: number, height: number, data: Buffer, labels?: Int32Array): Region[] {
   const seen = new Uint8Array(mask.length)
   const found: Region[] = []
   const stack: number[] = []
   for (let start = 0; start < mask.length; start++) {
     if (!mask[start] || seen[start]) continue
-    const region: Region = { minX: width, maxX: -1, minY: height, maxY: -1, count: 0, r: 0, g: 0, b: 0, parts: 1, hist: new Map() }
+    const region: Region = { id: found.length, minX: width, maxX: -1, minY: height, maxY: -1, count: 0, r: 0, g: 0, b: 0, parts: 1, hist: new Map() }
     seen[start] = 1
     stack.push(start)
     while (stack.length) {
       const at = stack.pop()!
       const x = at % width
       const y = (at - x) / width
+      if (labels) labels[at] = region.id + 1
       region.count++
       region.minX = Math.min(region.minX, x)
       region.maxX = Math.max(region.maxX, x)
@@ -214,9 +220,12 @@ function mergeText(regions_: Region[], width: number, height: number): Region[] 
 /**
  * Lo que hay dentro de una tarjeta o caja lisa: los píxeles que se distinguen de su color. Se
  * rellena cada fila de lado a lado (así entra el texto del color del fondo) y se deja fuera el filo.
+ * Dentro de un resplandor (`glow`, el color de su orilla) solo cuenta lo que se distingue de verdad y
+ * tiene filo: su degradado no es una forma.
  */
-function inside(parent: Region, mask: Uint8Array, data: Buffer, width: number, height: number, minimum: number): { regions: Region[]; mask: Uint8Array } {
-  const color = fillOf(parent, mask, data, width)
+function inside(parent: Region, mask: Uint8Array, data: Buffer, width: number, height: number, minimum: number, glow?: Color): { regions: Region[]; mask: Uint8Array } {
+  const color = glow ?? fillOf(parent, mask, data, width)
+  const threshold = glow ? STRICT : INNER
   const spans: [number, number][] = []
   for (let y = parent.minY; y <= parent.maxY; y++) {
     let left = -1
@@ -237,11 +246,13 @@ function inside(parent: Region, mask: Uint8Array, data: Buffer, width: number, h
     const to = Math.min(...near.map(([, right]) => right)) - edge
     for (let x = from; x <= to; x++) {
       const at = (parent.minY + row) * width + x
-      if (different(data[at * 3], data[at * 3 + 1], data[at * 3 + 2], color, INNER)) sub[at] = 1
+      if (different(data[at * 3], data[at * 3 + 1], data[at * 3 + 2], color, threshold)) sub[at] = 1
     }
   }
-  const found = mergeText(regions(sub, width, height, data).filter((r) => r.count >= 3), width, height)
-  return { regions: found.filter((r) => r.count >= minimum), mask: sub }
+  const labels = glow ? new Int32Array(mask.length) : undefined
+  const found = mergeText(regions(sub, width, height, data, labels).filter((r) => r.count >= 3), width, height)
+  const sharp = (r: Region) => !labels || r.parts > 1 || areaOf(r) < width * height * 0.01 || edgeOf(r, labels, data, width, height, STRICT).sharpness >= SOFT_EDGE
+  return { regions: found.filter((r) => r.count >= minimum && sharp(r)), mask: sub }
 }
 
 /**
@@ -285,6 +296,59 @@ function cornerRadius(mask: Uint8Array, width: number, region: Region): number {
   ]
   const average = distances.reduce((a, b) => a + b, 0) / distances.length
   return Math.max(0, Math.min(1, average / 0.2929 / Math.max(1, Math.min(w, h))))
+}
+
+const OUTWARD = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+/** Por debajo de esto, la mancha no tiene filo. */
+const SOFT_EDGE = 0.3
+
+/**
+ * Cuánto filo tiene una mancha (`sharpness`): lo que cambia el color al cruzar su borde de fuera (de
+ * tres píxeles dentro a tres fuera), en partes del cambio con que se separa del fondo (`threshold`).
+ * Una tarjeta o un círculo cambian de golpe (1 o más); un resplandor o algo desenfocado cruzan el
+ * umbral poco a poco. `rim` es su color justo por dentro de ese borde. `labels` dice de qué mancha
+ * es cada píxel (la de `region.id` lleva `id + 1`).
+ */
+function edgeOf(region: Pick<Region, 'id' | 'minX' | 'maxX' | 'minY' | 'maxY'>, labels: Int32Array, data: Uint8Array, width: number, height: number, threshold: Threshold): { sharpness: number; rim: Color } {
+  const own = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && labels[y * width + x] === region.id + 1
+  // Lo de fuera es lo que se alcanza desde el borde de su caja: los huecos de dentro (una tarjeta clara
+  // sobre un resplandor) tienen su propio filo y no cuentan.
+  const left = region.minX - 1
+  const top = region.minY - 1
+  const w = region.maxX - region.minX + 3
+  const h = region.maxY - region.minY + 3
+  const outside = new Uint8Array(w * h)
+  const stack = [0]
+  outside[0] = 1
+  while (stack.length) {
+    const p = stack.pop()!
+    const px = p % w
+    const py = (p - px) / w
+    for (const [dx, dy] of OUTWARD) {
+      const [nx, ny] = [px + dx, py + dy]
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || outside[ny * w + nx] || own(left + nx, top + ny)) continue
+      outside[ny * w + nx] = 1
+      stack.push(ny * w + nx)
+    }
+  }
+  const at = (x: number, y: number) => (Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))) * 3
+  const steps: number[] = []
+  const rim: [number[], number[], number[]] = [[], [], []]
+  for (let y = region.minY; y <= region.maxY; y++)
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (!own(x, y)) continue
+      const out = OUTWARD.find(([dx, dy]) => outside[(y + dy - top) * w + (x + dx - left)] === 1)
+      // Donde la corta el borde del cuadro no hay filo que medir.
+      if (!out || x + out[0] < 0 || y + out[1] < 0 || x + out[0] >= width || y + out[1] >= height) continue
+      const a = at(x - out[0] * 3, y - out[1] * 3)
+      const b = at(x + out[0] * 3, y + out[1] * 3)
+      steps.push(Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2]))
+      for (let c = 0; c < 3; c++) rim[c].push(data[a + c])
+    }
+  if (!steps.length) return { sharpness: 1, rim: [0, 0, 0] }
+  // Medianas: un trozo de tarjeta oscura en la orilla no cambia el color del resplandor.
+  const middle = (list: number[]) => list.sort((p, q) => p - q)[Math.floor(list.length / 2)]
+  return { sharpness: middle(steps) / threshold[0], rim: [middle(rim[0]), middle(rim[1]), middle(rim[2])] }
 }
 
 function describe(region: Region, mask: Uint8Array, width: number, regionHeight: number): Shape {
@@ -392,7 +456,7 @@ export function measure(reference: string, how: { en?: number; recorte?: string;
     fondo,
     elementos: elements,
     imagenes: image ? [image] : [],
-    nota: 'x e y son el centro (0 a 1 del ancho y del alto); ancho y alto van en fracción del ALTO del cuadro, como en una capa. La hoja lleva las cajas numeradas.',
+    nota: 'x e y son el centro (0 a 1 del ancho y del alto); ancho y alto van en fracción del ALTO del cuadro, como en una capa. «suave»: sin filo, un resplandor (su caja depende de dónde se corte; hazlo con desenfoque grande) y lo de encima va dentro. La hoja lleva las cajas numeradas.',
   }
 }
 
@@ -428,7 +492,8 @@ export function analyze(data: Buffer, analysisWidth: number, analysisHeight: num
   }
   const minimum = Math.max(3, (how.areaMinima ?? 0.0003) * analysisWidth * analysisHeight)
   // Primero se juntan las letras y después se descarta lo diminuto: si no, se pierden letras sueltas.
-  const loose = regions(mask, analysisWidth, analysisHeight, data)
+  const labels = new Int32Array(mask.length)
+  const loose = regions(mask, analysisWidth, analysisHeight, data, labels)
   const motas = loose.filter((r) => r.count >= 2 && r.count <= analysisWidth * analysisHeight * 0.0004 && Math.max(widthOf(r), heightOf(r)) <= Math.min(widthOf(r), heightOf(r)) * 2).length
   const top = mergeText(loose.filter((r) => r.count >= 3), analysisWidth, analysisHeight)
   interface Entry {
@@ -436,20 +501,27 @@ export function analyze(data: Buffer, analysisWidth: number, analysisHeight: num
     mask: Uint8Array
     depth: number
     parent?: Entry
+    /** Si es una mancha grande sin filo (un resplandor detrás de algo), el color de su orilla. */
+    glow?: Color
   }
-  const entries: Entry[] = top.filter((r) => r.count >= minimum).map((region) => ({ region, mask, depth: 0 }))
-  // Dentro de cada tarjeta o caja lisa se vuelve a mirar (hasta dos niveles).
+  const glowOf = (region: Region): Color | undefined => {
+    if (region.parts > 1 || areaOf(region) < analysisWidth * analysisHeight * 0.01) return undefined
+    const edge = edgeOf(region, labels, data, analysisWidth, analysisHeight, threshold)
+    return edge.sharpness < SOFT_EDGE ? edge.rim : undefined
+  }
+  const entries: Entry[] = top.filter((r) => r.count >= minimum).map((region) => ({ region, mask, depth: 0, glow: glowOf(region) }))
+  // Dentro de cada tarjeta o caja lisa, y de cada resplandor, se vuelve a mirar (hasta dos niveles).
   for (let i = 0; i < entries.length; i++) {
-    const { region, depth, mask: own } = entries[i]
+    const { region, depth, mask: own, glow } = entries[i]
     const solid = region.parts === 1 && region.count >= areaOf(region) * 0.75 && areaOf(region) >= analysisWidth * analysisHeight * 0.008
     const whole = widthOf(region) >= analysisWidth * 0.98 && heightOf(region) >= analysisHeight * 0.98
-    if (!solid || whole || depth >= 2) continue
-    const found = inside(region, own, data, analysisWidth, analysisHeight, minimum)
+    if ((!solid && !glow) || whole || depth >= 2) continue
+    const found = inside(region, own, data, analysisWidth, analysisHeight, minimum, glow)
     for (const child of found.regions) entries.push({ region: child, mask: found.mask, depth: depth + 1, parent: entries[i] })
   }
   const max = Math.max(1, Math.min(60, Math.round(how.maximo ?? 30)))
   const chosen = entries.sort((a, b) => a.depth - b.depth || areaOf(b.region) - areaOf(a.region)).slice(0, max)
-  const elements = chosen.map(({ region, mask: own, parent }, i): Found => {
+  const elements = chosen.map(({ region, mask: own, parent, glow }, i): Found => {
     const [w, h] = [widthOf(region), heightOf(region)]
     const shape = describe(region, own, analysisWidth, analysisHeight)
     const behind = parent ? fillOf(parent.region, parent.mask, data, analysisWidth) : base
@@ -472,6 +544,7 @@ export function analyze(data: Buffer, analysisWidth: number, analysisHeight: num
       esquinas: round(Math.min(1, 2 * cornerRadius(own, analysisWidth, region)), 2),
       tipo: shape,
       ...(parent ? { dentroDe: chosen.indexOf(parent) + 1 } : {}),
+      ...(glow ? { suave: true as const } : {}),
     }
   })
   const llenos = chosen.map(({ region }) => round(region.count / Math.max(1, areaOf(region)), 2))

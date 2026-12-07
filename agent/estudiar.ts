@@ -159,7 +159,8 @@ type Tracked = ReturnType<typeof follow>
 
 const rounded = (e: Found): string => ((e.tipo === 'tarjeta' || e.tipo === 'forma') && e.esquinas >= 0.05 ? ` esquinas ${round(e.esquinas, 2)}` : '')
 
-const elementLine = (e: Found): string => `${e.n} ${e.tipo} x${round(e.x)} y${round(e.y)} ${round(e.ancho)}×${round(e.alto)} ${e.colorDominante}${rounded(e)}${e.dentroDe !== undefined ? ` en ${e.dentroDe}` : ''}`
+const elementLine = (e: Found): string =>
+  `${e.n} ${e.tipo} x${round(e.x)} y${round(e.y)} ${round(e.ancho)}×${round(e.alto)} ${e.colorDominante}${rounded(e)}${e.suave ? ' suave' : ''}${e.dentroDe !== undefined ? ` en ${e.dentroDe}` : ''}`
 
 /** `most` claves repartidas, con la primera y la última. */
 function spread<T>(keys: T[], most: number): T[] {
@@ -173,9 +174,9 @@ function movementLine(moved: NonNullable<Measured['movimiento']>, most: number):
   return `elemento ${moved.capa}${lost}: ${keys.join('; ')}`
 }
 
-/** Un elemento que no sea el fondo entero ni un texto suelto: es el que suele moverse. */
+/** Un elemento que no sea el fondo entero, un resplandor ni un texto suelto: es el que suele moverse. */
 function movingCandidate(found: Found[]): Found | undefined {
-  return found.find((e) => e.tipo !== 'texto' && e.tipo !== 'linea' && e.ancho * e.alto >= 0.006 && e.ancho * e.alto <= 0.75)
+  return found.find((e) => !e.suave && e.tipo !== 'texto' && e.tipo !== 'linea' && e.ancho * e.alto >= 0.006 && e.ancho * e.alto <= 0.75)
 }
 
 function movementOf(reference: string, scene: SceneRange, element: Found): Measured['movimiento'] {
@@ -236,7 +237,7 @@ const BUDGETS: Budget[] = [
 ]
 
 const LEGEND =
-  'Elementos: «n tipo x y ancho×alto color» (x, y: centro de 0 a 1; ancho y alto: fracción del ALTO, como en una capa; «esquinas»: cópialo tal cual en la forma, 0 recto y 1 píldora; «en N»: dentro del elemento N). Movimiento: «segundo x y escala opacidad» por clave. Textos: «segundo «texto» x y ancho×alto»: tienen que salir TODOS en tu proyecto (primecut_revisar con «referencia» lo comprueba).'
+  'Elementos: «n tipo x y ancho×alto color» (x, y: centro de 0 a 1; ancho y alto: fracción del ALTO, como en una capa; «esquinas»: cópialo tal cual en la forma, 0 recto y 1 píldora; «suave»: sin filo, un resplandor (forma con desenfoque grande); «en N»: dentro del elemento N). Movimiento: «segundo x y escala opacidad» por clave. Textos: «segundo «texto» x y ancho×alto»: tienen que salir TODOS en tu proyecto (primecut_revisar con «referencia» lo comprueba).'
 
 /** Varios cuadros por escena (principio, medio y final) para ver cómo empieza y cómo acaba. */
 function framesOfScene(scene: SceneRange): number[] {

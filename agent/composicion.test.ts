@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compareLayout, type FallaDeForma, type Momento, type Rgb, type Vista } from './composicion.ts'
-import type { Found } from './measure.ts'
+import { compareLayout, measuredApart, type FallaDeForma, type Momento, type Rgb, type Vista } from './composicion.ts'
+import { analyze, type Found } from './measure.ts'
 import { joinRepeated, lengthFinding } from './review-referencia.ts'
 
 const element = (x: number, y: number, ancho: number, alto: number, tipo: Found['tipo'] = 'circulo', color = '#3366cc'): Found => ({ n: 1, x, y, ancho, alto, colorMedio: color, colorDominante: color, esquinas: 0, tipo })
@@ -40,6 +40,60 @@ test('otro sitio, un hueco y un fondo distinto se dicen cada uno como es', () =>
 test('ni las migas ni lo que llena el cuadro cuentan como elementos', () => {
   const video = view([element(0.5, 0.5, 1, 1, 'tarjeta'), element(0.1, 0.1, 0.05, 0.05)])
   assert.deepEqual(compareLayout([moment(1, video, view([]))], 1), [])
+})
+
+/** Un cuadro de 240 × 240 sobre gris muy claro, con un resplandor azul y, si se pide, una tarjeta encima. */
+function frame(glow: boolean, card: [number, number, number] | undefined): Buffer {
+  const side = 240
+  const data = Buffer.alloc(side * side * 3)
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const near = glow ? Math.exp(-((x - 120) ** 2 + (y - 130) ** 2) / (2 * 60 ** 2)) : 0
+      let pixel = [248 - 40 * near, 248 - 30 * near, 250 - 5 * near]
+      if (card && x >= 75 && x <= 165 && y >= 110 && y <= 150) pixel = card
+      data.set(pixel.map(Math.round), (y * side + x) * 3)
+    }
+  return data
+}
+const whole = { x0: 0, y0: 0, cw: 1, ch: 1, cropWidth: 240, cropHeight: 240, fullHeight: 240 }
+
+test('un resplandor sin filo se marca y lo que lleva encima se mide entero', () => {
+  const { elementos } = analyze(frame(true, [30, 30, 32]), 240, 240, whole)
+  const glow = elementos.find((e) => e.suave)
+  assert.ok(glow, 'el resplandor va marcado')
+  // La tarjeta va pegada al resplandor (es la misma mancha), pero sale dentro con su medida.
+  const card = elementos.find((e) => e.dentroDe === glow.n && e.tipo === 'tarjeta')
+  assert.ok(card && Math.abs(card.ancho - 0.38) < 0.02 && Math.abs(card.alto - 0.17) < 0.02, JSON.stringify(elementos))
+  // Una tarjeta con filo, sin resplandor, no lleva la marca.
+  assert.ok(analyze(frame(false, [30, 30, 32]), 240, 240, whole).elementos.every((e) => !e.suave))
+})
+
+test('el resplandor no cuenta en la composición, pero lo que va encima sí', () => {
+  const glow = (x: number, y: number): Found => ({ ...element(x, y, 0.69, 0.54, 'circulo', '#dae5f6'), suave: true })
+  const words = { ...element(0.5, 0.5, 0.25, 0.06, 'texto', '#191a1c'), n: 2, dentroDe: 1 }
+  const video = view([glow(0.47, 0.52), words])
+  // El tuyo está más abajo: no se avisa del sitio de una luz.
+  assert.deepEqual(compareLayout([moment(1, video, view([glow(0.5, 0.72), { ...words, dentroDe: undefined }]))], 1), [])
+  // Sin el texto, falta el texto (no el resplandor).
+  const missing = compareLayout([moment(1, video, view([glow(0.5, 0.72)])), moment(2, video, view([glow(0.5, 0.72)]))], 1)
+  assert.deepEqual(missing.map((f) => [f.tipo, f.video?.tipo]), [['falta', 'texto']])
+})
+
+test('un logo junto a su texto medido como una caja o como dos no es otro tamaño', () => {
+  const icon = element(0.375, 0.5, 0.146, 0.133, 'circulo', '#171717')
+  const word = { ...element(0.558, 0.507, 0.2167, 0.0979, 'forma', '#eeeeea'), n: 2 }
+  const both = element(0.53, 0.51, 0.37, 0.15, 'forma', '#eeeeea')
+  assert.equal(measuredApart(icon, [both], [icon, word], 1), true)
+  assert.equal(measuredApart(word, [both], [icon, word], 1), true)
+  assert.deepEqual(compareLayout([moment(1, view([icon, word]), view([both])), moment(2, view([icon, word]), view([both]))], 1), [])
+  // Al revés: el video lo junta y el tuyo lo separa.
+  const parts = [element(0.36, 0.5, 0.12, 0.1, 'circulo'), element(0.6, 0.5, 0.18, 0.08, 'forma')]
+  assert.equal(measuredApart(element(0.5, 0.5, 0.4, 0.1, 'forma'), parts, [], 1), true)
+  // Una tarjeta tuya el doble de ancha, sin nada más del video dentro, sí es otro tamaño.
+  const card = element(0.5, 0.5, 0.4, 0.2, 'tarjeta')
+  const wide = element(0.5, 0.5, 1, 0.21, 'tarjeta')
+  assert.equal(measuredApart(card, [wide], [card], 1), false)
+  assert.deepEqual(compareLayout([moment(1, view([card]), view([wide])), moment(2, view([card]), view([wide]))], 1).map((f) => f.tipo), ['tamano'])
 })
 
 test('un proyecto que se alarga más que el video se avisa', () => {
