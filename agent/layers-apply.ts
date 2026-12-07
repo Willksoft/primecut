@@ -451,9 +451,22 @@ export function putPack(s: core.Session, spec: Spec): number {
   return made.length
 }
 
+/**
+ * El tipo de una capa nueva: el que dice o, si no lo dice, el que deja claro su dato propio: «pieza» o «forma» (una de
+ * las dos) o, sin ellas, «texto». Una IA lo olvida a menudo con «forma» o «pieza» ya puestas y tenía que repetir la
+ * lista entera. Con «archivo» no se adivina: lo usan la foto, el video y el sonido.
+ */
+function kindAsked(spec: Spec): unknown {
+  if (spec.tipo !== undefined) return spec.tipo
+  if (spec.pieza !== undefined && spec.forma === undefined) return 'pieza'
+  if (spec.forma !== undefined && spec.pieza === undefined) return 'forma'
+  if (spec.texto !== undefined && spec.archivo === undefined && spec.diseno === undefined) return 'texto'
+  return undefined
+}
+
 /** Una capa nueva, vacía de ajustes, del tipo pedido. */
 export function born(s: core.Session, spec: Spec, projectText?: unknown): Item {
-  const kind = spec.tipo as Kind
+  const kind = kindAsked(spec) as Kind
   if (!KEYS[kind]) fail(`Di el «tipo» de la capa: ${Object.keys(KEYS).join(', ')}.`)
   const blank = (title: Title): Item => ({ ...newClip(TITLE, 3600), from: 0, to: 3, muted: true, title, at: 0, lane: 1 })
   const bare = (text: string): Title => ({ text, x: 0.5, y: 0.5, size: 0.06, color: '#ffffff', box: false, bold: false, align: 'center', flat: true })

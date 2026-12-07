@@ -20,13 +20,26 @@ const INSTRUCTIONS =
 
 type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
 
+/**
+ * Las rutas de las imágenes que trae un resultado: «imagenes» cuando es una lista de archivos. Algún resultado usa
+ * «imagenes» para otra cosa (en primecut_cadencia es el texto «604+4 608+4…»): eso no se adjunta.
+ */
+function imagePaths(result: unknown): string[] {
+  const list = typeof result === 'object' && result !== null ? (result as Record<string, unknown>).imagenes : undefined
+  return Array.isArray(list) ? list.filter((path): path is string => typeof path === 'string') : []
+}
+
 /** El texto del resultado y, si trae imágenes, las imágenes mismas para que el agente las vea. */
-function content(result: unknown): object[] {
-  const images = (result as { imagenes?: string[] })?.imagenes ?? []
-  return [
-    { type: 'text', text: JSON.stringify(result) },
-    ...images.slice(0, 4).map((path) => ({ type: 'image', data: readFileSync(path).toString('base64'), mimeType: path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg' })),
-  ]
+export function content(result: unknown): object[] {
+  const images: object[] = []
+  for (const path of imagePaths(result).slice(0, 4)) {
+    try {
+      images.push({ type: 'image', data: readFileSync(path).toString('base64'), mimeType: path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg' })
+    } catch {
+      // Una imagen que no se puede leer no tumba el resultado: la orden ya se hizo y su ruta va en el texto.
+    }
+  }
+  return [{ type: 'text', text: JSON.stringify(result) }, ...images]
 }
 
 /** La respuesta a un mensaje, o null si no lleva respuesta (avisos). */

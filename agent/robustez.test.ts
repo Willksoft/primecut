@@ -5,12 +5,12 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import * as core from './core.ts'
-import { handle } from './mcp.ts'
+import { content, handle } from './mcp.ts'
 import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 import { nearest, plain, resolveTool, sameWord, tidy } from './lenient.ts'
 import { crashReason } from './render.ts'
@@ -217,6 +217,25 @@ test('el servidor MCP contesta con un error claro a mensajes mal hechos y nunca 
     for (const key of tool.inputSchema.required ?? []) assert.ok(key in tool.inputSchema.properties, `${tool.name}.${key}`)
     for (const [key, schema] of Object.entries(tool.inputSchema.properties)) assert.ok(schema.type && (schema.description || schema.enum || ['proyecto'].includes(key) || key.length), `${tool.name}.${key}`)
   }
+})
+
+test('el servidor MCP solo adjunta imágenes que son archivos y nunca pierde un resultado por ellas', () => {
+  // primecut_cadencia devuelve «imagenes» como texto («0+4 4+4…»): el servidor lo tomaba por una lista de archivos,
+  // fallaba al adjuntar y la IA recibía «t.slice.map is not a function…» en vez del resultado (prueba 16 de DeepSeek).
+  const missing = join(folder, 'no-existe.jpg')
+  for (const imagenes of ['0+4 4+4 8+3', 7, null, { a: 1 }, [3, null], [missing]]) {
+    const parts = content({ imagenes, nota: 'bien' }) as { type: string; text?: string }[]
+    assert.equal(parts.length, 1, JSON.stringify(imagenes))
+    assert.deepEqual(JSON.parse(parts[0].text ?? ''), { imagenes, nota: 'bien' })
+  }
+  const photo = join(folder, 'cuadro.png')
+  writeFileSync(photo, Buffer.from('89504e470d0a1a0a', 'hex'))
+  const withImage = content({ imagenes: [photo, missing] }) as { type: string; mimeType?: string }[]
+  assert.deepEqual(
+    withImage.map((p) => p.type),
+    ['text', 'image'],
+  )
+  assert.equal(withImage[1].mimeType, 'image/png')
 })
 
 test('la consola lista todas las órdenes y la referencia las incluye', () => {

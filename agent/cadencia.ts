@@ -36,6 +36,8 @@ const CORTE = 35
 const TRAMO = 6
 /** Cuadros que se leen de una vez (unos 20 MB en gris a 320 de ancho). */
 const TANDA = 360
+/** Desde cuántas imágenes seguidas de un cuadro se escriben juntas («120+1×30»). */
+const RACHA = 3
 
 export interface Imagen {
   /** Cuadro en que empieza (contando desde 0, como el número de cuadro del video). */
@@ -62,7 +64,7 @@ export interface Cadencia {
   cuadrosPorSegundo: number
   desde: number
   hasta: number
-  /** Cada imagen nueva como «cuadro+cuadros que dura», en una línea: «604+4 608+4 612+3…». */
+  /** Cada imagen nueva como «cuadro+cuadros que dura», en una línea: «604+4 608+4 612+3…»; las seguidas de un cuadro, juntas: «615+1×30». */
   imagenes: string
   ritmo: Ritmo[]
   /** Cortes o cambios casi enteros (segundo y cuadro). */
@@ -133,6 +135,26 @@ export function rhythmSegments(lengths: number[], penalty = TRAMO): [number, num
   const out: [number, number][] = []
   for (let j = n; j > 0; j = start[j]) out.unshift([start[j], j])
   return out
+}
+
+/**
+ * Las imágenes en una línea, «cuadro+cuadros». Las que duran un cuadro y vienen seguidas (movimiento a ritmo completo)
+ * van juntas, «cuadro+1×cuántas»: en un video filmado serían miles de «+1» que no dicen nada más y llenan el contexto.
+ */
+function imageLine(images: Imagen[]): string {
+  const out: string[] = []
+  for (let i = 0; i < images.length; ) {
+    let end = i
+    while (end < images.length && images[end].cuadros === 1) end++
+    if (end - i >= RACHA) {
+      out.push(`${images[i].cuadro}+1×${end - i}`)
+      i = end
+    } else {
+      out.push(`${images[i].cuadro}+${images[i].cuadros}`)
+      i++
+    }
+  }
+  return out.join(' ')
 }
 
 /** «4-4-4-3»: lo que duran las primeras imágenes de un tramo, sin pasar de 12. */
@@ -218,12 +240,12 @@ export function cadence(path: string, how: { desde?: number; hasta?: number; rec
     cuadrosPorSegundo: fps,
     desde: round(times[0]),
     hasta: round(times.at(-1)! + 1 / fps),
-    imagenes: images.map((im) => `${im.cuadro}+${im.cuadros}`).join(' '),
+    imagenes: imageLine(images),
     ritmo,
     cortes,
     quietos,
     nota:
-      'Cada imagen es «cuadro+cuadros que dura». Mide cada imagen una vez (primecut_cuadros_video con «cuadros») y pon sus claves al empezarla, ' +
+      'Cada imagen es «cuadro+cuadros que dura»; «120+1×30» son 30 imágenes seguidas de un cuadro cada una desde el cuadro 120 (ahí cambia cada cuadro). Mide cada imagen una vez (primecut_cuadros_video con «cuadros») y pon sus claves al empezarla, ' +
       'medio cuadro antes, en (cuadro − 0,5) / cuadrosPorSegundo, con la curva «mantener» (quieta hasta la siguiente; «constante» es lineal y repartiría el cambio): así cada cuadro entero cae dentro de su imagen, como en el original. ' +
       'Donde cada imagen dura 1 cuadro (transiciones, movimiento a ritmo completo), mira cada cuadro.',
   }

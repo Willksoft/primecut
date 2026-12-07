@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { cadence, rhythmSegments } from './cadencia.ts'
+import { handle } from './mcp.ts'
 import * as video from './video.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'primecut-cadencia-'))
@@ -72,7 +73,8 @@ test('la cadencia encuentra cada imagen nueva, su ritmo y el corte', (t) => {
   const file = grayVideo('ritmo.nut', 1.5,'if(lt(N,60),20+floor(N/4)*10,230-(N-60)*7)')
   const found = cadence(file, { hasta: 1.4 })
   assert.equal(found.cuadrosPorSegundo, 60)
-  const expected = [...Array.from({ length: 15 }, (_, i) => `${i * 4}+4`), ...Array.from({ length: 25 }, (_, i) => `${60 + i}+1`)]
+  // Las 25 imágenes de un cuadro, juntas: en un video filmado serían miles de «+1».
+  const expected = [...Array.from({ length: 15 }, (_, i) => `${i * 4}+4`), '60+1×25']
   assert.equal(found.imagenes, expected.join(' '))
   assert.deepEqual(found.cortes, [{ segundo: 1, cuadro: 60 }])
   assert.deepEqual(
@@ -87,4 +89,17 @@ test('la cadencia encuentra cada imagen nueva, su ritmo y el corte', (t) => {
   const part = cadence(file, { desde: 0.5, hasta: 0.75 })
   assert.equal(part.imagenes.split(' ')[0], '30+2')
   assert.throws(() => cadence(file, { umbral: 2 }), /umbral/)
+})
+
+test('la cadencia llega entera por el servidor MCP', (t) => {
+  if (!hasFfmpeg()) return t.skip('sin FFmpeg')
+  // Su «imagenes» es texto, no archivos: el servidor no puede tomarlo por imágenes que adjuntar (en la prueba 16 de
+  // DeepSeek por OpenCode, las dos llamadas dieron «t.slice.map is not a function…» y se perdió el resultado).
+  const file = grayVideo('mcp.nut', 0.5, '20+floor(N/4)*10')
+  const reply = handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'primecut_cadencia', arguments: { video: file } } }) as {
+    result: { isError?: boolean; content: { type: string; text: string }[] }
+  }
+  assert.notEqual(reply.result.isError, true, reply.result.content[0].text)
+  assert.equal(reply.result.content.length, 1)
+  assert.match((JSON.parse(reply.result.content[0].text) as { imagenes: string }).imagenes, /^0\+4 4\+4 /)
 })

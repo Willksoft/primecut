@@ -434,6 +434,24 @@ test('las capas se crean y se cambian con todas sus propiedades', () => {
   assert.equal(read_().find((i) => i.name === 'Sobre')!.title!.graphic!.icon, 'mail')
   call('primecut_capas', { proyecto: path, capas: [{ editar: 'Sobre', quitar: true }] })
 
+  // Sin «tipo», si lo deja claro su dato propio («forma», «pieza» o solo «texto»): DeepSeek lo olvidaba y repetía la
+  // lista entera. Con «archivo», o con «forma» y «pieza» a la vez, se sigue preguntando.
+  call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      { nombre: 'Sin tipo forma', en: 1, hasta: 2, forma: 'rect', ancho: 0.2, alto: 0.1 },
+      { nombre: 'Sin tipo pieza', en: 1, hasta: 2, pieza: 'icon', icono: 'mail' },
+      { nombre: 'Sin tipo texto', en: 1, hasta: 2, texto: 'Hola' },
+    ],
+  })
+  const untyped = (name: string) => read_().find((i) => i.name === name)!.title!
+  assert.equal(untyped('Sin tipo forma').shape!.kind, 'rect')
+  assert.equal(untyped('Sin tipo pieza').graphic!.icon, 'mail')
+  assert.deepEqual([untyped('Sin tipo texto').text, untyped('Sin tipo texto').shape, untyped('Sin tipo texto').graphic], ['Hola', undefined, undefined])
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ en: 1, hasta: 2, archivo: 'foto.jpg' }] }), /Di el «tipo»/)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ en: 1, hasta: 2, forma: 'rect', pieza: 'icon' }] }), /Di el «tipo»/)
+  call('primecut_capas', { proyecto: path, capas: ['Sin tipo forma', 'Sin tipo pieza', 'Sin tipo texto'].map((editar) => ({ editar, quitar: true })) })
+
   // Un fallo en la lista no cambia nada.
   const before = readFileSync(path, 'utf8')
   assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ editar: 'Fondo', quitar: true }, { tipo: 'forma', en: 0, hasta: 1, forma: 'nada' }] }), /No existe la forma/)
