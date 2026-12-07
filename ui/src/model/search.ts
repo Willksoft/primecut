@@ -206,6 +206,11 @@ function byScore<T>(list: { item: T; order: number; score: number }[]): T[] {
  * «degradado» y tiene que encontrar `se-orb`, no quedarse con el nombre comercial.
  */
 export const PIECE_ALIASES: Record<string, string> = {
+  'wg-weather': 'widget tiempo clima temperatura grados sol pronostico horas dias semana tarjeta azul crece mediano grande pequeño ios iphone apple weather forecast',
+  'wg-upnext': 'widget calendario agenda eventos proximos citas reuniones dia fecha tarjeta blanca ios iphone apple calendar up next events',
+  'wg-music': 'widget musica cancion reproductor ahora suena album portada disco tarjeta dorada ios iphone apple music now playing',
+  'wg-batteries': 'widget baterias bateria carga porcentaje anillos aparatos auriculares reloj tarjeta oscura ios iphone apple batteries',
+  'wg-stack': 'widgets pila pasan deslizan suben carrusel vertical puntos pagina varios tiempo eventos musica baterias ios iphone apple smart stack',
   'nv-mesh': 'degradado fluido gradiente malla colores fondo pantalla completa aurora manchas suave liquido',
   'nv-globe': 'orbe esfera degradado bola meridianos globo mundo idiomas',
   'nv-ringwords': 'anillo aro circulo texto circular palabras orbita idiomas lenguas',

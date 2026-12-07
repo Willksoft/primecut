@@ -30,6 +30,18 @@ export const keenShutter = (graphic: Pick<Graphic, 'kind' | 'shutter'>): boolean
 /** En cuántos instantes se reparte: cuanto más larga la estela, más hacen falta para que sea continua. */
 export const shutterSamples = (amount: number): number => Math.max(8, Math.min(24, Math.round(4 + amount * 6)))
 
+/**
+ * En cuántos instantes se reparte una pieza que de verdad corre. `mean` es lo que cambia de media en
+ * todo el cuadro y `local`, lo que cambia en los puntos que ocupa la pieza: una pequeña que corre
+ * mucho (una pila de widgets que pasa) apenas mueve la media del cuadro, pero con pocos instantes
+ * su estela se vería como copias sueltas.
+ */
+export function movingSamples(mean: number, local: number): number {
+  const whole = mean > 18 ? 12 : mean > 8 ? 8 : 5
+  const own = local > 60 ? 24 : local > 30 ? 16 : local > 15 ? 12 : 5
+  return Math.max(whole, own)
+}
+
 /** Mientras se reproduce, pocos: lo justo para que se vea que corre sin quedarse atrás del sonido. */
 export const DRAFT_SAMPLES = 4
 /** Y la estela, más corta: con tan pocos instantes, una muy larga se vería como copias sueltas. */

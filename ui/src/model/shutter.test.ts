@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { graphicTitle } from './graphics.ts'
 import { PIEZA_PROPIA } from './ownpiece.ts'
-import { keenShutter, MOST_SHUTTER, shutterOf, shutterSamples, usualShutter } from './shutter.ts'
+import { keenShutter, MOST_SHUTTER, movingSamples, shutterOf, shutterSamples, usualShutter } from './shutter.ts'
 
 test('las piezas escritas con código traen una estela más larga; los fondos, ninguna', () => {
   assert.equal(usualShutter(PIEZA_PROPIA), 3)
@@ -23,4 +23,13 @@ test('cuanto más larga la estela, más instantes, sin pasarse', () => {
   assert.ok(shutterSamples(MOST_SHUTTER) <= 24 && shutterSamples(0.1) >= 8)
   assert.equal(keenShutter({ kind: 'nv-dotfield' }), false)
   assert.equal(keenShutter({ kind: 'nv-dotfield', shutter: 2 }), true)
+})
+
+test('una pieza pequeña que corre mucho lleva tantos instantes como una grande', () => {
+  // Lo de siempre: según lo que cambia el cuadro entero.
+  assert.deepEqual([movingSamples(5, 5), movingSamples(10, 10), movingSamples(20, 20)], [5, 8, 12])
+  // La pila de widgets que pasa cambia poco el cuadro (10) pero mucho donde está (80).
+  assert.equal(movingSamples(10, 80), 24)
+  assert.equal(movingSamples(4, 40), 16)
+  assert.ok(movingSamples(20, 16) >= 12)
 })

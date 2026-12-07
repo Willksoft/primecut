@@ -22,7 +22,7 @@ Deja de perseguir el número cuando la media suba menos de **0,005 de SSIM**; no
 1. **Analiza** (`primecut_analizar_video`) y apunta una línea por escena (inicio, fin, qué se ve, qué se mueve). Si el contenido va en un marco, usa siempre el mismo `recorte`.
 2. **Mide** con `primecut_medir` (centro, tamaño, colores, esquinas, tipo) y hojas de `primecut_cuadros_video` con los `cuadros` de la cadencia.
 3. **Ajusta con números** con `primecut_ajustar` (si no la ves, por `primecut_mas`): `degradado` da paradas y bandas listas (con varios cuadros, cómo se estira y se desplaza, en claves); `circulo`, centro y radio a subpíxel, borde difuminado y relleno; `lineas`, una retícula con su opacidad; `bordes`, tarjetas con su desenfoque.
-4. **Elige piezas por la vista** con `primecut_muestrario`, no por el nombre. Busca antes de dibujar (logo de app: `nv-appicon` con `fondoDeLaPieza: false`; icono de línea: forma `icon-…`).
+4. **Elige piezas por la vista** con `primecut_muestrario`, no por el nombre. Busca antes de dibujar (logo de app: `nv-appicon` con `fondoDeLaPieza: false`; icono de línea: forma `icon-…`; widgets de iOS: `wg-…`, guía `interfaces`).
 5. **Crea el proyecto** con el formato del video (`primecut_nuevo`) y su audio (`primecut_audio_del_video` + capa `sonido`).
 6. **Monta una escena cada vez** con `primecut_capas`: fondo primero, `nombre` en cada capa, sin solapar escenas. Formas y textos sueltos para lo que se pueda dibujar; piezas solo para lo que no.
 7. **Lo que se mueve**, con `primecut_seguir` (recuadro inicial): da `claves` listas y avisa si lo pierde.

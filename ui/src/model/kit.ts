@@ -18,6 +18,7 @@ import { EXTRA_KIT } from './kit-extra.ts'
 import { MAP_KIT } from './kit-maps.ts'
 import { NOTICE_KIT } from './kit-notices.ts'
 import { MOTION_KIT } from './kit-motion.ts'
+import { WIDGET_KIT } from './kit-widgets.ts'
 
 export type KitGroup =
   | 'Botones' | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
@@ -77,6 +78,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...WIDGET_KIT,
   ...NEW_KIT,
   ...BUTTON_KIT,
   ...SWARM_KIT,

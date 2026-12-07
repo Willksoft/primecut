@@ -5,9 +5,10 @@ import { KIT, kitKind } from './kit.ts'
 import { GRAPHICS, graphicTitle } from './graphics.ts'
 
 test('las piezas nuevas van delante, en «Nuevos» y con su ficha', () => {
+  // Los widgets de iOS son lo último; detrás, las del video anterior.
   assert.deepEqual(
-    KIT.slice(0, 5).map((k) => k.kind),
-    ['nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield'],
+    KIT.slice(0, 10).map((k) => k.kind),
+    ['wg-weather', 'wg-upnext', 'wg-music', 'wg-batteries', 'wg-stack', 'nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield'],
   )
   for (const kind of ['nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield', 'se-bubble']) {
     assert.equal(kitKind(kind)?.group, 'Nuevos')

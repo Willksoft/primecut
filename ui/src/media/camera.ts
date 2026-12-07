@@ -5,7 +5,7 @@
 import type { Size } from '../model/compose'
 import { graphicClock, hasGlass } from '../model/graphics'
 import { applyPose, poseAt, REST, type Posing } from '../model/poses'
-import { DRAFT_MOST, DRAFT_SAMPLES, keenShutter, shutterOf, shutterSamples } from '../model/shutter'
+import { DRAFT_MOST, DRAFT_SAMPLES, keenShutter, movingSamples, shutterOf, shutterSamples } from '../model/shutter'
 import type { Title } from '../model/title'
 import { average } from './average'
 import { backdrop } from './backdrop'
@@ -27,9 +27,10 @@ function work(name: string, width: number, height: number): G {
 
 /**
  * Cuánto cambia el dibujo entre los dos extremos de la exposición, visto en pequeño: la media de
- * todo el cuadro y cuántos puntos cambian de verdad (una partícula sola apenas mueve la media).
+ * todo el cuadro, la de los puntos que ocupa la pieza y cuántos cambian de verdad (una partícula
+ * sola apenas mueve la media).
  */
-function movement(title: Title, size: Size, clock: number, exposure: number): { mean: number; spots: number } {
+function movement(title: Title, size: Size, clock: number, exposure: number): { mean: number; local: number; spots: number } {
   const width = 128
   const height = Math.max(2, Math.round((128 * size.height) / size.width))
   const look = (name: string, t: number) => {
@@ -41,12 +42,14 @@ function movement(title: Title, size: Size, clock: number, exposure: number): { 
   const b = look('probe-b', clock + exposure / 2)
   let sum = 0
   let spots = 0
+  let covered = 0
   for (let i = 0; i < a.length; i += 4) {
     const change = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 3] - b[i + 3])
     sum += change
     if (change > 12) spots++
+    if (a[i + 3] > 8 || b[i + 3] > 8) covered++
   }
-  return { mean: sum / (a.length / 4), spots }
+  return { mean: sum / (a.length / 4), local: sum / Math.max(1, covered), spots }
 }
 
 /** En cuántos instantes hay que repartir este cuadro (1 = quieto o sin desenfoque). */
@@ -60,7 +63,7 @@ function instants(title: Title, size: Size, clock: number, amount: number): numb
   // En las demás, un brillo o un vaivén suave no cuentan: solo lo que de verdad corre.
   if (moved.mean < 3.5) return 1
   // El cristal es caro de dibujar: con él, menos instantes.
-  return hasGlass(graphic.kind) ? 5 : moved.mean > 18 ? 12 : moved.mean > 8 ? 8 : 5
+  return hasGlass(graphic.kind) ? 5 : movingSamples(moved.mean, moved.local)
 }
 
 /** El dibujo de la pieza en ese instante, repartido en el tiempo si se está moviendo. */

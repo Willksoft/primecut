@@ -221,7 +221,7 @@ function useGroupOf(kind: string): UseGroup | 'Redes' | 'Mensajes' | 'Motion' | 
   if (/^sz-/.test(kind)) return 'Rótulos'
   if (/^(pn|pc|gl)-/.test(kind)) return 'Promo'
   if (/^(ag|ar|se)-/.test(kind)) return 'Agentes'
-  if (/^(dk|fm|cd|wf|bd|ib)-/.test(kind)) return 'Aplicaciones'
+  if (/^(dk|fm|cd|wf|bd|ib|wg)-/.test(kind)) return 'Aplicaciones'
   if (/^(mu)-/.test(kind)) return 'Escaparate'
   return undefined
 }
@@ -397,9 +397,9 @@ export function graphicClock(title: { text: string; graphic?: Graphic }, time: n
   return Math.round((settles === undefined ? t : Math.min(t, settles)) * 1000) / 1000
 }
 
-/** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics y subtítulos no. */
+/** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics, subtítulos y pantallas de aplicación (widgets incluidos) no. */
 export function lively<T extends { graphic?: Graphic }>(title: T): T {
   const graphic = title.graphic
-  if (!graphic || graphic.enter !== undefined || graphic.kind === PIEZA_PROPIA || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on)-/.test(graphic.kind)) return title
+  if (!graphic || graphic.enter !== undefined || graphic.kind === PIEZA_PROPIA || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on|wg)-/.test(graphic.kind)) return title
   return { ...title, graphic: { ...graphic, enter: 'golpe', leave: 'alejar' } }
 }

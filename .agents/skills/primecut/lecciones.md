@@ -49,6 +49,7 @@ for i in range(0, len(a), 12):
 - Logos de apps y fondos de puntos ya existen (`nv-appicon` con `fondoDeLaPieza: false`, `nv-dotfield`): una IA los dibujó a mano y salieron deformes.
 - Antes de dibujar un icono, búscalo: hay 2.000 como forma `icon-…` (una IA puso un teléfono macizo donde iba `icon-phone-call`). El anillo de nombres de un globo va en el `segundoTexto` de `nv-globe`.
 - Un fondo de manchas de colores que se mueven es la pieza `nv-mesh` (el borrador la pone sola, con los colores medidos): no lo imites con rectángulos redondeados.
+- Widgets de iOS (tiempo, eventos, música, baterías y su pila): piezas `wg-…`, guía `interfaces`.
 - Letra del catálogo: pide el id con `400-700`; con `100-900` solo se traían la finísima y la negra.
 - `mascaraDeCapa` se mueve y escala con la capa recortada: un panel redondeado con degradado, con una pieza propia.
 - En piezas propias la letra va con `fuente()`, no hay `Number('0x…')` y hay 400.000 pasos por cuadro.
