@@ -5,6 +5,7 @@ import { ArrowRight, CloudOff, ShieldCheck, UserX } from '@/components/glifos'
 import { agentes } from '@/components/LogosAgentes'
 import { Agente } from '@/components/Agente'
 import { Animaciones } from '@/components/Animaciones'
+import { Avanzado } from '@/components/Avanzado'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
@@ -147,9 +148,25 @@ export default function Inicio() {
               { nombre: 'Corta', panel: <PanelFuncion funcion={f('editor-de-video')} /> },
               { nombre: 'Anima', panel: <PanelFuncion funcion={f('motion-graphics')} /> },
               { nombre: 'Subtitula', panel: <PanelFuncion funcion={f('subtitulos-automaticos')} /> },
+              { nombre: 'Quita el fondo', panel: <PanelFuncion funcion={f('quitar-fondo')} /> },
               { nombre: 'Publica', panel: <PanelFuncion funcion={f('exportar-video')} /> },
             ]}
           />
+        </div>
+      </section>
+
+      <section id="avanzado" className="seccion" aria-labelledby="avanzado-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="avanzado-titulo" className="titulo-seccion titulo-seccion--centro">
+              Lo avanzado, en tu equipo
+            </h2>
+            <p className="entrada entrada--centro">
+              Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet
+              y sin suscripción.
+            </p>
+          </div>
+          <Avanzado />
         </div>
       </section>
 

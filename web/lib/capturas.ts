@@ -14,6 +14,7 @@ import escenaNoir from '@/capturas/escena-noir.webp'
 import escenaVideo from '@/capturas/escena-video.webp'
 import escenaFormatos from '@/capturas/escena-formatos.webp'
 import escenaCierre from '@/capturas/escena-cierre.webp'
+import quitarFondo from '@/capturas/quitar-fondo.webp'
 
 export const capturas = {
   interfaz,
@@ -28,6 +29,7 @@ export const capturas = {
   escenaVideo,
   escenaFormatos,
   escenaCierre,
+  quitarFondo,
 }
 
 export type Captura = keyof typeof capturas

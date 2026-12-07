@@ -24,7 +24,7 @@ export default function Funciones() {
             <span aria-current="page">Funciones</span>
           </nav>
           <h1 id="titulo">Todo lo que necesitas para editar, en un programa</h1>
-          <p className="entrada">Seis áreas, una sola aplicación. Elige una para ver los detalles.</p>
+          <p className="entrada">Siete áreas, una sola aplicación. Elige una para ver los detalles.</p>
         </div>
       </section>
       {funciones.map((f, i) => (
