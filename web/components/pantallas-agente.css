@@ -1,0 +1,21 @@
+/* Las pantallas del agente: una ventana con las capturas apiladas; se ve la de la pestaña elegida. */
+.pantallas__ventana { border-radius: 16px; will-change: auto; }
+.pantallas__pila { display: grid; background: #0e0e10; }
+.pantallas__pila > * { grid-area: 1 / 1; }
+.pantallas__imagen { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 320ms ease; }
+.pantallas__imagen--vista { opacity: 1; }
+.pantallas__nota { max-width: 62ch; margin: 20px auto 0; text-align: center; font-size: 15px; line-height: 22px; color: var(--texto-2); min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .pantallas__imagen { transition: none; } }
+
+/* Lo que hace el agente, en cuatro tarjetas debajo de las pantallas. */
+.agente-puntos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: clamp(40px, 6vw, 64px); }
+.agente-puntos .tarjeta svg { width: 22px; height: 22px; color: var(--acento); }
+.agente-puntos .tarjeta h3 { margin-top: 18px; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.agente-puntos .tarjeta p { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--texto-2); }
+@media (max-width: 1000px) { .agente-puntos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .agente-puntos { grid-template-columns: 1fr; } }
+
+.agente-otros { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 5vw, 72px); align-items: start; margin-top: clamp(48px, 7vw, 80px); }
+.agente-otros h3 { font-size: clamp(1.3rem, 2.2vw, 1.6rem); font-weight: 500; letter-spacing: -0.02em; }
+.agente-otros p { margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--texto-2); }
+@media (max-width: 900px) { .agente-otros { grid-template-columns: 1fr; } }

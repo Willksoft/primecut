@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Agente } from '@/components/Agente'
+import { PantallasAgente } from '@/components/PantallasAgente'
 import { Animaciones } from '@/components/Animaciones'
 import { Destacados } from '@/components/Avanzado'
 import { BotonDescarga } from '@/components/BotonDescarga'
@@ -67,11 +67,17 @@ export default async function PaginaFuncion({ params }: Props) {
       <section className="seccion seccion--sin-abajo" aria-label="Vista">
         <div className="envoltura">
           {funcion.slug === 'agentes-de-ia' ? (
-            <div style={{ maxWidth: 720, margin: '0 auto' }}>
-              <Agente />
-            </div>
+            <PantallasAgente />
           ) : (
-            <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
+            <div
+              className={[
+                'medio-grande',
+                funcion.oscura && 'medio-grande--oscuro',
+                capturas[funcion.captura].height > capturas[funcion.captura].width && 'medio-grande--estrecha',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 1240px) 1200px, 100vw" placeholder="blur" preload />
             </div>
           )}

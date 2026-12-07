@@ -20,7 +20,7 @@ export const modulos: Modulo[] = [
     id: 'graficos',
     nombre: 'Gráficos',
     icono: Blocks,
-    cifra: '916 piezas',
+    cifra: '921 piezas',
     titulo: 'Piezas animadas para todo',
     texto:
       'Notificaciones, mensajes, carruseles, mapas, datos, productos, cristal, rótulos, cortinas y botones, en 28 categorías. Pones una y cambias textos, colores, fotos y tu logo en el panel de la derecha.',
@@ -40,7 +40,7 @@ export const modulos: Modulo[] = [
     id: 'animaciones',
     nombre: 'Animaciones',
     icono: Motion,
-    cifra: '1.498 animaciones',
+    cifra: '1.534 animaciones',
     titulo: 'Entradas, salidas y recorridos',
     texto:
       'Al entrar, al salir y mientras dura: deslizar, rebotar, girar, caer, recorridos curvos y letra a letra. Se ponen en la capa elegida con un clic, con su curva y desenfoque de movimiento.',
@@ -120,7 +120,7 @@ export const modulos: Modulo[] = [
     id: 'plantillas',
     nombre: 'Plantillas',
     icono: Templates,
-    cifra: '26 plantillas',
+    cifra: '58 plantillas',
     titulo: 'Videos enteros para cambiar',
     texto:
       'Las fichas se mueven al pasar el cursor. Al abrir una, todas sus piezas quedan en el timeline con su audio para cambiar textos, fotos y colores. Tus montajes se guardan como plantilla propia.',

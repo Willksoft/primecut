@@ -1,9 +1,9 @@
 import { Fragment } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, CloudOff, ShieldCheck, UserX } from '@/components/glifos'
+import { ArrowRight, CloudOff, Eye, Lock, MessageSquare, ShieldCheck, Undo2, UserX } from '@/components/glifos'
 import { agentes } from '@/components/LogosAgentes'
-import { Agente } from '@/components/Agente'
+import { PantallasAgente } from '@/components/PantallasAgente'
 import { Animaciones } from '@/components/Animaciones'
 import { Avanzado } from '@/components/Avanzado'
 import { Modulos } from '@/components/Modulos'
@@ -20,6 +20,30 @@ import { VideoPortada } from '@/components/VideoPortada'
 import { capturas } from '@/lib/capturas'
 import { funciones, pasos, porSlug, preguntas } from '@/lib/contenido'
 import { aplicacion, faq } from '@/lib/esquemas'
+
+/** Lo que hace el agente de la aplicación (agent/harness), contado en cuatro tarjetas. */
+const PUNTOS_AGENTE = [
+  {
+    titulo: 'Tu modelo, tu clave',
+    texto: 'Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode, o un modelo en tu equipo como Ollama. La clave se guarda cifrada en tu equipo.',
+    Icono: Lock,
+  },
+  {
+    titulo: 'Mira y revisa antes de entregar',
+    texto: 'Solo lo da por terminado si, después del último cambio, miró los cuadros y pasó la revisión. Con un video de referencia, además lo compara.',
+    Icono: Eye,
+  },
+  {
+    titulo: 'Corrígelo mientras trabaja',
+    texto: 'Lo que escribes mientras monta le llega como corrección. Si lo paras, entrega lo que lleva hecho.',
+    Icono: MessageSquare,
+  },
+  {
+    titulo: 'Tu proyecto, a salvo',
+    texto: 'Trabaja en su propia carpeta o en una copia de tu proyecto. Lo suyo entra como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+    Icono: Undo2,
+  },
+]
 
 const FORMATOS = ['MP4', 'MOV', 'MKV', 'WebM', 'ProRes', 'HEVC', 'AV1', 'GIF', '4K']
 
@@ -47,7 +71,7 @@ export default function Inicio() {
           </h1>
           <p className="portada__entrada">
             Editor de video para cortar rápido y crear videos animados con piezas ya hechas.{' '}
-            <strong>846 piezas y 26 plantillas</strong> para personalizar con tus textos, colores y logo.
+            <strong>921 piezas y 58 plantillas</strong> para personalizar con tus textos, colores y logo.
           </p>
           <div className="portada__acciones">
             <BotonDescarga />
@@ -105,7 +129,7 @@ export default function Inicio() {
               Ponlas en tu video con un clic
             </h2>
             <p className="entrada entrada--centro">
-              Algunas de las 916 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y
+              Algunas de las 921 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y
               logo, y ya son tuyas.
             </p>
           </div>
@@ -147,6 +171,7 @@ export default function Inicio() {
             pestanas={[
               { nombre: 'Corta', panel: <PanelFuncion funcion={f('editor-de-video')} /> },
               { nombre: 'Anima', panel: <PanelFuncion funcion={f('motion-graphics')} /> },
+              { nombre: 'En 3D', panel: <PanelFuncion funcion={f('animacion-3d')} /> },
               { nombre: 'Subtitula', panel: <PanelFuncion funcion={f('subtitulos-automaticos')} /> },
               { nombre: 'Quita el fondo', panel: <PanelFuncion funcion={f('quitar-fondo')} /> },
               { nombre: 'Publica', panel: <PanelFuncion funcion={f('exportar-video')} /> },
@@ -182,23 +207,34 @@ export default function Inicio() {
               antes de entregarlo y tú lo retocas en el timeline.
             </p>
           </div>
-          <div className="agente">
-            <Agente />
+          <PantallasAgente />
+          <div className="agente-puntos">
+            {PUNTOS_AGENTE.map(({ titulo, texto, Icono }) => (
+              <article key={titulo} className="tarjeta">
+                <Icono className="glyph-holo" aria-hidden="true" />
+                <h3>{titulo}</h3>
+                <p>{texto}</p>
+              </article>
+            ))}
+          </div>
+          <div className="agente-otros">
             <div>
-              <div className="filas filas--agentes">
-                {agentes.map(({ nombre, Logo }) => (
-                  <Link key={nombre} className="fila-enlace" href="/funciones/agentes-de-ia">
-                    <span className="fila-enlace__marca">
-                      <Logo className="logo-agente" aria-hidden="true" />
-                      {nombre}
-                    </span>
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
-                ))}
-              </div>
-              <p className="entrada" style={{ fontSize: 14 }}>
-                Usa tu clave de Anthropic, OpenAI, Google y otros, o un modelo en tu equipo. Estos programas también se conectan por MCP. Todo se deshace con Ctrl+Z.
+              <h3>¿Ya usas otro agente?</h3>
+              <p>
+                Claude Code, Codex, Gemini, Cursor y los demás manejan Prime Cut Pro por MCP o por la consola que trae, con
+                las mismas herramientas que la pantalla Agente. Se encienden y se apagan desde «Otros programas».
               </p>
+            </div>
+            <div className="filas filas--agentes">
+              {agentes.map(({ nombre, Logo }) => (
+                <Link key={nombre} className="fila-enlace" href="/funciones/agentes-de-ia">
+                  <span className="fila-enlace__marca">
+                    <Logo className="logo-agente" aria-hidden="true" />
+                    {nombre}
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              ))}
             </div>
           </div>
         </div>

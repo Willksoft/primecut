@@ -62,12 +62,12 @@ export const funciones: Funcion[] = [
       'Botones, notificaciones, mensajes, carruseles, mapas, datos y cortinas. Elige una pieza, cambia textos, colores, fotos y tu logo, y ya está en el video.',
     seoTitulo: 'Motion graphics listos para tus videos, sin After Effects',
     seoDescripcion:
-      '846 piezas animadas y 26 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
+      '921 piezas animadas y 58 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
     claves: ['motion graphics', 'plantillas de video animadas', 'anuncio animado', 'animaciones para video', 'sin After Effects', 'Lottie', 'importar SVG'],
     captura: 'catalogo',
     alt: 'Catálogo de gráficos con botones animados: píldora con halo, borde degradado, nebulosa y más.',
     oscura: true,
-    puntos: ['846 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
+    puntos: ['921 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
     apartados: [
       {
         titulo: 'Cada diseño, una vez',
@@ -75,7 +75,7 @@ export const funciones: Funcion[] = [
           'En el catálogo no hay copias: color, fondo y acabado son ajustes de la pieza. Cambias textos, colores, fotos con su encuadre, tu logo y la letra desde el panel.',
       },
       {
-        titulo: '26 plantillas',
+        titulo: '58 plantillas',
         texto:
           'Abre una plantilla y quedan todas sus piezas en el timeline, con su audio. Cambias lo que quieras y guardas tu montaje como plantilla propia. Sus fondos, textos y movimientos también salen sueltos en «De plantillas».',
       },
@@ -108,6 +108,107 @@ export const funciones: Funcion[] = [
         titulo: 'Letras para todo',
         texto:
           'Las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos. Importa tus .ttf u .otf y viajan dentro del proyecto. Las que usan las plantillas salen primero.',
+      },
+    ],
+  },
+  {
+    slug: 'plantillas',
+    nombre: 'Plantillas',
+    titulo: '58 plantillas que abres y cambias',
+    resumen:
+      'Anuncios, reels, lanzamientos de apps, inmobiliarias y promos en 16:9, 9:16 y 4:5. Al abrir una, quedan todas sus piezas en el timeline para cambiar textos, colores, fotos y duración.',
+    seoTitulo: 'Plantillas de video editables en capas, gratis para Windows',
+    seoDescripcion:
+      '58 plantillas de video en Prime Cut Pro: anuncios, reels, lanzamientos y promos en 16:9, 9:16 y 4:5. Se abren en capas en el timeline para cambiar textos, colores, fotos y duración.',
+    claves: ['plantillas de video', 'plantillas editables', 'plantillas para reels', 'plantilla de anuncio', 'plantillas en capas', 'video para redes'],
+    captura: 'plantillas',
+    alt: 'Panel de plantillas de Prime Cut Pro con fichas como «Atención», «Que el trabajo fluya» y «Reel inmobiliario», con su formato, su duración y sus piezas.',
+    oscura: true,
+    puntos: ['58 plantillas en 16:9, 9:16 y 4:5', 'Cada una se abre en capas en el timeline', 'Guarda tu montaje como plantilla propia'],
+    apartados: [
+      {
+        titulo: 'Se ven en movimiento',
+        texto:
+          'En el módulo Plantillas y en la pantalla de inicio, cada ficha se mueve al pasar el cursor y dice su formato, su duración y cuántas piezas trae.',
+      },
+      {
+        titulo: 'Todo en capas',
+        texto:
+          'Al abrir una, quedan todas sus piezas en el timeline: textos, formas, fotos, piezas animadas y sonido, cada una con su nombre y sus fotogramas clave.',
+      },
+      {
+        titulo: 'No pisa lo tuyo',
+        texto: 'Si lo que tienes abierto ya tiene algo, la plantilla se abre en un proyecto nuevo.',
+      },
+      {
+        titulo: 'Para cada red',
+        texto:
+          'Reels verticales con subtítulos de palabras clave, anuncios apaisados de apps y servicios, recorridos inmobiliarios y promos con música, en 16:9, 9:16 y 4:5.',
+      },
+      {
+        titulo: 'Tu propia plantilla',
+        texto: 'Cuando un montaje te guste, «Guardar este montaje» lo deja entre tus plantillas para empezar el próximo desde ahí.',
+      },
+      {
+        titulo: 'Piezas sueltas',
+        texto: 'Los fondos, partes de interfaz, textos, acabados y movimientos de cada plantilla también salen sueltos en «De plantillas», para usarlos en tus videos.',
+      },
+    ],
+  },
+  {
+    slug: 'animacion-3d',
+    nombre: '3D y cámaras',
+    titulo: '3D, cámaras y fotogramas clave',
+    resumen:
+      'Cada capa tiene profundidad y giro en 3D. Pon una cámara con su lente, muévela con un movimiento hecho y anima cualquier propiedad con su curva, como en After Effects.',
+    seoTitulo: 'Animación 3D, cámaras y fotogramas clave en un editor gratis',
+    seoDescripcion:
+      'Prime Cut Pro anima en 3D: profundidad en cada capa, 32 cámaras con lentes de 24 a 135 mm, movimientos de dolly, órbita y grúa, profundidad de campo, fotogramas clave con curvas y animadores de texto.',
+    claves: ['animación 3D', 'cámara 3D', 'fotogramas clave', 'keyframes', 'animadores de texto', 'alternativa a After Effects', 'profundidad de campo'],
+    captura: 'camaras',
+    alt: 'Módulo Cámaras de Prime Cut Pro con fichas de tipos de cámara y lentes, junto al visor con una esfera en una escena clara.',
+    oscura: true,
+    puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.534 animaciones y animadores de texto'],
+    apartados: [
+      {
+        titulo: '3D de verdad',
+        texto:
+          'Cada capa tiene profundidad (eje Z), inclinación y giro en 3D, con sus claves y sus curvas. Se ve igual en el visor que al exportar.',
+      },
+      {
+        titulo: 'Cámaras',
+        texto:
+          'De un nodo, que miras hacia donde quieras, o de dos, que siempre miran a un punto. Lentes de 24 a 135 mm que cambian la perspectiva y profundidad de campo: retrato, fondo suave, macro o todo nítido.',
+      },
+      {
+        titulo: 'Movimientos hechos',
+        texto:
+          'Dolly, travelling, órbita, grúa, vértigo, cámara en mano, rack focus y paneo, con fotogramas clave que puedes retocar. Se arrastran al timeline o se ponen con un clic.',
+      },
+      {
+        titulo: 'Vistas de cámara',
+        texto:
+          'Mira la escena por la cámara activa o desde delante, detrás, los lados o arriba, o gírala con el ratón, con un esquema de las capas en 3D. Solo cambia cómo lo ves.',
+      },
+      {
+        titulo: 'Cualquier propiedad con su curva',
+        texto:
+          'Posición, escala, giro, opacidad, anclaje e inclinación; esquinas y borde de las formas; tamaño y espaciado de los textos. Trayectorias curvas con tiradores en el visor y desenfoque de movimiento.',
+      },
+      {
+        titulo: 'Animadores de texto',
+        texto:
+          'Mover, girar, estirar, espaciar, teñir o desenfocar repartido por letras, palabras o líneas, atado a la entrada, a la salida o sin parar, como en After Effects.',
+      },
+      {
+        titulo: 'Pluma y formas',
+        texto:
+          'Dibuja con puntos y tiradores sobre el visor y transforma una figura en otra. Trazos que se dibujan solos, repetidor en fila, abanico o espiral, y deformadores.',
+      },
+      {
+        titulo: 'Capas enlazadas',
+        texto:
+          'Una capa sigue a otra (se mueve, crece y gira con ella) o se recorta con una forma o un texto. Máscaras animadas y cristal que desenfoca lo de detrás.',
       },
     ],
   },
@@ -233,8 +334,9 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Pantalla Agente en Prime Cut Pro: describe el video y la IA lo monta en capas, lo revisa y te lo entrega. Usa tu clave de Anthropic, OpenAI, Google y otros, o un modelo en tu equipo. Todo se deshace con Ctrl+Z.',
     claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'recrear video', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
-    captura: 'escenaProducto',
-    alt: 'Escena de un anuncio con unos auriculares sobre una mesa y un titular que aparece.',
+    captura: 'agenteTrabajando',
+    alt: 'Pantalla Agente de Prime Cut Pro trabajando: la bitácora con lo que hace, los cuadros que mira, la vista previa y el timeline del video que monta.',
+    oscura: true,
     puntos: ['Pantalla Agente con tu propia clave o un modelo local', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
@@ -251,6 +353,16 @@ export const funciones: Funcion[] = [
         titulo: 'Recrea un video',
         texto:
           'Añade un video de referencia y tu logo, fotos o música. El agente lo rehace en capas que puedes cambiar, mira los cuadros y los compara con el original antes de darlo por terminado.',
+      },
+      {
+        titulo: 'Mira y revisa',
+        texto:
+          'Solo lo da por terminado si, después del último cambio, miró los cuadros y pasó la revisión del proyecto. Si le escribes mientras trabaja, le llega como corrección; si lo paras, entrega lo que lleva hecho.',
+      },
+      {
+        titulo: 'Solo lo permitido',
+        texto:
+          'Trabaja en su propia carpeta, no descarga nada de internet ni ejecuta órdenes del sistema y solo usa las herramientas de Prime Cut Pro. Tu clave se guarda cifrada y solo la usa para hablar con el modelo que eliges.',
       },
       {
         titulo: 'Proyectos en capas',
@@ -309,8 +421,8 @@ export const funciones: Funcion[] = [
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const cifras = [
-  { valor: 1498, sufijo: '', texto: 'animaciones de entrada, salida y recorrido' },
-  { valor: 916, sufijo: '', texto: 'gráficos en 28 categorías' },
+  { valor: 1534, sufijo: '', texto: 'animaciones de entrada, salida y recorrido' },
+  { valor: 921, sufijo: '', texto: 'gráficos en 28 categorías' },
   { valor: 3485, sufijo: '', texto: 'formas e iconos' },
   { valor: 360, sufijo: '', texto: 'efectos fijos y en movimiento' },
 ]
@@ -328,13 +440,13 @@ export const tramos: { captura: Captura; nombre: string; pista: 'video' | 'grafi
 
 export const pasos = [
   { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo. No pide permisos de administrador y crea los accesos en Inicio y en el escritorio.' },
-  { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 26 plantillas y cambia los textos, o pídeselo al agente.' },
+  { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 58 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]
 
 export const incluye = [
   'Editor completo con timeline magnético',
-  '846 piezas animadas y 26 plantillas',
+  '921 piezas animadas y 58 plantillas',
   'Subtítulos automáticos y narrador',
   'LUTs, croma, máscaras y fotogramas clave',
   'Pantalla Agente y control por IA',

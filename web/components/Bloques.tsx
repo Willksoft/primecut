@@ -2,7 +2,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
-import { Agente } from './Agente'
 import { BotonDescarga } from './BotonDescarga'
 import { capturas } from '@/lib/capturas'
 import { incluye, preguntas as todas, type Funcion } from '@/lib/contenido'
@@ -34,20 +33,16 @@ export function PanelFuncion({
   const Titulo = titulo
   return (
     <div className={invertido ? 'panel-funcion panel-funcion--invertido' : 'panel-funcion'}>
-      {funcion.slug === 'agentes-de-ia' ? (
-        <Agente />
-      ) : (
-        <div className={funcion.oscura ? 'panel-funcion__media panel-funcion__media--oscura' : 'panel-funcion__media'}>
-          <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 900px) 680px, 92vw" placeholder="blur" />
-        </div>
-      )}
+      <div className={funcion.oscura ? 'panel-funcion__media panel-funcion__media--oscura' : 'panel-funcion__media'}>
+        <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 900px) 680px, 92vw" placeholder="blur" />
+      </div>
       <div>
         <Titulo>{funcion.titulo}</Titulo>
         <p>{funcion.resumen}</p>
         <Checks lista={funcion.puntos} />
         <div className="filas">
           <Link className="fila-enlace" href={`/funciones/${funcion.slug}`}>
-            Más sobre {funcion.nombre.toLowerCase()}
+            Más sobre {funcion.nombre.charAt(0).toLowerCase() + funcion.nombre.slice(1)}
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>

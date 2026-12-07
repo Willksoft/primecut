@@ -517,15 +517,6 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 
 /* ---------- Agente ---------- */
 
-.agente { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
-@media (max-width: 900px) { .agente { grid-template-columns: 1fr; } }
-.actividad {
-  border-radius: var(--radio-tarjeta);
-  background: linear-gradient(180deg, #121216, #0c0c0f);
-  box-shadow: 0 40px 80px -30px rgb(150 120 255 / 0.4), 0 30px 70px -40px rgb(255 130 210 / 0.35);
-  padding: 20px;
-}
-.actividad__cabeza { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
 .peticion {
   display: flex;
   align-items: center;
@@ -550,22 +541,6 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 @keyframes parpadeo { 50% { opacity: 0; } }
 .peticion__enviar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--holo); color: var(--holo-tinta); flex: none; }
 .peticion__enviar svg { width: 18px; height: 18px; }
-.tareas { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
-.tarea {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.045);
-  font-size: 14px;
-  transition: opacity 0.4s ease;
-}
-.tarea > svg { width: 16px; height: 16px; color: var(--texto-3); flex: none; }
-.tarea__nombre { flex: 1; }
-.tarea__barra { width: 72px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.08); overflow: hidden; }
-.tarea__barra i { display: block; height: 100%; width: var(--avance, 0%); border-radius: inherit; background: var(--holo); background-size: 300px 100%; transition: width 0.6s var(--t-suave); }
-.tarea[data-estado='espera'] { opacity: 0.45; }
 
 /* ---------- Carrusel ---------- */
 
@@ -745,6 +720,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .medio-grande--oscuro { padding: 16px; }
 .medio-grande--oscuro img { border-radius: 12px; }
 .medio-grande img { width: 100%; }
+/* Un panel de la aplicación (más alto que ancho) no se estira a todo el ancho: va centrado y con tope de alto. */
+.medio-grande--estrecha img { width: auto; max-width: 100%; max-height: 720px; margin: 0 auto; display: block; }
 
 .rejilla-funciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 900px) { .rejilla-funciones { grid-template-columns: repeat(2, 1fr); } }
