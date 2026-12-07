@@ -1,5 +1,4 @@
 import { Fragment } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, CloudOff, Eye, Lock, MessageSquare, ShieldCheck, Undo2, UserX } from '@/components/glifos'
 import { agentes } from '@/components/LogosAgentes'
@@ -9,16 +8,13 @@ import { Avanzado } from '@/components/Avanzado'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
-import { PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
-import { Carrusel } from '@/components/Carrusel'
-import { Cifras } from '@/components/Cifras'
+import { PanelFuncion, Planes, Preguntas } from '@/components/Bloques'
 import { Editor } from '@/components/demo/Editor'
 import { JsonLd } from '@/components/JsonLd'
 import { Pestanas } from '@/components/Pestanas'
 import { VentanaApp } from '@/components/VentanaApp'
 import { VideoPortada } from '@/components/VideoPortada'
-import { capturas } from '@/lib/capturas'
-import { funciones, pasos, porSlug, preguntas } from '@/lib/contenido'
+import { porSlug, preguntas } from '@/lib/contenido'
 import { aplicacion, faq } from '@/lib/esquemas'
 
 /** Lo que hace el agente de la aplicación (agent/harness), contado en cuatro tarjetas. */
@@ -44,8 +40,6 @@ const PUNTOS_AGENTE = [
     Icono: Undo2,
   },
 ]
-
-const FORMATOS = ['MP4', 'MOV', 'MKV', 'WebM', 'ProRes', 'HEVC', 'AV1', 'GIF', '4K']
 
 export default function Inicio() {
   const f = (slug: string) => porSlug(slug)!
@@ -96,17 +90,6 @@ export default function Inicio() {
         </VentanaApp>
       </section>
 
-      <section className="franja" aria-label="Formatos de exportación">
-        <div className="envoltura">
-          <p className="franja__nota">Exporta en todos los formatos que necesitas</p>
-          <div className="franja__fila">
-            {FORMATOS.map((x) => (
-              <span key={x}>{x}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section id="modulos" className="seccion" aria-labelledby="modulos-titulo">
         <div className="luz luz--arriba" aria-hidden="true" />
         <div className="envoltura">
@@ -153,12 +136,6 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="seccion seccion--sin-abajo" aria-label="Cifras">
-        <div className="envoltura">
-          <Cifras />
-        </div>
-      </section>
-
       <section id="funciones" className="seccion" aria-labelledby="funciones-titulo">
         <div className="envoltura">
           <div className="seccion__cabeza">
@@ -171,9 +148,7 @@ export default function Inicio() {
             pestanas={[
               { nombre: 'Corta', panel: <PanelFuncion funcion={f('editor-de-video')} /> },
               { nombre: 'Anima', panel: <PanelFuncion funcion={f('motion-graphics')} /> },
-              { nombre: 'En 3D', panel: <PanelFuncion funcion={f('animacion-3d')} /> },
               { nombre: 'Subtitula', panel: <PanelFuncion funcion={f('subtitulos-automaticos')} /> },
-              { nombre: 'Quita el fondo', panel: <PanelFuncion funcion={f('quitar-fondo')} /> },
               { nombre: 'Publica', panel: <PanelFuncion funcion={f('exportar-video')} /> },
             ]}
           />
@@ -203,8 +178,7 @@ export default function Inicio() {
               Pon a la IA a editar para ti
             </h2>
             <p className="entrada entrada--centro">
-              Abre la pantalla Agente, escribe el video que quieres y la IA lo monta con capas, textos y sonido. Lo revisa
-              antes de entregarlo y tú lo retocas en el timeline.
+              Abre la pantalla Agente, escribe el video que quieres y la IA lo monta en capas, textos y sonido.
             </p>
           </div>
           <PantallasAgente />
@@ -221,8 +195,8 @@ export default function Inicio() {
             <div>
               <h3>¿Ya usas otro agente?</h3>
               <p>
-                Claude Code, Codex, Gemini, Cursor y los demás manejan Prime Cut Pro por MCP o por la consola que trae, con
-                las mismas herramientas que la pantalla Agente. Se encienden y se apagan desde «Otros programas».
+                Se conectan por MCP o por la consola que trae Prime Cut Pro, con las mismas herramientas que la pantalla
+                Agente.
               </p>
             </div>
             <div className="filas filas--agentes">
@@ -240,22 +214,6 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="seccion seccion--sin-abajo" aria-labelledby="mas-titulo">
-        <div className="envoltura">
-          <Carrusel
-            titulo={
-              <h2 id="mas-titulo" className="titulo-seccion">
-                Todo lo que trae
-              </h2>
-            }
-          >
-            {funciones.map((fn) => (
-              <TarjetaFuncion key={fn.slug} funcion={fn} />
-            ))}
-          </Carrusel>
-        </div>
-      </section>
-
       <section id="descargar" className="seccion" aria-labelledby="descargar-titulo">
         <div className="envoltura">
           <div className="seccion__cabeza">
@@ -265,33 +223,6 @@ export default function Inicio() {
             <p className="entrada entrada--centro">Todas las funciones, sin cuenta y sin suscripción. Elige el instalador que te va mejor.</p>
           </div>
           <Planes />
-          <div className="banda" style={{ marginTop: 56 }}>
-            <div>
-              <strong>¿No sabes cuál elegir?</strong>
-              <span>Si no sabes si tienes FFmpeg, el instalador completo lo trae todo.</span>
-            </div>
-            <Link className="boton boton--blanco" href="/descargar">
-              Ver requisitos
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="seccion seccion--sin-abajo" aria-labelledby="pasos-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="pasos-titulo" className="titulo-seccion">
-              De cero a tu primer video
-            </h2>
-          </div>
-          <ol className="pasos">
-            {pasos.map((p) => (
-              <li key={p.titulo} className="tarjeta paso">
-                <h3>{p.titulo}</h3>
-                <p>{p.texto}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
@@ -309,30 +240,6 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="seccion seccion--completa" aria-labelledby="cierre-titulo" style={{ background: 'var(--carbon)' }}>
-        <div className="luz luz--abajo" aria-hidden="true" style={{ height: '60%' }} />
-        <div className="envoltura cierre">
-          <div>
-            <p className="texto-holo" style={{ fontWeight: 600 }}>
-              Versión 1.3.0
-            </p>
-            <h2 id="cierre-titulo" style={{ marginTop: 12 }}>
-              Tu idea, en video. Hoy mismo.
-            </h2>
-            <p>Descarga, abre una plantilla y cambia los textos. O pídeselo al agente.</p>
-            <BotonDescarga />
-          </div>
-          <div className="cierre__media">
-            <Image src={capturas.escenaFormatos} alt="Escena con una foto de amigos y los formatos 16:9, 9:16, 1:1 y 4:5." sizes="(min-width: 900px) 640px, 92vw" placeholder="blur" />
-            <div className="peticion" aria-hidden="true">
-              <span className="peticion__texto">Pásalo a vertical para Reels</span>
-              <span className="peticion__enviar">
-                <ArrowRight />
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <JsonLd datos={[aplicacion, faq(preguntas.slice(0, 6))]} />
     </>

@@ -10,7 +10,7 @@ const PANTALLAS: { nombre: string; captura: Captura; nota: string; alt: string }
   {
     nombre: 'Pídelo',
     captura: 'agenteBienvenida',
-    nota: 'Escribe el video que quieres. A la izquierda, tus conversaciones y tus proyectos; abajo, el modelo que trabaja.',
+    nota: 'A la izquierda, tus conversaciones y tus proyectos; abajo, el modelo que trabaja.',
     alt: 'Pantalla Agente de Prime Cut Pro: la barra lateral con las conversaciones y el saludo «Hola de nuevo. ¿Por dónde seguimos?» sobre el campo para escribir el encargo.',
   },
   {
@@ -22,7 +22,7 @@ const PANTALLAS: { nombre: string; captura: Captura; nota: string; alt: string }
   {
     nombre: 'Ábrelo en el editor',
     captura: 'agenteListo',
-    nota: 'Solo lo da por terminado después de mirarlo y pasar la revisión. Luego lo abres en el editor y lo retocas capa a capa.',
+    nota: 'Retócalo capa a capa, como cualquier proyecto tuyo.',
     alt: 'Pantalla Agente con el encargo terminado: «Revisión aprobada», «Listo y revisado» y los botones «Abrir en el editor» y «Descartar».',
   },
 ]

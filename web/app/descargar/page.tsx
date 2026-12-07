@@ -12,12 +12,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/descargar' },
 }
 
-const REQUISITOS = [
-  { titulo: 'Sistema', texto: 'Windows 10 u 11 de 64 bits.' },
-  { titulo: 'WebView2', texto: 'Viene con Windows 11. En Windows 10 suele estar instalado.' },
-  { titulo: 'FFmpeg', texto: 'Solo con el instalador normal. El completo ya lo lleva dentro.' },
-]
-
 export default function Descargar() {
   return (
     <>
@@ -31,8 +25,7 @@ export default function Descargar() {
           </nav>
           <h1 id="titulo">Descarga Prime Cut Pro gratis</h1>
           <p className="entrada">
-            Versión {sitio.version} para {sitio.sistemas}. Se instala para tu usuario, sin permisos de administrador, y crea los
-            accesos en Inicio y en el escritorio.
+            Versión {sitio.version} para {sitio.sistemas}.
           </p>
         </div>
       </section>
@@ -40,24 +33,6 @@ export default function Descargar() {
       <section className="seccion seccion--sin-abajo" aria-label="Instaladores">
         <div className="envoltura">
           <Planes />
-        </div>
-      </section>
-
-      <section id="requisitos" className="seccion seccion--sin-abajo" aria-labelledby="requisitos-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="requisitos-titulo" className="titulo-seccion">
-              Requisitos
-            </h2>
-          </div>
-          <div className="requisitos">
-            {REQUISITOS.map((r) => (
-              <div key={r.titulo} className="tarjeta">
-                <strong>{r.titulo}</strong>
-                <span>{r.texto}</span>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

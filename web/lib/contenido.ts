@@ -75,11 +75,6 @@ export const funciones: Funcion[] = [
           'En el catálogo no hay copias: color, fondo y acabado son ajustes de la pieza. Cambias textos, colores, fotos con su encuadre, tu logo y la letra desde el panel.',
       },
       {
-        titulo: '58 plantillas',
-        texto:
-          'Abre una plantilla y quedan todas sus piezas en el timeline, con su audio. Cambias lo que quieras y guardas tu montaje como plantilla propia. Sus fondos, textos y movimientos también salen sueltos en «De plantillas».',
-      },
-      {
         titulo: 'Animar sin fotogramas clave',
         texto:
           'Entradas, salidas y movimiento mientras dura. Cuando quieras más control, cualquier propiedad tiene sus claves y su curva, con trayectorias curvas y desenfoque de movimiento.',
@@ -340,11 +335,6 @@ export const funciones: Funcion[] = [
     puntos: ['Pantalla Agente con tu propia clave o un modelo local', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
-        titulo: 'La pantalla Agente',
-        texto:
-          'A la izquierda, tus proyectos con sus conversaciones. En el centro, lo que hace contado en frases y lo que mira. A la derecha, la vista previa y un timeline pequeño del video que monta. Si le escribes mientras trabaja, lo tiene en cuenta.',
-      },
-      {
         titulo: 'Tu modelo, tu clave',
         texto:
           'Elige Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode y pega tu clave: se guarda cifrada en tu equipo. También vale un modelo en tu propio equipo, como Ollama o LM Studio.',
@@ -420,37 +410,10 @@ export const funciones: Funcion[] = [
 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
-export const cifras = [
-  { valor: 1534, sufijo: '', texto: 'animaciones de entrada, salida y recorrido' },
-  { valor: 921, sufijo: '', texto: 'gráficos en 28 categorías' },
-  { valor: 3485, sufijo: '', texto: 'formas e iconos' },
-  { valor: 360, sufijo: '', texto: 'efectos fijos y en movimiento' },
-]
-
-/** Los tramos de la demo del timeline: cada uno es una escena real del visor. */
-export const tramos: { captura: Captura; nombre: string; pista: 'video' | 'grafico' | 'texto'; desde: number; hasta: number }[] = [
-  { captura: 'escenaProducto', nombre: 'Producto', pista: 'video', desde: 0, hasta: 15 },
-  { captura: 'escenaSubtitulos', nombre: 'Subtítulos', pista: 'texto', desde: 15, hasta: 30 },
-  { captura: 'escenaPublicacion', nombre: 'Publicación con foto', pista: 'grafico', desde: 30, hasta: 46 },
-  { captura: 'escenaNoir', nombre: 'Look Noir', pista: 'video', desde: 46, hasta: 60 },
-  { captura: 'escenaVideo', nombre: 'Plano a pantalla completa', pista: 'video', desde: 60, hasta: 72 },
-  { captura: 'escenaFormatos', nombre: 'Cambio de formato', pista: 'grafico', desde: 72, hasta: 88 },
-  { captura: 'escenaCierre', nombre: 'Cierre de marca', pista: 'texto', desde: 88, hasta: 100 },
-]
-
 export const pasos = [
   { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo. No pide permisos de administrador y crea los accesos en Inicio y en el escritorio.' },
   { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 58 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
-]
-
-export const incluye = [
-  'Editor completo con timeline magnético',
-  '921 piezas animadas y 58 plantillas',
-  'Subtítulos automáticos y narrador',
-  'LUTs, croma, máscaras y fotogramas clave',
-  'Pantalla Agente y control por IA',
-  'Exportación hasta 4K',
 ]
 
 export const preguntas = [

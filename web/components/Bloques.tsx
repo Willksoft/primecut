@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
 import { capturas } from '@/lib/capturas'
-import { incluye, preguntas as todas, type Funcion } from '@/lib/contenido'
+import { preguntas as todas, type Funcion } from '@/lib/contenido'
 import { iconoFuncion } from '@/lib/iconos'
 import { hayDescarga, sitio } from '@/lib/sitio'
 
@@ -99,13 +99,10 @@ export function Planes() {
           <BotonDescarga variante="borde" ancho>
             Descargar instalador
           </BotonDescarga>
-          <p className="plan__letra">Versión {sitio.version}. Sin cuenta ni suscripción. Instala solo para tu usuario, sin permisos de administrador.</p>
-          <div className="plan__division" />
-          <p className="plan__subtitulo">Incluye:</p>
-          <Checks lista={incluye} blanco />
+          <p className="plan__letra">Versión {sitio.version}. Instala solo para tu usuario, sin permisos de administrador.</p>
           <div className="plan__division" />
           <p className="plan__subtitulo">Necesitas:</p>
-          <Checks lista={['FFmpeg instalado', sitio.sistemas, 'WebView2 (viene con Windows 11)']} />
+          <Checks lista={['FFmpeg instalado', sitio.sistemas, 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)']} />
         </div>
 
         <div className="tarjeta tarjeta--destacada plan">
@@ -120,13 +117,10 @@ export function Planes() {
           <BotonDescarga variante="holo" completa ancho>
             Descargar completo ({sitio.tamanoCompleto})
           </BotonDescarga>
-          <p className="plan__letra">Versión {sitio.version}. Mismo programa, con FFmpeg dentro. Ocupa unos {sitio.tamanoCompleto}.</p>
-          <div className="plan__division" />
-          <p className="plan__subtitulo">Incluye:</p>
-          <Checks lista={incluye} blanco />
+          <p className="plan__letra">Versión {sitio.version}. El mismo programa que el instalador.</p>
           <div className="plan__division" />
           <p className="plan__subtitulo">Necesitas:</p>
-          <Checks lista={[sitio.sistemas, 'WebView2 (viene con Windows 11)', 'Nada más']} />
+          <Checks lista={[sitio.sistemas, 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)', 'Nada más']} />
         </div>
       </div>
       {!hayDescarga && (

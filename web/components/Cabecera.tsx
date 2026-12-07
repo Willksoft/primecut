@@ -66,15 +66,6 @@ export function Cabecera() {
 
   return (
     <>
-      <div className="anuncio">
-        <Link href="/funciones/agentes-de-ia">
-          <span>
-            Versión {sitio.version}<span className="anuncio__largo">: crea videos pidiéndoselo a tu agente de IA</span>
-            <span className="anuncio__corto">: edita con tu agente de IA</span>
-          </span>
-          <u>Ver cómo</u>
-        </Link>
-      </div>
       <header className="cabecera" data-bajado={bajado}>
         <div className="envoltura cabecera__fila">
           <Link href="/" className="marca" aria-label={`${sitio.nombre}, inicio`}>
@@ -106,9 +97,6 @@ export function Cabecera() {
             </div>
             <Link className="menu__enlace" href="/#demo">
               Pruébalo
-            </Link>
-            <Link className="menu__enlace" href="/descargar">
-              Descargar
             </Link>
             <Link className="menu__enlace" href="/preguntas">
               Preguntas
