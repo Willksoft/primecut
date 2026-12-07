@@ -29,21 +29,6 @@ export const sitio = {
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || '',
   descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || '',
   tamanoCompleto: '220 MB',
-  promo: {
-    video: '/media/promo.mp4',
-    poster: '/media/promo-poster.jpg',
-    segundos: 54,
-    publicada: '2026-12-06',
-    /** Momentos de la promo: salen como botones debajo del video y como «momentos clave» para Google. */
-    capitulos: [
-      { titulo: 'Corta, anima y publica', desde: 0 },
-      { titulo: 'Transiciones y efectos', desde: 8 },
-      { titulo: 'Piezas animadas', desde: 20 },
-      { titulo: 'Subtítulos y letras', desde: 34 },
-      { titulo: 'Todos los formatos', desde: 38 },
-      { titulo: 'Tu marca', desde: 46 },
-    ],
-  },
 } as const
 
 export const hayDescarga = Boolean(sitio.descarga || sitio.descargaCompleta)

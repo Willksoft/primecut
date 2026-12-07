@@ -264,10 +264,10 @@ export const funciones: Funcion[] = [
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const cifras = [
-  { valor: 846, sufijo: '', texto: 'piezas animadas' },
-  { valor: 26, sufijo: '', texto: 'plantillas listas' },
-  { valor: 128, sufijo: '', texto: 'pistas: 64 de video y 64 de audio' },
-  { valor: 4, sufijo: 'K', texto: 'a 60 fotogramas por segundo' },
+  { valor: 1498, sufijo: '', texto: 'animaciones de entrada, salida y recorrido' },
+  { valor: 916, sufijo: '', texto: 'gráficos en 28 categorías' },
+  { valor: 3485, sufijo: '', texto: 'formas e iconos' },
+  { valor: 360, sufijo: '', texto: 'efectos fijos y en movimiento' },
 ]
 
 /** Los tramos de la demo del timeline: cada uno es una escena real del visor. */
@@ -331,14 +331,4 @@ export const preguntas = [
     p: '¿Cómo actualizo?',
     r: 'Descarga el instalador nuevo y ábrelo encima del que tienes. Tus proyectos siguen en Documentos\\Prime Cut Pro.',
   },
-]
-
-export const galeria: { captura: Captura; nombre: string; alt: string }[] = [
-  { captura: 'escenaProducto', nombre: 'Anuncio de producto', alt: 'Unos auriculares sobre una mesa con un titular que aparece.' },
-  { captura: 'escenaPublicacion', nombre: 'Post para redes', alt: 'Una publicación con la foto de un perro sobre un fondo desenfocado.' },
-  { captura: 'escenaFormatos', nombre: 'Formato para Reels', alt: 'Foto de amigos en una cafetería con los formatos 16:9, 9:16, 1:1 y 4:5.' },
-  { captura: 'escenaNoir', nombre: 'Look de cine', alt: 'Carretera de montaña en blanco y negro.' },
-  { captura: 'escenaVideo', nombre: 'Video con persona', alt: 'Un hombre hablando por teléfono en la calle.' },
-  { captura: 'escenaSubtitulos', nombre: 'Subtítulos que se resaltan', alt: 'Una mujer al teléfono con un subtítulo resaltado.' },
-  { captura: 'escenaCierre', nombre: 'Cierre de marca', alt: 'Cierre con el logo de Prime Cut Pro.' },
 ]

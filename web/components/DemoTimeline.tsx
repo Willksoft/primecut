@@ -69,7 +69,7 @@ export function DemoTimeline() {
   return (
     <div className="demo" ref={caja}>
       <div className="demo__cabeza">
-        <strong>Promo de Prime Cut Pro</strong>
+        <strong>Mi proyecto</strong>
         <span className="insignia insignia--verde">
           <span className="insignia__punto" /> Guardado
         </span>

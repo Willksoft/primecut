@@ -1,5 +1,5 @@
 /** Datos estructurados (schema.org) para buscadores y asistentes de IA. */
-import type { BreadcrumbList, FAQPage, Organization, SoftwareApplication, VideoObject, WebSite, WithContext } from 'schema-dts'
+import type { BreadcrumbList, FAQPage, Organization, SoftwareApplication, WebSite, WithContext } from 'schema-dts'
 import { funciones, preguntas } from './contenido'
 import { absoluta, sitio } from './sitio'
 
@@ -42,25 +42,6 @@ export const aplicacion: WithContext<SoftwareApplication> = {
   featureList: funciones.map((f) => f.titulo),
   ...(sitio.descarga ? { downloadUrl: sitio.descarga } : {}),
   publisher: { '@id': absoluta('/#organizacion') },
-}
-
-export const videoPromo: WithContext<VideoObject> = {
-  '@context': 'https://schema.org',
-  '@type': 'VideoObject',
-  name: 'Promo de Prime Cut Pro',
-  description: 'Un minuto de Prime Cut Pro al ritmo de la música: transiciones, efectos, piezas animadas, subtítulos, formatos y cierre de marca, todo hecho en la aplicación.',
-  thumbnailUrl: absoluta(sitio.promo.poster),
-  contentUrl: absoluta(sitio.promo.video),
-  uploadDate: sitio.promo.publicada,
-  duration: `PT${sitio.promo.segundos}S`,
-  inLanguage: sitio.idioma,
-  hasPart: sitio.promo.capitulos.map((c, i, todos) => ({
-    '@type': 'Clip',
-    name: c.titulo,
-    startOffset: c.desde,
-    endOffset: todos[i + 1]?.desde ?? sitio.promo.segundos,
-    url: absoluta(`/?t=${c.desde}#promo`),
-  })),
 }
 
 export const faq = (lista = preguntas): WithContext<FAQPage> => ({

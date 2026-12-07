@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Agente } from '@/components/Agente'
+import { Animaciones } from '@/components/Animaciones'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { Checks, TarjetaFuncion } from '@/components/Bloques'
 import { JsonLd } from '@/components/JsonLd'
@@ -96,6 +97,20 @@ export default async function PaginaFuncion({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {funcion.slug === 'motion-graphics' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="piezas">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="piezas" className="titulo-seccion">
+                Algunas piezas, tal como salen
+              </h2>
+              <p className="entrada">Grabadas cuadro a cuadro del visor de la aplicación. Cambias textos, colores, fotos y logo.</p>
+            </div>
+            <Animaciones />
+          </div>
+        </section>
+      )}
 
       <section className="seccion seccion--completa" aria-labelledby="otras">
         <div className="envoltura">

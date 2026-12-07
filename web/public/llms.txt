@@ -15,6 +15,14 @@
 - [Exportar](/funciones/exportar-video): MP4, MOV, MKV, WebM, AVI, MXF y GIF; H.264, HEVC, AV1, ProRes, DNxHR; de 720p a 4K y de 24 a 60 fps; fondo transparente en ProRes 4444, WebM o PNG; capas como Lottie.
 - [Preguntas frecuentes](/preguntas)
 
+## Módulos de la aplicación
+
+- Gráficos: 916 piezas animadas en 28 categorías (notificaciones, mensajes, carruseles, mapas, datos, productos, cristal, rótulos, cortinas, botones…).
+- Texto: 289 textos animados, 751 estilos y 4.854 movimientos; unas 2.100 letras libres.
+- Animaciones: 1.498 de entrada, salida y recorrido.
+- Transiciones: 94. Efectos: 360. Formas e iconos: 3.485. Materiales: 357. Cámaras: 32. LUTs: 178.
+- Subtítulos: 34 estilos. Plantillas: 26.
+
 ## Datos
 
 - Precio: gratis.

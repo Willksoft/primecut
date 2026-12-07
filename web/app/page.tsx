@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { ArrowRight, CloudOff, ShieldCheck, UserX } from 'lucide-react'
 import { agentes } from '@/components/LogosAgentes'
 import { Agente } from '@/components/Agente'
+import { Animaciones } from '@/components/Animaciones'
+import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { CapturaPortada, PanelFuncion, Planes, Preguntas, TarjetaFuncion } from '@/components/Bloques'
@@ -12,11 +14,10 @@ import { Cifras } from '@/components/Cifras'
 import { DemoTimeline } from '@/components/DemoTimeline'
 import { JsonLd } from '@/components/JsonLd'
 import { Pestanas } from '@/components/Pestanas'
-import { Promo } from '@/components/Promo'
 import { VentanaApp } from '@/components/VentanaApp'
 import { capturas } from '@/lib/capturas'
-import { funciones, galeria, pasos, porSlug, preguntas } from '@/lib/contenido'
-import { aplicacion, faq, videoPromo } from '@/lib/esquemas'
+import { funciones, pasos, porSlug, preguntas } from '@/lib/contenido'
+import { aplicacion, faq } from '@/lib/esquemas'
 
 const FORMATOS = ['MP4', 'MOV', 'MKV', 'WebM', 'ProRes', 'HEVC', 'AV1', 'GIF', '4K']
 
@@ -77,6 +78,36 @@ export default function Inicio() {
               <span key={x}>{x}</span>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section id="modulos" className="seccion" aria-labelledby="modulos-titulo">
+        <div className="luz luz--arriba" aria-hidden="true" />
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="modulos-titulo" className="titulo-seccion titulo-seccion--centro">
+              Todo está en la barra de arriba
+            </h2>
+            <p className="entrada entrada--centro">
+              Cada módulo es un panel con miles de piezas listas para usar. Así se ven, grabados de la aplicación.
+            </p>
+          </div>
+          <Modulos />
+        </div>
+      </section>
+
+      <section id="animaciones" className="seccion" aria-labelledby="animaciones-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="animaciones-titulo" className="titulo-seccion titulo-seccion--centro">
+              Ponlas en tu video con un clic
+            </h2>
+            <p className="entrada entrada--centro">
+              Algunas de las 916 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y
+              logo, y ya son tuyas.
+            </p>
+          </div>
+          <Animaciones />
         </div>
       </section>
 
@@ -168,37 +199,6 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section id="promo" className="seccion" aria-labelledby="promo-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="promo-titulo" className="titulo-seccion titulo-seccion--centro">
-              Prime Cut Pro en un minuto
-            </h2>
-            <p className="entrada entrada--centro">Esta promo está hecha entera en Prime Cut Pro, al ritmo de la música. Salta a la parte que te interese.</p>
-          </div>
-          <Promo />
-        </div>
-      </section>
-
-      <section className="seccion seccion--sin-abajo" aria-labelledby="galeria-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="galeria-titulo" className="titulo-seccion titulo-seccion--centro">
-              Descubre lo que puedes crear
-            </h2>
-            <p className="entrada entrada--centro">Cada escena sale tal cual del visor de la aplicación.</p>
-          </div>
-          <div className="galeria">
-            {galeria.slice(0, 5).map((g) => (
-              <figure key={g.captura}>
-                <Image src={capturas[g.captura]} alt={g.alt} sizes="(min-width: 760px) 50vw, 100vw" placeholder="blur" />
-                <figcaption className="insignia insignia--oscura">{g.nombre}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section id="descargar" className="seccion" aria-labelledby="descargar-titulo">
         <div className="envoltura">
           <div className="seccion__cabeza">
@@ -277,7 +277,7 @@ export default function Inicio() {
         </div>
       </section>
 
-      <JsonLd datos={[aplicacion, videoPromo, faq(preguntas.slice(0, 6))]} />
+      <JsonLd datos={[aplicacion, faq(preguntas.slice(0, 6))]} />
     </>
   )
 }

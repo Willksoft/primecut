@@ -6,7 +6,7 @@ import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
 import { JsonLd } from '@/components/JsonLd'
 import { organizacion, sitioWeb } from '@/lib/esquemas'
-import { absoluta, sitio } from '@/lib/sitio'
+import { sitio } from '@/lib/sitio'
 import './globals.css'
 
 const dmSans = localFont({
@@ -53,7 +53,6 @@ export const metadata: Metadata = {
     url: '/',
     title: `${sitio.nombre}: ${sitio.lema.toLowerCase()}`,
     description: sitio.descripcion,
-    videos: [{ url: absoluta(sitio.promo.video), type: 'video/mp4', width: 1280, height: 720 }],
   },
   twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-video-preview': -1, 'max-snippet': -1 } },
