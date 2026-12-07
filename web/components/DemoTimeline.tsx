@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play } from '@/components/glifos'
 import { useInView, useReducedMotion } from 'motion/react'
 import { tramos } from '@/lib/contenido'
 import { capturas } from '@/lib/capturas'

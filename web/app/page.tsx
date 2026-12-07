@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, CloudOff, ShieldCheck, UserX } from 'lucide-react'
+import { ArrowRight, CloudOff, ShieldCheck, UserX } from '@/components/glifos'
 import { agentes } from '@/components/LogosAgentes'
 import { Agente } from '@/components/Agente'
 import { Animaciones } from '@/components/Animaciones'
@@ -55,13 +55,13 @@ export default function Inicio() {
           </div>
           <div className="garantias">
             <span>
-              <UserX aria-hidden="true" /> Sin cuenta
+              <UserX className="glyph-holo" /> Sin cuenta
             </span>
             <span>
-              <CloudOff aria-hidden="true" /> Sin nube
+              <CloudOff className="glyph-holo" /> Sin nube
             </span>
             <span>
-              <ShieldCheck aria-hidden="true" /> Tus originales nunca se tocan
+              <ShieldCheck className="glyph-holo" /> Tus originales nunca se tocan
             </span>
           </div>
         </div>

@@ -1,11 +1,11 @@
 /** El icono de cada función, en un solo sitio. */
-import { Bot, Captions, Palette, Scissors, Share2, Sparkles, type LucideIcon } from 'lucide-react'
+import { Agent, Blend, Captions, Scissors, Sparkles, Upload, type Icon } from '@/components/glifos'
 
-export const iconoFuncion: Record<string, LucideIcon> = {
+export const iconoFuncion: Record<string, Icon> = {
   'editor-de-video': Scissors,
   'motion-graphics': Sparkles,
   'subtitulos-automaticos': Captions,
-  'color-y-efectos': Palette,
-  'agentes-de-ia': Bot,
-  'exportar-video': Share2,
+  'color-y-efectos': Blend,
+  'agentes-de-ia': Agent,
+  'exportar-video': Upload,
 }

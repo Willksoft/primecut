@@ -1,0 +1,25 @@
+/* Los iconos de la aplicación (components/glifos.tsx) y su versión holográfica. */
+
+/* El trazo toma el degradado de <DegradadoHolo>; los puntos rellenos, también. */
+.glyph-holo { stroke: url(#holo-trazo); stroke-width: 1.9; filter: drop-shadow(0 0 5px rgb(150 130 255 / 0.45)); }
+.glyph-holo [fill='currentColor'] { fill: url(#holo-trazo); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .glyph-holo { stroke: url(#holo-trazo-vivo); }
+  .glyph-holo [fill='currentColor'] { fill: url(#holo-trazo-vivo); }
+
+  /* Animaciones: la bola avanza y deja su rastro, como en la barra de la aplicación. */
+  button:hover .motion-icon .ball,
+  button[aria-selected='true'] .motion-icon .ball { animation: glifo-bola 1.1s ease-in-out infinite; }
+  button:hover .motion-icon .trail,
+  button[aria-selected='true'] .motion-icon .trail { animation: glifo-rastro 1.1s ease-in-out infinite; }
+}
+
+@keyframes glifo-bola {
+  0%, 100% { transform: translateX(0); }
+  45% { transform: translateX(2px); }
+  70% { transform: translateX(-1px); }
+}
+@keyframes glifo-rastro {
+  45% { opacity: 0.25; transform: translateX(-1px); }
+}

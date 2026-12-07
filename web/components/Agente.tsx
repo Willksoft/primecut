@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, AudioLines, Clapperboard, Eye, FileText, Layers } from 'lucide-react'
+import { ArrowUp, AudioLines, Eye, FileText, Film, Layers } from '@/components/glifos'
 import { useInView, useReducedMotion } from 'motion/react'
 
 const PETICION = 'Haz un anuncio corto para mi producto'
@@ -11,7 +11,7 @@ const TAREAS = [
   { nombre: '12 capas animadas con nombre', icono: Layers },
   { nombre: 'Música y efectos de sonido', icono: AudioLines },
   { nombre: 'Miró los cuadros y lo revisó', icono: Eye },
-  { nombre: 'Listo para abrir en el editor', icono: Clapperboard },
+  { nombre: 'Listo para abrir en el editor', icono: Film },
 ]
 
 type Estado = 'espera' | 'curso' | 'hecho'
@@ -84,7 +84,7 @@ export function Agente() {
           const estado = estados[i]
           return (
             <li className="tarea" key={t.nombre} data-estado={estado}>
-              <Icono aria-hidden="true" />
+              <Icono className="glyph-holo" />
               <span className="tarea__nombre">{t.nombre}</span>
               {estado === 'curso' && (
                 <span className="tarea__barra" aria-hidden="true">

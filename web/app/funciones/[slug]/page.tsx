@@ -50,7 +50,7 @@ export default async function PaginaFuncion({ params }: Props) {
             <span aria-current="page">{funcion.nombre}</span>
           </nav>
           <span className="icono-caja" style={{ marginTop: 32 }} aria-hidden="true">
-            <Icono />
+            <Icono className="glyph-holo" />
           </span>
           <h1 id="titulo">{funcion.seoTitulo}</h1>
           <p className="entrada">{funcion.resumen}</p>

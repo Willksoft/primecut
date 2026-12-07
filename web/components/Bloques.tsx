@@ -1,7 +1,7 @@
 /** Piezas de página, casi todas sin JavaScript (el panel de agentes usa el componente animado). */
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Check, Download, PackageCheck, Plus } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { Agente } from './Agente'
 import { BotonDescarga } from './BotonDescarga'
 import { capturas } from '@/lib/capturas'
@@ -14,7 +14,7 @@ export function Checks({ lista, blanco = false }: { lista: string[]; blanco?: bo
     <ul className={blanco ? 'checks checks--blanco' : 'checks'}>
       {lista.map((t) => (
         <li key={t}>
-          <Check aria-hidden="true" />
+          <Check className="glyph-holo" />
           {t}
         </li>
       ))}
@@ -79,7 +79,7 @@ export function TarjetaFuncion({ funcion }: { funcion: Funcion }) {
     <Link className="tarjeta-enlace" href={`/funciones/${funcion.slug}`}>
       <span className="tarjeta-enlace__arriba">
         <span className="icono-caja" aria-hidden="true">
-          <Icono />
+          <Icono className="glyph-holo" />
         </span>
         <ArrowUpRight aria-hidden="true" />
       </span>
@@ -133,7 +133,7 @@ export function Planes() {
         <div className="tarjeta tarjeta--destacada plan">
           <span className="plan__insignia insignia insignia--solida">Recomendado</span>
           <h3>
-            <PackageCheck aria-hidden="true" /> Instalador completo
+            <PackageOpen aria-hidden="true" /> Instalador completo
           </h3>
           <p className="plan__descripcion">Lleva FFmpeg dentro. Para cualquier equipo, sin instalar nada más.</p>
           <p className="plan__precio">

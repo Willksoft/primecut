@@ -35,12 +35,13 @@
   overflow: hidden;
   transition: background 0.2s ease, color 0.2s ease;
 }
-.modulo-boton svg { grid-row: span 2; width: 18px; height: 18px; color: var(--texto-3); transition: color 0.2s ease; }
+.modulo-boton svg { grid-row: span 2; width: 18px; height: 18px; opacity: 0.7; transition: opacity 0.2s ease; }
 .modulo-boton__nombre { font-size: 15px; font-weight: 500; line-height: 1.3; }
 .modulo-boton__cifra { font-size: 12px; color: var(--texto-3); line-height: 1.3; }
 .modulo-boton:hover { background: var(--tarjeta-alta); color: var(--texto); }
 .modulo-boton[aria-selected='true'] { background: var(--tarjeta-destacada); color: var(--texto); }
-.modulo-boton[aria-selected='true'] svg { color: var(--acento); }
+.modulo-boton:hover svg,
+.modulo-boton[aria-selected='true'] svg { opacity: 1; }
 .modulo-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 /* Cuánto le queda al módulo antes de pasar al siguiente. */
 .modulo-boton__tiempo {

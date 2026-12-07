@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from '@/components/glifos'
 
 /** Fila que se desliza, con flechas que se apagan en los extremos. */
 export function Carrusel({ titulo, children }: { titulo: React.ReactNode; children: React.ReactNode }) {

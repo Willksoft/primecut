@@ -6,8 +6,10 @@ import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
 import { JsonLd } from '@/components/JsonLd'
 import { organizacion, sitioWeb } from '@/lib/esquemas'
+import { DegradadoHolo } from '@/components/DegradadoHolo'
 import { sitio } from '@/lib/sitio'
 import './globals.css'
+import './glifos.css'
 
 const dmSans = localFont({
   src: [
@@ -68,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang={sitio.idioma} className={`${dmSans.variable} ${inter.variable}`}>
       <body>
+        <DegradadoHolo />
         <a className="saltar" href="#contenido">
           Saltar al contenido
         </a>

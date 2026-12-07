@@ -1,27 +1,14 @@
 /**
  * Los módulos de la barra de arriba de Prime Cut Pro, tal como salen en la aplicación. Las cifras son las que cada
- * panel enseña en su cabecera; los textos salen del README. Cada módulo tiene un clip de su panel en
+ * panel enseña en su cabecera; los textos salen del README; los iconos, los mismos de la barra de la aplicación. Cada módulo tiene un clip de su panel en
  * `public/media/modulos/<id>.mp4` (con su póster .jpg), grabado de la interfaz real.
  */
-import type { LucideIcon } from 'lucide-react'
-import {
-  Activity,
-  Captions,
-  Clapperboard,
-  Gem,
-  LayoutGrid,
-  LayoutTemplate,
-  Palette,
-  Shapes,
-  Sparkles,
-  SquareStack,
-  Type,
-} from 'lucide-react'
+import { Blend, Blocks, Captions, Motion, Shapes, Sparkles, Sphere, Templates, Transition, Type, Video, type Icon } from '@/components/glifos'
 
 export type Modulo = {
   id: string
   nombre: string
-  icono: LucideIcon
+  icono: Icon
   cifra: string
   titulo: string
   texto: string
@@ -32,7 +19,7 @@ export const modulos: Modulo[] = [
   {
     id: 'graficos',
     nombre: 'Gráficos',
-    icono: LayoutGrid,
+    icono: Blocks,
     cifra: '916 piezas',
     titulo: 'Piezas animadas para todo',
     texto:
@@ -52,7 +39,7 @@ export const modulos: Modulo[] = [
   {
     id: 'animaciones',
     nombre: 'Animaciones',
-    icono: Activity,
+    icono: Motion,
     cifra: '1.498 animaciones',
     titulo: 'Entradas, salidas y recorridos',
     texto:
@@ -62,7 +49,7 @@ export const modulos: Modulo[] = [
   {
     id: 'transiciones',
     nombre: 'Transiciones',
-    icono: SquareStack,
+    icono: Transition,
     cifra: '94 transiciones',
     titulo: 'Del corte a la siguiente escena',
     texto:
@@ -92,7 +79,7 @@ export const modulos: Modulo[] = [
   {
     id: 'materiales',
     nombre: 'Materiales',
-    icono: Gem,
+    icono: Sphere,
     cifra: '357 materiales',
     titulo: 'Metal, cristal y luz',
     texto:
@@ -102,7 +89,7 @@ export const modulos: Modulo[] = [
   {
     id: 'camaras',
     nombre: 'Cámaras',
-    icono: Clapperboard,
+    icono: Video,
     cifra: '32 cámaras',
     titulo: 'Cámaras para tus escenas en 3D',
     texto:
@@ -122,7 +109,7 @@ export const modulos: Modulo[] = [
   {
     id: 'luts',
     nombre: 'LUTs',
-    icono: Palette,
+    icono: Blend,
     cifra: '178 LUTs',
     titulo: 'El color con un clic',
     texto:
@@ -132,7 +119,7 @@ export const modulos: Modulo[] = [
   {
     id: 'plantillas',
     nombre: 'Plantillas',
-    icono: LayoutTemplate,
+    icono: Templates,
     cifra: '26 plantillas',
     titulo: 'Videos enteros para cambiar',
     texto:

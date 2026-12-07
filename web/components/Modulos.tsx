@@ -72,7 +72,7 @@ export function Modulos() {
                 e.preventDefault()
               }}
             >
-              <Icono aria-hidden="true" />
+              <Icono className="glyph-holo" />
               <span className="modulo-boton__nombre">{x.nombre}</span>
               <span className="modulo-boton__cifra">{x.cifra}</span>
               {i === activo && avanza && <i className="modulo-boton__tiempo" style={{ animationDuration: `${TURNO}s` }} aria-hidden="true" />}

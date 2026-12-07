@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Menu, X } from 'lucide-react'
+import { ChevronDown, Menu, X } from '@/components/glifos'
 import { Logo } from './Logo'
 import { EtiquetaPro } from './EtiquetaPro'
 import { funciones } from '@/lib/contenido'
@@ -93,7 +93,7 @@ export function Cabecera() {
                   return (
                     <Link key={f.slug} href={`/funciones/${f.slug}`} tabIndex={abierto ? 0 : -1}>
                       <span className="icono-caja" aria-hidden="true">
-                        <Icono />
+                        <Icono className="glyph-holo" />
                       </span>
                       <span>
                         <strong>{f.nombre}</strong>
