@@ -3,7 +3,7 @@ import type { Idioma } from '../i18n'
 
 const es = {
   portada: {
-    insignia: 'Gratis para Windows · Mac y Linux en pruebas',
+    insignia: 'Gratis para Windows 10 y 11',
     titular: ['Dale', 'vida', 'a', 'tus', 'ideas'],
     entradaInicio: 'Editor de video para cortar rápido y crear videos animados con piezas ya hechas.',
     entradaCifras: '940 piezas y 59 plantillas',
@@ -116,7 +116,7 @@ const es = {
     pronto: 'Los enlaces de descarga estarán aquí muy pronto.',
     ffmpegNota: 'FFmpeg es software libre con licencia GPL. Más información en',
   },
-  botonDescarga: { descargarGratis: 'Descargar gratis' },
+  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', otros: 'También para Mac y Linux (en pruebas)' },
   modulos: {
     barra: 'Módulos de Prime Cut Pro',
     video: (nombre: string) => `Panel ${nombre} de Prime Cut Pro en movimiento`,
@@ -197,7 +197,7 @@ const es = {
 
 const en: typeof es = {
   portada: {
-    insignia: 'Free for Windows · Mac and Linux in testing',
+    insignia: 'Free for Windows 10 and 11',
     titular: ['Bring', 'your', 'ideas', 'to', 'life'],
     entradaInicio: 'A video editor for cutting fast and making animated videos from ready-made pieces.',
     entradaCifras: '940 pieces and 59 templates',
@@ -310,7 +310,7 @@ const en: typeof es = {
     pronto: 'Download links will be here very soon.',
     ffmpegNota: 'FFmpeg is free software under the GPL license. Learn more at',
   },
-  botonDescarga: { descargarGratis: 'Download free' },
+  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', otros: 'Also for Mac and Linux (in testing)' },
   modulos: {
     barra: 'Prime Cut Pro modules',
     video: (nombre: string) => `The ${nombre} panel of Prime Cut Pro in motion`,

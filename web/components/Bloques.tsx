@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
+import { OtrosSistemas } from './OtrosSistemas'
 import { medioDe } from '@/lib/medios'
 import { MedioFuncion } from './MedioFuncion'
 import type { Funcion } from '@/lib/contenido'
@@ -10,6 +11,7 @@ import { iconoFuncion } from '@/lib/iconos'
 import type { Idioma } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
 import { hayDescarga, sitio, sitioDe } from '@/lib/sitio'
+import { paginas } from '@/lib/textos/paginas'
 import { portada } from '@/lib/textos/portada'
 
 /** `lang` no se usa (no tiene textos propios): se admite para que todas las piezas de la página se llamen igual. */
@@ -143,6 +145,8 @@ export function Planes({ lang }: { lang: Idioma }) {
       <p className="planes__nota">
         {x.ffmpegNota} <a href="https://ffmpeg.org">ffmpeg.org</a>.
       </p>
+      <p className="planes__nota">{paginas[lang].descargar.sinFirmar}</p>
+      <OtrosSistemas lang={lang} />
     </>
   )
 }

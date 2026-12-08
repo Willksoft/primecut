@@ -75,6 +75,9 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               {x.probar}
             </a>
           </div>
+          <p className="portada__otros">
+            <a href="#mac-y-linux">{portada[lang].botonDescarga.otros}</a>
+          </p>
           <div className="garantias">
             <span>
               <UserX className="glyph-holo" /> {x.sinCuenta}

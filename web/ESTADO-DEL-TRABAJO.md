@@ -38,7 +38,9 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 - **Actualizar:** la página y las preguntas dicen que la aplicación avisa y, al pulsar «Actualizar», se instala al cerrarse.
 - **Al día con la 1.6.0:** cifras de cada módulo (leídas de la demo), tarjeta y clip del módulo **Plugins**, VFX de recorte,
   «ElevenAgents Architect» en el carrusel, búsqueda en internet y MCP en inglés en la página de agentes, aviso de
-  SmartScreen en la descarga y Mac y Linux en la insignia de la portada. La demo se rehízo.
+  SmartScreen junto a los instaladores. La demo se rehízo.
+- **Mac y Linux también en la portada:** `components/OtrosSistemas.tsx` va dentro de `Planes` (portada y `/descargar`), hay un
+  enlace bajo los botones de arriba, y en un Mac o un Linux el botón grande (`BotonSistema.tsx`) lleva a sus paquetes.
 - **Clips de módulo:** `node tools/tutoriales/modulo.mjs <id> <botón>` (por ahora usado solo para Plugins).
 
 ## Cómo volver a generar los clips

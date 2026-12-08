@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Planes } from '@/components/Bloques'
-import { Download, Monitor } from '@/components/glifos'
 import { JsonLd } from '@/components/JsonLd'
 import { contenido } from '@/lib/datos'
 import { aplicacion, migas } from '@/lib/esquemas'
@@ -44,42 +43,6 @@ export default async function Descargar({ params }: PageProps<'/[lang]/descargar
       <section className="seccion seccion--sin-abajo" aria-label={x.instaladores}>
         <div className="envoltura">
           <Planes lang={lang} />
-          <p className="planes__nota">{x.sinFirmar}</p>
-        </div>
-      </section>
-
-      <section className="seccion seccion--sin-abajo" aria-labelledby="otros-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="otros-titulo" className="titulo-seccion">
-              {x.otros}
-            </h2>
-            <p className="entrada">{x.otrosEntrada}</p>
-          </div>
-          <div className="planes">
-            <Paquetes
-              icono={<Monitor aria-hidden="true" />}
-              titulo={x.mac}
-              texto={x.macTexto}
-              letra={x.macLetra}
-              enlaces={[
-                [x.macArm, sitio.paquetes.macArm],
-                [x.macIntel, sitio.paquetes.macIntel],
-              ]}
-            />
-            <Paquetes
-              icono={<Download aria-hidden="true" />}
-              titulo={x.linux}
-              texto={x.linuxTexto}
-              letra={x.linuxLetra}
-              enlaces={[
-                [x.appImage, sitio.paquetes.appImage],
-                [x.appImageArm, sitio.paquetes.appImageArm],
-                [x.deb, sitio.paquetes.deb],
-                [x.debArm, sitio.paquetes.debArm],
-              ]}
-            />
-          </div>
         </div>
       </section>
 
@@ -112,25 +75,5 @@ export default async function Descargar({ params }: PageProps<'/[lang]/descargar
         ]}
       />
     </>
-  )
-}
-
-/** Una tarjeta de Mac o de Linux: qué es, un botón por paquete y la letra pequeña. */
-function Paquetes({ icono, titulo, texto, letra, enlaces }: { icono: React.ReactNode; titulo: string; texto: string; letra: string; enlaces: [string, string][] }) {
-  return (
-    <div className="tarjeta plan">
-      <h3>
-        {icono} {titulo}
-      </h3>
-      <p className="plan__descripcion">{texto}</p>
-      <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
-        {enlaces.map(([nombre, url]) => (
-          <a key={url} className="boton boton--fantasma boton--chico boton--ancho" href={url} download>
-            {nombre}
-          </a>
-        ))}
-      </div>
-      <p className="plan__letra">{letra}</p>
-    </div>
   )
 }

@@ -494,6 +494,13 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .plan__precio small { font-size: 16px; font-weight: 400; color: var(--texto-2); letter-spacing: 0; }
 .plan .boton { margin-top: 24px; }
 .plan__letra { margin-top: 12px; font-size: 12px; line-height: 18px; color: var(--texto-3); }
+.otros-sistemas { margin-top: 64px; scroll-margin-top: 96px; }
+.plan__titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.plan__titulo svg { width: 18px; height: 18px; color: var(--acento); }
+.plan__paquetes { display: grid; gap: 8px; margin-top: 16px; }
+.plan__paquetes .boton { margin-top: 0; }
+.portada__otros { margin-top: 16px; text-align: center; font-size: 14px; color: var(--texto-2); }
+.portada__otros a { text-decoration: underline; text-underline-offset: 3px; }
 .plan__division { margin: 24px 0; height: 1px; background: var(--linea); }
 .plan__subtitulo { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
 .punteado { text-decoration: underline dashed rgb(255 255 255 / 0.4); text-underline-offset: 4px; }

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BotonSistema } from './BotonSistema'
 import { Windows } from './Logo'
 import type { Idioma } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
@@ -28,10 +29,18 @@ export function BotonDescarga({ lang, variante = 'holo', completa = true, chico 
     </>
   )
   if (url) {
-    return (
+    const boton = (
       <a className={clases} href={url} download>
         {contenido}
       </a>
+    )
+    // Los botones con su propio texto (los instaladores) son de Windows a propósito y no se cambian.
+    if (children) return boton
+    const x = portada[lang].botonDescarga
+    return (
+      <BotonSistema clases={clases} destino={ruta(lang, '/descargar#mac-y-linux')} mac={x.paraMac} linux={x.paraLinux}>
+        {boton}
+      </BotonSistema>
     )
   }
   return (
