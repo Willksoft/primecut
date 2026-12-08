@@ -279,6 +279,31 @@ export function startBrowserAi(): void {
   Object.defineProperty(window, 'primecut', { value: api, enumerable: true })
 }
 
+/** Las que hace la aplicación y no la interfaz (MainWindow.Ai.cs): servida al navegador también llegan. */
+const IN_THE_APP = ['importar', 'abrirArchivo']
+
+/** Órdenes internas o de la ventana: en el navegador, la captura y los clics los hace la propia IA. */
+const NOT_LISTED = new Set(['antesDeAbrir', 'pulsar', 'permitido'])
+
+/**
+ * La aplicación servida al navegador (`Prime Cut Pro.exe --servidor`): `window.primecut` con TODAS las órdenes del
+ * canal de la aplicación, que van por ella (MainWindow.Ai.cs) como las del servidor MCP. Guía: agentes.md.
+ */
+export function startServedAi(): void {
+  const list = [...Object.keys(ORDERS).filter((o) => !NOT_LISTED.has(o)), ...IN_THE_APP]
+  const api = Object.freeze({
+    version: 1,
+    aplicacion: true,
+    guia: new URL('/agentes.md', location.href).href,
+    ordenes: () => [...list],
+    orden: (order: AiOrder): Promise<unknown> => {
+      if (!order || typeof order.orden !== 'string') return Promise.reject(new Error('Pasa un objeto con «orden», p. ej. { orden: "estado" }.'))
+      return platform.aiOrder(order)
+    },
+  })
+  Object.defineProperty(window, 'primecut', { value: api, enumerable: true })
+}
+
 export function startAi(): void {
   platform.onAi((request, order) => {
     void (async () => {

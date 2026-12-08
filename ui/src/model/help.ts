@@ -166,6 +166,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['La de la Microsoft Store se actualiza sola desde la Store.'],
       },
       {
+        title: 'Usar la aplicación desde el navegador (para IA)',
+        steps: [
+          'Para una IA que maneja un navegador: en una consola, «node agent/cli.ts servidor» (en la carpeta agent de la aplicación, primecut.mjs servidor) abre la aplicación entera para el navegador y dice su dirección.',
+          'Abre esa dirección completa: lleva una clave, y sin ella no se puede entrar. Solo funciona en este equipo.',
+          'Es el mismo programa, con tus proyectos y exportar. La IA lo maneja con window.primecut; su guía está en la misma dirección, en /agentes.md.',
+          'Se para cerrando la ventana pequeña «servidor para el navegador» o con «servidor --parar».',
+        ],
+        tips: ['Comparte «Tus proyectos» con la ventana normal: no abráis el mismo proyecto en las dos a la vez.'],
+      },
+      {
         title: 'Exportar e importar mi biblioteca',
         about: 'Configuración → Mi biblioteca.',
         steps: [

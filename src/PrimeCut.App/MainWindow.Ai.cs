@@ -107,8 +107,8 @@ public partial class MainWindow
 
     private void SetAiControl(bool on)
     {
-        // Las ventanas que trabajan solas (cuadros y tareas) no atienden a nadie.
-        if (Headless) return;
+        // Las ventanas que trabajan solas (cuadros y tareas) no atienden a nadie. Servida al navegador, la IA usa window.primecut en la pestaña: no hace falta la tubería.
+        if (Headless || Served) return;
         (ai ??= new AiBridge(AiAsync)).Set(on);
     }
 

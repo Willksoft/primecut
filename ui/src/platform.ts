@@ -7,6 +7,7 @@ import type { ExportSettings } from './model/export'
 import type { ProjectFile } from './model/project'
 import type { Chapter } from './model/chapters'
 import type { Chunk } from './model/srt'
+import { served, servedView } from './servedChannel'
 
 /** Un sonido guardado en la biblioteca propia. */
 export interface LibrarySound {
@@ -286,9 +287,12 @@ let aiHandler: (request: number, order: AiOrder) => void = () => {}
 let agentHandler: (evento: unknown) => void = () => {}
 let pluginHandler: (opened: PluginFileText) => void = () => {}
 
-const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
+// Servida al navegador por la propia aplicación («--servidor»), habla con ella por un WebSocket que imita a la WebView2.
+const webview: WebView | undefined = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview ?? (served ? servedView() : undefined)
 
+/** Con la aplicación detrás: en su ventana o servida al navegador. */
 export const hosted = Boolean(webview)
+export { served }
 
 let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, work: () => {}, notice: () => {}, confirmClose: () => {} }
 const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
@@ -393,6 +397,8 @@ export const platform = {
     aiHandler = handler
   },
   aiReply: (request: number, data?: unknown, error?: string) => webview?.postMessage({ id: 0, type: 'aiReply', request, data: data ?? null, error: error ?? null }),
+  /** Servida al navegador: una orden de window.primecut, que la aplicación atiende como las de su canal para IA. */
+  aiOrder: (order: AiOrder) => call<unknown>('aiOrder', { order }),
   /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
   agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
   /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */

@@ -803,6 +803,7 @@ editar proyectos. Todo está en este repositorio, sin claves ni coste:
 | **Servidor MCP** `primecut` | [`agent/mcp.ts`](agent/mcp.ts) · ya configurado en [`.mcp.json`](.mcp.json) | Las herramientas (`primecut_capas`, `primecut_catalogo`, `primecut_web`…) para cualquier editor con MCP |
 | **Skill** | [`agent/skills/primecut/SKILL.md`](agent/skills/primecut/SKILL.md) y sus guías (copias en `.claude/skills` y `.agents/skills`) | Cómo crear, recrear y revisar videos; [lecciones](agent/skills/primecut/lecciones.md) con los errores ya cometidos |
 | **Consola** | `node agent/cli.ts ayuda` | Lo mismo por comandos, para cualquier agente que ejecute órdenes |
+| **En un navegador** | `node agent/cli.ts servidor` | La aplicación entera servida en `127.0.0.1` (con clave): una IA que maneja un navegador la usa con `window.primecut`, con proyectos y exportar con FFmpeg. Guía: [`ui/public/agentes.md`](ui/public/agentes.md) |
 | **Instrucciones** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | Lo que lee cada agente al abrir el repositorio |
 
 Con la aplicación instalada no hace falta el repositorio: **Configuración → Agentes** conecta de una vez los programas

@@ -1,7 +1,7 @@
 import { startAgente } from './agente'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { hosted, platform } from './platform'
+import { hosted, platform, served } from './platform'
 import { stills } from './stills'
 import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
@@ -28,8 +28,13 @@ else if (location.search.includes('cuadros')) void stills()
 else if (location.search.includes('tarea')) void import('./task').then((m) => m.task())
 else {
   // El canal de la IA solo en la ventana normal: las que trabajan solas no atienden a nadie.
-  // En el navegador (la demo web) no hay canal: las IA usan window.primecut (ver ia.ts y public/agentes.md).
-  void import('./ia').then((m) => (hosted ? m.startAi() : m.startBrowserAi()))
+  // En el navegador las IA usan window.primecut (ver ia.ts y public/agentes.md): en la demo web, lo que se puede sin
+  // la aplicación; servida por ella («--servidor»), todas las órdenes.
+  void import('./ia').then((m) => {
+    if (hosted) m.startAi()
+    if (served) m.startServedAi()
+    else if (!hosted) m.startBrowserAi()
+  })
   startAgente()
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))
 }

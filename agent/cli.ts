@@ -5,6 +5,7 @@ import { UsageError } from './core.ts'
 import { numberOrName } from './lenient.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
+import { servidor } from './servidor.ts'
 import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
 
 /** Comando de consola → [herramienta, datos que van sin nombre y en este orden]. */
@@ -87,6 +88,7 @@ function help(): string {
     '',
     ...lines,
     '  mcp\n      Arranca el servidor MCP (lo usan los editores con agentes).',
+    '  servidor [--puerto N] [--parar]\n      Abre la aplicación entera para un navegador de este equipo y dice su dirección (con clave): una IA que maneja un navegador la usa con window.primecut. Guía: <dirección>/agentes.md.',
     `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${[...EDITORS, OTHER_EDITOR].join(', ')}.`,
     '  config <editor> --datos\n      Lo mismo en JSON ({nombre, archivo, formato, bloque, orden, nota}), para copiar y pegar.',
     `  config --guia <nombre>\n      El texto de una guía en JSON: ${GUIDE_NAMES.join(', ')}.`,
@@ -175,6 +177,7 @@ async function main(argv: string[]): Promise<void> {
   const [command, ...rest] = argv
   if (!command || command === 'ayuda' || command === '--help') return void console.log(help())
   if (command === 'mcp') return serve()
+  if (command === 'servidor') return void console.log(JSON.stringify(await servidor(rest), null, 2))
   if (command === 'config') {
     // Lo que usa la aplicación para pintar Configuración → Agentes.
     if (rest.includes('--estado')) return void console.log(JSON.stringify(editorStates()))
