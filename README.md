@@ -3,14 +3,14 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 846 piezas animadas y 26 plantillas listas para personalizar con tus textos, colores, fotos y logo.
+- 921 piezas animadas y 58 plantillas listas para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
 
 **[Web](https://primecutpro.vercel.app)** · **[Descargar](https://github.com/Willksoft/primecut/releases/latest)** ·
 **[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
-**[Para IA: skill y MCP](#usarlo-con-una-ia-skill-mcp-y-consola)**
+**[Guía para IA](GUIA-PARA-IA.md)**
 
 ## Descargar
 
@@ -794,6 +794,9 @@ la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg 
 ## Agentes y consola
 
 ### Usarlo con una IA: skill, MCP y consola
+
+**¿Por dónde empieza una IA?** [GUIA-PARA-IA.md](GUIA-PARA-IA.md) dice qué camino usar (MCP, consola, la ventana abierta,
+el navegador, la demo o el agente de la aplicación) según lo que puede hacer la IA y lo que quiere la persona.
 
 Claude Code, Gemini CLI, Codex, OpenCode, Cursor, VS Code, Windsurf, Antigravity y Claude de escritorio pueden crear y
 editar proyectos. Todo está en este repositorio, sin claves ni coste:
