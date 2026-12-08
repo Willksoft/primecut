@@ -5,7 +5,7 @@ const es = {
   miga: 'Tutoriales',
   titulo: 'Tutoriales en video',
   metaDescripcion:
-    'Tutoriales cortos de Prime Cut Pro: importar, cortar, plantillas, texto animado, piezas, transiciones, color, formato vertical y exportar. Cada uno en menos de un minuto.',
+    'Tutoriales cortos de Prime Cut Pro: importar, cortar, plantillas, texto animado, piezas, transiciones, animaciones, color y formato vertical. Cada uno en menos de un minuto.',
   entrada:
     'Cada uno enseña una cosa en menos de un minuto, con la interfaz de verdad. Pulsa un paso para saltar a ese momento.',
   pasos: 'Pasos',
@@ -17,14 +17,14 @@ const es = {
   documentacion: 'documentación',
   verTodos: 'Ver todos los tutoriales',
   portadaTitulo: 'Aprende en menos de un minuto',
-  portadaTexto: 'Tutoriales cortos en video: de importar tus clips a exportar el video.',
+  portadaTexto: 'Tutoriales cortos en video: de importar tus clips a pasarlos a vertical para Reels.',
 }
 
 const en: typeof es = {
   miga: 'Tutorials',
   titulo: 'Video tutorials',
   metaDescripcion:
-    'Short Prime Cut Pro tutorials: importing, cutting, templates, animated text, pieces, transitions, color, vertical format and exporting. Each one in under a minute.',
+    'Short Prime Cut Pro tutorials: importing, cutting, templates, animated text, animated graphics, transitions, animations, color and vertical format. Each one in under a minute.',
   entrada:
     'Each one shows one thing in under a minute, with the real interface (which is in Spanish). Click a step to jump to that moment.',
   pasos: 'Steps',
@@ -36,7 +36,7 @@ const en: typeof es = {
   documentacion: 'docs',
   verTodos: 'See all tutorials',
   portadaTitulo: 'Learn it in under a minute',
-  portadaTexto: 'Short video tutorials: from importing your clips to exporting the video.',
+  portadaTexto: 'Short video tutorials: from importing your clips to turning them vertical for Reels.',
 }
 
 export const textosTutoriales: Record<Idioma, typeof es> = { es, en }

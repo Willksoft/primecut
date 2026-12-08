@@ -1,0 +1,15 @@
+{
+  "en": "use-a-template",
+  "titulo": { "es": "Usar una plantilla", "en": "Use a template" },
+  "descripcion": {
+    "es": "Abre una plantilla, cambia uno de sus textos y reprodúcela.",
+    "en": "Open a template, change one of its texts and play it."
+  },
+  "ayuda": "guia/cortar-y-montar#empezar-con-una-plantilla",
+  "pasos": [
+    { "id": "plantillas", "es": "Abre «Plantillas» en la barra de arriba.", "en": "Open Templates («Plantillas») in the top bar." },
+    { "id": "elegir", "es": "Haz clic en la que quieras: el montaje completo aparece en el timeline.", "en": "Click the one you like: the whole edit appears on the timeline." },
+    { "id": "texto", "es": "Elige el texto en el timeline y cámbialo en el panel de la derecha: aquí, «Oferta de verano».", "en": "Select the text on the timeline and change it in the right panel: here, “Oferta de verano” (Summer sale)." },
+    { "id": "reproducir", "es": "Pulsa reproducir para ver la plantilla con tu texto.", "en": "Click play to watch the template with your text." }
+  ]
+}

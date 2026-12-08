@@ -1,0 +1,17 @@
+{
+  "en": "cut-and-trim",
+  "titulo": { "es": "Cortar y recortar un clip", "en": "Cut and trim a clip" },
+  "descripcion": {
+    "es": "Divide un clip por la mitad con la tecla S y borra la parte que sobra.",
+    "en": "Split a clip in half with the S key and delete the part you do not need."
+  },
+  "ayuda": "guia/cortar-y-montar#cortar-y-recortar",
+  "pasos": [
+    { "id": "importar", "es": "Pulsa «Importar» y elige tus clips: entran en la pista principal.", "en": "Click Import («Importar») and pick your clips: they go onto the main track." },
+    { "id": "cursor", "es": "Haz clic en la regla de tiempo para poner el cursor de reproducción donde quieres cortar.", "en": "Click the time ruler to put the playhead where you want to cut." },
+    { "id": "dividir", "es": "Pulsa «Dividir en el cursor» (o la tecla S): el clip se parte en dos.", "en": "Click Split at the playhead («Dividir en el cursor (S)») or press S: the clip is cut in two." },
+    { "id": "seleccionar", "es": "Haz clic en la parte que sobra para elegirla.", "en": "Click the piece you do not need to select it." },
+    { "id": "borrar", "es": "Pulsa «Borrar» (o Supr): el siguiente clip ocupa su sitio y no queda hueco.", "en": "Click Delete («Borrar (Supr)») or press Delete: the next clip takes its place and no gap is left." },
+    { "id": "resultado", "es": "Reproduce para ver el resultado: el primer clip es más corto y sigue el segundo.", "en": "Play it to see the result: the first clip is shorter and the second one follows." }
+  ]
+}
