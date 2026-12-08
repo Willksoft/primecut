@@ -46,11 +46,11 @@ export const funciones: Funcion[] = [
       'Buttons, notifications, messages, carousels, maps, data, and wipes. Pick a piece, change the text, colors, photos, and your logo, and it\'s in the video.',
     seoTitulo: 'Motion graphics ready for your videos, no After Effects',
     seoDescripcion:
-      '921 animated pieces and 58 templates to customize with your text, colors, photos, and logo. Import and export Lottie and SVG. Make animated ads on Windows without knowing animation.',
+      '940 animated pieces and 59 templates to customize with your text, colors, photos, and logo. Import and export Lottie and SVG. Make animated ads on Windows without knowing animation.',
     claves: ['motion graphics', 'animated video templates', 'animated ad', 'video animations', 'no After Effects', 'Lottie', 'import SVG'],
     alt: 'Graphics catalog with animated buttons: glowing pill, gradient border, nebula, and more.',
     oscura: true,
-    puntos: ['921 pieces, many with their own sound', 'Import and export Lottie, and import SVG', 'Select several layers and align them'],
+    puntos: ['940 pieces, many with their own sound', 'Import and export Lottie, and import SVG', 'Select several layers and align them'],
     apartados: [
       {
         titulo: 'Each design, once',
@@ -92,16 +92,16 @@ export const funciones: Funcion[] = [
   {
     slug: 'plantillas',
     nombre: 'Templates',
-    titulo: '58 templates you open and change',
+    titulo: '59 templates you open and change',
     resumen:
       'Ads, reels, app launches, real estate, and promos in 16:9, 9:16, and 4:5. Open one and all its pieces land on the timeline, ready for new text, colors, photos, and duration.',
     seoTitulo: 'Editable layered video templates, free for Windows',
     seoDescripcion:
-      '58 video templates in Prime Cut Pro: ads, reels, launches, and promos in 16:9, 9:16, and 4:5. They open in layers on the timeline so you can change text, colors, photos, and duration.',
+      '59 video templates in Prime Cut Pro: ads, reels, launches, and promos in 16:9, 9:16, and 4:5. They open in layers on the timeline so you can change text, colors, photos, and duration.',
     claves: ['video templates', 'editable templates', 'reel templates', 'ad template', 'layered templates', 'social media video'],
     alt: 'Prime Cut Pro templates panel with cards such as "Attention", "Let the work flow", and "Real estate reel", showing their format, duration, and pieces.',
     oscura: true,
-    puntos: ['58 templates in 16:9, 9:16, and 4:5', 'Each one opens in layers on the timeline', 'Save your edit as your own template'],
+    puntos: ['59 templates in 16:9, 9:16, and 4:5', 'Each one opens in layers on the timeline', 'Save your edit as your own template'],
     apartados: [
       {
         titulo: 'See them in motion',
@@ -144,7 +144,7 @@ export const funciones: Funcion[] = [
     claves: ['3D animation', '3D camera', 'keyframes', 'text animators', 'After Effects alternative', 'depth of field'],
     alt: 'Prime Cut Pro Cameras module with cards for camera types and lenses, next to the viewer showing a sphere in a bright scene.',
     oscura: true,
-    puntos: ['32 cameras: types, lenses, moves, and focus', 'Depth, tilt, and 3D rotation on every layer', '1,534 animations and text animators'],
+    puntos: ['32 cameras: types, lenses, moves, and focus', 'Depth, tilt, and 3D rotation on every layer', '1,610 animations and text animators'],
     apartados: [
       {
         titulo: 'Real 3D',
@@ -196,10 +196,10 @@ export const funciones: Funcion[] = [
       'Prime Cut listens to the video and writes the subtitles. Cut the video by deleting sentences from the text, add a narrator, or import your .srt file.',
     seoTitulo: 'Automatic subtitles from your voice, no internet',
     seoDescripcion:
-      'Generate automatic subtitles from speech on your computer, with no internet after the first download. 58 text styles, .srt, narrator, and cutting by text.',
+      'Generate automatic subtitles from speech on your computer, with no internet after the first download. 34 subtitle styles and 617 captions, .srt, narrator, and cutting by text.',
     claves: ['automatic subtitles', 'transcribe video', 'srt file', 'cut by text', 'narrator'],
     alt: 'Video of a woman on the phone with a subtitle that highlights the word being spoken.',
-    puntos: ['58 animated text styles', 'Music that lowers itself when someone speaks', 'Voiceover, noise reduction, and equalizer'],
+    puntos: ['34 subtitle styles and 617 animated captions', 'Music that lowers itself when someone speaks', 'Voiceover, noise reduction, and equalizer'],
     apartados: [
       {
         titulo: 'On your computer',
@@ -212,7 +212,7 @@ export const funciones: Funcion[] = [
       },
       {
         titulo: 'Styled text',
-        texto: '58 styles with their animations and thousands of fonts. Subtitles save and import as .srt.',
+        texto: '34 subtitle styles, 617 word-by-word captions and thousands of fonts. Subtitles save and import as .srt.',
       },
       {
         titulo: 'Clean sound',
@@ -343,7 +343,7 @@ export const funciones: Funcion[] = [
       {
         titulo: 'Other programs',
         texto:
-          'Claude Code, Codex, Gemini, Cursor, and the rest connect through the MCP server or the console that comes with Prime Cut Pro. Turn them on and off from the other programs button.',
+          'Claude Code, Codex, Gemini, Cursor, and the rest connect through the MCP server or the console that comes with Prime Cut Pro. Turn them on and off from the other programs button. They can search the internet for fonts, photos, and references, and the MCP server and its guide are also in English (PRIMECUT_IDIOMA=en).',
       },
     ],
   },
@@ -388,7 +388,7 @@ export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
   { titulo: 'Install', texto: 'Download the installer and open it. It doesn\'t ask for administrator permissions and creates shortcuts in Start and on the desktop.' },
-  { titulo: 'Import or pick a template', texto: 'Drag in your videos, photos, and music, open one of the 58 templates and change the text, or ask the agent.' },
+  { titulo: 'Import or pick a template', texto: 'Drag in your videos, photos, and music, open one of the 59 templates and change the text, or ask the agent.' },
   { titulo: 'Export', texto: 'Press Ctrl+E, choose the network, and save the video to your computer.' },
 ]
 
@@ -426,6 +426,6 @@ export const preguntas = [
   },
   {
     p: 'How do I update?',
-    r: 'Download the new installer and run it over the one you have. Your projects stay in Documents\\Prime Cut Pro.',
+    r: 'Once a day the app checks for a new version and tells you with an "Update" button: it downloads it and installs it when you close the app. Your projects stay in Documents\\Prime Cut Pro. The Microsoft Store copy is updated by the Store; on Mac and Linux you download the new package.',
   },
 ]

@@ -3,7 +3,7 @@
  * panel enseña en su cabecera; los textos salen del README; los iconos, los mismos de la barra de la aplicación. Cada módulo tiene un clip de su panel en
  * `public/media/modulos/<id>.mp4` (con su póster .jpg), grabado de la interfaz real.
  */
-import { Blend, Blocks, Captions, Motion, Shapes, Sparkles, Sphere, Templates, Transition, Type, Video, type Icon } from '@/components/glifos'
+import { Blend, Blocks, Captions, Motion, Plug, Shapes, Sparkles, Sphere, Templates, Transition, Type, Video, type Icon } from '@/components/glifos'
 
 export type Modulo = {
   id: string
@@ -20,7 +20,7 @@ export const modulos: Modulo[] = [
     id: 'graficos',
     nombre: 'Gráficos',
     icono: Blocks,
-    cifra: '921 piezas',
+    cifra: '940 piezas',
     titulo: 'Piezas animadas para todo',
     texto:
       'Notificaciones, mensajes, carruseles, mapas, datos, productos, cristal, rótulos, cortinas y botones, en 28 categorías. Pones una y cambias textos, colores, fotos y tu logo en el panel de la derecha.',
@@ -30,27 +30,27 @@ export const modulos: Modulo[] = [
     id: 'texto',
     nombre: 'Texto',
     icono: Type,
-    cifra: '289 textos animados',
+    cifra: '296 textos animados',
     titulo: 'Textos que se mueven solos',
     texto:
-      '289 textos animados, 751 estilos y 4.854 movimientos de entrada y salida por letra, palabra o línea. Escribes sobre el visor y eliges entre las letras de la aplicación, las de tu Windows y unas 2.100 libres.',
+      '296 textos animados, 794 estilos y 4.854 movimientos de entrada y salida por letra, palabra o línea. Escribes sobre el visor y eliges entre las letras de la aplicación, las de tu Windows y unas 2.100 libres.',
     partes: ['Animados', 'Estilos', 'Movimientos', 'Letras'],
   },
   {
     id: 'animaciones',
     nombre: 'Animaciones',
     icono: Motion,
-    cifra: '1.534 animaciones',
+    cifra: '1.610 animaciones',
     titulo: 'Entradas, salidas y recorridos',
     texto:
-      'Al entrar, al salir y mientras dura: deslizar, rebotar, girar, caer, recorridos curvos y letra a letra. Se ponen en la capa elegida con un clic, con su curva y desenfoque de movimiento.',
-    partes: ['Al entrar', 'Al salir', 'Recorridos', 'Letra a letra'],
+      'Al entrar, al salir y mientras dura: deslizar, rebotar, girar, caer, recorridos curvos, letra a letra y los «VFX de recorte» de los reels. Se ponen en la capa elegida con un clic, con su curva y desenfoque de movimiento.',
+    partes: ['Al entrar', 'Al salir', 'Recorridos', 'Letra a letra', 'VFX de recorte'],
   },
   {
     id: 'transiciones',
     nombre: 'Transiciones',
     icono: Transition,
-    cifra: '94 transiciones',
+    cifra: '95 transiciones',
     titulo: 'Del corte a la siguiente escena',
     texto:
       'Zoom, latigazo, giros, destellos, formas, cámara y las clásicas. Entran en el corte más cercano sin cambiar la duración del video, de 0,2 a 3 segundos, o en todos los cortes a la vez.',
@@ -80,7 +80,7 @@ export const modulos: Modulo[] = [
     id: 'materiales',
     nombre: 'Materiales',
     icono: Sphere,
-    cifra: '357 materiales',
+    cifra: '360 materiales',
     titulo: 'Metal, cristal y luz',
     texto:
       'Orbes, degradados de luz, metal, cristal líquido e iridiscente que envuelven cada letra y cada figura. Los arrastras sobre un texto o una forma, y con «Tema e interfaz» montas la pantalla de una app.',
@@ -100,11 +100,11 @@ export const modulos: Modulo[] = [
     id: 'subtitulos',
     nombre: 'Subtítulos',
     icono: Captions,
-    cifra: '34 estilos',
+    cifra: '34 estilos y 617 captions',
     titulo: 'Subtítulos que salen de tu voz',
     texto:
-      'Prime Cut escucha el video y escribe los subtítulos en tu equipo. Eliges idioma, color de realce y altura entre 34 estilos para redes, y los importas o guardas como .srt.',
-    partes: ['Redes', 'Resaltado', '.srt'],
+      'Prime Cut escucha el video y escribe los subtítulos en tu equipo. Eliges idioma, color de realce y altura entre 34 estilos para redes, y los importas o guardas como .srt. Los captions, aparte, van palabra por palabra.',
+    partes: ['Subtítulos', 'Captions', 'Por palabras', '.srt'],
   },
   {
     id: 'luts',
@@ -120,11 +120,21 @@ export const modulos: Modulo[] = [
     id: 'plantillas',
     nombre: 'Plantillas',
     icono: Templates,
-    cifra: '58 plantillas',
+    cifra: '59 plantillas',
     titulo: 'Videos enteros para cambiar',
     texto:
       'Las fichas se mueven al pasar el cursor. Al abrir una, todas sus piezas quedan en el timeline con su audio para cambiar textos, fotos y colores. Tus montajes se guardan como plantilla propia.',
     partes: ['Vertical 9:16', 'Horizontal 16:9', 'Mis plantillas'],
+  },
+  {
+    id: 'plugins',
+    nombre: 'Plugins',
+    icono: Plug,
+    cifra: '6 plugins de fábrica',
+    titulo: 'Herramientas que hacen el trabajo',
+    texto:
+      'Barrido de píxeles, contador, carrusel, cursor y clic, y textos animados, con sus ajustes y vista previa. Haces los tuyos sin escribir código e instalas los que te pasen: un archivo .pcp, con doble clic.',
+    partes: ['Transiciones', 'Texto', 'Animar', 'Crear', 'Instalar .pcp'],
   },
 ]
 

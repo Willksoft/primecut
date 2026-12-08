@@ -9,6 +9,7 @@
  *
  * Cada clip se hace cuadro a cuadro (la flecha → avanza uno y se captura el visor), así sale fluido aunque la
  * plantilla pese. Deja web/public/media/plantillas/<slug>.mp4, .jpg y .json (su ficha).
+ * NAVEGADOR=chrome usa el Chrome instalado si no está el Chromium de Playwright.
  * Necesita la web en marcha (DEMO_URL, por defecto http://localhost:3123/demo), Playwright y FFmpeg, y salida a
  * cdn.jsdelivr.net: de ahí bajan las plantillas sus tipografías.
  */
@@ -147,7 +148,7 @@ async function grabar(p, tarjeta, orden) {
   return ficha
 }
 
-const navegador = await chromium.launch()
+const navegador = await chromium.launch(process.env.NAVEGADOR ? { channel: process.env.NAVEGADOR } : {})
 let p = await abrirDemo(navegador)
 const tarjetas = await leerTarjetas(p)
 console.log(`${tarjetas.length} plantillas en el panel`)

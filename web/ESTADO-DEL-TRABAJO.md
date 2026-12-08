@@ -1,6 +1,6 @@
 # Estado del trabajo de la web
 
-Última actualización: 8 de diciembre de 2026, tras publicar la 1.6.0. Lo empezó la sesión «web» (rama
+Última actualización: 8 de diciembre de 2026, con la web puesta al día con la 1.6.0. Lo empezó la sesión «web» (rama
 `claude/web-primecut`, ya fusionada); desde ahí la web la sigue la sesión principal, sobre `main`, para que la web y la
 aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué está hecho, dónde vive cada cosa y qué falta.
 
@@ -29,13 +29,17 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
   **carrusel de plantillas en bucle** (`components/CarruselPlantillas.tsx`, `lib/plantillas.ts`), demo, funciones, avanzado,
   agentes (con **las seis formas de usar la IA**: `components/CaminosIA.tsx`), descargar, tutoriales, preguntas, banda final.
   Pie con la marca gigante.
-- **Carrusel de plantillas**: 43 clips de 5 s en `public/media/plantillas/` indexados en `contenido/plantillas.json`.
+- **Carrusel de plantillas**: 44 clips de 5 s en `public/media/plantillas/` indexados en `contenido/plantillas.json`.
   También sale en `/funciones/plantillas`.
 - **Dominio** primecutpro.app conectado y puesto como dirección pública.
 - **Bilingüe** es/en en todo lo anterior. La documentación en inglés sale de los `.en.md` que viven junto a cada original.
 - **Descargas de Mac y Linux** (1.6.0, en pruebas) en `/descargar`: enlaces a los paquetes del release, que salen de
   `sitio.paquetes` (`lib/sitio.ts`, con la versión en un solo sitio). Al sacar otra versión, basta con cambiar `VERSION`.
-- **Actualizar:** la página dice que la aplicación avisa y se instala sola al cerrarse.
+- **Actualizar:** la página y las preguntas dicen que la aplicación avisa y, al pulsar «Actualizar», se instala al cerrarse.
+- **Al día con la 1.6.0:** cifras de cada módulo (leídas de la demo), tarjeta y clip del módulo **Plugins**, VFX de recorte,
+  «ElevenAgents Architect» en el carrusel, búsqueda en internet y MCP en inglés en la página de agentes, aviso de
+  SmartScreen en la descarga y Mac y Linux en la insignia de la portada. La demo se rehízo.
+- **Clips de módulo:** `node tools/tutoriales/modulo.mjs <id> <botón>` (por ahora usado solo para Plugins).
 
 ## Cómo volver a generar los clips
 
@@ -58,13 +62,12 @@ Luego `npx next start -p 3123` y probar escritorio y móvil, en español e ingl�
 
 ## Pendiente
 
-- **15 plantillas sin clip** (hay 43 de 58). La persona dijo que así está bien; si se quieren todas:
+- **15 plantillas sin clip** (hay 44 de 59). La persona dijo que así está bien; si se quieren todas:
   `node tools/tutoriales/plantillas.mjs` (graba solo las que faltan; `PARTE=i/3` para hacerlo en paralelo).
   Algunos clips arrancan con cuadros casi vacíos; se pueden regrabar con `SOLO="nombre"`.
 - **Seguridad:** revocar los tokens de Cloudflare que se pegaron en el chat. El guardado en el entorno no tiene efecto sobre el DNS;
   los registros ya están bien y no hace falta tocarlos.
 - **Buscadores:** dar de alta primecutpro.app en Google Search Console y Bing Webmaster y enviar `sitemap.xml`.
-- **Aviso de SmartScreen** en la página de descarga (el instalador aún no está firmado).
 - **Ideas sin hacer:** páginas de comparación con otros editores, cifras de GitHub (estrellas, descargas), página «Acerca de».
 - **Decisiones de la persona sobre el instalador:** certificado de firma frente a MSIX, cómo empaquetar FFmpeg, y el flujo de
   actualizaciones con Velopack.

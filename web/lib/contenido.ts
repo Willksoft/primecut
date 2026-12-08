@@ -59,11 +59,11 @@ export const funciones: Funcion[] = [
       'Botones, notificaciones, mensajes, carruseles, mapas, datos y cortinas. Elige una pieza, cambia textos, colores, fotos y tu logo, y ya está en el video.',
     seoTitulo: 'Motion graphics listos para tus videos, sin After Effects',
     seoDescripcion:
-      '921 piezas animadas y 58 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
+      '940 piezas animadas y 59 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
     claves: ['motion graphics', 'plantillas de video animadas', 'anuncio animado', 'animaciones para video', 'sin After Effects', 'Lottie', 'importar SVG'],
     alt: 'Catálogo de gráficos con botones animados: píldora con halo, borde degradado, nebulosa y más.',
     oscura: true,
-    puntos: ['921 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
+    puntos: ['940 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
     apartados: [
       {
         titulo: 'Cada diseño, una vez',
@@ -105,16 +105,16 @@ export const funciones: Funcion[] = [
   {
     slug: 'plantillas',
     nombre: 'Plantillas',
-    titulo: '58 plantillas que abres y cambias',
+    titulo: '59 plantillas que abres y cambias',
     resumen:
       'Anuncios, reels, lanzamientos de apps, inmobiliarias y promos en 16:9, 9:16 y 4:5. Al abrir una, quedan todas sus piezas en el timeline para cambiar textos, colores, fotos y duración.',
     seoTitulo: 'Plantillas de video editables en capas, gratis para Windows',
     seoDescripcion:
-      '58 plantillas de video en Prime Cut Pro: anuncios, reels, lanzamientos y promos en 16:9, 9:16 y 4:5. Se abren en capas en el timeline para cambiar textos, colores, fotos y duración.',
+      '59 plantillas de video en Prime Cut Pro: anuncios, reels, lanzamientos y promos en 16:9, 9:16 y 4:5. Se abren en capas en el timeline para cambiar textos, colores, fotos y duración.',
     claves: ['plantillas de video', 'plantillas editables', 'plantillas para reels', 'plantilla de anuncio', 'plantillas en capas', 'video para redes'],
     alt: 'Panel de plantillas de Prime Cut Pro con fichas como «Atención», «Que el trabajo fluya» y «Reel inmobiliario», con su formato, su duración y sus piezas.',
     oscura: true,
-    puntos: ['58 plantillas en 16:9, 9:16 y 4:5', 'Cada una se abre en capas en el timeline', 'Guarda tu montaje como plantilla propia'],
+    puntos: ['59 plantillas en 16:9, 9:16 y 4:5', 'Cada una se abre en capas en el timeline', 'Guarda tu montaje como plantilla propia'],
     apartados: [
       {
         titulo: 'Se ven en movimiento',
@@ -157,7 +157,7 @@ export const funciones: Funcion[] = [
     claves: ['animación 3D', 'cámara 3D', 'fotogramas clave', 'keyframes', 'animadores de texto', 'alternativa a After Effects', 'profundidad de campo'],
     alt: 'Módulo Cámaras de Prime Cut Pro con fichas de tipos de cámara y lentes, junto al visor con una esfera en una escena clara.',
     oscura: true,
-    puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.534 animaciones y animadores de texto'],
+    puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.610 animaciones y animadores de texto'],
     apartados: [
       {
         titulo: '3D de verdad',
@@ -209,10 +209,10 @@ export const funciones: Funcion[] = [
       'Prime Cut escucha el video y escribe los subtítulos. Corta el video borrando frases del texto, añade un narrador o importa tu archivo .srt.',
     seoTitulo: 'Subtítulos automáticos desde la voz, sin internet',
     seoDescripcion:
-      'Genera subtítulos automáticos a partir de la voz en tu equipo, sin internet después de la primera descarga. 58 estilos de texto, .srt, narrador y cortar por el texto.',
+      'Genera subtítulos automáticos a partir de la voz en tu equipo, sin internet después de la primera descarga. 34 estilos de subtítulos y 617 captions, .srt, narrador y cortar por el texto.',
     claves: ['subtítulos automáticos', 'transcribir video', 'archivo srt', 'cortar por el texto', 'narrador'],
     alt: 'Video de una mujer al teléfono con un subtítulo que resalta la palabra que se dice.',
-    puntos: ['58 estilos de texto con animación', 'Música que baja sola cuando alguien habla', 'Voz en off, ruido y ecualizador'],
+    puntos: ['34 estilos de subtítulos y 617 captions animados', 'Música que baja sola cuando alguien habla', 'Voz en off, ruido y ecualizador'],
     apartados: [
       {
         titulo: 'En tu equipo',
@@ -225,7 +225,7 @@ export const funciones: Funcion[] = [
       },
       {
         titulo: 'Texto con estilo',
-        texto: '58 estilos con sus animaciones y miles de letras. Los subtítulos se guardan y se importan como .srt.',
+        texto: '34 estilos de subtítulos, 617 captions palabra por palabra y miles de letras. Los subtítulos se guardan y se importan como .srt.',
       },
       {
         titulo: 'Sonido limpio',
@@ -356,7 +356,7 @@ export const funciones: Funcion[] = [
       {
         titulo: 'Otros programas',
         texto:
-          'Claude Code, Codex, Gemini, Cursor y los demás se conectan por el servidor MCP o la consola que trae Prime Cut Pro. Se encienden y se apagan desde el botón de otros programas.',
+          'Claude Code, Codex, Gemini, Cursor y los demás se conectan por el servidor MCP o la consola que trae Prime Cut Pro. Se encienden y se apagan desde el botón de otros programas. Pueden buscar en internet fuentes, fotos y referencias, y el servidor MCP y su guía también están en inglés.',
       },
     ],
   },
@@ -401,7 +401,7 @@ export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
   { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo. No pide permisos de administrador y crea los accesos en Inicio y en el escritorio.' },
-  { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 58 plantillas y cambia los textos, o pídeselo al agente.' },
+  { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 59 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]
 
@@ -438,6 +438,6 @@ export const preguntas = [
   },
   {
     p: '¿Cómo actualizo?',
-    r: 'Descarga el instalador nuevo y ábrelo encima del que tienes. Tus proyectos siguen en Documentos\\Prime Cut Pro.',
+    r: 'La aplicación mira una vez al día si hay una versión nueva y la avisa con el botón «Actualizar»: la descarga y la instala al cerrarse. Tus proyectos siguen en Documentos\\Prime Cut Pro. La copia de la Microsoft Store la actualiza la tienda; en Mac y Linux se descarga el paquete nuevo.',
   },
 ]

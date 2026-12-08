@@ -11,6 +11,10 @@ export interface Version {
 
 export const versiones: Version[] = [
   {
+    numero: '1.6.1',
+    cambios: ['En «ElevenAgents Architect», y en las piezas propias, los colores con transparencia (#rrggbbaa) ya valen: antes salía un aviso en rojo sobre el video.'],
+  },
+  {
     numero: '1.6.0',
     fecha: '2026-12-08',
     cambios: [

@@ -3,10 +3,10 @@ import type { Idioma } from '../i18n'
 
 const es = {
   portada: {
-    insignia: 'Gratis para Windows 10 y 11',
+    insignia: 'Gratis para Windows · Mac y Linux en pruebas',
     titular: ['Dale', 'vida', 'a', 'tus', 'ideas'],
     entradaInicio: 'Editor de video para cortar rápido y crear videos animados con piezas ya hechas.',
-    entradaCifras: '921 piezas y 58 plantillas',
+    entradaCifras: '940 piezas y 59 plantillas',
     entradaFin: 'para personalizar con tus textos, colores y logo.',
     probar: 'Pruébalo aquí',
     abrirDemo: 'Abrir el editor en el navegador',
@@ -18,7 +18,7 @@ const es = {
     modulosTexto: 'Cada módulo es un panel con miles de piezas listas para usar. Así se ven, grabados de la aplicación.',
     animacionesTitulo: 'Ponlas en tu video con un clic',
     animacionesTexto:
-      'Algunas de las 921 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y logo, y ya son tuyas.',
+      'Algunas de las 940 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y logo, y ya son tuyas.',
     demoTitulo: 'Mueve el cabezal y mira cómo cambia',
     demoTexto:
       'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
@@ -197,10 +197,10 @@ const es = {
 
 const en: typeof es = {
   portada: {
-    insignia: 'Free for Windows 10 and 11',
+    insignia: 'Free for Windows · Mac and Linux in testing',
     titular: ['Bring', 'your', 'ideas', 'to', 'life'],
     entradaInicio: 'A video editor for cutting fast and making animated videos from ready-made pieces.',
-    entradaCifras: '921 pieces and 58 templates',
+    entradaCifras: '940 pieces and 59 templates',
     entradaFin: 'to customize with your own text, colors, and logo.',
     probar: 'Try it here',
     abrirDemo: 'Open the editor in your browser',
@@ -212,7 +212,7 @@ const en: typeof es = {
     modulosTexto: 'Each module is a panel with thousands of ready-to-use pieces. Here they are, recorded from the app.',
     animacionesTitulo: 'Drop them into your video with one click',
     animacionesTexto:
-      'A few of the 921 Graphics pieces, captured frame by frame from the viewer. Change the text, colors, photos, and logo, and they’re yours.',
+      'A few of the 940 Graphics pieces, captured frame by frame from the viewer. Change the text, colors, photos, and logo, and they’re yours.',
     demoTitulo: 'Move the playhead and watch it change',
     demoTexto:
       'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',

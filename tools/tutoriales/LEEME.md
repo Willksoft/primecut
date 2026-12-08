@@ -46,6 +46,8 @@ Además de los tutoriales, la web enseña la aplicación en movimiento (nada de 
 - `plantillas.mjs`: un clip de 5 s por cada plantilla del panel, a `web/public/media/plantillas/`. Los cuadros se sacan uno a uno
   (flecha derecha = un cuadro) porque las plantillas pesadas no cabrían en tiempo real. `PARTE=0/3` graba en paralelo;
   `node plantillas.mjs indice` junta lo grabado en `web/contenido/plantillas.json`.
+- `modulo.mjs <id> <botón>`: el clip del panel de un módulo para la portada, a `web/public/media/modulos/` (por ejemplo,
+  `node tools/tutoriales/modulo.mjs plugins Plugins`). Usa la demo.
 - `agente.mjs` y `exportar.mjs`: la pantalla «Agente» (con una conversación de ejemplo) y la ventana «Exportar» de la
   aplicación, a `web/public/media/funciones/`. Usan la aplicación con `npm run dev` en `ui/` (`APP_URL`, por defecto
   `http://localhost:5173/`), no la demo, porque la demo no tiene agente ni exportación completa. Si el navegador no llega a

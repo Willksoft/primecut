@@ -509,24 +509,28 @@ export const ruido = (x: number): number => {
   const resto = x - base
   return mezclar(hash(base), hash(base + 1), suave(resto))
 }
-export const colorPartes = (hex: string): [number, number, number] => {
+/** Rojo, verde y azul (0 a 255) y la opacidad (0 a 1) de un color «#rgb», «#rrggbb», «#rgba» o «#rrggbbaa». */
+export const colorPartes = (hex: string): [number, number, number, number] => {
   const clean = hex.trim().replace('#', '')
-  if (!/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(clean)) throw new FalloGuion(`«${hex}» no es un color #rrggbb.`)
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean
-  return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)]
+  if (!/^(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(clean)) throw new FalloGuion(`«${hex}» no es un color #rrggbb.`)
+  const full = clean.length < 6 ? clean.split('').map((c) => c + c).join('') : clean
+  const parte = (desde: number) => parseInt(full.slice(desde, desde + 2), 16)
+  return [parte(0), parte(2), parte(4), full.length === 8 ? parte(6) / 255 : 1]
 }
 export const rgba = (hex: Valor, alfa: Valor): string => {
   const color = requerirTexto(hex, 'rgba color')
-  const [r, g, b] = colorPartes(color)
-  const a = limitar(requerirNumero(alfa, 'rgba alfa'))
+  const [r, g, b, propia] = colorPartes(color)
+  // La opacidad que ya trae el color cuenta: «#00000000» sigue siendo invisible.
+  const a = limitar(requerirNumero(alfa, 'rgba alfa')) * propia
   return `rgba(${r}, ${g}, ${b}, ${a})`
 }
 export const mezclarColor = (a: Valor, b: Valor, k: Valor): string => {
-  const [r1, g1, b1] = colorPartes(requerirTexto(a, 'mezclarColor a'))
-  const [r2, g2, b2] = colorPartes(requerirTexto(b, 'mezclarColor b'))
+  const [r1, g1, b1, a1] = colorPartes(requerirTexto(a, 'mezclarColor a'))
+  const [r2, g2, b2, a2] = colorPartes(requerirTexto(b, 'mezclarColor b'))
   const p = limitar(requerirNumero(k, 'mezclarColor k'))
   const hex = (v: number) => Math.round(v).toString(16).padStart(2, '0')
-  return `#${hex(mezclar(r1, r2, p))}${hex(mezclar(g1, g2, p))}${hex(mezclar(b1, b2, p))}`
+  const opacidad = mezclar(a1, a2, p)
+  return `#${hex(mezclar(r1, r2, p))}${hex(mezclar(g1, g2, p))}${hex(mezclar(b1, b2, p))}${opacidad < 1 ? hex(opacidad * 255) : ''}`
 }
 
 /** La familia de una fuente del catálogo o una de sistema; por defecto, Inter. */

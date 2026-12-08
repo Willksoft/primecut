@@ -1,5 +1,5 @@
 /** English version of the modules in the top bar of Prime Cut Pro. */
-import { Blend, Blocks, Captions, Motion, Shapes, Sparkles, Sphere, Templates, Transition, Type, Video } from '@/components/glifos'
+import { Blend, Blocks, Captions, Motion, Plug, Shapes, Sparkles, Sphere, Templates, Transition, Type, Video } from '@/components/glifos'
 import type { Modulo, Animacion } from '../modulos'
 
 export const modulos: Modulo[] = [
@@ -7,7 +7,7 @@ export const modulos: Modulo[] = [
     id: 'graficos',
     nombre: 'Graphics',
     icono: Blocks,
-    cifra: '921 pieces',
+    cifra: '940 pieces',
     titulo: 'Animated pieces for everything',
     texto:
       'Notifications, messages, carousels, maps, data, products, glass, titles, wipes, and buttons, in 28 categories. Drop one in and change the text, colors, photos, and your logo in the right-hand panel.',
@@ -17,27 +17,27 @@ export const modulos: Modulo[] = [
     id: 'texto',
     nombre: 'Text',
     icono: Type,
-    cifra: '289 animated texts',
+    cifra: '296 animated texts',
     titulo: 'Text that moves on its own',
     texto:
-      '289 animated texts, 751 styles, and 4,854 in and out motions by letter, word, or line. Type right on the viewer and pick from the app\'s fonts, your Windows fonts, and about 2,100 free ones.',
+      '296 animated texts, 794 styles, and 4,854 in and out motions by letter, word, or line. Type right on the viewer and pick from the app\'s fonts, your Windows fonts, and about 2,100 free ones.',
     partes: ['Animated', 'Styles', 'Motions', 'Fonts'],
   },
   {
     id: 'animaciones',
     nombre: 'Animations',
     icono: Motion,
-    cifra: '1,534 animations',
+    cifra: '1,610 animations',
     titulo: 'Ins, outs, and paths',
     texto:
-      'On enter, on exit, and while it lasts: slide, bounce, spin, drop, curved paths, and letter by letter. Apply one to the selected layer in a click, with its curve and motion blur.',
-    partes: ['In', 'Out', 'Paths', 'Letter by letter'],
+      'On enter, on exit, and while it lasts: slide, bounce, spin, drop, curved paths, letter by letter, and the “Cutout VFX” you see in reels. Apply one to the selected layer in a click, with its curve and motion blur.',
+    partes: ['In', 'Out', 'Paths', 'Letter by letter', 'Cutout VFX'],
   },
   {
     id: 'transiciones',
     nombre: 'Transitions',
     icono: Transition,
-    cifra: '94 transitions',
+    cifra: '95 transitions',
     titulo: 'From one cut to the next scene',
     texto:
       'Zoom, whip, spins, flashes, shapes, camera, and the classics. They snap to the nearest cut without changing the video\'s length, from 0.2 to 3 seconds, or go on every cut at once.',
@@ -67,7 +67,7 @@ export const modulos: Modulo[] = [
     id: 'materiales',
     nombre: 'Materials',
     icono: Sphere,
-    cifra: '357 materials',
+    cifra: '360 materials',
     titulo: 'Metal, glass, and light',
     texto:
       'Orbs, light gradients, metal, liquid glass, and iridescent finishes that wrap every letter and shape. Drag them onto text or a shape, and use "Theme and interface" to build an app screen.',
@@ -87,11 +87,11 @@ export const modulos: Modulo[] = [
     id: 'subtitulos',
     nombre: 'Subtitles',
     icono: Captions,
-    cifra: '34 styles',
+    cifra: '34 styles and 617 captions',
     titulo: 'Subtitles from your voice',
     texto:
-      'Prime Cut listens to the video and writes the subtitles on your computer. Pick the language, highlight color, and height from 34 styles for social media, and import or save them as .srt.',
-    partes: ['Social', 'Highlight', '.srt'],
+      'Prime Cut listens to the video and writes the subtitles on your computer. Pick the language, highlight color, and height from 34 styles for social media, and import or save them as .srt. Captions are separate and go word by word.',
+    partes: ['Subtitles', 'Captions', 'Word by word', '.srt'],
   },
   {
     id: 'luts',
@@ -107,11 +107,21 @@ export const modulos: Modulo[] = [
     id: 'plantillas',
     nombre: 'Templates',
     icono: Templates,
-    cifra: '58 templates',
+    cifra: '59 templates',
     titulo: 'Whole videos to customize',
     texto:
       'Cards move when you hover over them. Open one and all its pieces land on the timeline with their audio, ready for you to change text, photos, and colors. Your own edits can be saved as templates.',
     partes: ['Vertical 9:16', 'Horizontal 16:9', 'My templates'],
+  },
+  {
+    id: 'plugins',
+    nombre: 'Plugins',
+    icono: Plug,
+    cifra: '6 built-in plugins',
+    titulo: 'Tools that do the work',
+    texto:
+      'Pixel wipe, counter, carousel, cursor and click, and animated titles, each with its settings and a preview. Make your own without writing code and install the ones people send you: one .pcp file, double-click.',
+    partes: ['Transitions', 'Text', 'Animate', 'Create', 'Install .pcp'],
   },
 ]
 

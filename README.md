@@ -5,7 +5,7 @@
 **Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas): cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 921 piezas animadas y 58 plantillas listas para personalizar con tus textos, colores, fotos y logo.
+- 940 piezas animadas y 59 plantillas listas para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
@@ -263,7 +263,7 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   pesa cada cosa que hace (zoom, cortes, ondas, grano, viñeta…) y el color de los de luz. La flecha lo deja como venía.
 - **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
   intensidad.
-- **Texto:** 58 estilos y, en *Animaciones*, **1.365** de entrada y salida: 91 efectos (fundido, desenfoque, deslizar,
+- **Texto:** 794 estilos y, en *Animaciones*, **1.610** de entrada, salida y recorrido: 91 efectos (fundido, desenfoque, deslizar,
   rebote, escala, giro, volteo, inclinar, asomar, caída, recorrido, descifrar, caos), cada uno por letra, palabra, línea o todo y
   en varios órdenes. Además 11 en bucle. En el panel de la derecha se personaliza todo (entrelineado, entrecaracteres,
   contorno, resplandor, caja) y se puede **guardar como estilo propio**. En *Letra* están las de la aplicación y todas

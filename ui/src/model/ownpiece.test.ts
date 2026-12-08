@@ -184,3 +184,9 @@ test('linea traza de un punto a otro; sin color ni grosor usa blanco y 2', () =>
   assert.equal(r.ok, true, r.error?.mensaje)
   assert.ok(r.dibujos >= 3, `dibujos ${r.dibujos}`)
 })
+
+test('los colores con transparencia valen en rgba y mezclarColor: lo invisible sigue invisible', () => {
+  const r = probarPieza("g.fillStyle = rgba('#00000000', 0.8); g.fillRect(0, 0, W, H); g.fillStyle = mezclarColor('#ff000080', '#00f', 0.5); g.fillRect(0, 0, W, H); circulo(W / 2, H / 2, 40, rgba('#fff8', 1))", { ancho: 1000, alto: 1000 })
+  assert.equal(r.ok, true, r.error?.mensaje)
+  fails("g.fillStyle = rgba('#12345', 1); g.fillRect(0, 0, W, H)", /no es un color/)
+})

@@ -1,10 +1,14 @@
-<!-- fuente: CHANGELOG.md ab4f839f6c99 -->
+<!-- fuente: CHANGELOG.md 8943b8af5bfb -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
 
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
+
+## 1.6.1 — in preparation
+
+- In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.
 
 ## 1.6.0 — 2026-12-08
 

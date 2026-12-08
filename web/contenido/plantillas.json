@@ -1,6 +1,16 @@
 [
   {
     "orden": 0,
+    "slug": "elevenagents-architect",
+    "nombre": "ElevenAgents Architect",
+    "formato": "16:9",
+    "piezas": 124,
+    "duracion": "1:07",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 1,
     "slug": "lanzamiento",
     "nombre": "Plantilla: lanzamiento",
     "formato": "9:16",
@@ -10,7 +20,7 @@
     "alto": 600
   },
   {
-    "orden": 1,
+    "orden": 2,
     "slug": "que-el-trabajo-fluya",
     "nombre": "Que el trabajo fluya",
     "formato": "16:9",
@@ -20,7 +30,7 @@
     "alto": 600
   },
   {
-    "orden": 2,
+    "orden": 3,
     "slug": "reel-inmobiliario-paneles-y-rotulos",
     "nombre": "Reel inmobiliario: paneles y rótulos",
     "formato": "9:16",
@@ -30,7 +40,7 @@
     "alto": 600
   },
   {
-    "orden": 3,
+    "orden": 4,
     "slug": "agencia-de-video-subtitulos-con-palabras-clave",
     "nombre": "Agencia de video: subtítulos con palabras clave",
     "formato": "9:16",
@@ -40,7 +50,7 @@
     "alto": 600
   },
   {
-    "orden": 3,
+    "orden": 4,
     "slug": "un-nombre-nuevo",
     "nombre": "Un nombre nuevo (en capas)",
     "formato": "16:9",
@@ -50,7 +60,7 @@
     "alto": 600
   },
   {
-    "orden": 4,
+    "orden": 5,
     "slug": "compra-de-casa-mayusculas-con-degradado",
     "nombre": "Compra de casa: mayúsculas con degradado",
     "formato": "9:16",
@@ -60,7 +70,7 @@
     "alto": 600
   },
   {
-    "orden": 5,
+    "orden": 6,
     "slug": "calendarios-y-mastermind-subtitulos-en-cursiva",
     "nombre": "Calendarios y mastermind: subtítulos en cursiva",
     "formato": "9:16",
@@ -70,7 +80,7 @@
     "alto": 600
   },
   {
-    "orden": 6,
+    "orden": 7,
     "slug": "tu-sonido",
     "nombre": "Tu sonido (en capas)",
     "formato": "4:5",
@@ -80,7 +90,7 @@
     "alto": 600
   },
   {
-    "orden": 7,
+    "orden": 8,
     "slug": "lima-duplex-frente-al-golf",
     "nombre": "Lima, dúplex frente al golf",
     "formato": "9:16",
@@ -90,7 +100,7 @@
     "alto": 600
   },
   {
-    "orden": 8,
+    "orden": 9,
     "slug": "lanzar-tu-casa-no-solo-listarla",
     "nombre": "Lanzar tu casa, no solo listarla",
     "formato": "9:16",
@@ -100,7 +110,7 @@
     "alto": 600
   },
   {
-    "orden": 9,
+    "orden": 10,
     "slug": "sonidos-premium",
     "nombre": "Sonidos premium (en capas)",
     "formato": "9:16",
@@ -110,7 +120,7 @@
     "alto": 600
   },
   {
-    "orden": 10,
+    "orden": 11,
     "slug": "agente-inmobiliaria",
     "nombre": "Agente inmobiliaria",
     "formato": "9:16",
@@ -120,7 +130,7 @@
     "alto": 600
   },
   {
-    "orden": 11,
+    "orden": 12,
     "slug": "agentes-bajo-tus-reglas",
     "nombre": "Agentes bajo tus reglas (en capas)",
     "formato": "16:9",
@@ -130,7 +140,7 @@
     "alto": 600
   },
   {
-    "orden": 12,
+    "orden": 13,
     "slug": "escuchando-juntos",
     "nombre": "Escuchando juntos",
     "formato": "16:9",
@@ -140,7 +150,7 @@
     "alto": 600
   },
   {
-    "orden": 13,
+    "orden": 14,
     "slug": "de-una-idea-a-forja44",
     "nombre": "De una idea a Forja44",
     "formato": "16:9",
@@ -150,7 +160,7 @@
     "alto": 600
   },
   {
-    "orden": 13,
+    "orden": 14,
     "slug": "muestrario",
     "nombre": "Muestrario",
     "formato": "16:9",
@@ -160,7 +170,7 @@
     "alto": 600
   },
   {
-    "orden": 14,
+    "orden": 15,
     "slug": "artefactos-con-ia",
     "nombre": "Artefactos con IA (en capas)",
     "formato": "16:9",
@@ -170,7 +180,7 @@
     "alto": 600
   },
   {
-    "orden": 15,
+    "orden": 16,
     "slug": "un-solo-escritorio",
     "nombre": "Un solo escritorio",
     "formato": "16:9",
@@ -180,7 +190,7 @@
     "alto": 600
   },
   {
-    "orden": 16,
+    "orden": 17,
     "slug": "tu-director-de-marketing",
     "nombre": "Tu director de marketing",
     "formato": "16:9",
@@ -190,7 +200,7 @@
     "alto": 600
   },
   {
-    "orden": 17,
+    "orden": 18,
     "slug": "investigar-juntos",
     "nombre": "Investigar juntos (en capas)",
     "formato": "16:9",
@@ -200,7 +210,7 @@
     "alto": 600
   },
   {
-    "orden": 18,
+    "orden": 19,
     "slug": "buenos-dias",
     "nombre": "Buenos días",
     "formato": "16:9",
@@ -210,7 +220,7 @@
     "alto": 600
   },
   {
-    "orden": 19,
+    "orden": 20,
     "slug": "animar-para-grandes-empresas",
     "nombre": "Animar para grandes empresas",
     "formato": "9:16",
@@ -220,7 +230,7 @@
     "alto": 600
   },
   {
-    "orden": 20,
+    "orden": 21,
     "slug": "tu-companero-de-ia",
     "nombre": "Tu compañero de IA",
     "formato": "16:9",
@@ -230,7 +240,7 @@
     "alto": 600
   },
   {
-    "orden": 21,
+    "orden": 22,
     "slug": "postales-de-suiza",
     "nombre": "Postales de Suiza",
     "formato": "16:9",
@@ -240,7 +250,7 @@
     "alto": 600
   },
   {
-    "orden": 23,
+    "orden": 24,
     "slug": "lanzamiento-en-el-monitor",
     "nombre": "Lanzamiento en el monitor (en capas)",
     "formato": "9:16",
@@ -250,7 +260,7 @@
     "alto": 600
   },
   {
-    "orden": 24,
+    "orden": 25,
     "slug": "de-la-idea-a-la-app",
     "nombre": "De la idea a la app",
     "formato": "16:9",
@@ -260,7 +270,7 @@
     "alto": 600
   },
   {
-    "orden": 25,
+    "orden": 26,
     "slug": "un-asistente-para-cada-uno",
     "nombre": "Un asistente para cada uno",
     "formato": "16:9",
@@ -270,7 +280,7 @@
     "alto": 600
   },
   {
-    "orden": 27,
+    "orden": 28,
     "slug": "motor-de-voz",
     "nombre": "Motor de voz",
     "formato": "9:16",
@@ -280,7 +290,7 @@
     "alto": 600
   },
   {
-    "orden": 28,
+    "orden": 29,
     "slug": "producto-y-oferta",
     "nombre": "Plantilla: producto y oferta",
     "formato": "16:9",
@@ -290,7 +300,7 @@
     "alto": 600
   },
   {
-    "orden": 30,
+    "orden": 31,
     "slug": "anuncio-de-app",
     "nombre": "Anuncio de app",
     "formato": "16:9",
@@ -300,7 +310,7 @@
     "alto": 600
   },
   {
-    "orden": 31,
+    "orden": 32,
     "slug": "concentracion",
     "nombre": "Concentración (en capas)",
     "formato": "16:9",
@@ -310,7 +320,7 @@
     "alto": 600
   },
   {
-    "orden": 32,
+    "orden": 33,
     "slug": "atencion",
     "nombre": "Atención",
     "formato": "16:9",
@@ -320,7 +330,7 @@
     "alto": 600
   },
   {
-    "orden": 34,
+    "orden": 35,
     "slug": "sonidos-verdes",
     "nombre": "Sonidos verdes (en capas)",
     "formato": "9:16",
@@ -330,7 +340,7 @@
     "alto": 600
   },
   {
-    "orden": 37,
+    "orden": 38,
     "slug": "panel-web",
     "nombre": "Panel web (en capas)",
     "formato": "16:9",
@@ -340,7 +350,7 @@
     "alto": 600
   },
   {
-    "orden": 38,
+    "orden": 39,
     "slug": "marketing-con-video-subtitulos-de-moda",
     "nombre": "Marketing con vídeo: subtítulos de moda",
     "formato": "9:16",
@@ -350,7 +360,7 @@
     "alto": 600
   },
   {
-    "orden": 40,
+    "orden": 41,
     "slug": "promo-dale-vida-a-tus-ideas",
     "nombre": "Promo: dale vida a tus ideas",
     "formato": "16:9",
@@ -360,7 +370,7 @@
     "alto": 600
   },
   {
-    "orden": 41,
+    "orden": 42,
     "slug": "casas-de-lujo-con-palabras-enormes",
     "nombre": "Casas de lujo con palabras enormes",
     "formato": "9:16",
@@ -370,7 +380,7 @@
     "alto": 600
   },
   {
-    "orden": 43,
+    "orden": 44,
     "slug": "preguntas-sin-fin",
     "nombre": "Preguntas sin fin",
     "formato": "16:9",
@@ -380,7 +390,7 @@
     "alto": 600
   },
   {
-    "orden": 46,
+    "orden": 47,
     "slug": "promo-de-prime-cut-pro",
     "nombre": "Promo de Prime Cut Pro",
     "formato": "16:9",
@@ -390,7 +400,7 @@
     "alto": 600
   },
   {
-    "orden": 49,
+    "orden": 50,
     "slug": "flujo-pro",
     "nombre": "Flujo Pro",
     "formato": "16:9",
@@ -400,7 +410,7 @@
     "alto": 600
   },
   {
-    "orden": 52,
+    "orden": 53,
     "slug": "arquitecto-de-agentes",
     "nombre": "Arquitecto de agentes",
     "formato": "16:9",
@@ -410,7 +420,7 @@
     "alto": 600
   },
   {
-    "orden": 54,
+    "orden": 55,
     "slug": "tu-entrevistadora-de-ia",
     "nombre": "Tu entrevistadora de IA",
     "formato": "16:9",
@@ -420,7 +430,7 @@
     "alto": 600
   },
   {
-    "orden": 55,
+    "orden": 56,
     "slug": "asistente",
     "nombre": "Asistente",
     "formato": "9:16",

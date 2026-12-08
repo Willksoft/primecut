@@ -77,6 +77,8 @@ export const Video = draw('video', all(R(2.8, 6.2, 13.4, 11.6, 4.2), P('M16.2 10
 export const Blocks = draw('blocks', all(R(3.3, 3.3, 7.6, 7.6, 2.8), C(17, 7.1, 3.85), R(3.3, 13.1, 7.6, 7.6, 2.8), R(13.1, 13.1, 7.6, 7.6, 2.8)))
 export const Blend = draw('blend', all(C(12, 8.7, 5.3), C(8.4, 15, 5.3), C(15.6, 15, 5.3)))
 export const Templates = draw('templates', all(P(FOLDER), P('M12 9.8c.35 2 1.2 2.85 3.2 3.2-2 .35-2.85 1.2-3.2 3.2-.35-2-1.2-2.85-3.2-3.2 2-.35 2.85-1.2 3.2-3.2z')))
+/** Un enchufe con su cable: el módulo «Plugins». */
+export const Plug = draw('plug', all(P('M9.2 3.6v3.9M14.8 3.6v3.9'), R(5.9, 7.5, 12.2, 6.9, 3.1), P('M12 14.4v2.2c0 2.1-1.5 3.8-3.7 3.8')))
 
 /* ——— Flechas y puntas ——— */
 

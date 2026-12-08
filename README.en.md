@@ -1,4 +1,4 @@
-<!-- fuente: README.md 63aea86be9f8 -->
+<!-- fuente: README.md 8df555c38880 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -6,7 +6,7 @@
 **Bring your ideas to life.** Video editor for Windows (and Mac and Linux, in testing): cut, arrange, mix tracks, add text, transitions, effects and LUTs,
 create animated videos from ready-made pieces and projects, and export fast. Everything on your computer, no account or cloud.
 
-- 921 animated pieces and 58 ready-made templates to customize with your own text, colors, photos and logo.
+- 940 animated pieces and 59 ready-made templates to customize with your own text, colors, photos and logo.
 - Magnetic timeline with 64 video tracks and 64 audio tracks, and export without re-encoding when the material allows it.
 - Automatic subtitles, narrator, multicam, chroma key, masks, keyframes and more.
 - Agents (Claude, Gemini, Codex, OpenCode…) and a console to create projects by typing what you want.
@@ -265,7 +265,7 @@ left. The thumbnails show how each thing looks.
   each thing it does weighs (zoom, cuts, waves, grain, vignette…) and the color of the light ones. The arrow resets it to how it came.
 - **LUTs** (164): cinema, travel, nature, portrait, city and night, analog, fashion, tones and black and white, with
   intensity.
-- **Text:** 58 styles and, in *Animations* («Animaciones»), **1,365** in and out: 91 effects (fade, blur, slide,
+- **Text:** 794 styles and, in *Animations* («Animaciones»), **1,610** in, out and path: 91 effects (fade, blur, slide,
   bounce, scale, spin, flip, tilt, peek, drop, path, decode, chaos), each by letter, word, line or whole and
   in several orders. Plus 11 looping ones. In the right panel everything is customized (line spacing, letter spacing,
   outline, glow, box) and it can be **saved as your own style**. In *Font* («Letra») are the application's fonts and all

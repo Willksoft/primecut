@@ -44,6 +44,7 @@ export default async function Descargar({ params }: PageProps<'/[lang]/descargar
       <section className="seccion seccion--sin-abajo" aria-label={x.instaladores}>
         <div className="envoltura">
           <Planes lang={lang} />
+          <p className="planes__nota">{x.sinFirmar}</p>
         </div>
       </section>
 

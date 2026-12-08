@@ -5,6 +5,10 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.6.1 — en preparación
+
+- En «ElevenAgents Architect», y en las piezas propias, los colores con transparencia (#rrggbbaa) ya valen: antes salía un aviso en rojo sobre el video.
+
 ## 1.6.0 — 2026-12-08
 
 - Prime Cut Pro para Mac y para Linux (en pruebas): la misma aplicación en su propia ventana. En Linux, como AppImage y paquete .deb para x64 y ARM64.

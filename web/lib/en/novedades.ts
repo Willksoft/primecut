@@ -3,6 +3,10 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.6.1',
+    cambios: ['In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.'],
+  },
+  {
     numero: '1.6.0',
     fecha: '2026-12-08',
     cambios: [

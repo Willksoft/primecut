@@ -12,7 +12,9 @@ const es = {
     instaladores: 'Instaladores',
     comoSeInstala: 'Cómo se instala',
     actualizar:
-      'La aplicación avisa sola de las versiones nuevas y se actualiza al cerrarla. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
+      'La aplicación avisa de las versiones nuevas: pulsas «Actualizar» y se instala al cerrarla. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
+    sinFirmar:
+      'El instalador aún no está firmado. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas».',
     otros: 'Mac y Linux',
     otrosEntrada:
       'En pruebas: es la misma aplicación en su propia ventana, todavía sin probar en equipos de verdad. Si algo falla, cuéntanoslo en Soporte.',
@@ -62,7 +64,7 @@ const es = {
     titulo: 'Novedades',
     metaDescripcion: (nombre: string) => `Historial de versiones de ${nombre}: lo nuevo y lo arreglado en cada actualización.`,
     entradaAntes: (nombre: string) =>
-      `Lo que cambia en cada versión de ${nombre}. La aplicación avisa sola y se actualiza al cerrarla; también puedes bajar el instalador nuevo desde`,
+      `Lo que cambia en cada versión de ${nombre}. La aplicación avisa, pulsas «Actualizar» y se instala al cerrarla; también puedes bajar el instalador nuevo desde`,
     entradaDespues: ' y abrirlo encima del que tienes: tus proyectos no se tocan.',
     enlace: 'Descargar',
     version: 'Versión',
@@ -81,7 +83,9 @@ const en: typeof es = {
     instaladores: 'Installers',
     comoSeInstala: 'How to install',
     actualizar:
-      'The app tells you about new versions by itself and updates when you close it. To remove it, go to Apps in Windows Settings.',
+      'The app tells you about new versions: click "Update" and it installs when you close it. To remove it, go to Apps in Windows Settings.',
+    sinFirmar:
+      'The installer is not signed yet. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway".',
     otros: 'Mac and Linux',
     otrosEntrada:
       'In testing: it is the same app in its own window, not yet tried on real machines. If something fails, tell us through Support.',

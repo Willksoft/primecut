@@ -276,7 +276,7 @@
       }
     ],
     "es": "Proyectos",
-    "fuente": "5f776ddbd468"
+    "fuente": "816df5663d4c"
   },
   {
     "name": "Cutting and assembling",
@@ -505,7 +505,8 @@
           "In the panel on the right you adjust intensity, duration and speed.",
           "There are 339 animated effects (camera, impacts, zoom, spins, glitch, retro, light, waves, mirrors, drawing and ambience) and 1,394 own transitions.",
           "With several effects applied and adjusted, Save as my effect («Guardar como efecto mío») combines them into one that appears in My effects («Mis efectos»), at the top of the Effects («Efectos») panel.",
-          "The star saves favorites."
+          "The star saves favorites.",
+          "The strength of a LUT is changed in the right-hand panel (Color («Color») → LUT). Importing your own LUTs (.cube) is not possible yet."
         ]
       },
       {
@@ -689,7 +690,7 @@
           "Add another mask («Añadir otra máscara») adds, subtracts or leaves only what is common with the previous ones."
         ],
         "tips": [
-          "Keyframes move the first mask.",
+          "Keyframes move the first mask, on videos and photos too.",
           "Feathering softens the edge of each one."
         ]
       },
@@ -713,7 +714,7 @@
       }
     ],
     "es": "Imagen y color",
-    "fuente": "03989da14340"
+    "fuente": "29f2e3da7344"
   },
   {
     "name": "Text and subtitles",
@@ -1160,7 +1161,7 @@
       }
     ],
     "es": "Piezas y animación",
-    "fuente": "1179784c5147"
+    "fuente": "909c810f7f8c"
   },
   {
     "name": "Sound",
