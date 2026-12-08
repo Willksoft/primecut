@@ -430,7 +430,7 @@ public partial class MainWindow : Window
                 case "reveal":
                     var target = root.GetProperty("path").GetString()!;
                     // Solo se enseñan archivos o carpetas que existen; el argumento va entre comillas.
-                    if (File.Exists(target) || Directory.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
+                    SystemShell.Reveal(target);
                     return;
                 case "pluginFolder":
                     result = PluginFolder.List();
@@ -538,7 +538,7 @@ public partial class MainWindow : Window
                 }
                 case "openSounds":
                     Directory.CreateDirectory(SoundFolder);
-                    System.Diagnostics.Process.Start("explorer.exe", $"\"{SoundFolder}\"");
+                    SystemShell.OpenFolder(SoundFolder);
                     return;
                 case "soundData":
                     result = Convert.ToBase64String(await File.ReadAllBytesAsync(SoundLibrary.Inside(SoundFolder, root.GetProperty("path").GetString()!)));
@@ -602,7 +602,7 @@ public partial class MainWindow : Window
                     if (!Selftest)
                     {
                         Directory.CreateDirectory(folder);
-                        System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
+                        SystemShell.OpenFolder(folder);
                     }
                     return;
                 case "updates":
@@ -1064,6 +1064,8 @@ public partial class MainWindow : Window
 
     private void TitleBar(bool dark)
     {
+        // En Mac no hay barra de Windows que teñir (la ventana es la de mac/).
+        if (!OperatingSystem.IsWindows()) return;
         var enabled = dark ? 1 : 0;
         _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref enabled, sizeof(int));
     }

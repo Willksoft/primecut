@@ -7,6 +7,7 @@ export { fromPrimecut, type Recreation } from './from-primecut.ts'
  * archivo exporta `recreation`: null mientras no esté hecho, o el proyecto listo que se enseña en
  * «Proyectos». Se enseñan primero (lo más nuevo, delante). Ver prism.ts como ejemplo de un plan.
  */
+import { recreation as rDeZoePdMpYc } from './DeZoePdMpYc.ts'
 import { recreation as rDgiCZtVyj1s } from './DgiCZtVyj1s.ts'
 import { recreation as rDfRvOf2BdO5 } from './DfRvOf2BdO5.ts'
 import { recreation as rDgintl4hzzg } from './Dgintl4hzzg.ts'
@@ -34,5 +35,5 @@ import { recreation as rDgGtZyFKcLY } from './DgGtZyFKcLY.ts'
 import { recreation as rDgV3c2DsyZD } from './DgV3c2DsyZD.ts'
 import { recreation as rDgVlxTMvquf } from './DgVlxTMvquf.ts'
 
-export const RECREATIONS: Recreation[] = [rDgiCZtVyj1s, rDfRvOf2BdO5,rDgintl4hzzg, rDdkOWmphatA, rDfPekOWy_NO, rDdTzvl0i1s7, rDfH2MpCigPp, rDgEM1_9pbi1, rDf0CJt9SN8Y, rDfaHdixTWUY, rRealtor, rDbn1uwLOphN, rDcn6EINyzaa, rDd6m4prRhD8, rDejQ3hpNW_S, rDeOxEFsItr5, rDeq1nUPMqtr, rDeY9wycoUPA, rDf4eC2iIxQC, rDfF4DrSRBXy, rDfmi0cANHtQ, rDfo5LINtWGH, rDfZiBU0o2Cp, rDgGtZyFKcLY, rDgV3c2DsyZD, rDgVlxTMvquf].filter((r): r is Recreation => r !== null)
+export const RECREATIONS: Recreation[] = [rDeZoePdMpYc, rDgiCZtVyj1s, rDfRvOf2BdO5, rDgintl4hzzg, rDdkOWmphatA, rDfPekOWy_NO, rDdTzvl0i1s7, rDfH2MpCigPp, rDgEM1_9pbi1, rDf0CJt9SN8Y, rDfaHdixTWUY, rRealtor, rDbn1uwLOphN, rDcn6EINyzaa, rDd6m4prRhD8, rDejQ3hpNW_S, rDeOxEFsItr5, rDeq1nUPMqtr, rDeY9wycoUPA, rDf4eC2iIxQC, rDfF4DrSRBXy, rDfmi0cANHtQ, rDfo5LINtWGH, rDfZiBU0o2Cp, rDgGtZyFKcLY, rDgV3c2DsyZD, rDgVlxTMvquf].filter((r): r is Recreation => r !== null)
 

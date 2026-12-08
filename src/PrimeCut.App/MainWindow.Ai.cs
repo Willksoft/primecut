@@ -65,7 +65,7 @@ public partial class MainWindow
             available = script is not null,
             nodeVersion = NodeRuntime.Version,
             nodeMegabytes = NodeRuntime.Megabytes,
-            ffmpeg = HasProgram("ffmpeg.exe"),
+            ffmpeg = HasProgram(SystemShell.Program("ffmpeg")),
             editors,
         };
     }

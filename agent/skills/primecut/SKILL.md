@@ -13,6 +13,7 @@ Editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo 
 - **Consola**: `node agent/cli.ts ayuda` (en la aplicación instalada, `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"`). Listas con `|`; `\n` es salto de línea.
 - **Al empezar un video**: lee SOLO `primecut_guia` con `tema: "recrear"`. Para el detalle, `recrear-detalle`; para ir con menos pasos, `rapido`.
 - **Si algo no responde**: `primecut_diagnostico` y `tema: "problemas"`.
+- **En inglés**: `PRIMECUT_IDIOMA=en` (skill `primecut-en`).
 - **El detalle de cualquier orden** (datos y tipos, siempre al día): `primecut_guia` con `tema: "herramientas"` y, si quieres una sola, `herramienta: "primecut_capas"`.
 
 ## Recrear un video: borrador → corregir → revisar
@@ -53,7 +54,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `capas` — tipos, propiedades, claves y animación; `capas-3d`, `capas-animadores`, `capas-avanzado` (materiales, máscaras, transiciones).
 - `personas` — quitar el fondo y pasar capas por detrás.
 - `biblioteca` — elementos, estilos y plantillas reutilizables.
-- `plugins` — herramientas automatizadas con ajustes (`primecut_plugins`): usarlas en capas.json con `plugin`, crear las tuyas y compartirlas como `.pcp`.
+- `plugins` — herramientas con ajustes (`primecut_plugins`): usarlas con `plugin`, crear y compartir `.pcp`.
 - `grupos` — partículas, botones, luz y cristal.
 - `montar` — un video desde cero.
 - `acciones` — lo que hace la aplicación con `primecut_acciones`.

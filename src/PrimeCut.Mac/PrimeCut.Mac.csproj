@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prime Cut Pro para Mac (y Linux): la misma aplicación que la de Windows, sin WPF ni WebView2. Compila los mismos
+    archivos de src/PrimeCut.App y pone en su lugar lo mínimo de la ventana (Shims/): la interfaz la pinta Chromium
+    (la ventana de mac/, con Electron) conectada al modo servidor de siempre (BrowserServer, opción «servidor»).
+    Se compila en cualquier sistema; el paquete .app/.dmg lo arma GitHub en un Mac (.github/workflows/mac.yml).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>PrimeCutPro</AssemblyName>
+    <RootNamespace>PrimeCut.App</RootNamespace>
+    <Product>Prime Cut Pro</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.5.0</Version>
+    <DefineConstants>$(DefineConstants);PRIMECUT_MAC</DefineConstants>
+    <!-- Los avisos de los archivos de Windows que aquí no se usan (P/Invoke de Win32) no son de este proyecto. -->
+    <NoWarn>$(NoWarn);CA1416;CS0067;CS0169;CS0414;CS0649</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrimeCut.Engine\PrimeCut.Engine.csproj" />
+  </ItemGroup>
+
+  <!-- Los mismos archivos que la aplicación de Windows, menos el arranque de WPF. -->
+  <ItemGroup>
+    <Compile Include="..\PrimeCut.App\*.cs" Exclude="..\PrimeCut.App\App.xaml.cs;..\PrimeCut.App\AssemblyInfo.cs;..\PrimeCut.App\SystemFonts.cs" Link="App\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Lo que viaja con la aplicación, igual que en Windows. -->
+  <ItemGroup>
+    <None Include="..\..\audios-plantillas\*.*" Exclude="..\..\audios-plantillas\*.md" Link="audios-plantillas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\audios\**\*.*" Link="audios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\sonidos-plantillas\**\*.*" Link="sonidos-plantillas\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\assets\modelos\*.onnx" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\ui\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

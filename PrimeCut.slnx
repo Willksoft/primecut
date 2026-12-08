@@ -3,5 +3,6 @@
     <Project Path="src/PrimeCut.App/PrimeCut.App.csproj" />
     <Project Path="src/PrimeCut.Cli/PrimeCut.Cli.csproj" />
     <Project Path="src/PrimeCut.Engine/PrimeCut.Engine.csproj" />
+    <Project Path="src/PrimeCut.Mac/PrimeCut.Mac.csproj" />
   </Folder>
 </Solution>

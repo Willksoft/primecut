@@ -986,6 +986,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Para que vaya con la música: pulsa Ctrl+M en cada golpe y luego «Golpes en las marcas».'],
       },
       {
+        title: 'Efectos VFX para una persona recortada',
+        about: 'Como los paquetes de presets de Premiere y After Effects: la persona (u objeto) recortada salta encima del plano con un golpe visual.',
+        steps: [
+          'Pon el video o la foto en una pista de arriba y quítale el fondo (en «Más», «Quitar fondo (personas)»).',
+          'Abre «Animar» → «Entrada» (o «Salida») y elige el grupo «VFX de recorte».',
+          'Prueba Warp desde abajo, Warp brillante, Warp lateral, Tirones, Tornado, Persianas, Partículas, Crece líquido, Burbuja psicodélica, Pegatina con destello, Viaje en el tiempo, Glitch de datos, Fantasma, Clones o Brillo que se apaga.',
+          'Ajusta la intensidad y la duración: entre 0,3 y 0,5 s se siente como en los reels.',
+        ],
+        tips: [
+          'Para que golpee de verdad, corta al plano siguiente justo cuando la persona llega: el mismo gesto en dos planos.',
+          'Enciende el desenfoque de movimiento en «Animar» para que la estela se vea más real.',
+          'La salida es la misma animación al revés: «Warp lateral» de salida se va estirada hacia el otro lado.',
+        ],
+      },
+      {
         title: 'Fotogramas clave y seguimiento',
         steps: [
           'En «Animar», marca posición, escala, giro u opacidad; muévete en el tiempo y cambia lo que quieras.',

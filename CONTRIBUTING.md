@@ -23,7 +23,8 @@ aplicación, abre un *pull request* (abajo) o un *issue* con el archivo.
 2. **Lee antes:** [`AGENTS.md`](AGENTS.md) (estructura y reglas) y
    [`agent/skills/primecut/desarrollo.md`](agent/skills/primecut/desarrollo.md) (quién manda en cada cosa, pruebas,
    Windows). Para piezas, efectos, transiciones, materiales o proyectos listos dentro del código:
-   [`agent/skills/primecut/ampliar.md`](agent/skills/primecut/ampliar.md).
+   [`agent/skills/primecut/ampliar.md`](agent/skills/primecut/ampliar.md), y con ejemplos de código para cada cosa,
+   [`docs/PROGRAMAR.md`](docs/PROGRAMAR.md).
 3. **Dónde está cada cosa:** la interfaz en `ui/` (el modelo, puro y con pruebas, en `ui/src/model`), la aplicación en
    `src/PrimeCut.App`, el motor de exportación en `src/PrimeCut.Engine`, la consola y el servidor MCP en `agent/`, y la
    web en `web/`.
@@ -33,7 +34,9 @@ aplicación, abre un *pull request* (abajo) o un *issue* con el archivo.
    npm --prefix ui run build
    dotnet build -c Release
    ```
-5. **Manda un pull request** a `main` de [Willksoft/primecut](https://github.com/Willksoft/primecut) con qué cambia, por
+5. **Apunta el cambio** en `web/lib/novedades.ts` y ejecuta `npm run docs:web` (genera `CHANGELOG.md` y la
+   documentación de la web); si cambia el alcance o lo pendiente, también en [`PRD.md`](PRD.md).
+6. **Manda un pull request** a `main` de [Willksoft/primecut](https://github.com/Willksoft/primecut) con qué cambia, por
    qué y cómo lo probaste (capturas si se ve).
 
 ## Reglas del código

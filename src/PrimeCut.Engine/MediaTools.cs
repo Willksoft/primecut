@@ -241,11 +241,28 @@ public static class MediaTools
         // Dentro de un filtro, los dos puntos de "C:" van escapados y la ruta entre comillas.
         static string Quote(string path) => "'" + Path.GetFullPath(path).Replace('\\', '/').Replace(":", "\\:").Replace("'", "'\\\\\\''") + "'";
         File.Delete(output);
+        if (!await HasWhisperAsync(ct))
+            throw new InvalidOperationException(
+                "El FFmpeg de este equipo no trae whisper (llega con FFmpeg 8): instala uno más nuevo para los subtítulos automáticos.");
         await FFmpeg.RunBackgroundAsync(
             ["-i", audio, "-af",
              $"whisper=model={Quote(model)}:language={language}:use_gpu=false:queue=30:destination={Quote(output)}:format=srt{(words ? ":max_len=1" : "")}",
              "-f", "null", "-"], ct: ct);
         return File.Exists(output) ? await File.ReadAllTextAsync(output, ct) : "";
+    }
+
+    private static bool? whisper;
+
+    /// <summary>
+    /// Si el FFmpeg que se usa trae el filtro whisper. El de Windows que viaja con la aplicación lo trae; el de Ubuntu,
+    /// Debian o algunos de Homebrew todavía no, y sin esto el fallo sería un error de FFmpeg difícil de entender.
+    /// </summary>
+    public static async Task<bool> HasWhisperAsync(CancellationToken ct = default)
+    {
+        if (whisper is { } known) return known;
+        var filters = await FFmpeg.RunAsync(["-filters"], ct);
+        whisper = filters.Split('\n').Any(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, "whisper", ..]);
+        return whisper.Value;
     }
 
     /// <summary>Sonoridad integrada (LUFS) y pico real (0..1) de un tramo.</summary>

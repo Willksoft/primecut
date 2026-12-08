@@ -30,3 +30,7 @@ RealtorVideo/exportado/
 
 # Cachés de Python.
 __pycache__/
+
+# Lo que arma la ventana de Mac y Linux (se rehace al empaquetar).
+mac/host/
+mac/build/

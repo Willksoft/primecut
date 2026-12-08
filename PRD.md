@@ -1,14 +1,14 @@
 # PRD — Prime Cut Pro
 
-**Dale vida a tus ideas.** Editor de video para Windows para cortar rápido y crear videos animados sin saber de motion graphics.
+**Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas) para cortar rápido y crear videos animados sin saber de motion graphics.
 
 | | |
 |---|---|
-| Versión del documento | 1.0 (sustituye al borrador 0.1 del 27 de noviembre de 2026) |
+| Versión del documento | 1.1 (Mac, Linux, inglés para IA y registro de cambios) |
 | Fecha | 8 de diciembre de 2026 |
-| Versión publicada | 1.0.0 (lo marcado «sin publicar» está en el código, todavía sin instalador) |
-| Plataforma | Windows 10/11 x64 |
-| Tecnología | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg |
+| Versión publicada | 1.5.0; la 1.6.0 en preparación (lo marcado «sin publicar» está en el código, todavía sin instalador). Cada versión, en [CHANGELOG.md](CHANGELOG.md) |
+| Plataforma | Windows 10/11 x64. Mac (Apple Silicon e Intel) y Linux (x64 y ARM64) en pruebas, sin probar en equipos reales |
+| Tecnología | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg · Electron en Mac y Linux |
 
 Cómo se usa cada función está en el [README](README.md). Este documento dice qué es el producto, para quién, qué incluye, qué no y qué falta.
 
@@ -72,6 +72,8 @@ Un editor local que junta dos cosas:
 | Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos y uno de una app de música: formas, textos y fotos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
 | Propiedades por capa *(sin publicar)* | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
+| VFX de recorte *(sin publicar)* | 24 entradas y salidas de reel: warps, brillos, rejillas de píxeles y tirones |
+| Crear con código | Piezas propias con un guion de lienzo, efectos con fórmulas, plugins y todo lo de fábrica: [docs/PROGRAMAR.md](docs/PROGRAMAR.md) |
 
 ### 3.3 Proyecto, ajustes y ayuda
 
@@ -85,7 +87,7 @@ Un editor local que junta dos cosas:
 
 ### 3.4 Agentes y consola *(sin publicar)*
 
-Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code.
+Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. *(Sin publicar)* El MCP y la skill también en inglés (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); los nombres de las órdenes siguen en español.
 
 Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. El instalador no lo incluye.
 
@@ -97,7 +99,8 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 |---|---|
 | Quitar el fondo sin pantalla verde | Descartado |
 | Grabar pantalla o cámara | Descartado |
-| Versión para Mac | Aplazada (ver §10) |
+| Versión para Mac | Hecha, sin probar en un Mac (ver §10 y `mac/LEEME.md`) |
+| Versión para Linux | Hecha, sin probar en un Linux: AppImage y .deb (ver §10) |
 | Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
 | Móvil, nube, colaboración en línea | No |
 
@@ -157,7 +160,9 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 
 **Datos del usuario:** proyectos, sonidos y archivos generados en `Documentos\Prime Cut Pro`; caché y modelo de voz en `%LOCALAPPDATA%\Prime Cut Pro`.
 
-**Internet:** solo para letras del catálogo, contornos de mapas (la primera vez) y bajar el modelo de subtítulos. El resto funciona sin conexión.
+**Mac y Linux:** el mismo programa (`src/PrimeCut.Mac` compila los archivos de `PrimeCut.App` con sustitutos de lo que solo hay en Windows) corre en modo servidor y una ventana de Electron (`mac/`) abre la interfaz en su Chromium. Diálogos, portapapeles y voz usan los del sistema (`osascript`/`say` en Mac; `zenity`/`kdialog`, `wl-copy`/`xclip` y `espeak-ng` en Linux).
+
+**Internet:** solo para letras del catálogo, contornos de mapas (la primera vez), avisar de versiones y las descargas bajo demanda que pide la persona: el modelo de subtítulos, Node para la IA (el oficial, comprobado por su huella, también en Mac y Linux) y los sonidos de un catálogo remoto si se configura uno. El resto funciona sin conexión.
 
 ## 6. Exportación
 
@@ -213,12 +218,14 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Consola y MCP | `node --test agent/agent.test.ts` |
 | Aplicación completa | Autopruebas dentro de la ventana (`--selftest`) y guiones de `tests/`; `tests/autoprueba.ps1` las lanza y falla si una comprobación no sale |
 | En cada subida (GitHub Actions) | Tipos, linter, todas las pruebas, compilación y la aplicación entera abierta con la autoprueba `home` |
+| Mac y Linux (a mano, Actions) | «Versión para Mac» y «Versión para Linux» arman los paquetes y arrancan el programa en modo servidor |
 
 ## 9. Distribución y derechos
 
 - Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas y, con «Actualizar», baja el instalador y la instala al cerrarse.
 - Repositorio público en GitHub (Willksoft/primecut), código abierto con licencia MIT desde el 8/12/2026; el material de terceros y la marca quedan fuera (`AVISOS-DE-TERCEROS.md`).
 - **Antes de vender o publicar:** el audio de `audios-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. No van en el instalador y no se deben repartir sin derechos.
+- Mac: `.dmg` y `.zip` sin firmar ni notarizar (hace falta una cuenta de Apple Developer). Linux: `.AppImage` y `.deb` (el `.deb` instala FFmpeg y zenity); se pueden publicar en GitHub Releases y, más adelante, en Flathub o la Snap Store. Ninguno se publica sin pedirlo.
 - Marcas de ejemplo genéricas; los iconos de aplicaciones son dibujos simplificados de marcas ajenas.
 - H.264 y HEVC tienen patentes: revisar si se vende.
 
@@ -234,10 +241,12 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | 6 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
 | 7 | Motion que aún no hay: marionetas (puppet) y convertir una pieza del catálogo en capas sueltas editables |
 | 8 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
-| 9 | Cambiar el cierre «Para Windows y Mac» de la promo mientras no exista la de Mac |
-| Después | Mac: Electron con el motor en C#, empezando por separar la lógica de la ventana. Hace falta alguien con un Mac para probar |
+| 9 | Probar Mac y Linux en equipos reales y, después, subir sus paquetes a Releases (la web y el aviso de versiones todavía solo ofrecen Windows) |
+| 10 | Subtítulos automáticos en Linux: el FFmpeg de Ubuntu y Debian no trae whisper; valorar incluir un FFmpeg 8 en el AppImage |
+| 11 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
+| Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
 
-Cerrado el 8/12/2026: licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.
+Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en inglés, 24 VFX de recorte, registro de cambios (`CHANGELOG.md`), guía de programación (`docs/PROGRAMAR.md`), licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.
 
 ## 11. Riesgos
 

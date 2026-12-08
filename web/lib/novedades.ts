@@ -11,6 +11,18 @@ export interface Version {
 
 export const versiones: Version[] = [
   {
+    numero: '1.6.0',
+    cambios: [
+      'Prime Cut Pro para Mac y para Linux (en pruebas): la misma aplicación en su propia ventana. En Linux, como AppImage y paquete .deb para x64 y ARM64.',
+      '24 animaciones nuevas «VFX de recorte»: warps, brillos, rejillas de píxeles y tirones para que una capa entre o salga como en los reels.',
+      'El servidor MCP y la guía para IA también en inglés (PRIMECUT_IDIOMA=en).',
+      'Proyecto listo nuevo: «ElevenAgents Architect», 24 escenas en capas editables con tinta fluida, rejilla y esfera de puntos.',
+      'En Mac y Linux, Node para la IA se descarga solo (el oficial, comprobado) si el equipo no lo tiene.',
+      'Si el FFmpeg del equipo no puede hacer subtítulos automáticos, la aplicación lo explica en vez de fallar.',
+      'Guía nueva «Cómo se crea todo con código»: videos, textos, efectos, transiciones, piezas, materiales y plugins con ejemplos.',
+    ],
+  },
+  {
     numero: '1.5.0',
     fecha: '2026-12-08',
     cambios: [

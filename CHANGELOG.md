@@ -1,0 +1,64 @@
+# Registro de cambios
+
+Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
+(`npm run docs:web`): para añadir un cambio, escríbelo ahí, no aquí.
+
+## 1.6.0 — en preparación
+
+- Prime Cut Pro para Mac y para Linux (en pruebas): la misma aplicación en su propia ventana. En Linux, como AppImage y paquete .deb para x64 y ARM64.
+- 24 animaciones nuevas «VFX de recorte»: warps, brillos, rejillas de píxeles y tirones para que una capa entre o salga como en los reels.
+- El servidor MCP y la guía para IA también en inglés (PRIMECUT_IDIOMA=en).
+- Proyecto listo nuevo: «ElevenAgents Architect», 24 escenas en capas editables con tinta fluida, rejilla y esfera de puntos.
+- En Mac y Linux, Node para la IA se descarga solo (el oficial, comprobado) si el equipo no lo tiene.
+- Si el FFmpeg del equipo no puede hacer subtítulos automáticos, la aplicación lo explica en vez de fallar.
+- Guía nueva «Cómo se crea todo con código»: videos, textos, efectos, transiciones, piezas, materiales y plugins con ejemplos.
+
+## 1.5.0 — 2026-12-08
+
+- La aplicación avisa cuando hay una versión nueva, con un botón para descargarla. Se puede apagar o buscar a mano en Configuración → General.
+- Módulo Plugins: piezas, efectos y plantillas de otras personas en un solo archivo .pcp que se instala con doble clic.
+- Las IA conectadas pueden buscar en internet y traer fuentes, fotos y referencias para tus videos.
+- Prime Cut Pro llega a la Microsoft Store.
+- Piezas nuevas: transiciones de píxeles e interfaces de reel.
+
+## 1.4.0 — 2026-12-08
+
+- Pantalla «Agente»: describes el video que quieres y la IA lo monta en capas, mira los cuadros, lo revisa y te lo entrega para abrirlo en el editor. Chat, pregunta antes de montar, visor que reproduce y archivos que se arrastran.
+- Al pegar la clave del proveedor de IA, la lista de modelos sale con el logo de cada uno.
+- Subtítulos y captions por separado, con muchos más estilos, y captions «Por palabras».
+- Catorce intros de logo nuevas en 2D, y reemplazar el logo de una pieza con sus colores.
+- Widgets al estilo de iOS: el tiempo, próximos eventos, música y baterías.
+- Marca nueva en toda la aplicación y letra nueva en la interfaz.
+- En el timeline, lo que dura la entrada ya no tapa el nombre del clip.
+
+## 1.3.0 — 2026-12-03
+
+- Módulo Subtítulos con 34 plantillas palabra por palabra; se cambia de plantilla sin volver a escuchar el audio.
+- Quitar fondo: la persona se recorta una vez y los textos y capas pueden ir detrás de ella, en el visor y al exportar.
+- Módulo Cámaras: capas en 3D, lentes, movimientos y profundidad de campo.
+- Muchos más efectos animados y transiciones, y cuatro curvas de velocidad para reels: Latigazo y frenazo, Valle, Doble golpe y Despegue.
+- Mi biblioteca: tus videos, sonidos, fotos, plantillas y estilos se exportan e importan en un solo archivo.
+- Proyecto empaquetado en un solo archivo (.primecutpack) y guardado automático cada cuánto elijas.
+- Distribuciones de la ventana: clásica, módulos a la izquierda o a la derecha, Reels, espejo y visor grande.
+- Panel de Medios rehecho, e «Importar carpeta…» en Audio.
+- Editor de texto sencillo con vista previa, junto al modo Avanzado con fotogramas clave.
+- Ventana «Agentes» para conectar Claude Code, Codex, Gemini y otras IA de tu equipo.
+- Exportación por cuadros mucho más rápida también con videos.
+
+## 1.2.0 — 2026-12-01
+
+- Todos los sonidos de la biblioteca en el instalador.
+- Las IA de tu equipo pueden manejar la aplicación.
+- Efectos de cámara y desenfoque de movimiento.
+- Materiales, elementos de luz y cristal, y enlaces entre capas.
+- Degradados, máscaras y botones animados.
+
+## 1.1.0 — 2026-11-30
+
+- Agentes que recrean videos, fotos e iconos en capas.
+- Servidor MCP y consola para que otros agentes de IA trabajen con Prime Cut Pro.
+- Videos en capas con propiedades animables, ajustes, guardado y ayuda.
+
+## 1.0.0 — 2026-11-30
+
+- Primera versión: el editor, las piezas animadas, las plantillas y los proyectos listos para editar.

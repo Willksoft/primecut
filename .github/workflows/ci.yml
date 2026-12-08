@@ -38,6 +38,8 @@ jobs:
         run: npm --prefix ui run build
       - name: Aplicación (C#)
         run: dotnet build src/PrimeCut.App -c Release --nologo
+      - name: Versión para Mac (compila los mismos archivos sin WPF)
+        run: dotnet build src/PrimeCut.Mac -c Release --nologo
 
   # La aplicación entera, con su ventana y WebView2: abre un video y prueba la pantalla de inicio
   # (crear, guardar, renombrar, duplicar, abrir y borrar proyectos).

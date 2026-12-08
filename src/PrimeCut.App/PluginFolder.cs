@@ -35,6 +35,6 @@ public static class PluginFolder
     {
         var folder = DefaultFolder;
         Directory.CreateDirectory(folder);
-        System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
+        SystemShell.OpenFolder(folder);
     }
 }

@@ -8,6 +8,8 @@ import { createInterface } from 'node:readline'
 import { UsageError } from './core.ts'
 import { call, TOOLS } from './tools.ts'
 import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
+import { idioma } from './idioma.ts'
+import { INSTRUCTIONS_EN, inEnglish } from './mcp-en.ts'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -54,13 +56,15 @@ export function handle(message: Message): object | null {
         protocolVersion: typeof params?.protocolVersion === 'string' && VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
         capabilities: { tools: {} },
         serverInfo: { name: 'primecut', title: 'Prime Cut Pro', version: '1.0.0' },
-        instructions: INSTRUCTIONS,
+        instructions: idioma() === 'en' ? INSTRUCTIONS_EN : INSTRUCTIONS,
       })
     case 'ping':
       return reply({})
     case 'tools/list':
       return reply({
-        tools: toolsForList(TOOLS).map((t) => ({ name: t.name, description: t.description, inputSchema: inputSchemaOf(t) })),
+        tools: toolsForList(TOOLS)
+          .map((t) => (idioma() === 'en' ? inEnglish(t) : t))
+          .map((t) => ({ name: t.name, description: t.description, inputSchema: inputSchemaOf(t) })),
       })
     case 'tools/call': {
       try {

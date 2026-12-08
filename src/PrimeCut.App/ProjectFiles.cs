@@ -112,7 +112,18 @@ public sealed class ProjectFiles(string folder)
         if (Current == id) Current = null;
         var project = PathOf(id);
         if (File.Exists(project))
-            FileSystem.DeleteFile(project, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+        {
+            if (OperatingSystem.IsWindows()) FileSystem.DeleteFile(project, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+            else
+            {
+                // En Mac, a la Papelera de la persona (se puede sacar de ahí como en Windows).
+                var trash = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Trash");
+                Directory.CreateDirectory(trash);
+                var target = Path.Combine(trash, Path.GetFileName(project));
+                if (File.Exists(target)) target = Path.Combine(trash, $"{Path.GetFileNameWithoutExtension(project)} {DateTime.Now:HHmmss}{Path.GetExtension(project)}");
+                File.Move(project, target);
+            }
+        }
 
         // La miniatura se puede rehacer: si está ocupada, no se molesta al usuario.
         try

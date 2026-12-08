@@ -81,6 +81,8 @@ Una IA puede usar Prime Cut Pro de tres maneras, de más a menos cómoda:
 2. **Consola:** cualquier agente que ejecute comandos puede usar `node agent/cli.ts <orden>`; `ayuda` las lista y cada una devuelve JSON.
 3. **Solo archivos:** un agente que solo lee y escribe archivos puede crear un `.primecut` (JSON) siguiendo `primecut_guia`, pero sin ver cuadros ni exportar.
 
+**En inglés** (English): con la variable `PRIMECUT_IDIOMA=en` o el argumento `--idioma=en`, el servidor MCP da sus instrucciones y la descripción de las órdenes de `tools/list` y de cada dato en inglés, y `primecut_guia` devuelve las guías traducidas que hay (`guia` y `recrear`, en `agent/skills/primecut-en`); las demás salen en español. Los nombres de las órdenes y de sus datos no cambian: son la API. La skill inglesa es `primecut-en`. La consola sigue en español.
+
 Lo primero que debe hacer es `diagnostico` (qué funciona y qué falta), luego `guia` (el método) y, si algo falla, `guia --tema problemas`. La referencia de todas las órdenes sale de `guia --tema herramientas` y no puede quedarse atrás: se escribe a partir de las propias órdenes.
 
 Para que un modelo se equivoque lo menos posible, las órdenes aceptan lo que se puede entender sin duda (mayúsculas, acentos, números como texto, un valor donde va una lista) y rechazan el resto con un mensaje que dice qué esperaba y qué hacer. Una prueba (`agent/robustez.test.ts`) manda datos basura a cada orden y falla si alguna se rompe por dentro.

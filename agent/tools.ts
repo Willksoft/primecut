@@ -47,6 +47,7 @@ import { reference as referenceList, referenceOf as referenceDetail } from './to
 import { TOOLS_INTERFAZ } from './tools-interfaz.ts'
 import { TOOLS_SVG } from './tools-svg.ts'
 import { gateTool } from './mcp-compact.ts'
+import { idioma } from './idioma.ts'
 import { TOOLS_ESTUDIAR } from './tools-estudiar.ts'
 import { TOOLS_ANIMAR } from './tools-animar.ts'
 import { TOOLS_INTRO } from './tools-intro.ts'
@@ -58,6 +59,7 @@ const source = { ...string('Ruta del video de referencia'), aliases: ['referenci
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
 
 const SKILL_FOLDER = join(core.ROOT, 'agent', 'skills', 'primecut')
+const SKILL_FOLDER_EN = join(core.ROOT, 'agent', 'skills', 'primecut-en')
 
 /** Cada «.md» de la carpeta es un tema; «guia» es la skill entera. */
 const GUIDE_FILES: Record<string, string> = {
@@ -74,6 +76,9 @@ export const referenceOf = (name: string): string => referenceDetail(TOOLS, name
 const GUIDE = (topic = 'guia', herramienta?: string, piezas?: string) => {
   if (topic === 'herramientas') return herramienta ? referenceOf(herramienta) : reference()
   if (topic === 'piezas') return core.piecesGuide(piezas)
+  // En inglés (PRIMECUT_IDIOMA=en) sale la guía traducida si la hay; si no, la española.
+  const english = idioma() === 'en' ? join(SKILL_FOLDER_EN, GUIDE_FILES[topic] ?? `${topic}.md`) : ''
+  if (english && existsSync(english)) return readFileSync(english, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
   const file = join(SKILL_FOLDER, GUIDE_FILES[topic] ?? `${topic}.md`)
   // «ampliar» y «desarrollo» son para quien tiene el código: la aplicación instalada no los trae.
   if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro. Se buscó en ${file}.`)

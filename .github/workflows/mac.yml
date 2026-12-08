@@ -1,0 +1,50 @@
+name: Versión para Mac
+
+# Arma Prime Cut Pro para Mac (Apple Silicon e Intel) en un Mac de GitHub. Solo a mano (pestaña Actions → «Ejecutar»):
+# no se empaqueta nada sin pedirlo. Sale sin firmar: la primera vez se abre con clic derecho → Abrir.
+on:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runtime: osx-arm64
+          - arch: x64
+            runtime: osx-x64
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Interfaz
+        run: |
+          npm --prefix ui ci
+          npm --prefix ui run build
+      - name: Programa (la aplicación de Windows sin WPF)
+        run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
+      - name: Icono
+        run: |
+          mkdir -p mac/build
+          sips -z 1024 1024 assets/icono.png --out mac/build/icon.png
+      - name: Ventana (Electron)
+        working-directory: mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --mac --${{ matrix.arch }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prime-cut-pro-mac-${{ matrix.arch }}
+          path: |
+            mac/dist/*.dmg
+            mac/dist/*.zip
+          retention-days: 14

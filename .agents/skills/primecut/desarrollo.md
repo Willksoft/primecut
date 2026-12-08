@@ -13,7 +13,7 @@
 - Convenciones de la interfaz: paneles y barra de módulos salen de las distribuciones (`ui/src/model/layouts.ts`), no de CSS suelto; cada categoría abre en «Todas» con un desplegable (`Dropdown.tsx`), no con fichas; cada diseño sale **una vez** (color, fondo y acabado van en ajustes); el control por IA va encendido de fábrica; lo animado lleva desenfoque de movimiento y los cambios de pantalla, transición.
 - **Todo lo de cada proyecto listo va a la biblioteca** (elementos, fondos, textos, materiales, animaciones y movimientos reutilizables): cada proyecto en capas sueltas con nombre «Grupo: parte» entra solo.
 - Todo lo nuevo de la aplicación va también al agente (`agent/`), a la ayuda y a la skill, para que cualquier IA haga lo mismo que una persona. Las tres copias de la skill (`agent/skills`, `.claude/skills`, `.agents/skills`) tienen que ser idénticas (una prueba lo exige).
-- Mac queda para después: primero Windows.
+- Mac y Linux: src/PrimeCut.Mac y mac/ (mac/LEEME.md); lo de Windows, en #if PRIMECUT_MAC o Shims/.
 - Código abierto (MIT): solo modelos y librerías con licencia permisiva (Apache-2.0, MIT, BSD), nada GPL; origen y licencia en `assets/modelos/NOTICE.md`.
 
 ## Comprobar un cambio

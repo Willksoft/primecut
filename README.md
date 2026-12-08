@@ -1,6 +1,6 @@
 # Prime Cut Pro
 
-**Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
+**Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas): cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
 - 921 piezas animadas y 58 plantillas listas para personalizar con tus textos, colores, fotos y logo.
@@ -10,7 +10,7 @@ crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo
 
 **[Web](https://primecutpro.vercel.app)** · **[Descargar](https://github.com/Willksoft/primecut/releases/latest)** ·
 **[Documentación](https://primecutpro.vercel.app/docs)** · **[Packs y plugins](docs/BIBLIOTECA.md)** · **[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
-**[Guía para IA](GUIA-PARA-IA.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
+**[Guía para IA](GUIA-PARA-IA.md)** · **[Crear con código](docs/PROGRAMAR.md)** · **[Registro de cambios](CHANGELOG.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
 
 ## Descargar
 
@@ -51,8 +51,11 @@ no firma y sigue igual.
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
 | IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
 
-No hay versión para Mac. En el navegador hay una [demo](https://primecutpro.vercel.app/demo) con el editor; la
-aplicación completa usa FFmpeg y los archivos de tu equipo, y es solo para Windows.
+**Mac y Linux (sin probar todavía):** la misma aplicación en una ventana propia. Mac para Apple Silicon e Intel, con
+FFmpeg de Homebrew (`brew install ffmpeg`); Linux como `.AppImage` y `.deb` (x64 y ARM64), con FFmpeg y zenity del
+sistema. Se arman en GitHub (Actions → «Versión para Mac» / «Versión para Linux»); cómo están hechas y lo que aún
+no tienen, en [mac/LEEME.md](mac/LEEME.md). En el navegador hay además una [demo](https://primecutpro.vercel.app/demo)
+con el editor.
 
 ## Índice
 
@@ -893,4 +896,4 @@ bash tests/verify.sh <carpeta>     # exportar sin recodificar
 bash tests/formats.sh <carpeta>    # todos los formatos
 ```
 
-El producto está descrito en [PRD.md](PRD.md); los resultados de las primeras fases, en [docs](docs).
+El producto está descrito en [PRD.md](PRD.md) y lo nuevo de cada versión en [CHANGELOG.md](CHANGELOG.md); cómo se programa cada cosa, con ejemplos, en [docs/PROGRAMAR.md](docs/PROGRAMAR.md); los resultados de las primeras fases, en [docs](docs).

@@ -47,6 +47,9 @@ for (const skill of ['primecut', 'promo-primecut'])
 // errores ya cometidos), formato del archivo y qué hacer si algo falla. «ampliar» y «desarrollo» son para quien tiene el código: no van.
 export const GUIDES = readdirSync(join(root, 'agent', 'skills', 'primecut')).filter((f) => f.endsWith('.md') && !['SKILL.md', 'ampliar.md', 'desarrollo.md'].includes(f))
 for (const guide of GUIDES) cpSync(join(root, 'agent', 'skills', 'primecut', guide), join(out, 'skills', 'primecut', guide))
+// La skill en inglés (PRIMECUT_IDIOMA=en): su SKILL.md y las guías traducidas.
+for (const guide of readdirSync(join(root, 'agent', 'skills', 'primecut-en')).filter((f) => f.endsWith('.md')))
+  cpSync(join(root, 'agent', 'skills', 'primecut-en', guide), join(out, 'skills', 'primecut-en', guide))
 // La ayuda para identificar tipografías (necesita Python con Pillow y numpy; es opcional).
 mkdirSync(join(out, 'utilidades'), { recursive: true })
 cpSync(join(root, 'agent', 'utilidades', 'comparar-fuentes.py'), join(out, 'utilidades', 'comparar-fuentes.py'))

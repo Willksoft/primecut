@@ -76,7 +76,8 @@ internal static class Updates
     /// </summary>
     public static string? InstalledFolder()
     {
-        if (OpenWith.Packaged) return null;
+        // La de la Store y la de Mac no se instalan solas: siguen el enlace de descarga.
+        if (OpenWith.Packaged || !OperatingSystem.IsWindows()) return null;
         using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\PrimeCutPro");
         if (key?.GetValue("InstallLocation") is not string folder || folder.Length == 0) return null;
         static string Plain(string path) => Path.GetFullPath(path).TrimEnd('\\');

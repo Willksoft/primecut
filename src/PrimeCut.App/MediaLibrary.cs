@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+#if !PRIMECUT_MAC
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+#endif
 using PrimeCut.Engine;
 
 namespace PrimeCut.App;
@@ -180,13 +182,12 @@ public sealed class MediaLibrary : IDisposable
                 PictureFiles.Kind.Ffmpeg => await ConvertWithFfmpegAsync(full, folder),
                 _ => await PrepareImageAsync(full, folder),
             };
-        using var stream = File.OpenRead(prepared);
-        var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+        var (width, height) = await ImageSizeAsync(prepared);
         var item = new MediaItem
         {
             Id = $"m{items.Count + 1}",
             Path = full,
-            Summary = MediaSummary.Image(frame.PixelWidth, frame.PixelHeight),
+            Summary = MediaSummary.Image(width, height),
             Folder = folder,
             Prepared = prepared,
         };
@@ -201,6 +202,10 @@ public sealed class MediaLibrary : IDisposable
     /// </summary>
     private static async Task<string> PrepareImageAsync(string source, string folder)
     {
+#if PRIMECUT_MAC
+        // En Mac no está el decodificador de Windows: FFmpeg lo convierte todo.
+        return await ConvertWithFfmpegAsync(source, folder);
+#else
         (string Name, Action<string> Write) plan;
         try
         {
@@ -215,6 +220,20 @@ public sealed class MediaLibrary : IDisposable
         var final = Path.Combine(folder, name);
         await WriteAsync(final, part => Task.Run(() => convert(part)));
         return final;
+#endif
+    }
+
+    /// <summary>El ancho y el alto de una foto ya preparada (PNG o JPEG).</summary>
+    private static async Task<(int Width, int Height)> ImageSizeAsync(string path)
+    {
+#if PRIMECUT_MAC
+        var size = (await FFmpeg.ProbeAsync(["-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path])).Trim().Split(',');
+        return (int.Parse(size[0]), int.Parse(size[1]));
+#else
+        await using var stream = File.OpenRead(path);
+        var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+        return (frame.PixelWidth, frame.PixelHeight);
+#endif
     }
 
     /// <summary>A PNG con FFmpeg. Un AVIF con huecos trae la transparencia como segunda imagen en grises.</summary>
@@ -241,6 +260,7 @@ public sealed class MediaLibrary : IDisposable
         return final;
     }
 
+#if !PRIMECUT_MAC
     private static (string Name, Action<string> Write) PlanImage(string source)
     {
         BitmapSource image;
@@ -302,6 +322,7 @@ public sealed class MediaLibrary : IDisposable
             encoder.Save(file);
         });
     }
+#endif
 
     /// <summary>La interfaz no pudo decodificar el original: se prepara un proxy.</summary>
     public async Task RequestProxyAsync(string id)

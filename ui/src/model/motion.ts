@@ -5,6 +5,7 @@
  */
 import { pack, type Params } from './animfx.ts'
 import { PIXEL_DIRECTIONS, pixelWipe } from './pixelwipe.ts'
+import { VFX_ENTRANCES } from './motion-vfx.ts'
 
 export interface Move {
   id: string
@@ -148,8 +149,9 @@ const fade = (k: number) => Math.max(0, Math.min(1, 1 - k))
 /** Lo que aparece moviéndose se ve entero enseguida. */
 const show = (k: number) => Math.max(0, Math.min(1, (1 - k) * 2.5))
 
-/** Entradas; las salidas son las mismas vistas al revés. */
+/** Entradas; las salidas son las mismas vistas al revés. Lo último que se hizo va primero. */
 export const ENTRANCES: MoveKind[] = [
+  ...VFX_ENTRANCES,
   ...PIXEL_WIPES,
   // Como si se moviera la cámara: el desenfoque va en la dirección del gesto.
   kind('Cámara', 'cam-zoom', 'Zoom de cámara', (k, a) => ({ zoom: 1 + 0.6 * a * k, zblur: 0.4 * a * k, alpha: show(k) })),

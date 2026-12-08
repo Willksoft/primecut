@@ -41,7 +41,9 @@ Deja de perseguir el número cuando la media suba menos de **0,005 de SSIM**; no
 - Casi nada es lineal: entra frenando (`[0.16,1,0.3,1]`), sale acelerando; escalona entradas 0,05–0,15 s.
 - `x` e `y` se quedan entre 0 y 1: para sacar algo del cuadro usa el desplazamiento en `claves`.
 - Los textos no se montan: comprueba anchos y cambios de línea.
-- No dejes cortes secos si el original tiene transición, ni transición donde corta en seco.
-- Mide colores y tipografías; no los supongas. La letra se replica con `comparar-fuentes.py`.
-- Respeta el audio de la toma; no puedes oír: no digas que suena bien.
-- Si exportas (solo si lo piden), mira cuadros del archivo exportado y cuida el disco.
+- Sin cortes secos donde hay transición, ni transición donde corta en seco.
+- Mide colores y letras; no los supongas. La letra se replica con `comparar-fuentes.py`.
+- Respeta el audio; no puedes oír: no digas que suena bien.
+- Si exportas (solo si lo piden), mira cuadros del archivo y cuida el disco.
+- Caben 64 pistas por proyecto y 64 por compuesto: parte los grupos grandes.
+- Corte seco de cámara o de claves: dos claves a una milésima.

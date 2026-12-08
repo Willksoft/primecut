@@ -1,0 +1,59 @@
+name: Versión para Linux
+
+# Arma Prime Cut Pro para Linux (x64 y ARM64) en un Linux de GitHub: un AppImage (se abre en casi cualquier
+# distribución) y un .deb (Ubuntu, Debian, Mint, Pop!_OS). Solo a mano (pestaña Actions → «Run workflow»): no se
+# empaqueta nada sin pedirlo. Necesita FFmpeg en el equipo (el .deb lo instala solo).
+on:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runtime: linux-x64
+            runner: ubuntu-latest
+          - arch: arm64
+            runtime: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Interfaz
+        run: |
+          npm --prefix ui ci
+          npm --prefix ui run build
+      - name: Programa (la aplicación de Windows sin WPF)
+        run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
+      - name: Icono
+        run: |
+          mkdir -p mac/build
+          cp assets/icono.png mac/build/icon.png
+      - name: Ventana (Electron)
+        working-directory: mac
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --linux --${{ matrix.arch }} --publish never
+      - name: Prueba de arranque (modo servidor, sin ventana)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ./mac/host/PrimeCutPro --servidor /tmp/aviso.json 0 &
+          for i in $(seq 1 60); do [ -s /tmp/aviso.json ] && break; sleep 1; done
+          cat /tmp/aviso.json
+          grep -q direccion /tmp/aviso.json
+          kill -TERM %1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prime-cut-pro-linux-${{ matrix.arch }}
+          path: |
+            mac/dist/*.AppImage
+            mac/dist/*.deb
+          retention-days: 14
