@@ -25,7 +25,7 @@ Lo que más se repite en las plantillas de Envato Elements, Motion Array y Shutt
 - **Espaciado que se cierra** (títulos de cine): `"animar":{"espaciado":[[t,0.4],[t+1.5,0.05,[0.16,1,0.3,1]]]}` mientras la `opacidad` va de 0 a 1.
 - **Máquina de escribir:** `"step|char|forward"` o `type`; el cursor, una forma `rect` fina con `bucle: "blink"`.
 - **Descifrar** `scramble`, **neón** `flicker`, **sello** `stamp`, **interferencia** `glitch` (3–6 cuadros).
-- **Una palabra cada vez o resaltada:** piezas `sub-one`, `sub-karaoke`, `sub-build`, `sub-viral` y más de 60 (`plantillasDeSubtitulos`), o una animación de Textos como caption (`anim:<efecto>`). Subtítulo de frase, otra cosa: `estilo:subcine`…
+- **Una palabra cada vez o resaltada:** piezas `sub-one`, `sub-karaoke`, `sub-build`, `sub-viral` y más de 60 (`plantillasDeSubtitulos`), un texto animado entero (`texto:<id>`) o una animación de Textos (`anim:<efecto>`). Subtítulo de frase, otra cosa: `estilo:subcine`…
 - **Énfasis sin salir:** `enfasis: "heartbeat"` (o `pulse`, `shake`) con `enfasisEn`.
 - Lo que se lee se queda unos 0,3 s por palabra más 0,5 s, nunca menos de 1 s.
 

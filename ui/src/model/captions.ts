@@ -1,7 +1,9 @@
 /**
  * Subtítulos y captions como capas. No son lo mismo:
  * - Captions: palabras animadas al ritmo de la voz, en tarjetas cortas. Pueden ser una plantilla propia (`sub-…`, ver
- *   captionlooks.ts) o cualquier animación por palabras de la biblioteca de textos (`anim:<efecto>`).
+ *   captionlooks.ts), un texto animado de la biblioteca con todo su aspecto (`texto:<id>`, ver textcaptions.ts:
+ *   letra, degradado, resplandor, sombras, efectos y modo de fusión) o cualquier animación por palabras de la
+ *   biblioteca de textos (`anim:<efecto>`).
  * - Subtítulos: la frase entera, quieta, con un estilo del grupo «Subtítulos» de la biblioteca de textos
  *   (`estilo:<id>`).
  * Aquí está la tarjeta de cada uno y cómo se cambia la plantilla de los que ya están puestos sin volver a escuchar el
@@ -13,6 +15,7 @@ import { graphicTitle } from './graphics.ts'
 import { STYLES, styled, type Title } from './title.ts'
 import type { Item } from './connected.ts'
 import { length } from './timeline.ts'
+import { textCaptionOf, textCaptionTitle } from './textcaptions.ts'
 
 export interface CaptionStyle {
   /** Color de realce (la palabra que suena, la caja de color…). */
@@ -38,7 +41,10 @@ const textEffect = (kind: string) => (kind.startsWith('anim:') ? TEXT_CAPTIONS.f
 /** ¿Es un subtítulo de frase (no palabra por palabra)? */
 export const isPhraseKind = (kind: string): boolean => Boolean(phraseStyle(kind))
 /** ¿Se puede usar para subtítulos o captions? */
-export const isSubtitleKind = (kind: string): boolean => isCaptionKind(kind) || Boolean(textEffect(kind)) || Boolean(phraseStyle(kind))
+export const isSubtitleKind = (kind: string): boolean => isCaptionKind(kind) || Boolean(textEffect(kind)) || Boolean(phraseStyle(kind)) || Boolean(textCaptionOf(kind))
+
+/** El modo de fusión que lleva la capa de una tarjeta (los textos animados de la biblioteca traen el suyo). */
+export const captionBlend = (kind: string): string | undefined => textCaptionOf(kind)?.blend
 
 /** «desde|hasta» por palabra, en segundos de la capa, una línea por palabra. */
 export const timesOf = (words: { from: number; to: number }[], start: number): string => words.map((w) => `${(w.from - start).toFixed(2)}|${(w.to - start).toFixed(2)}`).join('\n')
@@ -69,6 +75,8 @@ export function captionTitle(kind: string, text: string, second: string, style: 
  * (`estilo:…`, el estilo tal cual).
  */
 export function captionCard(kind: string, text: string, second: string, style: CaptionStyle, portrait: boolean): Title {
+  const template = textCaptionOf(kind)
+  if (template) return textCaptionTitle(template, text, portrait, style.y ?? placing('', portrait).y)
   const phrase = phraseStyle(kind)
   if (phrase) return { ...styled(phrase.id, text), subtitle: true, ...(style.y !== undefined ? { y: style.y } : {}) }
   const effect = textEffect(kind)
@@ -102,7 +110,9 @@ export function restyleCaptions(items: Item[], kind: string, style: CaptionStyle
     const old = item.title.graphic
     const keep = old && isCaptionKind(old.kind) && old.second ? old.second : evenTimes(item.title.text, length(item))
     changed++
-    return { ...item, title: captionCard(kind, item.title.text, keep, style, portrait) }
+    const blend = captionBlend(kind)
+    const { blend: _old, ...rest } = item
+    return { ...rest, ...(blend ? { blend } : {}), title: captionCard(kind, item.title.text, keep, style, portrait) }
   })
   return { items: result, changed }
 }

@@ -4,7 +4,7 @@
  */
 import { assembleCues, writeSrt, type Cue } from './model/srt'
 import { assembleWords, cards, type Word } from './model/words'
-import { captionCard, CAPTION_DEFAULTS, isPhraseKind, restyleCaptions, timesOf, type CaptionStyle } from './model/captions'
+import { captionBlend, captionCard, CAPTION_DEFAULTS, isPhraseKind, restyleCaptions, timesOf, type CaptionStyle } from './model/captions'
 import { placing } from './model/captionlooks'
 import { duration, length } from './model/timeline'
 import type { Item } from './model/connected'
@@ -71,7 +71,8 @@ export function setWordCaptions(words: Word[], style: string, color: string, loo
     const to = Math.min(total, groups[i + 1] ? Math.min(groups[i + 1][0].from - 0.05, group.at(-1)!.to + 0.6) : group.at(-1)!.to + 0.4)
     if (to - from < 0.15 || from > total - 0.1) return []
     const title = captionCard(style, group.map((w) => w.text).join(' '), timesOf(group, from), { ...CAPTION_DEFAULTS, accent: color, ...look }, portrait)
-    return [{ ...textClip(title, to - from), at: from, lane }]
+    const blend = captionBlend(style)
+    return [{ ...textClip(title, to - from), at: from, lane, ...(blend ? { blend } : {}) }]
   })
   commit(clips, { items: [...rest, ...added], selection: [], time: player.time })
   return added.length
