@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import type { Item } from './model/connected'
 import { applyMine } from './model/minelib'
 import {
+  CAPS,
   counts,
   elementFromItems,
   emptyLibrary,
@@ -151,9 +152,14 @@ function free(base: string, taken: string[]): string {
   return name
 }
 
+/** Lo que se dice cuando no cabe nada más de esa clase, o null si aún hay sitio. */
+export const fullNote = (kind: 'packs' | 'elementos' | 'movimientos' | 'proyectos'): string | null =>
+  useMyLibrary.getState()[kind].length < CAPS[kind] ? null : `Tu biblioteca está llena (caben ${CAPS[kind]}): quita alguno y vuelve a guardarlo.`
+
 /** Guarda como estilo propio las capas de texto elegidas (dos o más, de abajo arriba). */
 export function savePack(items: Item[]): string | null {
   const now = useMyLibrary.getState()
+  if (fullNote('packs')) return null
   const made = packFromItems(free('Mi estilo de textos', now.packs.map((p) => p.id)), items)
   if (!made) return null
   keep({ ...now, packs: [...now.packs, made] })
@@ -163,6 +169,7 @@ export function savePack(items: Item[]): string | null {
 /** Guarda las capas elegidas como un elemento (o una transición): se pone entero donde se quiera desde «Proyectos». */
 export function saveElement(items: Item[], group: MyElementGroup, ratio: string): string | null {
   const now = useMyLibrary.getState()
+  if (fullNote('elementos')) return null
   const made = elementFromItems(free(group === 'Transiciones' ? 'Mi transición' : 'Mi elemento', now.elementos.map((e) => e.id)), group, items, ratio)
   if (!made) return null
   keep({ ...now, elementos: [...now.elementos, made] })
@@ -172,6 +179,7 @@ export function saveElement(items: Item[], group: MyElementGroup, ratio: string)
 /** Guarda el movimiento de entrada (las claves del primer segundo y medio) de una capa. */
 export function saveMove(item: Item): string | null {
   const now = useMyLibrary.getState()
+  if (fullNote('movimientos')) return null
   const made = moveFromItem(free('Mi movimiento', now.movimientos.map((m) => m.id)), item)
   if (!made) return null
   keep({ ...now, movimientos: [...now.movimientos, made] })
@@ -201,6 +209,7 @@ async function encodePicture(bitmap: ImageBitmap): Promise<string | null> {
  */
 export async function saveProject(file: ProjectFile, bitmapOf: (path: string) => ImageBitmap | undefined, poster = 0): Promise<string | null> {
   const now = useMyLibrary.getState()
+  if (fullNote('proyectos')) return null
   const label = free('Mi plantilla', now.proyectos.map((p) => p.id))
   const images = [...now.imagenes]
   const swapped = new Map<string, string>()

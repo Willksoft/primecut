@@ -134,13 +134,24 @@ html.phone .viewer-title {
   padding: 2px 84px 0;
 }
 
-/* El tiempo y los botones de reproducir en una sola fila: así el video se ve más grande. */
+/* El tiempo y los botones de reproducir en una sola fila (así el video se ve más grande), con el play justo en el centro. */
 html.phone .editor .workspace .transport {
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'time play';
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: 'time play .';
   justify-content: stretch;
   padding: 0 8px 4px;
   font-size: 12px;
+}
+
+/* El total va debajo del tiempo: al lado empujaría el play fuera del centro. */
+html.phone .transport .time {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+html.phone .transport .time em {
+  font-size: 11px;
 }
 
 /* El zoom del visor, el fondo y la pantalla completa no caben: se queda lo de reproducir. */
@@ -289,10 +300,6 @@ html.phone .projects {
     display: none;
   }
 
-  html.phone .transport .time em {
-    display: none;
-  }
-
   html.phone .home-bar {
     padding: 10px 8px;
   }
@@ -339,11 +346,6 @@ html.phone .projects {
   }
 
   html.phone .viewer-title {
-    display: none;
-  }
-
-  /* Junto a los botones solo cabe el tiempo del cabezal. */
-  html.phone .transport .time em {
     display: none;
   }
 

@@ -11,7 +11,7 @@ import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
 import { LIMITE_TEXTO_AJUSTE } from '../ui/src/model/ownpiece-types.ts'
 import { propsFor, trackOf, withExpression, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import { TAGS } from '../ui/src/model/tags.ts'
-import { length } from '../ui/src/model/timeline.ts'
+import { length, offsetOf, sourceAt } from '../ui/src/model/timeline.ts'
 import * as core from './core.ts'
 
 export type Spec = Record<string, unknown>
@@ -152,7 +152,7 @@ export function find(s: core.Session, ref: unknown): Item {
 }
 
 /** «valores» (fijos) y «animar» (cada propiedad con sus claves y su curva). */
-export function ownProps(item: Item | core.Session['clips'][number], spec: Spec, start: number, ease: KeyEase | undefined): void {
+export function ownProps(item: Item, spec: Spec, ease: KeyEase | undefined): void {
   for (const [name, value] of Object.entries((spec.valores ?? {}) as Spec)) Object.assign(item, withValue(item, propNamed(item, name), number(value, name)))
   for (const [name, list] of Object.entries((spec.animar ?? {}) as Spec)) {
     const prop = propNamed(item, name)
@@ -169,7 +169,7 @@ export function ownProps(item: Item | core.Session['clips'][number], spec: Spec,
     const keys = (points as unknown[]).map((given): FxTrack['keys'][number] => {
       if (!Array.isArray(given) || given.length < 2 || given.length > 3) wrong()
       const [at, value, curve] = given as [unknown, unknown, unknown]
-      const time = round(number(at, name) - start)
+      const time = toKey(item, number(at, name))
       const v = Math.max(prop.min, Math.min(prop.max, number(value, name)))
       if (curve === undefined) return [time, v]
       if (!Array.isArray(curve) || curve.length !== 4) wrong()
@@ -213,6 +213,13 @@ export function propsOf(value: Spec, current: LayerFx | undefined, pictureOnly: 
 }
 
 /**
+ * La aplicación guarda las claves en segundos del archivo original y aquí se dan en segundos del video: con velocidad
+ * o curva de velocidad no basta con restar el inicio de la capa.
+ */
+export const toKey = (clip: Item, en: number): number => round(sourceAt(clip, en - clip.at))
+export const fromKey = (clip: Item, at: number): number => round(clip.at + offsetOf(clip, at))
+
+/**
  * Las claves van en segundos del video. Si todas caen antes de que la capa empiece, casi seguro se
  * contaron desde la capa y no se vería ningún movimiento: mejor decirlo que guardarlo.
  */
@@ -222,7 +229,7 @@ function beforeStart(times: number[], start: number, what: string): void {
 }
 
 /** Pistas de claves de propiedades y colores: `{ nombre: [[segundo del video, valor], ...] }`. */
-export function tracksOf<T>(value: Spec, names: Record<string, string>, start: number, ease: KeyEase | undefined, read: (v: unknown, name: string) => T) {
+export function tracksOf<T>(value: Spec, names: Record<string, string>, item: Item, ease: KeyEase | undefined, read: (v: unknown, name: string) => T) {
   const out: Record<string, { keys: [number, T][]; ease?: KeyEase }> = {}
   for (const [name, list] of Object.entries(value)) {
     const param = names[name] ?? fail(`No se puede animar «${name}». Son: ${Object.keys(names).join(', ')}.`)
@@ -234,9 +241,9 @@ export function tracksOf<T>(value: Spec, names: Record<string, string>, start: n
     const keys = (list as unknown[]).map((pair): [number, T] => {
       if (!Array.isArray(pair) || pair.length !== 2) fail(`«${name}» es una lista de parejas [segundo, valor].`)
       const [at, v] = pair as [unknown, unknown]
-      return [round(number(at, name) - start), read(v, name)]
+      return [toKey(item, number(at, name)), read(v, name)]
     })
-    beforeStart(keys.map(([at]) => round(at + start)), start, `«${name}»`)
+    beforeStart((list as [number, unknown][]).map(([at]) => Number(at)), item.at, `«${name}»`)
     out[param] = { keys: keys.sort((a, b) => a[0] - b[0]), ...(ease ? { ease } : {}) }
   }
   return out
@@ -281,7 +288,7 @@ export function keysOf(
       opacity: k.opacidad === undefined ? pose.opacity : Math.max(0, Math.min(1, number(k.opacidad, 'claves.opacidad'))),
     }
     return {
-      at: round(Math.max(0, item.from + number(k.en, 'claves.en') - item.at)),
+      at: Math.max(0, toKey(item, number(k.en, 'claves.en'))),
       ...pose,
       ...(k.bezier ? { curve: k.bezier as Keyframe['curve'] } : {}),
       ...(own ? { path: k.recorrido as Keyframe['path'] } : {}),
@@ -296,7 +303,7 @@ export function keysOf(
 }
 
 /** «figuraClaves»: [segundo del video, puntos, tiradores o null, curva]. */
-export function pathKeysOf(value: unknown, start: number): PathKey[] {
+export function pathKeysOf(value: unknown, item: Item): PathKey[] {
   const wrong = () => fail('«figuraClaves» es una lista de [segundo, puntos] o [segundo, puntos, tiradores, curva].')
   if (!Array.isArray(value) || !value.length) wrong()
   return (value as unknown[])
@@ -307,7 +314,7 @@ export function pathKeysOf(value: unknown, start: number): PathKey[] {
       const list = points as PenPoint[]
       const own = handles === undefined || handles === null ? list.map((): Handle => null) : handlesOf(handles, list.length)
       if (curve !== undefined && !four(curve)) wrong()
-      return [round(number(at, 'figuraClaves') - start), list, own, ...(curve ? [curve] : [])] as PathKey
+      return [toKey(item, number(at, 'figuraClaves')), list, own, ...(curve ? [curve] : [])] as PathKey
     })
     .sort((a, b) => a[0] - b[0])
 }

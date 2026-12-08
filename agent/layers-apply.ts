@@ -475,7 +475,9 @@ export function putElement(s: core.Session, spec: Spec): number {
     if (prefix) copy.name = copy.name ? `${prefix}: ${copy.name}` : prefix
     if (limit !== undefined) {
       const end = Math.min(copy.at + length(copy), limit)
-      if (end > copy.at + 0.001) copy.to = round(copy.from + (end - copy.at))
+      // Lo que empezaría después de «hasta» no entra.
+      if (end <= copy.at + 0.001) continue
+      copy.to = round(copy.from + (end - copy.at) * (copy.speed ?? 1))
     }
     stack(s, copy, undefined)
     s.items.push(copy)

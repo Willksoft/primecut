@@ -6,7 +6,7 @@ import { TAGS, tagById } from '../model/tags'
 import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
 import { notify, player, replaceWith, setTrackColor, useStore, enterCompound, enterGroup, withGroups } from '../store'
-import { saveElement, saveMove, savePack } from '../myLibrary'
+import { fullNote, saveElement, saveMove, savePack } from '../myLibrary'
 import { GESTOS } from '../model/interfaz-gestos'
 import { ponerGesto } from '../interfazUi'
 import { useViewerUi } from '../viewerUi'
@@ -99,7 +99,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
   const chosenTexts = items.filter((i) => selection.includes(i.id) && i.title && !i.title.shape && !i.title.graphic)
   const packEntries: Entry[] = chosenTexts.length >= 2 ? [{ label: 'Guardar como mi estilo de textos', run: from(() => {
     const saved = savePack(chosenTexts)
-    notify(saved ? `Guardado como «${saved}» en Texto → Estilos (o Animados), categoría «Mis estilos de varios textos».` : 'No se pudo guardar ese estilo.', { kind: saved ? 'success' : 'error' })
+    notify(saved ? `Guardado como «${saved}» en Texto → Estilos (o Animados), categoría «Mis estilos de varios textos».` : fullNote('packs') ?? 'No se pudo guardar ese estilo.', { kind: saved ? 'success' : 'error' })
   }) }] : []
 
   // Las capas elegidas (textos, formas, piezas y ajustes) se guardan juntas como un elemento o una transición propios, y la animación de una, como movimiento.
@@ -108,11 +108,11 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
     ? [
         { label: chosen.length > 1 ? `Guardar las ${chosen.length} capas como mi elemento` : 'Guardar la capa como mi elemento', run: from(() => {
           const saved = saveElement(chosen, 'Interfaz', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
-          notify(saved ? `Guardado como «${saved}» en Gráficos → De plantillas.` : 'No se pudo guardar ese elemento.', { kind: saved ? 'success' : 'error' })
+          notify(saved ? `Guardado como «${saved}» en Gráficos → De plantillas.` : fullNote('elementos') ?? 'No se pudo guardar ese elemento.', { kind: saved ? 'success' : 'error' })
         }) },
         { label: 'Guardar como mi transición', run: from(() => {
           const saved = saveElement(chosen, 'Transiciones', useStore.getState().format === 'auto' ? '16:9' : useStore.getState().format)
-          notify(saved ? `Guardada como «${saved}» en Gráficos → De plantillas → Transiciones.` : 'No se pudo guardar esa transición.', { kind: saved ? 'success' : 'error' })
+          notify(saved ? `Guardada como «${saved}» en Gráficos → De plantillas → Transiciones.` : fullNote('elementos') ?? 'No se pudo guardar esa transición.', { kind: saved ? 'success' : 'error' })
         }) },
         ...(chosen.length
           ? [{ label: 'Guardar como Lottie…', run: from(() => void saveLottie({ only: new Set(chosen.map((item) => item.id)) })) }]
@@ -120,7 +120,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         ...(chosen.length === 1 && (chosen[0].keys?.length ?? 0) >= 2
           ? [{ label: 'Guardar su movimiento como mío', run: from(() => {
               const saved = saveMove(chosen[0])
-              notify(saved ? `Guardado como «${saved}» en Animaciones.` : 'Esa capa no tiene un movimiento de entrada que guardar.', { kind: saved ? 'success' : 'error' })
+              notify(saved ? `Guardado como «${saved}» en Animaciones.` : fullNote('movimientos') ?? 'Esa capa no tiene un movimiento de entrada que guardar.', { kind: saved ? 'success' : 'error' })
             }) }]
           : []),
       ]

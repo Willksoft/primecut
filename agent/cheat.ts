@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs'
 import { fullPose } from '../ui/src/model/channels.ts'
 import { PIEZA_PROPIA } from '../ui/src/model/ownpiece.ts'
 import { geometry } from '../ui/src/model/compose.ts'
-import { length } from '../ui/src/model/timeline.ts'
+import { length, sourceAt } from '../ui/src/model/timeline.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import * as core from './core.ts'
 import { kindOf } from './layers-common.ts'
@@ -137,7 +137,7 @@ function search(frames: Frames, item: Item, t: Template, image: { width: number;
   for (let index = first; index <= last; index++) {
     // La pose de la capa en ese momento (fuera de su tramo, la del extremo).
     const local = Math.max(0, Math.min(duration - 0.001, index / frames.fps - item.at))
-    const pose = fullPose(item, item.from + local)
+    const pose = fullPose(item, sourceAt(item, local))
     if (Math.abs(pose.rotate) > 1) continue
     const placed = geometry(image, canvas, { ...item.look, x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate })
     const w = placed.width * frames.width

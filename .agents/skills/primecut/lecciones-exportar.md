@@ -17,6 +17,7 @@
 - Para un video con muchas capas, un **script** que arme la lista de capas y las aplique con `primecut_capas` es mejor que editar a mano: se rehace con un cambio. Crea el proyecto con `nuevo` + `ajustes` (`fps`) y aplica las capas con `capas`.
 - `capas --reemplazar` **no limpia la lista `media`**: acumula entradas viejas (rutas de copias de trabajo ya borradas). Para un proyecto limpio, bórralo y créalo de nuevo.
 - El análisis del recorte deja una copia de seguridad `.primecut.antes` junto al proyecto: no hace falta guardarla.
+- **El video de la persona puede traer cortes propios**: búscalos antes de elegir `desde`, o se cuela la toma anterior.
 - Fotos de ejemplo `muestra:` / `cara:` (catálogo `fotos`) donde el original tenga fotos de personas; di cuáles sustituyes. Marcas y nombres ajenos, genéricos.
 
 ## Motion graphics (piezas, textos animados, interfaces; con o sin video)

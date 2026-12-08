@@ -8,10 +8,10 @@ import { findMaterial, projectLibrary } from '../ui/src/model/library.ts'
 import { dressed } from '../ui/src/model/material-presets.ts'
 import { PATH_PRESETS } from '../ui/src/model/path-presets.ts'
 import { CAMERA_PROPS, PROPS, propsFor, trackOf, withTrack } from '../ui/src/model/props.ts'
-import { length, type Look } from '../ui/src/model/timeline.ts'
+import { length, sourceAt, type Look } from '../ui/src/model/timeline.ts'
 import type { Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
-import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
+import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, fromKey, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
 import { clipParts, maskWords } from './layers-parts.ts'
 import { ANIMATOR_FIELDS, ANIMATOR_NUMBERS, CYCLE_FIELDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES, animatorsOf, textOf, withMotion } from './layers-text.ts'
 import { cameraOf, materialFrom, shapeOf } from './layers-vocabulary.ts'
@@ -140,13 +140,12 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   } else if (spec.desenfoqueDeClaves !== undefined) item.motionBlur = spec.desenfoqueDeClaves ? true : undefined
   else if (spec.claves !== undefined || spec.trayecto !== undefined) item.motionBlur = true
 
-  const start = item.at - item.from
   const pictureOnly = !drawn
   let fx = item.title ? item.title.fx : item.fx
   if (spec.propiedades !== undefined) fx = propsOf(record(spec.propiedades, 'propiedades'), fx, pictureOnly)
   let tracks: FxKeys | undefined
   if (spec.propiedadClaves !== undefined) {
-    const added = tracksOf(record(spec.propiedadClaves, 'propiedadClaves'), TRACKS, start, ease, (v, name) => number(v, name))
+    const added = tracksOf(record(spec.propiedadClaves, 'propiedadClaves'), TRACKS, item, ease, (v, name) => number(v, name))
     tracks = merged(item.title ? item.title.fxKeys : item.fxKeys, added) as FxKeys
     // Animar algo que no está puesto lo pone, para que haya qué mover.
     for (const param of Object.keys(added).filter((p) => added[p])) {
@@ -167,11 +166,11 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
     const colorNames = { color: 'tint', color2: 'tint2', color3: 'tint3' }
     item.title = {
       ...item.title,
-      materialKeys: merged(item.title.materialKeys, tracksOf(numbers, MATERIAL_NUMBERS as Record<string, string>, start, ease, (v, name) => number(v, name))) as Title['materialKeys'],
-      materialColors: merged(item.title.materialColors, tracksOf(colored, colorNames, start, ease, color)) as Title['materialColors'],
+      materialKeys: merged(item.title.materialKeys, tracksOf(numbers, MATERIAL_NUMBERS as Record<string, string>, item, ease, (v, name) => number(v, name))) as Title['materialKeys'],
+      materialColors: merged(item.title.materialColors, tracksOf(colored, colorNames, item, ease, color)) as Title['materialColors'],
     }
   }
-  const tinted = spec.colorClaves === undefined ? undefined : tracksOf(record(spec.colorClaves, 'colorClaves'), COLORS, start, ease, color)
+  const tinted = spec.colorClaves === undefined ? undefined : tracksOf(record(spec.colorClaves, 'colorClaves'), COLORS, item, ease, color)
   const colors = tinted && (merged(item.title?.colorKeys, tinted) as ColorKeys)
   for (const param of Object.keys(tinted ?? {}).filter((p) => tinted![p])) {
     const id = param.split('.')[0] as FxId
@@ -196,12 +195,12 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   if (spec.trayecto !== undefined) {
     const made = projectLibrary().moves.find((m) => m.id === spec.trayecto)
     const found = PATH_PRESETS.find((p) => p.id === spec.trayecto) ?? (made ? { keys: () => made.keys } : fail(`No existe el recorrido «${spec.trayecto}». Mira el catálogo «recorridos».`))
-    item.keys = found!.keys(length(item)).map((k) => ({ ...k, at: item.from + k.at }))
+    item.keys = found!.keys(length(item)).map((k) => ({ ...k, at: sourceAt(item, k.at) }))
     delete item.keyEase
   }
   if (kind === 'ajuste') cameraOf(s, item, spec)
-  ownProps(item, spec, start, ease)
-  if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, start) : undefined }
+  ownProps(item, spec, ease)
+  if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, item) : undefined }
   return notices
 }
 
@@ -210,7 +209,6 @@ export function specOf(s: core.Session, number_: number): Spec {
   const item = find(s, number_)
   const kind = kindOf(s, item)
   const title = item.title
-  const start = item.at - item.from
   const back = <T>(from: Record<string, string>, value: T) => Object.entries(from).find(([, v]) => v === value)?.[0]
   const base = title ? { x: title.x, y: title.y } : { x: 0.5, y: 0.5 }
   const out: Spec = { capa: number_, tipo: kind, nombre: item.name, colorTarjeta: item.tag, en: item.at, hasta: round(item.at + length(item)), pista: item.lane, opacidad: item.opacity }
@@ -246,7 +244,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   } else if (title?.graphic) {
     Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.code ? { codigo: title.graphic.code } : {}), ...(title.graphic.ajustes && Object.keys(title.graphic.ajustes).length ? { controles: title.graphic.ajustes } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
   } else if (item.mediaId !== ADJUSTMENT) {
-    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume })
+    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed })
     if (item.look) Object.assign(out, { x: round(0.5 + (item.look.x ?? 0)), y: round(0.5 + (item.look.y ?? 0)), escala: item.look.zoom })
   }
   const fx = title ? title.fx : item.fx
@@ -260,13 +258,13 @@ export function specOf(s: core.Session, number_: number): Spec {
   /** Las claves de una pista (de números o de colores) con los segundos contados desde el inicio de la capa. */
   type Tracked = Partial<Record<string, { keys: readonly (readonly [number, unknown, ...unknown[]])[] }>>
   const tracks = (value: Tracked | undefined, names: Record<string, string>) =>
-    value && Object.fromEntries(Object.entries(value).flatMap(([param, t]) => (t ? [[back(names, param), t.keys.map(([at, v]) => [round(start + at), v])]] : [])))
+    value && Object.fromEntries(Object.entries(value).flatMap(([param, t]) => (t ? [[back(names, param), t.keys.map(([at, v]) => [fromKey(item, at as number), v])]] : [])))
   out.propiedadClaves = tracks(title ? title.fxKeys : item.fxKeys, TRACKS)
   out.colorClaves = tracks(title?.colorKeys, COLORS)
   const own = propsFor(item).flatMap((p) => {
     const track = trackOf(item, p)
     if (!track) return []
-    const keys = track.keys.map(([at, v, curve]) => [round(start + at), v, ...(curve ? [curve] : [])])
+    const keys = track.keys.map(([at, v, curve]) => [fromKey(item, at), v, ...(curve ? [curve] : [])])
     // Una curva que no es la de siempre va con sus claves, para que al volver a pasarlas den lo mismo.
     return [[p.key, track.ease && track.ease !== 'smooth' ? { curva: back(EASES, track.ease), claves: keys } : keys]]
   })
@@ -286,7 +284,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   ].flatMap(([id, v]) => (typeof v === 'number' ? [[[...PROPS, ...CAMERA_PROPS].find((p) => p.id === id)!.key, v]] : []))
   if (fixed.length) out.valores = Object.fromEntries(fixed)
   if (item.keys) {
-    out.claves = item.keys.map((k) => ({ en: round(start + k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}), ...(k.path ? { recorrido: k.path } : {}) }))
+    out.claves = item.keys.map((k) => ({ en: fromKey(item, k.at), x: round(base.x + k.x), y: round(base.y + k.y), escala: k.zoom, giro: k.rotate, opacidad: k.opacity, ...(k.curve ? { bezier: k.curve } : {}), ...(k.path ? { recorrido: k.path } : {}) }))
     out.curva = back(EASES, item.keyEase ?? 'smooth')
   }
   if (title && (title.shape || title.graphic)) Object.assign(out, { entrada: title.animIn, salida: title.animOut, bucle: title.animLoop, tiempoAnim: title.animTime })
@@ -306,7 +304,7 @@ export function specOf(s: core.Session, number_: number): Spec {
       return said
     })
   if (title?.shape?.handles) out.tiradores = title.shape.handles
-  if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [round(start + at), points, handles, ...(curve ? [curve] : [])])
+  if (title?.pathKeys) out.figuraClaves = title.pathKeys.map(([at, points, handles, curve]) => [fromKey(item, at), points, handles, ...(curve ? [curve] : [])])
   if (title && item.mask) out.mascara = maskWords(item.mask)
   if (item.orient) out.orientar = true
   if (item.cam) {

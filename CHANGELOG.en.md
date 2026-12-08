@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md aa0ed2f9dc54 -->
+<!-- fuente: CHANGELOG.md 5919201675b5 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -8,6 +8,10 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 
 ## 1.6.1 — in preparation
 
+- The play button always sits in the center: in the viewer (on phones too, with the total time underneath), when reviewing a media file, in the agent view and in the text player.
+- When the library is full, saving now says so instead of answering "saved" and losing it.
+- Placing a library element with an end time no longer brings in layers that start after it.
+- The AI now places keyframes correctly on slow-motion or sped-up videos: before, they shifted in time with the speed.
 - The web demo looks right on a phone: the video on top, the timeline below, the modules in a bar at the bottom and the settings in a panel that slides up; in landscape too.
 - The AI now gets the answer when it starts the browser server (over MCP and the console it arrived empty).
 - In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.

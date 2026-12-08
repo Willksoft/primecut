@@ -13,6 +13,10 @@ export const versiones: Version[] = [
   {
     numero: '1.6.1',
     cambios: [
+      'El botón de reproducir queda siempre en el centro: en el visor (también en el teléfono, con el tiempo total debajo), al revisar un medio, en la vista del agente y en el reproductor de un texto.',
+      'Con la biblioteca llena, guardar lo dice en vez de contestar «guardado» y perderlo.',
+      'Al poner un elemento de la biblioteca con «hasta», las capas que empezaban después ya no se cuelan.',
+      'La IA ya coloca bien los fotogramas clave en videos a cámara lenta o rápida: antes se movían de segundo según la velocidad.',
       'La demo de la web se ve bien en el teléfono: el video arriba, el timeline debajo, los módulos en una barra abajo y los ajustes en un panel que sube; también en horizontal.',
       'La IA ya recibe la respuesta al encender el servidor para el navegador (por MCP y por la consola llegaba vacía).',
       'En «ElevenAgents Architect», y en las piezas propias, los colores con transparencia (#rrggbbaa) ya valen: antes salía un aviso en rojo sobre el video.',

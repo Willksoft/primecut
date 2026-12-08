@@ -62,6 +62,48 @@ test('una clave que solo cambia la opacidad hereda sitio, tamaño y giro de la c
   assert.deepEqual([clip.keys![0].x, clip.keys![0].y, clip.keys![0].zoom, clip.keys![0].rotate], [0.2, 0.1, 1.2, 8])
 })
 
+test('con velocidad, las claves caen en el segundo del video que se pidió y se leen igual', (t) => {
+  if (!hasFfmpeg()) return t.skip('sin FFmpeg')
+  const movie = join(folder, 'largo.mp4')
+  ffmpeg(['-f', 'lavfi', '-i', 'color=black:s=64x36:r=25:d=8', '-pix_fmt', 'yuv420p', movie])
+  const file = join(folder, 'claves-lentas.primecut')
+  core.newProject(file, { format: '16:9', seconds: 6 })
+  const claves = [{ en: 2, escala: 1 }, { en: 4, escala: 2 }]
+  call('primecut_capas', { proyecto: file, capas: [{ tipo: 'video', archivo: movie, desde: 3, en: 2, hasta: 4, velocidad: 0.5, claves, animar: { x: [[2, 0], [4, 0.2]] } }] })
+  const item = core.load(file).items[0]
+  // La aplicación guarda las claves en segundos del original: 2 s de video a media velocidad son 1 s del archivo.
+  assert.deepEqual(item.keys!.map((k) => k.at), [3, 4])
+  assert.deepEqual(item.channels!.x!.keys.map(([at]) => at), [3, 4])
+  const read = call('primecut_ver', { proyecto: file, capa: 1 })
+  assert.match(JSON.stringify(read), /"velocidad":0\.5/)
+  assert.match(JSON.stringify(read), /"claves":\[\{"en":2,[^\]]*\{"en":4,/)
+})
+
+test('con la biblioteca llena, guardar lo dice en vez de contestar «guardado» y perderlo', () => {
+  const before = process.env.PRIMECUT_LIBRARY
+  const pipe = process.env.PRIMECUT_PIPE
+  // Ni la biblioteca de la persona ni la aplicación que tenga abierta.
+  process.env.PRIMECUT_LIBRARY = join(folder, 'llena', 'biblioteca.json')
+  process.env.PRIMECUT_PIPE = `PrimeCutPro.NoExiste.${process.pid}`
+  try {
+    const file = join(folder, 'llena.primecut')
+    core.newProject(file, { format: '9:16', seconds: 3 })
+    call('primecut_capas', { proyecto: file, capas: [{ tipo: 'texto', nombre: 'Titular', texto: 'Hola', en: 0, hasta: 2 }] })
+    const save = (nombre: string) => call('primecut_biblioteca', { accion: 'guardarElemento', nombre, proyecto: file, capas: ['Titular'] })
+    save('Uno')
+    const library = JSON.parse(readFileSync(process.env.PRIMECUT_LIBRARY, 'utf8')) as { elementos: { id: string; name: string }[] }
+    library.elementos = Array.from({ length: 300 }, (_, i) => ({ ...library.elementos[0], id: `mi-${i}`, name: `E${i}` }))
+    writeFileSync(process.env.PRIMECUT_LIBRARY, JSON.stringify(library))
+    assert.throws(() => save('El que no cabe'), /No queda sitio en «elementos»/)
+    assert.doesNotMatch(readFileSync(process.env.PRIMECUT_LIBRARY, 'utf8'), /El que no cabe/)
+  } finally {
+    if (before === undefined) delete process.env.PRIMECUT_LIBRARY
+    else process.env.PRIMECUT_LIBRARY = before
+    if (pipe === undefined) delete process.env.PRIMECUT_PIPE
+    else process.env.PRIMECUT_PIPE = pipe
+  }
+})
+
 test('medir encuentra un rectángulo y un círculo de medidas conocidas', (t) => {
   if (!hasFfmpeg()) return t.skip('sin FFmpeg')
   const image = join(folder, 'medidas.ppm')

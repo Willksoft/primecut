@@ -42,9 +42,25 @@
 /* Reproducir solo este texto en el visor, que es su vista previa. */
 .studio-transport {
   display: grid;
-  grid-template-columns: 30px 30px minmax(0, 1fr) auto;
+  grid-template-columns: 1fr 44px 1fr;
   align-items: center;
   gap: 6px;
+}
+
+/* La barra de tiempo arriba; debajo, el play en el centro, el segundo a un lado y el bucle al otro. */
+.studio-transport input {
+  grid-area: 1 / 1 / 2 / -1;
+  min-width: 0;
+}
+
+.studio-transport .studio-play {
+  grid-area: 2 / 2;
+}
+
+.studio-transport .studio-loop {
+  grid-area: 2 / 3;
+  justify-self: end;
+  width: 30px;
 }
 
 .studio-transport button {
@@ -77,9 +93,8 @@
 }
 
 .studio-transport output {
-  min-width: 38px;
+  grid-area: 2 / 1;
   font-size: 11.5px;
-  text-align: right;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

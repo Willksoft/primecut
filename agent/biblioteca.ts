@@ -17,7 +17,7 @@ import type { Curve } from '../ui/src/model/ramp.ts'
 import { crc32, dataStart, directory, localHeader, readDirectory, safeName, type ZipEntry } from '../ui/src/model/zip.ts'
 import { applyMine } from '../ui/src/model/minelib.ts'
 import type { Material } from '../ui/src/model/material.ts'
-import {
+import { CAPS, noRoomFor,
   describe,
   elementFromItems,
   emptyLibrary,
@@ -116,7 +116,10 @@ export function sync(): { library: MyLibrary; aplicacion: boolean } {
 /** Guarda en el archivo (y en la aplicación si está abierta) lo que `change` añada o quite. */
 function update(change: (library: MyLibrary) => MyLibrary): { library: MyLibrary; aplicacion: boolean } {
   const { library } = sync()
-  const next = tidyLibrary(change(library))
+  const wanted = change(library)
+  const full = noRoomFor(library, wanted)
+  if (full) fail(`No queda sitio en «${full}» de tu biblioteca (caben ${CAPS[full]}): no se guardó nada. Quita alguno (accion «quitar») y vuelve a guardarlo.`)
+  const next = tidyLibrary(wanted)
   writeMine(next)
   applyMine(next)
   try {

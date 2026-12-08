@@ -11,7 +11,7 @@ import { easeDe, planificar, type CapaEstado, type CurveEstado } from '../ui/src
 import { setColorKey, setFxKey } from '../ui/src/model/fxanim.ts'
 import { setKey } from '../ui/src/model/keyframes.ts'
 import { withTune } from '../ui/src/model/animtune.ts'
-import { length, nextId, type Clip } from '../ui/src/model/timeline.ts'
+import { length, nextId, sourceAt, type Clip } from '../ui/src/model/timeline.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import { TITLE } from '../ui/src/model/title.ts'
 import { ADJUSTMENT } from '../ui/src/model/fx.ts'
@@ -91,7 +91,7 @@ function shift(s: core.Session, item: Item, dx: number, dy: number, at: number):
   if (!dx && !dy) return
   const inside = insideTime(item, item.at, at)
   if (item.keys?.length) {
-    const source = item.from + (inside - item.at)
+    const source = sourceAt(item, inside - item.at)
     const pose = fullPose(item, source)
     item.keys = setKey(item.keys, source, { x: pose.x + dx, y: pose.y + dy }, { x: pose.x, y: pose.y, zoom: pose.zoom, rotate: pose.rotate, opacity: pose.opacity }, item.keyEase)
     return
@@ -176,7 +176,7 @@ const visible = (s: core.Session, at: number): StateItem[] =>
     .filter((i) => i.lane > 0 && !i.hidden && !i.cam && i.at <= at + 0.001 && at < i.at + length(i) - 0.001)
     .map((item) => ({ item, capa: capaOf(s, item, at) }))
 
-const sourceAtTimeline = (item: Item, time: number) => item.from + Math.max(0, Math.min(length(item), time - item.at))
+const sourceAtTimeline = (item: Item, time: number) => sourceAt(item, Math.max(0, Math.min(length(item), time - item.at)))
 
 function animateLayer(
   item: Item,

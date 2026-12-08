@@ -3,7 +3,7 @@ import { Download, Save, Trash2, Upload } from '../icons'
 import { useRef, useState } from 'react'
 import { describe, describeCounts, PACK_PARTS, packOf, type PackPart } from '../model/mylibrary'
 import { readZip } from '../model/zip'
-import { addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
+import { fullNote, addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
 import { platform } from '../platform'
 import { pictures } from '../media/pictures'
 import { notify, projectData, useStore } from '../store'
@@ -112,7 +112,7 @@ export function MyLibraryTools() {
                 return found ? pictures.get(found[0]) : undefined
               }
               const saved = await saveProject(projectData(), bitmapOf)
-              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Plantillas (con sus fotos; los videos y sonidos no viajan).` : 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Plantillas (con sus fotos; los videos y sonidos no viajan).` : fullNote('proyectos') ?? 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
             }}
           >
             <Save size={13} aria-hidden /> Guardar plantilla

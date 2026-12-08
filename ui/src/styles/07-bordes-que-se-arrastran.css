@@ -284,17 +284,27 @@ textarea {
   border-radius: 10px;
 }
 
+/* La barra de tiempo arriba y debajo el play, en el centro, como en el visor. */
 .source-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 10px 0;
   font-variant-numeric: tabular-nums;
 }
 
+.source-bar > button {
+  grid-area: 2 / 2;
+}
+
+.source-bar > span {
+  grid-area: 2 / 1;
+}
+
 .source-range {
   position: relative;
-  flex: 1;
+  grid-area: 1 / 1 / 2 / -1;
 }
 
 .source-range i {

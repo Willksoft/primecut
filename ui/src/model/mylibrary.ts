@@ -164,6 +164,16 @@ const MOST_IMAGES = 16
 const MOST_IMAGES_TOTAL = 6_000_000
 const MOST_PARAMS = 24
 
+/** Cuántas cosas caben de cada clase. Al leer la biblioteca, lo que pase de aquí se recorta: antes de guardar hay que mirarlo. */
+export const CAPS = {
+  materiales: MOST, packs: MOST, estilos: MOST, elementos: MOST, movimientos: MOST, acabados: MOST, efectos: MOST, preajustes: MOST,
+  curvas: MOST, efectosNuevos: MOST, plugins: MOST, imagenes: MOST_IMAGES, medios: 200, proyectos: 40,
+} as const
+
+/** La clase que no admite lo que se quiere añadir (se perdería sin avisar), o null si cabe todo. */
+export const noRoomFor = (before: MyLibrary, wanted: MyLibrary): keyof typeof CAPS | null =>
+  (Object.keys(CAPS) as (keyof typeof CAPS)[]).find((kind) => wanted[kind].length > CAPS[kind] && wanted[kind].length > before[kind].length) ?? null
+
 export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [], medios: [], plugins: [] })
 
 export const slugOf = (text: string): string =>
@@ -428,7 +438,7 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     out.imagenes.push({ id: free, name: label, data: i.data })
   }
   const mediaIds = new Set<string>()
-  for (const m of Array.isArray(raw.medios) ? raw.medios.slice(0, 200) : []) {
+  for (const m of Array.isArray(raw.medios) ? raw.medios.slice(0, CAPS.medios) : []) {
     if (!isObject(m) || typeof m.file !== 'string' || !MEDIA_PATH.test(m.file) || !finite(m.bytes) || m.bytes < 0) continue
     const kind = (['video', 'audio', 'imagen'] as const).find((k) => k === m.kind)
     if (!kind) continue
@@ -438,7 +448,7 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     mediaIds.add(id)
     out.medios.push({ id, name: label, kind, file: m.file, bytes: Math.round(m.bytes) })
   }
-  for (const p of Array.isArray(raw.proyectos) ? raw.proyectos.slice(0, 40) : []) {
+  for (const p of Array.isArray(raw.proyectos) ? raw.proyectos.slice(0, CAPS.proyectos) : []) {
     const data = isObject(p) ? project(p.data) : null
     if (!isObject(p) || !data) continue
     const label = name(p.name, 'Mi plantilla')
