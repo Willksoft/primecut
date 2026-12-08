@@ -25,6 +25,9 @@ function direccion(): string {
 
 const REPOSITORIO = 'https://github.com/Willksoft/primecut'
 const RELEASES = `${REPOSITORIO}/releases`
+const VERSION = '1.6.0'
+/** Un paquete de Mac o Linux del release de esta versión: los arma GitHub Actions y llevan la versión en el nombre. */
+const paquete = (nombre: string) => `${RELEASES}/download/v${VERSION}/PrimeCutPro-${VERSION}-${nombre}`
 
 export const sitio = {
   nombre: 'Prime Cut Pro',
@@ -34,13 +37,22 @@ export const sitio = {
   url: direccion(),
   idioma: 'es',
   locale: 'es_419',
-  version: '1.6.0',
+  version: VERSION,
   sistemas: 'Windows 10 y 11 de 64 bits',
   // Sin variable, el instalador del último release de GitHub (el repositorio es público).
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,
   descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup-completo.exe`,
   /** La página del último release: los dos instaladores y lo que cambió. */
   releases: `${RELEASES}/latest`,
+  /** Mac y Linux (en pruebas): los paquetes de este release. */
+  paquetes: {
+    macArm: paquete('mac-arm64.dmg'),
+    macIntel: paquete('mac-x64.dmg'),
+    appImage: paquete('linux-x86_64.AppImage'),
+    appImageArm: paquete('linux-arm64.AppImage'),
+    deb: paquete('linux-amd64.deb'),
+    debArm: paquete('linux-arm64.deb'),
+  },
   /** El código, abierto con licencia MIT (salvo el material de terceros de AVISOS-DE-TERCEROS.md). */
   repositorio: REPOSITORIO,
   avisosTerceros: `${REPOSITORIO}/blob/main/AVISOS-DE-TERCEROS.md`,

@@ -146,7 +146,8 @@ h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
   font-size: 15px;
   font-weight: 600;
   color: rgb(255 255 255 / 0.92);
-  position: relative;
+  white-space: nowrap; /* los botones, siempre en una línea */
+  flex: none;
   transition: color 0.2s ease;
 }
 /* Solo trazo: el degradado holográfico se recorta con una máscara para que por dentro no haya relleno. */
@@ -385,6 +386,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
   .menu, .cabecera__derecha .pildora-brillo { display: none; }
   .menu-movil-boton { display: inline-grid; }
 }
+/* Entre 960 y 1100 px no cabe en una línea junto al menú: se llega igual desde Funciones. */
+@media (max-width: 1100px) { .cabecera__derecha .pildora-brillo { display: none; } }
 @media (max-width: 480px) { .cabecera__derecha .boton { display: none; } }
 
 /* ---------- Portada ---------- */

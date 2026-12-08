@@ -7,12 +7,27 @@ const es = {
     titulo: 'Descarga Prime Cut Pro gratis',
     metaTitulo: 'Descargar gratis para Windows',
     metaDescripcion: (nombre: string, version: string) =>
-      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Instalador normal o completo con FFmpeg, sin cuenta y sin permisos de administrador.`,
-    entrada: (version: string, sistemas: string) => `Versión ${version} para ${sistemas}.`,
+      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Instalador normal o completo con FFmpeg, sin cuenta y sin permisos de administrador. También para Mac y Linux, en pruebas.`,
+    entrada: (version: string, sistemas: string) => `Versión ${version} para ${sistemas}. También para Mac y Linux, en pruebas.`,
     instaladores: 'Instaladores',
     comoSeInstala: 'Cómo se instala',
     actualizar:
-      'Para actualizar, abre el instalador nuevo encima del que tienes. Para quitarlo, ve a Aplicaciones en la configuración de Windows.',
+      'La aplicación avisa sola de las versiones nuevas y se actualiza al cerrarla. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
+    otros: 'Mac y Linux',
+    otrosEntrada:
+      'En pruebas: es la misma aplicación en su propia ventana, todavía sin probar en equipos de verdad. Si algo falla, cuéntanoslo en Soporte.',
+    mac: 'Mac',
+    macTexto: 'Para Apple Silicon (M1 y posteriores) e Intel. Necesita FFmpeg de Homebrew: brew install ffmpeg.',
+    macArm: 'Apple Silicon (.dmg)',
+    macIntel: 'Intel (.dmg)',
+    macLetra: 'Sin firmar: la primera vez se abre con clic derecho → Abrir.',
+    linux: 'Linux',
+    linuxTexto: 'AppImage para casi cualquier distribución y .deb para Ubuntu, Debian, Mint o Pop!_OS.',
+    appImage: 'AppImage x64',
+    appImageArm: 'AppImage ARM64',
+    deb: '.deb x64',
+    debArm: '.deb ARM64',
+    linuxLetra: 'El .deb instala FFmpeg y lo demás; con el AppImage hacen falta ffmpeg y zenity.',
   },
   funciones: {
     miga: 'Funciones',
@@ -46,8 +61,9 @@ const es = {
   novedades: {
     titulo: 'Novedades',
     metaDescripcion: (nombre: string) => `Historial de versiones de ${nombre}: lo nuevo y lo arreglado en cada actualización.`,
-    entradaAntes: (nombre: string) => `Lo que cambia en cada versión de ${nombre}. Para actualizar, descarga el instalador nuevo desde`,
-    entradaDespues: ' y ábrelo encima del que tienes: tus proyectos no se tocan.',
+    entradaAntes: (nombre: string) =>
+      `Lo que cambia en cada versión de ${nombre}. La aplicación avisa sola y se actualiza al cerrarla; también puedes bajar el instalador nuevo desde`,
+    entradaDespues: ' y abrirlo encima del que tienes: tus proyectos no se tocan.',
     enlace: 'Descargar',
     version: 'Versión',
     enPreparacion: 'En preparación',
@@ -60,12 +76,27 @@ const en: typeof es = {
     titulo: 'Download Prime Cut Pro free',
     metaTitulo: 'Download Prime Cut Pro free for Windows',
     metaDescripcion: (nombre, version) =>
-      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. Standard installer or the full one with FFmpeg included. No account and no administrator permissions.`,
-    entrada: (version, sistemas) => `Version ${version} for ${sistemas}.`,
+      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. Standard installer or the full one with FFmpeg included. No account and no administrator permissions. Also for Mac and Linux, in testing.`,
+    entrada: (version, sistemas) => `Version ${version} for ${sistemas}. Also for Mac and Linux, in testing.`,
     instaladores: 'Installers',
     comoSeInstala: 'How to install',
     actualizar:
-      'To update, open the new installer on top of the one you have. To remove it, go to Apps in Windows Settings.',
+      'The app tells you about new versions by itself and updates when you close it. To remove it, go to Apps in Windows Settings.',
+    otros: 'Mac and Linux',
+    otrosEntrada:
+      'In testing: it is the same app in its own window, not yet tried on real machines. If something fails, tell us through Support.',
+    mac: 'Mac',
+    macTexto: 'For Apple Silicon (M1 and later) and Intel. It needs FFmpeg from Homebrew: brew install ffmpeg.',
+    macArm: 'Apple Silicon (.dmg)',
+    macIntel: 'Intel (.dmg)',
+    macLetra: 'Not signed: the first time, open it with right-click → Open.',
+    linux: 'Linux',
+    linuxTexto: 'AppImage for almost any distribution and .deb for Ubuntu, Debian, Mint or Pop!_OS.',
+    appImage: 'AppImage x64',
+    appImageArm: 'AppImage ARM64',
+    deb: '.deb x64',
+    debArm: '.deb ARM64',
+    linuxLetra: 'The .deb installs FFmpeg and the rest; with the AppImage you need ffmpeg and zenity.',
   },
   funciones: {
     miga: 'Features',
@@ -99,7 +130,8 @@ const en: typeof es = {
   novedades: {
     titulo: 'What’s new',
     metaDescripcion: (nombre) => `${nombre} version history: what’s new and what’s fixed in every update.`,
-    entradaAntes: (nombre) => `What changes in each version of ${nombre}. To update, download the new installer from`,
+    entradaAntes: (nombre) =>
+      `What changes in each version of ${nombre}. The app tells you by itself and updates when you close it; you can also get the new installer from`,
     entradaDespues: ' and open it on top of the one you have. Your projects are not touched.',
     enlace: 'Download',
     version: 'Version',

@@ -411,7 +411,7 @@ export const preguntas = [
     p: '¿Mis videos se suben a algún sitio?',
     r: 'No. Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Los proyectos se guardan en Documentos\\Prime Cut Pro.',
   },
-  { p: '¿Funciona en Mac o en el móvil?', r: 'No. Prime Cut Pro es solo para Windows 10 y 11 de 64 bits.' },
+  { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en pruebas: están en la página de descargas (Mac con Apple Silicon o Intel; Linux como AppImage o .deb). Donde está probado es en Windows 10 y 11 de 64 bits. En el móvil no.' },
   {
     p: '¿Qué es FFmpeg y qué instalador elijo?',
     r: 'FFmpeg es el programa que lee y escribe los videos. Si no sabes si lo tienes, elige el instalador con FFmpeg: lo lleva dentro y no tienes que instalar nada más.',
