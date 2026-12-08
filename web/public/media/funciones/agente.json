@@ -1,0 +1,17 @@
+{
+  "duracion": 42.93,
+  "marcas": [
+    {
+      "id": "bienvenida",
+      "t": 0
+    },
+    {
+      "id": "trabajando",
+      "t": 10.27
+    },
+    {
+      "id": "listo",
+      "t": 28.17
+    }
+  ]
+}

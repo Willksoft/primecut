@@ -1,0 +1,33 @@
+/** El clip animado de cada función: la web enseña la aplicación en movimiento, no capturas quietas. */
+import agente from '../public/media/funciones/agente.json'
+
+export interface Medio {
+  src: string
+  poster: string
+  ancho: number
+  alto: number
+}
+
+const clip = (ruta: string, ancho: number, alto: number): Medio => ({ src: `/media/${ruta}.mp4`, poster: `/media/${ruta}.jpg`, ancho, alto })
+
+/** Por función (el `slug` de lib/contenido.ts). Los de /media/funciones los graban tools/tutoriales/agente.mjs y exportar.mjs. */
+export const medios: Record<string, Medio> = {
+  'editor-de-video': clip('hero', 1920, 1174),
+  'motion-graphics': clip('tutoriales/piezas-animadas', 1600, 900),
+  plantillas: clip('tutoriales/usar-una-plantilla', 1600, 900),
+  'animacion-3d': clip('modulos/camaras', 748, 1146),
+  'subtitulos-automaticos': clip('modulos/subtitulos', 748, 1146),
+  'color-y-efectos': clip('tutoriales/color-y-luts', 1600, 900),
+  'quitar-fondo': clip('avanzado/quitar-fondo', 540, 960),
+  'agentes-de-ia': clip('funciones/agente', 1600, 1000),
+  'exportar-video': clip('funciones/exportar', 940, 800),
+}
+
+export function medioDe(slug: string): Medio {
+  const m = medios[slug]
+  if (!m) throw new Error(`La función «${slug}» no tiene clip en lib/medios.ts`)
+  return m
+}
+
+/** El segundo del clip del agente en que empieza cada pantalla: bienvenida, trabajando y listo. */
+export const capitulosAgente = Object.fromEntries(agente.marcas.map((m) => [m.id, m.t])) as Record<'bienvenida' | 'trabajando' | 'listo', number>

@@ -1,0 +1,21 @@
+{
+  "duracion": 49.33,
+  "marcas": [
+    {
+      "id": "abrir",
+      "t": 0
+    },
+    {
+      "id": "preajustes",
+      "t": 0.51
+    },
+    {
+      "id": "transparencia",
+      "t": 22.82
+    },
+    {
+      "id": "listo",
+      "t": 41.7
+    }
+  ]
+}

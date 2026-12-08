@@ -1,0 +1,432 @@
+[
+  {
+    "orden": 0,
+    "slug": "lanzamiento",
+    "nombre": "Plantilla: lanzamiento",
+    "formato": "9:16",
+    "piezas": 23,
+    "duracion": "0:10",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 1,
+    "slug": "que-el-trabajo-fluya",
+    "nombre": "Que el trabajo fluya",
+    "formato": "16:9",
+    "piezas": 307,
+    "duracion": "0:31",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 2,
+    "slug": "reel-inmobiliario-paneles-y-rotulos",
+    "nombre": "Reel inmobiliario: paneles y rótulos",
+    "formato": "9:16",
+    "piezas": 159,
+    "duracion": "0:26",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 3,
+    "slug": "agencia-de-video-subtitulos-con-palabras-clave",
+    "nombre": "Agencia de video: subtítulos con palabras clave",
+    "formato": "9:16",
+    "piezas": 97,
+    "duracion": "0:27",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 3,
+    "slug": "un-nombre-nuevo",
+    "nombre": "Un nombre nuevo (en capas)",
+    "formato": "16:9",
+    "piezas": 131,
+    "duracion": "0:17",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 4,
+    "slug": "compra-de-casa-mayusculas-con-degradado",
+    "nombre": "Compra de casa: mayúsculas con degradado",
+    "formato": "9:16",
+    "piezas": 80,
+    "duracion": "0:45",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 5,
+    "slug": "calendarios-y-mastermind-subtitulos-en-cursiva",
+    "nombre": "Calendarios y mastermind: subtítulos en cursiva",
+    "formato": "9:16",
+    "piezas": 42,
+    "duracion": "0:27",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 6,
+    "slug": "tu-sonido",
+    "nombre": "Tu sonido (en capas)",
+    "formato": "4:5",
+    "piezas": 62,
+    "duracion": "0:12",
+    "ancho": 480,
+    "alto": 600
+  },
+  {
+    "orden": 7,
+    "slug": "lima-duplex-frente-al-golf",
+    "nombre": "Lima, dúplex frente al golf",
+    "formato": "9:16",
+    "piezas": 93,
+    "duracion": "1:05",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 8,
+    "slug": "lanzar-tu-casa-no-solo-listarla",
+    "nombre": "Lanzar tu casa, no solo listarla",
+    "formato": "9:16",
+    "piezas": 70,
+    "duracion": "0:38",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 9,
+    "slug": "sonidos-premium",
+    "nombre": "Sonidos premium (en capas)",
+    "formato": "9:16",
+    "piezas": 31,
+    "duracion": "0:11",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 10,
+    "slug": "agente-inmobiliaria",
+    "nombre": "Agente inmobiliaria",
+    "formato": "9:16",
+    "piezas": 135,
+    "duracion": "0:41",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 11,
+    "slug": "agentes-bajo-tus-reglas",
+    "nombre": "Agentes bajo tus reglas (en capas)",
+    "formato": "16:9",
+    "piezas": 546,
+    "duracion": "1:43",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 12,
+    "slug": "escuchando-juntos",
+    "nombre": "Escuchando juntos",
+    "formato": "16:9",
+    "piezas": 8,
+    "duracion": "0:12",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 13,
+    "slug": "de-una-idea-a-forja44",
+    "nombre": "De una idea a Forja44",
+    "formato": "16:9",
+    "piezas": 318,
+    "duracion": "0:50",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 13,
+    "slug": "muestrario",
+    "nombre": "Muestrario",
+    "formato": "16:9",
+    "piezas": 7,
+    "duracion": "0:19",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 14,
+    "slug": "artefactos-con-ia",
+    "nombre": "Artefactos con IA (en capas)",
+    "formato": "16:9",
+    "piezas": 453,
+    "duracion": "0:33",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 15,
+    "slug": "un-solo-escritorio",
+    "nombre": "Un solo escritorio",
+    "formato": "16:9",
+    "piezas": 9,
+    "duracion": "0:18",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 16,
+    "slug": "tu-director-de-marketing",
+    "nombre": "Tu director de marketing",
+    "formato": "16:9",
+    "piezas": 367,
+    "duracion": "0:45",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 17,
+    "slug": "investigar-juntos",
+    "nombre": "Investigar juntos (en capas)",
+    "formato": "16:9",
+    "piezas": 711,
+    "duracion": "2:03",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 18,
+    "slug": "buenos-dias",
+    "nombre": "Buenos días",
+    "formato": "16:9",
+    "piezas": 8,
+    "duracion": "0:12",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 19,
+    "slug": "animar-para-grandes-empresas",
+    "nombre": "Animar para grandes empresas",
+    "formato": "9:16",
+    "piezas": 170,
+    "duracion": "0:36",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 20,
+    "slug": "tu-companero-de-ia",
+    "nombre": "Tu compañero de IA",
+    "formato": "16:9",
+    "piezas": 265,
+    "duracion": "0:35",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 21,
+    "slug": "postales-de-suiza",
+    "nombre": "Postales de Suiza",
+    "formato": "16:9",
+    "piezas": 3,
+    "duracion": "0:14",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 23,
+    "slug": "lanzamiento-en-el-monitor",
+    "nombre": "Lanzamiento en el monitor (en capas)",
+    "formato": "9:16",
+    "piezas": 200,
+    "duracion": "0:34",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 24,
+    "slug": "de-la-idea-a-la-app",
+    "nombre": "De la idea a la app",
+    "formato": "16:9",
+    "piezas": 17,
+    "duracion": "0:30",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 25,
+    "slug": "un-asistente-para-cada-uno",
+    "nombre": "Un asistente para cada uno",
+    "formato": "16:9",
+    "piezas": 217,
+    "duracion": "0:51",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 27,
+    "slug": "motor-de-voz",
+    "nombre": "Motor de voz",
+    "formato": "9:16",
+    "piezas": 19,
+    "duracion": "0:54",
+    "ancho": 338,
+    "alto": 600
+  },
+  {
+    "orden": 28,
+    "slug": "producto-y-oferta",
+    "nombre": "Plantilla: producto y oferta",
+    "formato": "16:9",
+    "piezas": 17,
+    "duracion": "0:09",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 30,
+    "slug": "anuncio-de-app",
+    "nombre": "Anuncio de app",
+    "formato": "16:9",
+    "piezas": 22,
+    "duracion": "0:23",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 31,
+    "slug": "concentracion",
+    "nombre": "Concentración (en capas)",
+    "formato": "16:9",
+    "piezas": 108,
+    "duracion": "0:12",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 32,
+    "slug": "atencion",
+    "nombre": "Atención",
+    "formato": "16:9",
+    "piezas": 77,
+    "duracion": "0:16",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 34,
+    "slug": "sonidos-verdes",
+    "nombre": "Sonidos verdes (en capas)",
+    "formato": "9:16",
+    "piezas": 32,
+    "duracion": "0:13",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 37,
+    "slug": "panel-web",
+    "nombre": "Panel web (en capas)",
+    "formato": "16:9",
+    "piezas": 56,
+    "duracion": "0:10",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 38,
+    "slug": "marketing-con-video-subtitulos-de-moda",
+    "nombre": "Marketing con vídeo: subtítulos de moda",
+    "formato": "9:16",
+    "piezas": 58,
+    "duracion": "0:47",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 40,
+    "slug": "promo-dale-vida-a-tus-ideas",
+    "nombre": "Promo: dale vida a tus ideas",
+    "formato": "16:9",
+    "piezas": 26,
+    "duracion": "2:44",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 41,
+    "slug": "casas-de-lujo-con-palabras-enormes",
+    "nombre": "Casas de lujo con palabras enormes",
+    "formato": "9:16",
+    "piezas": 69,
+    "duracion": "0:39",
+    "ancho": 336,
+    "alto": 600
+  },
+  {
+    "orden": 43,
+    "slug": "preguntas-sin-fin",
+    "nombre": "Preguntas sin fin",
+    "formato": "16:9",
+    "piezas": 12,
+    "duracion": "0:16",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 46,
+    "slug": "promo-de-prime-cut-pro",
+    "nombre": "Promo de Prime Cut Pro",
+    "formato": "16:9",
+    "piezas": 11,
+    "duracion": "1:24",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 49,
+    "slug": "flujo-pro",
+    "nombre": "Flujo Pro",
+    "formato": "16:9",
+    "piezas": 8,
+    "duracion": "0:12",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 52,
+    "slug": "arquitecto-de-agentes",
+    "nombre": "Arquitecto de agentes",
+    "formato": "16:9",
+    "piezas": 43,
+    "duracion": "1:07",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 54,
+    "slug": "tu-entrevistadora-de-ia",
+    "nombre": "Tu entrevistadora de IA",
+    "formato": "16:9",
+    "piezas": 348,
+    "duracion": "0:48",
+    "ancho": 1068,
+    "alto": 600
+  },
+  {
+    "orden": 55,
+    "slug": "asistente",
+    "nombre": "Asistente",
+    "formato": "9:16",
+    "piezas": 29,
+    "duracion": "0:36",
+    "ancho": 338,
+    "alto": 600
+  }
+]

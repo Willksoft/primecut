@@ -66,6 +66,15 @@ const es = {
       },
     ],
   },
+  plantillas: {
+    titulo: 'Plantillas para empezar sin partir de cero',
+    texto: 'Cada una es un proyecto de verdad, con sus textos, colores y movimiento en capas sueltas: cámbialos por lo tuyo.',
+    region: (n: number) => `${n} plantillas de Prime Cut Pro en movimiento`,
+    video: (nombre: string) => `Plantilla «${nombre}» en movimiento`,
+    piezas: (n: number) => `${n} piezas`,
+    ver: 'Ver las plantillas',
+    probar: 'Abrirlas en la demo',
+  },
   final: {
     titulo: 'Prime Cut Pro para Windows',
     texto: 'Gratis, sin cuenta y sin nube. Descárgalo y empieza con tus propios clips.',
@@ -137,6 +146,15 @@ const en: typeof es = {
         boton: 'See the editor',
       },
     ],
+  },
+  plantillas: {
+    titulo: 'Templates to start without a blank page',
+    texto: 'Each one is a real project, with its texts, colors and motion in separate layers: swap them for your own.',
+    region: (n: number) => `${n} Prime Cut Pro templates in motion`,
+    video: (nombre: string) => `Template “${nombre}” in motion`,
+    piezas: (n: number) => `${n} pieces`,
+    ver: 'See the templates',
+    probar: 'Open them in the demo',
   },
   final: {
     titulo: 'Prime Cut Pro for Windows',

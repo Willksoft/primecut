@@ -38,3 +38,18 @@ fotos de `biblioteca-mocks`).
 
 `en` es la dirección en inglés (/en/tutorials/<en>); `ayuda`, la página de la documentación que lo explica más. En
 inglés, cada botón lleva su nombre en español entre paréntesis: Import («Importar»).
+
+## Clips de las funciones y de las plantillas
+
+Además de los tutoriales, la web enseña la aplicación en movimiento (nada de capturas quietas):
+
+- `plantillas.mjs`: un clip de 5 s por cada plantilla del panel, a `web/public/media/plantillas/`. Los cuadros se sacan uno a uno
+  (flecha derecha = un cuadro) porque las plantillas pesadas no cabrían en tiempo real. `PARTE=0/3` graba en paralelo;
+  `node plantillas.mjs indice` junta lo grabado en `web/contenido/plantillas.json`.
+- `agente.mjs` y `exportar.mjs`: la pantalla «Agente» (con una conversación de ejemplo) y la ventana «Exportar» de la
+  aplicación, a `web/public/media/funciones/`. Usan la aplicación con `npm run dev` en `ui/` (`APP_URL`, por defecto
+  `http://localhost:5173/`), no la demo, porque la demo no tiene agente ni exportación completa. Si el navegador no llega a
+  cdn.jsdelivr.net, `RUTAS` apunta a un módulo que sirve en local las letras que piden las plantillas.
+- `recortar.mjs`: deja un clip con solo el trozo de imagen que importa.
+- Las tarjetas de los tutoriales usan `<slug>.vista.mp4` (el tutorial acelerado a ~12 s, 640 px):
+  `ffmpeg -i <slug>.mp4 -vf "setpts=PTS*12/<duración>,fps=24,scale=640:-2,format=yuv420p" -c:v libx264 -crf 30 -an <slug>.vista.mp4`.

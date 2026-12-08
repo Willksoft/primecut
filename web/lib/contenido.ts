@@ -1,5 +1,4 @@
 /** Textos de la web. Todo sale del README y del PRD de Prime Cut Pro: nada inventado. */
-import type { Captura } from './capturas'
 
 export type Funcion = {
   slug: string
@@ -9,7 +8,6 @@ export type Funcion = {
   seoTitulo: string
   seoDescripcion: string
   claves: string[]
-  captura: Captura
   alt: string
   oscura?: boolean
   puntos: string[]
@@ -27,7 +25,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Corta videos rápido en Windows: timeline magnético, 64 pistas de video y 64 de audio, quitar silencios, multicámara y exportación sin recodificar.',
     claves: ['editor de video para Windows', 'cortar video', 'quitar silencios', 'timeline magnético', 'multicámara'],
-    captura: 'timeline',
     alt: 'Timeline de Prime Cut Pro con clips en varias pistas y el cabezal de reproducción.',
     oscura: true,
     puntos: ['64 pistas de video y 64 de audio', 'Multicámara sincronizada por el sonido', 'Exporta sin recodificar cuando el material lo permite'],
@@ -64,7 +61,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       '921 piezas animadas y 58 plantillas para personalizar con tus textos, colores, fotos y logo. Importa y exporta Lottie y SVG. Crea anuncios animados en Windows sin saber de animación.',
     claves: ['motion graphics', 'plantillas de video animadas', 'anuncio animado', 'animaciones para video', 'sin After Effects', 'Lottie', 'importar SVG'],
-    captura: 'catalogo',
     alt: 'Catálogo de gráficos con botones animados: píldora con halo, borde degradado, nebulosa y más.',
     oscura: true,
     puntos: ['921 piezas, muchas con su sonido', 'Importa y exporta Lottie, e importa SVG', 'Elige varias capas y alinéalas'],
@@ -116,7 +112,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       '58 plantillas de video en Prime Cut Pro: anuncios, reels, lanzamientos y promos en 16:9, 9:16 y 4:5. Se abren en capas en el timeline para cambiar textos, colores, fotos y duración.',
     claves: ['plantillas de video', 'plantillas editables', 'plantillas para reels', 'plantilla de anuncio', 'plantillas en capas', 'video para redes'],
-    captura: 'plantillas',
     alt: 'Panel de plantillas de Prime Cut Pro con fichas como «Atención», «Que el trabajo fluya» y «Reel inmobiliario», con su formato, su duración y sus piezas.',
     oscura: true,
     puntos: ['58 plantillas en 16:9, 9:16 y 4:5', 'Cada una se abre en capas en el timeline', 'Guarda tu montaje como plantilla propia'],
@@ -160,7 +155,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Prime Cut Pro anima en 3D: profundidad en cada capa, 32 cámaras con lentes de 24 a 135 mm, movimientos de dolly, órbita y grúa, profundidad de campo, fotogramas clave con curvas y animadores de texto.',
     claves: ['animación 3D', 'cámara 3D', 'fotogramas clave', 'keyframes', 'animadores de texto', 'alternativa a After Effects', 'profundidad de campo'],
-    captura: 'camaras',
     alt: 'Módulo Cámaras de Prime Cut Pro con fichas de tipos de cámara y lentes, junto al visor con una esfera en una escena clara.',
     oscura: true,
     puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.534 animaciones y animadores de texto'],
@@ -217,7 +211,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Genera subtítulos automáticos a partir de la voz en tu equipo, sin internet después de la primera descarga. 58 estilos de texto, .srt, narrador y cortar por el texto.',
     claves: ['subtítulos automáticos', 'transcribir video', 'archivo srt', 'cortar por el texto', 'narrador'],
-    captura: 'subtitulos',
     alt: 'Video de una mujer al teléfono con un subtítulo que resalta la palabra que se dice.',
     puntos: ['58 estilos de texto con animación', 'Música que baja sola cuando alguien habla', 'Voz en off, ruido y ecualizador'],
     apartados: [
@@ -250,7 +243,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Corrección de color, LUTs, croma, máscaras, perspectiva, estabilizar y más de cien transiciones en un editor de video gratis para Windows.',
     claves: ['LUTs', 'croma pantalla verde', 'transiciones de video', 'corrección de color', 'máscaras de video'],
-    captura: 'escenaNoir',
     alt: 'Carretera de montaña con el look Noir en blanco y negro.',
     puntos: ['LUTs, curvas y fusión', 'Croma, máscaras y perspectiva', 'Estabilizar y reencuadre automático'],
     apartados: [
@@ -284,7 +276,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Quita el fondo de un video sin croma, sin internet y sin GPU, con el pelo y las manos suaves. Pon textos detrás de la persona y haz que un rótulo siga a lo que se mueve.',
     claves: ['quitar fondo de video', 'eliminar fondo de video', 'texto detrás de una persona', 'seguimiento de movimiento', 'croma'],
-    captura: 'quitarFondo',
     alt: 'Tres cuadros de la misma toma: el original, la persona con el fondo quitado y la palabra «Hogar» por detrás de ella, y un rótulo que la sigue.',
     oscura: true,
     puntos: ['Sin pantalla verde, sin internet y sin GPU', 'Textos, formas y fotos por detrás de la persona', 'Seguimiento: un rótulo pegado a lo que se mueve'],
@@ -329,7 +320,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Pantalla Agente en Prime Cut Pro: describe el video y la IA lo monta en capas, lo revisa y te lo entrega. Usa tu clave de Anthropic, OpenAI, Google y otros, o un modelo en tu equipo. Todo se deshace con Ctrl+Z.',
     claves: ['crear video con IA', 'agentes de IA', 'MCP', 'editor de video con IA', 'recrear video', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
-    captura: 'agenteTrabajando',
     alt: 'Pantalla Agente de Prime Cut Pro trabajando: la bitácora con lo que hace, los cuadros que mira, la vista previa y el timeline del video que monta.',
     oscura: true,
     puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
@@ -380,7 +370,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Exporta en MP4, MOV, MKV, WebM o GIF con H.264, HEVC, AV1 o ProRes, hasta 4K a 60 fps. Preajustes para YouTube, Reels y TikTok, fondo transparente y Lottie.',
     claves: ['exportar video 4K', 'video para Reels', 'video para TikTok', 'exportar sin recodificar', 'video con fondo transparente', 'exportar Lottie'],
-    captura: 'exportar',
     alt: 'Ventana Exportar con preajustes para YouTube 1080p, Reels y TikTok, cuadrado, solo audio, ProRes, WebM y PNG con alfa.',
     oscura: true,
     puntos: ['De 720p a 4K y de 24 a 60 fotogramas', 'Fondo transparente en ProRes, WebM o PNG', 'Cola de exportación que sigue al cerrar'],

@@ -24,6 +24,8 @@ import { tutorial, tutoriales } from '@/lib/tutoriales'
 import { secciones } from '@/lib/textos/secciones'
 import { Recorrido } from '@/components/Recorrido'
 import { Usos } from '@/components/Usos'
+import { CaminosIA } from '@/components/CaminosIA'
+import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
@@ -145,6 +147,26 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
         </div>
       </section>
 
+      <section id="plantillas" className="seccion" aria-labelledby="plantillas-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="plantillas-titulo" className="titulo-seccion titulo-seccion--centro">
+              {xs.plantillas.titulo}
+            </h2>
+            <p className="entrada entrada--centro">{xs.plantillas.texto}</p>
+          </div>
+        </div>
+        <CarruselPlantillas lang={lang} />
+        <div className="carrusel-acciones">
+          <Link className="boton boton--blanco" href={ruta(lang, '/funciones/plantillas')}>
+            {xs.plantillas.ver}
+          </Link>
+          <a className="boton boton--borde" href="/demo">
+            {xs.plantillas.probar}
+          </a>
+        </div>
+      </section>
+
       <section id="demo" className="seccion" aria-labelledby="demo-titulo">
         <div className="luz luz--arriba" aria-hidden="true" />
         <div className="envoltura">
@@ -222,6 +244,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               )
             })}
           </div>
+          <CaminosIA lang={lang} />
           <div className="agente-otros">
             <div>
               <h3>{x.otroAgente}</h3>

@@ -1,9 +1,9 @@
 /** Piezas de página, casi todas sin JavaScript (el panel de agentes usa el componente animado). */
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
-import { capturas } from '@/lib/capturas'
+import { medioDe } from '@/lib/medios'
+import { MedioFuncion } from './MedioFuncion'
 import type { Funcion } from '@/lib/contenido'
 import { contenido } from '@/lib/datos'
 import { iconoFuncion } from '@/lib/iconos'
@@ -43,7 +43,7 @@ export function PanelFuncion({
   return (
     <div className={invertido ? 'panel-funcion panel-funcion--invertido' : 'panel-funcion'}>
       <div className={funcion.oscura ? 'panel-funcion__media panel-funcion__media--oscura' : 'panel-funcion__media'}>
-        <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 900px) 680px, 92vw" placeholder="blur" />
+        <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} tope={480} />
       </div>
       <div>
         <Titulo>{funcion.titulo}</Titulo>

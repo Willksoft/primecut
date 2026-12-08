@@ -468,8 +468,6 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .panel-funcion { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
 .panel-funcion__media { border-radius: var(--radio-tarjeta); overflow: hidden; background: var(--tarjeta); }
 .panel-funcion__media--oscura { padding: 14px; }
-.panel-funcion__media--oscura img { border-radius: 12px; }
-.panel-funcion__media img { width: 100%; max-height: 480px; object-fit: cover; object-position: top; }
 @media (min-width: 901px) {
   .panel-funcion--invertido { grid-template-columns: 5fr 7fr; }
   .panel-funcion--invertido > :first-child { order: 2; }
@@ -650,10 +648,12 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 
 .medio-grande { border-radius: var(--radio-tarjeta); overflow: hidden; background: var(--tarjeta); }
 .medio-grande--oscuro { padding: 16px; }
-.medio-grande--oscuro img { border-radius: 12px; }
-.medio-grande img { width: 100%; }
-/* Un panel de la aplicación (más alto que ancho) no se estira a todo el ancho: va centrado y con tope de alto. */
-.medio-grande--estrecha img { width: auto; max-width: 100%; max-height: 720px; margin: 0 auto; display: block; }
+
+/* El clip de una función: con la proporción del video reservada; si es más alto que ancho, centrado y con tope de alto. */
+.medio-video { position: relative; width: 100%; aspect-ratio: var(--proporcion); border-radius: 12px; overflow: hidden; background: #0e0e10; margin: 0 auto; }
+.medio-video--estrecho { max-width: calc(var(--tope) * var(--proporcion)); }
+.medio-grande:not(.medio-grande--oscuro) .medio-video { border-radius: 0; }
+.medio-video__clip { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .rejilla-funciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 900px) { .rejilla-funciones { grid-template-columns: repeat(2, 1fr); } }
@@ -786,8 +786,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .tutoriales { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 28px; }
 .tutoriales__tarjeta { display: grid; gap: 8px; }
 .tutoriales__portada { position: relative; display: block; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--linea); border-radius: var(--radio-chico); background: var(--tarjeta); }
-.tutoriales__portada img { display: block; width: 100%; height: auto; transition: transform .5s var(--t-suave); }
-.tutoriales__tarjeta:hover .tutoriales__portada img { transform: scale(1.03); }
+.tutoriales__clip { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .5s var(--t-suave); }
+.tutoriales__tarjeta:hover .tutoriales__clip { transform: scale(1.03); }
 .tutoriales__duracion { position: absolute; right: 10px; bottom: 10px; padding: 3px 8px; border-radius: 8px; background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tutoriales__titulo { color: var(--texto); font-size: 1.125rem; font-weight: 500; }
 .tutoriales__tarjeta:hover .tutoriales__titulo { color: var(--acento); }

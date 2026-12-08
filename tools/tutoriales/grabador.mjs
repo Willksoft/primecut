@@ -63,15 +63,24 @@ const CURSOR = `
 
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
-export async function empezar(slug) {
+/**
+ * Por defecto abre la demo; con `opciones` graba otra página: `url`, `salida` (carpeta del MP4), `ancho` y `alto`,
+ * `antes(p)` (rutas y preparativos antes de abrirla) y `listo(p)` (lo que hay que esperar o preparar antes de grabar).
+ */
+export async function empezar(slug, opciones = {}) {
+  const { url = DEMO, salida = SALIDA, ancho = ANCHO, alto = ALTO, antes, listo } = opciones
   const navegador = await chromium.launch()
-  const p = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1 })
+  const p = await navegador.newPage({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1 })
   p.on('pageerror', (e) => console.error(`[${slug}] error en la página: ${e.message}`))
   await p.addInitScript(CURSOR)
-  await p.goto(DEMO, { waitUntil: 'networkidle' })
-  await p.getByRole('button', { name: 'Medios' }).waitFor({ timeout: 60000 })
-  // La intro de la marca tarda unos segundos.
-  await p.waitForTimeout(Number(process.env.ESPERA_INTRO ?? 11000))
+  if (antes) await antes(p)
+  await p.goto(url, { waitUntil: 'networkidle' })
+  if (listo) await listo(p)
+  else {
+    await p.getByRole('button', { name: 'Medios' }).waitFor({ timeout: 60000 })
+    // La intro de la marca tarda unos segundos.
+    await p.waitForTimeout(Number(process.env.ESPERA_INTRO ?? 11000))
+  }
 
   const cuadros = mkdtempSync(path.join(tmpdir(), `tutorial-${slug}-`))
   const tiempos = []
@@ -84,8 +93,8 @@ export async function empezar(slug) {
     })
   })
 
-  let x = ANCHO / 2
-  let y = ALTO / 2
+  let x = ancho / 2
+  let y = alto / 2
   await p.mouse.move(x, y)
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 })
   const inicio = Date.now() / 1000
@@ -163,18 +172,18 @@ export async function empezar(slug) {
       lista.push(`file '${path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`)}'`)
       const concat = path.join(cuadros, 'lista.txt')
       writeFileSync(concat, lista.join('\n'))
-      mkdirSync(SALIDA, { recursive: true })
-      const video = path.join(SALIDA, `${slug}.mp4`)
+      mkdirSync(salida, { recursive: true })
+      const video = path.join(salida, `${slug}.mp4`)
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concat, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', '-an', video])
       const duracion = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]).toString().trim())
       const enPortada = portada ?? duracion * 0.7
-      execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(enPortada), '-i', video, '-frames:v', '1', '-q:v', '3', path.join(SALIDA, `${slug}.jpg`)])
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(enPortada), '-i', video, '-frames:v', '1', '-q:v', '3', path.join(salida, `${slug}.jpg`)])
       // Los cuadros empiezan un poco después de pedirlos: las marcas se cuentan desde el primero.
       const desfase = tiempos[0] - inicio
       const capitulos = marcas.map((m) => ({ id: m.id, t: Math.max(0, Number((m.t - desfase).toFixed(2))) }))
-      writeFileSync(path.join(SALIDA, `${slug}.json`), `${JSON.stringify({ duracion: Number(duracion.toFixed(2)), marcas: capitulos }, null, 2)}\n`)
+      writeFileSync(path.join(salida, `${slug}.json`), `${JSON.stringify({ duracion: Number(duracion.toFixed(2)), marcas: capitulos }, null, 2)}\n`)
       rmSync(cuadros, { recursive: true, force: true })
-      console.log(`[${slug}] ${duracion.toFixed(1)} s, ${tiempos.length} cuadros → web/public/media/tutoriales/${slug}.mp4`)
+      console.log(`[${slug}] ${duracion.toFixed(1)} s, ${tiempos.length} cuadros → ${path.relative(RAIZ, video)}`)
     },
   }
   return t

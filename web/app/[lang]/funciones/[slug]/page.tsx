@@ -1,20 +1,23 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { preload } from 'react-dom'
 import { PantallasAgente } from '@/components/PantallasAgente'
 import { Animaciones } from '@/components/Animaciones'
 import { Destacados } from '@/components/Avanzado'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { Checks, TarjetaFuncion } from '@/components/Bloques'
+import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { JsonLd } from '@/components/JsonLd'
-import { capturas } from '@/lib/capturas'
+import { MedioFuncion } from '@/components/MedioFuncion'
+import { medioDe } from '@/lib/medios'
 import { contenido } from '@/lib/datos'
 import { migas } from '@/lib/esquemas'
 import { iconoFuncion } from '@/lib/iconos'
 import { ruta } from '@/lib/rutas'
 import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
 import { comun } from '@/lib/textos/comun'
+import { secciones } from '@/lib/textos/secciones'
 import { paginas } from '@/lib/textos/paginas'
 
 type Props = PageProps<'/[lang]/funciones/[slug]'>
@@ -41,6 +44,8 @@ export default async function PaginaFuncion({ params }: Props) {
   const { funciones, porSlug } = contenido(lang)
   const funcion = porSlug((await params).slug)
   if (!funcion) notFound()
+  // La portada del clip es lo primero que se pinta: se pide con prioridad.
+  preload(medioDe(funcion.slug).poster, { as: 'image', fetchPriority: 'high' })
   const c = comun[lang]
   const x = paginas[lang].funcion
   const miga = paginas[lang].funciones.miga
@@ -78,16 +83,8 @@ export default async function PaginaFuncion({ params }: Props) {
           {funcion.slug === 'agentes-de-ia' ? (
             <PantallasAgente lang={lang} />
           ) : (
-            <div
-              className={[
-                'medio-grande',
-                funcion.oscura && 'medio-grande--oscuro',
-                capturas[funcion.captura].height > capturas[funcion.captura].width && 'medio-grande--estrecha',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 1240px) 1200px, 100vw" placeholder="blur" preload />
+            <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
+              <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} />
             </div>
           )}
         </div>
@@ -125,6 +122,20 @@ export default async function PaginaFuncion({ params }: Props) {
             </div>
             <Destacados lang={lang} />
           </div>
+        </section>
+      )}
+
+      {funcion.slug === 'plantillas' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="clips-plantillas">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="clips-plantillas" className="titulo-seccion">
+                {secciones[lang].plantillas.titulo}
+              </h2>
+              <p className="entrada">{secciones[lang].plantillas.texto}</p>
+            </div>
+          </div>
+          <CarruselPlantillas lang={lang} />
         </section>
       )}
 
