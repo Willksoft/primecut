@@ -7,6 +7,7 @@ import { Animaciones } from '@/components/Animaciones'
 import { Destacados } from '@/components/Avanzado'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { Checks, TarjetaFuncion } from '@/components/Bloques'
+import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { JsonLd } from '@/components/JsonLd'
 import { capturas } from '@/lib/capturas'
 import { contenido } from '@/lib/datos'
@@ -15,6 +16,7 @@ import { iconoFuncion } from '@/lib/iconos'
 import { ruta } from '@/lib/rutas'
 import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
 import { comun } from '@/lib/textos/comun'
+import { secciones } from '@/lib/textos/secciones'
 import { paginas } from '@/lib/textos/paginas'
 
 type Props = PageProps<'/[lang]/funciones/[slug]'>
@@ -125,6 +127,20 @@ export default async function PaginaFuncion({ params }: Props) {
             </div>
             <Destacados lang={lang} />
           </div>
+        </section>
+      )}
+
+      {funcion.slug === 'plantillas' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="clips-plantillas">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="clips-plantillas" className="titulo-seccion">
+                {secciones[lang].plantillas.titulo}
+              </h2>
+              <p className="entrada">{secciones[lang].plantillas.texto}</p>
+            </div>
+          </div>
+          <CarruselPlantillas lang={lang} />
         </section>
       )}
 

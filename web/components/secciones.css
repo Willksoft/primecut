@@ -159,3 +159,46 @@
 .banda-final p { color: var(--texto-2); font-size: 18px; max-width: 32em; }
 .banda-final__acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
 @media (max-width: 560px) { .banda-final__acciones .boton { width: 100%; } }
+
+/* ── Carrusel de plantillas ───────────────────────────────────────────── */
+.carrusel {
+  --alto: clamp(190px, 24vw, 300px);
+  --hueco: 16px;
+  display: grid;
+  gap: 28px;
+  overflow: hidden;
+  /* Los bordes se desvanecen: las tarjetas entran y salen sin cortes. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.carrusel__fila {
+  display: flex;
+  width: max-content;
+  animation: carrusel var(--duracion, 120s) linear infinite;
+}
+.carrusel__fila--inversa { animation-direction: reverse; }
+.carrusel:hover .carrusel__fila,
+.carrusel:focus-within .carrusel__fila { animation-play-state: paused; }
+@keyframes carrusel { to { transform: translateX(-50%); } }
+
+.carrusel__pista { display: flex; align-items: flex-start; gap: var(--hueco); margin: 0; padding: 0 var(--hueco) 0 0; list-style: none; }
+.carrusel__tarjeta { display: grid; gap: 2px; flex: none; width: calc(var(--alto) * var(--proporcion)); }
+.carrusel__video {
+  width: 100%;
+  height: var(--alto);
+  object-fit: cover;
+  border-radius: 18px;
+  background: var(--tarjeta);
+  border: 1px solid var(--linea);
+}
+.carrusel__nombre { margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 15px; }
+.carrusel__datos { color: var(--texto-3); font-size: 13px; }
+.carrusel-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: clamp(32px, 4vw, 48px); }
+
+/* Sin movimiento: las filas se pasan con el dedo o con la rueda. */
+@media (prefers-reduced-motion: reduce) {
+  .carrusel { -webkit-mask-image: none; mask-image: none; }
+  .carrusel__fila { animation: none; width: auto; overflow-x: auto; scrollbar-width: thin; }
+  .carrusel__pista[aria-hidden] { display: none; }
+}
+@media (max-width: 560px) { .carrusel-acciones .boton { width: 100%; } }
