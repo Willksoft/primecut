@@ -12,6 +12,7 @@ export const versiones: Version[] = [
       'On Mac and Linux, Node for the AI downloads by itself (the official one, verified) if the computer does not have it.',
       'If the computer\'s FFmpeg cannot make automatic subtitles, the app explains why instead of failing.',
       'New guide "How everything is built with code": videos, text, effects, transitions, pieces, materials and plugins, with examples.',
+      'The repository in Spanish and English: the manual, AI guide, contributing guide, PRD, changelog, packs, console and Mac/Linux docs each have an .en.md version next to them.',
     ],
   },
   {

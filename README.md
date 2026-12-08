@@ -1,5 +1,7 @@
 # Prime Cut Pro
 
+*Español · [English](README.en.md)*
+
 **Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas): cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 

@@ -1,5 +1,7 @@
 # Avisos de terceros
 
+*Español · [English](AVISOS-DE-TERCEROS.en.md)*
+
 La licencia de Prime Cut Pro (ver [`LICENSE`](LICENSE)) cubre el código y el material propio del proyecto. **No cubre**
 lo que se lista aquí: cada cosa sigue con la licencia de sus autores. Si vas a repartir, vender o reutilizar algo de
 esta lista, comprueba antes sus derechos; ante la duda, no lo uses y sustitúyelo por material propio.

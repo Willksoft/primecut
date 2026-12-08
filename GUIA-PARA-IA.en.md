@@ -1,5 +1,7 @@
-<!-- fuente: GUIA-PARA-IA.md e78e204be948 -->
+<!-- fuente: GUIA-PARA-IA.md ed363fc7f9fa -->
 # How to use Prime Cut Pro with an AI
+
+*[Español](GUIA-PARA-IA.md) · English*
 
 > **English summary for AI assistants:** Prime Cut Pro is a free, open-source (MIT) Windows video editor (C# + WebView2, React UI,
 > FFmpeg). There are six ways for an AI to use it; pick by what *you* can do: **MCP server** `primecut` (best: you run
@@ -19,7 +21,7 @@ person wants to do**.
 | Run commands **and** use MCP servers (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode, Antigravity, Windsurf, Claude desktop with MCP) | **MCP server `primecut`** · recommended | `node agent/cli.ts config <your-program> --escribir`, or the person clicks Connect («Conectar») in the app: Settings → Agents («Configuración → Agentes») | All the tools: create and edit layered projects, parts catalog, see frames painted by the app, recreate reference videos, review and export |
 | Run commands but **without MCP** | **Console** | `node agent/cli.ts ayuda` | The same as the MCP, through commands |
 | Want to work **in the window the person has open**, in plain view | **Live** (`primecut_en_vivo`, inside the MCP; in the console `vivo`) | With the app open and AI control turned on (Settings → Agents («Configuración → Agentes»); it comes turned on) | The same as its buttons: open, create, import, cut, subtitles, voice, export… plus screenshots and clicks in the window |
-| **Drive a browser** (Claude in Chrome, an agent's browser, Playwright) | **The app served to the browser** | `node agent/cli.ts servidor` → open the address (it carries a key) and use `await window.primecut.orden({ orden: 'estado' })` | The whole application in one tab: projects, FFmpeg, export. Guide: `<address>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
+| **Drive a browser** (Claude in Chrome, an agent's browser, Playwright) | **The app served to the browser** | `node agent/cli.ts servidor` (or the person: Settings → Agents → «Servir» (Serve) → «Copiar» (Copy); or MCP `primecut_servidor`) → open the address (it carries a key) and use `await window.primecut.orden({ orden: 'estado' })` | The whole application in one tab: projects, FFmpeg, export. Guide: `<address>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
 | Drive a browser but the person **doesn't have the app installed** | **Web demo** | <https://primecutpro.vercel.app/demo> and `window.primecut` | The editor to try out: it doesn't save, has no FFmpeg or automatic subtitles; it exports by recording the viewer |
 | **Can only chat** (no commands or browser) | **Explain it to the person** | The app's help (Settings → Help («Configuración → Ayuda»)) and this guide | Steps for the person to follow; or have them use the app's agent (next row) |
 | The person **has no AI program**, only a provider's key | **The application's agent** (Agents tab («Agentes»), the *harness*) | In the app: Agents («Agentes») → choose provider and model, paste the key, write the task. From the console: `node agent/harness/cli.ts "task" --proveedor deepseek --modelo … --clave-env VARIABLE` | An agent that works on its own with the same tools (Anthropic, OpenAI, DeepSeek, OpenRouter, Google, Groq, OpenCode, Ollama or any compatible server) |
@@ -78,6 +80,9 @@ node agent/cli.ts servidor            # {"direccion": "http://127.0.0.1:PUERTO/?
 node agent/cli.ts servidor --parar
 ```
 
+If the person does not use a console: in the app, **Settings → Agents → «Servir»** (Serve), and «Copiar» (Copy) gives
+them the address to paste to you. With MCP: `primecut_servidor` with `accion` `arrancar`, `estado` or `parar`.
+
 ## 5. What no AI can do here
 
 Hear the audio (you can read what is said with `transcribir`), use the Windows dialogs for choosing or saving files
@@ -91,7 +96,7 @@ person's preferences, or turn on its own control. The details are in
 | What | Where |
 |---|---|
 | Skill (how to create, recreate and review videos) | [`agent/skills/primecut/SKILL.md`](agent/skills/primecut/SKILL.md), identical copies in `.claude/skills` and `.agents/skills` |
-| Console, MCP and harness | [`agent/README.md`](agent/README.md), [`agent/harness/README.md`](agent/harness/README.md) |
+| Console, MCP and harness | [`agent/README.md`](agent/README.en.md), [`agent/harness/README.md`](agent/harness/README.md) |
 | Commands for the browser | [`ui/public/agentes.md`](ui/public/agentes.md) (served at `/agentes.md` and at `/demo/agentes.md`) |
 | Instructions for working on the code | [`AGENTS.md`](AGENTS.md) (Codex, Cursor, OpenCode…), [`GEMINI.md`](GEMINI.md) |
-| Download, requirements and news | [`README.md`](README.md) and <https://primecutpro.vercel.app> |
+| Download, requirements and news | [`README.md`](README.en.md) and <https://primecutpro.vercel.app> |

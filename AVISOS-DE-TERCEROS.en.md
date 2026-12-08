@@ -1,5 +1,7 @@
-<!-- fuente: AVISOS-DE-TERCEROS.md 5c84bd19aa2b -->
+<!-- fuente: AVISOS-DE-TERCEROS.md bec83ea9d65e -->
 # Third-party notices
+
+*[Español](AVISOS-DE-TERCEROS.md) · English*
 
 Prime Cut Pro's license (see [`LICENSE`](LICENSE)) covers the project's code and its own material. It **does not
 cover** what is listed here: each item stays under its authors' license. If you are going to distribute, sell or reuse

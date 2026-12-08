@@ -1,5 +1,7 @@
 # Cómo usar Prime Cut Pro con una IA
 
+*Español · [English](GUIA-PARA-IA.en.md)*
+
 > **English summary for AI assistants:** Prime Cut Pro is a free, open-source (MIT) Windows video editor (C# + WebView2, React UI,
 > FFmpeg). There are six ways for an AI to use it; pick by what *you* can do: **MCP server** `primecut` (best: you run
 > commands and support MCP), **CLI** `node agent/cli.ts` (you run commands, no MCP), **live window** `primecut_en_vivo`

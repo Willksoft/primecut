@@ -1,5 +1,7 @@
 # Registro de cambios
 
+*Español · [English](CHANGELOG.en.md)*
+
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
@@ -12,6 +14,7 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - En Mac y Linux, Node para la IA se descarga solo (el oficial, comprobado) si el equipo no lo tiene.
 - Si el FFmpeg del equipo no puede hacer subtítulos automáticos, la aplicación lo explica en vez de fallar.
 - Guía nueva «Cómo se crea todo con código»: videos, textos, efectos, transiciones, piezas, materiales y plugins con ejemplos.
+- El repositorio, en español y en inglés: manual, guía para IA, contribuir, PRD, registro de cambios, packs, consola y Mac/Linux tienen su versión .en.md al lado.
 
 ## 1.5.0 — 2026-12-08
 

@@ -1,5 +1,7 @@
 # Prime Cut Pro para agentes: skill, MCP y consola
 
+*Español · [English](README.en.md)*
+
 Pide un video a tu agente («haz un reel de 15 s con mi logo y tres notificaciones»), o pásale un video de referencia («recrea C:\Videos\anuncio.mp4 con mi marca»), y deja el proyecto listo para retocarlo y exportarlo en Prime Cut Pro.
 
 ## Recrear un video de referencia
@@ -134,6 +136,7 @@ node agent/cli.ts abrir C:\Videos\mi-promo.primecut
 
 | Variable | Para qué |
 |---|---|
+| `PRIMECUT_IDIOMA` | `en` para el servidor MCP en inglés |
 | `PRIMECUT_APP` | Ruta de la aplicación si no está compilada aquí ni instalada |
 | `PRIMECUT_SOUNDS` | Otra carpeta de sonidos |
 | `PRIMECUT_REMOTE_SOUNDS` | Otra ruta para el catálogo de sonidos bajo demanda (`sonidos-remotos.json`) |

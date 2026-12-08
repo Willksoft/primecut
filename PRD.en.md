@@ -1,0 +1,269 @@
+# PRD — Prime Cut Pro
+
+*[Español](PRD.md) · English*
+
+**Bring your ideas to life.** A video editor for Windows (and Mac and Linux, in testing) to cut fast and make animated videos without knowing motion graphics.
+
+| | |
+|---|---|
+| Document version | 1.1 (Mac, Linux, English for AI and changelog) |
+| Date | December 8, 2026 |
+| Released version | 1.5.0; 1.6.0 in preparation (what is marked «unreleased» is in the code, still without an installer). Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
+| Platform | Windows 10/11 x64. Mac (Apple Silicon and Intel) and Linux (x64 and ARM64) in testing, not yet tried on real machines |
+| Technology | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg · Electron on Mac and Linux |
+
+How to use each feature is in the [README](README.en.md). This document says what the product is, who it is for, what it includes, what it does not and what is missing.
+
+The app interface is in Spanish; names in «quotes» are the Spanish labels you see in it.
+
+## 1. Problem
+
+- Final Cut Pro only exists on Mac.
+- Simple editors force an account and the cloud; professional ones demand a lot of knowledge.
+- Making an animated ad (interfaces, notifications, text on the beat) takes After Effects and hours of work.
+- Exporting usually re-encodes the whole video even if only a few seconds were removed.
+
+## 2. Product
+
+A local editor that brings together two things:
+
+1. **Fast cutting**: magnetic timeline, keyboard and export without re-encoding when the footage allows it.
+2. **Ready-made motion graphics**: a catalog of animated pieces and complete projects you customize by changing text, colors, photos and logo.
+
+### Users
+
+| Who | What they want |
+|---|---|
+| Creator (reels, YouTube, courses) | Clean up and publish the same day |
+| Business or seller with no technical knowledge | An ad with their brand, starting from a ready-made project |
+| Someone working with agents (Claude, Gemini, Codex, OpenCode) | Ask for the video in writing and touch it up afterwards |
+
+### Principles
+
+1. Easy for someone who knows nothing about editing: the common things, one click away and in Spanish.
+2. Non-destructive: the originals are never modified.
+3. Local: no account, no cloud, no telemetry.
+4. What you see is what you export.
+5. Each design appears once; color, background and finish are settings, not copies in the catalog.
+6. You can build from scratch and customize, and what you cannot do is said.
+
+## 3. Current scope
+
+### 3.1 Editing
+
+| Area | Includes |
+|---|---|
+| Import | Video, audio and photos (JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP, SVG), recognized by their content |
+| Timeline | Magnetic main track, 64 video tracks and 64 audio tracks, lock, mute and hide track |
+| Cutting | Split, trim, replace, trim tool, remove silences, cut by the text |
+| Assembly | Markers, groups, multicam synced by sound, compound clips, split screen |
+| Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; freeze and reverse |
+| Effects | Transitions, still and moving effects, LUTs, color, blending, chroma key, masks, perspective, stabilize. On an element it is only its own; in a gap, an adjustment layer. Still, adjustable glow and brightness *(unreleased)* |
+| Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules *(unreleased)*. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos *(unreleased)* |
+| Materials *(unreleased)* | Metal, glass, liquid glass, iridescent, blurred, light edge and color blobs on text and shapes, animatable |
+| Light and glass *(unreleased)* | Twelve interface elements with shine and liquid glass, and six backgrounds |
+| Text | 58 styles, animations, thousands of fonts, `.srt` subtitles and automatic ones from speech |
+| Audio | Own library, fades, music that ducks under the voice, voice-over, narrator, noise, equalizer |
+
+### 3.2 Motion graphics
+
+| Area | Includes |
+|---|---|
+| Catalog | 846 pieces: backgrounds, glass, notifications, messages, calls, carousels, products, data, maps, curtains, clicks, text and more |
+| Shapes | Shapes, free line and figure, icons and emojis. They can be filled with a photo *(unreleased)* |
+| Customize | Text, colors, framed photos, own logo, font, piece parts as layers. Photos (sample ones too) and icons are changed from the panel *(unreleased)* |
+| Ready-made projects | 26, with their layers on the timeline and their audio |
+| Projects in loose layers *(unreleased)* | Three sound ads and one for a music app: named shapes, text and photos with keyframes, each with its card in `docs/recetas` |
+| Per-layer properties *(unreleased)* | Glow, shadow, blur, brightness, contrast, saturation and hue on text, shapes and pieces; the last five also on videos and photos. All animatable, like colors |
+| Create without technique | «A mi manera» (My way): scenes, text and rhythm; save base projects and own elements |
+| Cutout VFX *(unreleased)* | 24 reel entrances and exits: warps, glows, pixel grids and jolts |
+| Create with code | Custom pieces with a canvas script, effects with formulas, plugins and everything built in: [docs/PROGRAMAR.en.md](docs/PROGRAMAR.en.md) |
+
+### 3.3 Project, settings and help
+
+| Feature | Detail |
+|---|---|
+| Home | New project, continue the last one, thumbnails, duplicate, rename, delete to the recycle bin |
+| Saving *(ask: unreleased)* | Automatic, or asking on close and on project change; recovery after a crash |
+| Project settings *(unreleased)* | Name, format, resolution, frames per second, logo, gather into a folder, copy |
+| Settings *(unreleased)* | General, appearance, saving, editing, export, shortcuts and help |
+| Help *(unreleased)* | Short topics with search, inside Settings |
+
+### 3.4 Agents and console *(unreleased)*
+
+Console, MCP server and skill to create and edit projects without opening the interface, with setup for Claude Code, Gemini CLI, Codex, OpenCode, Cursor and VS Code. *(Unreleased)* The MCP and the skill are also in English (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); command names stay in Spanish.
+
+An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installer does not include it.
+
+*(Unreleased)* The agent also uses the app's features on a project (transcribe, subtitles, narrator, silences, stabilize, reverse, freeze, tracking, reframe, compounds and export) without opening the window, and finds the projects in «Tus proyectos». Left out: recording with the microphone, creating sounds with ElevenLabs, downloading the voice model and the preferences.
+
+### 3.5 Out of scope
+
+| What | Status |
+|---|---|
+| Removing the background without a green screen | Discarded |
+| Screen or camera recording | Discarded |
+| Mac version | Done, not tried on a Mac (see §10 and `mac/LEEME.md`) |
+| Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
+| Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
+| Mobile, cloud, online collaboration | No |
+
+## 4. User experience
+
+**Cutting flow:** open → drag videos → cut with the keyboard → `Ctrl+E`.
+
+**Ad flow:** ready-made project → change text, colors and logo → export.
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Home · Project · Import · Save · Add…          Settings   Export │
+├──────────────┬──────────────────────────────┬────────────────────┤
+│   Library    │            Viewer            │   Settings panel   │
+│  (by what    │                              │   for the selected │
+│  you add)    │       00:01:24:12  ▶         │   item             │
+├──────────────┴──────────────────────────────┴────────────────────┤
+│  Tools · Timeline: ruler, tracks, thumbnails and waveforms       │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Visual language:** dark by default (light and system too), a single accent color, Inter, tabular figures, Lucide icons, interface sizes of 75, 85 and 100 %.
+
+**Language:** Spanish.
+
+**Timeline** *(unreleased)*: horizontal bar to scroll it.
+
+**Right panel** *(unreleased)*: tabs by intent. Pieces and text: Content, Style, Animate and More. Video: Basic, Color, Audio, Animate and More.
+
+**Pending:** keep simplifying the user experience with what the user points out.
+
+## 5. Architecture
+
+```
+┌──────────── Prime Cut Pro (C# / .NET 10, WPF) ────────────┐
+│  WebView2                                                 │
+│  ┌──────────── React + TypeScript ───────────────┐        │
+│  │ Interface · timeline · viewer (WebCodecs)     │        │
+│  │ Piece drawing · project model                 │◄───────┼── agent/ (console and MCP)
+│  └───────────────▲───────────────────────────────┘        │      uses the same model
+│                  │ JSON messages                          │
+│  PrimeCut.App: files, projects, sounds, voice             │
+│  PrimeCut.Engine: analysis, plan and export               │
+└──────────────────┼────────────────────────────────────────┘
+                   ▼
+          FFmpeg / FFprobe (separate processes)
+```
+
+| Layer | Choice | Reason |
+|---|---|---|
+| Window | WPF + WebView2 | Light; WebView2 ships with Windows 11 |
+| Interface | React, TypeScript, Vite, Zustand | Simple, fast state |
+| Preview | WebCodecs, canvas, Web Audio | Frame accuracy |
+| Pieces | Canvas 2D | The same function draws the thumbnail, the viewer and the export |
+| Engine | External FFmpeg | Almost any format; if it fails it does not bring the app down |
+| Project | `.primecut` JSON, times in seconds | Readable and easy to generate |
+
+**Mac and Linux:** the same program (`src/PrimeCut.Mac` compiles the `PrimeCut.App` files with stand-ins for what only exists on Windows) runs in server mode and an Electron window (`mac/`) opens the interface in its Chromium. Dialogs, clipboard and voice use the system's own (`osascript`/`say` on Mac; `zenity`/`kdialog`, `wl-copy`/`xclip` and `espeak-ng` on Linux).
+
+**User data:** projects, sounds and generated files in `Documents\Prime Cut Pro`; cache and voice model in `%LOCALAPPDATA%\Prime Cut Pro`.
+
+**Internet:** only for catalog fonts, map outlines (the first time), checking for new versions and the on-demand downloads the person asks for: the subtitle model, Node for the AI (the official one, verified by its checksum, also on Mac and Linux) and the sounds of a remote catalog if one is set up. Everything else works offline.
+
+## 6. Export
+
+| Mode | What it does | Accuracy | When |
+|---|---|---|---|
+| Instant | Copies without re-encoding | The cut jumps to the nearest keyframe | Drafts and large trims |
+| Smart (no re-encode) | Re-encodes only the edges of each cut | Frame-accurate | An H.264 with the same size |
+| Re-encode | Everything, on the GPU if it responds | Frame-accurate | Text, pieces, effects, mixed sources |
+
+- **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF and GIF.
+- **Audio:** MP3, M4A, WAV, FLAC and Opus.
+- Presets, queue, export only a range, chapters from markers. A file is never overwritten.
+- GPU encoders (NVENC, Quick Sync, AMF) checked at startup; if they fail, CPU.
+
+## 7. Performance
+
+Measured on November 27, 2026 on an i5-7300U (2 cores), Intel HD 620 and 16 GB, with synthetic 1080p30 video.
+
+| Operation | Speed | 10 min of video |
+|---|---|---|
+| Copy without re-encoding | 12.6x or more | under 1 min |
+| H.264 Quick Sync | 3.0x | 3 min 20 s |
+| H.264 CPU | 1.2x | 8 min |
+| AV1 CPU | 0.7x | 15 min |
+| ProRes CPU | 0.1x | 1 h 15 min |
+
+### Targets, measured on December 8, 2026
+
+Same laptop, development version (1.5.x), `perf` self-test with a 10-minute synthetic 1080p30 video (twenty cuts that
+leave 6 min 40 s) and memory measured from outside (`tests/autoprueba.ps1` launches the same test).
+
+| Metric | Target | Measured | |
+|---|---|---|---|
+| Open the app | < 2 s | Window at 2.6 s; the interface, 1.6 s later | Not met |
+| Import and be able to cut | < 2 s | 1.9 s (full analysis: 10 s) | Yes |
+| Response to a cut | < 50 ms | 3 ms the slowest | Yes |
+| 1080p preview | 30 fps without stutter | 163 frames in 6 s, 0 dropped, 0 stalls | Almost (27 fps on average when playback starts) |
+| Memory | < 800 MB with 1 hour | 1,413 MB peak with 10 min, counting WebView2 and the export's FFmpeg | Not met |
+
+| Export the 6 min 40 s | Time | Speed |
+|---|---|---|
+| Instant (copy) | 62 s | 6.4x |
+| Smart (edges) | 72 s | 5.6x |
+| Re-encode H.264 high | 155 s | 2.6x |
+
+What is left to improve: startup (the window waits for WebView2) and the interface's memory with long projects.
+
+## 8. Quality
+
+| What | How |
+|---|---|
+| Model (cuts, project, pieces, preferences) | `npm test` in `ui/` |
+| Console and MCP | `node --test agent/agent.test.ts` |
+| Whole app | Self-tests inside the window (`--selftest`) and scripts in `tests/`; `tests/autoprueba.ps1` launches them and fails if a check does not pass |
+| On every push (GitHub Actions) | Types, linter, all tests, build and the whole app opened with the `home` self-test |
+| Mac and Linux (by hand, Actions) | «Versión para Mac» and «Versión para Linux» build the packages and start the program in server mode |
+
+## 9. Distribution and rights
+
+- Per-user installer, without administrator rights; a variant with FFmpeg inside (GPL: if it is distributed, its license must be honored). The app tells you about new versions and, with «Actualizar» (Update), downloads the installer and installs it on close.
+- Public repository on GitHub (Willksoft/primecut), open source under the MIT license since 12/8/2026; third-party material and the brand are left out (`AVISOS-DE-TERCEROS.md`).
+- **Before selling or publishing:** the audio in `audios-plantillas`, part of `ejemplo/` and several sound packs come from third parties. They are not in the installer and must not be distributed without rights.
+- Mac: `.dmg` and `.zip`, unsigned and not notarized (that needs an Apple Developer account). Linux: `.AppImage` and `.deb` (the `.deb` installs FFmpeg and zenity); they can be published on GitHub Releases and, later, on Flathub or the Snap Store. None is published without being asked.
+- Generic sample brands; app icons are simplified drawings of other companies' brands.
+- H.264 and HEVC have patents: review this if it is sold.
+
+## 10. Pending
+
+| Priority | What |
+|---|---|
+| 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
+| 2 | Publish a version with what is new (installer), when asked |
+| 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
+| 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
+| 5 | English interface: about 4,100 strings in 143 components and 921 piece names |
+| 6 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
+| 7 | Motion still missing: puppets and turning a catalog piece into loose editable layers |
+| 8 | Performance: startup under 2 s and less memory with long projects (see §7) |
+| 9 | Try Mac and Linux on real machines and then upload their packages to Releases (the website and the update notice still only offer Windows) |
+| 10 | Automatic subtitles on Linux: the FFmpeg in Ubuntu and Debian does not include whisper; consider bundling an FFmpeg 8 in the AppImage |
+| 11 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
+| Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
+
+Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in English, 24 cutout VFX, changelog (`CHANGELOG.md` and `CHANGELOG.en.md`), programming guide (`docs/PROGRAMAR.md`), repository documents in Spanish and English, MIT license, updates that install themselves, full download (with FFmpeg) by default on the website, a demo usable on mobile, the «Servir» (Serve) button for AIs with a browser (and `primecut_servidor`), luma matte, union/exclude, expressions, animated mask on videos and photos, performance measurement and the whole app tested on every push. Rotoscoping is covered by «Quitar fondo» (Remove background) and the animated mask.
+
+## 11. Risks
+
+| Risk | Impact | Response |
+|---|---|---|
+| Rights to third-party material | High | Do not distribute it; replace it with our own audio before selling |
+| Modest computers: choppy preview and slow export with pieces | Medium | Measure again; export without videos is already composed by the interface |
+| Too many options for beginners | Medium | Simplify the experience and lean on ready-made projects |
+| Phone videos with variable fps | Medium | The real time of each frame is used; test with more footage |
+| Depending on WebView2 and installed FFmpeg | Low | The installer warns; there is a variant with FFmpeg |
+
+## 12. How we will know it works
+
+- Cleaning up a 10-minute video and exporting it takes under 5 minutes in total.
+- A new person makes an ad with their logo from a ready-made project without help.
+- Zero lost work after an unexpected shutdown.

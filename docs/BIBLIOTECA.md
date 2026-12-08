@@ -1,5 +1,7 @@
 # Biblioteca, packs y plugins
 
+*Español · [English](BIBLIOTECA.en.md)*
+
 Todo lo que puedes crear, guardar, compartir e instalar en Prime Cut Pro sin tocar el código: packs de textos, de
 efectos, de transiciones, de animaciones, de sonidos, plantillas y plugins. También cómo se usan los LUTs, los efectos,
 las transiciones y las animaciones que ya trae.

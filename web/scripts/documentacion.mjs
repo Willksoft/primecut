@@ -4,7 +4,8 @@
  *
  * - En español se lee siempre el original: README.md, la ayuda de la aplicación (ui/src/model/help.ts), las guías para
  *   IA, CONTRIBUTING.md, los avisos de terceros…
- * - En inglés se usan las traducciones de contenido/docs/en/. Cada una guarda la huella del original que se tradujo;
+ * - En inglés se usan las traducciones que viven junto a cada original (README.en.md, docs/PROGRAMAR.en.md…; la ayuda,
+ *   en contenido/docs/en/guia.json). Cada una guarda la huella del original que se tradujo;
  *   si el original cambia, la página en inglés avisa de que puede ir por detrás. Tras actualizar una traducción,
  *   `node scripts/documentacion.mjs --sellar` guarda las huellas nuevas.
  * - Lo que no tiene traducción sale en español también en /en/docs, con un aviso.
@@ -19,12 +20,15 @@ import { aHtml, textoPlano, titulosDe } from './markdown.mjs'
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RAIZ = path.resolve(WEB, '..')
-const TRADUCCIONES = path.join(WEB, 'contenido/docs/en')
+const TRADUCCIONES = path.join(WEB, 'contenido/docs/en') // solo guia.json: las de Markdown van junto a su original
 const SALIDA = path.join(WEB, 'contenido/docs/generado')
 const REPOSITORIO = 'https://github.com/Willksoft/primecut'
 const SELLAR = process.argv.includes('--sellar')
+// «--sellar-md» sella solo las traducciones en Markdown, sin dar por traducida la ayuda (guia.json).
+const SELLAR_MD = SELLAR || process.argv.includes('--sellar-md')
 
-const leer = (archivo) => readFileSync(path.join(RAIZ, archivo), 'utf8').replace(/^﻿/, '')
+// Sin BOM y con saltos \n: en Windows git deja \r\n y la huella tiene que salir igual que en Vercel.
+const leer = (archivo) => readFileSync(path.join(RAIZ, archivo), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n')
 const huella = (texto) => createHash('sha256').update(texto).digest('hex').slice(0, 12)
 const slug = (texto) =>
   texto
@@ -53,11 +57,11 @@ async function ayudaDeLaApp() {
 
 const CABECERA = /^<!-- fuente: (\S+) (\w+) -->\n/
 
-/** Traducción en Markdown: el texto sin la cabecera y la huella del original que se tradujo. */
+/** Traducción en Markdown (ruta desde la raíz del repositorio): el texto sin la cabecera y la huella del original. */
 function traduccionMd(archivo) {
-  const ruta = path.join(TRADUCCIONES, archivo)
+  const ruta = path.join(RAIZ, archivo)
   if (!existsSync(ruta)) return null
-  const texto = readFileSync(ruta, 'utf8')
+  const texto = readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n')
   const m = texto.match(CABECERA)
   return { texto: m ? texto.slice(m[0].length) : texto, huella: m?.[2] ?? null, ruta }
 }
@@ -72,16 +76,17 @@ function sellarMd(archivo, fuente) {
 
 /** Qué documentos entran y dónde. Las de la ayuda se añaden solas, una por apartado. */
 const DOCUMENTOS = [
-  { es: 'manual', en: 'manual', grupo: 'uso', fuente: 'README.md', traduccion: 'manual.md', titulo: { es: 'Manual completo', en: 'Full manual' }, descripcion: { es: 'Todo lo que hace la aplicación, apartado por apartado: abrir, proyectos, añadir, efectos, plantillas, exportar, límites y cómo está hecha.', en: 'Everything the app does, section by section: opening, projects, adding, effects, templates, exporting, limits and how it is built.' } },
-  { es: 'guia-para-ia', en: 'ai-guide', grupo: 'ia', fuente: 'GUIA-PARA-IA.md', traduccion: 'guia-ia.md', titulo: { es: 'Guía para usarla con una IA', en: 'Using it with an AI' } },
-  { es: 'ia/mcp-y-consola', en: 'ai/mcp-and-console', grupo: 'ia', fuente: 'agent/README.md' },
+  { es: 'manual', en: 'manual', grupo: 'uso', fuente: 'README.md', traduccion: 'README.en.md', titulo: { es: 'Manual completo', en: 'Full manual' }, descripcion: { es: 'Todo lo que hace la aplicación, apartado por apartado: abrir, proyectos, añadir, efectos, plantillas, exportar, límites y cómo está hecha.', en: 'Everything the app does, section by section: opening, projects, adding, effects, templates, exporting, limits and how it is built.' } },
+  { es: 'guia-para-ia', en: 'ai-guide', grupo: 'ia', fuente: 'GUIA-PARA-IA.md', traduccion: 'GUIA-PARA-IA.en.md', titulo: { es: 'Guía para usarla con una IA', en: 'Using it with an AI' } },
+  { es: 'ia/mcp-y-consola', en: 'ai/mcp-and-console', grupo: 'ia', fuente: 'agent/README.md', traduccion: 'agent/README.en.md' },
   { es: 'ia/navegador', en: 'ai/browser', grupo: 'ia', fuente: 'ui/public/agentes.md' },
-  { es: 'contribuir', en: 'contributing', grupo: 'desarrollo', fuente: 'CONTRIBUTING.md', traduccion: 'contribuir.md' },
-  { es: 'programar', en: 'coding', grupo: 'desarrollo', fuente: 'docs/PROGRAMAR.md', titulo: { es: 'Cómo se crea todo con código', en: 'How everything is built with code' }, descripcion: { es: 'Con ejemplos: videos en capas, textos animados, efectos, entradas, transiciones, piezas, materiales, cámaras y plugins.', en: 'With examples: layered videos, animated text, effects, entrances, transitions, pieces, materials, cameras and plugins.' } },
-  { es: 'biblioteca', en: 'library', grupo: 'uso', fuente: 'docs/BIBLIOTECA.md' },
-  { es: 'registro-de-cambios', en: 'changelog-file', grupo: 'uso', fuente: 'CHANGELOG.md', titulo: { es: 'Registro de cambios', en: 'Changelog' } },
+  { es: 'contribuir', en: 'contributing', grupo: 'desarrollo', fuente: 'CONTRIBUTING.md', traduccion: 'CONTRIBUTING.en.md' },
+  { es: 'programar', en: 'coding', grupo: 'desarrollo', fuente: 'docs/PROGRAMAR.md', traduccion: 'docs/PROGRAMAR.en.md', titulo: { es: 'Cómo se crea todo con código', en: 'How everything is built with code' }, descripcion: { es: 'Con ejemplos: videos en capas, textos animados, efectos, entradas, transiciones, piezas, materiales, cámaras y plugins.', en: 'With examples: layered videos, animated text, effects, entrances, transitions, pieces, materials, cameras and plugins.' } },
+  { es: 'biblioteca', en: 'library', grupo: 'uso', fuente: 'docs/BIBLIOTECA.md', traduccion: 'docs/BIBLIOTECA.en.md' },
+  { es: 'mac-y-linux', en: 'mac-and-linux', grupo: 'uso', fuente: 'mac/LEEME.md', traduccion: 'mac/README.en.md' },
+  { es: 'registro-de-cambios', en: 'changelog-file', grupo: 'uso', fuente: 'CHANGELOG.md', traduccion: 'CHANGELOG.en.md', titulo: { es: 'Registro de cambios', en: 'Changelog' } },
   { es: 'quitar-fondo', en: 'background-removal', grupo: 'desarrollo', fuente: 'docs/QUITAR-FONDO.md' },
-  { es: 'avisos-de-terceros', en: 'third-party-notices', grupo: 'licencias', fuente: 'AVISOS-DE-TERCEROS.md', traduccion: 'avisos.md' },
+  { es: 'avisos-de-terceros', en: 'third-party-notices', grupo: 'licencias', fuente: 'AVISOS-DE-TERCEROS.md', traduccion: 'AVISOS-DE-TERCEROS.en.md' },
   { es: 'licencia', en: 'license', grupo: 'licencias', fuente: 'LICENSE', texto: 'en', titulo: { es: 'Licencia MIT', en: 'MIT License' }, descripcion: { es: 'El texto de la licencia del código (en inglés, que es el que vale).', en: 'The license text for the code.' } },
 ]
 
@@ -102,6 +107,9 @@ function sinCabecera(md) {
   const d = m[1].match(/^description:\s*(.+)$/m)
   return { md: md.slice(m[0].length), descripcion: d ? d[1].trim() : null }
 }
+
+/** La línea «Español · English» de los documentos del repositorio: en la web el idioma se cambia arriba. */
+const sinIdiomas = (md) => md.replace(/^\*\[?Español\]?(\([^)]*\))? · \[?English\]?(\([^)]*\))?\*\r?\n\r?\n?/m, '')
 
 /** El primer título de nivel 1 es el de la página: se quita del cuerpo. */
 function separarTitulo(md) {
@@ -132,6 +140,9 @@ async function generar() {
       c.fuente = huella(JSON.stringify(ayuda[n]))
     })
     writeFileSync(path.join(TRADUCCIONES, 'guia.json'), `${JSON.stringify(traduccionAyuda, null, 2)}\n`)
+    console.log('Huellas de la ayuda actualizadas.')
+  }
+  if (SELLAR_MD) {
     for (const d of DOCUMENTOS) if (d.traduccion) sellarMd(d.traduccion, d.fuente)
     console.log('Huellas de las traducciones actualizadas.')
   }
@@ -144,6 +155,8 @@ async function generar() {
 
   const rutas = Object.fromEntries([...paginasAyuda.map((p) => [p.es, p.enSlug]), ...DOCUMENTOS.map((d) => [d.es, d.en])])
   const porArchivo = new Map(DOCUMENTOS.map((d) => [d.fuente, d]))
+  // Las traducciones enlazan a las otras traducciones (README.en.md…): llevan a la misma página.
+  for (const d of DOCUMENTOS) if (d.traduccion) porArchivo.set(d.traduccion, d)
 
   // Títulos de cada documento en los dos idiomas, para pasar las anclas (#…) de uno a otro.
   const titulos = new Map()
@@ -218,7 +231,7 @@ async function generar() {
       }
       const t = lang === 'en' && d.traduccion ? traduccionMd(d.traduccion) : null
       const usaTraduccion = Boolean(t)
-      const { md, descripcion } = sinCabecera(usaTraduccion ? t.texto : original)
+      const { md, descripcion } = sinCabecera(sinIdiomas(usaTraduccion ? t.texto : original))
       const { titulo, cuerpo } = separarTitulo(md)
       const { html, titulos: indice } = aHtml(cuerpo, { enlace: enlazador(lang, d.fuente, usaTraduccion) })
       const estado = lang === 'es' || d.texto ? 'ok' : !usaTraduccion ? 'sin-traducir' : t.huella === huella(original) ? 'ok' : 'desactualizada'

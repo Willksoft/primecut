@@ -1,5 +1,7 @@
 # PRD — Prime Cut Pro
 
+*Español · [English](PRD.en.md)*
+
 **Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas) para cortar rápido y crear videos animados sin saber de motion graphics.
 
 | | |
@@ -246,7 +248,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | 11 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
 | Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
 
-Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en inglés, 24 VFX de recorte, registro de cambios (`CHANGELOG.md`), guía de programación (`docs/PROGRAMAR.md`), licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.
+Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en inglés, 24 VFX de recorte, registro de cambios (`CHANGELOG.md` y `CHANGELOG.en.md`), guía de programación (`docs/PROGRAMAR.md`), documentos del repositorio en español e inglés, licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.
 
 ## 11. Riesgos
 

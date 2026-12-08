@@ -1,5 +1,7 @@
 # Contribuir a Prime Cut Pro
 
+*Español · [English](CONTRIBUTING.en.md)*
+
 Gracias por querer ayudar. Prime Cut Pro es código abierto con [licencia MIT](LICENSE): lo que aportes se publica con
 esa misma licencia. Los textos de la interfaz, la documentación y los comentarios del código van en español.
 

@@ -1,5 +1,7 @@
 # Prime Cut Pro para Mac y Linux
 
+*Español · [English](README.en.md)*
+
 Las versiones para Mac y Linux son la misma aplicación que la de Windows. No se han probado en un Mac ni en un Linux de
 verdad: se compilan y se prueban en Windows (modo servidor), y los paquetes los arma GitHub en un Mac y en un Linux.
 

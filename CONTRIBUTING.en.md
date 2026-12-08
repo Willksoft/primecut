@@ -1,5 +1,7 @@
-<!-- fuente: CONTRIBUTING.md 5c49a70005c8 -->
+<!-- fuente: CONTRIBUTING.md 4143dda17434 -->
 # Contributing to Prime Cut Pro
+
+*[Español](CONTRIBUTING.md) · English*
 
 Thank you for wanting to help. Prime Cut Pro is open source under the [MIT license](LICENSE): what you contribute is
 published under that same license. The interface text, the documentation and the code comments are written in Spanish.
@@ -25,7 +27,8 @@ application, open a *pull request* (below) or an *issue* with the file.
 2. **Read first:** [`AGENTS.md`](AGENTS.md) (structure and rules) and
    [`agent/skills/primecut/desarrollo.md`](agent/skills/primecut/desarrollo.md) (what is in charge of what, tests,
    Windows). For parts, effects, transitions, materials or ready-made projects inside the code:
-   [`agent/skills/primecut/ampliar.md`](agent/skills/primecut/ampliar.md).
+   [`agent/skills/primecut/ampliar.md`](agent/skills/primecut/ampliar.md), and with code examples for each thing,
+   [`docs/PROGRAMAR.en.md`](docs/PROGRAMAR.en.md).
 3. **Where everything is:** the interface in `ui/` (the model, pure and tested, in `ui/src/model`), the application in
    `src/PrimeCut.App`, the export engine in `src/PrimeCut.Engine`, the console and the MCP server in `agent/`, and the
    website in `web/`.
@@ -35,7 +38,10 @@ application, open a *pull request* (below) or an *issue* with the file.
    npm --prefix ui run build
    dotnet build -c Release
    ```
-5. **Send a pull request** to `main` of [Willksoft/primecut](https://github.com/Willksoft/primecut) with what changes,
+5. **Write down the change** in `web/lib/novedades.ts` (and in English in `web/lib/en/novedades.ts`) and run
+   `npm run cambios` (it generates `CHANGELOG.md` and `CHANGELOG.en.md`; the website documentation is generated when it
+   is built); if the scope or what is pending changes, also in [`PRD.md`](PRD.en.md).
+6. **Send a pull request** to `main` of [Willksoft/primecut](https://github.com/Willksoft/primecut) with what changes,
    why, and how you tested it (screenshots if it is visible).
 
 ## Code rules
@@ -51,7 +57,7 @@ application, open a *pull request* (below) or an *issue* with the file.
 
 Do not upload sounds, music, photos, videos, fonts or icons that are not yours or that don't have a license allowing
 them to be distributed (CC0, CC BY, OFL, MIT, Apache…). If you add something with a free license, note it in
-[`AVISOS-DE-TERCEROS.md`](AVISOS-DE-TERCEROS.md) with its origin and its license. What is already marked there as "no
+[`AVISOS-DE-TERCEROS.md`](AVISOS-DE-TERCEROS.en.md) with its origin and its license. What is already marked there as "no
 rights to distribute" will be replaced over time: contributing your own or free replacements is a great help.
 
 ## Brand

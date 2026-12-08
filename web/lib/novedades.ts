@@ -20,6 +20,7 @@ export const versiones: Version[] = [
       'En Mac y Linux, Node para la IA se descarga solo (el oficial, comprobado) si el equipo no lo tiene.',
       'Si el FFmpeg del equipo no puede hacer subtítulos automáticos, la aplicación lo explica en vez de fallar.',
       'Guía nueva «Cómo se crea todo con código»: videos, textos, efectos, transiciones, piezas, materiales y plugins con ejemplos.',
+      'El repositorio, en español y en inglés: manual, guía para IA, contribuir, PRD, registro de cambios, packs, consola y Mac/Linux tienen su versión .en.md al lado.',
     ],
   },
   {

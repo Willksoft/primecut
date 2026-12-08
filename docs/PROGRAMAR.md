@@ -1,5 +1,7 @@
 # Cómo se crea todo con código
 
+*Español · [English](PROGRAMAR.en.md)*
+
 Esta guía enseña, con ejemplos que se pueden copiar, cómo se programa cada cosa de Prime Cut Pro: un video entero,
 textos animados, efectos, transiciones, entradas y salidas, piezas con dibujo propio, materiales, cámaras y plugins.
 

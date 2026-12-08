@@ -1,7 +1,9 @@
-<!-- fuente: README.md dc843409e762 -->
+<!-- fuente: README.md 63aea86be9f8 -->
 # Prime Cut Pro
 
-**Bring your ideas to life.** Video editor for Windows: cut, arrange, mix tracks, add text, transitions, effects and LUTs,
+*[Español](README.md) · English*
+
+**Bring your ideas to life.** Video editor for Windows (and Mac and Linux, in testing): cut, arrange, mix tracks, add text, transitions, effects and LUTs,
 create animated videos from ready-made pieces and projects, and export fast. Everything on your computer, no account or cloud.
 
 - 921 animated pieces and 58 ready-made templates to customize with your own text, colors, photos and logo.
@@ -10,8 +12,8 @@ create animated videos from ready-made pieces and projects, and export fast. Eve
 - Agents (Claude, Gemini, Codex, OpenCode…) and a console to create projects by typing what you want.
 
 **[Website](https://primecutpro.vercel.app)** · **[Download](https://github.com/Willksoft/primecut/releases/latest)** ·
-**[What's new](https://primecutpro.vercel.app/novedades)** · **[Support](https://primecutpro.vercel.app/soporte)** ·
-**[Guide for AI](GUIA-PARA-IA.md)** · **[Contribute](CONTRIBUTING.md)** · Open source, [MIT](LICENSE)
+**[Documentation](https://primecutpro.vercel.app/documentacion)** · **[Packs and plugins](docs/BIBLIOTECA.en.md)** · **[What's new](https://primecutpro.vercel.app/novedades)** · **[Support](https://primecutpro.vercel.app/soporte)** ·
+**[Guide for AI](GUIA-PARA-IA.en.md)** · **[Build with code](docs/PROGRAMAR.en.md)** · **[Changelog](CHANGELOG.en.md)** · **[Contribute](CONTRIBUTING.en.md)** · Open source, [MIT](LICENSE)
 
 ## Download
 
@@ -31,10 +33,15 @@ and you use the templates and the pieces. Export records the video while it play
 What only the application does: save projects, export at 1080p or 4K fast, automatic subtitles, voice, sounds and
 the AI agent.
 
-**Update:** the application notifies you of new versions by itself (once a day, on opening) with a «Download» button
-(«Descargar»). You run the new installer over the old one and your projects, sounds and settings stay. In **Settings → General**
-(**«Configuración → General»**) there is «Check now» («Buscar ahora») and the switch to turn off the notice. The installer is not signed, so Windows may warn
-you the first time («More info» («Más información») → «Run anyway» («Ejecutar de todas formas»)).
+**Update:** the application notifies you of new versions by itself (once a day, on opening) with an «Update» button
+(«Actualizar»). The application downloads the new version and installs it when it closes («Restart» («Reiniciar») does it
+right away); your projects, sounds, settings and the FFmpeg you already had stay. A built or test copy opens the
+download instead. In **Settings → General** (**«Configuración → General»**) there is «Check now» («Buscar ahora») and
+the switch to turn off the notice. The installer is not signed, so Windows may warn you the first time («More info»
+(«Más información») → «Run anyway» («Ejecutar de todas formas»)). To sign it, `instalador/crear.ps1` calls
+[`instalador/firmar.ps1`](instalador/firmar.ps1), which uses `signtool` if there is a certificate:
+`PRIMECUT_FIRMA_HUELLA` (one installed in Windows) or `PRIMECUT_FIRMA_PFX` and `PRIMECUT_FIRMA_CLAVE`, with
+`PRIMECUT_FIRMA_SELLO` optional. Without them it does not sign and carries on.
 
 ## Requirements
 
@@ -48,8 +55,11 @@ you the first time («More info» («Más información») → «Run anyway» («
 | Internet | Not needed to edit or export. Only for the catalog fonts and the maps the first time, to download the subtitle model and to notify of new versions | — |
 | AI (optional) | Node.js 24, included in the installer. An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
 
-There is no Mac version. In the browser there is a [demo](https://primecutpro.vercel.app/demo) with the editor; the
-full application uses FFmpeg and the files on your computer, and is Windows only.
+**Mac and Linux (not tried yet):** the same application in its own window. Mac for Apple Silicon and Intel, with
+FFmpeg from Homebrew (`brew install ffmpeg`); Linux as `.AppImage` and `.deb` (x64 and ARM64), with the system's FFmpeg
+and zenity. They are built on GitHub (Actions → «Versión para Mac» / «Versión para Linux»); how they are made and what
+they still lack, in [mac/README.en.md](mac/README.en.md). In the browser there is also a
+[demo](https://primecutpro.vercel.app/demo) with the editor.
 
 ## Contents
 
@@ -61,7 +71,7 @@ full application uses FFmpeg and the files on your computer, and is Windows only
 | [Saving](#guardado) | [Build from scratch](#construir-desde-cero) | [Export](#exportar) | [Tests](#pruebas) |
 | [Settings and help](#ajustes-y-ayuda) | [Animate without keyframes](#animar-sin-keyframes) | [Limits](#límites) | [Rights](#derechos-y-privacidad) |
 
-The what and the why of the product are in the [PRD](PRD.md).
+The what and the why of the product are in the [PRD](PRD.en.md).
 
 ## Open
 
@@ -90,7 +100,7 @@ included, and the sounds for the templates.
 ```
 
 It creates `dist\PrimeCutPro-Setup.exe`. With `.\instalador.cmd completo` it also creates `dist\PrimeCutPro-Setup-completo.exe`
-(about 220 MB, takes about 10 minutes on this computer), which includes FFmpeg for computers with nothing installed. FFmpeg is
+(about 325 MB, takes about 10 minutes on this computer), which includes FFmpeg for computers with nothing installed. FFmpeg is
 GPL: for your own use there is nothing to do; if you distribute that installer, you have to comply with its license. It installs for the current user (no administrator permissions), creates shortcuts in the
 Start menu and on the desktop, and is removed from Windows *Apps* («Aplicaciones»). To update, you run the new installer
 over the old one. The normal one needs FFmpeg on the computer.
@@ -307,7 +317,7 @@ Everything in the right panel, **Settings** tab («Ajustes»); what you see is w
   (blurred edges or center, miniature, fading vignettes…). They combine with any other effect.
 - **Let an AI use the application** (*Settings → Agents*, «Configuración → Agentes», on by default): Claude Code, Codex, Gemini and others work
   on the open project, see the window, click and drag. The buttons in that section set up Node
-  (verified download) and connect each program. See [`agent/README.md`](agent/README.md).
+  (verified download) and connect each program. See [`agent/README.md`](agent/README.en.md).
 - **Materials module** («Materiales»): all in one place; one click dresses the selected text or shape, or creates one.
 - **Animations module** («Animaciones»): paths for any layer, clip and text animations, letter by letter and of shapes.
 - **Text animators** (as in After Effects): any change (move, rotate, stretch, space, tint the fill or the outline, blur…) distributed by letters, words, lines or the whole block, with a selector, tied to the in or the out, or non-stop; all its numbers with keyframes. The in, the out and the loop of a text are chosen in «Animate» («Animar») and can be turned into numbers to edit them. Shapes and pieces also come in, go out and repeat, as a whole.
@@ -694,7 +704,7 @@ the environment variable `PRIMECUT_TRACE` (a path) records every call to ffmpeg 
 
 ### Using it with an AI: skill, MCP and console
 
-**Where does an AI start?** [GUIA-PARA-IA.md](GUIA-PARA-IA.md) says which path to use (MCP, console, the open window, the browser, the demo or the application's agent) depending on what the AI can do and what the person wants.
+**Where does an AI start?** [GUIA-PARA-IA.md](GUIA-PARA-IA.en.md) says which path to use (MCP, console, the open window, the browser, the demo or the application's agent) depending on what the AI can do and what the person wants.
 
 Claude Code, Gemini CLI, Codex, OpenCode, Cursor, VS Code, Windsurf, Antigravity and Claude Desktop can create and
 edit projects. Everything is in this repository, with no keys and no cost:
@@ -704,7 +714,7 @@ edit projects. Everything is in this repository, with no keys and no cost:
 | **MCP server** `primecut` | [`agent/mcp.ts`](agent/mcp.ts) · already configured in [`.mcp.json`](.mcp.json) | The tools (`primecut_capas`, `primecut_catalogo`, `primecut_web`…) for any editor with MCP |
 | **Skill** | [`agent/skills/primecut/SKILL.md`](agent/skills/primecut/SKILL.md) and its guides (copies in `.claude/skills` and `.agents/skills`) | How to create, recreate and review videos; [lessons](agent/skills/primecut/lecciones.md) with the mistakes already made |
 | **Console** | `node agent/cli.ts ayuda` | The same through commands, for any agent that runs commands |
-| **In a browser** | `node agent/cli.ts servidor` | The whole application served at `127.0.0.1` (with a key): an AI that drives a browser uses it with `window.primecut`, with projects and exporting with FFmpeg. Guide: [`ui/public/agentes.md`](ui/public/agentes.md) |
+| **In a browser** | `node agent/cli.ts servidor` · or Settings → Agents → «Servir» (Serve) · or MCP `primecut_servidor` | The whole application served at `127.0.0.1` (with a key): an AI that drives a browser uses it with `window.primecut`, with projects and exporting with FFmpeg. Guide: [`ui/public/agentes.md`](ui/public/agentes.md) |
 | **Instructions** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | What each agent reads when it opens the repository |
 
 With the application installed you do not need the repository: **Settings → Agents** («Configuración → Agentes») connects in one go the programs
@@ -714,7 +724,7 @@ it finds on the computer, using the Node that comes with the installer. By hand,
 { "mcpServers": { "primecut": { "command": "node", "args": ["ruta/a/agent/mcp.ts"] } } }
 ```
 
-`node agent/cli.ts config <editor>` writes it for you. All the detail is in [agent/README.md](agent/README.md).
+`node agent/cli.ts config <editor>` writes it for you. All the detail is in [agent/README.md](agent/README.en.md).
 
 An agent that can see images can also **recreate a video**: you give it the file, it analyzes it, builds it in
 editable layers, checks how it looks by comparing it with the original and opens it for you to touch up.
@@ -749,8 +759,8 @@ the clips and the layers.
   maps (the first time), to download the subtitle model and to check whether there is a new version.
 - **Open source under the [MIT license](LICENSE)**: you can use it, change it and distribute it, including for commercial purposes.
   Third-party material (`audios/`, `audios-plantillas/`, `sonidos-plantillas/`, part of `ejemplo/`…,
-  see [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.md)) and the brand are excluded: a modified copy carries another name and another logo.
-- To contribute code, plugins or free replacements for the sounds: [CONTRIBUTING.md](CONTRIBUTING.md).
+  see [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.en.md)) and the brand are excluded: a modified copy carries another name and another logo.
+- To contribute code, plugins or free replacements for the sounds: [CONTRIBUTING.md](CONTRIBUTING.en.md).
 - FFmpeg is GPL; H.264 and HEVC have patents.
 - Never upload `.env`: that is where the ElevenLabs key goes.
 
@@ -787,4 +797,6 @@ bash tests/verify.sh <carpeta>     # exportar sin recodificar
 bash tests/formats.sh <carpeta>    # todos los formatos
 ```
 
-The product is described in [PRD.md](PRD.md); the results of the first phases are in [docs](docs).
+The product is described in [PRD.md](PRD.en.md) and what is new in each version in [CHANGELOG.md](CHANGELOG.en.md);
+how each thing is programmed, with examples, in [docs/PROGRAMAR.md](docs/PROGRAMAR.en.md); the results of the first
+phases, in [docs](docs).
