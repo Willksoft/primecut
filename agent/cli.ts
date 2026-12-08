@@ -194,7 +194,7 @@ async function main(argv: string[]): Promise<void> {
   const found = COMMANDS[command]
   if (!found) throw new UsageError(`No conozco «${command}». Escribe: node agent/cli.ts ayuda`)
   const [name, positional] = found
-  console.log(JSON.stringify(call(name, read(rest, toolOf(name), positional)), null, 2))
+  console.log(JSON.stringify(await call(name, read(rest, toolOf(name), positional)), null, 2))
 }
 
 export function run(argv: string[]): void {

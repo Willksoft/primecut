@@ -1,4 +1,5 @@
 /** Tamaños de los paneles elegidos por el usuario (null = el automático). */
+import { phone } from './demo.ts'
 import { create } from 'zustand'
 
 export type Panel = 'library' | 'inspector' | 'timeline' | 'viewer'
@@ -31,7 +32,8 @@ export function setPanel(panel: Panel, size: number | null): void {
 }
 
 /** El panel de la izquierda se puede cerrar con su aspa; pulsar un módulo lo vuelve a abrir. */
-export const useLibraryPanel = create<{ closed: boolean }>()(() => ({ closed: localStorage.getItem('library-closed') === '1' }))
+// En un teléfono la biblioteca es una hoja que tapa el timeline: empieza cerrada.
+export const useLibraryPanel = create<{ closed: boolean }>()(() => ({ closed: phone || localStorage.getItem('library-closed') === '1' }))
 
 export function showLibrary(shown: boolean): void {
   if (shown) localStorage.removeItem('library-closed')

@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 8943b8af5bfb -->
+<!-- fuente: CHANGELOG.md aa0ed2f9dc54 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -8,6 +8,8 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 
 ## 1.6.1 — in preparation
 
+- The web demo looks right on a phone: the video on top, the timeline below, the modules in a bar at the bottom and the settings in a panel that slides up; in landscape too.
+- The AI now gets the answer when it starts the browser server (over MCP and the console it arrived empty).
 - In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.
 
 ## 1.6.0 — 2026-12-08

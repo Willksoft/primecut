@@ -32,7 +32,7 @@ import { insertSvg, insertSvgFile, isSvgFile, svgFromClipboard } from './svgImpo
 import { isBlank } from './model/background'
 import { useAnimationDialog } from './animationTools'
 import { checkForUpdatesLater } from './updates'
-import { demo, DESCARGAR } from './demo'
+import { demo, DESCARGAR, phone } from './demo'
 
 // Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
 // portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
@@ -87,8 +87,13 @@ export function App() {
   const closed = useLibraryPanel((s) => s.closed)
   const inspector = useLayout((s) => s.inspector)
   const viewer = useLayout((s) => s.viewer)
-  const hasInspector = useStore((s) => s.selection.length > 0)
-  const layout = usePrefs((s) => s.layout)
+  const selected = useStore((s) => s.selection.length > 0)
+  // En un teléfono los ajustes taparían el timeline: se abren con su botón, no solo por elegir algo.
+  const [ajustes, setAjustes] = useState(false)
+  if (ajustes && !selected) setAjustes(false)
+  const hasInspector = selected && (!phone || ajustes)
+  const chosenLayout = usePrefs((s) => s.layout)
+  const layout = phone ? 'classic' : chosenLayout
   const rail = railOf(layout)
   // La biblioteca está siempre, salvo cerrada a mano: un proyecto sin archivos también necesita «Medios» para importar.
   const { flex, aside, asideAfter, items } = arrange(layout, { library: !closed, viewer: true, inspector: hasInspector })
@@ -113,9 +118,9 @@ export function App() {
   useEffect(() => {
     if (!demo) return
     // Sin botón, para que se vaya solo: la descarga ya está arriba, en «Demo · Descargar la app».
-    notify('Demo web de Prime Cut Pro: arrastra tus videos o abre una plantilla. Nada sale de tu equipo y no se guarda al cerrar.', { kind: 'info', key: 'demo' })
-    // Es el editor de escritorio tal cual: en un móvil no cabe.
-    if (Math.min(screen.width, screen.height) < 900) notify('La demo es el editor de escritorio: en el móvil se ve entero y en pequeño. Gíralo en horizontal o pellizca para acercar.', { kind: 'info', key: 'demo-pequena' })
+    notify(`Demo web de Prime Cut Pro: ${phone ? 'añade' : 'arrastra'} tus videos o abre una plantilla. Nada sale de tu equipo y no se guarda al cerrar.`, { kind: 'info', key: 'demo' })
+    // En una tableta se ve el editor de escritorio entero y en pequeño.
+    if (!phone && Math.min(screen.width, screen.height) < 900) notify('La demo es el editor de escritorio: aquí se ve entero y en pequeño. Gírala en horizontal o pellizca para acercar.', { kind: 'info', key: 'demo-pequena' })
     const leaving = (e: BeforeUnloadEvent) => {
       const { clips, items } = useStore.getState()
       if (!isBlank(clips, items)) e.preventDefault()
@@ -132,6 +137,14 @@ export function App() {
       }),
     [],
   )
+
+  // En un teléfono, al añadir algo desde la biblioteca se cierra su hoja para verlo en el video y en el timeline.
+  useEffect(() => {
+    if (!phone) return
+    return useStore.subscribe((now, before) => {
+      if (now.clips.length > before.clips.length || now.items.length > before.items.length) showLibrary(false)
+    })
+  }, [])
 
   // Pegar un SVG copiado de Figma (Ctrl+V) lo convierte en capas; lo demás sigue yendo por el atajo.
   useEffect(() => {
@@ -207,6 +220,19 @@ export function App() {
         {rail === 'right' && <Rail onSettings={() => openSettings('project')} />}
       </div>
 
+      {phone && !home && selected && (closed || ajustes) && (
+        <button
+          className="phone-ajustes"
+          aria-pressed={ajustes}
+          onClick={() => {
+            showLibrary(false)
+            setAjustes(!ajustes)
+          }}
+        >
+          {ajustes ? 'Listo' : 'Ajustes'}
+        </button>
+      )}
+
       <Toaster />
       <ConfirmDialog />
       <PluginOpened />
@@ -255,6 +281,8 @@ function Sections({ rail = false }: { rail?: boolean }) {
           key={id}
           aria-pressed={!closed && section === id}
           onClick={() => {
+            // En un teléfono, tocar el módulo abierto cierra su hoja.
+            if (phone && !closed && section === id) return showLibrary(false)
             showLibrary(true)
             useStore.setState({ section: id })
           }}
@@ -367,7 +395,7 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
         <LayoutMenu />
         {demo ? (
           <a className="secondary demo-download" href={DESCARGAR} target="_blank" rel="noreferrer" title="Demo web: no se guarda nada. La aplicación para Windows es gratis.">
-            <span className="demo-tag">Demo</span> Descargar la app
+            <span className="demo-tag">Demo</span> <span><span className="demo-largo">Descargar la </span>{phone ? 'App' : 'app'}</span>
           </a>
         ) : (
           <AgentButton onOpen={abrirAgente} />

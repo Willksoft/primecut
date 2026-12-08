@@ -28,6 +28,7 @@ import { setBackdrop, useBackdrop, type Backdrop } from '../viewBackdrop'
 import { canvasColors, useTheme } from '../theme'
 import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
 import { frames } from './format'
+import { phone } from '../demo'
 import { Logo } from './Logo'
 import { Scope } from './Scope'
 import { chosenSize, withSize } from '../model/graphics'
@@ -129,11 +130,13 @@ export function Viewer() {
         {empty && (
           <button className="empty" onClick={commands.importVideos}>
             <Logo size={46} ficha />
-            <strong>{hasMedia ? 'Añade un video al timeline' : 'Arrastra tus videos, fotos y música aquí'}</strong>
+            <strong>{hasMedia ? 'Añade un video al timeline' : phone ? 'Toca para añadir tus videos y fotos' : 'Arrastra tus videos, fotos y música aquí'}</strong>
             <span>
-              {hasMedia
-                ? 'Doble clic en un video de la izquierda, o arrástralo abajo'
-                : 'MP4, MOV, MKV, MP3, WAV, JPG, PNG… · o pulsa Ctrl+O'}
+              {phone
+                ? 'O elige una plantilla en la barra de abajo'
+                : hasMedia
+                  ? 'Doble clic en un video de la izquierda, o arrástralo abajo'
+                  : 'MP4, MOV, MKV, MP3, WAV, JPG, PNG… · o pulsa Ctrl+O'}
             </span>
           </button>
         )}

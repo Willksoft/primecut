@@ -44,8 +44,8 @@ export function content(result: unknown): object[] {
   return [{ type: 'text', text: JSON.stringify(result) }, ...images]
 }
 
-/** La respuesta a un mensaje, o null si no lleva respuesta (avisos). */
-export function handle(message: Message): object | null {
+/** La respuesta a un mensaje (una promesa si la orden responde en diferido), o null si no lleva respuesta (avisos). */
+export function handle(message: Message): object | Promise<object> | null {
   const { id, method, params } = message
   if (id === undefined || id === null) return null
   const reply = (result: object) => ({ jsonrpc: '2.0', id, result })
@@ -67,13 +67,14 @@ export function handle(message: Message): object | null {
           .map((t) => ({ name: t.name, description: t.description, inputSchema: inputSchemaOf(t) })),
       })
     case 'tools/call': {
+      const done = (result: unknown) => reply({ content: content(result) })
+      // El fallo se le cuenta al agente para que lo corrija.
+      const failed = (e: unknown) => reply({ content: [{ type: 'text', text: e instanceof UsageError ? e.message : `Error: ${(e as Error).message}` }], isError: true })
       try {
         const result = call(typeof params?.name === 'string' ? params.name : '', params?.arguments ?? {})
-        return reply({ content: content(result) })
+        return result instanceof Promise ? result.then(done, failed) : done(result)
       } catch (e) {
-        // El fallo se le cuenta al agente para que lo corrija.
-        const text = e instanceof UsageError ? e.message : `Error: ${(e as Error).message}`
-        return reply({ content: [{ type: 'text', text }], isError: true })
+        return failed(e)
       }
     }
     case 'resources/list':
@@ -98,7 +99,8 @@ export function serve(): void {
       return void send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON no válido' } })
     }
     const answer = handle(message)
-    if (answer) send(answer)
+    if (answer instanceof Promise) void answer.then(send)
+    else if (answer) send(answer)
   })
 }
 

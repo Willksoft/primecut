@@ -1,0 +1,367 @@
+/*
+ * La demo web en un teléfono (clase «phone» en <html>, ver demo.ts): el visor arriba, el timeline debajo y los módulos
+ * en una barra abajo; la biblioteca y los ajustes suben como hojas. La aplicación de escritorio no usa nada de esto.
+ */
+html.phone {
+  --barra-modulos: calc(60px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.phone .app {
+  height: 100dvh;
+}
+
+/* Cabecera: archivo a la izquierda, la descarga y exportar a la derecha. */
+html.phone .bar {
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+html.phone .actions {
+  gap: 4px;
+}
+
+html.phone .bar .icon {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+/* En el teléfono no hay distribuciones que elegir, ni proyectos que guardar. */
+html.phone .bar .dropdown-icon,
+html.phone .bar .icon[aria-label='Guardar una copia'] {
+  display: none;
+}
+
+html.phone .demo-download {
+  padding: 5px 8px 5px 5px;
+  font-size: 12px;
+}
+
+html.phone .demo-download .demo-largo {
+  display: none;
+}
+
+/* Los módulos, abajo, de lado a lado y deslizando. */
+html.phone .bar .sections {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  height: var(--barra-modulos);
+  margin: 0;
+  padding: 4px 4px env(safe-area-inset-bottom, 0px);
+  gap: 0;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+html.phone .bar .sections::-webkit-scrollbar {
+  display: none;
+}
+
+html.phone .bar .sections button {
+  flex: none;
+  justify-content: center;
+  min-width: 64px;
+  padding: 4px 6px;
+}
+
+html.phone .bar .sections span {
+  display: inline;
+}
+
+/* El visor arriba y el timeline con lo que quede. */
+html.phone .editor .shell {
+  padding-bottom: var(--barra-modulos);
+}
+
+html.phone .editor .splitter,
+html.phone .editor [role='separator'] {
+  display: none;
+}
+
+html.phone .work > main {
+  flex: 0 0 auto;
+  flex-direction: column;
+  height: 42dvh;
+}
+
+html.phone .work > main > .viewer {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+html.phone .work > footer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* La caja del timeline se queda con lo que sobra y las pistas se recorren dentro: con 50 pistas no puede crecer. */
+html.phone .timeline-box {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+html.phone .timeline-box > .timeline {
+  flex: 1 1 0;
+  max-height: none;
+  min-height: 0;
+}
+
+html.phone .timeline-box > .timeline-scroll {
+  flex: none;
+}
+
+/* Con el dedo: arriba y abajo recorre las pistas; a los lados mueve el cabezal y los clips. */
+html.phone .timeline canvas {
+  touch-action: pan-y;
+}
+
+html.phone .viewer-title {
+  min-height: 30px;
+  padding: 2px 84px 0;
+}
+
+/* El tiempo y los botones de reproducir en una sola fila: así el video se ve más grande. */
+html.phone .editor .workspace .transport {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'time play';
+  justify-content: stretch;
+  padding: 0 8px 4px;
+  font-size: 12px;
+}
+
+/* El zoom del visor, el fondo y la pantalla completa no caben: se queda lo de reproducir. */
+html.phone .editor .workspace .transport > .rate {
+  display: none;
+}
+
+html.phone .toolbar {
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html.phone .toolbar > * {
+  flex: none;
+}
+
+/* La biblioteca y los ajustes: hojas que suben sobre el timeline, con el visor siempre a la vista. */
+html.phone .work > main > .library,
+html.phone .work > main > .inspector {
+  position: fixed;
+  right: 0;
+  bottom: var(--barra-modulos);
+  left: 0;
+  z-index: 50;
+  width: auto;
+  height: calc(100dvh - 42dvh - 52px - var(--barra-modulos));
+  min-height: 300px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 32px rgb(0 0 0 / 0.45);
+}
+
+/* El botón que abre y cierra los ajustes de lo elegido. */
+.phone-ajustes {
+  position: fixed;
+  right: 10px;
+  bottom: calc(var(--barra-modulos) + 10px);
+  z-index: 55;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+/* Con los ajustes abiertos, «Listo» va en la esquina de arriba de la hoja, en un hueco que le deja su cabecera. */
+.phone-ajustes[aria-pressed='true'] {
+  bottom: calc(var(--barra-modulos) + max(300px, 100dvh - 42dvh - 52px - var(--barra-modulos)) - 42px);
+  min-height: 34px;
+  padding: 5px 14px;
+}
+
+html.phone .work > main > .inspector .inspector-top {
+  padding-right: 88px;
+}
+
+html.phone dialog {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 24px);
+}
+
+/* La pantalla de inicio: la marca y sus dos botones en una línea, y «Proyecto nuevo» debajo de la portada, sin taparla. */
+html.phone .home-bar {
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+html.phone .home-bar .slogan {
+  display: none;
+}
+
+html.phone .home-actions {
+  gap: 6px;
+}
+
+html.phone .home-actions .pill {
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Sin los dibujos de los botones, para que quepan enteros en pantallas de 360 y 320 puntos. */
+html.phone .home-actions .pill svg {
+  display: none;
+}
+
+html.phone .home-top {
+  padding: 0 12px 20px;
+}
+
+html.phone .hero {
+  height: auto;
+  min-height: 230px;
+  padding: 24px 0;
+}
+
+html.phone .hero-text {
+  padding: 0 22px;
+}
+
+html.phone .hero-sharp {
+  display: none;
+}
+
+html.phone .hero-sharp ~ .hero-text {
+  max-width: none;
+}
+
+html.phone .new-project {
+  position: static;
+  width: 100%;
+  height: 60px;
+  margin-top: 10px;
+  border-radius: 18px;
+  translate: none;
+}
+
+html.phone .home-list {
+  padding: 0 12px 24px;
+}
+
+html.phone .home-list .ready-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html.phone .projects {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Teléfonos de 320 puntos: solo el tiempo del cabezal, y la marca y los botones del inicio un poco menores. */
+@media (max-width: 359px) {
+  /* En la cabecera la descarga se queda en su etiqueta «Demo», para que quepan los cuatro botones. */
+  html.phone .bar .icon {
+    min-width: 30px;
+  }
+
+  html.phone .demo-download > span:last-child {
+    display: none;
+  }
+
+  html.phone .transport .time em {
+    display: none;
+  }
+
+  html.phone .home-bar {
+    padding: 10px 8px;
+  }
+
+  html.phone .home-bar .marca {
+    zoom: 0.8;
+  }
+
+  html.phone .home-actions .pill {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
+/* El teléfono girado: poca altura, así que el visor va a la izquierda, el timeline a la derecha y la hoja lo cubre. */
+@media (orientation: landscape) {
+  html.phone {
+    --barra-modulos: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.phone .bar {
+    padding: 3px 8px;
+  }
+
+  html.phone .bar .sections button {
+    padding: 2px 6px;
+  }
+
+  html.phone .bar .sections span {
+    display: none;
+  }
+
+  html.phone .work {
+    flex-direction: row;
+  }
+
+  html.phone .work > main {
+    width: 44%;
+    height: auto;
+  }
+
+  html.phone .work > footer {
+    min-width: 0;
+  }
+
+  html.phone .viewer-title {
+    display: none;
+  }
+
+  /* Junto a los botones solo cabe el tiempo del cabezal. */
+  html.phone .transport .time em {
+    display: none;
+  }
+
+  html.phone .work > main > .library,
+  html.phone .work > main > .inspector {
+    top: 44px;
+    left: 44%;
+    height: auto;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 12px 0 0 0;
+  }
+
+  html.phone .phone-ajustes[aria-pressed='true'] {
+    bottom: calc(var(--barra-modulos) + 10px);
+  }
+
+  html.phone .work > main > .inspector .inspector-top {
+    padding-right: 12px;
+  }
+}

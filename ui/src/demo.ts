@@ -11,11 +11,17 @@ export const DESCARGAR = 'https://primecutpro.vercel.app/descargar'
 /** Lo que la demo no hace y la aplicación sí, para decirlo igual en todos los sitios. */
 export const SOLO_EN_LA_APP = 'guardar proyectos, exportar en 4K y a toda velocidad, subtítulos automáticos, voz, sonidos y el agente de IA'
 
+/** Un teléfono (no una tableta): la demo tiene ahí su propia disposición (ver styles/35-telefono.css). */
+export const phone = demo && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600
+
 /**
- * En un móvil la demo se dibuja como en una pantalla de 1280 px de ancho y el navegador la encaja entera: se ve todo,
- * en pequeño, y se acerca pellizcando. Con su ancho real (375 px) los paneles del editor no caben y se pisan.
+ * En un teléfono la demo usa su ancho real con la disposición de teléfono. En una tableta se dibuja como en una pantalla
+ * de 1280 px y el navegador la encaja entera: con su ancho real los paneles del editor de escritorio se pisan.
  */
 export function fitSmallScreen(): void {
   if (!demo || Math.min(screen.width, screen.height) >= 900) return
-  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=1280')
+  const viewport = document.querySelector('meta[name="viewport"]')
+  if (!phone) return void viewport?.setAttribute('content', 'width=1280')
+  document.documentElement.classList.add('phone')
+  viewport?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover')
 }

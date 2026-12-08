@@ -73,16 +73,19 @@ export const reference = (): string => referenceList(TOOLS)
 /** El detalle de una orden, escrito a partir de la propia orden: no puede quedarse atrás. */
 export const referenceOf = (name: string): string => referenceDetail(TOOLS, name)
 
+/** El texto de una guía, sin su cabecera y con los saltos de línea de siempre (git los cambia al bajar en Windows). */
+const guideText = (file: string): string => readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^---[\s\S]*?---\s*/, '')
+
 const GUIDE = (topic = 'guia', herramienta?: string, piezas?: string) => {
   if (topic === 'herramientas') return herramienta ? referenceOf(herramienta) : reference()
   if (topic === 'piezas') return core.piecesGuide(piezas)
   // En inglés (PRIMECUT_IDIOMA=en) sale la guía traducida si la hay; si no, la española.
   const english = idioma() === 'en' ? join(SKILL_FOLDER_EN, GUIDE_FILES[topic] ?? `${topic}.md`) : ''
-  if (english && existsSync(english)) return readFileSync(english, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+  if (english && existsSync(english)) return guideText(english)
   const file = join(SKILL_FOLDER, GUIDE_FILES[topic] ?? `${topic}.md`)
   // «ampliar» y «desarrollo» son para quien tiene el código: la aplicación instalada no los trae.
   if (!existsSync(file)) throw new core.UsageError(`La guía «${topic}» solo viene con el código de Prime Cut Pro. Se buscó en ${file}.`)
-  return readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+  return guideText(file)
 }
 
 const CHANGE: Record<string, Schema> = {
@@ -1005,17 +1008,22 @@ export function call(name: string, args: unknown = {}): unknown {
   const tool = TOOLS.find((t) => t.name === resolveTool(name, TOOLS.map((x) => x.name)))!
   const given = tidied(tool, args)
   // Un fallo ajeno al uso (un error del código) también llega con la orden que lo causó.
+  const explained = (e: unknown): never => {
+    if (e instanceof core.UsageError) throw e
+    throw new core.UsageError(`«${tool.name}» falló por dentro: ${(e as Error).message}. Revisa los datos que mandaste; si son correctos, es un fallo de Prime Cut Pro: cuéntaselo a la persona.`)
+  }
   const guarded = <T>(run: () => T): T => {
     try {
       return run()
     } catch (e) {
-      if (e instanceof core.UsageError) throw e
-      throw new core.UsageError(`«${tool.name}» falló por dentro: ${(e as Error).message}. Revisa los datos que mandaste; si son correctos, es un fallo de Prime Cut Pro: cuéntaselo a la persona.`)
+      return explained(e)
     }
   }
   const run = (data: typeof given) => {
     protect(tool.name, data)
-    return followUp(tool.name, data, tool.run(data))
+    const out = tool.run(data)
+    // Alguna orden responde en diferido (arrancar el servidor del navegador): quien llama la espera.
+    return out instanceof Promise ? out.then((result) => followUp(tool.name, data, result), explained) : followUp(tool.name, data, out)
   }
   if (typeof given.proyecto !== 'string' || given.proyecto.trim().toLowerCase() !== live.OPEN) return guarded(() => run(given))
   if (NOT_OPEN[tool.name]) throw new core.UsageError(NOT_OPEN[tool.name])

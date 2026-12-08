@@ -42,6 +42,10 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 - **Mac y Linux también en la portada:** `components/OtrosSistemas.tsx` va dentro de `Planes` (portada y `/descargar`), hay un
   enlace bajo los botones de arriba, y en un Mac o un Linux el botón grande (`BotonSistema.tsx`) lleva a sus paquetes.
 - **Clips de módulo:** `node tools/tutoriales/modulo.mjs <id> <botón>` (por ahora usado solo para Plugins).
+- **La demo en el teléfono:** si el lado corto de la pantalla baja de 600 puntos, `<html>` lleva la clase `phone`
+  (`ui/src/demo.ts`) y manda `ui/src/styles/35-telefono.css`: visor, timeline, módulos abajo y paneles que suben.
+  Las tabletas siguen viendo el editor de escritorio entero. Tras tocarlo, `npm run build:demo` en `ui/` y subir
+  `web/public/demo`.
 
 ## Cómo volver a generar los clips
 

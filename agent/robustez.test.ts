@@ -104,6 +104,8 @@ test('ninguna orden se rompe por dentro con datos basura', { timeout: 280_000 },
     }
   }
   for (const tool of TOOLS) {
+    // «primecut_servidor» abre la aplicación de verdad y se queda abierta: tiene su propia prueba, que no la arranca.
+    if (tool.name === 'primecut_servidor') continue
     const file = join(folder, `${tool.name}.primecut`)
     core.newProject(file, { format: '9:16', seconds: 6, overwrite: true })
     call('primecut_capas', {
@@ -134,6 +136,16 @@ test('ninguna orden se rompe por dentro con datos basura', { timeout: 280_000 },
     }
   }
   assert.deepEqual(bad.slice(0, 30), [], `${bad.length} fallos internos`)
+})
+
+test('el servidor del navegador responde en diferido y por MCP llega su respuesta, sin arrancar nada', async () => {
+  // Solo «estado» y datos malos que se rechazan antes de lanzar la aplicación.
+  const state = await handle({ id: 1, method: 'tools/call', params: { name: 'primecut_servidor', arguments: { accion: 'estado' } } })
+  const text = (state as { result: { content: { text: string }[] } }).result.content[0].text
+  assert.match(text, /enMarcha|direccion/)
+  const bad = await handle({ id: 2, method: 'tools/call', params: { name: 'primecut_servidor', arguments: { accion: 'zzz' } } })
+  assert.equal((bad as { result: { isError?: boolean } }).result.isError, true)
+  await assert.rejects(async () => call('primecut_servidor', { accion: 'zzz' }), (e: Error) => e instanceof core.UsageError)
 })
 
 test('lo que necesita la aplicación lo dice en vez de romperse', () => {

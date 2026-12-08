@@ -4,7 +4,11 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.6.1',
-    cambios: ['In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.'],
+    cambios: [
+      'The web demo looks right on a phone: the video on top, the timeline below, the modules in a bar at the bottom and the settings in a panel that slides up; in landscape too.',
+      'The AI now gets the answer when it starts the browser server (over MCP and the console it arrived empty).',
+      'In "ElevenAgents Architect", and in custom pieces, colors with transparency (#rrggbbaa) now work: before, a red warning showed over the video.',
+    ],
   },
   {
     numero: '1.6.0',

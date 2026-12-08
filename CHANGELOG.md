@@ -7,6 +7,8 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 
 ## 1.6.1 — en preparación
 
+- La demo de la web se ve bien en el teléfono: el video arriba, el timeline debajo, los módulos en una barra abajo y los ajustes en un panel que sube; también en horizontal.
+- La IA ya recibe la respuesta al encender el servidor para el navegador (por MCP y por la consola llegaba vacía).
 - En «ElevenAgents Architect», y en las piezas propias, los colores con transparencia (#rrggbbaa) ya valen: antes salía un aviso en rojo sobre el video.
 
 ## 1.6.0 — 2026-12-08
