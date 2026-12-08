@@ -1,0 +1,16 @@
+{
+  "en": "animated-graphics",
+  "titulo": { "es": "Piezas animadas", "en": "Animated graphics" },
+  "descripcion": {
+    "es": "Abre «Gráficos», elige una categoría, añade una pieza animada a la línea de tiempo, cambia su texto y reprodúcela.",
+    "en": "Open Graphics, pick a category, add an animated piece to the timeline, change its text and play it."
+  },
+  "ayuda": "guia/piezas-y-animacion#anadir-una-pieza-animada",
+  "pasos": [
+    { "id": "abrir", "es": "Abre «Gráficos»: aquí están todas las piezas animadas, listas para usar.", "en": "Open Graphics («Gráficos»): all the animated pieces are here, ready to use." },
+    { "id": "categoria", "es": "Elige una categoría, por ejemplo «Notificaciones», para ver solo las piezas de ese tipo.", "en": "Pick a category, such as Notifications («Notificaciones»), to see only that kind of piece." },
+    { "id": "anadir", "es": "Haz clic en una pieza y entra en la línea de tiempo, en una pista encima de la principal.", "en": "Click a piece and it goes onto the timeline, on a track above the main one." },
+    { "id": "texto", "es": "En el panel de la derecha cambia el texto y la aplicación: el visor se actualiza al instante.", "en": "In the panel on the right, change the text and the app: the viewer updates right away." },
+    { "id": "reproducir", "es": "Pulsa reproducir y mira cómo se mueve tu pieza con el texto nuevo.", "en": "Click play and watch your piece move with the new text." }
+  ]
+}

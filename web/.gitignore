@@ -42,3 +42,7 @@ next-env.d.ts
 
 # La raíz ignora cualquier carpeta app/ (salida de la aplicación); aquí es el App Router de Next.js.
 !/app/
+
+# documentación generada (scripts/documentacion.mjs)
+/contenido/docs/generado/
+/contenido/tutoriales/generado/

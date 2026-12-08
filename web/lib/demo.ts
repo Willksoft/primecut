@@ -4,6 +4,8 @@
  * los pintó su visor cuadro a cuadro.
  */
 import datos from './demo-voz.json'
+import { locales, type Idioma } from './i18n'
+import { portada } from './textos/portada'
 
 export type Pieza = {
   id: number
@@ -47,7 +49,7 @@ export const textos = (p: Pieza) =>
     .split(/\||\n/)
     .map((s) => s.trim())
     .filter(Boolean)
-export const entrada = (p: Pieza) => (p.e === 'fade' ? 'Fundido' : 'La de la pieza')
+export const entrada = (p: Pieza, lang: Idioma) => (p.e === 'fade' ? portada[lang].demo.fundido : portada[lang].demo.laDeLaPieza)
 
 /** La pieza de la pista de arriba que se ve en `t` (o el fondo, si no hay ninguna). */
 export function seguida(pl: Plantilla, t: number): Pieza | undefined {
@@ -64,5 +66,5 @@ export function codigo(t: number) {
 }
 /** Como las etiquetas del timeline: «0:03», «1:02». */
 export const corto = (s: number) => `${Math.floor(s / 60)}:${dos(Math.round(s) % 60)}`
-/** Una duración corta: «2,4 s». */
-export const segundos = (s: number) => `${s.toLocaleString('es', { maximumFractionDigits: 1 })} s`
+/** Una duración corta: «2,4 s» en español, «2.4 s» en inglés. */
+export const segundos = (s: number, lang: Idioma) => `${s.toLocaleString(locales[lang].html, { maximumFractionDigits: 1 })} s`

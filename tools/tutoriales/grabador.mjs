@@ -1,0 +1,181 @@
+/**
+ * Graba los tutoriales de la web con la demo (la interfaz real del editor servida al navegador): un navegador
+ * automático hace los pasos como una persona, con un cursor visible, y los cuadros se montan en un MP4.
+ *
+ *   const t = await empezar('mi-tutorial')
+ *   await t.marca('importar'); await t.clic(t.p.getByRole('button', { name: 'Importar' }))
+ *   await t.terminar()
+ *
+ * Deja web/public/media/tutoriales/<slug>.mp4, <slug>.jpg (la portada) y <slug>.json (duración y el segundo de
+ * cada marca, que la web usa para los capítulos). Necesita la web en marcha (DEMO_URL, por defecto
+ * http://localhost:3123/demo), Playwright y FFmpeg.
+ */
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// Playwright viene con el sistema (no es dependencia del repositorio).
+const require = createRequire(import.meta.url)
+const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright')
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+export const MEDIOS = path.join(RAIZ, 'tools/tutoriales/medios')
+const SALIDA = path.join(RAIZ, 'web/public/media/tutoriales')
+const DEMO = process.env.DEMO_URL ?? 'http://localhost:3123/demo'
+const ANCHO = 1600
+const ALTO = 900
+
+/** El cursor que se ve en el video (la captura de pantalla no lleva el del sistema) y un círculo al hacer clic. */
+const CURSOR = `
+(() => {
+  const poner = () => {
+    if (document.getElementById('cursor-tutorial')) return
+    const estilo = document.createElement('style')
+    estilo.textContent = \`
+      #cursor-tutorial { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; width: 26px; height: 26px;
+        transform: translate(-100px, -100px); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+      .clic-tutorial { position: fixed; z-index: 2147483646; pointer-events: none; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+        border-radius: 50%; border: 2px solid rgb(120 160 255); background: rgb(120 160 255 / .25); animation: clic-tutorial .45s ease-out forwards; }
+      @keyframes clic-tutorial { from { transform: scale(.4); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
+      a[href*="descargar"] { visibility: hidden !important; }
+    \`
+    document.head.appendChild(estilo)
+    const c = document.createElement('div')
+    c.id = 'cursor-tutorial'
+    c.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5v17.2l4.7-4.4 3 6.7 3.1-1.4-3-6.6h6.4z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+    document.body.appendChild(c)
+    addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + (e.clientX - 4) + 'px,' + (e.clientY - 2) + 'px)' }, true)
+    addEventListener('mousedown', (e) => {
+      const o = document.createElement('div')
+      o.className = 'clic-tutorial'
+      o.style.left = e.clientX + 'px'
+      o.style.top = e.clientY + 'px'
+      document.body.appendChild(o)
+      setTimeout(() => o.remove(), 500)
+    }, true)
+  }
+  if (document.body) poner(); else addEventListener('DOMContentLoaded', poner)
+})()
+`
+
+const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+export async function empezar(slug) {
+  const navegador = await chromium.launch()
+  const p = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1 })
+  p.on('pageerror', (e) => console.error(`[${slug}] error en la página: ${e.message}`))
+  await p.addInitScript(CURSOR)
+  await p.goto(DEMO, { waitUntil: 'networkidle' })
+  await p.getByRole('button', { name: 'Medios' }).waitFor({ timeout: 60000 })
+  // La intro de la marca tarda unos segundos.
+  await p.waitForTimeout(Number(process.env.ESPERA_INTRO ?? 11000))
+
+  const cuadros = mkdtempSync(path.join(tmpdir(), `tutorial-${slug}-`))
+  const tiempos = []
+  const cdp = await p.context().newCDPSession(p)
+  cdp.on('Page.screencastFrame', async (f) => {
+    tiempos.push(f.metadata.timestamp)
+    writeFileSync(path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`), Buffer.from(f.data, 'base64'))
+    await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {
+      // La página ya se cerró: el último cuadro no necesita respuesta.
+    })
+  })
+
+  let x = ANCHO / 2
+  let y = ALTO / 2
+  await p.mouse.move(x, y)
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 })
+  const inicio = Date.now() / 1000
+  const marcas = []
+
+  const centro = async (destino) => {
+    if (Array.isArray(destino)) return { x: destino[0], y: destino[1] }
+    await destino.scrollIntoViewIfNeeded()
+    const caja = await destino.boundingBox()
+    if (!caja) throw new Error(`[${slug}] no se ve el elemento al que hay que ir`)
+    return { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2 }
+  }
+
+  const t = {
+    p,
+    /** Un capítulo: el segundo del video en que empieza este paso. */
+    async marca(id) {
+      marcas.push({ id, t: Math.max(0, Date.now() / 1000 - inicio) })
+    },
+    pausa: (ms) => p.waitForTimeout(ms),
+    /** Lleva el cursor con un movimiento suave (más largo cuanto más lejos). */
+    async mover(destino, ms) {
+      const d = await centro(destino)
+      const distancia = Math.hypot(d.x - x, d.y - y)
+      const dura = ms ?? Math.min(1100, 350 + distancia * 0.7)
+      const pasos = Math.max(8, Math.round(dura / 16))
+      for (let i = 1; i <= pasos; i++) {
+        const k = suave(i / pasos)
+        await p.mouse.move(x + (d.x - x) * k, y + (d.y - y) * k)
+        await p.waitForTimeout(dura / pasos)
+      }
+      x = d.x
+      y = d.y
+    },
+    async clic(destino, { doble = false, espera = 500 } = {}) {
+      await t.mover(destino)
+      await p.waitForTimeout(150)
+      await p.mouse.click(x, y, { clickCount: doble ? 2 : 1 })
+      await p.waitForTimeout(espera)
+    },
+    /** Arrastra de un sitio a otro, despacio, como una persona. */
+    async arrastrar(desde, hasta, ms = 900) {
+      await t.mover(desde)
+      await p.mouse.down()
+      await p.waitForTimeout(150)
+      await t.mover(hasta, ms)
+      await p.waitForTimeout(150)
+      await p.mouse.up()
+      await p.waitForTimeout(400)
+    },
+    async escribir(texto, retraso = 70) {
+      await p.keyboard.type(texto, { delay: retraso })
+    },
+    async tecla(nombre, espera = 400) {
+      await p.keyboard.press(nombre)
+      await p.waitForTimeout(espera)
+    },
+    /** Importa archivos de tools/tutoriales/medios por el botón «Importar», como si se eligieran en la ventana de Windows. */
+    async importar(boton, archivos) {
+      const [selector] = await Promise.all([p.waitForEvent('filechooser'), t.clic(boton, { espera: 0 })])
+      await selector.setFiles(archivos.map((a) => path.join(MEDIOS, a)))
+      await p.waitForTimeout(1500)
+    },
+    /** Cierra la grabación y monta el MP4, la portada (en el segundo `portada`) y los capítulos. */
+    async terminar({ portada = null } = {}) {
+      await p.waitForTimeout(600)
+      const fin = Date.now() / 1000
+      await cdp.send('Page.stopScreencast')
+      await navegador.close()
+      if (tiempos.length < 2) throw new Error(`[${slug}] la grabación no tiene cuadros`)
+      const lista = tiempos.map((ts, i) => {
+        const dura = (tiempos[i + 1] ?? fin) - ts
+        return `file '${path.join(cuadros, `${String(i).padStart(6, '0')}.jpg`)}'\nduration ${Math.max(0.001, dura).toFixed(4)}`
+      })
+      lista.push(`file '${path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`)}'`)
+      const concat = path.join(cuadros, 'lista.txt')
+      writeFileSync(concat, lista.join('\n'))
+      mkdirSync(SALIDA, { recursive: true })
+      const video = path.join(SALIDA, `${slug}.mp4`)
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concat, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', '-an', video])
+      const duracion = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]).toString().trim())
+      const enPortada = portada ?? duracion * 0.7
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(enPortada), '-i', video, '-frames:v', '1', '-q:v', '3', path.join(SALIDA, `${slug}.jpg`)])
+      // Los cuadros empiezan un poco después de pedirlos: las marcas se cuentan desde el primero.
+      const desfase = tiempos[0] - inicio
+      const capitulos = marcas.map((m) => ({ id: m.id, t: Math.max(0, Number((m.t - desfase).toFixed(2))) }))
+      writeFileSync(path.join(SALIDA, `${slug}.json`), `${JSON.stringify({ duracion: Number(duracion.toFixed(2)), marcas: capitulos }, null, 2)}\n`)
+      rmSync(cuadros, { recursive: true, force: true })
+      console.log(`[${slug}] ${duracion.toFixed(1)} s, ${tiempos.length} cuadros → web/public/media/tutoriales/${slug}.mp4`)
+    },
+  }
+  return t
+}

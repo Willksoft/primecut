@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useInView, useReducedMotion } from 'motion/react'
-import { modulos } from '@/lib/modulos'
+import type { Idioma } from '@/lib/i18n'
+import { modulos as modulosEs } from '@/lib/modulos'
+import { modulos as modulosEn } from '@/lib/en/modulos'
+import { portada } from '@/lib/textos/portada'
 import './modulos.css'
 
 /** Segundos que se queda cada módulo cuando avanza solo. */
@@ -12,7 +15,9 @@ const TURNO = 7
  * Explorador de la barra de módulos de Prime Cut Pro: a la izquierda los módulos, como en la aplicación; a la derecha
  * el panel de verdad en movimiento y qué trae. Mientras se ve, avanza solo; al elegir uno, se queda quieto.
  */
-export function Modulos() {
+export function Modulos({ lang }: { lang: Idioma }) {
+  const modulos = lang === 'en' ? modulosEn : modulosEs
+  const x = portada[lang].modulos
   const [activo, setActivo] = useState(0)
   const [elegido, setElegido] = useState(false)
   const caja = useRef<HTMLDivElement>(null)
@@ -26,7 +31,7 @@ export function Modulos() {
     if (!avanza) return
     const espera = setTimeout(() => setActivo((a) => (a + 1) % modulos.length), TURNO * 1000)
     return () => clearTimeout(espera)
-  }, [avanza, activo])
+  }, [avanza, activo, modulos.length])
 
   // En móvil la fila de módulos se desliza: el elegido queda a la vista.
   useEffect(() => {
@@ -47,7 +52,7 @@ export function Modulos() {
 
   return (
     <div className="modulos" ref={caja}>
-      <div className="modulos__barra" role="tablist" aria-label="Módulos de Prime Cut Pro" aria-orientation="vertical">
+      <div className="modulos__barra" role="tablist" aria-label={x.barra} aria-orientation="vertical">
         {modulos.map((x, i) => {
           const Icono = x.icono
           return (
@@ -92,14 +97,14 @@ export function Modulos() {
             loop
             playsInline
             preload="metadata"
-            aria-label={`Panel ${m.nombre} de Prime Cut Pro en movimiento`}
+            aria-label={x.video(m.nombre)}
           />
         </div>
         <div className="modulos__texto" key={`t-${m.id}`}>
           <p className="modulos__cifra texto-holo">{m.cifra}</p>
           <h3>{m.titulo}</h3>
           <p>{m.texto}</p>
-          <ul className="modulos__partes" aria-label="Lo que hay dentro">
+          <ul className="modulos__partes" aria-label={x.dentro}>
             {m.partes.map((p) => (
               <li key={p}>{p}</li>
             ))}

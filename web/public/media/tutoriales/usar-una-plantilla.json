@@ -1,0 +1,9 @@
+{
+  "duracion": 37.37,
+  "marcas": [
+    { "id": "plantillas", "t": 0.8 },
+    { "id": "elegir", "t": 4.67 },
+    { "id": "texto", "t": 11.42 },
+    { "id": "reproducir", "t": 25.85 }
+  ]
+}

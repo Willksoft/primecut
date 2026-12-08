@@ -1,0 +1,16 @@
+{
+  "en": "animated-text",
+  "titulo": { "es": "Texto animado", "en": "Animated text" },
+  "descripcion": {
+    "es": "Añade un texto animado, escribe lo que quieras y cambia su tamaño.",
+    "en": "Add an animated text, type what you want and change its size."
+  },
+  "ayuda": "guia/texto-y-subtitulos#animar-un-texto",
+  "pasos": [
+    { "id": "texto", "es": "Abre «Texto» en la barra de arriba.", "en": "Open Text («Texto») in the top bar." },
+    { "id": "animado", "es": "Entra en «Animados» y haz clic en uno: se añade al timeline.", "en": "Go to Animated («Animados») and click one: it is added to the timeline." },
+    { "id": "escribir", "es": "En el panel de la derecha, selecciona el texto y escribe el tuyo: aquí, «Gran apertura».", "en": "In the right panel, replace the text with yours: here, “Gran apertura” (Grand opening)." },
+    { "id": "tamano", "es": "Arrastra el deslizador «Tamaño» y mira cómo cambia en la vista previa.", "en": "Drag the Size («Tamaño») slider and watch the preview change." },
+    { "id": "reproducir", "es": "Pulsa reproducir para ver cómo entra el texto.", "en": "Click play to see the text come in." }
+  ]
+}

@@ -1,12 +1,14 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import type { Idioma } from '@/lib/i18n'
+import { portada } from '@/lib/textos/portada'
 
 /**
  * Control segmentado con sus paneles. Los paneles llegan ya pintados desde el servidor (todos están en el HTML para
  * los buscadores); aquí solo se elige cuál se ve. Flechas, Inicio y Fin mueven entre pestañas.
  */
-export function Pestanas({ pestanas }: { pestanas: { nombre: string; panel: React.ReactNode }[] }) {
+export function Pestanas({ lang, pestanas }: { lang: Idioma; pestanas: { nombre: string; panel: React.ReactNode }[] }) {
   const [activa, setActiva] = useState(0)
   const id = useId()
   const botones = useRef<(HTMLButtonElement | null)[]>([])
@@ -20,7 +22,7 @@ export function Pestanas({ pestanas }: { pestanas: { nombre: string; panel: Reac
   return (
     <>
       <div className="segmentos-centro">
-        <div className="segmentos" role="tablist" aria-label="Qué quieres hacer">
+        <div className="segmentos" role="tablist" aria-label={portada[lang].pestanas.etiqueta}>
           {pestanas.map((p, i) => (
             <button
               key={p.nombre}

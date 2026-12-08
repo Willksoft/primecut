@@ -1,0 +1,15 @@
+{
+  "en": "transitions",
+  "titulo": { "es": "Transiciones entre clips", "en": "Transitions between clips" },
+  "descripcion": {
+    "es": "Importa dos clips, arrastra una transición al corte entre ellos y reprodúcelo para ver cómo pasa de uno a otro.",
+    "en": "Import two clips, drag a transition onto the cut between them and play it to see how one clip flows into the next."
+  },
+  "ayuda": "guia/imagen-y-color#luts-efectos-y-transiciones",
+  "pasos": [
+    { "id": "importar", "es": "Importa dos clips con «Importar»: entran uno detrás de otro en la pista principal. El corte es donde acaba uno y empieza el otro.", "en": "Import two clips with Import («Importar»): they go one after the other on the main track. The cut is where one ends and the next begins." },
+    { "id": "abrir", "es": "Abre «Transiciones» y mira la lista: hay muchas, ordenadas por tipo.", "en": "Open Transitions («Transiciones») and browse the list: there are many, grouped by type." },
+    { "id": "arrastrar", "es": "Arrastra la transición que te guste, por ejemplo «Zoom», y suéltala sobre el corte. Aparece una marca en el corte y sus ajustes, como la duración, a la derecha.", "en": "Drag the transition you like, such as Zoom («Zoom»), and drop it on the cut. A mark appears on the cut and its settings, such as the duration, show on the right." },
+    { "id": "reproducir", "es": "Coloca el cursor un poco antes del corte y pulsa reproducir: el primer clip se funde en el segundo con la transición.", "en": "Place the playhead a little before the cut and click play: the first clip blends into the second with the transition." }
+  ]
+}

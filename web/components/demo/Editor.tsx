@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Pause, Play } from '@/components/glifos'
+import type { Idioma } from '@/lib/i18n'
+import { portada } from '@/lib/textos/portada'
 import { activa, codigo, corto, FPS, plantillas, poster, seguida, segundos, video, type Pieza, type Plantilla } from '@/lib/demo'
 import { Pistas, PX_S } from './Pistas'
 import { Inspector } from './Inspector'
@@ -15,13 +17,14 @@ const RESPETO = 4000
  * El editor de Prime Cut Pro con las plantillas de voz: se elige una arriba, el visor reproduce lo que pintó la
  * aplicación y el timeline tiene sus piezas. Se arrastra el cabezal, se pulsa una pieza y el panel enseña sus ajustes.
  */
-export function Editor() {
+export function Editor({ lang }: { lang: Idioma }) {
+  const x = portada[lang].demo
   const [id, setId] = useState(plantillas[0].id)
   const plantilla = plantillas.find((p) => p.id === id) ?? plantillas[0]
   return (
     <div className="editor">
       <div className="editor__barra">
-        <div className="editor__plantillas" role="group" aria-label="Plantilla">
+        <div className="editor__plantillas" role="group" aria-label={x.plantilla}>
           {plantillas.map((p) => (
             <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => setId(p.id)}>
               {p.nombre}
@@ -29,18 +32,19 @@ export function Editor() {
           ))}
         </div>
         <span className="editor__datos">
-          {plantilla.piezas.length} piezas · {segundos(Math.round(plantilla.fin))} · 9:16
+          {x.datos(plantilla.piezas.length, segundos(Math.round(plantilla.fin), lang))}
         </span>
         <span className="insignia insignia--verde">
-          <span className="insignia__punto" aria-hidden="true" /> Guardado
+          <span className="insignia__punto" aria-hidden="true" /> {x.guardado}
         </span>
       </div>
-      <Proyecto key={plantilla.id} plantilla={plantilla} />
+      <Proyecto key={plantilla.id} lang={lang} plantilla={plantilla} />
     </div>
   )
 }
 
-function Proyecto({ plantilla }: { plantilla: Plantilla }) {
+function Proyecto({ lang, plantilla }: { lang: Idioma; plantilla: Plantilla }) {
+  const x = portada[lang].demo
   const { fin, piezas } = plantilla
   const caja = useRef<HTMLDivElement>(null)
   const pelicula = useRef<HTMLVideoElement>(null)
@@ -99,7 +103,7 @@ function Proyecto({ plantilla }: { plantilla: Plantilla }) {
         if (e.isIntersecting && !pausado) {
           v.play().catch((error: unknown) => {
             if (error instanceof DOMException && error.name === 'AbortError') return
-            console.warn('La demo no arrancó sola', error)
+            console.warn(x.noArranco, error)
           })
         } else v.pause()
       },
@@ -107,7 +111,7 @@ function Proyecto({ plantilla }: { plantilla: Plantilla }) {
     )
     ojo.observe(c)
     return () => ojo.disconnect()
-  }, [quieto, pausado])
+  }, [quieto, pausado, x.noArranco])
 
   const ir = (t: number) => {
     const v = pelicula.current
@@ -161,17 +165,17 @@ function Proyecto({ plantilla }: { plantilla: Plantilla }) {
               data-elegida={elegida !== null && mostrada && activa(mostrada, instante) ? '' : undefined}
               onPlay={() => setSuena(true)}
               onPause={() => setSuena(false)}
-              aria-label={`Visor: la plantilla «${plantilla.nombre}» de Prime Cut Pro. ${plantilla.nota}`}
+              aria-label={x.visor(plantilla.nombre, plantilla.nota)}
             />
           </div>
           <div className="editor__transporte">
-            <button type="button" className="editor__paso" onClick={() => (parar(), ir(instante - 1 / FPS))} aria-label="Cuadro anterior">
+            <button type="button" className="editor__paso" onClick={() => (parar(), ir(instante - 1 / FPS))} aria-label={x.cuadroAnterior}>
               <ChevronLeft />
             </button>
-            <button type="button" className="editor__play" onClick={alternar} aria-label={suena ? 'Pausar' : 'Reproducir'}>
+            <button type="button" className="editor__play" onClick={alternar} aria-label={suena ? x.pausar : x.reproducir}>
               {suena ? <Pause /> : <Play />}
             </button>
-            <button type="button" className="editor__paso" onClick={() => (parar(), ir(instante + 1 / FPS))} aria-label="Cuadro siguiente">
+            <button type="button" className="editor__paso" onClick={() => (parar(), ir(instante + 1 / FPS))} aria-label={x.cuadroSiguiente}>
               <ChevronRight />
             </button>
             <span className="editor__tiempo">
@@ -180,7 +184,7 @@ function Proyecto({ plantilla }: { plantilla: Plantilla }) {
           </div>
         </div>
 
-        <Inspector pieza={mostrada} fija={elegida !== null} instante={instante} soltar={() => setElegida(null)} />
+        <Inspector lang={lang} pieza={mostrada} fija={elegida !== null} instante={instante} soltar={() => setElegida(null)} />
       </div>
 
       <div
@@ -207,15 +211,15 @@ function Proyecto({ plantilla }: { plantilla: Plantilla }) {
               onPointerDown={parar}
               onKeyDown={parar}
               onChange={(e) => ir(Number(e.target.value))}
-              aria-label="Cabezal"
+              aria-label={x.cabezal}
               aria-valuetext={codigo(instante)}
             />
           </div>
-          <Pistas plantilla={plantilla} elegida={elegida} elegir={elegir} botones={botones} />
+          <Pistas lang={lang} plantilla={plantilla} elegida={elegida} elegir={elegir} botones={botones} />
           <span className="editor__cabezal" aria-hidden="true" />
         </div>
       </div>
-      <p className="editor__ayuda">Arrastra el cabezal o pulsa una pieza para ver sus ajustes. Cada escena es una pieza del catálogo, con sus textos y colores.</p>
+      <p className="editor__ayuda">{x.ayuda}</p>
     </div>
   )
 }

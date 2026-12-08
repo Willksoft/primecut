@@ -1,7 +1,7 @@
 # Registro de cambios
 
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
-(`npm run docs:web`): para añadir un cambio, escríbelo ahí, no aquí.
+(`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
 ## 1.6.0 — en preparación
 

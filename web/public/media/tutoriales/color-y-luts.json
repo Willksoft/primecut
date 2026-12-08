@@ -1,0 +1,29 @@
+{
+  "duracion": 33.87,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "abrir",
+      "t": 5.94
+    },
+    {
+      "id": "categoria",
+      "t": 10.72
+    },
+    {
+      "id": "aplicar",
+      "t": 15.38
+    },
+    {
+      "id": "comparar",
+      "t": 18.88
+    },
+    {
+      "id": "intensidad",
+      "t": 25.54
+    }
+  ]
+}

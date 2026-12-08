@@ -1,0 +1,184 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { PaginaTexto } from '@/components/PaginaTexto'
+import { sitio } from '@/lib/sitio'
+
+export const metadatos: Metadata = {
+  title: 'Política de privacidad',
+  description: `Qué datos usa ${sitio.nombre}: ninguno sale de tu equipo sin que lo pidas. Sin cuenta, sin nube y sin telemetría. Qué se guarda, cuándo se conecta a internet y cómo borrarlo.`,
+}
+
+const correo = `mailto:${sitio.correo}`
+
+export default function Privacidad() {
+  return (
+    <PaginaTexto
+      lang="es"
+      titulo="Política de privacidad"
+      miga="Privacidad"
+      ruta="/privacidad"
+      entrada={`${sitio.nombre} es un editor de video que funciona en tu equipo. No tiene cuentas, no sube tus archivos y no envía datos de uso. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
+      actualizado="8 de diciembre de 2026"
+    >
+      <h2>Quién es el responsable</h2>
+      <p>
+        {sitio.nombre} lo publica {sitio.titular}. Para cualquier pregunta sobre esta política o sobre tus datos, escribe a{' '}
+        <a href={correo}>{sitio.correo}</a>.
+      </p>
+
+      <h2>Lo que no recogemos</h2>
+      <ul>
+        <li>No hay cuentas ni inicio de sesión: no te pedimos nombre, correo ni teléfono para usar la aplicación.</li>
+        <li>No recogemos datos de uso, estadísticas ni informes de fallos. La aplicación no lleva analítica ni telemetría.</li>
+        <li>Tus videos, fotos, audios y proyectos no se suben a ningún servidor nuestro. No tenemos servidores que los reciban.</li>
+        <li>No vendemos ni compartimos datos personales, porque no los recibimos.</li>
+      </ul>
+
+      <h2>Lo que se guarda en tu equipo</h2>
+      <p>Todo lo que la aplicación guarda se queda en tu equipo, en tu usuario de Windows:</p>
+      <div className="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Qué</th>
+              <th scope="col">Dónde</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Proyectos, sonidos, letras propias y el trabajo del agente</td>
+              <td>Documentos\Prime Cut Pro</td>
+            </tr>
+            <tr>
+              <td>Videos exportados (por defecto)</td>
+              <td>Vídeos, o la carpeta que elijas al exportar</td>
+            </tr>
+            <tr>
+              <td>Vistas previas y formas de onda (como mucho 2 GB), preferencias, conversaciones con el agente y modelo de subtítulos</td>
+              <td>%LOCALAPPDATA%\Prime Cut Pro</td>
+            </tr>
+            <tr>
+              <td>Proveedor, modelo y clave de la IA que elijas</td>
+              <td>%LOCALAPPDATA%\Prime Cut Pro\agente.json, con la clave cifrada por Windows para tu usuario</td>
+            </tr>
+            <tr>
+              <td>Archivos temporales al exportar, grabar o transcribir</td>
+              <td>La carpeta temporal de Windows</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Cuándo se conecta a internet</h2>
+      <p>
+        La aplicación solo se conecta en estos casos, y nunca envía tus archivos:
+      </p>
+      <ul>
+        <li>
+          <strong>Aviso de versiones nuevas.</strong> Una vez al día como mucho, la copia descargada de esta web lee
+          primecutpro.vercel.app/version.json para saber si hay una versión nueva. Solo envía el número de la versión que
+          tienes instalada. Se apaga en Configuración → General, con «Avisar de versiones nuevas», y ahí mismo «Buscar
+          ahora» mira cuando tú quieras. La copia de la Microsoft Store no pregunta: la actualiza la tienda.
+        </li>
+        <li>
+          <strong>Letras del catálogo.</strong> Al abrir el selector de letras, o al usar o exportar una letra del catálogo,
+          se descargan de Fontsource (api.fontsource.org y cdn.jsdelivr.net). Solo se pide el nombre de la letra.
+        </li>
+        <li>
+          <strong>Mapas.</strong> La primera vez que una pieza usa un mapa, se descarga el contorno de los países de
+          cdn.jsdelivr.net.
+        </li>
+        <li>
+          <strong>Subtítulos automáticos.</strong> Si lo pides, se descarga una vez el modelo de voz (148 MB) de
+          huggingface.co. La transcripción se hace después en tu equipo, sin conexión.
+        </li>
+        <li>
+          <strong>Componente de los agentes.</strong> Si en Configuración pides instalar Node.js para los agentes, se descarga
+          de nodejs.org.
+        </li>
+        <li>
+          <strong>La pantalla Agente.</strong> Solo si la usas, como se explica en el apartado siguiente.
+        </li>
+        <li>
+          <strong>Búsquedas de una IA.</strong> Si una IA conectada (la pantalla Agente u otra de tu equipo) necesita
+          documentarse, puede buscar en internet con DuckDuckGo y leer páginas o traer fotos y referencias. La búsqueda y
+          las páginas solo reciben las palabras que la IA busca y la dirección que lee, no tus archivos.
+        </li>
+      </ul>
+      <p>
+        Cada una de esas descargas es una petición normal de internet: el servicio que responde ve tu dirección IP, como con
+        cualquier página web.
+      </p>
+
+      <h2>La pantalla Agente y los proveedores de IA</h2>
+      <p>
+        La pantalla Agente es opcional. Para usarla eliges un proveedor de IA (Anthropic, OpenAI, Google, DeepSeek,
+        OpenRouter, Groq, Mistral, xAI u OpenCode) y pegas tu propia clave. La aplicación habla directamente con ese
+        proveedor desde tu equipo; nosotros no vemos nada de lo que pasa entre los dos.
+      </p>
+      <p>Mientras el agente trabaja, el proveedor que elegiste recibe:</p>
+      <ul>
+        <li>Lo que escribes en la conversación y lo que se dijo antes en ella.</li>
+        <li>Los cuadros del video que monta, para que la IA pueda mirarlos y revisarlos.</li>
+        <li>
+          Los nombres y rutas de los archivos que le pasas. Las rutas de Windows suelen llevar el nombre de tu usuario.
+        </li>
+      </ul>
+      <p>
+        Lo que el proveedor haga con eso depende de su propia política de privacidad y de los términos de tu cuenta con él.
+        Tu clave se guarda cifrada con la protección de datos de Windows, solo se envía a ese proveedor y la puedes borrar
+        desde los ajustes del agente.
+      </p>
+
+      <h2>Otras IA de tu equipo</h2>
+      <p>
+        Prime Cut Pro puede dejar que una IA que ya tengas instalada (Claude Code, Codex, Gemini u otras) maneje la ventana.
+        Esa conexión es local, solo entre programas de tu mismo usuario de Windows, y no pasa por internet. Si la activas,
+        esa IA puede ver la ventana, hacer clic y cambiar el proyecto abierto; lo que haga con esa información depende de
+        esa IA y de su proveedor. El permiso se apaga en Configuración → Agentes, con el ajuste «Permitir que una IA use
+        esta aplicación».
+      </p>
+
+      <h2>Micrófono</h2>
+      <p>
+        La aplicación solo usa el micrófono cuando grabas una voz en off. La grabación se guarda en tu equipo como un
+        archivo más del proyecto y no se envía a ningún sitio.
+      </p>
+
+      <h2>Esta web</h2>
+      <p>
+        La web está alojada en Vercel. Para medir visitas y la velocidad de las páginas usamos Vercel Web Analytics y
+        Speed Insights, que cuentan páginas vistas de forma agregada, sin cookies y sin identificarte. Como cualquier
+        servidor, Vercel registra datos técnicos de cada visita, como la dirección IP y el navegador, para servir la página
+        y protegerla de abusos.
+      </p>
+      <p>
+        Si nos escribes, usamos tu correo y lo que nos cuentes solo para responderte y ayudarte. Lo borramos cuando nos lo
+        pidas.
+      </p>
+
+      <h2>Niños</h2>
+      <p>
+        {sitio.nombre} no está dirigido a menores de 13 años y no recogemos a sabiendas datos de ellos. Como la aplicación no
+        recoge datos personales, no tenemos datos de nadie que guardar ni borrar.
+      </p>
+
+      <h2>Cómo borrar tus datos</h2>
+      <p>
+        Como todo está en tu equipo, tú decides. Al desinstalar desde Aplicaciones, en la configuración de Windows, se
+        quita el programa pero se conservan tus proyectos y ajustes, para que no pierdas tu trabajo. Para borrarlo todo,
+        elimina también las carpetas Documentos\Prime Cut Pro y %LOCALAPPDATA%\Prime Cut Pro.
+      </p>
+      <p>
+        Si en algún momento nos escribiste y quieres que borremos esos correos, o quieres ejercer cualquier derecho sobre tus
+        datos según las leyes de tu país, escríbenos a <a href={correo}>{sitio.correo}</a>.
+      </p>
+
+      <h2>Cambios en esta política</h2>
+      <p>
+        Si la aplicación cambia lo que hace con tus datos, actualizaremos esta página y la fecha de arriba antes de publicar
+        esa versión. Los cambios de cada versión están en <Link href="/novedades">Novedades</Link>.
+      </p>
+    </PaginaTexto>
+  )
+}

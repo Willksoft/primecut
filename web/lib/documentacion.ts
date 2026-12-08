@@ -1,44 +1,87 @@
-import { AYUDA, PAGINAS } from './documentacion-generada'
+/**
+ * La documentación ya generada por scripts/documentacion.mjs (antes de dev y de build): las páginas en los dos idiomas,
+ * sus grupos y lo que se puede buscar. Las rutas son internas, en español, sin /documentacion delante.
+ */
+import datos from '../contenido/docs/generado/docs.json'
+import type { Idioma } from './i18n'
 
-/** Un tema de la ayuda de la aplicación, igual que en Configuración → Ayuda. */
-export interface TemaAyuda {
-  title: string
-  about?: string
-  steps: string[]
-  tips?: string[]
-  ancla: string
-}
-
-export interface Ayuda {
-  slug: string
-  nombre: string
-  temas: TemaAyuda[]
-}
-
-export type Grupo = 'usar' | 'crear' | 'ia' | 'agentes'
-
-/** Una guía del repositorio (README, biblioteca, plugins, guías para IA…) en markdown. */
-export interface Pagina {
-  slug: string
-  grupo: Grupo
+export interface Tema {
+  id: string
   titulo: string
-  resumen: string
+  about: string | null
+  pasos: string[]
+  consejos: string[]
+}
+
+export interface Contenido {
+  tipo: 'guia' | 'md'
+  /** El idioma en que está escrito el contenido (una página sin traducir sale en español también en inglés). */
+  idioma: Idioma
+  /** ok, desactualizada (el original cambió después de traducirla) o sin-traducir. */
+  estado: 'ok' | 'desactualizada' | 'sin-traducir'
+  titulo: string
+  descripcion: string
+  html?: string
+  indice?: { id: string; texto: string }[]
+  temas?: Tema[]
+}
+
+export interface Pagina {
+  enSlug: string
+  grupo: GrupoId
   /** El archivo del repositorio del que sale. */
   fuente: string
-  markdown: string
+  es: Contenido
+  en: Contenido
 }
 
-export const GRUPOS: { id: Grupo | 'ayuda'; nombre: string; texto: string }[] = [
-  { id: 'ayuda', nombre: 'Ayuda de la aplicación', texto: 'Los mismos temas que Configuración → Ayuda, paso a paso.' },
-  { id: 'usar', nombre: 'Manual', texto: 'Todo lo que hace Prime Cut Pro, en una página.' },
-  { id: 'crear', nombre: 'Crear, compartir y ampliar', texto: 'Packs, plugins, biblioteca propia y código.' },
-  { id: 'ia', nombre: 'Con una IA', texto: 'Qué camino usar según lo que puede hacer tu IA.' },
-  { id: 'agentes', nombre: 'Guías para agentes', texto: 'La skill completa que leen Claude, Codex, Gemini y las demás para hacer videos.' },
-]
+export type GrupoId = 'uso' | 'ia' | 'referencia' | 'desarrollo' | 'licencias'
 
-export const ayuda = AYUDA
-export const paginas = PAGINAS
+const documentacion = datos as unknown as { grupos: { id: GrupoId; paginas: string[] }[]; paginas: Record<string, Pagina> }
 
-export const paginaPorSlug = (slug: string) => PAGINAS.find((p) => p.slug === slug)
-export const ayudaPorSlug = (slug: string) => AYUDA.find((a) => a.slug === slug)
-export const todasLasRutas = () => [...AYUDA.map((a) => a.slug), ...PAGINAS.map((p) => p.slug)]
+export const grupos = documentacion.grupos
+export const paginas = documentacion.paginas
+export const slugs = Object.keys(paginas)
+
+export const pagina = (slug: string): Pagina | undefined => paginas[slug]
+
+/** La anterior y la siguiente, en el orden del menú. */
+export function vecinas(slug: string): [string | null, string | null] {
+  const orden = grupos.flatMap((g) => g.paginas)
+  const i = orden.indexOf(slug)
+  return [i > 0 ? orden[i - 1] : null, i >= 0 && i < orden.length - 1 ? orden[i + 1] : null]
+}
+
+/**
+ * La ruta interna de un tema de la documentación («guia/exportar#elegir-como-exportar», con el id en español) con el
+ * ancla del idioma de la página: en inglés los temas tienen ids en inglés, en el mismo orden.
+ */
+export function rutaDeTema(ayuda: string, lang: Idioma): string {
+  const [slug, id] = ayuda.split('#')
+  const p = paginas[slug]
+  if (!p || !id) return `/documentacion/${ayuda}`
+  const i = (p.es.temas ?? p.es.indice ?? []).findIndex((t) => t.id === id)
+  const destino = i >= 0 ? (p[lang].temas ?? p[lang].indice ?? [])[i]?.id : undefined
+  return `/documentacion/${slug}#${destino ?? id}`
+}
+
+export interface Resultado {
+  titulo: string
+  texto: string
+  /** Ruta interna: /documentacion/… con su #ancla si la tiene. */
+  ruta: string
+  donde: string
+}
+
+/** Todo lo que se puede buscar en un idioma: cada página, cada tema de la ayuda y cada apartado de los documentos. */
+export function buscables(lang: Idioma): Resultado[] {
+  const salida: Resultado[] = []
+  for (const slug of grupos.flatMap((g) => g.paginas)) {
+    const c = paginas[slug][lang]
+    const base = `/documentacion/${slug}`
+    salida.push({ titulo: c.titulo, texto: c.descripcion, ruta: base, donde: '' })
+    for (const t of c.temas ?? []) salida.push({ titulo: t.titulo, texto: t.about ?? t.pasos[0] ?? '', ruta: `${base}#${t.id}`, donde: c.titulo })
+    for (const t of c.indice ?? []) salida.push({ titulo: t.texto, texto: '', ruta: `${base}#${t.id}`, donde: c.titulo })
+  }
+  return salida
+}

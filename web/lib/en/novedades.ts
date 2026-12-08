@@ -1,0 +1,91 @@
+/** English release history of Prime Cut Pro, newest first. */
+import type { Version } from '../novedades'
+
+export const versiones: Version[] = [
+  {
+    numero: '1.6.0',
+    cambios: [
+      'Prime Cut Pro for Mac and Linux (in testing): the same app in its own window. On Linux, as an AppImage and a .deb package for x64 and ARM64.',
+      '24 new "Cutout VFX" animations: warps, glows, pixel grids and jolts so a layer comes in or goes out like in reels.',
+      'The MCP server and the AI guide are now also in English (PRIMECUT_IDIOMA=en).',
+      'New ready-made project: "ElevenAgents Architect", 24 scenes in editable layers with fluid ink, a grid and a dot sphere.',
+      'On Mac and Linux, Node for the AI downloads by itself (the official one, verified) if the computer does not have it.',
+      'If the computer\'s FFmpeg cannot make automatic subtitles, the app explains why instead of failing.',
+      'New guide "How everything is built with code": videos, text, effects, transitions, pieces, materials and plugins, with examples.',
+    ],
+  },
+  {
+    numero: '1.5.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'The app tells you when a new version is out, with a button to download it. You can turn this off or check by hand in Settings → General.',
+      'Plugins module: other people\'s pieces, effects and templates in a single .pcp file that installs with a double-click.',
+      'Connected AIs can search the internet and bring in sources, photos and references for your videos.',
+      'Prime Cut Pro arrives on the Microsoft Store.',
+      'New pieces: pixel transitions and reel interfaces.',
+    ],
+  },
+  {
+    numero: '1.4.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'Agent screen: describe the video you want and the AI builds it in layers, checks the frames, reviews it, and hands it over to open in the editor. Includes chat, a question before it builds, a player, and drag-and-drop files.',
+      'When you paste your AI provider key, the model list shows each provider\'s logo.',
+      'Subtitles and captions are now separate, with many more styles, plus "By word" captions.',
+      'Fourteen new 2D logo intros, and you can replace a piece\'s logo while keeping its colors.',
+      'iOS-style widgets: weather, upcoming events, music, and batteries.',
+      'New brand across the whole app and a new font in the interface.',
+      'On the timeline, the entrance duration no longer covers the clip name.',
+    ],
+  },
+  {
+    numero: '1.3.0',
+    fecha: '2026-12-03',
+    cambios: [
+      'Subtitles module with 34 word-by-word templates. Switch templates without transcribing the audio again.',
+      'Remove Background: cut out a person once, then put text and layers behind them, in the viewer and on export.',
+      'Cameras module: 3D layers, lenses, camera moves, and depth of field.',
+      'Many more animated effects and transitions, plus four speed curves for reels: Whip and brake, Valley, Double hit, and Takeoff.',
+      'My library: export and import your videos, sounds, photos, templates, and styles in a single file.',
+      'Projects packed into a single file (.primecutpack) and autosave at the interval you choose.',
+      'Window layouts: classic, modules on the left or right, Reels, mirror, and large viewer.',
+      'Redesigned Media panel, and "Import folder…" in Audio.',
+      'A simple text editor with preview, alongside the Advanced mode with keyframes.',
+      '"Agents" window to connect Claude Code, Codex, Gemini, and other AI tools on your computer.',
+      'Much faster frame-by-frame export, now with videos too.',
+    ],
+  },
+  {
+    numero: '1.2.0',
+    fecha: '2026-12-01',
+    cambios: [
+      'Every sound in the library now ships with the installer.',
+      'AI tools on your computer can control the app.',
+      'Camera effects and motion blur.',
+      'Materials, light and glass elements, and links between layers.',
+      'Gradients, masks, and animated buttons.',
+    ],
+  },
+  {
+    numero: '1.1.0',
+    fecha: '2026-11-30',
+    cambios: [
+      'Agents that recreate videos, photos, and icons in layers.',
+      'MCP server and console so other AI agents can work with Prime Cut Pro.',
+      'Layered videos with animatable properties, settings, saving, and help.',
+    ],
+  },
+  {
+    numero: '1.0.0',
+    fecha: '2026-11-30',
+    cambios: ['First release: the editor, animated pieces, templates, and ready-to-edit projects.'],
+  },
+]
+
+const meses = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** "2026-12-03" → "December 3, 2026". */
+export function fechaLegible(fecha: string): string {
+  const [a, m, d] = fecha.split('-').map(Number)
+  return `${meses[m - 1]} ${d}, ${a}`
+}

@@ -1,0 +1,29 @@
+{
+  "duracion": 40.4,
+  "marcas": [
+    {
+      "id": "foto",
+      "t": 0.8
+    },
+    {
+      "id": "animaciones",
+      "t": 5.58
+    },
+    {
+      "id": "entrada",
+      "t": 9.4
+    },
+    {
+      "id": "ver-entrada",
+      "t": 13.87
+    },
+    {
+      "id": "salida",
+      "t": 22.28
+    },
+    {
+      "id": "ver-salida",
+      "t": 28.29
+    }
+  ]
+}

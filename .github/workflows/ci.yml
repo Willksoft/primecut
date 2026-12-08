@@ -33,7 +33,7 @@ jobs:
       - name: Pruebas
         run: npm test
       - name: Documentación de la web al día
-        run: node tools/documentacion-web.mjs --comprobar
+        run: node tools/registro-de-cambios.mjs --comprobar
       - name: Interfaz
         run: npm --prefix ui run build
       - name: Aplicación (C#)

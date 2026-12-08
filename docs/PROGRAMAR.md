@@ -297,10 +297,10 @@ Las recreaciones generadas (como `ui/src/model/instagram/DeZoePdMpYc.ts`) se reg
 1. Que la IA también lo alcance: `agent/` y la skill (`agent/skills/primecut`, con sus copias iguales en
    `.claude/skills` y `.agents/skills`).
 2. La ayuda (`ui/src/model/help.ts`), el `README.md`, el [registro de cambios](../CHANGELOG.md) (sale de
-   `web/lib/novedades.ts`) y, si cambia el alcance, el [PRD](../PRD.md).
+   `web/lib/novedades.ts` y `web/lib/en/novedades.ts`, con `npm run cambios`) y, si cambia el alcance, el [PRD](../PRD.md).
 3. Comprobar desde la raíz: `npm run check`, `npm --prefix ui run build` y `dotnet build -c Release`.
 4. Mirarlo de verdad, también en mitad del gesto: `node agent/cli.ts mirar <proyecto> --segundos "0.2|1|2.5"`.
-5. `npm run docs:web` para llevarlo a la documentación de la web.
+5. La documentación de la web (`/documentacion`) se genera sola al construirla desde estos mismos archivos.
 
 Más detalle por tema: [ampliar](../agent/skills/primecut/ampliar.md) (tabla de dónde va cada cosa),
 [biblioteca](BIBLIOTECA.md) (packs y compartir) y [CONTRIBUTING](../CONTRIBUTING.md).

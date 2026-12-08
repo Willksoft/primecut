@@ -1,0 +1,17 @@
+{
+  "en": "vertical-video",
+  "titulo": { "es": "Video vertical para Reels y TikTok", "en": "Vertical video for Reels and TikTok" },
+  "descripcion": {
+    "es": "Cambia el formato del proyecto a 9:16, usa la distribución «Reels» y rellena el cuadro con tu clip.",
+    "en": "Switch the project to 9:16, use the Reels («Reels») layout and fill the frame with your clip."
+  },
+  "ayuda": "guia/imagen-y-color#formato-horizontal-vertical-cuadrado",
+  "pasos": [
+    { "id": "importar", "es": "Importa tu clip: aquí es un video horizontal.", "en": "Import your clip: here it is a horizontal video." },
+    { "id": "formato", "es": "Encima del visor está el menú de formato del proyecto, ahora en «Original».", "en": "Above the viewer is the project format menu, currently set to Original («Original»)." },
+    { "id": "vertical", "es": "Elige «9:16»: el visor pasa a vertical, el formato de Reels y TikTok.", "en": "Choose 9:16 («9:16»): the viewer turns vertical, the format for Reels and TikTok." },
+    { "id": "distribucion", "es": "Con el botón de distribución, cambia de «Clásica» a «Reels»: el visor vertical ocupa todo el alto.", "en": "With the layout button, change from Classic («Clásica») to Reels («Reels»): the vertical viewer takes the full height." },
+    { "id": "rellenar", "es": "En los ajustes del clip, pulsa «Rellenar» para que la imagen cubra todo el cuadro vertical.", "en": "In the clip settings, click Fill («Rellenar») so the picture covers the whole vertical frame." },
+    { "id": "reproducir", "es": "Reproduce para ver el resultado en vertical.", "en": "Play to see the vertical result." }
+  ]
+}

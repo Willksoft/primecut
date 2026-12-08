@@ -1,0 +1,176 @@
+import type { Metadata } from 'next'
+import Image from 'next/image'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { PantallasAgente } from '@/components/PantallasAgente'
+import { Animaciones } from '@/components/Animaciones'
+import { Destacados } from '@/components/Avanzado'
+import { BotonDescarga } from '@/components/BotonDescarga'
+import { Checks, TarjetaFuncion } from '@/components/Bloques'
+import { JsonLd } from '@/components/JsonLd'
+import { capturas } from '@/lib/capturas'
+import { contenido } from '@/lib/datos'
+import { migas } from '@/lib/esquemas'
+import { iconoFuncion } from '@/lib/iconos'
+import { ruta } from '@/lib/rutas'
+import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
+import { comun } from '@/lib/textos/comun'
+import { paginas } from '@/lib/textos/paginas'
+
+type Props = PageProps<'/[lang]/funciones/[slug]'>
+
+/** El slug de la ruta es siempre el español (el proxy traduce el inglés): una página por idioma y función. */
+export function generateStaticParams() {
+  return parametrosIdioma().flatMap(({ lang }) => contenido(lang).funciones.map((f) => ({ lang, slug: f.slug })))
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const lang = await idiomaDe(params)
+  const funcion = contenido(lang).porSlug((await params).slug)
+  if (!funcion) return {}
+  return metadatosPagina(lang, `/funciones/${funcion.slug}`, {
+    title: funcion.seoTitulo,
+    description: funcion.seoDescripcion,
+    keywords: funcion.claves,
+    openGraph: { type: 'article', title: funcion.seoTitulo, description: funcion.seoDescripcion },
+  })
+}
+
+export default async function PaginaFuncion({ params }: Props) {
+  const lang = await idiomaDe(params)
+  const { funciones, porSlug } = contenido(lang)
+  const funcion = porSlug((await params).slug)
+  if (!funcion) notFound()
+  const c = comun[lang]
+  const x = paginas[lang].funcion
+  const miga = paginas[lang].funciones.miga
+  const Icono = iconoFuncion[funcion.slug]
+  const otras = funciones.filter((f) => f.slug !== funcion.slug)
+
+  return (
+    <>
+      <section className="cabeza-pagina" aria-labelledby="titulo">
+        <div className="luz luz--abajo" aria-hidden="true" />
+        <div className="envoltura" style={{ position: 'relative', zIndex: 1 }}>
+          <nav className="migas" aria-label={c.migas}>
+            <Link href={ruta(lang, '/')}>{c.inicio}</Link>
+            <span aria-hidden="true">/</span>
+            <Link href={ruta(lang, '/funciones')}>{miga}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{funcion.nombre}</span>
+          </nav>
+          <span className="icono-caja" style={{ marginTop: 32 }} aria-hidden="true">
+            <Icono className="glyph-holo" />
+          </span>
+          <h1 id="titulo">{funcion.seoTitulo}</h1>
+          <p className="entrada">{funcion.resumen}</p>
+          <div className="portada__acciones">
+            <BotonDescarga lang={lang} />
+            <a className="boton boton--borde" href="/demo">
+              {x.pruebalo}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="seccion seccion--sin-abajo" aria-label={x.vista}>
+        <div className="envoltura">
+          {funcion.slug === 'agentes-de-ia' ? (
+            <PantallasAgente lang={lang} />
+          ) : (
+            <div
+              className={[
+                'medio-grande',
+                funcion.oscura && 'medio-grande--oscuro',
+                capturas[funcion.captura].height > capturas[funcion.captura].width && 'medio-grande--estrecha',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <Image src={capturas[funcion.captura]} alt={funcion.alt} sizes="(min-width: 1240px) 1200px, 100vw" placeholder="blur" preload />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="seccion seccion--sin-abajo" aria-labelledby="detalles">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="detalles" className="titulo-seccion">
+              {funcion.titulo}
+            </h2>
+            <div style={{ marginTop: 24 }}>
+              <Checks lang={lang} lista={funcion.puntos} blanco />
+            </div>
+          </div>
+          <div className="apartados">
+            {funcion.apartados.map((a) => (
+              <article key={a.titulo} className="tarjeta">
+                <h3>{a.titulo}</h3>
+                <p>{a.texto}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {funcion.slug === 'quitar-fondo' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="en-video">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="en-video" className="titulo-seccion">
+                {x.asiQueda}
+              </h2>
+              <p className="entrada">{x.asiQuedaTexto}</p>
+            </div>
+            <Destacados lang={lang} />
+          </div>
+        </section>
+      )}
+
+      {funcion.slug === 'motion-graphics' && (
+        <section className="seccion seccion--sin-abajo" aria-labelledby="piezas">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="piezas" className="titulo-seccion">
+                {x.piezas}
+              </h2>
+              <p className="entrada">{x.piezasTexto}</p>
+            </div>
+            <Animaciones lang={lang} />
+          </div>
+        </section>
+      )}
+
+      <section className="seccion seccion--completa" aria-labelledby="otras">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="otras" className="titulo-seccion">
+              {x.tambien}
+            </h2>
+          </div>
+          <div className="rejilla-funciones">
+            {otras.slice(0, 3).map((f) => (
+              <TarjetaFuncion key={f.slug} lang={lang} funcion={f} />
+            ))}
+          </div>
+          <div className="banda" style={{ marginTop: 56 }}>
+            <div>
+              <strong>{x.bandaTitulo}</strong>
+              <span>{x.bandaTexto}</span>
+            </div>
+            <BotonDescarga lang={lang} variante="blanco" />
+          </div>
+        </div>
+      </section>
+
+      <JsonLd
+        datos={migas([
+          { nombre: c.inicio, ruta: ruta(lang, '/') },
+          { nombre: miga, ruta: ruta(lang, '/funciones') },
+          { nombre: funcion.nombre, ruta: ruta(lang, `/funciones/${funcion.slug}`) },
+        ])}
+      />
+    </>
+  )
+}

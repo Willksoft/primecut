@@ -34,8 +34,8 @@ aplicación, abre un *pull request* (abajo) o un *issue* con el archivo.
    npm --prefix ui run build
    dotnet build -c Release
    ```
-5. **Apunta el cambio** en `web/lib/novedades.ts` y ejecuta `npm run docs:web` (genera `CHANGELOG.md` y la
-   documentación de la web); si cambia el alcance o lo pendiente, también en [`PRD.md`](PRD.md).
+5. **Apunta el cambio** en `web/lib/novedades.ts` (y en inglés en `web/lib/en/novedades.ts`) y ejecuta `npm run cambios` (genera `CHANGELOG.md`; la
+   documentación de la web se genera al construirla); si cambia el alcance o lo pendiente, también en [`PRD.md`](PRD.md).
 6. **Manda un pull request** a `main` de [Willksoft/primecut](https://github.com/Willksoft/primecut) con qué cambia, por
    qué y cómo lo probaste (capturas si se ve).
 

@@ -16,8 +16,8 @@
 - [Quitar fondo](/funciones/quitar-fondo): quitar el fondo de un video sin pantalla verde, sin internet ni GPU; textos detrás de la persona; seguimiento de movimiento; croma.
 - [Agentes de IA](/funciones/agentes-de-ia): pantalla Agente dentro de la aplicación (se describe el video y la IA lo monta en capas, lo revisa y lo entrega; también recrea un video de referencia) con la clave propia de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode (desde la consola, también un modelo local con Ollama o LM Studio). Solo entrega después de mirar los cuadros y pasar la revisión; lo que se le escribe mientras trabaja le llega como corrección; trabaja en su carpeta o en una copia y lo suyo entra como un solo paso de deshacer. Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode se conectan por el servidor MCP o la consola incluidos.
 - [Exportar](/funciones/exportar-video): MP4, MOV, MKV, WebM, AVI, MXF y GIF; H.264, HEVC, AV1, ProRes, DNxHR; de 720p a 4K y de 24 a 60 fps; fondo transparente en ProRes 4444, WebM o PNG; capas como Lottie.
-- [Documentación](/docs): la ayuda de la aplicación (118 temas), el manual, packs de textos, efectos, transiciones, animaciones y sonidos, plugins, LUTs y las guías para IA, todo en páginas.
 - [Preguntas frecuentes](/preguntas)
+- [Documentación](/documentacion): la ayuda de la aplicación paso a paso, el [manual completo](/documentacion/manual), la [guía para IA](/documentacion/guia-para-ia), la referencia de la skill para IA (/documentacion/ia/…), cómo contribuir, cómo se programa todo con código, el registro de cambios y las licencias. Con buscador.
 
 ## Módulos de la aplicación
 
@@ -48,3 +48,7 @@
 - [Contacto](/contacto)
 - [Política de privacidad](/privacidad): sin cuenta, sin telemetría; qué se guarda en el equipo y cuándo se conecta a internet.
 - [Términos de uso](/terminos)
+
+## English
+
+The whole site is also in English under /en: [Home](/en), [Features](/en/features), [Download](/en/download), [FAQ](/en/faq), [Changelog](/en/changelog), [Support](/en/support), [Contact](/en/contact), [Privacy](/en/privacy), [Terms](/en/terms), [Docs](/en/docs) (full manual at /en/docs/manual, AI guide at /en/docs/ai-guide). The Prime Cut Pro app itself is in Spanish.
