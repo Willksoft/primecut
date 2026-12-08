@@ -103,12 +103,12 @@ public partial class MainWindow
     /// que cambia sus propios permisos o configuraciones: eso solo lo hace la persona.
     /// </summary>
     private static readonly HashSet<string> OnlyPeople =
-        ["import", "chooseFolder", "saveText", "saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect", "importFont", "agentStart", "agentSaveSettings", "agentModels", "agentPick", "agentDrop", "agentThumbs", "agentSay", "agentStop", "agentOpen"];
+        ["import", "chooseFolder", "saveText", "saveFile","saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect", "importFont", "agentStart", "agentSaveSettings", "agentModels", "agentPick", "agentDrop", "agentThumbs", "agentSay", "agentStop", "agentOpen", "openUpdate"];
 
     private void SetAiControl(bool on)
     {
-        // Las ventanas que trabajan solas (cuadros y tareas) no atienden a nadie.
-        if (Headless) return;
+        // Las ventanas que trabajan solas (cuadros y tareas) no atienden a nadie. Servida al navegador, la IA usa window.primecut en la pestaña: no hace falta la tubería.
+        if (Headless || Served) return;
         (ai ??= new AiBridge(AiAsync)).Set(on);
     }
 

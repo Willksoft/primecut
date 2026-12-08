@@ -807,6 +807,24 @@ float tileSeam(float x, float y) {
   float line = u_size.y / 720.0;
   return 1.0 - smoothstep(line * 0.5, line * 1.5, d);
 }
+/*
+ * Barrido de píxeles: el estado del bloque de este píxel. x: 1 o más se ve entero, 0 o menos está tapado y entre
+ * medias es la franja que avanza (pixelada); y: 1 si ese bloque va de color; z, w: el centro del bloque.
+ */
+vec4 pixelWipe(float x, float y) {
+  if (p[95] <= 0.0) return vec4(2.0, 0.0, x, y);
+  float cell = max(2.0, floor(p[96] * u_size.y + 0.5));
+  float bx = floor(x / cell), by = floor(y / cell);
+  float nx = (bx + 0.5) * cell / u_size.x, ny = (by + 0.5) * cell / u_size.y;
+  if (p[107] > 0.0) { nx = (nx - p[105]) / p[107]; ny = (ny - p[106]) / max(0.0001, p[108]); }
+  float ca = cos(p[97]), sa = sin(p[97]);
+  float lo = min(0.0, ca) + min(0.0, sa), hi = max(0.0, ca) + max(0.0, sa);
+  float rag = max(0.0, p[98]), band = max(0.0001, p[99]);
+  float s = (nx * ca + ny * sa - lo) / max(0.0001, hi - lo) + rag * (hash(int(bx) + 3, int(by) + 11) - 0.5);
+  float f = -rag * 0.5 + (1.0 - clamp(p[95], 0.0, 1.0)) * (1.0 + rag + band);
+  float colored = hash(int(bx) + 5, int(by) + 9) < p[101] ? 1.0 : 0.0;
+  return vec4((f - s) / band, colored, (bx + 0.5) * cell, (by + 0.5) * cell);
+}
 /* Cuánto actúa la zona en este píxel: 1 en todo si no hay zona. */
 float zoneWeight(float x, float y) {
   int kind = int(floor(p[46] + 0.5));
@@ -911,6 +929,10 @@ if (p[21] > 0.0) {
   u = (floor(x / side) + 0.5) * side;
   v = (floor(y / side) + 0.5) * side;
 }
+vec4 pw = pixelWipe(x, y);
+if (pw.x <= 0.0) { color = vec4(0.0); return; }
+// En la franja, cada bloque toma el color de su centro.
+if (pw.x < 1.0) { u = pw.z; v = pw.w; }
 if (p[38] != 0.0 || p[39] != 0.0 || p[40] != 0.0) {
   // Las lentes: las esquinas se quedan quietas.
   float ox = p[32] * w, oy = p[33] * h, lx = u - ox, ly = v - oy;
@@ -1152,7 +1174,12 @@ if (p[93] > 0.0 || p[94] > 0.0) {
 }
 if (p[11] != 0.0) c += (1.0 - c) * p[11];
 if (p[12] != 0.0) c *= 1.0 - p[12];
-color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw));`
+float shown = 1.0;
+if (pw.x < 1.0) {
+  if (pw.y > 0.5) c = vec3(p[102], p[103], p[104]);
+  shown = mix(1.0, pw.x, clamp(p[100], 0.0, 1.0));
+}
+color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw) * shown);`
 
 export const knownBlends = () => Object.keys(FORMULAS)
 export const knownTransitions = () => Object.keys(MIXES)

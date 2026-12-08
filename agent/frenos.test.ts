@@ -64,7 +64,7 @@ test('estudiar ve los fundidos y parte las escenas largas, con varios cuadros po
 test('las guías no pasan de 8.000 caracteres y las piezas dan un índice corto por familias', () => {
   const guides = readdirSync(join(core.ROOT, 'agent/skills/primecut')).filter((f) => f.endsWith('.md'))
   for (const guide of guides) {
-    const text = readFileSync(join(core.ROOT, 'agent/skills/primecut', guide), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+    const text = readFileSync(join(core.ROOT, 'agent/skills/primecut', guide), 'utf8').replace(/\r/g, '').replace(/^---[\s\S]*?---\s*/, '')
     assert.ok(text.length < 8000, `${guide} ocupa ${text.length}`)
   }
   const index = (call('primecut_guia', { tema: 'piezas' }) as { piezas: string }).piezas

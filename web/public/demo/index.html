@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      // Antes de pintar nada: así no parpadea con el tema equivocado.
+      const theme = localStorage.getItem('theme')
+      if (theme) document.querySelector('meta[name="color-scheme"]').content = theme === 'system' ? 'light dark' : theme
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prime Cut Pro</title>
+    <!-- Para agentes de IA que manejan el navegador: window.primecut y su guía. -->
+    <link rel="help" type="text/markdown" href="/demo/agentes.md" title="Guía para agentes de IA" />
+    <script type="module" crossorigin src="/demo/assets/index-B4Hi6PSv.js"></script>
+    <link rel="stylesheet" crossorigin href="/demo/assets/index-BayYQf2H.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

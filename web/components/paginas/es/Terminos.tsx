@@ -5,7 +5,7 @@ import { sitio } from '@/lib/sitio'
 
 export const metadatos: Metadata = {
   title: 'Términos de uso',
-  description: `Las condiciones para usar ${sitio.nombre}: licencia gratuita, tus videos son tuyos, uso de las piezas y plantillas, servicios de IA de terceros y responsabilidad.`,
+  description: `Las condiciones para usar ${sitio.nombre}: licencia MIT de código abierto, tus videos son tuyos, uso de las piezas y plantillas, servicios de IA de terceros y responsabilidad.`,
 }
 
 const correo = `mailto:${sitio.correo}`
@@ -27,16 +27,23 @@ export default function Terminos() {
 
       <h2>La licencia</h2>
       <p>
-        Te damos permiso, gratis, para instalar y usar {sitio.nombre} en tus equipos con Windows, para proyectos personales y
-        de trabajo. El permiso es tuyo y no se puede vender ni ceder. La aplicación no es tuya: la seguimos teniendo
-        nosotros, con sus derechos de autor y su marca.
+        {sitio.nombre} es gratis y de código abierto, con <strong>licencia MIT</strong>: puedes usarla, copiarla, cambiarla y
+        repartirla, también con fines comerciales, siempre que mantengas el aviso de derechos de autor y de licencia. El
+        código está en <a href={sitio.repositorio}>GitHub</a>.
       </p>
-      <p>No está permitido:</p>
+      <p>Quedan fuera de esa licencia:</p>
       <ul>
-        <li>Vender, alquilar o volver a distribuir la aplicación, o hacerla pasar por tuya.</li>
-        <li>Quitar o cambiar los avisos de autor y de licencia que lleva.</li>
-        <li>Usarla para algo ilegal o para hacer daño a otras personas.</li>
+        <li>
+          El material de terceros que acompaña a la aplicación (varios sonidos, el audio de algunos proyectos listos y medios
+          de ejemplo): lo puedes usar dentro de tus videos, pero no repartirlo suelto. La lista está en los{' '}
+          <a href={sitio.avisosTerceros}>avisos de terceros</a>.
+        </li>
+        <li>
+          El nombre «{sitio.nombre}», su logo y su isotipo, que son nuestra marca: una copia modificada tiene que llevar otro
+          nombre y otro logo, y no puede hacerse pasar por la oficial.
+        </li>
       </ul>
+      <p>Y en ningún caso puedes usarla para algo ilegal o para hacer daño a otras personas.</p>
       <p>
         Si obtienes {sitio.nombre} en la Microsoft Store, también se aplican las condiciones de la tienda. Microsoft no es
         responsable de la aplicación ni de su soporte: para eso, escríbenos a nosotros.
@@ -56,8 +63,9 @@ export default function Terminos() {
       <h2>Piezas, plantillas, sonidos y letras incluidos</h2>
       <p>
         Puedes usar las piezas, plantillas, efectos, sonidos y letras que trae la aplicación dentro de los videos que hagas.
-        No puedes sacarlos de la aplicación para venderlos o repartirlos sueltos, como paquetes de recursos o en otro
-        programa.
+        Las piezas, plantillas y efectos son parte del código abierto (MIT) y las letras tienen su propia licencia libre
+        (OFL o Apache, según la letra). Los sonidos de terceros, no: no los saques de la aplicación para venderlos o repartirlos sueltos, como
+        paquetes de recursos o en otro programa.
       </p>
       <p>
         Algunas plantillas imitan el estilo de anuncios conocidos y traen textos o logotipos de ejemplo de otras marcas.
@@ -85,8 +93,8 @@ export default function Terminos() {
 
       <h2>Actualizaciones</h2>
       <p>
-        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. La aplicación no se actualiza sola desde
-        esta web: tú decides cuándo instalar la nueva. En la Microsoft Store, las actualizaciones siguen los ajustes de la
+        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. La copia descargada de esta web avisa
+        cuando hay una versión nueva, pero no se instala sola: tú decides cuándo. En la Microsoft Store, las actualizaciones siguen los ajustes de la
         tienda. Los cambios de cada versión están en <Link href="/novedades">Novedades</Link>.
       </p>
 
@@ -107,8 +115,8 @@ export default function Terminos() {
 
       <h2>Fin del permiso</h2>
       <p>
-        Puedes dejar de usar la aplicación cuando quieras desinstalándola. Si incumples estas condiciones, el permiso de uso
-        se termina y debes dejar de usarla. Lo que ya hayas creado con ella sigue siendo tuyo.
+        Puedes dejar de usar la aplicación cuando quieras desinstalándola. Lo que ya hayas creado con ella sigue siendo
+        tuyo.
       </p>
 
       <h2>Ley aplicable</h2>

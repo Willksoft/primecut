@@ -43,6 +43,7 @@ public partial class MainWindow : Window
             NodeRuntime.TestSource = Environment.GetEnvironmentVariable("PRIMECUT_TEST_NODE");
         }
         FitScreen();
+        if (Served) PrepareServedWindow();
         if (Headless) HideForStills();
         if (Persistent) StartPainter();
         if (Selftest)
@@ -60,6 +61,12 @@ public partial class MainWindow : Window
             : Headless ? Path.Combine(Persistent ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-pintor") : StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
         if (!Selftest && !Headless) projects.MigrateAutosave();
+        if (!Selftest && !Headless && !Served)
+        {
+            // Doble clic en un .pcp: esta aplicación los abre, y los que llegan con la ventana abierta van a la interfaz.
+            _ = Task.Run(OpenWith.Register);
+            _ = OpenWith.ListenAsync(path => Dispatcher.BeginInvoke(() => PluginOpened(path)), closing.Token);
+        }
         // En la autoprueba solo ajustes y sonido necesitan biblioteca; las demás esperan una vacía.
         if (!Headless && (!Selftest || arguments[2] is "ajustes" or "sound"))
         {
@@ -77,6 +84,7 @@ public partial class MainWindow : Window
         {
             closing.Cancel();
             AgentClose();
+            StopServed();
             ai?.Dispose();
             peaks.Dispose();
             library.Dispose();
@@ -289,6 +297,11 @@ public partial class MainWindow : Window
 
     private async Task StartAsync()
     {
+        if (Served)
+        {
+            await StartServedAsync();
+            return;
+        }
         // La autoprueba usa su propio perfil: no toca las preferencias del usuario (imán, paneles).
         var data = Selftest
             ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest")
@@ -308,7 +321,11 @@ public partial class MainWindow : Window
         // La ventana solo muestra la interfaz propia.
         web.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith(MediaServer.Origin + "/");
         web.NewWindowRequested += (_, e) => e.Handled = true;
-        web.WebMessageReceived += async (_, e) => await HandleAsync(e);
+        web.WebMessageReceived += async (_, e) =>
+        {
+            if (!e.Source.StartsWith(MediaServer.Origin + "/")) return;
+            await HandleAsync(e.WebMessageAsJson, () => [.. e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)]);
+        };
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
         web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Persistent ? "?cuadros&pintor" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
     }
@@ -332,16 +349,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task HandleAsync(CoreWebView2WebMessageReceivedEventArgs e)
+    /// <param name="json">El mensaje de la interfaz, venga de la WebView2 o del navegador (BrowserServer).</param>
+    /// <param name="dropped">Las rutas de los archivos que trae (soltados en la ventana o subidos desde el navegador).</param>
+    private async Task HandleAsync(string json, Func<string[]> dropped)
     {
-        if (!e.Source.StartsWith(MediaServer.Origin + "/")) return;
-        using var message = JsonDocument.Parse(e.WebMessageAsJson);
+        using var message = JsonDocument.Parse(json);
         var root = message.RootElement;
         // Sin número de petición no hay a quién responder: se ignora el mensaje en vez de tirar la aplicación
         // (pasaba con «fontData», cuyo dato se llamaba también «id» y pisaba el número).
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("id", out var number) || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var id))
         {
-            System.Diagnostics.Debug.WriteLine($"Mensaje de la interfaz sin número de petición: {e.WebMessageAsJson}");
+            System.Diagnostics.Debug.WriteLine($"Mensaje de la interfaz sin número de petición: {json}");
             return;
         }
         try
@@ -361,7 +379,7 @@ public partial class MainWindow : Window
                     if (dialog.ShowDialog(this) == true) await ImportAsync(dialog.FileNames);
                     break;
                 case "drop":
-                    await ImportAsync([.. e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)]);
+                    await ImportAsync(dropped());
                     return;
                 case "proxy":
                     _ = library.RequestProxyAsync(root.GetProperty("media").GetString()!);
@@ -398,10 +416,11 @@ public partial class MainWindow : Window
                 case "saveFont":
                     result = SaveFont(root);
                     break;
-                case "zoom":
+                // Servida al navegador, el tamaño y el tema los lleva la pestaña: aquí no hay WebView2.
+                case "zoom" when !Served:
                     Web.ZoomFactor = Math.Clamp(root.GetProperty("factor").GetDouble(), 0.6, 1.5);
                     break;
-                case "theme":
+                case "theme" when !Served:
                     SetTheme(root.GetProperty("dark").GetBoolean());
                     break;
                 case "chooseFolder":
@@ -412,6 +431,18 @@ public partial class MainWindow : Window
                     var target = root.GetProperty("path").GetString()!;
                     // Solo se enseñan archivos o carpetas que existen; el argumento va entre comillas.
                     if (File.Exists(target) || Directory.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
+                    return;
+                case "pluginFolder":
+                    result = PluginFolder.List();
+                    break;
+                case "startupPlugin":
+                    result = StartupPlugin();
+                    break;
+                case "saveFile":
+                    result = SaveFile(root.GetProperty("name").GetString()!, Convert.FromBase64String(root.GetProperty("data").GetString()!));
+                    break;
+                case "openPluginFolder":
+                    PluginFolder.Open();
                     return;
                 case "saveText":
                     result = SaveText(root.GetProperty("name").GetString()!, root.GetProperty("text").GetString()!);
@@ -574,6 +605,12 @@ public partial class MainWindow : Window
                         System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
                     }
                     return;
+                case "updates":
+                    result = await Updates.CheckAsync();
+                    break;
+                case "openUpdate":
+                    if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
+                    break;
                 case "closeConfirmed":
                     closeAfterExport = true;
                     if (export is null) Close();
@@ -615,7 +652,7 @@ public partial class MainWindow : Window
                     break;
                 case "agentDrop":
                     // Lo soltado sobre la pantalla del agente: solo las rutas, para pasárselas como material.
-                    result = AgentGive(e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path));
+                    result = AgentGive(dropped());
                     break;
                 case "agentThumbs":
                     result = AgentThumbs(root);
@@ -634,6 +671,17 @@ public partial class MainWindow : Window
                     break;
                 case "agentOpen":
                     result = AgentOpen(root.GetProperty("ruta").GetString()!);
+                    break;
+                case "svgReply" when Served:
+                    BrowserDrew(root);
+                    return;
+                // Una IA que maneja el navegador: las mismas órdenes que por el canal de la aplicación (ia.ts).
+                case "aiOrder" when Served:
+                    // Como las del canal de la aplicación: solo los clics marcan que la IA toca la ventana (AllowedAsync).
+                    var aiOrder = root.GetProperty("order");
+                    if (ScreenOrders.Contains(aiOrder.GetProperty("orden").GetString() ?? ""))
+                        throw new InvalidOperationException("En el navegador, las capturas, los clics y el teclado los haces con tus propias herramientas; «donde» y «controles» dicen dónde está cada cosa.");
+                    result = await AiAsync(aiOrder);
                     break;
                 case "aiReply":
                     AiAnswered(root);
@@ -787,6 +835,7 @@ public partial class MainWindow : Window
     /// <summary>Un SVG lo dibuja la propia interfaz (ui/src/media/svg.ts) y devuelve el PNG.</summary>
     private async Task<byte[]> RasterizeSvgAsync(string base64)
     {
+        if (Served) return await RasterizeInBrowserAsync(base64);
         var request = JsonSerializer.Serialize(new { expression = $"window.__svgToPng('{base64}')", awaitPromise = true, returnByValue = true });
         var answer = await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", request);
         using var reply = JsonDocument.Parse(answer);
@@ -972,7 +1021,7 @@ public partial class MainWindow : Window
     private void ConfirmClose(object? sender, CancelEventArgs e)
     {
         // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
-        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Headless)
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Headless || Served)
         {
             export?.Cancel();
             return;
@@ -982,7 +1031,12 @@ public partial class MainWindow : Window
         Post(new { type = "confirmClose" });
     }
 
-    private void Post(object message) => Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
+    private void Post(object message)
+    {
+        var json = JsonSerializer.Serialize(message, Json);
+        if (browser is not null) browser.Send(json);
+        else Web.CoreWebView2?.PostWebMessageAsJson(json);
+    }
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);

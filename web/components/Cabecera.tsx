@@ -103,9 +103,10 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
                 })}
               </div>
             </div>
-            <Link className="menu__enlace" href={a('/#demo')}>
+            {/* La demo es la interfaz real servida aparte (public/demo): un enlace normal, no una ruta de Next. */}
+            <a className="menu__enlace" href="/demo">
               {t.pruebalo}
-            </Link>
+            </a>
             <Link className="menu__enlace" href={a('/preguntas')}>
               {t.preguntas}
             </Link>
@@ -146,7 +147,7 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
                 {f.nombre}
               </Link>
             ))}
-            <Link href={a('/#demo')}>{t.pruebalo}</Link>
+            <a href="/demo">{t.pruebalo}</a>
             <Link href={a('/preguntas')}>{t.preguntas}</Link>
             <SelectorIdioma lang={lang} className="selector-idioma selector-idioma--movil" />
           </nav>

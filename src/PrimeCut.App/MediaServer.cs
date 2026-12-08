@@ -5,19 +5,25 @@ namespace PrimeCut.App;
 
 /// <summary>
 /// Sirve la interfaz y los videos abiertos en https://primecut.app/ sin abrir ningún puerto.
-/// Solo se entregan los archivos que el usuario ha abierto.
+/// Solo se entregan los archivos que el usuario ha abierto. Con «--servidor», BrowserServer entrega lo mismo
+/// a un navegador del equipo.
 /// </summary>
 public sealed class MediaServer(string uiFolder)
 {
     public const string Origin = "https://primecut.app";
 
-    private readonly Dictionary<string, string> media = [];
+    // Servida al navegador, se lee desde los hilos del servidor mientras la ventana añade.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> media = [];
+    private int count;
+
+    /// <summary>Delante de cada dirección de un video: el origen de la ventana o, servida al navegador, nada (relativa).</summary>
+    public string Prefix { get; set; } = Origin;
 
     public string Add(string path)
     {
-        var id = media.Count.ToString();
+        var id = (Interlocked.Increment(ref count) - 1).ToString();
         media[id] = path;
-        return $"{Origin}/media/{id}";
+        return $"{Prefix}/media/{id}";
     }
 
     public void Attach(CoreWebView2 web)
@@ -46,7 +52,8 @@ public sealed class MediaServer(string uiFolder)
         };
     }
 
-    private string? Resolve(string requested)
+    /// <summary>El archivo de esa dirección (la interfaz o un video abierto); null si no es de los que se entregan.</summary>
+    internal string? Resolve(string requested)
     {
         if (requested.StartsWith("/media/"))
             return media.GetValueOrDefault(requested["/media/".Length..]);
@@ -57,7 +64,7 @@ public sealed class MediaServer(string uiFolder)
         return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
     }
 
-    private static (Stream Body, int Status, string Headers) Read(string path, string? range)
+    internal static (Stream Body, int Status, string Headers) Read(string path, string? range)
     {
         var type = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -68,6 +75,10 @@ public sealed class MediaServer(string uiFolder)
             ".woff2" => "font/woff2",
             ".jpg" => "image/jpeg",
             ".webp" => "image/webp",
+            ".png" => "image/png",
+            ".json" => "application/json",
+            ".md" => "text/markdown; charset=utf-8",
+            ".mp4" => "video/mp4",
             _ => "application/octet-stream",
         };
         var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);

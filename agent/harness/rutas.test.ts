@@ -83,7 +83,7 @@ const ctx = (cambios: Partial<Politica> = {}): Contexto => ({ politica: politica
 
 test('política: lo que no está permitido se rechaza con un mensaje para el modelo', () => {
   const casos: [string, unknown, RegExp][] = [
-    ['primecut_traer', { url: 'https://example.com/a.png' }, /no está disponible/],
+    ['primecut_traer', { url: 'https://example.com/a.png', carpeta: fuera }, /fuera de la carpeta/],
     ['primecut_proyectos', {}, /no está disponible/],
     ['primecut_lote', { carpeta: S }, /no está disponible/],
     ['primecut_paquete', { accion: 'importar', archivo: 'x.zip' }, /no está disponible/],
@@ -115,9 +115,12 @@ test('política: lo que no está permitido se rechaza con un mensaje para el mod
 test('la puerta solo enseña y ejecuta lo permitido', () => {
   const lista = ejecutar('primecut_mas', {}, ctx())
   assert.equal(lista.error, false)
-  assert.doesNotMatch(lista.texto, /primecut_traer|primecut_proyectos|primecut_exportar"|primecut_en_vivo/)
+  assert.doesNotMatch(lista.texto, /primecut_proyectos|primecut_exportar"|primecut_en_vivo/)
   assert.match(lista.texto, /primecut_acciones/)
-  assert.match(ejecutar('primecut_mas', { orden: 'primecut_traer', datos: { url: 'https://x/a.png' } }, ctx()).texto, /no está disponible/)
+  // Internet sí: buscar y leer para documentarse, y bajar recursos dentro de la carpeta de trabajo.
+  assert.match(lista.texto, /primecut_web/)
+  assert.match(lista.texto, /primecut_traer/)
+  assert.match(ejecutar('primecut_mas', { orden: 'primecut_proyectos', datos: {} }, ctx()).texto, /no está disponible/)
   assert.match(ejecutar('primecut_mas', { orden: 'primecut_nuevo', datos: { proyecto: join(fuera, 'x.primecut') } }, ctx()).texto, /fuera de la carpeta/)
   const hecho = ejecutar('primecut_mas', { orden: 'nuevo', datos: { proyecto: 'puerta.primecut', segundos: 3 } }, ctx())
   assert.equal(hecho.error, false, hecho.texto)

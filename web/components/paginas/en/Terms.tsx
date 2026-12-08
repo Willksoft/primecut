@@ -6,7 +6,7 @@ import { sitio } from '@/lib/sitio'
 
 export const metadatos: Metadata = {
   title: 'Terms of use',
-  description: `The conditions for using ${sitio.nombre}: free license, your videos are yours, use of the included pieces and templates, third-party AI services and liability.`,
+  description: `The conditions for using ${sitio.nombre}: MIT open-source license, your videos are yours, use of the included pieces and templates, third-party AI services and liability.`,
 }
 
 const correo = `mailto:${sitio.correo}`
@@ -28,16 +28,23 @@ export default function Terms() {
 
       <h2>The license</h2>
       <p>
-        We give you permission, free of charge, to install and use {sitio.nombre} on your Windows computers, for personal
-        and work projects. The permission is personal to you and can’t be sold or transferred. The app isn’t yours: we
-        keep it, along with its copyright and trademark.
+        {sitio.nombre} is free and open source, under the <strong>MIT license</strong>: you can use, copy, modify and
+        distribute it, including for commercial purposes, as long as you keep the copyright and license notice. The code
+        is on <a href={sitio.repositorio}>GitHub</a>.
       </p>
-      <p>You may not:</p>
+      <p>The following are not covered by that license:</p>
       <ul>
-        <li>Sell, rent or redistribute the app, or pass it off as your own.</li>
-        <li>Remove or change the copyright and license notices it carries.</li>
-        <li>Use it for anything illegal or to harm other people.</li>
+        <li>
+          Third-party material that comes with the app (several sounds, the audio of some ready-made projects, and sample
+          media): you can use it inside your videos, but not distribute it on its own. The list is in the{' '}
+          <a href={sitio.avisosTerceros}>third-party notices</a>.
+        </li>
+        <li>
+          The name “{sitio.nombre}”, its logo and its icon, which are our trademark: a modified copy must use a different
+          name and logo, and can’t pass itself off as the official one.
+        </li>
       </ul>
+      <p>And in no case may you use it for anything illegal or to harm other people.</p>
       <p>
         If you get {sitio.nombre} from the Microsoft Store, the store’s terms also apply. Microsoft is not responsible for
         the app or its support: for that, write to us.
@@ -57,8 +64,9 @@ export default function Terms() {
       <h2>Included pieces, templates, sounds and fonts</h2>
       <p>
         You can use the pieces, templates, effects, sounds and fonts that come with the app inside the videos you make.
-        You may not take them out of the app to sell or distribute them on their own, such as in asset packs or in another
-        program.
+        The pieces, templates and effects are part of the open-source code (MIT), and the fonts have their own free
+        license (OFL or Apache, depending on the font). Third-party sounds are not: don’t take them out of the app to sell
+        or distribute them on their own, such as in asset packs or in another program.
       </p>
       <p>
         Some templates imitate the style of well-known ads and include sample text or logos from other brands. They are
@@ -86,8 +94,8 @@ export default function Terms() {
 
       <h2>Updates</h2>
       <p>
-        We may release new versions that add, change or remove features. The app doesn’t update itself from this website:
-        you decide when to install the new version. In the Microsoft Store, updates follow the store’s settings. The
+        We may release new versions that add, change or remove features. The copy downloaded from this website tells you
+        when a new version is out, but doesn’t install it by itself: you decide when. In the Microsoft Store, updates follow the store’s settings. The
         changes in each version are listed in <Link href={ruta('en', '/novedades')}>What’s new</Link>.
       </p>
 
@@ -108,8 +116,8 @@ export default function Terms() {
 
       <h2>Termination</h2>
       <p>
-        You can stop using the app whenever you like by uninstalling it. If you breach these terms, your permission to use
-        the app ends and you must stop using it. What you have already created with it remains yours.
+        You can stop using the app whenever you like by uninstalling it. What you have already created with it remains
+        yours.
       </p>
 
       <h2>Governing law</h2>

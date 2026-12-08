@@ -20,6 +20,7 @@ import { NOTICE_KIT } from './kit-notices.ts'
 import { MOTION_KIT } from './kit-motion.ts'
 import { WIDGET_KIT } from './kit-widgets.ts'
 import { LOGO_INTRO_KIT } from './kit-logointros.ts'
+import { REEL_UI_KIT } from './kit-reelui.ts'
 
 export type KitGroup =
   | 'Intros de logo' | 'Botones' | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
@@ -79,6 +80,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...REEL_UI_KIT,
   ...LOGO_INTRO_KIT,
   ...WIDGET_KIT,
   ...NEW_KIT,

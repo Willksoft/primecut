@@ -7,6 +7,7 @@ import type { ExportSettings } from './model/export'
 import type { ProjectFile } from './model/project'
 import type { Chapter } from './model/chapters'
 import type { Chunk } from './model/srt'
+import { served, servedView } from './servedChannel'
 
 /** Un sonido guardado en la biblioteca propia. */
 export interface LibrarySound {
@@ -211,6 +212,14 @@ type HostMessage =
   | { type: 'confirmClose' }
   | { type: 'ai'; request: number; order: AiOrder }
   | { type: 'agent'; evento: unknown }
+  | ({ type: 'plugin' } & PluginFileText)
+
+/** Un archivo de plugin leído por la aplicación: el texto de un .json o el `plugin.json` de un .pcp, o por qué no se pudo. */
+export interface PluginFileText {
+  file: string
+  text: string
+  problem?: string | null
+}
 
 export interface AiStatus {
   node: { path: string; version: string; included: boolean } | null
@@ -230,6 +239,15 @@ export interface AiEditorConfig {
   bloque: string
   orden: string
   nota: string
+}
+
+/** Lo que contesta la aplicación al buscar versiones nuevas: `text` es el version.json de la web, sin leer. */
+export interface UpdateCheck {
+  current: string
+  /** Instalada desde la Microsoft Store: se actualiza allí. */
+  store: boolean
+  text: string | null
+  problem: string | null
 }
 
 /** Una guía o skill que se le puede pegar a un agente. */
@@ -267,10 +285,14 @@ export type AiOrder = { orden: string } & Record<string, unknown>
 
 let aiHandler: (request: number, order: AiOrder) => void = () => {}
 let agentHandler: (evento: unknown) => void = () => {}
+let pluginHandler: (opened: PluginFileText) => void = () => {}
 
-const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
+// Servida al navegador por la propia aplicación («--servidor»), habla con ella por un WebSocket que imita a la WebView2.
+const webview: WebView | undefined = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview ?? (served ? servedView() : undefined)
 
+/** Con la aplicación detrás: en su ventana o servida al navegador. */
 export const hosted = Boolean(webview)
+export { served }
 
 let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, work: () => {}, notice: () => {}, confirmClose: () => {} }
 const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
@@ -285,6 +307,7 @@ webview?.addEventListener('message', ({ data }) => {
   else if (data.type === 'confirmClose') events.confirmClose()
   else if (data.type === 'ai') aiHandler(data.request, data.order)
   else if (data.type === 'agent') agentHandler(data.evento)
+  else if (data.type === 'plugin') pluginHandler({ file: data.file, text: data.text, problem: data.problem })
   else {
     const request = waiting.get(data.id)
     waiting.delete(data.id)
@@ -354,6 +377,10 @@ function importLocal(files: Iterable<File>): void {
 }
 
 export const platform = {
+  /** La versión instalada y el `version.json` de la web (sin preguntar si es la copia de la Microsoft Store). */
+  updates: () => (webview ? call<UpdateCheck>('updates') : Promise.resolve(null)),
+  /** Abre en el navegador el enlace de descarga de una versión nueva. */
+  openUpdate: (url: string) => call<void>('openUpdate', { url }),
   /** Node, FFmpeg y los editores con IA que hay en el equipo. */
   aiStatus: () => (webview ? call<AiStatus>('aiStatus') : Promise.resolve(null)),
   /** Baja el Node oficial a la carpeta de la aplicación (solo porque la persona lo pide). */
@@ -370,6 +397,8 @@ export const platform = {
     aiHandler = handler
   },
   aiReply: (request: number, data?: unknown, error?: string) => webview?.postMessage({ id: 0, type: 'aiReply', request, data: data ?? null, error: error ?? null }),
+  /** Servida al navegador: una orden de window.primecut, que la aplicación atiende como las de su canal para IA. */
+  aiOrder: (order: AiOrder) => call<unknown>('aiOrder', { order }),
   /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
   agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
   /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */
@@ -454,8 +483,23 @@ export const platform = {
   theme: (dark: boolean) => {
     if (webview) void call<null>('theme', { dark })
   },
+  /**
+   * La carpeta «Plugins» de Documentos y lo que hay en ella (para instalarlo solo): de cada .json su texto y de cada
+   * .pcp el de su `plugin.json` (o por qué no se pudo leer). Sin la aplicación, ninguna.
+   */
+  pluginFolder: () => (webview ? call<{ folder: string; files: PluginFileText[] }>('pluginFolder') : Promise.resolve(null)),
+  /** Abre la carpeta «Plugins» en el Explorador. */
+  openPluginFolder: () => webview?.postMessage({ id: 0, type: 'openPluginFolder' }),
+  /** El .pcp con el que se abrió la aplicación (doble clic en el archivo); solo la primera vez. */
+  startupPlugin: () => (webview ? call<PluginFileText | null>('startupPlugin') : Promise.resolve(null)),
+  /** Los .pcp que se abren con la aplicación ya abierta (doble clic en otro): llegan aquí. */
+  onPlugin: (handler: (opened: PluginFileText) => void) => {
+    pluginHandler = handler
+  },
   /** Guarda un texto donde se elija; devuelve el nombre del archivo. */
   saveText: (name: string, text: string) => call<string | null>('saveText', { name, text }),
+  /** Guarda unos bytes (en base64) donde se elija; devuelve el nombre del archivo. */
+  saveFile: (name: string, data: string) => call<string | null>('saveFile', { name, data }),
   /** Transcribe por trozos cortados en las pausas; `speech` son los tramos con voz. */
   transcribe: (sound: { main: ExportClip[]; extra: ExportClip[] }, language: string, words = false) =>
     call<{ chunks: (Chunk & { words: string })[]; speech: [number, number][] }>('transcribe', { sound, language, words }),

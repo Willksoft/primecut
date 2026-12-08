@@ -11,6 +11,7 @@ import { layerRef } from './lenient.ts'
 import { filmedScreen, NOTA_PANTALLA } from './pantalla.ts'
 export type { Args, Tool } from './toolkit.ts'
 import * as mine from './biblioteca.ts'
+import * as plugins from './plugins.ts'
 import * as letras from './tools-letras.ts'
 import { analyze } from './reference.ts'
 import { applyLayers, fotosDePieza, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
@@ -50,6 +51,7 @@ import { TOOLS_ESTUDIAR } from './tools-estudiar.ts'
 import { TOOLS_ANIMAR } from './tools-animar.ts'
 import { TOOLS_INTRO } from './tools-intro.ts'
 import { TOOLS_LOTTIE } from './tools-lottie.ts'
+import { TOOLS_WEB } from './tools-web.ts'
 
 const source = { ...string('Ruta del video de referencia'), aliases: ['referencia'] }
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
@@ -893,6 +895,34 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'primecut_plugins',
+    description:
+      'Plugins: herramientas automatizadas con ajustes y vista previa (módulo «Plugins» de la aplicación). Acciones: listar (los de serie y los propios); ver {plugin} (sus ajustes, valores posibles y lo que hace); probar {plugin, ajustes} (en qué capa, capa nueva o transición se convierte); crear {definicion} (un plugin nuevo: va a la biblioteca propia y sale en la aplicación; el formato está en primecut_guia tema «plugins»); instalar {archivo} (los de un .pcp o .json que te pasen); exportar {plugin, archivo} (lo guarda como .pcp, el formato propio: con doble clic se instala; o como .json si la ruta lo pide); quitar {plugin} (uno propio). La carpeta «Plugins» de Documentos también instala: cada .pcp o .json que se copie ahí sale en «listar». Un plugin lleva autor y version («1.2»): al instalar uno con el mismo id, se avisa de la actualización. En capas.json se usa con {"plugin":"id","ajustesDelPlugin":{…}}: si crea una capa, esa capa; si cambia una capa, junto con «editar»; si es una transición, con «principal».',
+    properties: {
+      accion: { type: 'string', enum: ['listar', 'ver', 'probar', 'crear', 'instalar', 'exportar', 'quitar'] },
+      archivo: string('Con instalar: el .pcp (o .json) del plugin; con exportar: dónde guardarlo (.pcp, o .json; sin ruta, «id.pcp» aquí)'),
+      plugin: string('El id o el nombre del plugin (mira «listar»)'),
+      ajustes: { type: 'object', description: 'Valores de sus ajustes por id, p. ej. {"direccion":"left","duracion":1.2}' },
+      definicion: { type: 'object', description: 'El plugin nuevo: {id, nombre, grupo, descripcion, ajustes: [{id, tipo, nombre, valor, opciones, min, max, paso, unidad, si}], acciones: [{si, capa | nuevaCapa | corte}]}' },
+    },
+    required: ['accion'],
+    run: (a) => {
+      const action = String(str(a.accion, 'accion'))
+      if (action === 'listar') return plugins.listPlugins()
+      if (action === 'ver') return plugins.describePlugin(plugins.findPlugin(optStr(a.plugin, 'plugin') ?? fail('Falta «plugin».')))
+      if (action === 'probar') return plugins.tryPlugin(optStr(a.plugin, 'plugin') ?? fail('Falta «plugin».'), a.ajustes)
+      if (action === 'crear') return plugins.savePlugin(a.definicion ?? fail('Falta «definicion»: el plugin entero en JSON.'))
+      if (action === 'instalar') return plugins.installPluginFile(optStr(a.archivo, 'archivo'))
+      if (action === 'exportar') return plugins.exportPluginFile(optStr(a.plugin, 'plugin') ?? fail('Falta «plugin».'), optStr(a.archivo, 'archivo'))
+      if (action === 'quitar') {
+        const id = String(optStr(a.plugin, 'plugin') ?? fail('Falta «plugin».'))
+        if (!mine.readMine().plugins.some((p) => p.id === id)) fail(plugins.folderPlugins().some((p) => p.id === id) ? `«${id}» está en la carpeta Plugins (${plugins.pluginFolder()}): para quitarlo, borra su .json.` : `«${id}» no es un plugin propio: los de serie no se quitan.`)
+        return mine.removeMine(id)
+      }
+      return fail('«accion» no válida: listar, ver, probar, crear, instalar, exportar o quitar.')
+    },
+  },
+  {
     name: 'primecut_en_vivo',
     description:
       'Maneja la aplicación que la persona tiene abierta (necesita Configuración → Agentes encendido). Órdenes: estado (dice también fondoVisor: negro o cuadricula, el fondo que se ve en el visor; se cambia pulsando «Fondo negro» o «Transparencia (cuadrícula)» y es solo de la vista; y distribucion, la de la ventana); distribucion {id} (sin id dice la de ahora y las que hay; con id la cambia: classic, rail, railRight, reels, reelsRight, mirror o focus; «reels» y «reelsRight» ponen el visor vertical a todo lo alto a un lado, con el inspector en el centro; las de barra llevan Inicio, Configuración, Importar y Guardar en la columna de módulos; es solo de la vista y la persona la ve en el botón junto a «Agentes»); captura (ves la ventana); controles (botones y campos visibles); pulsar {nombre, n}; clic, doble, derecho {x, y}; arrastrar {x, y, aX, aY}; rueda {x, y, cuanto: puntos, + hacia abajo} para ver lo que no cabe; escribir {texto}; tecla {texto: «Ctrl+Z», «Space»…}; ir {en}; reproducir; pausar; seleccionar {capas, principal} (vacío quita); deshacer; rehacer; guardar; proyectos; abrir {id}; nuevo {nombre}; abrirArchivo {ruta}; importar {rutas} (mete archivos en el proyecto sin ventanas de Windows). Para exportar usa primecut_exportar con proyecto «abierto». Para cambiar el montaje usa las demás herramientas con proyecto «abierto»: es más exacto que hacer clic. Las coordenadas son puntos de la captura.',
@@ -929,6 +959,7 @@ export const TOOLS: Tool[] = [
   ...TOOLS_ANIMAR,
   ...TOOLS_INTRO,
   ...TOOLS_LOTTIE,
+  ...TOOLS_WEB,
   gateTool(
     () => TOOLS,
     (name, args) => call(name, args),

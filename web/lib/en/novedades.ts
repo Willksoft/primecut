@@ -3,7 +3,19 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.5.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'The app tells you when a new version is out, with a button to download it. You can turn this off or check by hand in Settings → General.',
+      'Plugins module: other people\'s pieces, effects and templates in a single .pcp file that installs with a double-click.',
+      'Connected AIs can search the internet and bring in sources, photos and references for your videos.',
+      'Prime Cut Pro arrives on the Microsoft Store.',
+      'New pieces: pixel transitions and reel interfaces.',
+    ],
+  },
+  {
     numero: '1.4.0',
+    fecha: '2026-12-08',
     cambios: [
       'Agent screen: describe the video you want and the AI builds it in layers, checks the frames, reviews it, and hands it over to open in the editor. Includes chat, a question before it builds, a player, and drag-and-drop files.',
       'When you paste your AI provider key, the model list shows each provider\'s logo.',

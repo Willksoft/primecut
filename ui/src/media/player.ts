@@ -224,6 +224,19 @@ export class Player {
     return this.master
   }
 
+  /**
+   * Demo web: lo que se ve y lo que suena, para grabarlo en tiempo real (ver demo/record.ts). Devuelve el lienzo del
+   * visor, una pista con todo el sonido y cómo soltarla. null sin visor.
+   */
+  recordingTap(): { canvas: HTMLCanvasElement; audio: MediaStream; release: () => void } | null {
+    const canvas = this.canvas
+    if (!(canvas instanceof HTMLCanvasElement)) return null
+    const tap = this.audioContext.createMediaStreamDestination()
+    const out = this.out
+    out.connect(tap)
+    return { canvas, audio: tap.stream, release: () => out.disconnect(tap) }
+  }
+
   /** Nivel de lo que está sonando, o null si aún no ha sonado nada. */
   get meter(): AnalyserNode | null {
     return this.analyser
@@ -1088,7 +1101,7 @@ export class Player {
 
   private animated(source: OffscreenCanvas, span: LayerSpan, width: number, height: number): OffscreenCanvas {
     const time = (span.moveAt ?? 0) + Math.max(0, this.viewing - span.at)
-    const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y])
+    const at = (t: number) => motionParams(span.move!, t, span.moveLength ?? 0, [span.geometry.x, span.geometry.y], [span.geometry.width, span.geometry.height])
     const amount = span.moveBlur ?? (span.move!.blur ? 1 : 0)
     const count = amount > 0 ? Math.max(1, Math.min(16, Math.round(BLUR_SAMPLES * Math.min(6, amount)))) : 1
     const samples = amount > 0 ? blurTimes(time, amount, count).map(at) : [at(time)]

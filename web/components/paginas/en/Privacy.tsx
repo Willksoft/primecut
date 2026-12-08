@@ -72,10 +72,16 @@ export default function Privacy() {
 
       <h2>When it connects to the internet</h2>
       <p>
-        The app doesn’t connect when you open it and doesn’t check for updates on its own. It connects only in these cases,
-        and it never sends your files:
+        The app connects only in these cases, and it never sends your files:
       </p>
       <ul>
+        <li>
+          <strong>New version notice.</strong> At most once a day, the copy downloaded from this website reads
+          primecutpro.vercel.app/version.json to find out whether there is a new version. It only sends the number of the
+          version you have installed. You can turn it off in Settings → General («Configuración → General») with “Notify me
+          of new versions” («Avisar de versiones nuevas»), and “Check now” («Buscar ahora») in the same place checks
+          whenever you want. The Microsoft Store copy doesn’t check: the store updates it.
+        </li>
         <li>
           <strong>Catalog fonts.</strong> When you open the font picker, or use or export a catalog font, the fonts are
           downloaded from Fontsource (api.fontsource.org and cdn.jsdelivr.net). Only the font name is requested.
@@ -94,6 +100,12 @@ export default function Privacy() {
         </li>
         <li>
           <strong>The Agent screen.</strong> Only if you use it, as explained in the next section.
+        </li>
+        <li>
+          <strong>Searches by an AI.</strong> If a connected AI (the Agent screen or another one on your computer) needs to
+          look something up, it can search the internet with DuckDuckGo and read pages or bring in photos and references.
+          The search engine and those pages only receive the words the AI searches for and the address it reads, not your
+          files.
         </li>
       </ul>
       <p>

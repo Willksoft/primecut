@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BULK_EFFECTS } from './animfx-bulk.ts'
 import { BULK_TRANSITIONS } from './ktrans-bulk.ts'
@@ -185,8 +185,10 @@ test('las operaciones nuevas van al final de PARAMS, en su sitio fijo', () => {
   const added = ['kaleido', 'mirrorx', 'mirrory', 'blocks', 'poster', 'halftone', 'contour', 'tunnel', 'skew', 'dither', 'vslice', 'vbands', 'polar']
   assert.deepEqual(PARAMS.slice(76, 89), added)
   // El cristal acanalado y el velo y las costuras de la zona, detrás: el motor (Animate.cs) los lee en estos mismos sitios.
-  assert.deepEqual(PARAMS.slice(89), ['flute', 'flutes', 'flutep', 'flutedir', 'mveil', 'mseam'])
-  assert.equal(COUNT, 95)
+  assert.deepEqual(PARAMS.slice(89, 95), ['flute', 'flutes', 'flutep', 'flutedir', 'mveil', 'mseam'])
+  // El barrido de píxeles, al final (Animate.cs: PWipe = 95 … PB = 104).
+  assert.deepEqual(PARAMS.slice(95), ['pwipe', 'pwcell', 'pwangle', 'pwrag', 'pwband', 'pwsoft', 'pwtint', 'pwr', 'pwg', 'pwb', 'pwbx', 'pwby', 'pwbw', 'pwbh'])
+  assert.equal(COUNT, 109)
 })
 
 test('el cristal acanalado da la vuelta a cada franja y la encoge; a 0 no hace nada', () => {

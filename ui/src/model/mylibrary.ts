@@ -19,6 +19,7 @@ import { MATERIAL_KINDS, type Material } from './material.ts'
 import { TITLE, type Title } from './title.ts'
 import { PIEZA_PROPIA, validarPieza } from './ownpiece.ts'
 import { sanearAjustes } from './ownpiece-adjust.ts'
+import { PLUGINS, tidyPlugin, type PluginDef } from './plugins.ts'
 
 export interface MyMaterial {
   id: string
@@ -146,6 +147,8 @@ export interface MyLibrary {
   efectosNuevos: MyNewEffect[]
   imagenes: MyImage[]
   medios: MyMedia[]
+  /** Plugins propios (ver plugins.ts): ajustes con vista previa y acciones que se aplican con un botón. */
+  plugins: PluginDef[]
 }
 
 export const MY_GROUP = 'Mis materiales'
@@ -161,7 +164,7 @@ const MOST_IMAGES = 16
 const MOST_IMAGES_TOTAL = 6_000_000
 const MOST_PARAMS = 24
 
-export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [], medios: [] })
+export const emptyLibrary = (): MyLibrary => ({ version: 2, materiales: [], packs: [], estilos: [], elementos: [], movimientos: [], acabados: [], efectos: [], proyectos: [], preajustes: [], curvas: [], efectosNuevos: [], imagenes: [], medios: [], plugins: [] })
 
 export const slugOf = (text: string): string =>
   text
@@ -441,6 +444,20 @@ export function tidyLibrary(raw: unknown): MyLibrary {
     const label = name(p.name, 'Mi plantilla')
     out.proyectos.push({ id: idOf(p, label), name: label, note: typeof p.note === 'string' ? p.note.slice(0, 300) : '', poster: finite(p.poster) ? clamp(p.poster, 0, 3600) : 0, data })
   }
+  // Los plugins: con id propio que no choque con los de serie ni entre ellos.
+  const pluginIds = new Set(PLUGINS.map((p) => p.id))
+  for (const given of Array.isArray(raw.plugins) ? raw.plugins.slice(0, MOST) : []) {
+    const made = tidyPlugin(given)
+    if (!made) continue
+    let id = made.id
+    if (pluginIds.has(id)) {
+      const base = `mi-${made.id}`
+      id = base
+      for (let n = 2; pluginIds.has(id); n++) id = `${base}-${n}`
+    }
+    pluginIds.add(id)
+    out.plugins.push({ ...made, id })
+  }
   return out
 }
 
@@ -462,6 +479,7 @@ export function mergeLibrary(base: MyLibrary, more: MyLibrary): MyLibrary {
     efectosNuevos: by(base.efectosNuevos, more.efectosNuevos, (e) => e.id),
     imagenes: by(base.imagenes, more.imagenes, (i) => i.id),
     medios: by(base.medios, more.medios, (m) => m.file),
+    plugins: by(base.plugins, more.plugins, (p) => p.id),
   }
 }
 
@@ -481,6 +499,7 @@ export const counts = (lib: MyLibrary) => ({
   efectosNuevos: lib.efectosNuevos.length,
   imagenes: lib.imagenes.length,
   medios: lib.medios.length,
+  plugins: lib.plugins.length,
 })
 
 /** Lo que trae una biblioteca, dicho en una frase: «2 materiales, 3 transiciones…». */
@@ -502,6 +521,7 @@ export function describeCounts(c: ReturnType<typeof counts>): string {
     [c.efectosNuevos, 'efectos nuevos'],
     [c.imagenes, 'fotos'],
     [c.medios, 'videos, sonidos y fotos grandes'],
+    [c.plugins, 'plugins'],
   ]
   return (
     parts

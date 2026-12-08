@@ -33,14 +33,14 @@ const KEY = 'my-library'
 /** Lo que guarda este almacén: todo menos lo que ya tiene el suyo (estilos de texto, efectos, preajustes, curvas). */
 export type Stored = Omit<MyLibrary, 'version' | 'estilos' | 'efectos' | 'preajustes' | 'curvas'>
 const none = (): Stored => {
-  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = emptyLibrary()
-  return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins } = emptyLibrary()
+  return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins }
 }
 
 function stored(): Stored {
   try {
-    const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
-    return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
+    const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins } = tidyLibrary(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
+    return { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins }
   } catch {
     return none()
   }
@@ -54,8 +54,8 @@ const total = (s: Stored) => Object.values(s).reduce((sum, list) => sum + list.l
 
 function keep(all: Stored): void {
   // Solo lo que guarda este almacén (a veces llega la biblioteca entera, con lo que guardan los demás).
-  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios } = all
-  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios }
+  const { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins } = all
+  const next: Stored = { materiales, packs, elementos, movimientos, acabados, proyectos, efectosNuevos, imagenes, medios, plugins }
   try {
     if (total(next)) localStorage.setItem(KEY, JSON.stringify({ version: 2, ...next }))
     else localStorage.removeItem(KEY)
@@ -137,7 +137,7 @@ export function replaceLibrary(raw: unknown): void {
   setCurves(lib.curvas)
 }
 
-type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos' | 'efectosNuevos' | 'imagenes' | 'medios'
+type Kind = 'materiales' | 'packs' | 'elementos' | 'movimientos' | 'acabados' | 'proyectos' | 'efectosNuevos' | 'imagenes' | 'medios' | 'plugins'
 export function removeMine(kind: Kind, id: string): void {
   const now = useMyLibrary.getState()
   keep({ ...now, [kind]: (now[kind] as { id: string }[]).filter((x) => x.id !== id) })

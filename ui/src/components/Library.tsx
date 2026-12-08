@@ -19,6 +19,7 @@ const GraphicsPanel = lazy(() => import('./GraphicsPanel').then((m) => ({ defaul
 const ShapesPanel = lazy(() => import('./ShapesPanel').then((m) => ({ default: m.ShapesPanel })))
 const MaterialsPanel = lazy(() => import('./MaterialsPanel').then((m) => ({ default: m.MaterialsPanel })))
 const AnimationsPanel = lazy(() => import('./AnimationsPanel').then((m) => ({ default: m.AnimationsPanel })))
+const PluginsPanel = lazy(() => import('./PluginsPanel').then((m) => ({ default: m.PluginsPanel })))
 const CamerasPanel = lazy(() => import('./CamerasPanel').then((m) => ({ default: m.CamerasPanel })))
 const SoundGrid = lazy(() => import('./SoundGrid').then((m) => ({ default: m.SoundGrid })))
 const ProjectsPanel = lazy(() => import('./ProjectsPanel').then((m) => ({ default: m.ProjectsPanel })))
@@ -33,6 +34,7 @@ const SECTION_LOADS: Record<string, () => Promise<unknown>> = {
     shapes: () => import('./ShapesPanel'),
     materials: () => import('./MaterialsPanel'),
     animations: () => import('./AnimationsPanel'),
+    plugins: () => import('./PluginsPanel'),
     cameras: () => import('./CamerasPanel'),
     graphics: () => import('./GraphicsPanel'),
     templates: () => import('./ProjectsPanel'),
@@ -47,7 +49,7 @@ export function prefetchSection(section: string): void {
   void loadSection(section)?.catch(() => undefined)
 }
 
-const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Plantillas' }
+const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', plugins: 'Plugins', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Plantillas' }
 
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
@@ -178,6 +180,7 @@ export function Library() {
           {section === 'shapes' && <ShapesPanel filter={filter} onFilter={setFilter} />}
           {section === 'materials' && <MaterialsPanel filter={filter} onFilter={setFilter} />}
           {section === 'animations' && <AnimationsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'plugins' && <PluginsPanel filter={filter} onFilter={setFilter} />}
           {section === 'cameras' && <CamerasPanel filter={filter} onFilter={setFilter} />}
           {section === 'graphics' && <GraphicsPanel filter={filter} onFilter={setFilter} />}
           {section === 'filters' && <LutsPanel filter={filter} onFilter={setFilter} />}

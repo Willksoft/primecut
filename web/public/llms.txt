@@ -28,11 +28,17 @@
 
 ## Datos
 
-- Precio: gratis.
+- Precio: gratis. Código abierto con licencia MIT.
 - Sistema: Windows 10 y 11 de 64 bits, con WebView2.
 - Privacidad: todo se procesa en el equipo; los proyectos se guardan en Documentos\Prime Cut Pro.
 - Idioma de la interfaz: español.
 - Publica: Willksoft (willksoft@gmail.com).
+
+## Para agentes de IA
+
+- [Guía para IA](https://github.com/Willksoft/primecut/blob/main/GUIA-PARA-IA.md): qué camino usar según lo que puede hacer la IA: servidor MCP `primecut`, consola `node agent/cli.ts`, la ventana abierta, la aplicación servida al navegador (`node agent/cli.ts servidor` y `window.primecut`), la demo o el agente de la aplicación.
+- [Demo en el navegador](/demo): el editor sin instalar; una IA que maneja el navegador usa `window.primecut`. Sus órdenes: [/demo/agentes.md](/demo/agentes.md).
+- [Repositorio](https://github.com/Willksoft/primecut): código abierto (licencia MIT; el material de terceros y la marca quedan fuera), skill `agent/skills/primecut` y servidor MCP.
 
 ## Páginas de ayuda y legales
 

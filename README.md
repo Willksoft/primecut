@@ -3,15 +3,58 @@
 **Dale vida a tus ideas.** Editor de video para Windows: cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
 crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
 
-- 846 piezas animadas y 26 plantillas listas para personalizar con tus textos, colores, fotos y logo.
+- 921 piezas animadas y 58 plantillas listas para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.
 - Subtítulos automáticos, narrador, multicámara, croma, máscaras, fotogramas clave y más.
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
+
+**[Web](https://primecutpro.vercel.app)** · **[Descargar](https://github.com/Willksoft/primecut/releases/latest)** ·
+**[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
+**[Guía para IA](GUIA-PARA-IA.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
+
+## Descargar
+
+Gratis, sin cuenta y sin permisos de administrador. Los instaladores están en el
+[último release](https://github.com/Willksoft/primecut/releases/latest):
+
+| Instalador | Para quién |
+|---|---|
+| [`PrimeCutPro-Setup-completo.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup-completo.exe) | La mayoría: lleva FFmpeg dentro y funciona en un equipo sin nada instalado |
+| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | Si ya tienes [FFmpeg](https://ffmpeg.org) instalado (más pequeño) |
+
+También está enviada a la **Microsoft Store** (en certificación); esa copia se actualiza sola desde la Store.
+
+**Probar sin instalar:** [primecutpro.vercel.app/demo](https://primecutpro.vercel.app/demo) es el mismo editor en el
+navegador (mejor en un ordenador, con Chrome o Edge). Se editan videos del propio equipo, que no se suben a ningún sitio,
+y se usan las plantillas y las piezas. Exportar graba el video mientras se reproduce, en MP4 o WebM y a la medida del visor.
+Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápido, subtítulos automáticos, voz, sonidos y
+el agente de IA.
+
+**Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Descargar».
+Se ejecuta el instalador nuevo encima y los proyectos, sonidos y ajustes se quedan. En **Configuración → General**
+está «Buscar ahora» y el interruptor para apagar el aviso. El instalador no está firmado, así que Windows puede avisar
+la primera vez («Más información» → «Ejecutar de todas formas»).
+
+## Requisitos
+
+| | Mínimo | Recomendado |
+|---|---|---|
+| Sistema | Windows 10 u 11 de **64 bits** | Windows 11 |
+| Gráfica | Con WebGL 2 (cualquier Intel, AMD o NVIDIA con controladores al día) | Gráfica dedicada para 4K y muchas capas |
+| Memoria | 8 GB de RAM | 16 GB para 4K, multicámara o muchas capas |
+| Disco | Unos 350 MB instalada (más FFmpeg en la completa) y hasta 2 GB de caché de vistas previas | SSD |
+| Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador completo | — |
+| Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
+| IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
+
+No hay versión para Mac. En el navegador hay una [demo](https://primecutpro.vercel.app/demo) con el editor; la
+aplicación completa usa FFmpeg y los archivos de tu equipo, y es solo para Windows.
 
 ## Índice
 
 | Empezar | Crear | Sonido y salida | Para desarrollar |
 |---|---|---|---|
+| [Descargar](#descargar) · [Requisitos](#requisitos) | | | [Skill y MCP](#usarlo-con-una-ia-skill-mcp-y-consola) |
 | [Abrir](#abrir) | [Texto y subtítulos](#texto-y-subtítulos) | [Audio](#audio) | [Agentes y consola](#agentes-y-consola) |
 | [Inicio y proyectos](#inicio-y-proyectos) | [Plantillas](#plantillas) | [Gráficos y sonidos](#gráficos-y-sonidos) | [Cómo está hecho](#cómo-está-hecho) |
 | [Guardado](#guardado) | [Construir desde cero](#construir-desde-cero) | [Exportar](#exportar) | [Pruebas](#pruebas) |
@@ -21,8 +64,8 @@ El qué y el porqué del producto están en el [PRD](PRD.md).
 
 ## Abrir
 
-**Necesitas:** Windows 10 u 11 de 64 bits, [FFmpeg](https://ffmpeg.org) instalado y WebView2 (viene con Windows 11).
-Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
+**Para compilar desde el código:** lo de [Requisitos](#requisitos), [FFmpeg](https://ffmpeg.org) instalado, el SDK
+de .NET 10 y Node.js 24.
 
 **Desde el código** (compila lo que haya cambiado y abre la aplicación):
 
@@ -36,8 +79,8 @@ Para compilar desde el código, además, el SDK de .NET 10 y Node.js 24.
 .\publicar.cmd
 ```
 
-**Instalado:** en la sección *Releases* del repositorio (privado) están los instaladores. La versión 1.3.0 trae todo: los ajustes
-nuevos, la ayuda, los agentes y el control por IA con Node incluido, y todos tus sonidos y los de las plantillas.
+**Instalado:** ver [Descargar](#descargar). Cada instalador trae la ayuda, los agentes y el control por IA con Node
+incluido, y los sonidos de las plantillas.
 
 ### Instalador
 
@@ -49,7 +92,12 @@ Crea `dist\PrimeCutPro-Setup.exe`. Con `.\instalador.cmd completo` crea además 
 (unos 220 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos sin nada instalado. FFmpeg es
 GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
 menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
-encima; no hay actualizaciones automáticas porque no hay un sitio donde publicarlas. En otro equipo hace falta FFmpeg.
+encima. El normal necesita FFmpeg en el equipo.
+
+**Publicar una versión:** sube la versión en `src/PrimeCut.App/PrimeCut.App.csproj` y `ui/package.json`, añade la
+entrada con fecha en `web/lib/novedades.ts`, vuelve a construir la demo web (`npm --prefix ui run build:demo`, que la
+deja en `web/public/demo`) y crea el release con los dos instaladores. La web sirve `/version.json` a partir de esa
+entrada y la aplicación instalada avisa al abrir.
 
 ## Inicio y proyectos
 
@@ -745,8 +793,30 @@ la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg 
 
 ## Agentes y consola
 
-Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code pueden crear y editar proyectos: el repositorio trae el
-servidor MCP, la skill y la consola. Ver [agent/README.md](agent/README.md).
+### Usarlo con una IA: skill, MCP y consola
+
+**¿Por dónde empieza una IA?** [GUIA-PARA-IA.md](GUIA-PARA-IA.md) dice qué camino usar (MCP, consola, la ventana abierta,
+el navegador, la demo o el agente de la aplicación) según lo que puede hacer la IA y lo que quiere la persona.
+
+Claude Code, Gemini CLI, Codex, OpenCode, Cursor, VS Code, Windsurf, Antigravity y Claude de escritorio pueden crear y
+editar proyectos. Todo está en este repositorio, sin claves ni coste:
+
+| Qué | Dónde | Para qué |
+|---|---|---|
+| **Servidor MCP** `primecut` | [`agent/mcp.ts`](agent/mcp.ts) · ya configurado en [`.mcp.json`](.mcp.json) | Las herramientas (`primecut_capas`, `primecut_catalogo`, `primecut_web`…) para cualquier editor con MCP |
+| **Skill** | [`agent/skills/primecut/SKILL.md`](agent/skills/primecut/SKILL.md) y sus guías (copias en `.claude/skills` y `.agents/skills`) | Cómo crear, recrear y revisar videos; [lecciones](agent/skills/primecut/lecciones.md) con los errores ya cometidos |
+| **Consola** | `node agent/cli.ts ayuda` | Lo mismo por comandos, para cualquier agente que ejecute órdenes |
+| **En un navegador** | `node agent/cli.ts servidor` | La aplicación entera servida en `127.0.0.1` (con clave): una IA que maneja un navegador la usa con `window.primecut`, con proyectos y exportar con FFmpeg. Guía: [`ui/public/agentes.md`](ui/public/agentes.md) |
+| **Instrucciones** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | Lo que lee cada agente al abrir el repositorio |
+
+Con la aplicación instalada no hace falta el repositorio: **Configuración → Agentes** conecta de una vez los programas
+que encuentra en el equipo, con el Node que trae el instalador. A mano, la configuración MCP es:
+
+```json
+{ "mcpServers": { "primecut": { "command": "node", "args": ["ruta/a/agent/mcp.ts"] } } }
+```
+
+`node agent/cli.ts config <editor>` la escribe por ti. Todo el detalle en [agent/README.md](agent/README.md).
 
 Un agente que vea imágenes puede además **recrear un video**: se le pasa el archivo, lo analiza, lo monta en capas
 editables, mira cómo queda comparándolo con el original y te lo abre para retocarlo.
@@ -778,9 +848,11 @@ los clips y las capas.
 ## Derechos y privacidad
 
 - Todo se procesa en tu equipo, sin cuenta ni telemetría. Solo se usa internet para las letras del catálogo y los
-  mapas (la primera vez) y para bajar el modelo de subtítulos.
-- Antes de vender o publicar, revisa los derechos del material de terceros: `audios-plantillas`, parte de `ejemplo/`
-  y varios paquetes de sonido. Los repositorios son privados.
+  mapas (la primera vez), para bajar el modelo de subtítulos y para mirar si hay una versión nueva.
+- **Código abierto con [licencia MIT](LICENSE)**: puedes usarlo, cambiarlo y repartirlo, también con fines comerciales.
+  Quedan fuera el material de terceros (`audios/`, `audios-plantillas/`, `sonidos-plantillas/`, parte de `ejemplo/`…,
+  ver [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.md)) y la marca: una copia modificada lleva otro nombre y otro logo.
+- Para aportar código, plugins o recambios libres de los sonidos: [CONTRIBUTING.md](CONTRIBUTING.md).
 - FFmpeg es GPL; H.264 y HEVC tienen patentes.
 - Nunca subas `.env`: ahí va la clave de ElevenLabs.
 

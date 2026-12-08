@@ -71,10 +71,15 @@ export default function Privacidad() {
 
       <h2>Cuándo se conecta a internet</h2>
       <p>
-        La aplicación no se conecta al abrirla ni busca actualizaciones por su cuenta. Solo se conecta en estos casos, y
-        nunca envía tus archivos:
+        La aplicación solo se conecta en estos casos, y nunca envía tus archivos:
       </p>
       <ul>
+        <li>
+          <strong>Aviso de versiones nuevas.</strong> Una vez al día como mucho, la copia descargada de esta web lee
+          primecutpro.vercel.app/version.json para saber si hay una versión nueva. Solo envía el número de la versión que
+          tienes instalada. Se apaga en Configuración → General, con «Avisar de versiones nuevas», y ahí mismo «Buscar
+          ahora» mira cuando tú quieras. La copia de la Microsoft Store no pregunta: la actualiza la tienda.
+        </li>
         <li>
           <strong>Letras del catálogo.</strong> Al abrir el selector de letras, o al usar o exportar una letra del catálogo,
           se descargan de Fontsource (api.fontsource.org y cdn.jsdelivr.net). Solo se pide el nombre de la letra.
@@ -93,6 +98,11 @@ export default function Privacidad() {
         </li>
         <li>
           <strong>La pantalla Agente.</strong> Solo si la usas, como se explica en el apartado siguiente.
+        </li>
+        <li>
+          <strong>Búsquedas de una IA.</strong> Si una IA conectada (la pantalla Agente u otra de tu equipo) necesita
+          documentarse, puede buscar en internet con DuckDuckGo y leer páginas o traer fotos y referencias. La búsqueda y
+          las páginas solo reciben las palabras que la IA busca y la dirección que lee, no tus archivos.
         </li>
       </ul>
       <p>

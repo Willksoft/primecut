@@ -35,6 +35,8 @@ identificadores de siempre siguen valiendo en proyectos, bibliotecas, plantillas
   Rótulos, Elementos).
 - «Nuevo» sigue siendo una marca y un filtro que sale primero, pero cada pieza vive en un
   solo grupo. Los nombres repetidos se aclararon (por ejemplo «Interruptor de cristal»).
+- Lo último va delante: `tx-caen` (letras que caen con estela), `tx-teclea` (tecleo con cursor de color, el acento),
+  `cl-cursor` (cursor que recorre la pantalla; `diseno` mac, windows, moderna o mano) y `car-curva` (carrusel en curva).
 - Los identificadores no cambian: `primecut_catalogo` con `que: "piezas"` devuelve `tipo`,
   `nombre` y `grupo` (el de uso).
 

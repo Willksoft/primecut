@@ -206,6 +206,8 @@ export function pointer(b: Brush, kind: string, x: number, y: number, scale = 1.
     if (kind === 'flecha') outline('#16181d', '#ffffff', new Path2D(ARROW))
     else if (kind === 'blanca') outline('#ffffff', '#16181d', new Path2D(ARROW))
     else if (kind === 'acento') outline(b.accent, '#ffffff', new Path2D(ARROW))
+    // La flecha de ahora, sin cola: un triángulo negro con las puntas redondeadas.
+    else if (kind === 'moderna') outline('#111214', '#ffffff', new Path2D('M0 0 L4 62 L21 45 L50 42 Z'))
     else if (kind === 'toque') {
       const dot = new Path2D()
       dot.arc(0, 0, 30, 0, TAU)

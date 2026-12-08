@@ -49,6 +49,8 @@ interface Regla {
   prohibidos?: string[]
   /** Datos que escriben además de los de siempre, según los datos. */
   escribe?: (datos: Record<string, unknown>) => string[]
+  /** Datos que se ponen si el modelo no los da (p. ej. dónde guardar, dentro de la carpeta de trabajo). */
+  porDefecto?: (politica: Politica) => Record<string, unknown>
 }
 
 /** Lo permitido. Lo que no está aquí no se puede usar desde el harness. */
@@ -103,8 +105,14 @@ const REGLAS: Record<string, Regla> = {
   primecut_lottie: { escribe: (d) => (d.orden === 'exportar' ? ['archivo'] : []) },
   primecut_marca: { solo: { clave: 'accion', valores: ['listar', 'ver', 'aplicar'] } },
   primecut_biblioteca: { solo: { clave: 'accion', valores: ['listar', 'listarSonidos'] } },
+  // Crear o quitar escribe en la biblioteca propia (fuera de la carpeta de trabajo): desde el harness solo se miran y se usan.
+  primecut_plugins: { solo: { clave: 'accion', valores: ['listar', 'ver', 'probar'] } },
   primecut_acciones: {},
   primecut_quitar_fondo: {},
+  // Internet para documentarse y encontrar letras: solo lee (las letras las baja la aplicación al usarlas).
+  primecut_web: {},
+  // Bajar una foto, video, sonido o letra de una dirección directa: siempre a «Recursos» de la carpeta de trabajo.
+  primecut_traer: { escribe: () => ['carpeta'], porDefecto: (p) => ({ carpeta: join(p.salida, 'Recursos') }) },
   primecut_exportar: { requiere: 'exportar' },
   primecut_en_vivo: { requiere: 'ventana', solo: { clave: 'orden', valores: ['estado', 'captura', 'controles', 'ir', 'reproducir', 'pausar', 'abrirArchivo'] } },
   primecut_abrir: { requiere: 'ventana' },
@@ -243,7 +251,7 @@ export function prepararDatos(nombre: string, crudo: unknown, politica: Politica
     const porque = regla?.requiere === 'exportar' ? 'exportar no está permitido en esta sesión (la persona no lo pidió)' : regla?.requiere === 'ventana' ? 'manejar la aplicación abierta no está permitido en esta sesión' : 'no está disponible en el harness'
     throw new UsageError(`«${nombre}»: ${porque}. Mira las permitidas con ${GATE} sin datos.`)
   }
-  const datos = tidy(tool, crudo)
+  const datos = { ...regla.porDefecto?.(politica), ...tidy(tool, crudo) }
   for (const clave of regla.prohibidos ?? []) if (datos[clave] !== undefined) throw new UsageError(`«${nombre}»: «${clave}» no está permitido en el harness (escribe fuera de la carpeta de trabajo).`)
   if (regla.solo) {
     const valor = datos[regla.solo.clave]

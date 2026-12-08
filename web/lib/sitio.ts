@@ -18,6 +18,9 @@ function direccion(): string {
   return 'http://localhost:3000'
 }
 
+const REPOSITORIO = 'https://github.com/Willksoft/primecut'
+const RELEASES = `${REPOSITORIO}/releases`
+
 export const sitio = {
   nombre: 'Prime Cut Pro',
   lema: 'Dale vida a tus ideas',
@@ -26,10 +29,16 @@ export const sitio = {
   url: direccion(),
   idioma: 'es',
   locale: 'es_419',
-  version: '1.3.0',
+  version: '1.5.0',
   sistemas: 'Windows 10 y 11 de 64 bits',
-  descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || '',
-  descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || '',
+  // Sin variable, el instalador del último release de GitHub (el repositorio es público).
+  descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,
+  descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup-completo.exe`,
+  /** La página del último release: los dos instaladores y lo que cambió. */
+  releases: `${RELEASES}/latest`,
+  /** El código, abierto con licencia MIT (salvo el material de terceros de AVISOS-DE-TERCEROS.md). */
+  repositorio: REPOSITORIO,
+  avisosTerceros: `${REPOSITORIO}/blob/main/AVISOS-DE-TERCEROS.md`,
   tamanoCompleto: '220 MB',
   /** Quien publica Prime Cut Pro y responde de él. */
   titular: 'Willksoft',

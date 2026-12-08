@@ -5,9 +5,11 @@ import { KIT, kitKind } from './kit.ts'
 import { GRAPHICS, graphicTitle } from './graphics.ts'
 
 test('las piezas nuevas van delante, en «Nuevos» y con su ficha', () => {
-  // Las intros de logo son lo último; detrás, los widgets de iOS y las del video anterior.
-  const intros = KIT.findIndex((k) => !k.kind.startsWith('li-'))
-  assert.equal(intros, 14)
+  // El contador del plugin y las piezas del reel de efectos de interfaz son lo último; detrás, las intros de logo, los
+  // widgets de iOS y las del video anterior.
+  assert.deepEqual(KIT.slice(0, 5).map((k) => k.kind), ['num-contador', 'tx-caen', 'tx-teclea', 'cl-cursor', 'car-curva'])
+  const intros = KIT.findIndex((k, i) => i >= 5 && !k.kind.startsWith('li-'))
+  assert.equal(intros, 19)
   assert.deepEqual(
     KIT.slice(intros, intros + 10).map((k) => k.kind),
     ['wg-weather', 'wg-upnext', 'wg-music', 'wg-batteries', 'wg-stack', 'nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield'],

@@ -172,7 +172,33 @@ public partial class MainWindow
         return new { id, project = projects.Open(id) };
     }
 
-    private string? SaveText(string name, string text)
+    private bool startupPluginTaken;
+
+    /// <summary>El .pcp con el que se abrió la aplicación (doble clic), para que la interfaz pregunte si instalarlo; solo la primera vez.</summary>
+    private PluginFile? StartupPlugin()
+    {
+        if (startupPluginTaken || Selftest || arguments.Length != 2 || !PluginPackage.IsPackage(arguments[1])) return null;
+        startupPluginTaken = true;
+        return PluginPackage.Read(Path.GetFullPath(arguments[1]));
+    }
+
+    /// <summary>Un .pcp abierto con la ventana ya abierta: se pasa a la interfaz y la ventana se pone delante.</summary>
+    private void PluginOpened(string path)
+    {
+        var read = PluginPackage.Read(path);
+        Post(new { type = "plugin", file = read.File, text = read.Text, problem = read.Problem });
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        // Windows no deja que una ventana se ponga delante sola: con «siempre encima» un instante, sí.
+        Topmost = true;
+        Topmost = false;
+        Focus();
+    }
+
+    private string? SaveText(string name, string text) => SaveFile(name, new System.Text.UTF8Encoding(false).GetBytes(text));
+
+    /// <summary>Guarda unos bytes donde elija la persona (en la autoprueba, junto al informe); devuelve el nombre.</summary>
+    private string? SaveFile(string name, byte[] bytes)
     {
         name = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
         string path;
@@ -180,11 +206,12 @@ public partial class MainWindow
         else
         {
             var extension = Path.GetExtension(name).TrimStart('.');
-            var dialog = new SaveFileDialog { Filter = $"Archivo {extension.ToUpperInvariant()}|*.{extension}", FileName = name };
+            var kind = extension.Equals("pcp", StringComparison.OrdinalIgnoreCase) ? "Plugin de Prime Cut Pro" : $"Archivo {extension.ToUpperInvariant()}";
+            var dialog = new SaveFileDialog { Filter = $"{kind}|*.{extension}", FileName = name };
             if (dialog.ShowDialog(this) != true) return null;
             path = dialog.FileName;
         }
-        File.WriteAllText(path, text, new System.Text.UTF8Encoding(false));
+        File.WriteAllBytes(path, bytes);
         return Path.GetFileName(path);
     }
 }

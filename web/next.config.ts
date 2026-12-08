@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 85],
   },
+  // Los atajos en inglés de las tiendas (/privacy, /download…) los resuelve proxy.ts según el idioma.
+  // La demo web (la interfaz del editor, construida con tools/demo-web.mjs) es un index.html en public/demo.
+  async rewrites() {
+    return [{ source: '/demo', destination: '/demo/index.html' }, { source: '/demo/', destination: '/demo/index.html' }]
+  },
   async headers() {
     return [
       { source: '/:ruta*', headers: seguridad },

@@ -39,7 +39,8 @@ export function Pie({ lang }: { lang: Idioma }) {
                 <Link href={a('/descargar')}>{t.descargar}</Link>
               </li>
               <li>
-                <Link href={a('/#demo')}>{t.pruebalo}</Link>
+                {/* La demo es la interfaz real servida aparte (public/demo): un enlace normal, no una ruta de Next. */}
+                <a href="/demo">{t.pruebaloNavegador}</a>
               </li>
               <li>
                 <Link href={a('/#animaciones')}>{t.verAnimaciones}</Link>
@@ -61,12 +62,15 @@ export function Pie({ lang }: { lang: Idioma }) {
               <li>
                 <Link href={a('/contacto')}>{t.contacto}</Link>
               </li>
+              <li>
+                <a href={sitio.repositorio}>{t.codigoAbierto}</a>
+              </li>
             </ul>
           </div>
         </div>
         <div className="pie__base">
           <span>
-            © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}.
+            © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}. {t.licencia}
           </span>
           <nav className="pie__legal" aria-label={t.legal}>
             <Link href={a('/privacidad')}>{t.privacidad}</Link>

@@ -4,6 +4,7 @@
  * como los mismos números que los efectos animados (ver animfx.ts).
  */
 import { pack, type Params } from './animfx.ts'
+import { PIXEL_DIRECTIONS, pixelWipe } from './pixelwipe.ts'
 
 export interface Move {
   id: string
@@ -16,6 +17,13 @@ export interface Move {
   beats?: number[]
   /** Segundos que espera antes de empezar, para escalonar varias capas. */
   delay?: number
+  /** Color de las que lo usan (los píxeles de color del barrido de píxeles). */
+  color?: string
+  /** Barrido de píxeles: cuánto se dentan los bloques del borde y cuánto se transparentan (0 a 1). */
+  ragged?: number
+  soft?: number
+  /** Barrido de píxeles: parte de los bloques de la franja que van de color (0 ninguno). */
+  tint?: number
 }
 
 export interface Motion {
@@ -113,10 +121,27 @@ export interface MoveKind {
   name: string
   group: string
   /** Para entrar o salir: `k` va de 1 (fuera) a 0 (en su sitio). Para un combo: `k` es la vuelta, de 0 a 1. */
-  at: (k: number, a: number) => Params
+  at: (k: number, a: number, color?: string, move?: Move) => Params
+  /** Lleva un color que se puede cambiar. */
+  colored?: boolean
+  /** Al salir, si no es la entrada al revés (el barrido de píxeles sigue hacia el mismo lado). */
+  leave?: MoveKind['at']
 }
 
 const kind = (group: string, id: string, name: string, at: MoveKind['at']): MoveKind => ({ group, id, name, at })
+
+/**
+ * El barrido de píxeles en cada dirección; la intensidad es el tamaño de los bloques. Va primero: es lo último que
+ * se hizo.
+ */
+const PIXEL_WIPES: MoveKind[] = PIXEL_DIRECTIONS.map((d) => ({
+  ...kind('Barrido de píxeles', `pw-${d.id}`, `Barrido de píxeles ${d.arrow}`, (k, a, color, move) =>
+    pixelWipe(k, d.angle, { cell: 0.012 + 0.036 * a, color, ragged: move?.ragged, soft: move?.soft, tint: move?.tint }),
+  ),
+  // Se va por donde entró: lo primero que se tapa es lo primero que apareció.
+  leave: (k, a, color, move) => pixelWipe(k, d.angle + Math.PI, { cell: 0.012 + 0.036 * a, color, ragged: move?.ragged, soft: move?.soft, tint: move?.tint }),
+  colored: true,
+}))
 
 const TURN = Math.PI * 2
 const fade = (k: number) => Math.max(0, Math.min(1, 1 - k))
@@ -125,6 +150,7 @@ const show = (k: number) => Math.max(0, Math.min(1, (1 - k) * 2.5))
 
 /** Entradas; las salidas son las mismas vistas al revés. */
 export const ENTRANCES: MoveKind[] = [
+  ...PIXEL_WIPES,
   // Como si se moviera la cámara: el desenfoque va en la dirección del gesto.
   kind('Cámara', 'cam-zoom', 'Zoom de cámara', (k, a) => ({ zoom: 1 + 0.6 * a * k, zblur: 0.4 * a * k, alpha: show(k) })),
   kind('Cámara', 'cam-pan', 'Barrido de cámara', (k, a) => ({ dx: -0.9 * a * k, dblur: 0.4 * a * k, edge: 1, alpha: show(k) })),
@@ -267,9 +293,9 @@ export function stepped(beats: number[], time: number): number {
 
 /**
  * Los números de las animaciones de un clip en un instante. `center` es el centro de la
- * capa en el cuadro: alrededor de él se amplía y se gira.
+ * capa en el cuadro: alrededor de él se amplía y se gira; `size`, su ancho y alto (fracciones del cuadro).
  */
-export function motionParams(motion: Motion, time: number, length: number, center: [number, number] = [0.5, 0.5]): number[] {
+export function motionParams(motion: Motion, time: number, length: number, center: [number, number] = [0.5, 0.5], size?: [number, number]): number[] {
   const result: Params = {}
   const entrance = motion.in && find('in', motion.in.id)
   if (entrance) {
@@ -278,18 +304,19 @@ export function motionParams(motion: Motion, time: number, length: number, cente
     const delay = Math.max(0, move.delay ?? 0)
     if (move.beats?.length) {
       const done = stepped(move.beats, time)
-      if (done < 1) merge(result, entrance.at(1 - done, move.amount))
-    } else if (time >= delay && time < span + delay) merge(result, entrance.at(1 - easeOf(move.ease)(Math.max(0, (time - delay) / span)), move.amount))
+      if (done < 1) merge(result, entrance.at(1 - done, move.amount, move.color, move))
+    } else if (time >= delay && time < span + delay) merge(result, entrance.at(1 - easeOf(move.ease)(Math.max(0, (time - delay) / span)), move.amount, move.color, move))
   }
   const exit = motion.out && find('out', motion.out.id)
   if (exit) {
     const move = motion.out!
     const span = Math.max(0.05, Math.min(move.duration, length))
     const delay = Math.max(0, move.delay ?? 0)
+    const at = exit.leave ?? exit.at
     if (move.beats?.length) {
       const done = stepped(move.beats, time)
-      if (done > 0) merge(result, exit.at(done, move.amount))
-    } else if (time > length - span - delay) merge(result, exit.at(easeOf(move.ease)(Math.min(1, (time - (length - span - delay)) / span)), move.amount))
+      if (done > 0) merge(result, at(done, move.amount, move.color, move))
+    } else if (time > length - span - delay) merge(result, at(easeOf(move.ease)(Math.min(1, (time - (length - span - delay)) / span)), move.amount, move.color, move))
   }
   const combo = motion.combo && find('combo', motion.combo.id)
   if (combo) {
@@ -305,5 +332,12 @@ export function motionParams(motion: Motion, time: number, length: number, cente
   // Los que giran sobre un borde lo llevan escrito; el resto, sobre el centro de la capa.
   result.cx = x + ((result.cx ?? 0.5) - 0.5)
   result.cy = y + ((result.cy ?? 0.5) - 0.5)
+  // El barrido de píxeles recorre solo la caja de la capa (si se sabe y no llena el cuadro).
+  if (result.pwipe && size && (size[0] < 0.999 || size[1] < 0.999)) {
+    result.pwbx = x - size[0] / 2
+    result.pwby = y - size[1] / 2
+    result.pwbw = Math.max(0.01, size[0])
+    result.pwbh = Math.max(0.01, size[1])
+  }
   return pack(result)
 }

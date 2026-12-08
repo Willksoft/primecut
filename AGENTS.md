@@ -2,6 +2,8 @@
 
 Editor de video para Windows (C# WPF + WebView2, React + TypeScript, FFmpeg). Los textos de la interfaz y los comentarios van en español.
 
+**Si te piden ayudar a alguien a usar Prime Cut Pro** (no cambiar su código), lee primero `GUIA-PARA-IA.md`: qué camino usar —MCP, consola, la ventana abierta, el navegador, la demo o el agente de la aplicación— según lo que puedes hacer tú y lo que quiere la persona.
+
 ## Crear o editar videos (proyectos .primecut)
 
 Lee `agent/skills/primecut/SKILL.md` y usa el servidor MCP `primecut` o la consola `node agent/cli.ts ayuda`. Si algo falla: `node agent/cli.ts diagnostico` y `guia --tema problemas`. No hace falta tocar el código de la aplicación para hacer un video.

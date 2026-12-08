@@ -1,4 +1,4 @@
-import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
+import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
@@ -7,6 +7,7 @@ import { AgentButton, AgentScreen } from './components/AgentScreen'
 import { abrirAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { PluginOpened } from './components/PluginOpened'
 import { Splitter } from './components/Splitter'
 import { IconRail } from './components/IconRail'
 import { Inspector } from './components/Inspector'
@@ -26,16 +27,19 @@ import { showLibrary, useLayout, useLibraryPanel } from './layout'
 import { arrange, railOf, type PanelKey } from './model/layouts'
 import { handleKey, useHint } from './shortcuts'
 import { usePrefs } from './preferences'
-import { player, useStore } from './store'
+import { notify, player, useStore } from './store'
 import { insertSvg, insertSvgFile, isSvgFile, svgFromClipboard } from './svgImport'
 import { isBlank } from './model/background'
 import { useAnimationDialog } from './animationTools'
+import { checkForUpdatesLater } from './updates'
+import { demo, DESCARGAR } from './demo'
 
 // Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
 // portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
 const Home = lazy(() => import('./components/Home').then((m) => ({ default: m.Home })))
 const AnimationDialog = lazy(() => import('./components/AnimationDialog').then((m) => ({ default: m.AnimationDialog })))
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })))
+const DemoExport = lazy(() => import('./components/DemoExport').then((m) => ({ default: m.DemoExport })))
 const MotionBuilder = lazy(() => import('./components/MotionBuilder').then((m) => ({ default: m.MotionBuilder })))
 const WordCutDialog = lazy(() => import('./components/WordCutDialog').then((m) => ({ default: m.WordCutDialog })))
 const SpeakDialog = lazy(() => import('./components/SpeakDialog').then((m) => ({ default: m.SpeakDialog })))
@@ -59,6 +63,7 @@ const SECTIONS = [
   ['shapes', 'Formas', Shapes],
   ['materials', 'Materiales', Sphere],
   ['animations', 'Animaciones', Motion],
+  ['plugins', 'Plugins', Plug],
   ['cameras', 'Cámaras', Video],
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
@@ -99,6 +104,24 @@ export function App() {
   useEffect(() => {
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
+  }, [])
+
+  // Una vez al día, al abrir, mira si hay una versión nueva (sin estorbar el arranque).
+  useEffect(() => checkForUpdatesLater(), [])
+
+  // Demo web: decir qué es y no perder el trabajo al cerrar la pestaña (aquí no se guarda nada).
+  useEffect(() => {
+    if (!demo) return
+    // Sin botón, para que se vaya solo: la descarga ya está arriba, en «Demo · Descargar la app».
+    notify('Demo web de Prime Cut Pro: arrastra tus videos o abre una plantilla. Nada sale de tu equipo y no se guarda al cerrar.', { kind: 'info', key: 'demo' })
+    // Es el editor de escritorio tal cual: en un móvil no cabe.
+    if (window.matchMedia('(max-width: 900px)').matches) notify('La demo es el editor de escritorio: se usa mejor en un ordenador.', { kind: 'info', key: 'demo-pequena' })
+    const leaving = (e: BeforeUnloadEvent) => {
+      const { clips, items } = useStore.getState()
+      if (!isBlank(clips, items)) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', leaving)
+    return () => window.removeEventListener('beforeunload', leaving)
   }, [])
 
   // Pedir otro módulo desde cualquier sitio abre el panel si estaba cerrado.
@@ -186,6 +209,7 @@ export function App() {
 
       <Toaster />
       <ConfirmDialog />
+      <PluginOpened />
       {/* Los diálogos grandes llegan al abrirse, no al arrancar. */}
       <LoadGuard
         resetKey={`${dialog ?? ''}|${animationMode ? 'animar' : ''}`}
@@ -196,7 +220,7 @@ export function App() {
       >
       <Suspense fallback={null}>
         {animationMode && <AnimationDialog />}
-        {dialog === 'export' && <ExportDialog />}
+        {dialog === 'export' && (demo ? <DemoExport /> : <ExportDialog />)}
         {dialog === 'motion' && <MotionBuilder />}
         {dialog === 'wordcut' && <WordCutDialog />}
         {dialog === 'speak' && <SpeakDialog />}
@@ -341,7 +365,13 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
       </div>
       <div className="actions">
         <LayoutMenu />
-        <AgentButton onOpen={abrirAgente} />
+        {demo ? (
+          <a className="secondary demo-download" href={DESCARGAR} target="_blank" rel="noreferrer" title="Demo web: no se guarda nada. La aplicación para Windows es gratis.">
+            <span className="demo-tag">Demo</span> Descargar la app
+          </a>
+        ) : (
+          <AgentButton onOpen={abrirAgente} />
+        )}
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
           <Download size={15} /> Exportar
         </button>

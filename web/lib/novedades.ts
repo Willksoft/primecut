@@ -11,7 +11,19 @@ export interface Version {
 
 export const versiones: Version[] = [
   {
+    numero: '1.5.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'La aplicación avisa cuando hay una versión nueva, con un botón para descargarla. Se puede apagar o buscar a mano en Configuración → General.',
+      'Módulo Plugins: piezas, efectos y plantillas de otras personas en un solo archivo .pcp que se instala con doble clic.',
+      'Las IA conectadas pueden buscar en internet y traer fuentes, fotos y referencias para tus videos.',
+      'Prime Cut Pro llega a la Microsoft Store.',
+      'Piezas nuevas: transiciones de píxeles e interfaces de reel.',
+    ],
+  },
+  {
     numero: '1.4.0',
+    fecha: '2026-12-08',
     cambios: [
       'Pantalla «Agente»: describes el video que quieres y la IA lo monta en capas, mira los cuadros, lo revisa y te lo entrega para abrirlo en el editor. Chat, pregunta antes de montar, visor que reproduce y archivos que se arrastran.',
       'Al pegar la clave del proveedor de IA, la lista de modelos sale con el logo de cada uno.',

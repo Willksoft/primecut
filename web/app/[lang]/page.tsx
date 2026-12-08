@@ -56,9 +56,9 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           </p>
           <div className="portada__acciones">
             <BotonDescarga lang={lang} />
-            <Link className="boton boton--borde" href="#demo">
+            <a className="boton boton--borde" href="/demo">
               {x.probar}
-            </Link>
+            </a>
           </div>
           <div className="garantias">
             <span>
@@ -118,6 +118,12 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </p>
           </div>
           <Editor lang={lang} />
+          <div className="demo-completa">
+            <a className="boton boton--borde" href="/demo">
+              {x.abrirDemo}
+            </a>
+            <p>{x.abrirDemoTexto}</p>
+          </div>
         </div>
       </section>
 

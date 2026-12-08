@@ -1,5 +1,5 @@
 /** La cabecera de todos los módulos: nombre, filtros y acciones; debajo el buscador y las categorías. */
-import { AudioLines, Blend, Blocks, Captions, Info, MediaStack, Motion, Search, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Video, X } from '../icons'
+import { AudioLines, Blend, Blocks, Captions, Info, MediaStack, Motion, Plug, Search, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Video, X } from '../icons'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { showLibrary } from '../layout'
@@ -19,6 +19,7 @@ const ICONS: Record<string, typeof Type> = {
   Formas: Shapes,
   Materiales: Sphere,
   Animaciones: Motion,
+  Plugins: Plug,
   Cámaras: Video,
   Gráficos: Blocks,
   LUTs: Blend,

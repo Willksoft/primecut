@@ -49,6 +49,13 @@ export const PARAMS = [
   // Lo que tapa la zona se aclara hacia el blanco (velo) y, si la zona es de baldosas, se marcan sus bordes
   // con una línea clara (costuras).
   'mveil', 'mseam',
+  // Barrido de píxeles: el cuadro se tapa (1) o se descubre (0) por bloques que avanzan en una dirección. Tamaño
+  // del bloque (fracción del alto), hacia dónde va (ángulo), borde dentado, ancho de la franja de bloques que se
+  // pixelan, cuánto se transparentan en ella y cuántos de ellos van de color (y cuál).
+  'pwipe', 'pwcell', 'pwangle', 'pwrag', 'pwband', 'pwsoft', 'pwtint', 'pwr', 'pwg', 'pwb',
+  // La caja que recorre el barrido (izquierda, arriba, ancho y alto, en fracciones del cuadro): la de la capa, para
+  // que una foto pequeña no se descubra de golpe. Con ancho 0, el cuadro entero.
+  'pwbx', 'pwby', 'pwbw', 'pwbh',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]

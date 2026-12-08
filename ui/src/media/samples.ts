@@ -5,6 +5,7 @@
 import { graphicKind } from '../model/graphics'
 import { pictures, prepare } from './pictures'
 import { arrived } from './stored'
+import { publicUrl } from '../publicUrl'
 
 export const PEOPLE = ['mujer-telefono', 'hombre-telefono', 'agente-atencion-mujer', 'agente-atencion-hombre', 'mujer-comprando', 'hombre-comprando', 'profesional-portatil', 'repartidor', 'usuario-movil', 'usuario-portatil', 'mujer-parque', 'hombre-cafeteria']
 export const PRODUCTS = ['audifonos', 'cuidado-piel', 'ensalada', 'ramo-flores', 'frutos-rojos', 'naranjas-limones']
@@ -29,7 +30,7 @@ function load(id: string): Promise<void> {
   let task = wanted.get(id)
   if (!task) {
     const [kind, name] = id.split(':')
-    const url = `/muestras/${kind === 'cara' ? 'caras' : 'fotos'}/${name}.webp`
+    const url = publicUrl(`muestras/${kind === 'cara' ? 'caras' : 'fotos'}/${name}.webp`)
     task = fetch(url)
       .then((response) => {
         if (!response.ok) throw new Error(`Falta ${url}`)

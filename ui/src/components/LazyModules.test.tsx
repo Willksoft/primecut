@@ -35,7 +35,7 @@ async function mount(node: React.ReactNode): Promise<HTMLElement> {
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))))
 
 test('cada módulo de la biblioteca se carga por su cuenta', async () => {
-  for (const section of ['text', 'captions', 'transitions', 'effects', 'shapes', 'materials', 'animations', 'cameras', 'graphics', 'filters', 'templates', 'audio']) {
+  for (const section of ['text', 'captions', 'transitions', 'effects', 'shapes', 'materials', 'animations', 'plugins', 'cameras', 'graphics', 'filters', 'templates', 'audio']) {
     expect(await loadSection(section), section).toBeTruthy()
   }
 })

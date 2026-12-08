@@ -157,7 +157,7 @@ function toExport(
     // Se amplía y se gira sobre el centro de la capa, que con claves cambia en cada cuadro.
     const at = (t: number) => {
       const g = l.keyed ? l.keyed(Math.max(0, t - (l.moveAt ?? 0))).geometry : l.geometry
-      return motionParams(l.move!, t, l.moveLength ?? 0, [g.x, g.y])
+      return motionParams(l.move!, t, l.moveLength ?? 0, [g.x, g.y], [g.width, g.height])
     }
     const frames = Math.ceil(seconds * fps) + 1
     const amount = l.moveBlur ?? (l.move.blur ? 1 : 0)

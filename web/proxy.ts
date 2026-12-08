@@ -54,6 +54,8 @@ export function proxy(req: NextRequest) {
 
   // Las carpetas por dentro (/es/…, /en/… ya traducidas por Next): tal cual.
   if (pathname === '/es' || pathname.startsWith('/es/')) return NextResponse.next()
+  // La demo web es la interfaz del editor servida desde public/demo (next.config la reescribe a su index.html).
+  if (pathname === '/demo' || pathname.startsWith('/demo/')) return NextResponse.next()
 
   // /privacy, /download…: las direcciones en inglés que piden las tiendas, en el idioma de quien llega.
   const atajo = internaDeAtajo(pathname)
