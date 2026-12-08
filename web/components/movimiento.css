@@ -1,0 +1,116 @@
+/* Movimiento de la web (ver Movimiento.tsx). Se usan translate, scale y rotate para no pisar los «transform» que ya hay. */
+
+/* Los que entran de lado no deben abrir una barra horizontal (clip no estropea lo que va pegado al bajar). */
+main { overflow-x: clip; }
+
+/* Barra de avance de la página, arriba del todo. */
+.avance {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: 2px;
+  background: var(--holo);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* ── Entradas al llegar ───────────────────────────────────────────────── */
+[data-mov] { opacity: 0; }
+[data-mov][data-visto] { animation: 0.8s var(--t-suave) var(--retraso, 0ms) both; }
+
+[data-mov='titulo'][data-visto] { animation-name: mov-titulo; animation-duration: 1s; }
+[data-mov='sube'][data-visto] { animation-name: mov-sube; }
+[data-mov='carta'][data-visto] { animation-name: mov-carta; }
+[data-mov='escena'][data-visto] { animation-name: mov-escena; animation-duration: 1.1s; }
+[data-mov='fila'][data-visto] { animation-name: mov-fila; animation-duration: 0.6s; }
+[data-mov='izquierda'][data-visto] { animation-name: mov-izquierda; animation-duration: 1s; }
+[data-mov='derecha'][data-visto] { animation-name: mov-derecha; animation-duration: 1s; }
+[data-mov='gira'][data-visto] { animation-name: mov-gira; animation-duration: 1.2s; }
+
+@keyframes mov-titulo {
+  from { opacity: 0; filter: blur(18px); translate: 0 0.55em; scale: 0.94; }
+  to { opacity: 1; filter: blur(0); translate: 0 0; scale: 1; }
+}
+@keyframes mov-sube {
+  from { opacity: 0; translate: 0 28px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes mov-carta {
+  from { opacity: 0; translate: 0 64px; scale: 0.9; filter: blur(8px); }
+  to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+}
+@keyframes mov-escena {
+  from { opacity: 0; translate: 0 90px; scale: 0.88; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes mov-fila {
+  from { opacity: 0; translate: -24px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes mov-izquierda {
+  from { opacity: 0; translate: -90px 0; rotate: -2deg; filter: blur(8px); }
+  to { opacity: 1; translate: 0 0; rotate: 0deg; filter: blur(0); }
+}
+@keyframes mov-derecha {
+  from { opacity: 0; translate: 90px 0; rotate: 2deg; filter: blur(8px); }
+  to { opacity: 1; translate: 0 0; rotate: 0deg; filter: blur(0); }
+}
+@keyframes mov-gira {
+  from { opacity: 0; scale: 0.3; rotate: -120deg; }
+  to { opacity: 1; scale: 1; rotate: 0deg; }
+}
+
+/* ── Cabeceras de página y portada: entran al abrirse, solo con CSS ───── */
+@media (prefers-reduced-motion: no-preference) {
+  .cabeza-pagina .envoltura > *,
+  .portada__etiqueta,
+  .portada__entrada,
+  .portada__acciones,
+  .portada__otros,
+  .garantias > * {
+    animation: mov-sube 0.8s var(--t-suave) both;
+  }
+  .cabeza-pagina .envoltura > :nth-child(2) { animation-name: mov-titulo; animation-delay: 0.08s; }
+  .cabeza-pagina .envoltura > :nth-child(3) { animation-delay: 0.18s; }
+  .cabeza-pagina .envoltura > :nth-child(n + 4) { animation-delay: 0.28s; }
+  .portada__entrada { animation-delay: 0.35s; }
+  .portada__acciones { animation-delay: 0.45s; }
+  .portada__otros { animation-delay: 0.55s; }
+  .garantias > :nth-child(1) { animation-delay: 0.6s; }
+  .garantias > :nth-child(2) { animation-delay: 0.7s; }
+  .garantias > :nth-child(3) { animation-delay: 0.8s; }
+
+  /* Las luces respiran. */
+  .luz { animation: mov-respira 9s ease-in-out infinite alternate; }
+}
+@keyframes mov-respira {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+/* ── Al pasar el ratón ────────────────────────────────────────────────── */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tarjeta, .destacado { transition: translate 0.35s var(--t-suave), box-shadow 0.35s var(--t-suave); }
+  .tarjeta:hover, .destacado:hover { translate: 0 -6px; box-shadow: 0 24px 50px -28px rgb(150 120 255 / 0.55); }
+
+  .destacado, .herramienta { position: relative; }
+  .tarjeta::after, .destacado::after, .herramienta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(260px circle at var(--raton-x, 50%) var(--raton-y, 50%), rgb(159 216 255 / 0.13), rgb(255 194 234 / 0.05) 45%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .tarjeta:hover::after, .destacado:hover::after, .herramienta:hover::after { opacity: 1; }
+  .herramienta svg { transition: scale 0.35s var(--t-suave), rotate 0.35s var(--t-suave); }
+  .herramienta:hover svg { scale: 1.2; rotate: -6deg; }
+}
+
+@media print {
+  [data-mov] { opacity: 1; }
+  .avance { display: none; }
+}

@@ -42,6 +42,9 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 - **Mac y Linux también en la portada:** `components/OtrosSistemas.tsx` va dentro de `Planes` (portada y `/descargar`), hay un
   enlace bajo los botones de arriba, y en un Mac o un Linux el botón grande (`BotonSistema.tsx`) lleva a sus paquetes.
 - **Clips de módulo:** `node tools/tutoriales/modulo.mjs <id> <botón>` (por ahora usado solo para Plugins).
+- **Movimiento en toda la web:** `components/Movimiento.tsx` (en el diseño común) y `movimiento.css`. Para animar algo
+  nuevo, se añade su selector a `REGLAS`. Lo que ya se ve al cargar no se esconde, y sin JavaScript o con «reducir
+  movimiento» todo queda quieto y visible. Va con Motion (MIT); GSAP no, porque su licencia no es de código abierto.
 - **La demo en el teléfono:** si el lado corto de la pantalla baja de 600 puntos, `<html>` lleva la clase `phone`
   (`ui/src/demo.ts`) y manda `ui/src/styles/35-telefono.css`: visor, timeline, módulos abajo y paneles que suben.
   Las tabletas siguen viendo el editor de escritorio entero. Tras tocarlo, `npm run build:demo` en `ui/` y subir

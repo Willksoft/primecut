@@ -5,6 +5,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
 import { JsonLd } from '@/components/JsonLd'
+import { Movimiento } from '@/components/Movimiento'
 import { organizacion, sitioWeb } from '@/lib/esquemas'
 import { DegradadoHolo } from '@/components/DegradadoHolo'
 import { contenido } from '@/lib/datos'
@@ -98,6 +99,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
         <Cabecera lang={lang} funciones={menu} />
         <main id="contenido">{children}</main>
         <Pie lang={lang} />
+        <Movimiento />
         <JsonLd datos={[organizacion, sitioWeb(lang)]} />
         <Analytics />
         <SpeedInsights />
