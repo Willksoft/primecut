@@ -1,0 +1,1380 @@
+[
+  {
+    "name": "Getting started",
+    "topics": [
+      {
+        "title": "Make my first video",
+        "about": "From files to exported video.",
+        "steps": [
+          "On the home screen, click New project («Proyecto nuevo»), name it and click Create («Crear»).",
+          "Import with Ctrl+O, or drag your videos, photos and music into the window. Videos and photos go onto the main track, in order.",
+          "Trim: put the cursor where you want and press S to split; select the piece you don't need and press Delete.",
+          "Add text, elements or music from the top bar.",
+          "Click Export («Exportar») (Ctrl+E), choose a preset and confirm."
+        ],
+        "tips": [
+          "Your original files are never modified.",
+          "Ctrl+Z undoes any change."
+        ]
+      },
+      {
+        "title": "The black background that comes with every project",
+        "about": "You don't need any video to start: every project comes with its own background.",
+        "steps": [
+          "A new project starts with a 5-second black background on the main track. On top of it you can put text, shapes, graphics, effects, adjustment layers, cameras and sounds, and play it back, without importing any file.",
+          "The background grows by itself if you put something on top that runs past its end, and it never gets shorter than 5 seconds. To set a different duration, select the background on the main track and drag its right edge.",
+          "When you add your first video or photo, it takes the background's place. If something on top lasts longer than the video, a black piece is left behind it, and it goes away by itself when it is no longer needed.",
+          "You can select it, lengthen it or delete it like any clip: if you are left with nothing, the usual one appears again."
+        ],
+        "tips": [
+          "It is not a file: there is nothing to lose or locate. Older projects with «Base 16x9.png» open just the same."
+        ]
+      },
+      {
+        "title": "See the black background or the transparency grid",
+        "about": "Two buttons under the viewer, next to the zoom.",
+        "steps": [
+          "Black background («Fondo negro») (the black square) is how it looks and is exported: the project's default background.",
+          "Transparency (grid) («Transparencia (cuadrícula)») (the little squares) does not paint the background and lets you see the gray and white squares: this shows which parts of an image without a background, of a shape or of a text are transparent.",
+          "It is remembered when you close the app, and it also works in full screen."
+        ],
+        "tips": [
+          "It only changes how you see it: neither the project nor what you export changes; it always comes out with the project's background."
+        ]
+      },
+      {
+        "title": "Export with a transparent background",
+        "about": "To place the video on top of another image, a website or a game.",
+        "steps": [
+          "In Export («Exportar»), check Transparent background («Fondo transparente»). The project background is not painted and each text, shape and element keeps its alpha (soft edges and glows, without a black halo).",
+          "Choose one of the presets: ProRes 4444 (.mov) for editors, WebM (VP9) for the web, or a PNG sequence (a folder with numbered frames).",
+          "The viewer grid (Transparency (grid) («Transparencia (cuadrícula)»)) shows where there is no image."
+        ],
+        "tips": [
+          "Transitions, blend modes, glass and effect layers do not keep alpha: you are warned before exporting.",
+          "GIF does not support transparency; alpha needs re-encoding (Without re-encoding («Sin recodificar») does not work)."
+        ]
+      },
+      {
+        "title": "How the window is organized",
+        "steps": [
+          "Top: Home, Settings (the bars icon), import, save and what you can add (Media, Audio, Text, Transitions, Effects, Shapes, Materials, Animations, Plugins, Cameras, Graphics, LUTs and Templates). At the right end of that row are the layouts button, the button for other AI programs, Agent («Agente») and Export («Exportar»).",
+          "On the left, the library of the selected module. At the top are its name, the search box, the filters button and the main action; the lists load by themselves as you scroll down.",
+          "In the center, the viewer with the project name and format, and below it the play buttons, the viewer background (black or grid) and the zoom.",
+          "On the right, the settings for whatever you have selected, in tabs: what it contains, how it looks, how it moves and More («Más»).",
+          "At the bottom, the tools and the timeline with its tracks."
+        ],
+        "tips": [
+          "Drag the borders between panels to resize them; double-click to return them to how they came.",
+          "All of this can be rearranged: see «Cambiar la distribución de la ventana» (Change the window layout)."
+        ]
+      },
+      {
+        "title": "Change the window layout",
+        "about": "The panels button, to the left of the AI ones.",
+        "steps": [
+          "Click it and choose: Classic («Clásica») (modules on top), Modules on the left («Módulos a la izquierda») or «a la derecha» (on the right) (a full-height vertical bar), Reels («Reels»), Reels on the right («Reels a la derecha»), Mirror («Espejo») or Big viewer («Visor grande»).",
+          "In the layouts with a vertical bar, Home, Settings, Import and Save go together at the top of the bar, in a column, and the modules go below.",
+          "Reels («Reels») puts the vertical viewer at full height on the left, the inspector in the center and the library on the right, with the timeline below them. Reels on the right («Reels a la derecha») is the mirror image: the viewer and the bar are on the right.",
+          "Mirror («Espejo») moves the inspector to the left and the library to the right; Big viewer («Visor grande») narrows the panels so the viewer takes up as much room as possible.",
+          "Drag the viewer's edge (in Reels) or the edge of any panel to change its width; double-click returns it to how it came."
+        ],
+        "tips": [
+          "It only changes how the window looks: neither the project nor what you export changes, and it is remembered when you close the app.",
+          "An AI can change it with the «distribucion» command."
+        ]
+      },
+      {
+        "title": "Subtitles and word-by-word captions",
+        "about": "The Subtitles module («Subtítulos») (subtitles icon, next to Text).",
+        "steps": [
+          "Open Subtitles («Subtítulos»): at the top, Write subtitles automatically («Escribir subtítulos solos») listens to the voice in the video and puts each sentence on short cards animated to the rhythm of the words.",
+          "At the top there are two tabs, which are not the same thing: Captions («Captions») (words animated to the rhythm of the voice: first By words («Por palabras»), one word at a time as in real estate videos, with the leading ones big and in another font; then the animated texts from the library as complete templates —with one click each caption comes out with its font, gradient, glow, shadows and blend mode—, then more than 60 own templates and all the per-word animations from Text) and Subtitles («Subtítulos») (the whole sentence, still, with the more than 30 styles of the Subtitles («Subtítulos») group in Text). Choose one, the highlight color, the text color and the height.",
+          "If there are already subtitles on the timeline, clicking another template changes all of them at once, with the same texts and timings. Ctrl+Z undoes it.",
+          "Import .srt («Importar .srt») brings in subtitles from a file (the words are spread evenly across each sentence) and Save .srt («Guardar .srt») saves them.",
+          "The first time you have to download the voice model (148 MB); after that it works offline. Choose the language of the voice."
+        ],
+        "tips": [
+          "Writing them automatically is not perfect: with the basic model, accents, proper names, numbers and noisy parts can go wrong. Check the texts and fix them by selecting the card and editing Content («Contenido»).",
+          "Each card marks the word that is sounding with the instant given by the recognition: it can be early or late by a fraction of a second.",
+          "It takes about as long as the video lasts or a bit less, and only the CPU works. You can keep editing meanwhile."
+        ]
+      },
+      {
+        "title": "Choose categories and subcategories",
+        "about": "Each module on the left lets you choose them in drop-down lists.",
+        "steps": [
+          "Click the drop-down at the top (Category («Categoría»), Type («Tipo»)…): the list appears with All («Todo»), your favorites and recent items, and the categories below.",
+          "If the category has subcategories (the family, the tone of the glass, the style of a notification, the motion…), another drop-down appears next to it.",
+          "Up and down arrows to move, Enter to choose, Esc to close."
+        ],
+        "tips": [
+          "Each module opens on All («Todo»)."
+        ]
+      },
+      {
+        "title": "Start from a ready-made project",
+        "about": "The fastest way to get an animated ad.",
+        "steps": [
+          "On the home screen, or in Templates («Plantillas») at the top, hover over a card to see it move.",
+          "Open it: all its pieces are left on the timeline.",
+          "Select each layer: its texts and photos are in Content («Contenido») and its colors in Style («Estilo»).",
+          "Put your logo on all of them from Settings → Project («Configuración → Proyecto»)."
+        ],
+        "tips": [
+          "If what you have open already has something in it, a new project is created: nothing gets overwritten."
+        ]
+      }
+    ],
+    "es": "Primeros pasos",
+    "fuente": "68746e20e4bc"
+  },
+  {
+    "name": "Projects",
+    "topics": [
+      {
+        "title": "The home screen",
+        "steps": [
+          "New project («Proyecto nuevo») creates one; the big card continues the last one.",
+          "On each project: rename, duplicate or delete.",
+          "Open file («Abrir archivo») opens a .primecut saved somewhere else."
+        ],
+        "tips": [
+          "Deleting sends the project to the Windows recycle bin; your videos are not touched.",
+          "In Settings → General («Configuración → General») you can open the last project directly."
+        ]
+      },
+      {
+        "title": "Project settings",
+        "about": "Settings (the bars icon, next to Home) → Project («Configuración → Proyecto»).",
+        "steps": [
+          "Change the name and the format.",
+          "Choose the resolution (720p, 1080p, 1440p or 4K) and the frames per second (24, 25, 30, 50 or 60).",
+          "Choose or import a logo: it is placed on all the branded elements.",
+          "Gather the project into a folder, export it packaged into a single file, or save a copy."
+        ],
+        "tips": [
+          "Resolution and frames per second apply when exporting with re-encoding; on Automatic («Automática») the ones from your first video are used."
+        ]
+      },
+      {
+        "title": "How my project is saved",
+        "steps": [
+          "By default it saves by itself while you edit: half a second after you stop touching anything.",
+          "In Settings → Saving («Configuración → Guardado»), Save automatically («Guardar solo») chooses how often: immediately, 5, 15 or 30 seconds, 1 or 5 minutes. If you choose a longer time and the app closes suddenly, what you did in that time can be lost.",
+          "In Settings → Saving («Configuración → Guardado») you can choose Ask me («Preguntarme»): when closing, going to the home screen, opening another project or creating a new one, it asks Save («Guardar»), Don't save («No guardar») or Cancel («Cancelar»).",
+          "When asking, Ctrl+S saves; the dot next to the name shows there are unsaved changes."
+        ],
+        "tips": [
+          "When asking, if the app closes suddenly, on reopening the project you are offered to recover the changes.",
+          "A new project that you don't want to keep goes to the recycle bin."
+        ]
+      },
+      {
+        "title": "Update to a new version",
+        "steps": [
+          "When it opens, once a day, the app checks whether there is a new version and tells you at the bottom with the Download («Descargar») button.",
+          "Download the installer and open it: it installs over the old one and your projects, sounds and settings stay as they were.",
+          "In Settings → General («Configuración → General»), Check now («Buscar ahora») checks right then; Notify about new versions («Avisar de versiones nuevas») turns it off."
+        ],
+        "tips": [
+          "The Microsoft Store version updates itself from the Store."
+        ]
+      },
+      {
+        "title": "Use the app from the browser (for AI)",
+        "steps": [
+          "For an AI that drives a browser: in a console, «node agent/cli.ts servidor» (in the app's agent folder, primecut.mjs servidor) opens the whole app for the browser and gives its address.",
+          "Open that complete address: it includes a key, and without it you can't get in. It only works on this computer.",
+          "It is the same program, with your projects and export. The AI drives it with window.primecut; its guide is at the same address, in /agentes.md.",
+          "It stops when you close the small “Browser server” window («servidor para el navegador») or with «servidor --parar»."
+        ],
+        "tips": [
+          "It shares Your projects («Tus proyectos») with the normal window: don't open the same project in both at the same time."
+        ]
+      },
+      {
+        "title": "Export and import my library",
+        "about": "Settings → My library («Configuración → Mi biblioteca»).",
+        "steps": [
+          "Export («Exportar») saves everything of yours in one file: materials, finishes, text styles with their blending, elements, transitions, motions, effects, photos and templates.",
+          "Import («Importar») adds another person's library or one left by an AI (.json or a .zip package). It is added to yours, it does not overwrite it.",
+          "Save template («Guardar plantilla») saves the open project as a template: it appears first in Templates («Plantillas»).",
+          "Below you see what is in your library and you can remove what you don't want."
+        ],
+        "tips": [
+          "The .json file does not include your videos or large sounds: for them to travel, an AI exports a .zip package with primecut_biblioteca.",
+          "To save an element, a transition, a motion or a text style: right-click on timeline layers."
+        ]
+      },
+      {
+        "title": "Plugins",
+        "about": "Plugins module («Plugins»): automated tools with their settings, like the panels in motion packs.",
+        "steps": [
+          "Choose a plugin (pixel sweep, text animation, counter, carousel, cursor, title…). Each card moves, so you can see what it does.",
+          "Open it and change its settings: direction, when (in, out or both), duration, color… The preview at the top changes instantly.",
+          "If it changes a layer (sweep, text animation), first select the layer on the timeline. Then click Apply («Aplicar»); Remove («Quitar») undoes it.",
+          "If it creates its own layer (counter, carousel, cursor), it appears at the playhead."
+        ],
+        "tips": [
+          "The settings you used are kept for next time.",
+          "An AI can also create and install plugins (primecut_plugins) and they appear here, first."
+        ]
+      },
+      {
+        "title": "Create your own plugin",
+        "about": "Plugins («Plugins») → Create («Crear»). No code needed.",
+        "steps": [
+          "Name it and choose what it does: animate a layer, animate a text, add an element or a transition.",
+          "Choose one or several animations, elements or transitions. With several, whoever uses it picks one from cards with a preview.",
+          "Decide what the person using it will see: when (in, out or their choice), duration, color, by letter or word, text… Check Let them change it («Que lo cambie») or leave it fixed.",
+          "At the top you see it running; in Test its settings («Probar sus ajustes») you try them. Click Save («Guardar»): it appears first in My plugins («Mis plugins»).",
+          "If you are going to share it, put your name in Author («Autor») and a Version («Versión») (1.0, 1.1…): raise the version when you change it."
+        ],
+        "tips": [
+          "For what the creator doesn't cover, the JSON tab («JSON») edits the whole plugin.",
+          "On a built-in plugin, Copy and edit («Copiar y editar») makes your own from it."
+        ]
+      },
+      {
+        "title": "Install and share plugins",
+        "about": "A plugin is a .pcp file (Prime Cut Plugin): double-click to install it.",
+        "steps": [
+          "Double-click the .pcp: Prime Cut Pro opens (or the window you already had open) and asks “Install this plugin?” («¿Instalar este plugin?»).",
+          "Or in Plugins («Plugins») → Install («Instalar»), click Choose .pcp («Elegir .pcp») and find the one you were given (you can choose several), or drag it onto the Plugins module («Plugins»).",
+          "Or copy it into Documentos → Prime Cut Pro → Plugins: it installs by itself when you open the module. To update it, copy the new one over it.",
+          "To share yours, open it and click Export («Exportar»): it saves its .pcp so you can pass it on. In Edit («Editar») you set the author and version."
+        ],
+        "tips": [
+          "On install each plugin is checked: only what works gets in and you are told what fails. A plugin does not run code.",
+          "If you already had it, it tells you it is an update and from which version to which.",
+          "Older .json files are still valid, and you can also paste their text into Install («Instalar»).",
+          "Download an example to try («Bajar un ejemplo para probar») saves a sample plugin to practice installing."
+        ]
+      },
+      {
+        "title": "Save my own templates",
+        "steps": [
+          "Build your project.",
+          "Open Templates («Plantillas») and click Save this layout («Guardar este montaje»).",
+          "Use it again whenever you want, with your own videos and photos if you like."
+        ]
+      },
+      {
+        "title": "Take a project to another computer",
+        "about": "Your videos don't travel by themselves: the project only points to them.",
+        "steps": [
+          "The easiest way, a single file: Settings (bars icon) → Project («Configuración → Proyecto») → Export packaged («Exportar empaquetado»). It tells you how much space it will take and creates a .primecutpack with the project and all its videos, photos and sounds.",
+          "On the other computer, click Open file («Abrir archivo») (on the home screen, or Ctrl+Shift+O) and choose the .primecutpack: it opens by itself, with no further steps.",
+          "If you prefer a folder: Gather into a folder («Reunir en una carpeta»). Copy that whole folder to the other computer and there use Open file («Abrir archivo») on the .primecut."
+        ],
+        "tips": [
+          "A .primecutpack is a normal .zip: it can be opened with any zip program. When opened on another computer, its files are left in Documentos\\Prime Cut Pro\\Paquetes.",
+          "For safety only the project and the files in its Medios folder are extracted; nothing that can be executed.",
+          "Fonts installed only on your Windows will show as Segoe UI on a computer that doesn't have them."
+        ]
+      }
+    ],
+    "es": "Proyectos",
+    "fuente": "5f776ddbd468"
+  },
+  {
+    "name": "Cutting and assembling",
+    "topics": [
+      {
+        "title": "Cut and trim",
+        "steps": [
+          "S (or Ctrl+B) splits at the cursor.",
+          "Q trims from the start to the cursor and W from the cursor to the end.",
+          "Delete removes what is selected and closes the gap.",
+          "You can also drag the edge of a clip."
+        ],
+        "tips": [
+          "The blade (B) cuts where you click; A goes back to the selection tool."
+        ]
+      },
+      {
+        "title": "Move around the video",
+        "steps": [
+          "Space plays or pauses; J, K and L go backward, stop and go forward (pressing repeatedly speeds up).",
+          "The ← → arrows advance one frame; with Shift, ten.",
+          "↑ ↓ jump between cuts; Home and End go to the ends.",
+          "Ctrl + wheel zooms the timeline; the ↔ button fits it to the window.",
+          "The bar below the timeline scrolls it sideways: drag the handle or click on it."
+        ]
+      },
+      {
+        "title": "Magnet, snapping and gaps",
+        "steps": [
+          "With the magnet (P) on, deleting closes the gap.",
+          "With it off, a black, silent gap is left and you place the clips wherever you want. The project's black background is not a gap: it stays.",
+          "Snapping (N) sticks what you drag to the cuts."
+        ]
+      },
+      {
+        "title": "Put a video or photo on top of another (on a track)",
+        "steps": [
+          "Choose the file in the library and press C, use the Track («Pista») button, or drag it to a track above the main one.",
+          "Drag it over the viewer to place it; Alt + wheel enlarges it.",
+          "In Basic («Básico») → Position and size («Posición y tamaño») there are buttons to put it in a corner."
+        ],
+        "tips": [
+          "The image covers the main one, but the voice on the main track keeps sounding.",
+          "There are up to 64 video tracks on top and 64 audio tracks."
+        ]
+      },
+      {
+        "title": "Remove silences",
+        "steps": [
+          "Press X.",
+          "Adjust the level and the minimum duration of the silence.",
+          "Confirm: they are removed and the gaps are closed."
+        ]
+      },
+      {
+        "title": "Cut by the text",
+        "about": "Remove words, filler words or pauses by striking them through.",
+        "steps": [
+          "In Text («Texto») click Cut by the text… («Cortar por el texto…»).",
+          "The first time you have to download the voice model in Subtitles («Subtítulos»).",
+          "Strike through what is extra and it is removed from the timeline."
+        ]
+      },
+      {
+        "title": "Review and mark a piece before adding it",
+        "steps": [
+          "Click the brackets button of a video in the library.",
+          "Mark the in point with I and the out point with O.",
+          "Add it: only that piece goes in."
+        ]
+      },
+      {
+        "title": "Replace a clip",
+        "steps": [
+          "Choose the new file in the library.",
+          "Select the clip on the timeline and press R. It keeps its place and its duration."
+        ]
+      },
+      {
+        "title": "Markers and groups",
+        "steps": [
+          "Ctrl+M adds a marker; double-click renames it.",
+          "Ctrl+G groups the selection and Ctrl+Shift+G ungroups it.",
+          "Double-click a layer in a group (on the timeline or in the viewer) to enter the group and edit it alone; click outside to exit.",
+          "Right-click on a group → Ungroup («Desagrupar») or Create compound clip («Crear clip compuesto») (the precomposition)."
+        ],
+        "tips": [
+          "Markers are exported as chapters in MP4, MOV, MKV, WebM and M4A."
+        ]
+      },
+      {
+        "title": "Select several layers and align them",
+        "steps": [
+          "In the viewer, Shift or Ctrl + click adds or removes a layer, and dragging from an empty spot (or with Shift) draws a box that selects the ones it touches. On the timeline it works the same, and Ctrl+A selects everything.",
+          "Drag any of the selected ones over the video to move them together.",
+          "On the right, Align and distribute («Alinear y repartir»): align by an edge or by the center, distribute with equal gaps and arrange in a row, column or grid. Between themselves («Entre sí») uses the layers; With the frame («Con el cuadro») (or Alt when clicking), the video."
+        ],
+        "tips": [
+          "A group moves as a whole. Texts keep a small margin from the edge of the video."
+        ]
+      },
+      {
+        "title": "Multicamera",
+        "steps": [
+          "Select a clip.",
+          "In the library, choose the other camera or recorder and click Sync («Sincronizar»): they are aligned by sound.",
+          "The keys 1, 2… choose which camera is shown from the cursor on."
+        ]
+      },
+      {
+        "title": "Compound clip",
+        "steps": [
+          "Select several clips and, with right-click, Create compound clip («Crear clip compuesto»).",
+          "It moves, scales, trims and animates as a single one.",
+          "Double-click (or Edit inside («Editar dentro»)) opens what is inside as a normal timeline.",
+          "Back («Volver») returns with the changes applied; there a single Undo («Deshacer») removes them.",
+          "View with the outside («Ver con lo de fuera») shows what is behind it and the position and effects of the compound.",
+          "If you export while inside, the whole video comes out and you stay where you were.",
+          "Undo compound clip («Deshacer clip compuesto») leaves the layers loose again."
+        ],
+        "tips": [
+          "It does not support speed changes, chroma key, masks or animations from the list."
+        ]
+      },
+      {
+        "title": "Reuse things from the templates",
+        "about": "Backgrounds, interface parts, texts, finishes and motions from each template, on their own.",
+        "steps": [
+          "Graphics («Gráficos») → From templates («De plantillas»): backgrounds, interface parts and text styles; one click puts them at the cursor.",
+          "Materials («Materiales») → From templates («De plantillas»): their gradients and glows.",
+          "Animations («Animaciones») → From templates («De plantillas»): their entrance motions, for the selected layer."
+        ]
+      },
+      {
+        "title": "A text made of particles",
+        "steps": [
+          "In Graphics («Gráficos») → Text effects («Efectos de texto»), add Swarm that forms the text («Enjambre que forma el texto»).",
+          "Type your word in Content («Contenido»).",
+          "In Style («Estilo») choose whether the specks form the text, undo it or just swirl around, and their colors."
+        ]
+      },
+      {
+        "title": "Start with a template",
+        "steps": [
+          "Open Templates («Plantillas») and choose one of the first three: launch, your app with buttons, or product and offer.",
+          "Each text, photo and button is a layer with its own name: select it and change your content on the right.",
+          "Change the background colors in Style («Estilo»), and the buttons in Content («Contenido»)."
+        ]
+      },
+      {
+        "title": "Right-click on the timeline",
+        "steps": [
+          "On a clip: rename, card color, cut, replace, duplicate, copy, mute, detach audio, freeze, reverse, hide, animate, color, speed, position and marker.",
+          "On an empty spot: paste, marker, text or import."
+        ]
+      },
+      {
+        "title": "Names and colors of elements and tracks",
+        "steps": [
+          "Right-click on a layer, on the timeline or in the viewer → Rename… («Cambiar nombre…») or one of the color dots.",
+          "Right-click on a track's name, on the left, to rename it or give it a color."
+        ],
+        "tips": [
+          "The color is only to help you organize: it does not change the video."
+        ]
+      },
+      {
+        "title": "Tracks: mute, hide and lock",
+        "steps": [
+          "Next to each track's name: the eye hides, the speaker mutes and the padlock locks."
+        ],
+        "tips": [
+          "What is hidden is neither seen nor exported, but its sound keeps playing.",
+          "What is locked cannot be moved or changed."
+        ]
+      }
+    ],
+    "es": "Cortar y montar",
+    "fuente": "cddadf4fdea8"
+  },
+  {
+    "name": "Image and color",
+    "topics": [
+      {
+        "title": "Format: horizontal, vertical, square",
+        "steps": [
+          "Use the drop-down in the viewer's corner or the project settings.",
+          "On each clip, Basic («Básico») → Position and size («Posición y tamaño») decides whether it fits or fills and lets you rotate; cropping is in More («Más»)."
+        ]
+      },
+      {
+        "title": "Speed, freeze and reverse",
+        "steps": [
+          "In the Basic («Básico») tab, from 0.25× to 4×.",
+          "In More («Más») → Speed curve («Curva de velocidad»): thirteen presets and points you can drag.",
+          "The diamond on each segment bends it: a sudden change at the start or a shot at the end. Double-clicking the diamond makes it smooth again.",
+          "Whip and slam («Latigazo y frenazo»), Valley («Valle»), Double hit («Doble golpe») and Takeoff («Despegue») are abrupt ramps for reels editing.",
+          "Freeze («Congelar») inserts 2 seconds with the frame at the cursor; Reverse («Invertir») creates a backward video."
+        ],
+        "tips": [
+          "With a very abrupt curve, some jumps in the sound may be noticeable."
+        ]
+      },
+      {
+        "title": "Correct the color",
+        "steps": [
+          "In the Color («Color») tab: exposure, contrast, saturation, temperature, tint and hue.",
+          "Four wheels for shadows, midtones, highlights and everything.",
+          "Match color with («Igualar color con») copies the look of another clip."
+        ],
+        "tips": [
+          "The RGB parade under the viewer helps you measure.",
+          "HDR videos are converted automatically to normal colors."
+        ]
+      },
+      {
+        "title": "LUTs, effects and transitions",
+        "steps": [
+          "Open them from the top bar; the thumbnails show how they will look.",
+          "They are applied with a click or by dragging them.",
+          "Transitions go on the selected cut or on the one closest to the cursor.",
+          "An effect dropped on an element applies only to that one; dropped on a free gap above, it creates an adjustment layer that affects everything below.",
+          "With a click it goes to whatever you have selected; with nothing selected, as an adjustment layer."
+        ],
+        "tips": [
+          "In the panel on the right you adjust intensity, duration and speed.",
+          "There are 339 animated effects (camera, impacts, zoom, spins, glitch, retro, light, waves, mirrors, drawing and ambience) and 1,394 own transitions.",
+          "With several effects applied and adjusted, Save as my effect («Guardar como efecto mío») combines them into one that appears in My effects («Mis efectos»), at the top of the Effects («Efectos») panel.",
+          "The star saves favorites."
+        ]
+      },
+      {
+        "title": "3D layers and camera",
+        "about": "Depth and 3D rotations, and cameras with lenses, ready-made movements and blur by distance.",
+        "steps": [
+          "Select a layer and, in Animate («Animar») → Properties («Propiedades») → 3D («3D»), change Depth («Profundidad»), 3D tilt («Inclinación 3D») or 3D spin («Giro 3D») (they can be animated with keyframes).",
+          "Open the Cameras module («Cámaras») (at the top, between Animations («Animaciones») and Graphics («Gráficos»)) and click Add camera («Añadir cámara»), or drag a card to a free gap above the timeline.",
+          "With the camera selected, a click on a card applies it to that camera: Types («Tipos») (one node or two nodes), Lenses («Lentes») (from 24 to 135 mm), Movements («Movimientos») (dolly, tracking, orbit, crane, vertigo, handheld, rack focus, pan) and Depth of field («Profundidad de campo») (portrait, macro…).",
+          "In the inspector, Camera («Cámara») shows its type, its lens and each property (position, target, tilt, spin, focus, aperture) with the diamond to animate it; the curves are in Properties («Propiedades»).",
+          "To turn it off without deleting it, click the eye it has on the timeline or turn off Active camera («Cámara activa»).",
+          "Below the viewer, Camera view («Vista de cámara») lets you look at the scene from the front, back, sides, top, bottom or rotating with the mouse (Custom («Personalizada»)): a diagram appears with the 3D layers and the camera. It only changes how you see it."
+        ],
+        "tips": [
+          "The camera only affects layers that have something in 3D.",
+          "The enabled camera on the highest track at each moment rules (it has a green mark); if none is enabled, 3D layers are seen with the default camera.",
+          "A two-node camera always looks at its target; a one-node camera turns wherever you tell it.",
+          "For the vertigo effect, animate the lens from 24 to 135 mm: what is in the center doesn't change and the background stretches.",
+          "A greater depth moves the layer farther away; negative, it brings it closer."
+        ]
+      },
+      {
+        "title": "Camera and zone blurs",
+        "about": "Fisheye, bulge, swirl, zoom or spin blur, and blurs that go along the edges, the center or one side.",
+        "steps": [
+          "Open Effects («Efectos»): at the top are the groups Camera («Cámara») and Zone blur («Desenfoque por zonas»).",
+          "Put it on an element or as an adjustment layer for everything below.",
+          "In the panel on the right choose the shape of the zone (linear, radial or strip), the center, the angle, from where and the softness.",
+          "Invert («Invertir») swaps the edges for the center; Fade («Desvanecer») also makes it disappear."
+        ],
+        "tips": [
+          "They combine: put two or more at once.",
+          "When you fade an element, what is below shows through; on an adjustment layer it goes black.",
+          "In Transitions («Transiciones») → Camera («Cámara») are the same moves for going from one clip to another."
+        ]
+      },
+      {
+        "title": "Ask the agent for a video",
+        "about": "The Agent («Agente») button, at the top next to Export («Exportar»): you write what you want and it builds the video in layers you can edit.",
+        "steps": [
+          "The first time, click the model (in the writing box) or Settings («Ajustes») (bottom left), choose the provider and paste its key. It is saved encrypted on this computer and is never shown again.",
+          "On the left are your projects with their conversations and, in Conversations («Conversaciones»), the new videos you haven't opened yet. New project («Proyecto nuevo») builds a video from scratch; New conversation («Nueva conversación») or the «+» of a project work on that project, and above the writing box you choose which one. Use «+» to add a reference video or your logo, photos and music, and write the request.",
+          "While it works you see what it does, what it looks at and its timeline. If you write to it, it takes it into account; the square stops it and hands over what is done.",
+          "A new video does not touch yours: Open in the editor («Abrir en el editor») moves it to your projects. On your project, its work goes in when it finishes as a single step: Undo what the agent did («Deshacer lo del agente») or Ctrl+Z."
+        ],
+        "tips": [
+          "You can keep asking it for changes in the same conversation or open another one on the same project; all are saved on this computer, you search them with the magnifier at the top and the arrows go back to the previous one.",
+          "It works on one request at a time: meanwhile you can look at the other conversations.",
+          "If you change the project while it works, when it finishes it asks you what to keep.",
+          "It searches the internet when it needs to: how an effect is made, data about a brand and today's free fonts for your texts. What it downloads stays in the request's folder."
+        ]
+      },
+      {
+        "title": "Let an AI use the app",
+        "about": "Claude Code, Codex, Gemini and others can build videos for you, seeing your window or working on files.",
+        "steps": [
+          "At the top right is the button for other programs (the person icon; also Other programs («Otros programas») on the Agent («Agente») screen): open it whenever you want. Its dot is green if an AI can use the app and gray if it is off.",
+          "In Connect («Conectar»), turn on Allow an AI to use this app («Permitir que una IA use esta aplicación») and click Connect («Conectar») in your program (Claude Code, Codex, Gemini…); open it again afterward. Everything needed is included: if Node is missing, Download («Descargar») gets the official one and checks it.",
+          "You can also copy the MCP configuration by hand in MCP (copy and paste) («MCP (copiar y pegar)») and paste the instructions, the skill and the guides to the agent in Skills and instructions («Skills e instrucciones»).",
+          "Ask it, for example: “recreate this video in the open project”. What it does can be undone with Ctrl+Z."
+        ],
+        "tips": [
+          "Any connected AI can also search the internet, read pages and choose current free fonts (primecut_web) to research and get the typography right.",
+          "It comes turned on and only works inside your Windows user; it does not open anything to the network. You turn it off in the Agents window («Agentes») or in Settings → Agents («Configuración → Agentes»).",
+          "The AI cannot touch the Agents window («Agentes»): connecting programs, downloading Node or changing the permission is up to you."
+        ]
+      },
+      {
+        "title": "Animated buttons",
+        "about": "Fifteen designs: with halo, aurora, neon, ones that open, with click, download, switch…",
+        "steps": [
+          "Open Graphics («Gráficos») and the Buttons category («Botones»).",
+          "In Content («Contenido») change the text and choose the icon, A dot («Un punto») or No icon («Sin icono»), and which side it goes on.",
+          "In Animate («Animar») choose Icon motion («Movimiento del icono»): still, pushes, flies, bounces, spins, pulses or shakes.",
+          "In Style («Estilo») change the colors; some come with Ready colors («Colores listos»)."
+        ],
+        "tips": [
+          "In Bar that opens («Barra que se abre») and Round buttons («Botones redondos»), each line is «icono|texto» (icon|text)."
+        ]
+      },
+      {
+        "title": "Light gradients",
+        "about": "Seventeen gradients that work as a material and as a background, still or moving.",
+        "steps": [
+          "As a background: Graphics («Gráficos») → Backgrounds («Fondos»).",
+          "As a material: Materials («Materiales») → Gradients («Degradados»), with a text or a shape selected.",
+          "On letters and figures, gradients and orbs wrap around each stroke; adjust it with Follow the shape («Seguir la forma») in Style («Estilo»).",
+          "In Style («Estilo») change their colors and, if you want, add the dot pattern.",
+          "Speed («Velocidad») (background) or Motion («Movimiento») (material) at 0 leaves them fixed."
+        ]
+      },
+      {
+        "title": "Buttons and cards with a glow (Light and glass)",
+        "steps": [
+          "Open Graphics («Gráficos») and the Light and glass category («Luz y cristal»).",
+          "Put it at the cursor and change its texts in Content («Contenido»).",
+          "In Style («Estilo») choose the Design («Diseño») and the colors.",
+          "Put one of its backgrounds below it (Backgrounds category («Fondos»), the first ones)."
+        ],
+        "tips": [
+          "The Inter and Poppins fonts are downloaded the first time: you need internet."
+        ]
+      },
+      {
+        "title": "Metal, glass and liquid glass",
+        "about": "Materials for texts and shapes, with relief and reflections.",
+        "steps": [
+          "Select a text or a shape and open Style («Estilo»).",
+          "In Material («Material») choose Metal, Glass, Liquid glass or Iridescent.",
+          "For metal, click a color: chrome, silver, gold, rose gold, copper or graphite.",
+          "Adjust relief, reflections, light direction, texture and motion.",
+          "To animate it, click the diamond next to a number or a color, move the cursor and change it.",
+          "There are also Blurred («Desenfocado») (no edge), Light edge («Borde de luz») and Color blobs («Manchas de color»).",
+          "Remove the material by choosing None («Ninguno»)."
+        ],
+        "tips": [
+          "Liquid glass bends what is underneath. When exporting over a video, that effect is left as just a blur.",
+          "A moving material is drawn frame by frame on export and takes longer."
+        ]
+      },
+      {
+        "title": "Static glow and brightness",
+        "about": "Fixed light: it doesn't pulse or flicker, and it is adjustable.",
+        "steps": [
+          "Open Effects («Efectos»): at the top, in Fixed light («Luz fija»), are Glow («Glow») and Brightness («Brillo»).",
+          "Drag it onto an element to apply it only to that one, or onto a free gap above to affect everything below.",
+          "On a video or a photo, Glow is adjusted in Applied effects («Efectos puestos») (intensity, size and color) and Brightness in Color («Color»).",
+          "On a text, a shape or an element, both are adjusted in Style («Estilo»)."
+        ],
+        "tips": [
+          "If you want it to move, animate it: see «Animar una propiedad» (Animate a property)."
+        ]
+      },
+      {
+        "title": "Remove a person's background",
+        "about": "Separates a person from the background without a green screen, with soft hair and hands. No internet or GPU.",
+        "steps": [
+          "Select the video or photo and, in More («Más»), open Remove background (people) («Quitar fondo (personas)»).",
+          "Click Remove background («Quitar fondo»). It is analyzed only once, in the background (a 40 s video takes a few minutes on a normal laptop); you can keep editing and there is a button to cancel.",
+          "When it finishes, the person is seen alone and whatever you put underneath (on the main track) shows behind. Background removed («Fondo quitado») turns it off and on instantly, without repeating the analysis.",
+          "Adjust the edge: Contract / expand («Contraer / expandir»), Smooth («Suavizar»), Feather («Plumado») and Remove color halo («Quitar halo de color») (cleans up the background color that leaks into the hair)."
+        ],
+        "tips": [
+          "It is for people: it does not cut out loose objects.",
+          "A very small person in the frame comes out with a rougher edge, and the shadow on the floor is sometimes included: contract the edge a little.",
+          "If you change the clip's video (for example, you stabilize it), it has to be analyzed again.",
+          "It is exported just as you see it; the analysis takes longer than the export."
+        ]
+      },
+      {
+        "title": "A text that passes behind a person",
+        "about": "The text, shape or element is seen behind the cut-out person, as in ads with giant letters.",
+        "steps": [
+          "First remove the person's background (see «Quitar el fondo de una persona» (Remove a person's background)). If you only want to use it for this, turn off Background removed («Fondo quitado»): the analysis is kept.",
+          "Put the text, shape or element on top and select it.",
+          "In More («Más»), inside Information («Información»), choose Behind («Detrás de») → The person below («La persona de abajo») (or a specific layer).",
+          "The text is seen whole where the person isn't and disappears behind them where they cover it."
+        ],
+        "tips": [
+          "It works with several layers at once and with the motion, zoom and keyframes of the person's video.",
+          "While nobody has been analyzed below, the list is turned off and explains why."
+        ]
+      },
+      {
+        "title": "Remove a green background (chroma key)",
+        "steps": [
+          "Select the clip and, in More («Más»), open Chroma key (green screen) («Croma (pantalla verde)»).",
+          "The color is detected automatically; adjust tolerance, edge and spill."
+        ],
+        "tips": [
+          "Without a green or blue screen the background cannot be removed."
+        ]
+      },
+      {
+        "title": "Mask with letters, by hand or several at once",
+        "about": "The image is seen inside a text, a drawn figure or several shapes together.",
+        "steps": [
+          "Select the video, photo or layer and open More («Más») → Mask («Máscara»).",
+          "Text («Texto»): type the word, choose its font and adjust width and height.",
+          "Free («Libre»): click Draw on the video («Dibujar sobre el video»); drag the points, click to add and double-click to remove.",
+          "Add another mask («Añadir otra máscara») adds, subtracts or leaves only what is common with the previous ones."
+        ],
+        "tips": [
+          "Keyframes move the first mask.",
+          "Feathering softens the edge of each one."
+        ]
+      },
+      {
+        "title": "Masks, corners and stabilize",
+        "steps": [
+          "In the More («Más») tab: Mask («Máscara») (circle, rectangle, strip, star, heart, text or free).",
+          "Corners («Esquinas»): drag four points to stick an image onto a screen or a sign.",
+          "Stabilize and shutter («Estabilizar y obturador») creates a copy of the video; you can go back to the original."
+        ]
+      },
+      {
+        "title": "Reframe to vertical",
+        "steps": [
+          "Select the video and, in More («Más»), open Auto reframe («Reencuadre automático»).",
+          "The framing follows motion, skin and detail."
+        ],
+        "tips": [
+          "It does not recognize faces: check the result and touch up the keyframes."
+        ]
+      }
+    ],
+    "es": "Imagen y color",
+    "fuente": "03989da14340"
+  },
+  {
+    "name": "Text and subtitles",
+    "topics": [
+      {
+        "title": "Add and style a text",
+        "steps": [
+          "Press Ctrl+T, or open Text («Texto») and use + New («+ Nuevo») in the header.",
+          "The search box and the filters button in the header work for all the tabs.",
+          "Type in Content («Contenido») and drag it over the viewer.",
+          "In Style («Estilo»): font, color, outline, glow, box and spacing.",
+          "Save it as your own style if you are going to repeat it."
+        ]
+      },
+      {
+        "title": "Animate a text",
+        "steps": [
+          "In Text → Animations («Texto → Animaciones») choose in, out or loop.",
+          "They can go by letter, word, line or all at once.",
+          "Drag the animation onto a text to apply it to that one."
+        ]
+      },
+      {
+        "title": "Move and distort a text in the viewer",
+        "steps": [
+          "Click on the text in the viewer: a box appears around it. Drag it to move it.",
+          "The corners change the size, the left and right sides stretch it, the top and bottom ones slant it and the circle at the top rotates it (with Shift, in 15-degree steps).",
+          "Double-click (or click again on an already selected text) to type and delete right there; Esc or a click outside finishes, and a text left empty is removed. Right-click, or the little bar below, to duplicate, distort the corners, reset or delete."
+        ],
+        "tips": [
+          "A click on an empty spot deselects what was selected; another click plays or pauses."
+        ]
+      },
+      {
+        "title": "Change the font",
+        "steps": [
+          "Select the text and, on the right, in Editor → Text («Editor → Texto»), click the font list next to the color (or the Style («Estilo») tab in Advanced mode («Avanzado»)).",
+          "There are the app's fonts, those from your Windows and about 2,100 free ones, with search and favorites.",
+          "Click Import font… («Importar letra…») or drag a .ttf, .otf, .woff or .woff2 file onto the picker: it is kept in My fonts («Mis letras») and travels inside the project."
+        ],
+        "tips": [
+          "The catalog's fonts need internet the first time. Refresh fonts («Actualizar letras») checks the installed ones again without restarting.",
+          "If a project arrives with a missing font, you are warned and that text is shown with another one; the project keeps its name until you change it (on all layers at once)."
+        ]
+      },
+      {
+        "title": "Automatic subtitles",
+        "steps": [
+          "Click Subtitles («Subtítulos») in the tools.",
+          "The first time, download the voice model (148 MB). After that it works without internet.",
+          "Generate and check the result.",
+          "You can also import and save .srt files."
+        ],
+        "tips": [
+          "Always check them, especially with noise or background music.",
+          "On a modest computer it takes about as long as the video lasts."
+        ]
+      },
+      {
+        "title": "Word-by-word subtitles",
+        "steps": [
+          "In Text → Subtitles («Texto → Subtítulos») choose a highlighted word, a big one at a time, or ones that appear gradually."
+        ]
+      }
+    ],
+    "es": "Texto y subtítulos",
+    "fuente": "3d49a1e7181a"
+  },
+  {
+    "name": "Pieces and animation",
+    "topics": [
+      {
+        "title": "Add glow, blur or brightness to a layer",
+        "about": "Texts, shapes and pieces accept all of them; videos and photos accept the blur, light and color ones.",
+        "steps": [
+          "Pick the layer and open Style («Estilo») (on a video or a photo, Color («Color»)).",
+          "At the top, in Add property… («Añadir propiedad…»), pick Glow («Resplandor»), Shadow («Sombra»), Blur («Desenfoque»), Brightness («Brillo»), Contrast («Contraste»), Saturation («Saturación») or Hue («Tono»).",
+          "Adjust its sliders; the X removes it.",
+          "To apply it to several layers at once, pick them all before adding it."
+        ],
+        "tips": [
+          "Each one can be animated: see Animate a property («Animar una propiedad»).",
+          "Videos and photos have no Glow («Resplandor») or Shadow («Sombra»).",
+          "Strong blur and glow on many layers can make the export take longer."
+        ]
+      },
+      {
+        "title": "Animate a property (glow, blur, brightness…)",
+        "about": "Make it change over time, with one click or by hand.",
+        "steps": [
+          "Pick the layer, open Style («Estilo») and add the property.",
+          "Quick way: in Animation («Animación»), pick Rises at start («Sube al empezar»), Drops at start («Baja al empezar»), Drops at end («Baja al terminar»), Rises at end («Sube al terminar») or Pulses («Late»).",
+          "By hand: put the cursor where you want, set the number and click the diamond next to it; move to another moment and change the number.",
+          "The buttons with seconds jump to each key; Between keys («Entre claves») chooses how it goes from one to the next.",
+          "To keep it still, pick Still («Quieta») in Animation («Animación»)."
+        ],
+        "tips": [
+          "In the timeline, property keys are the light blue diamonds at the bottom; position keys are the yellow ones at the top.",
+          "To come into focus on entry: add Blur («Desenfoque»), raise it and pick Drops at start («Baja al empezar»).",
+          "One layer is animated at a time. The glow intensity cannot be animated.",
+          "While a property is changing, that layer is drawn frame by frame on export and takes longer."
+        ]
+      },
+      {
+        "title": "Make a color change",
+        "about": "The color of a text or a shape, a piece's accent color, the light's color or the shadow's color.",
+        "steps": [
+          "Pick the layer and open Style («Estilo»).",
+          "Put the cursor where the change starts.",
+          "In Add property… («Añadir propiedad…»), pick Animate: text color («Animar: color del texto») (or whichever you want).",
+          "Move the cursor to another moment and pick another color: it goes from one to the other.",
+          "For the light or the shadow, add the property and click the diamond next to its color."
+        ],
+        "tips": [
+          "A text with a gradient turns into a flat color while it is animated.",
+          "On videos and photos, animate Hue («Tono»), Saturation («Saturación») or Brightness («Brillo»)."
+        ]
+      },
+      {
+        "title": "Animate any property with its own curve",
+        "about": "Width, corners, font size, stretch, anchor, skew… each one separately.",
+        "steps": [
+          "Pick the layer and open Animate («Animar») → Properties («Propiedades»).",
+          "Choose the property and click Animate («Animar»).",
+          "Move the cursor and change the value: that makes another key.",
+          "Between two keys, drag the handles of their curve."
+        ],
+        "tips": [
+          "The light blue diamonds in the timeline are these keys.",
+          "Whatever you don't animate here keeps following the keyframes."
+        ]
+      },
+      {
+        "title": "Move along a curve and with motion blur",
+        "steps": [
+          "Set two or more keys with the position (Animate («Animar») tab).",
+          "With the cursor between two of them, pick the shape of the path or Smooth all («Suavizar todo»).",
+          "In the viewer, drag the two handles to adjust the curve.",
+          "Check Turn toward where it goes («Girar hacia donde va») or Motion blur («Desenfoque de movimiento») if you want it."
+        ],
+        "tips": [
+          "The blur is only noticeable on things that move fast.",
+          "Finished paths, templates and whatever the AI moves already have it on; you turn it off in the same checkbox.",
+          "Exporting with blur takes longer."
+        ]
+      },
+      {
+        "title": "Apply a material",
+        "about": "Metal, glass, liquid glass, light and stains, on texts and shapes.",
+        "steps": [
+          "Open Materials («Materiales») in the top bar.",
+          "Drag a material onto a text or a shape (viewer or timeline), or pick them and click. With nothing picked, the click creates a new one.",
+          "Adjust colors, relief and reflections in the Style («Estilo») tab."
+        ],
+        "tips": [
+          "Glass and liquid glass need something behind them.",
+          "Remove the material («Quitar el material») leaves it as it was."
+        ]
+      },
+      {
+        "title": "Build an app screen",
+        "about": "Interface components with a shared theme and ready-made gestures.",
+        "steps": [
+          "In Materials («Materiales») or Graphics («Gráficos»), click Theme and interface («Tema e interfaz»).",
+          "Pick a theme (light, dark, glass, sand, night or mint) and add the components you need.",
+          "Change their texts and place them; each part is a layer named “Component: part”.",
+          "Right-click a layer: Interface gesture… («Gesto de interfaz…») for the click, the tap, typing, scrolling, zooming in, opening, closing, a message, the switch or a notice."
+        ],
+        "tips": [
+          "Changing the theme changes all the components at once; whatever you painted by hand is not touched.",
+          "A gesture lasts between 0.2 and 0.5 s and leaves normal keyframes: everything can be touched up.",
+          "In Templates («Plantillas») there are Phone chat («Chat en el móvil») and Web panel («Panel web») as examples."
+        ]
+      },
+      {
+        "title": "Animate from the Animations module",
+        "steps": [
+          "Pick the layer and open Animations («Animaciones»).",
+          "Pick In («Al entrar») or Out («Al salir») and click a card.",
+          "Paths and layer animations work for any layer; text and letter-by-letter ones, for texts (and, whole, for shapes and pieces); shape ones, for shapes.",
+          "You can also drag a text or letter-by-letter card onto a text in the timeline."
+        ],
+        "tips": [
+          "With nothing picked, the text and shape ones create a new layer.",
+          "A path replaces any keys there were."
+        ]
+      },
+      {
+        "title": "Make letters move one by one",
+        "about": "Like After Effects text animators: a change that is spread across the letters, the words, the lines or the whole block.",
+        "steps": [
+          "Pick a text and open Animate («Animar»). At the top are In («Entrada»), Out («Salida») and While it lasts («Mientras dura»): you pick them right there.",
+          "Further down, Letter animators («Animadores de letras»): click Letter by letter («Letra a letra»), Word by word («Palabra a palabra»), Rotate («Girar»)… or Empty animator («Animador vacío»).",
+          "In each animator change When it acts («Cuándo actúa») (while the selector passes, on entry, on exit or non-stop), By («Por») (letter, word, line or all) and what changes (move, size, rotate, stretch, spacing, fill and outline color…).",
+          "Each number has a diamond: click it to animate it with keyframes."
+        ],
+        "tips": [
+          "You can add several, move them up, move them down and duplicate them.",
+          "With Edit its numbers («Editar sus números») the entry, exit or loop from the list becomes an animator with all its values. The ones that use their own formula (random, flickers, flips) only change unit, order and duration.",
+          "Shapes and pieces also enter, exit and repeat, whole: they have no letters to spread across.",
+          "Move on its own («Moverse a su aire») makes each letter tremble by itself."
+        ]
+      },
+      {
+        "title": "Draw and transform shapes with the pen",
+        "steps": [
+          "Pick a shape. For a rectangle or a circle: click Convert to points («Convertir a puntos»).",
+          "Click Edit points («Editar puntos») and drag them in the viewer.",
+          "Add, remove or curve points from the panel.",
+          "To make it transform: Animate the shape («Animar la figura»), move in time and change the points."
+        ],
+        "tips": [
+          "Once the shape is animated, points cannot be added or removed.",
+          "In Animate («Animar») → Properties («Propiedades») → Warp («Deformar») there are tremor, teeth, twist and bulge."
+        ]
+      },
+      {
+        "title": "Add real glass",
+        "about": "What is behind it looks blurred.",
+        "steps": [
+          "Pick a shape or a text with a box.",
+          "In Style («Estilo»), raise Glass: blur what is behind («Cristal: desenfocar lo de detrás»).",
+          "Give it a translucent color so the glass shows."
+        ],
+        "tips": [
+          "Pieces and glass materials already blur on their own.",
+          "With nothing behind it, there is nothing to blur."
+        ]
+      },
+      {
+        "title": "Trim a stroke and repeat a shape",
+        "about": "Lines that draw themselves and rows or fans of copies.",
+        "steps": [
+          "Pick a shape and open Animate («Animar») → Properties («Propiedades»).",
+          "In Stroke («Trazo»), animate Trim: end («Recortar: final») from 0 to 100 to make it draw itself.",
+          "In Repeater («Repetidor»), raise Copies («Copias») and adjust the spacing, rotation and size of each one."
+        ],
+        "tips": [
+          "An animated Trim: offset («Recortar: desplazar») makes the stroke go around.",
+          "To see only the stroke, set the shape to no fill."
+        ]
+      },
+      {
+        "title": "Have an AI do what the buttons do",
+        "about": "With the “primecut” server connected, your assistant can edit, subtitle, narrate, stabilize and export.",
+        "steps": [
+          "Connect the assistant as agent/README.md explains.",
+          "Ask for whatever you want: “remove the silences and add subtitles to the last project”.",
+          "Go back to the start first, if you have the project open: when it saves by itself, it would overwrite its changes.",
+          "Open the project to review it. The previous version stays next to it, ending in “.antes”."
+        ],
+        "tips": [
+          "It should only export when you ask it to.",
+          "The AI does not hear: it can read what is said, by listening with the voice model."
+        ]
+      },
+      {
+        "title": "Make one layer follow another",
+        "about": "Like the parent in After Effects: it moves, grows and rotates along with it.",
+        "steps": [
+          "Pick the layer that will follow and open More («Más») → Information («Información»).",
+          "In Follow («Seguir a») pick the other layer.",
+          "Animate the other one: the ones that follow it go with it.",
+          "Follow → None («Seguir a → Nada») lets it go."
+        ],
+        "tips": [
+          "An almost invisible layer works as a guide to move many at once.",
+          "Duplicating a linked layer may keep the link: check it."
+        ]
+      },
+      {
+        "title": "Crop a layer with another one's shape",
+        "about": "A gradient inside some letters, a photo inside a shape.",
+        "steps": [
+          "Pick the layer you want to crop (text, shape or piece) and open More («Más»).",
+          "In Crop with («Recortar con») pick the shape or text that acts as the window.",
+          "See outside it («Ver fuera de ella») inverts it."
+        ],
+        "tips": [
+          "The layer that crops stops being visible by itself.",
+          "With videos and photos use Mask («Máscara»)."
+        ]
+      },
+      {
+        "title": "Change an animation's curve",
+        "steps": [
+          "In Animate («Animar»), with two or more keys, put the cursor between two.",
+          "Drag the two handles of the curve or click one of the lists.",
+          "Like the others («Como las demás») removes that section's own curve."
+        ],
+        "tips": [
+          "A steep line is fast; a flat one, slow."
+        ]
+      },
+      {
+        "title": "See how a layered project is built",
+        "about": "The “(en capas)” projects don't use pieces: each thing is a shape or a text on its own layer.",
+        "steps": [
+          "Open it from Templates («Plantillas»). Each layer's name shows in the timeline.",
+          "Pick a layer: in Style («Estilo») are its measurements and colors, and in Animate («Animar»), its keyframes.",
+          "Change it, remove it or duplicate it without touching the others.",
+          "To rename a layer: More («Más») → Information («Información») → Layer name («Nombre de la capa»)."
+        ],
+        "tips": [
+          "Each one's sheet, layer by layer, is in docs/recetas."
+        ]
+      },
+      {
+        "title": "Add an animated piece",
+        "about": "Backgrounds, glass, notifications, messages, calls, carousels, data, maps and more.",
+        "steps": [
+          "Open Graphics («Gráficos») and pick a category, or use the search box.",
+          "One click puts it at the cursor; you can also drag it to the timeline.",
+          "Change the texts in Content («Contenido») and the colors and size in Style («Estilo»)."
+        ],
+        "tips": [
+          "A background goes under everything; without videos, it sits over the black background the project comes with.",
+          "Pieces enter and exit animated; you change it in the Animate («Animar») tab or in Settings → Editing («Configuración → Edición»)."
+        ]
+      },
+      {
+        "title": "Add my logo",
+        "steps": [
+          "In an intro or a branded piece: pick it and click Replace logo… («Reemplazar logo…») in Logo («Logo») (in Content («Contenido»)). It also takes the logo's colors: its accent color and a background and a text that let it be read.",
+          "Faster: drag an image from the library onto the piece, in the viewer or in the timeline.",
+          "For the whole project: Settings («Configuración») (bars icon) → Project («Proyecto») → Import logo («Importar logo»), or In the whole project («En todo el proyecto») in Logo («Logo»).",
+          "If needed, paint it a color."
+        ],
+        "tips": [
+          "SVG, PNG, WebP, AVIF and JPG work.",
+          "If you don't want the colors to change, turn off Take the logo's colors («Tomar los colores del logo»); Its colors («Sus colores») takes them again whenever you want."
+        ]
+      },
+      {
+        "title": "Use my photos in a piece",
+        "steps": [
+          "Pick the piece: in Content («Contenido») you see the photos it shows, numbered, including the sample ones.",
+          "Click one and pick a file, one from your library or a sample one.",
+          "To order them or frame them, Choose photos… («Elegir fotos…»).",
+          "Sample photos («Fotos de ejemplo») leaves the piece as it came."
+        ],
+        "tips": [
+          "One piece is changed at a time."
+        ]
+      },
+      {
+        "title": "Fill a shape with a photo",
+        "steps": [
+          "Pick the shape, open Style («Estilo») and click Fill with a photo («Rellenar con una foto»).",
+          "In Content («Contenido»), pick a file, one from your library or a sample one.",
+          "Zoom in («Acercar») and the two position sliders choose which part shows."
+        ],
+        "tips": [
+          "If several layers carry the same photo, they are all changed together; uncheck the box to change only one."
+        ]
+      },
+      {
+        "title": "Change a piece's icon",
+        "steps": [
+          "Pick the piece and open Content («Contenido»).",
+          "Click another drawing in Icon («Icono»), or in App («Aplicación») if it is a notice."
+        ],
+        "tips": [
+          "It appears on the pieces that have an icon."
+        ]
+      },
+      {
+        "title": "Separate a piece's parts",
+        "steps": [
+          "Pick the piece → More («Más») tab → See the parts («Ver las partes»).",
+          "Hide, recolor or rewrite each part.",
+          "Take out to its own layer («Sacar a su capa») or Separate all into layers («Separar todas en capas») to move them separately."
+        ],
+        "tips": [
+          "A part's shape and its animation's path cannot be changed."
+        ]
+      },
+      {
+        "title": "Maps",
+        "steps": [
+          "Graphics → Maps («Gráficos → Mapas»).",
+          "On the right: places, colors and drawing style.",
+          "A place is a country, a city from the list or Name|18.47, -69.9."
+        ],
+        "tips": [
+          "The outlines need internet the first time.",
+          "The street maps are made up, not your real neighborhood."
+        ]
+      },
+      {
+        "title": "Notifications and messages",
+        "steps": [
+          "Graphics → Notifications («Gráficos → Notificaciones») or Messages («Mensajes»).",
+          "The app is chosen in Content («Contenido») and the look in Style («Estilo»).",
+          "If it carries several notices, each line is app|who|message."
+        ]
+      },
+      {
+        "title": "Put together a video without knowing animation",
+        "about": "My way («A mi manera») assembles backgrounds, scenes, curtains, sounds and music.",
+        "steps": [
+          "Templates → My way («Plantillas → A mi manera»).",
+          "Pick a starting point and change each scene's texts.",
+          "Pick the format, colors and pace and click Create video («Crear video»)."
+        ]
+      },
+      {
+        "title": "Build from scratch with shapes",
+        "steps": [
+          "In Shapes («Formas»), pick figures, free lines or free shapes.",
+          "Fill them with color, gradient, sphere, marble or glass.",
+          "Animate them with keyframes.",
+          "Save as element («Guardar como elemento») leaves them in Graphics → My elements («Gráficos → Mis elementos»)."
+        ],
+        "tips": [
+          "By hand you cannot make transformations from one shape into another, particles or 3D things."
+        ]
+      },
+      {
+        "title": "Animate without keyframes",
+        "steps": [
+          "Pick a video, photo, logo or text and open Animate («Animar»).",
+          "Choose In («Entrada»), Out («Salida») or While it lasts («Mientras dura»).",
+          "Adjust the intensity, duration and behavior."
+        ],
+        "tips": [
+          "To make it follow the music: press Ctrl+M on each beat and then Hits on the marks («Golpes en las marcas»)."
+        ]
+      },
+      {
+        "title": "Keyframes and tracking",
+        "steps": [
+          "In Animate («Animar»), check position, scale, rotation or opacity; move in time and change whatever you want.",
+          "The diamonds in the timeline are the keys.",
+          "Tracking («Seguimiento») attaches a text or image to something that moves in the video."
+        ]
+      },
+      {
+        "title": "Split screen and cuts to the beat",
+        "steps": [
+          "Pick two or more videos or photos.",
+          "In the panel on the right: columns, rows or grid, or have them all last the same."
+        ]
+      }
+    ],
+    "es": "Piezas y animación",
+    "fuente": "1179784c5147"
+  },
+  {
+    "name": "Sound",
+    "topics": [
+      {
+        "title": "Music and effects",
+        "steps": [
+          "Open Audio («Audio»): the sounds come in categories and with a search box.",
+          "Listen with ▶ and add with +, a double click or by dragging.",
+          "In the header, Actions («Acciones») gathers add, edit, mark the rhythm and your library.",
+          "Add to my library… («Añadir a mi biblioteca…») saves your audios for other times."
+        ],
+        "tips": [
+          "Your library is Documentos\\Prime Cut Pro\\Sonidos, one folder per category.",
+          "Check a sound's rights before using it in something commercial."
+        ]
+      },
+      {
+        "title": "Fades and volume",
+        "steps": [
+          "Pick the clip and, in the Audio («Audio») tab, adjust volume and fades.",
+          "Alt+click on the waveform puts a volume point; double click removes it.",
+          "Match volume («Igualar volumen») makes several sound similar."
+        ]
+      },
+      {
+        "title": "Make the music go down when someone speaks",
+        "steps": [
+          "A music track longer than 15 seconds has it turned on.",
+          "Adjust how much it goes down in the panel on the right."
+        ],
+        "tips": [
+          "It detects the voice by volume: a loud noise on another track also lowers it."
+        ]
+      },
+      {
+        "title": "Voice-over and narrator",
+        "steps": [
+          "Voice-over («Voz en off») (or the microphone in the tools) records from the cursor.",
+          "Narrate a text… («Narrar un texto…») is read by a voice installed in Windows, without internet."
+        ]
+      },
+      {
+        "title": "Change the voice and clean up the sound",
+        "steps": [
+          "Voice, equalizer and compressor («Voz, ecualizador y compresor»): low, high, robot, radio, echo and more. Click Apply («Aplicar»).",
+          "Reduce noise («Reducir ruido») creates a clean copy."
+        ],
+        "tips": [
+          "A copy is created: the original is not touched."
+        ]
+      },
+      {
+        "title": "Mark the music's beats",
+        "steps": [
+          "Pick the audio and click Mark peaks or rhythm («Marcar picos o ritmo») (the waveform button).",
+          "Whatever you move snaps to those marks."
+        ]
+      },
+      {
+        "title": "Pieces' sound",
+        "steps": [
+          "When you add a piece, its effect comes in too, tied to it.",
+          "In the Animate («Animar») tab → Sound («Sonido») you listen to it, change it or remove it."
+        ],
+        "tips": [
+          "It is turned off for the following ones in Settings → Editing → Pieces with sound («Configuración → Edición → Piezas con sonido»)."
+        ]
+      }
+    ],
+    "es": "Sonido",
+    "fuente": "a42f97d677e7"
+  },
+  {
+    "name": "Export",
+    "topics": [
+      {
+        "title": "Choose how to export",
+        "steps": [
+          "Without re-encoding («Sin recodificar») is the fastest: it copies the video and redoes only the edges of each cut (an H.264 with the same size).",
+          "Instant («Instantáneo») does not re-encode anything; the cut is extended to the nearby keyframe.",
+          "Re-encode («Recodificar») works for everything: texts, pieces, effects, another format or a mix of videos."
+        ]
+      },
+      {
+        "title": "Formats and presets",
+        "steps": [
+          "Video: MP4, MOV, MKV, WebM, AVI, MXF or GIF.",
+          "Audio: MP3, M4A, WAV, FLAC or Opus.",
+          "Presets for YouTube, Reels/TikTok, square and audio only."
+        ],
+        "tips": [
+          "A file is never overwritten: if the name exists, it gets a number.",
+          "In Settings → Export («Configuración → Exportación») you choose the usual preset and folder."
+        ]
+      },
+      {
+        "title": "Export a section or several videos",
+        "steps": [
+          "Set in (I) and out (O) and turn on Only the marked section («Solo el tramo marcado»).",
+          "Add to queue («Añadir a la cola») lets you export several in a row; the queue is kept when you close."
+        ]
+      },
+      {
+        "title": "The export takes a long time",
+        "steps": [
+          "Moving effects, layers, chroma and masks are calculated frame by frame.",
+          "Set While it is («Mientras está») to still («quieta») on the pieces that don't need to move.",
+          "Close heavy programs."
+        ]
+      },
+      {
+        "title": "Lottie: import and export",
+        "about": "The animation JSON that websites and apps use; it is not a video.",
+        "steps": [
+          "To import: in Media, Lottie («Lottie»), or drag a .json or .lottie into the window. It goes in at the cursor and is undone in one step.",
+          "To export: Export («Exportar») → Save as Lottie… («Guardar como Lottie…»), or right-click the picked layers → Save as Lottie… («Guardar como Lottie…»).",
+          "Before saving, a list appears of what Lottie cannot carry. If you accept, the rest is saved."
+        ],
+        "tips": [
+          "These travel: shapes, texts, embedded images, transformations with their curves, precompositions and simple masks.",
+          "These do not travel: video, audio, effects, filters, chroma, glass, pieces made by code or transitions."
+        ]
+      }
+    ],
+    "es": "Exportar",
+    "fuente": "232d58628d24"
+  },
+  {
+    "name": "Agents and console",
+    "topics": [
+      {
+        "title": "Ask an agent for a video",
+        "about": "Claude Code, Gemini CLI, Codex, OpenCode, Cursor or VS Code.",
+        "steps": [
+          "Open Prime Cut Pro's code folder with your agent: it already comes with the MCP server and the skill.",
+          "Ask for the video: format, duration, texts and logo.",
+          "The agent creates a .primecut file.",
+          "Open it in the application to see it, touch it up and export it."
+        ],
+        "tips": [
+          "The agent does not see or export the video.",
+          "The full guide is in agent/README.md."
+        ]
+      },
+      {
+        "title": "Use the console",
+        "steps": [
+          "You need Node.js 24.",
+          "In the code folder: node agent/cli.ts ayuda",
+          "Create projects, use templates, add pieces, texts and files and open them."
+        ]
+      }
+    ],
+    "es": "Agentes y consola",
+    "fuente": "1687c13c206e"
+  },
+  {
+    "name": "If something goes wrong",
+    "topics": [
+      {
+        "title": "A file shows in red or “not found”",
+        "steps": [
+          "It was moved, renamed or deleted.",
+          "In Media («Medios»), click Locate… («Localizar…») and pick it."
+        ],
+        "tips": [
+          "Its clips are kept in the meantime."
+        ]
+      },
+      {
+        "title": "The preview is choppy",
+        "steps": [
+          "Close heavy programs (browsers, other editors).",
+          "Several video layers and moving effects demand more."
+        ],
+        "tips": [
+          "The export comes out complete even if the preview skips."
+        ]
+      },
+      {
+        "title": "There is no sound",
+        "steps": [
+          "Check each track's speaker in the timeline.",
+          "Make sure the clip is not muted (M) and check its volume."
+        ]
+      },
+      {
+        "title": "I can't import or export",
+        "steps": [
+          "FFmpeg must be installed on the computer.",
+          "Check that there is room on the destination disk.",
+          "If Without re-encoding («Sin recodificar») can't be chosen, the window says why: use Re-encode («Recodificar»)."
+        ]
+      },
+      {
+        "title": "A template sounds different or doesn't sound",
+        "steps": [
+          "Its audio is in your sounds folder, in Original audio («Audio original»).",
+          "Settings → General → Open sounds folder («Configuración → General → Abrir carpeta de sonidos»)."
+        ],
+        "tips": [
+          "If it is missing, it plays with replacement effects."
+        ]
+      },
+      {
+        "title": "Free up space",
+        "steps": [
+          "The cache is in %LOCALAPPDATA%\\Prime Cut Pro\\Cache.",
+          "It can be deleted with the application closed without losing anything."
+        ]
+      }
+    ],
+    "es": "Si algo falla",
+    "fuente": "efb7f0eeafa7"
+  }
+]

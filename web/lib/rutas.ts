@@ -3,6 +3,8 @@
  * sus propias palabras. Lo usa el proxy (sin dependencias, porque corre antes de renderizar) y lo usan los enlaces.
  */
 import { idiomaPorDefecto, type Idioma } from './i18n'
+// Las páginas de la documentación (en español → en inglés), que salen de scripts/documentacion.mjs.
+import DOCUMENTACION from '../contenido/docs/generado/rutas.json'
 
 /** Primera parte de la dirección: en español (la carpeta) → en inglés. */
 const SECCIONES: Record<string, string> = {
@@ -14,6 +16,7 @@ const SECCIONES: Record<string, string> = {
   soporte: 'support',
   contacto: 'contact',
   novedades: 'changelog',
+  documentacion: 'docs',
 }
 
 /** Funciones: slug en español → en inglés. */
@@ -32,6 +35,8 @@ const FUNCIONES: Record<string, string> = {
 const invertir = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a]))
 const SECCIONES_EN = invertir(SECCIONES)
 const FUNCIONES_EN = invertir(FUNCIONES)
+const DOCUMENTACION_ES: Record<string, string> = DOCUMENTACION
+const DOCUMENTACION_EN = invertir(DOCUMENTACION_ES)
 
 /** Separa la dirección del #ancla y de la ?búsqueda, para traducir solo la ruta. */
 function partir(href: string): [string, string] {
@@ -49,6 +54,7 @@ export function ruta(lang: Idioma, interna: string): string {
   const partes = camino.split('/').filter(Boolean)
   if (partes[0]) partes[0] = SECCIONES[partes[0]] ?? partes[0]
   if (partes[0] === 'features' && partes[1]) partes[1] = FUNCIONES[partes[1]] ?? partes[1]
+  if (partes[0] === 'docs' && partes.length > 1) partes.splice(1, partes.length - 1, ...(DOCUMENTACION_ES[partes.slice(1).join('/')] ?? partes.slice(1).join('/')).split('/'))
   return `/${lang}${partes.length ? `/${partes.join('/')}` : ''}${resto}` || '/'
 }
 
@@ -58,10 +64,17 @@ export function funcionExiste(interna: string): boolean {
   return partes[0] !== 'funciones' || partes.length < 2 || (partes.length === 2 && partes[1] in FUNCIONES) || (partes.length === 3 && partes[1] in FUNCIONES && partes[2].startsWith('opengraph-image'))
 }
 
+/** Si una ruta interna de la documentación (/documentacion/…) es de una página que existe. */
+export function documentoExiste(interna: string): boolean {
+  const partes = interna.split('/').filter(Boolean)
+  return partes[0] !== 'documentacion' || partes.length < 2 || partes.slice(1).join('/') in DOCUMENTACION_ES
+}
+
 /** Al revés: de una dirección pública en inglés (sin el /en) a la ruta interna en español. */
 export function internaDesdeIngles(camino: string): string {
   const partes = camino.split('/').filter(Boolean)
   if (partes[0] === 'features' && partes[1]) partes[1] = FUNCIONES_EN[partes[1]] ?? partes[1]
+  if (partes[0] === 'docs' && partes.length > 1) partes.splice(1, partes.length - 1, ...(DOCUMENTACION_EN[partes.slice(1).join('/')] ?? partes.slice(1).join('/')).split('/'))
   if (partes[0]) partes[0] = SECCIONES_EN[partes[0]] ?? partes[0]
   return `/${partes.join('/')}`
 }

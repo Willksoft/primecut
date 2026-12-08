@@ -4,6 +4,7 @@ import { idiomas } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
+import { slugs } from '@/lib/documentacion'
 
 /** Fecha de la última revisión del contenido; cámbiala al publicar cambios grandes. */
 const revisado = new Date('2026-12-08')
@@ -21,6 +22,8 @@ const paginas: Entrada[] = [
   { interna: '/contacto', frecuencia: 'yearly', prioridad: 0.4 },
   { interna: '/privacidad', frecuencia: 'yearly', prioridad: 0.3 },
   { interna: '/terminos', frecuencia: 'yearly', prioridad: 0.3 },
+  { interna: '/documentacion', frecuencia: 'weekly', prioridad: 0.6 },
+  ...slugs.map((slug) => ({ interna: `/documentacion/${slug}`, frecuencia: 'weekly' as const, prioridad: slug.startsWith('ia/') ? 0.3 : 0.5 })),
 ]
 
 /** Cada página en los dos idiomas, y cada una dice cuál es su versión en el otro. */
