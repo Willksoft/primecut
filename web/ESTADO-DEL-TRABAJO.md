@@ -1,7 +1,8 @@
 # Estado del trabajo de la web
 
-Última actualización: 8 de diciembre de 2026, sobre `main` (commit `f1adf16`). Lo escribió la sesión «web» (rama
-`claude/web-primecut`) para que cualquiera que siga con la web sepa qué está hecho, dónde vive cada cosa y qué falta.
+Última actualización: 8 de diciembre de 2026, tras publicar la 1.6.0. Lo empezó la sesión «web» (rama
+`claude/web-primecut`, ya fusionada); desde ahí la web la sigue la sesión principal, sobre `main`, para que la web y la
+aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué está hecho, dónde vive cada cosa y qué falta.
 
 ## Dónde está todo
 
