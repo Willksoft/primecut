@@ -4,11 +4,16 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
 import { capturas } from '@/lib/capturas'
-import { preguntas as todas, type Funcion } from '@/lib/contenido'
+import type { Funcion } from '@/lib/contenido'
+import { contenido } from '@/lib/datos'
 import { iconoFuncion } from '@/lib/iconos'
-import { hayDescarga, sitio } from '@/lib/sitio'
+import type { Idioma } from '@/lib/i18n'
+import { ruta } from '@/lib/rutas'
+import { hayDescarga, sitio, sitioDe } from '@/lib/sitio'
+import { portada } from '@/lib/textos/portada'
 
-export function Checks({ lista, blanco = false }: { lista: string[]; blanco?: boolean }) {
+/** `lang` no se usa (no tiene textos propios): se admite para que todas las piezas de la página se llamen igual. */
+export function Checks({ lista, blanco = false }: { lista: string[]; blanco?: boolean; lang?: Idioma }) {
   return (
     <ul className={blanco ? 'checks checks--blanco' : 'checks'}>
       {lista.map((t) => (
@@ -22,15 +27,19 @@ export function Checks({ lista, blanco = false }: { lista: string[]; blanco?: bo
 }
 
 export function PanelFuncion({
+  lang,
   funcion,
   titulo = 'h3',
   invertido = false,
 }: {
+  lang: Idioma
   funcion: Funcion
   titulo?: 'h2' | 'h3'
   invertido?: boolean
 }) {
   const Titulo = titulo
+  // «Más sobre …»: el nombre va en minúscula, salvo siglas como «AI agents» o «3D…».
+  const nombre = /^[A-Z][A-Z0-9]/.test(funcion.nombre) ? funcion.nombre : funcion.nombre.charAt(0).toLowerCase() + funcion.nombre.slice(1)
   return (
     <div className={invertido ? 'panel-funcion panel-funcion--invertido' : 'panel-funcion'}>
       <div className={funcion.oscura ? 'panel-funcion__media panel-funcion__media--oscura' : 'panel-funcion__media'}>
@@ -41,8 +50,8 @@ export function PanelFuncion({
         <p>{funcion.resumen}</p>
         <Checks lista={funcion.puntos} />
         <div className="filas">
-          <Link className="fila-enlace" href={`/funciones/${funcion.slug}`}>
-            Más sobre {funcion.nombre.charAt(0).toLowerCase() + funcion.nombre.slice(1)}
+          <Link className="fila-enlace" href={ruta(lang, `/funciones/${funcion.slug}`)}>
+            {portada[lang].bloques.masSobre(nombre)}
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
@@ -51,10 +60,10 @@ export function PanelFuncion({
   )
 }
 
-export function TarjetaFuncion({ funcion }: { funcion: Funcion }) {
+export function TarjetaFuncion({ lang, funcion }: { lang: Idioma; funcion: Funcion }) {
   const Icono = iconoFuncion[funcion.slug]
   return (
-    <Link className="tarjeta-enlace" href={`/funciones/${funcion.slug}`}>
+    <Link className="tarjeta-enlace" href={ruta(lang, `/funciones/${funcion.slug}`)}>
       <span className="tarjeta-enlace__arriba">
         <span className="icono-caja" aria-hidden="true">
           <Icono className="glyph-holo" />
@@ -67,10 +76,11 @@ export function TarjetaFuncion({ funcion }: { funcion: Funcion }) {
   )
 }
 
-export function Preguntas({ lista = todas }: { lista?: typeof todas }) {
+export function Preguntas({ lang, lista }: { lang: Idioma; lista?: { p: string; r: string }[] }) {
+  const items = lista ?? contenido(lang).preguntas
   return (
     <div className="preguntas">
-      {lista.map(({ p, r }) => (
+      {items.map(({ p, r }) => (
         <details key={p}>
           <summary>
             {p}
@@ -84,52 +94,54 @@ export function Preguntas({ lista = todas }: { lista?: typeof todas }) {
 }
 
 /** Las dos maneras de instalar, como tarjetas de plan. */
-export function Planes() {
+export function Planes({ lang }: { lang: Idioma }) {
+  const x = portada[lang].bloques
+  const web = sitioDe(lang)
   return (
     <>
       <div className="planes">
         <div className="tarjeta plan">
           <h3>
-            <Download aria-hidden="true" /> Instalador
+            <Download aria-hidden="true" /> {x.instalador}
           </h3>
-          <p className="plan__descripcion">Para equipos que ya tienen FFmpeg instalado. Descarga ligera.</p>
+          <p className="plan__descripcion">{x.instaladorTexto}</p>
           <p className="plan__precio">
-            Gratis <small>para siempre</small>
+            {x.gratis} <small>{x.paraSiempre}</small>
           </p>
-          <BotonDescarga variante="borde" ancho>
-            Descargar instalador
+          <BotonDescarga lang={lang} variante="borde" ancho>
+            {x.descargarInstalador}
           </BotonDescarga>
-          <p className="plan__letra">Versión {sitio.version}. Instala solo para tu usuario, sin permisos de administrador.</p>
+          <p className="plan__letra">{x.version(sitio.version)}</p>
           <div className="plan__division" />
-          <p className="plan__subtitulo">Necesitas:</p>
-          <Checks lista={['FFmpeg instalado', sitio.sistemas, 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)']} />
+          <p className="plan__subtitulo">{x.necesitas}</p>
+          <Checks lista={[x.ffmpegInstalado, web.sistemas, x.webview]} />
         </div>
 
         <div className="tarjeta tarjeta--destacada plan">
-          <span className="plan__insignia insignia insignia--solida">Recomendado</span>
+          <span className="plan__insignia insignia insignia--solida">{x.recomendado}</span>
           <h3>
-            <PackageOpen aria-hidden="true" /> Instalador completo
+            <PackageOpen aria-hidden="true" /> {x.completo}
           </h3>
-          <p className="plan__descripcion">Lleva FFmpeg dentro. Para cualquier equipo, sin instalar nada más.</p>
+          <p className="plan__descripcion">{x.completoTexto}</p>
           <p className="plan__precio">
-            Gratis <small>para siempre</small>
+            {x.gratis} <small>{x.paraSiempre}</small>
           </p>
-          <BotonDescarga variante="holo" completa ancho>
-            Descargar completo ({sitio.tamanoCompleto})
+          <BotonDescarga lang={lang} variante="holo" completa ancho>
+            {x.descargarCompleto(web.tamanoCompleto)}
           </BotonDescarga>
-          <p className="plan__letra">Versión {sitio.version}. El mismo programa que el instalador.</p>
+          <p className="plan__letra">{x.versionCompleto(sitio.version)}</p>
           <div className="plan__division" />
-          <p className="plan__subtitulo">Necesitas:</p>
-          <Checks lista={[sitio.sistemas, 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)', 'Nada más']} />
+          <p className="plan__subtitulo">{x.necesitas}</p>
+          <Checks lista={[web.sistemas, x.webview, x.nadaMas]} />
         </div>
       </div>
       {!hayDescarga && (
         <p className="aviso" role="status" style={{ maxWidth: 852, marginInline: 'auto' }}>
-          Los enlaces de descarga estarán aquí muy pronto.
+          {x.pronto}
         </p>
       )}
       <p className="planes__nota">
-        FFmpeg es software libre con licencia GPL. Más información en <a href="https://ffmpeg.org">ffmpeg.org</a>.
+        {x.ffmpegNota} <a href="https://ffmpeg.org">ffmpeg.org</a>.
       </p>
     </>
   )

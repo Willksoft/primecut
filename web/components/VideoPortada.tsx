@@ -2,12 +2,15 @@
 
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
+import type { Idioma } from '@/lib/i18n'
+import { portada } from '@/lib/textos/portada'
 
 /**
  * La portada: la ventana de Prime Cut Pro reproduciendo la plantilla «Que el trabajo fluya», con el visor arriba y las
  * pistas del timeline abajo. En el móvil va una versión más ligera. Solo se reproduce mientras se ve.
  */
-export function VideoPortada() {
+export function VideoPortada({ lang }: { lang: Idioma }) {
+  const x = portada[lang].video
   const video = useRef<HTMLVideoElement>(null)
   const quieto = useReducedMotion()
 
@@ -22,12 +25,12 @@ export function VideoPortada() {
       if (!e.isIntersecting) return v.pause()
       v.play().catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return
-        console.warn('El video de la portada no arrancó solo', error)
+        console.warn(x.error, error)
       })
     })
     ojo.observe(v)
     return () => ojo.disconnect()
-  }, [quieto])
+  }, [quieto, x.error])
 
   return (
     <video
@@ -39,7 +42,7 @@ export function VideoPortada() {
       loop
       playsInline
       preload="auto"
-      aria-label="El editor de Prime Cut Pro reproduciendo la plantilla «Que el trabajo fluya»: el visor con el video y, debajo, el timeline con sus pistas de capas, textos y fondos."
+      aria-label={x.alt}
     >
       <source src="/media/hero-movil.mp4" type="video/mp4" media="(max-width: 700px)" />
       <source src="/media/hero.mp4" type="video/mp4" />

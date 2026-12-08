@@ -52,6 +52,12 @@ export function ruta(lang: Idioma, interna: string): string {
   return `/${lang}${partes.length ? `/${partes.join('/')}` : ''}${resto}` || '/'
 }
 
+/** Si una ruta interna de función (/funciones/<slug>) es de una función que existe. */
+export function funcionExiste(interna: string): boolean {
+  const partes = interna.split('/').filter(Boolean)
+  return partes[0] !== 'funciones' || partes.length < 2 || (partes.length === 2 && partes[1] in FUNCIONES) || (partes.length === 3 && partes[1] in FUNCIONES && partes[2].startsWith('opengraph-image'))
+}
+
 /** Al revés: de una dirección pública en inglés (sin el /en) a la ruta interna en español. */
 export function internaDesdeIngles(camino: string): string {
   const partes = camino.split('/').filter(Boolean)

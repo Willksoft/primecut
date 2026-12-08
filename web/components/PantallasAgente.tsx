@@ -3,31 +3,16 @@
 import { useId, useRef, useState } from 'react'
 import Image from 'next/image'
 import { capturas, type Captura } from '@/lib/capturas'
+import type { Idioma } from '@/lib/i18n'
+import { portada } from '@/lib/textos/portada'
 import './pantallas-agente.css'
 
-/** Las tres pantallas del agente (harness) tal como salen en la aplicación, de pedirlo a abrirlo en el editor. */
-const PANTALLAS: { nombre: string; captura: Captura; nota: string; alt: string }[] = [
-  {
-    nombre: 'Pídelo',
-    captura: 'agenteBienvenida',
-    nota: 'A la izquierda, tus conversaciones y tus proyectos; abajo, el modelo que trabaja.',
-    alt: 'Pantalla Agente de Prime Cut Pro: la barra lateral con las conversaciones y el saludo «Hola de nuevo. ¿Por dónde seguimos?» sobre el campo para escribir el encargo.',
-  },
-  {
-    nombre: 'Míralo trabajar',
-    captura: 'agenteTrabajando',
-    nota: 'Cuenta lo que hace en frases y enseña los cuadros que mira. A la derecha, lo último que miró y el timeline del video que monta.',
-    alt: 'Pantalla Agente trabajando: la bitácora con «Partió de una plantilla», «Montó capas» y «Miró cómo queda» con sus cuadros, la vista previa y un timeline con las capas del video.',
-  },
-  {
-    nombre: 'Ábrelo en el editor',
-    captura: 'agenteListo',
-    nota: 'Retócalo capa a capa, como cualquier proyecto tuyo.',
-    alt: 'Pantalla Agente con el encargo terminado: «Revisión aprobada», «Listo y revisado» y los botones «Abrir en el editor» y «Descartar».',
-  },
-]
+/** Las capturas de las tres pantallas del agente, en el orden de sus textos (portada.pantallasAgente.pantallas). */
+const CAPTURAS: Captura[] = ['agenteBienvenida', 'agenteTrabajando', 'agenteListo']
 
-export function PantallasAgente() {
+export function PantallasAgente({ lang }: { lang: Idioma }) {
+  const x = portada[lang].pantallasAgente
+  const PANTALLAS = x.pantallas.map((p, i) => ({ ...p, captura: CAPTURAS[i] }))
   const [activa, setActiva] = useState(1)
   const id = useId()
   const botones = useRef<(HTMLButtonElement | null)[]>([])
@@ -41,7 +26,7 @@ export function PantallasAgente() {
   return (
     <div className="pantallas">
       <div className="segmentos-centro">
-        <div className="segmentos" role="tablist" aria-label="Pantallas del agente">
+        <div className="segmentos" role="tablist" aria-label={x.lista}>
           {PANTALLAS.map((p, i) => (
             <button
               key={p.nombre}
@@ -71,7 +56,7 @@ export function PantallasAgente() {
           <i />
           <i />
           <i />
-          <span>Prime Cut Pro · Agente</span>
+          <span>{x.barra}</span>
         </div>
         <div className="pantallas__pila">
           {PANTALLAS.map((p, i) => (

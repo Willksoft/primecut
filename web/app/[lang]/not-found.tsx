@@ -1,6 +1,10 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
 import { NoEncontrada } from '@/components/NoEncontrada'
 
-/** Dentro de app/[lang] no se sabe el idioma: la versión en español, con el enlace al inglés en la cabecera. */
+/** not-found no recibe el idioma: se saca de la dirección (/en/… es inglés). */
 export default function PaginaNoEncontrada() {
-  return <NoEncontrada lang="es" />
+  const camino = usePathname()
+  return <NoEncontrada lang={camino === '/en' || camino.startsWith('/en/') ? 'en' : 'es'} />
 }

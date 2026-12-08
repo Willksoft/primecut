@@ -6,7 +6,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server'
 import { COOKIE_IDIOMA, esIdioma, type Idioma } from './lib/i18n'
-import { internaDeAtajo, internaDesdeIngles, ruta } from './lib/rutas'
+import { funcionExiste, internaDeAtajo, internaDesdeIngles, ruta } from './lib/rutas'
 
 const ROBOT = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|lighthouse|headless/i
 
@@ -69,7 +69,8 @@ export function proxy(req: NextRequest) {
   }
 
   const url = req.nextUrl.clone()
-  url.pathname = `/${lang}${interna === '/' ? '' : interna}`
+  // Una función que no existe da un 404 de verdad (con Cache Components, notFound() en la página responde 200).
+  url.pathname = funcionExiste(interna) ? `/${lang}${interna === '/' ? '' : interna}` : `/${lang}/_no-existe`
   return NextResponse.rewrite(url)
 }
 

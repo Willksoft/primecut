@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { animaciones, type Animacion } from '@/lib/modulos'
+import type { Idioma } from '@/lib/i18n'
+import type { Animacion } from '@/lib/modulos'
+import { animaciones as animacionesEs } from '@/lib/modulos'
+import { animaciones as animacionesEn } from '@/lib/en/modulos'
+import { portada } from '@/lib/textos/portada'
 import './modulos.css'
 
-const TODAS = 'Todas'
 /** Clips que se ven antes de pulsar «Ver todas». */
 const PRIMERAS = 9
 
 /** Un clip de la galería: se carga al acercarse y solo se reproduce mientras se ve. */
-function Clip({ a, quieto }: { a: Animacion; quieto: boolean }) {
+function Clip({ lang, a, quieto }: { lang: Idioma; a: Animacion; quieto: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [cerca, setCerca] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -40,9 +43,9 @@ function Clip({ a, quieto }: { a: Animacion; quieto: boolean }) {
     v.play().catch((error: unknown) => {
       // Al cambiar de filtro el clip se quita a medio arrancar: eso no es un fallo.
       if (error instanceof DOMException && error.name === 'AbortError') return
-      console.warn('El clip no arrancó solo', error)
+      console.warn(portada[lang].animaciones.error, error)
     })
-  }, [cerca, visible, quieto])
+  }, [cerca, visible, quieto, lang])
 
   return (
     <figure className="clip-animado">
@@ -54,7 +57,7 @@ function Clip({ a, quieto }: { a: Animacion; quieto: boolean }) {
         loop
         playsInline
         preload="none"
-        aria-label={`${a.nombre}, de ${a.categoria}`}
+        aria-label={portada[lang].animaciones.clip(a.nombre, a.categoria)}
       />
       <figcaption>
         <span className="clip-animado__nombre">{a.nombre}</span>
@@ -65,17 +68,22 @@ function Clip({ a, quieto }: { a: Animacion; quieto: boolean }) {
 }
 
 /** Galería de piezas de Gráficos en bucle, con filtro por categoría. */
-export function Animaciones() {
+export function Animaciones({ lang }: { lang: Idioma }) {
+  const animaciones = lang === 'en' ? animacionesEn : animacionesEs
+  const x = portada[lang].animaciones
   const quieto = useReducedMotion() ?? false
-  const [filtro, setFiltro] = useState(TODAS)
+  const [filtro, setFiltro] = useState<string | null>(null)
   const [todas, setTodas] = useState(false)
-  const categorias = useMemo(() => [TODAS, ...new Set(animaciones.map((a) => a.categoria))], [])
-  const filtradas = filtro === TODAS ? animaciones : animaciones.filter((a) => a.categoria === filtro)
+  const categorias = useMemo(() => [...new Set(animaciones.map((a) => a.categoria))], [animaciones])
+  const filtradas = filtro === null ? animaciones : animaciones.filter((a) => a.categoria === filtro)
   const lista = todas ? filtradas : filtradas.slice(0, PRIMERAS)
 
   return (
     <>
-      <div className="filtros" role="group" aria-label="Filtrar por categoría">
+      <div className="filtros" role="group" aria-label={x.filtrar}>
+        <button type="button" className="filtro" aria-pressed={filtro === null} onClick={() => setFiltro(null)}>
+          {x.todas}
+        </button>
         {categorias.map((c) => (
           <button key={c} type="button" className="filtro" aria-pressed={c === filtro} onClick={() => setFiltro(c)}>
             {c}
@@ -84,13 +92,13 @@ export function Animaciones() {
       </div>
       <div className="clips-animados">
         {lista.map((a) => (
-          <Clip key={a.id} a={a} quieto={quieto} />
+          <Clip key={a.id} lang={lang} a={a} quieto={quieto} />
         ))}
       </div>
       {lista.length < filtradas.length && (
         <p className="planes__nota">
           <button type="button" className="boton boton--borde" onClick={() => setTodas(true)}>
-            Ver las {filtradas.length} animaciones
+            {x.verTodas(filtradas.length)}
           </button>
         </p>
       )}

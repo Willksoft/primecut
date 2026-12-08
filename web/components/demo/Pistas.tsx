@@ -1,14 +1,18 @@
 import { memo, type RefObject } from 'react'
+import type { Idioma } from '@/lib/i18n'
+import { portada } from '@/lib/textos/portada'
 import { esFondo, miniaturas, segundos, type Pieza, type Plantilla } from '@/lib/demo'
 
 /** Píxeles por segundo del timeline. */
 export const PX_S = 34
-const PISTAS: [number, string][] = [
-  [2, 'Escenas'],
-  [1, 'Fondos'],
-]
+/** Número de pista y su nombre en el diccionario: arriba las escenas, abajo los fondos. */
+const PISTAS = [
+  [2, 'escenas'],
+  [1, 'fondos'],
+] as const
 
 type Props = {
+  lang: Idioma
   plantilla: Plantilla
   elegida: number | null
   elegir: (p: Pieza) => void
@@ -20,14 +24,15 @@ type Props = {
  * miniatura) y abajo los fondos, con sus colores. No cambia con el cabezal: lo que se ve en cada instante se marca desde
  * fuera, sin volver a pintar.
  */
-export const Pistas = memo(function Pistas({ plantilla, elegida, elegir, botones }: Props) {
+export const Pistas = memo(function Pistas({ lang, plantilla, elegida, elegir, botones }: Props) {
+  const x = portada[lang].demo
   const tira = miniaturas(plantilla)
   const total = plantilla.piezas.filter((p) => !esFondo(p)).length
-  return PISTAS.map(([pista, nombre]) => (
+  return PISTAS.map(([pista, clave]) => (
     <div className="editor__fila" key={pista} data-pista={pista}>
       <span className="editor__pista">
-        Pista {pista}
-        <small>{nombre}</small>
+        {x.pista} {pista}
+        <small>{x[clave]}</small>
       </span>
       <div className="editor__carril">
         {plantilla.piezas
@@ -45,7 +50,7 @@ export const Pistas = memo(function Pistas({ plantilla, elegida, elegir, botones
                   ['--fondo' as string]: fondo ? `linear-gradient(110deg, ${p.col.join(', ')})` : undefined,
                 }}
                 aria-pressed={elegida === p.id}
-                aria-label={`${p.n}, ${segundos(p.d)}`}
+                aria-label={`${p.n}, ${segundos(p.d, lang)}`}
                 onClick={() => elegir(p)}
                 ref={(b) => {
                   if (b) botones.current.set(p.id, b)

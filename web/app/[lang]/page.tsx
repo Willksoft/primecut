@@ -14,34 +14,22 @@ import { JsonLd } from '@/components/JsonLd'
 import { Pestanas } from '@/components/Pestanas'
 import { VentanaApp } from '@/components/VentanaApp'
 import { VideoPortada } from '@/components/VideoPortada'
-import { porSlug, preguntas } from '@/lib/contenido'
+import { contenido } from '@/lib/datos'
 import { aplicacion, faq } from '@/lib/esquemas'
+import { ruta } from '@/lib/rutas'
+import { idiomaDe } from '@/lib/servidor'
+import { portada } from '@/lib/textos/portada'
 
-/** Lo que hace el agente de la aplicación (agent/harness), contado en cuatro tarjetas. */
-const PUNTOS_AGENTE = [
-  {
-    titulo: 'Tu modelo, tu clave',
-    texto: 'Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode: pegas tu propia clave y se guarda cifrada en tu equipo.',
-    Icono: Lock,
-  },
-  {
-    titulo: 'Mira y revisa antes de entregar',
-    texto: 'Solo lo da por terminado si, después del último cambio, miró los cuadros y pasó la revisión. Con un video de referencia, además lo compara.',
-    Icono: Eye,
-  },
-  {
-    titulo: 'Corrígelo mientras trabaja',
-    texto: 'Lo que escribes mientras monta le llega como corrección. Si lo paras, entrega lo que lleva hecho.',
-    Icono: MessageSquare,
-  },
-  {
-    titulo: 'Tu proyecto, a salvo',
-    texto: 'Trabaja en su propia carpeta o en una copia de tu proyecto. Lo suyo entra como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
-    Icono: Undo2,
-  },
-]
+/** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
+const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
 
-export default function Inicio() {
+/** Funciones que se enseñan en las pestañas, en el orden de sus nombres. */
+const PESTANAS = ['editor-de-video', 'motion-graphics', 'subtitulos-automaticos', 'exportar-video']
+
+export default async function Inicio({ params }: PageProps<'/[lang]'>) {
+  const lang = await idiomaDe(params)
+  const { porSlug, preguntas } = contenido(lang)
+  const x = portada[lang].portada
   const f = (slug: string) => porSlug(slug)!
 
   return (
@@ -51,10 +39,10 @@ export default function Inicio() {
         <div className="luz luz--abajo" aria-hidden="true" />
         <div className="envoltura portada__contenido">
           <p className="portada__etiqueta">
-            <span className="insignia insignia--holo">Gratis para Windows 10 y 11</span>
+            <span className="insignia insignia--holo">{x.insignia}</span>
           </p>
           <h1 id="titulo" className="titular">
-            {['Dale', 'vida', 'a', 'tus', 'ideas'].map((p, i) => (
+            {x.titular.map((p, i) => (
               <Fragment key={p}>
                 {i > 0 && ' '}
                 <span className="palabra" style={{ '--i': i } as React.CSSProperties}>
@@ -64,29 +52,28 @@ export default function Inicio() {
             ))}
           </h1>
           <p className="portada__entrada">
-            Editor de video para cortar rápido y crear videos animados con piezas ya hechas.{' '}
-            <strong>921 piezas y 58 plantillas</strong> para personalizar con tus textos, colores y logo.
+            {x.entradaInicio} <strong>{x.entradaCifras}</strong> {x.entradaFin}
           </p>
           <div className="portada__acciones">
-            <BotonDescarga />
+            <BotonDescarga lang={lang} />
             <Link className="boton boton--borde" href="#demo">
-              Pruébalo aquí
+              {x.probar}
             </Link>
           </div>
           <div className="garantias">
             <span>
-              <UserX className="glyph-holo" /> Sin cuenta
+              <UserX className="glyph-holo" /> {x.sinCuenta}
             </span>
             <span>
-              <CloudOff className="glyph-holo" /> Sin nube
+              <CloudOff className="glyph-holo" /> {x.sinNube}
             </span>
             <span>
-              <ShieldCheck className="glyph-holo" /> Tus originales nunca se tocan
+              <ShieldCheck className="glyph-holo" /> {x.originales}
             </span>
           </div>
         </div>
         <VentanaApp>
-          <VideoPortada />
+          <VideoPortada lang={lang} />
         </VentanaApp>
       </section>
 
@@ -95,13 +82,13 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="modulos-titulo" className="titulo-seccion titulo-seccion--centro">
-              Todo está en la barra de arriba
+              {x.modulosTitulo}
             </h2>
             <p className="entrada entrada--centro">
-              Cada módulo es un panel con miles de piezas listas para usar. Así se ven, grabados de la aplicación.
+              {x.modulosTexto}
             </p>
           </div>
-          <Modulos />
+          <Modulos lang={lang} />
         </div>
       </section>
 
@@ -109,14 +96,13 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="animaciones-titulo" className="titulo-seccion titulo-seccion--centro">
-              Ponlas en tu video con un clic
+              {x.animacionesTitulo}
             </h2>
             <p className="entrada entrada--centro">
-              Algunas de las 921 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y
-              logo, y ya son tuyas.
+              {x.animacionesTexto}
             </p>
           </div>
-          <Animaciones />
+          <Animaciones lang={lang} />
         </div>
       </section>
 
@@ -125,14 +111,13 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="demo-titulo" className="titulo-seccion titulo-seccion--centro">
-              Mueve el cabezal y mira cómo cambia
+              {x.demoTitulo}
             </h2>
             <p className="entrada entrada--centro">
-              Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus
-              textos, colores y velocidad. Pulsa una y mira sus ajustes.
+              {x.demoTexto}
             </p>
           </div>
-          <Editor />
+          <Editor lang={lang} />
         </div>
       </section>
 
@@ -140,17 +125,16 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="funciones-titulo" className="titulo-seccion titulo-seccion--centro">
-              Herramientas para cada video
+              {x.funcionesTitulo}
             </h2>
-            <p className="entrada entrada--centro">Lo común está a un clic y en español. Lo avanzado, cuando lo necesites.</p>
+            <p className="entrada entrada--centro">{x.funcionesTexto}</p>
           </div>
           <Pestanas
-            pestanas={[
-              { nombre: 'Corta', panel: <PanelFuncion funcion={f('editor-de-video')} /> },
-              { nombre: 'Anima', panel: <PanelFuncion funcion={f('motion-graphics')} /> },
-              { nombre: 'Subtitula', panel: <PanelFuncion funcion={f('subtitulos-automaticos')} /> },
-              { nombre: 'Publica', panel: <PanelFuncion funcion={f('exportar-video')} /> },
-            ]}
+            lang={lang}
+            pestanas={PESTANAS.map((slug, i) => ({
+              nombre: x.pestanas[i],
+              panel: <PanelFuncion lang={lang} funcion={f(slug)} />,
+            }))}
           />
         </div>
       </section>
@@ -159,14 +143,13 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="avanzado-titulo" className="titulo-seccion titulo-seccion--centro">
-              Lo avanzado, en tu equipo
+              {x.avanzadoTitulo}
             </h2>
             <p className="entrada entrada--centro">
-              Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet
-              y sin suscripción.
+              {x.avanzadoTexto}
             </p>
           </div>
-          <Avanzado />
+          <Avanzado lang={lang} />
         </div>
       </section>
 
@@ -175,33 +158,33 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="agentes-titulo" className="titulo-seccion titulo-seccion--centro">
-              Pon a la IA a editar para ti
+              {x.agentesTitulo}
             </h2>
             <p className="entrada entrada--centro">
-              Abre la pantalla Agente, escribe el video que quieres y la IA lo monta en capas, textos y sonido.
+              {x.agentesTexto}
             </p>
           </div>
-          <PantallasAgente />
+          <PantallasAgente lang={lang} />
           <div className="agente-puntos">
-            {PUNTOS_AGENTE.map(({ titulo, texto, Icono }) => (
+            {x.puntosAgente.map(({ titulo, texto }, i) => {
+              const Icono = ICONOS_AGENTE[i]
+              return (
               <article key={titulo} className="tarjeta">
                 <Icono className="glyph-holo" aria-hidden="true" />
                 <h3>{titulo}</h3>
                 <p>{texto}</p>
               </article>
-            ))}
+              )
+            })}
           </div>
           <div className="agente-otros">
             <div>
-              <h3>¿Ya usas otro agente?</h3>
-              <p>
-                Se conectan por MCP o por la consola que trae Prime Cut Pro, con las mismas herramientas que la pantalla
-                Agente.
-              </p>
+              <h3>{x.otroAgente}</h3>
+              <p>{x.otroAgenteTexto}</p>
             </div>
             <div className="filas filas--agentes">
               {agentes.map(({ nombre, Logo }) => (
-                <Link key={nombre} className="fila-enlace" href="/funciones/agentes-de-ia">
+                <Link key={nombre} className="fila-enlace" href={ruta(lang, '/funciones/agentes-de-ia')}>
                   <span className="fila-enlace__marca">
                     <Logo className="logo-agente" aria-hidden="true" />
                     {nombre}
@@ -218,11 +201,11 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="descargar-titulo" className="titulo-seccion titulo-seccion--centro">
-              Empieza hoy, gratis
+              {x.descargarTitulo}
             </h2>
-            <p className="entrada entrada--centro">Todas las funciones, sin cuenta y sin suscripción. Elige el instalador que te va mejor.</p>
+            <p className="entrada entrada--centro">{x.descargarTexto}</p>
           </div>
-          <Planes />
+          <Planes lang={lang} />
         </div>
       </section>
 
@@ -230,18 +213,18 @@ export default function Inicio() {
         <div className="envoltura">
           <div className="seccion__cabeza">
             <h2 id="preguntas-titulo" className="titulo-seccion titulo-seccion--centro">
-              Preguntas frecuentes
+              {x.preguntasTitulo}
             </h2>
           </div>
-          <Preguntas lista={preguntas.slice(0, 6)} />
+          <Preguntas lang={lang} lista={preguntas.slice(0, 6)} />
           <p className="planes__nota">
-            <Link href="/preguntas">Ver todas las preguntas</Link>
+            <Link href={ruta(lang, '/preguntas')}>{x.verPreguntas}</Link>
           </p>
         </div>
       </section>
 
 
-      <JsonLd datos={[aplicacion, faq(preguntas.slice(0, 6))]} />
+      <JsonLd datos={[aplicacion(lang), faq(preguntas.slice(0, 6))]} />
     </>
   )
 }

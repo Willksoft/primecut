@@ -1,11 +1,15 @@
 import Link from 'next/link'
 import { ArrowRight } from '@/components/glifos'
-import { destacados, herramientas } from '@/lib/avanzado'
+import { avanzadoDe } from '@/lib/datos'
+import type { Idioma } from '@/lib/i18n'
+import { ruta } from '@/lib/rutas'
+import { portada } from '@/lib/textos/portada'
 import { ClipVisible } from './ClipVisible'
 import './avanzado.css'
 
 /** Los dos destacados, en video. Se usa en la portada y en la página de «Quitar fondo». */
-export function Destacados() {
+export function Destacados({ lang }: { lang: Idioma }) {
+  const { destacados } = avanzadoDe(lang)
   return (
     <div className="destacados">
       {destacados.map((d) => (
@@ -24,14 +28,16 @@ export function Destacados() {
 }
 
 /** Lo avanzado de la portada: quitar fondo y seguimiento en video, y el resto en una rejilla. */
-export function Avanzado() {
+export function Avanzado({ lang }: { lang: Idioma }) {
+  const { herramientas } = avanzadoDe(lang)
+  const x = portada[lang].avanzado
   return (
     <>
-      <Destacados />
+      <Destacados lang={lang} />
       <p className="destacados__nota">
-        Recorte y seguimiento hechos con Prime Cut Pro sobre la misma toma.{' '}
-        <Link href="/funciones/quitar-fondo">
-          Cómo funciona quitar el fondo <ArrowRight aria-hidden="true" />
+        {x.nota}{' '}
+        <Link href={ruta(lang, '/funciones/quitar-fondo')}>
+          {x.enlace} <ArrowRight aria-hidden="true" />
         </Link>
       </p>
       <ul className="herramientas">
