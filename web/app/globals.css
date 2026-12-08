@@ -547,6 +547,14 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 /* ---------- Preguntas ---------- */
 
 .preguntas { max-width: 832px; margin: 0 auto; border-top: 1px solid var(--linea-fuerte); }
+/* En la portada: el título a la izquierda y las preguntas a la derecha. */
+.preguntas-dos { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.preguntas-dos .preguntas { max-width: none; margin: 0; }
+.preguntas-dos__cabeza { display: grid; gap: 20px; position: sticky; top: 112px; }
+.preguntas-dos__cabeza .titulo-seccion { font-size: clamp(36px, 4.6vw, 56px); }
+.preguntas-dos__cabeza a { color: var(--texto-2); text-decoration: underline; text-underline-offset: 4px; }
+.preguntas-dos__cabeza a:hover { color: #fff; }
+@media (max-width: 860px) { .preguntas-dos { grid-template-columns: 1fr; } .preguntas-dos__cabeza { position: static; } }
 .preguntas details { border-bottom: 1px solid var(--linea-fuerte); }
 .preguntas summary {
   display: flex;
@@ -589,7 +597,25 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 
 /* ---------- Pie ---------- */
 
-.pie { border-top: 1px solid var(--linea); padding: 56px 0 32px; font-size: 14px; }
+.pie { border-top: 1px solid var(--linea); padding: 56px 0 0; font-size: 14px; overflow: hidden; }
+/* La marca en grande al pie, recortada por abajo y con el degradado de la marca desvaneciéndose. */
+.pie__gigante {
+  margin: 40px 0 -0.22em;
+  text-align: center;
+  font-family: var(--letra-marca), var(--letra), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(72px, 19vw, 300px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  background: var(--holo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 95%);
+  mask-image: linear-gradient(to bottom, #000 25%, transparent 95%);
+  user-select: none;
+}
 .pie__columnas { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 32px; }
 .pie h3 { font-size: 13px; font-weight: 600; color: var(--texto); margin-bottom: 14px; }
 .pie ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

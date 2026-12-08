@@ -84,6 +84,9 @@ export function Pie({ lang }: { lang: Idioma }) {
           </nav>
         </div>
       </div>
+      <p className="pie__gigante" aria-hidden="true">
+        PrimeCut
+      </p>
     </footer>
   )
 }

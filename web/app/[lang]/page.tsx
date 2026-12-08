@@ -20,7 +20,11 @@ import { ruta } from '@/lib/rutas'
 import { idiomaDe } from '@/lib/servidor'
 import { portada } from '@/lib/textos/portada'
 import { textosTutoriales } from '@/lib/textos/tutoriales'
-import { tutoriales } from '@/lib/tutoriales'
+import { tutorial, tutoriales } from '@/lib/tutoriales'
+import { secciones } from '@/lib/textos/secciones'
+import { Recorrido } from '@/components/Recorrido'
+import { Usos } from '@/components/Usos'
+import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
@@ -35,6 +39,11 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const x = portada[lang].portada
   const xt = textosTutoriales[lang]
   const f = (slug: string) => porSlug(slug)!
+  const xs = secciones[lang]
+  const pasos = xs.recorrido.pasos.flatMap(({ slug, titulo }) => {
+    const t = tutorial(slug)
+    return t ? [{ titulo, tutorial: t }] : []
+  })
 
   return (
     <>
@@ -81,6 +90,20 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
         </VentanaApp>
       </section>
 
+      {pasos.length > 0 && (
+        <section id="como-se-hace" className="seccion" aria-labelledby="como-se-hace-titulo">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="como-se-hace-titulo" className="titulo-seccion titulo-seccion--centro">
+                {xs.recorrido.titulo}
+              </h2>
+              <p className="entrada entrada--centro">{xs.recorrido.texto}</p>
+            </div>
+            <Recorrido lang={lang} pasos={pasos} />
+          </div>
+        </section>
+      )}
+
       <section id="modulos" className="seccion" aria-labelledby="modulos-titulo">
         <div className="luz luz--arriba" aria-hidden="true" />
         <div className="envoltura">
@@ -107,6 +130,18 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </p>
           </div>
           <Animaciones lang={lang} />
+        </div>
+      </section>
+
+      <section id="usos" className="seccion" aria-labelledby="usos-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="usos-titulo" className="titulo-seccion titulo-seccion--centro">
+              {xs.usos.titulo}
+            </h2>
+            <p className="entrada entrada--centro">{xs.usos.texto}</p>
+          </div>
+          <Usos lang={lang} />
         </div>
       </section>
 
@@ -237,18 +272,20 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
       )}
 
       <section className="seccion seccion--completa" aria-labelledby="preguntas-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="preguntas-titulo" className="titulo-seccion titulo-seccion--centro">
+        <div className="envoltura preguntas-dos">
+          <div className="preguntas-dos__cabeza">
+            <h2 id="preguntas-titulo" className="titulo-seccion">
               {x.preguntasTitulo}
             </h2>
+            <p>
+              <Link href={ruta(lang, '/preguntas')}>{x.verPreguntas}</Link>
+            </p>
           </div>
           <Preguntas lang={lang} lista={preguntas.slice(0, 6)} />
-          <p className="planes__nota">
-            <Link href={ruta(lang, '/preguntas')}>{x.verPreguntas}</Link>
-          </p>
         </div>
       </section>
+
+      <BandaFinal lang={lang} />
 
 
       <JsonLd datos={[aplicacion(lang), faq(preguntas.slice(0, 6))]} />
