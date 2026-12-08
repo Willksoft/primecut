@@ -12,7 +12,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Cut videos fast on Windows: magnetic timeline, 64 video and 64 audio tracks, silence removal, multicam, and export without re-encoding.',
     claves: ['video editor for Windows', 'cut video', 'remove silences', 'magnetic timeline', 'multicam'],
-    captura: 'timeline',
     alt: 'Prime Cut Pro timeline with clips on several tracks and the playhead.',
     oscura: true,
     puntos: ['64 video and 64 audio tracks', 'Multicam synced by sound', 'Exports without re-encoding when the footage allows it'],
@@ -49,7 +48,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       '921 animated pieces and 58 templates to customize with your text, colors, photos, and logo. Import and export Lottie and SVG. Make animated ads on Windows without knowing animation.',
     claves: ['motion graphics', 'animated video templates', 'animated ad', 'video animations', 'no After Effects', 'Lottie', 'import SVG'],
-    captura: 'catalogo',
     alt: 'Graphics catalog with animated buttons: glowing pill, gradient border, nebula, and more.',
     oscura: true,
     puntos: ['921 pieces, many with their own sound', 'Import and export Lottie, and import SVG', 'Select several layers and align them'],
@@ -101,7 +99,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       '58 video templates in Prime Cut Pro: ads, reels, launches, and promos in 16:9, 9:16, and 4:5. They open in layers on the timeline so you can change text, colors, photos, and duration.',
     claves: ['video templates', 'editable templates', 'reel templates', 'ad template', 'layered templates', 'social media video'],
-    captura: 'plantillas',
     alt: 'Prime Cut Pro templates panel with cards such as "Attention", "Let the work flow", and "Real estate reel", showing their format, duration, and pieces.',
     oscura: true,
     puntos: ['58 templates in 16:9, 9:16, and 4:5', 'Each one opens in layers on the timeline', 'Save your edit as your own template'],
@@ -145,7 +142,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Prime Cut Pro animates in 3D: depth on every layer, 32 cameras with 24 to 135 mm lenses, dolly, orbit, and crane moves, depth of field, keyframes with curves, and text animators.',
     claves: ['3D animation', '3D camera', 'keyframes', 'text animators', 'After Effects alternative', 'depth of field'],
-    captura: 'camaras',
     alt: 'Prime Cut Pro Cameras module with cards for camera types and lenses, next to the viewer showing a sphere in a bright scene.',
     oscura: true,
     puntos: ['32 cameras: types, lenses, moves, and focus', 'Depth, tilt, and 3D rotation on every layer', '1,534 animations and text animators'],
@@ -202,7 +198,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Generate automatic subtitles from speech on your computer, with no internet after the first download. 58 text styles, .srt, narrator, and cutting by text.',
     claves: ['automatic subtitles', 'transcribe video', 'srt file', 'cut by text', 'narrator'],
-    captura: 'subtitulos',
     alt: 'Video of a woman on the phone with a subtitle that highlights the word being spoken.',
     puntos: ['58 animated text styles', 'Music that lowers itself when someone speaks', 'Voiceover, noise reduction, and equalizer'],
     apartados: [
@@ -235,7 +230,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Color correction, LUTs, chroma key, masks, perspective, stabilization, and over a hundred transitions in a free video editor for Windows.',
     claves: ['LUTs', 'green screen chroma key', 'video transitions', 'color correction', 'video masks'],
-    captura: 'escenaNoir',
     alt: 'Mountain road with the black-and-white Noir look.',
     puntos: ['LUTs, curves, and blending', 'Chroma key, masks, and perspective', 'Stabilization and auto reframe'],
     apartados: [
@@ -269,7 +263,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Remove a video background without chroma key, internet, or a GPU, with smooth hair and hands. Put text behind the person and make a label follow whatever moves.',
     claves: ['remove video background', 'delete video background', 'text behind a person', 'motion tracking', 'chroma key'],
-    captura: 'quitarFondo',
     alt: 'Three frames of the same shot: the original, the person with the background removed and the word "Hogar" behind them, and a label that follows them.',
     oscura: true,
     puntos: ['No green screen, no internet, no GPU', 'Text, shapes, and photos behind the person', 'Tracking: a label stuck to whatever moves'],
@@ -314,7 +307,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Agent screen in Prime Cut Pro: describe the video and the AI builds it in layers, reviews it, and hands it over. Use your Anthropic, OpenAI, Google, and other keys, or a model on your computer. Everything undoes with Ctrl+Z.',
     claves: ['make video with AI', 'AI agents', 'MCP', 'AI video editor', 'recreate video', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
-    captura: 'agenteTrabajando',
     alt: 'Prime Cut Pro Agent screen at work: the log of what it does, the frames it checks, the preview, and the timeline of the video it builds.',
     oscura: true,
     puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
@@ -365,7 +357,6 @@ export const funciones: Funcion[] = [
     seoDescripcion:
       'Export to MP4, MOV, MKV, WebM, or GIF with H.264, HEVC, AV1, or ProRes, up to 4K at 60 fps. Presets for YouTube, Reels, and TikTok, transparent background, and Lottie.',
     claves: ['export 4K video', 'video for Reels', 'video for TikTok', 'export without re-encoding', 'transparent background video', 'export Lottie'],
-    captura: 'exportar',
     alt: 'Export window with presets for YouTube 1080p, Reels and TikTok, square, audio only, ProRes, WebM, and PNG with alpha.',
     oscura: true,
     puntos: ['From 720p to 4K and 24 to 60 frames per second', 'Transparent background in ProRes, WebM, or PNG', 'Export queue that keeps going after you close'],

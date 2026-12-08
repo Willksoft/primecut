@@ -4,6 +4,7 @@ import { idiomas } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
+import { medioDe } from '@/lib/medios'
 import { slugs } from '@/lib/documentacion'
 import { tutoriales } from '@/lib/tutoriales'
 
@@ -16,7 +17,7 @@ const paginas: Entrada[] = [
   { interna: '/', frecuencia: 'weekly', prioridad: 1, imagen: capturas.interfaz.src },
   { interna: '/descargar', frecuencia: 'weekly', prioridad: 0.9 },
   { interna: '/funciones', frecuencia: 'monthly', prioridad: 0.8 },
-  ...funciones.map((f) => ({ interna: `/funciones/${f.slug}`, frecuencia: 'monthly' as const, prioridad: 0.7, imagen: capturas[f.captura].src })),
+  ...funciones.map((f) => ({ interna: `/funciones/${f.slug}`, frecuencia: 'monthly' as const, prioridad: 0.7, imagen: medioDe(f.slug).poster })),
   { interna: '/preguntas', frecuencia: 'monthly', prioridad: 0.6 },
   { interna: '/novedades', frecuencia: 'weekly', prioridad: 0.5 },
   { interna: '/soporte', frecuencia: 'monthly', prioridad: 0.5 },

@@ -44,6 +44,7 @@
 .recorrido__enlace:hover { color: var(--acento); }
 .recorrido__enlace:hover svg { transform: translateX(3px); }
 .recorrido__miniatura { display: none; }
+.recorrido__clip { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 
 .recorrido__escena {
   position: sticky;

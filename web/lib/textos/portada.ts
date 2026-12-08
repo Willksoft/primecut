@@ -50,6 +50,45 @@ const es = {
         texto: 'Trabaja en su propia carpeta o en una copia de tu proyecto. Lo suyo entra como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
       },
     ],
+    caminos: {
+      titulo: 'Úsala como te venga mejor',
+      texto: 'Prime Cut Pro se maneja con IA de seis formas. Elige la que tu IA sepa usar: todas llegan a las mismas herramientas.',
+      recomendado: 'Recomendado',
+      lista: [
+        {
+          nombre: 'Servidor MCP',
+          texto: 'Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode, Windsurf o Claude de escritorio crean y editan proyectos en capas, miran los cuadros que pinta la app y exportan. En Configuración → Agentes, «Conectar» lo deja listo.',
+          uso: 'node agent/cli.ts config <programa> --escribir',
+          recomendado: true,
+        },
+        {
+          nombre: 'Consola (CLI)',
+          texto: 'Lo mismo que el MCP, por comandos: para una IA que ejecuta órdenes pero no usa MCP, o para tus propios scripts.',
+          uso: 'node agent/cli.ts ayuda',
+        },
+        {
+          nombre: 'En vivo, en tu ventana',
+          texto: 'La IA trabaja en la ventana que tienes abierta y la ves hacerlo: abre, corta, pone subtítulos, narra y exporta con los mismos botones que tú. El control por IA viene encendido.',
+          uso: 'Configuración → Agentes',
+        },
+        {
+          nombre: 'Navegador con servidor local',
+          texto: 'Para los agentes que manejan un navegador (Claude en Chrome, Playwright…): la aplicación entera en una pestaña de tu equipo, con clave y solo en 127.0.0.1.',
+          uso: 'node agent/cli.ts servidor',
+        },
+        {
+          nombre: 'Demo web',
+          texto: 'Para probar sin instalar nada: el mismo editor en el navegador, con window.primecut para que una IA lo maneje. No guarda proyectos ni exporta con FFmpeg.',
+          uso: "window.primecut.orden({ orden: 'estado' })",
+        },
+        {
+          nombre: 'El agente de la aplicación',
+          texto: 'Si no usas ningún programa de IA, la pantalla Agente trabaja sola con la clave de tu proveedor: Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Ollama y más.',
+          uso: 'Agente → proveedor → clave',
+        },
+      ],
+      nota: 'Con la aplicación instalada, usa primecut.mjs (en la carpeta agent de la app) en lugar de agent/cli.ts. Configuración → Agentes conecta por ti los programas de IA que encuentra en tu equipo.',
+    },
     otroAgente: '¿Ya usas otro agente?',
     otroAgenteTexto: 'Se conectan por MCP o por la consola que trae Prime Cut Pro, con las mismas herramientas que la pantalla Agente.',
     descargarTitulo: 'Empieza hoy, gratis',
@@ -205,6 +244,45 @@ const en: typeof es = {
         texto: 'It works in its own folder or on a copy of your project. Its changes land as a single step: “Undo agent changes” or Ctrl+Z.',
       },
     ],
+    caminos: {
+      titulo: 'Use it however suits you',
+      texto: 'Prime Cut Pro can be driven by AI in six ways. Pick the one your AI knows how to use: they all reach the same tools.',
+      recomendado: 'Recommended',
+      lista: [
+        {
+          nombre: 'MCP server',
+          texto: 'Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode, Windsurf, or Claude Desktop create and edit layered projects, look at the frames the app paints, and export. In Settings → Agents, “Connect” sets it up.',
+          uso: 'node agent/cli.ts config <program> --escribir',
+          recomendado: true,
+        },
+        {
+          nombre: 'Console (CLI)',
+          texto: 'The same as MCP, by command: for an AI that runs commands but doesn’t use MCP, or for your own scripts.',
+          uso: 'node agent/cli.ts ayuda',
+        },
+        {
+          nombre: 'Live, in your window',
+          texto: 'The AI works in the window you have open and you watch it happen: it opens, cuts, adds subtitles, narrates, and exports with the same buttons you use. AI control comes switched on.',
+          uso: 'Settings → Agents',
+        },
+        {
+          nombre: 'Browser with a local server',
+          texto: 'For agents that drive a browser (Claude in Chrome, Playwright…): the whole app in a tab on your computer, protected by a key and listening only on 127.0.0.1.',
+          uso: 'node agent/cli.ts servidor',
+        },
+        {
+          nombre: 'Web demo',
+          texto: 'To try it without installing anything: the same editor in the browser, with window.primecut so an AI can drive it. It doesn’t save projects or export with FFmpeg.',
+          uso: "window.primecut.orden({ orden: 'estado' })",
+        },
+        {
+          nombre: 'The app’s own agent',
+          texto: 'If you don’t use any AI program, the Agent screen works on its own with your provider’s key: Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Ollama, and more.',
+          uso: 'Agent → provider → key',
+        },
+      ],
+      nota: 'With the app installed, use primecut.mjs (in the app’s agent folder) instead of agent/cli.ts. Settings → Agents connects the AI programs it finds on your computer for you.',
+    },
     otroAgente: 'Already use another agent?',
     otroAgenteTexto: 'They connect through MCP or the console that comes with Prime Cut Pro, with the same tools as the Agent screen.',
     descargarTitulo: 'Start today, for free',

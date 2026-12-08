@@ -24,6 +24,7 @@ import { tutorial, tutoriales } from '@/lib/tutoriales'
 import { secciones } from '@/lib/textos/secciones'
 import { Recorrido } from '@/components/Recorrido'
 import { Usos } from '@/components/Usos'
+import { CaminosIA } from '@/components/CaminosIA'
 import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
@@ -243,6 +244,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               )
             })}
           </div>
+          <CaminosIA lang={lang} />
           <div className="agente-otros">
             <div>
               <h3>{x.otroAgente}</h3>

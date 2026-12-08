@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import type { Idioma } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
 import type { Tutorial } from '@/lib/tutoriales'
+import { vistaDe } from '@/lib/vista'
 import { secciones } from '@/lib/textos/secciones'
 import { ArrowRight } from './glifos'
 import { ClipVisible } from './ClipVisible'
@@ -65,7 +65,7 @@ export function Recorrido({ lang, pasos }: { lang: Idioma; pasos: Paso[] }) {
               </Link>
             </div>
             <Link className="recorrido__miniatura" href={ruta(lang, `/tutoriales/${p.tutorial.slug}`)} tabIndex={-1} aria-hidden="true">
-              <Image src={p.tutorial.portada} alt="" width={1600} height={900} sizes="100vw" />
+              <ClipVisible src={vistaDe(p.tutorial.video)} poster={p.tutorial.portada} alt="" className="recorrido__clip" />
             </Link>
           </li>
         ))}
