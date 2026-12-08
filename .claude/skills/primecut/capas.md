@@ -9,6 +9,8 @@ Cada capa nueva lleva `tipo`, `en` y `hasta` (o `segundos`). Todas admiten `nomb
 
 **Pistas:** `pista` es una preferencia. Sin ella, o si está ocupada o fuera de rango, la capa va sola a la pista libre cercana y la respuesta trae un `aviso` de una línea. El orden de apilado se dice con el orden de la lista (la primera debajo), con `encima: true` / `debajo: true`, o con el nombre o número de otra capa: `encima: "Título"`, `debajo: "Fondo"`.
 
+**La pista principal no se deja vacía:** es la base del video, como en el editor. El fondo de cada escena (una forma o pieza a pantalla completa) va ahí con `"pista": "principal"`: ocupa el tramo libre del fondo negro donde cae (de `en` a `hasta`), sin mover lo demás ni alargar el video, y sale en `primecut_ver` → `principal` con su `capa`. Se cambia después con `{"principal": N, ...}` (color, forma, texto…) y una capa ya puesta pasa a la principal con `{"editar": "Fondo", "pista": "principal"}`. Si en ese tramo ya hay un video, una foto u otra capa, lo dice. Los videos y fotos de la persona van a la principal con `primecut_agregar_medio` (`donde: "principal"`).
+
 - **Color de tarjeta:** `colorTarjeta` pinta la tarjeta en el timeline (no cambia el video): `rojo`, `naranja`, `amarillo`, `verde`, `turquesa`, `azul`, `morado` o `rosa`; vacío o `sin color` la deja como siempre. Se lee igual al mirar una capa.
 
 | tipo | Además |

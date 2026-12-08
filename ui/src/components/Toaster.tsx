@@ -1,9 +1,15 @@
 import { CircleAlert, CircleCheck, Info, X } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { cancelExport, dismiss, useStore, type Toast } from '../store'
+import { Rebote } from './Rebote'
 
 const ICONS = { info: Info, success: CircleCheck, error: CircleAlert }
 const BRIEF = 6000
+
+function Icono({ kind }: { kind: keyof typeof ICONS }) {
+  const Icon = ICONS[kind]
+  return <Icon size={17} aria-hidden />
+}
 
 /** Para lectores de pantalla: ariaNotify donde exista y, si no, una región viva. */
 function announce(region: HTMLElement | null, text: string): void {
@@ -13,7 +19,6 @@ function announce(region: HTMLElement | null, text: string): void {
 }
 
 function Card({ toast }: { toast: Toast }) {
-  const Icon = ICONS[toast.kind]
   const [held, setHeld] = useState(false)
   // Solo los avisos informativos se van solos; los resultados y errores esperan.
   const brief = toast.kind === 'info' && !toast.action
@@ -32,8 +37,18 @@ function Card({ toast }: { toast: Toast }) {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <Icon size={17} aria-hidden />
-      <span>{toast.text}</span>
+      {toast.kind === 'busy' ? (
+        // Lo que está pasando: la frase con el degradado que la recorre y los puntos que rebotan, como el agente.
+        <>
+          <Rebote />
+          <span className="agente-vivo">{toast.text}</span>
+        </>
+      ) : (
+        <>
+          <Icono kind={toast.kind} />
+          <span>{toast.text}</span>
+        </>
+      )}
       {toast.action && (
         <button className="toast-action" onClick={toast.action.run}>
           {toast.action.label}

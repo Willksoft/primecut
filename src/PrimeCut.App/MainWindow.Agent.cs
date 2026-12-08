@@ -95,6 +95,7 @@ public partial class MainWindow
             available = HarnessScript() is not null,
             proveedor = settings["proveedor"]?.GetValue<string>() ?? AgentDefaultProvider,
             modelo = settings["modelo"]?.GetValue<string>() ?? AgentDefaultModel,
+            nombreModelo = settings["nombreModelo"]?.GetValue<string>(),
             proveedores = AgentChoices.Select(p => new
             {
                 id = p.Id,
@@ -116,6 +117,10 @@ public partial class MainWindow
         var settings = AgentSettingsRead();
         settings["proveedor"] = provider;
         settings["modelo"] = model;
+        // El nombre con que se enseña (sin guiones); el de verdad es «modelo».
+        var shown = root.TryGetProperty("nombre", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()!.Trim() : "";
+        if (shown.Length is > 0 and <= 120 && !shown.Any(char.IsControl)) settings["nombreModelo"] = shown;
+        else settings.Remove("nombreModelo");
         // Sin «clave», la guardada se queda; vacía, se borra.
         if (found.Variable.Length > 0 && root.TryGetProperty("clave", out var key) && key.ValueKind == JsonValueKind.String)
         {
@@ -130,7 +135,75 @@ public partial class MainWindow
         return AgentSettings();
     }
 
+    /// <summary>
+    /// Los modelos de un proveedor para la clave recién pegada (o la guardada): se los pregunta el harness
+    /// (<c>--modelos</c>) y, si no contesta, da su catálogo. La clave solo viaja al proceso, en su variable.
+    /// </summary>
+    private async Task<JsonNode?> AgentModelsAsync(JsonElement root)
+    {
+        var provider = root.GetProperty("proveedor").GetString() ?? "";
+        var found = AgentChoices.FirstOrDefault(p => p.Id == provider);
+        if (found.Id is null) throw new ArgumentException("Proveedor no válido.");
+        var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
+        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
+        var pasted = root.TryGetProperty("clave", out var given) && given.ValueKind == JsonValueKind.String ? given.GetString()!.Trim() : "";
+        var key = pasted.Length > 0 ? pasted : found.Variable.Length > 0 ? AgentKey(AgentSettingsRead(), found.Variable) : null;
+        var start = new ProcessStartInfo(node.path)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        foreach (var word in new[] { script, "--modelos", "--proveedor", provider }) start.ArgumentList.Add(word);
+        if (key is not null) start.Environment[found.Variable] = key;
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo lanzar el agente.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new InvalidOperationException("El proveedor tardó demasiado en dar sus modelos.");
+        }
+        var line = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim();
+        if (process.ExitCode != 0 || line is null) throw new InvalidOperationException((await errors).Trim() is { Length: > 0 } why ? why : "No se pudo leer la lista de modelos.");
+        return JsonNode.Parse(line);
+    }
+
     /// <summary>La persona elige un video de referencia o su material (logo, fotos, música).</summary>
+    /// <summary>Lo que la persona eligió o soltó para el agente en esta sesión: solo de eso se enseñan miniaturas.</summary>
+    private readonly HashSet<string> agentGiven = new(StringComparer.OrdinalIgnoreCase);
+
+    private string[] AgentGive(IEnumerable<string> paths)
+    {
+        var list = paths.Where(File.Exists).ToArray();
+        foreach (var p in list) agentGiven.Add(Path.GetFullPath(p));
+        return list;
+    }
+
+    private static readonly string[] AgentPictures = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"];
+
+    /// <summary>Miniaturas del material de un encargo: la dirección de cada imagen dada por la persona (o de la carpeta del agente), o null.</summary>
+    private JsonArray AgentThumbs(JsonElement root)
+    {
+        var result = new JsonArray();
+        foreach (var item in root.GetProperty("rutas").EnumerateArray())
+        {
+            var p = item.GetString() ?? "";
+            var ok = p.Length > 0 && File.Exists(p) && AgentPictures.Contains(Path.GetExtension(p).ToLowerInvariant())
+                && (agentGiven.Contains(Path.GetFullPath(p)) || AgentWithin(p));
+            result.Add(ok ? (JsonNode)server.Add(p) : null);
+        }
+        return result;
+    }
+
     private string[] AgentPick(JsonElement root)
     {
         var reference = root.GetProperty("kind").GetString() == "referencia";
@@ -142,7 +215,7 @@ public partial class MainWindow
                 ? "Videos|*.mp4;*.mov;*.m4v;*.webm;*.mkv|Todos|*.*"
                 : "Imágenes, audio y video|*.png;*.jpg;*.jpeg;*.webp;*.svg;*.gif;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.mp4;*.mov;*.webm|Todos|*.*",
         };
-        return dialog.ShowDialog(this) == true ? dialog.FileNames : [];
+        return dialog.ShowDialog(this) == true ? AgentGive(dialog.FileNames) : [];
     }
 
     private bool AgentWithin(string path)

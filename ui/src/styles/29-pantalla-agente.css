@@ -2,14 +2,6 @@
 /* Como un gestor de agentes: el marco del color de la ventana y, dentro, un panel más hondo con las esquinas redondas.
    La conversación (bitácora, visor y timeline del proyecto) está en 30-agente-conversacion.css. */
 
-/* El botón de arriba del editor, junto a Exportar; «Otros programas» (los agentes de fuera) queda en icono. */
-.bar .ai-badge {
-  min-width: 0;
-  padding: 6px 8px;
-  border-color: var(--line);
-  color: var(--muted);
-}
-
 /* Como «Crear con IA» de la web: una pastilla con el borde holográfico (borde-holo, 31-marca.css) y su icono. */
 .agente-boton {
   display: inline-flex;
@@ -32,19 +24,97 @@
   background: #ffb340;
 }
 
-.agente-punto[data-estado='trabajando'] {
-  background: #ff453a;
-  animation: agente-latido 1.4s ease-in-out infinite;
+/* ——— Mientras trabaja: la palabra con el degradado de la marca que la recorre y tres puntos que rebotan ——— */
+
+.agente-vivo {
+  background: linear-gradient(
+    100deg,
+    var(--muted) 0%,
+    var(--muted) 34%,
+    var(--holo-2) 42%,
+    var(--text) 50%,
+    var(--holo-5) 58%,
+    var(--muted) 66%,
+    var(--muted) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: agente-recorre 2.4s linear infinite;
 }
 
-@keyframes agente-latido {
-  50% {
-    opacity: 0.35;
+@keyframes agente-recorre {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.agente-puntos {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 1em;
+  vertical-align: middle;
+}
+
+.agente-puntos > span {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--holo-1);
+  animation: agente-rebote 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.agente-puntos > span:nth-child(2) {
+  background: var(--holo-2);
+  animation-delay: 0.14s;
+}
+
+.agente-puntos > span:nth-child(3) {
+  background: var(--holo-5);
+  animation-delay: 0.28s;
+}
+
+@keyframes agente-rebote {
+  0%,
+  60%,
+  100% {
+    transform: translateY(1px);
+    opacity: 0.55;
+  }
+
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+/* Las filas que aún cargan (la lista de modelos): un brillo que pasa. */
+@keyframes agente-brillo {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .agente-punto[data-estado='trabajando'] {
+  .agente-vivo {
+    animation: none;
+    background: none;
+    color: var(--text);
+  }
+
+  .agente-puntos > span {
     animation: none;
   }
 }
@@ -111,14 +181,6 @@
   min-width: 0;
 }
 
-.agente-logo {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-right: 8px;
-}
-
 .agente-busca {
   display: flex;
   align-items: center;
@@ -172,8 +234,11 @@
 }
 
 .agente-ir-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 30px;
-  padding: 0 13px;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--agente-borde);
   border-radius: 8px;
   background: var(--agente-hondo);
@@ -300,11 +365,15 @@
   padding-block: 6px;
 }
 
-.agente-conv > button:first-child span {
+.agente-conv > button:first-child > span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.agente-conv small.agente-conv-espera {
+  color: light-dark(#a35a00, #ffc266);
 }
 
 .agente-conv small,
@@ -329,36 +398,6 @@
 .agente-conv:hover .agente-quitar,
 .agente-quitar:focus-visible {
   opacity: 1;
-}
-
-.agente-estado {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.agente-estado[data-estado='trabajando'] {
-  background: #ff453a;
-  animation: agente-latido 1.4s ease-in-out infinite;
-}
-
-.agente-estado[data-estado='decidir'] {
-  background: #ffb340;
-}
-
-.agente-estado[data-estado='listo'] {
-  background: #30d158;
-}
-
-.agente-estado[data-estado='parado'] {
-  background: var(--muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .agente-estado[data-estado='trabajando'] {
-    animation: none;
-  }
 }
 
 .agente-proyecto-fila {
@@ -520,7 +559,7 @@
    encima se engrosa, brilla y gira más deprisa (la vuelta extra se suma, sin saltos), sin perder la sombra de la
    caja. */
 .agente-entrada.borde-holo::before {
-  animation-duration: 10s, 6s;
+  animation-duration: 4s, 1.6s;
   animation-play-state: running, paused;
 }
 
@@ -743,33 +782,143 @@
 .agente-ajustes {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px;
   border: 1px solid light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.1));
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--agente-caja);
   animation: agente-aparecer 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.agente-ajustes label {
+/* Proveedor y clave en una sola fila, de la altura de los selectores de la caja de escribir. */
+.agente-ajustes-fila {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
 }
 
-.agente-ajustes label span {
-  color: var(--muted);
-  font-size: 11.5px;
+.agente .dropdown.dropdown-icon.agente-proveedor {
+  height: 30px;
+  background: var(--agente-pasar);
+  color: var(--text);
 }
 
 .agente-ajustes input {
-  padding: 7px 9px;
+  height: 30px;
+  padding: 0 10px;
   border: 1px solid var(--agente-borde);
   border-radius: 8px;
   background: var(--agente-hondo);
   color: var(--text);
   font: inherit;
+  font-size: 12.5px;
   user-select: text;
+}
+
+.agente-ajustes input:focus-visible {
+  outline: none;
+  border-color: light-dark(rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.28));
+}
+
+.agente-clave {
+  flex: 1;
+  min-width: 0;
+}
+
+.agente-clave-sin {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.agente-busca-modelo {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.agente-busca-modelo svg {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.agente-busca-modelo input {
+  flex: 1;
+  padding-left: 30px;
+}
+
+/* La lista de modelos: logo, nombre sin guiones y si ve imágenes; el elegido, con el fondo suave de la marca. */
+.agente-modelos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 232px;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+  scrollbar-width: thin;
+}
+
+.agente-modelo-fila {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+.agente-modelo-fila:hover {
+  background: var(--agente-pasar);
+}
+
+.agente-modelo-fila[aria-selected='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.agente-modelo-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agente-modelo-fila small {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.agente-modelo-cargando {
+  background: linear-gradient(90deg, var(--agente-pasar) 0%, var(--agente-elegido) 50%, var(--agente-pasar) 100%);
+  background-size: 200% 100%;
+  animation: agente-brillo 1.3s linear infinite;
+}
+
+.agente-modelos-vacio {
+  margin: 8px 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.agente-ajustes-nota {
+  margin: 0 2px;
+  font-size: 11.5px;
+}
+
+.agente-ajustes-nota[data-aviso] {
+  color: light-dark(#a35a00, #ffc266);
 }
 
 .agente-ajustes-botones {
@@ -778,8 +927,67 @@
   gap: 7px;
 }
 
+/* Las otras IA del equipo (antes, el punto verde junto a «Agente» en el editor), con lo que quiere decir el punto. */
+.agente-otras {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--agente-borde);
+  border-radius: 10px;
+  background: var(--agente-hondo);
+}
+
+.agente-otras .ai-dot {
+  align-self: start;
+  margin-top: 5px;
+}
+
+.agente-otras-texto strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.agente-otras-texto p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.agente-otras button {
+  height: 28px;
+  padding: 0 12px;
+}
+
+.agente-borrar-clave {
+  margin-right: auto;
+}
+
+/* Los logos de los modelos: los de un solo color toman el de la letra. */
+.logo-modelo {
+  flex: none;
+  display: inline-block;
+  object-fit: contain;
+}
+
+.logo-modelo-tinta {
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.logo-modelo-vacio {
+  border-radius: 50%;
+  background: var(--agente-elegido);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .agente-ajustes {
+  .agente-ajustes,
+  .agente-modelo-cargando {
     animation: none;
   }
 }

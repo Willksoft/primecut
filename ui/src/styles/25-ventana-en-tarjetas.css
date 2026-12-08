@@ -30,22 +30,46 @@
   border-radius: 3px;
 }
 
-/* En un visor estrecho los controles bajan de línea en vez de cortarse en el borde de su tarjeta. */
+/* El play va siempre en el centro del visor: con sitio, el tiempo a la izquierda y los ajustes a la derecha; en un
+   visor estrecho (las distribuciones verticales), el play arriba, en medio, y debajo el tiempo y los ajustes, también
+   centrados, en vez de cortarse en el borde de su tarjeta. */
+.editor .workspace .viewer {
+  container: visor / inline-size;
+}
+
 .editor .workspace .transport {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: 'time play rate';
   gap: 4px 10px;
 }
 
-.editor .workspace .transport > .time,
-.editor .workspace .transport > .rate {
-  flex: 1 1 0;
-  min-width: max-content;
+.editor .workspace .transport > .time {
+  grid-area: time;
+}
+
+.editor .workspace .transport > .playback {
+  grid-area: play;
 }
 
 .editor .workspace .transport > .rate {
+  grid-area: rate;
   justify-content: flex-end;
+}
+
+@container visor (max-width: 620px) {
+  .editor .workspace .transport {
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      'play play'
+      'time rate';
+    justify-content: center;
+    column-gap: 16px;
+  }
+
+  .editor .workspace .transport > .playback {
+    justify-self: center;
+  }
 }
 
 /* Dentro de las tarjetas la barra de desplazamiento es fina y sin flechas. */

@@ -114,10 +114,45 @@ test('sobre un proyecto que ya existe: lo copia con rutas completas, no toca el 
   const antes = JSON.parse(readFileSync(join(r.salida, 'harness', 'antes.primecut'), 'utf8')) as { media: string[] }
   assert.equal(antes.media[0], join(origen, 'foto.png'))
   assert.match(sistemas[0], /ya existe/)
-  assert.match(primeros[0], /Pidió: Haz un anuncio/)
+  assert.match(primeros[0], /Dijo: Haz un anuncio/)
   assert.match(primeros[0], /Se hizo: Tres escenas/)
   assert.ok(eventos.some((e) => e.tipo === 'cambio' && e.proyecto === r.proyecto))
   assert.ok(eventos.filter((e) => e.tipo === 'resultado').every((e) => e.tipo === 'resultado' && Array.isArray(e.rutas)))
+})
+
+test('un saludo no se monta: pregunta y propone, sin crear nada, y la respuesta sigue la conversación', async () => {
+  const r = await ejecutarEncargo(base_(proveedorSimulado(), { encargo: 'hola' }))
+  assert.equal(r.estado, 'pregunta', r.motivo)
+  assert.equal(r.existeProyecto, false)
+  assert.match(r.resumenDelModelo ?? '', /\?/)
+  assert.ok((r.sugerencias ?? []).length >= 2)
+  // Lo que se le preguntó viaja como contexto al siguiente encargo, marcado como pregunta.
+  const primeros: string[] = []
+  const guion = (_s: string, _r: number, _e: string, mensajes: readonly Message[]): PasoGuion => {
+    primeros.push(contentText(mensajes.find((m) => m.role === 'user')!.content))
+    return { texto: '¿Para qué red es?', llamadas: [] }
+  }
+  const otra = await ejecutarEncargo(base_(proveedorSimulado(guion), { encargo: 'Un video de mi cafetería', historial: [{ encargo: 'hola', resumen: r.resumenDelModelo, pregunto: true }] }))
+  assert.match(primeros[0], /Le preguntaste \(sin montar nada\)/)
+  // Sin tocar nada, contestar con una pregunta y sin herramientas también es preguntar.
+  assert.equal(otra.estado, 'pregunta', otra.motivo)
+  assert.equal(otra.resumenDelModelo, '¿Para qué red es?')
+})
+
+test('preguntar después de cambiar el proyecto no se acepta: hay que terminar', async () => {
+  const respuestas: string[] = []
+  const guion = (sistema: string, ronda: number): PasoGuion => {
+    const proyecto = /entregar: (.+?) \(/.exec(sistema)![1]
+    const pasos: PasoGuion[] = [
+      { texto: '', llamadas: [{ nombre: 'primecut_capas', datos: { proyecto, capas: [{ tipo: 'texto', texto: 'Hola', en: 0, hasta: 1 }] } }] },
+      { texto: '', llamadas: [{ nombre: 'harness_preguntar', datos: { mensaje: '¿Te gusta?' } }] },
+      { texto: '', llamadas: [{ nombre: 'primecut_ver_cuadros', datos: { proyecto } }, { nombre: 'primecut_revisar', datos: { proyecto } }, { nombre: 'harness_terminar', datos: { resumen: 'hecho' } }] },
+    ]
+    return pasos[Math.min(ronda, pasos.length - 1)]
+  }
+  const r = await ejecutarEncargo(base_(proveedorSimulado(guion), { alEvento: (e) => e.tipo === 'resultado' && e.herramienta === 'harness_preguntar' && respuestas.push(e.texto) }))
+  assert.equal(r.estado, 'terminado', r.motivo)
+  assert.match(respuestas.join(' '), /Ya cambiaste el proyecto/)
 })
 
 test('sobre un proyecto que ya existe, lo que la revisión ya señalaba antes no impide terminar', async () => {
@@ -386,8 +421,10 @@ for (const api of ['anthropic', 'openai'] as const) {
       assert.equal(r.estado, 'terminado', r.motivo)
       assert.ok(r.existeProyecto && existsSync(r.proyecto))
       assert.equal(r.revision?.aprobado, true)
-      const proyecto = JSON.parse(readFileSync(r.proyecto, 'utf8')) as { items: unknown[] }
-      assert.equal(proyecto.items.length, 2)
+      // El fondo va en la pista principal (es la base del video) y el título encima.
+      const proyecto = JSON.parse(readFileSync(r.proyecto, 'utf8')) as { items: unknown[]; clips: { title?: unknown }[] }
+      assert.equal(proyecto.items.length, 1)
+      assert.ok(proyecto.clips.some((c) => c.title), 'el fondo no está en la principal')
       // La hoja de cuadros llegó al modelo como imagen en la petición siguiente.
       assert.ok(servidor.recibidos.some((x) => x.imagenesUltimo > 0))
       assert.ok(r.archivosCreados.some((a) => a.startsWith('revision/') && a.endsWith('.jpg')))

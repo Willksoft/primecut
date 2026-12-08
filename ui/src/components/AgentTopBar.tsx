@@ -1,13 +1,13 @@
 /**
- * La barra de arriba de la pantalla «Agente», como la de un gestor de agentes: el logo, la barra
- * lateral, atrás y adelante entre conversaciones y buscar; a la derecha, la conversación que está
- * trabajando (si hay una), el menú y volver al editor.
+ * La barra de arriba de la pantalla «Agente», como la de un gestor de agentes: la barra lateral,
+ * atrás y adelante entre conversaciones y buscar; a la derecha, la conversación que está trabajando
+ * (si hay una), el menú y «Editor» para volver.
  */
 import { useEffect, useRef, useState } from 'react'
 import { buscar, cerrarAgente, elegirConversacion, irA, puedeIr, useAgente, verAjustes } from '../agente'
-import { ArrowLeft, ArrowRight, Ellipsis, LayoutPanelLeft, Search, X } from '../icons'
+import { ArrowLeft, ArrowRight, Ellipsis, LayoutPanelLeft, Search, Undo2, X } from '../icons'
 import { reloj } from '../model/agente'
-import { Logo } from './Logo'
+import { Rebote } from './Rebote'
 
 /** La hora, cada segundo mientras `activo` (para los relojes de lo que está trabajando). */
 export function useAhora(activo: boolean): number {
@@ -81,9 +81,6 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
   return (
     <header className="agente-arriba">
       <div className="agente-arriba-inicio">
-        <span className="agente-logo" title="Prime Cut Pro">
-          <Logo size={22} />
-        </span>
         <button className="icon" onClick={onLado} aria-expanded={lado} aria-controls="agente-lado" aria-label="Barra lateral" title={lado ? 'Ocultar la barra lateral' : 'Enseñar la barra lateral'}>
           <LayoutPanelLeft size={16} />
         </button>
@@ -126,13 +123,14 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
       <div className="agente-arriba-fin">
         {enMarcha && (
           <button className="agente-pastilla borde-holo" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
-            <span className="agente-punto" data-estado="trabajando" aria-hidden />
-            Trabajando · {reloj(ahora - (inicio ?? ahora))}
+            <span className="agente-vivo">Trabajando</span>
+            <Rebote />
+            <span className="agente-pastilla-reloj">{reloj(ahora - (inicio ?? ahora))}</span>
           </button>
         )}
         <Menu onOtros={onOtros} />
-        <button className="agente-ir-editor" onClick={cerrarAgente} title="Volver al editor (Esc)">
-          Volver al editor
+        <button className="agente-ir-editor" onClick={cerrarAgente} title="Volver al editor (Esc)" aria-label="Volver al editor">
+          <Undo2 size={14} aria-hidden /> Editor
         </button>
       </div>
     </header>

@@ -82,13 +82,159 @@
   margin-top: 10px;
 }
 
+/* Como un chat: lo que dice la persona, en burbuja a la derecha; lo del agente, a la izquierda. */
+.agente-encargo {
+  display: flex;
+  flex-direction: column;
+}
+
 .agente-dicho {
-  margin: 18px 18px 4px;
-  font-size: 14.5px;
-  line-height: 1.35;
+  align-self: flex-end;
+  max-width: min(78%, 520px);
+  margin: 18px 18px 4px 48px;
+  padding: 8px 13px 9px;
+  border-radius: 16px 16px 5px 16px;
+  background: light-dark(#ececf0, #2a2a30);
+  font-size: 14px;
+  line-height: 1.4;
   font-weight: 500;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
   user-select: text;
+  transform-origin: 100% 100%;
+  animation: agente-burbuja 280ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+/* Lo que mandó la persona con su encargo, bajo su burbuja y alineado a la derecha. */
+.agente-adjuntos {
+  align-self: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: min(78%, 520px);
+  margin: 2px 18px 2px 48px;
+  animation: agente-entra 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+}
+
+.agente-adjunto-foto {
+  height: auto;
+  padding: 0;
+  border: 1px solid var(--agente-borde);
+  border-radius: 12px;
+  overflow: hidden;
+  /* Un cuadriculado bajo la imagen: se ve si el logo trae fondo o es transparente. */
+  background: repeating-conic-gradient(light-dark(#e6e6ea, #2a2a30) 0 25%, light-dark(#f7f7f9, #202024) 0 50%) 0 0 / 12px 12px;
+}
+
+.agente-adjunto-foto img {
+  display: block;
+  height: 72px;
+  max-width: 160px;
+  object-fit: contain;
+}
+
+.agente-adjunto-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 240px;
+  padding: 0 10px;
+  border: 1px solid var(--agente-borde);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.agente-adjunto-ficha span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agente-riel + .agente-dicho {
+  margin-top: 12px;
+}
+
+/* Lo que responde el agente: burbuja a la izquierda, con el filo del degradado de la marca. */
+.agente-resumen {
+  align-self: flex-start;
+  max-width: min(86%, 560px);
+  margin: 12px 48px 0 18px;
+  padding: 9px 13px 10px;
+  border-radius: 16px 16px 16px 5px;
+  background: light-dark(#ffffff, #1d1d22);
+  border: 1px solid var(--agente-borde);
+  color: var(--text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  transform-origin: 0 100%;
+  animation: agente-burbuja 320ms cubic-bezier(0.2, 0.9, 0.25, 1.1) 60ms both;
+}
+
+.agente-encargo[data-pregunta] .agente-resumen {
+  font-size: 14px;
+}
+
+.agente-sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 48px 0 18px;
+}
+
+.agente-sugerencias button {
+  height: auto;
+  min-height: 30px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--agente-borde);
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+  white-space: normal;
+  animation: agente-entra 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.agente-sugerencias button:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+  border-color: light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.24));
+}
+
+.agente-sugerencias button:active {
+  transform: scale(0.97);
+}
+
+@keyframes agente-burbuja {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes agente-entra {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agente-dicho,
+  .agente-resumen,
+  .agente-sugerencias button,
+  .agente-paso,
+  .agente-decide {
+    animation: none;
+  }
 }
 
 .agente-riel {
@@ -114,6 +260,7 @@
   display: grid;
   grid-template-columns: 28px 17px minmax(0, 1fr);
   align-items: start;
+  animation: agente-entra 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .agente-paso time {
@@ -163,24 +310,25 @@
   margin: 4px 0 0 4px;
 }
 
+/* Lo que hace ahora no lleva punto en el riel: lo dicen la frase con el degradado y los puntos que rebotan. */
 .agente-paso[data-tipo='ahora'] i {
-  background: #ff453a;
-  animation: agente-latido 1.4s ease-in-out infinite;
+  visibility: hidden;
 }
 
+.agente-ahora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Lo aprobado y terminado, con el degradado de la marca (no un verde). */
 .agente-paso[data-tipo='bien'] i {
-  background: #30d158;
+  background: var(--holo-line);
 }
 
 .agente-paso[data-tipo='tu'] i {
   border-radius: 2px;
   background: var(--text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .agente-paso[data-tipo='ahora'] i {
-    animation: none;
-  }
 }
 
 .agente-tira {
@@ -205,25 +353,19 @@
   object-fit: cover;
 }
 
-.agente-resumen {
-  margin: 12px 18px 0 63px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
 .agente-cuenta {
-  margin: 6px 18px 0 63px;
+  margin: 6px 18px 0 20px;
   color: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 .agente-decide {
-  margin: 14px 18px 0 63px;
+  margin: 14px 18px 0 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  animation: agente-entra 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
 }
 
 .agente-decide > div {
@@ -232,7 +374,52 @@
   flex-wrap: wrap;
 }
 
-/* ——— Lo que miró y el timeline del proyecto ——— */
+/* ——— Archivos arrastrados encima de la pantalla ——— */
+
+.agente-soltar {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  gap: 16px;
+  padding: 28px;
+  background: light-dark(rgb(255 255 255 / 0.72), rgb(10 10 12 / 0.74));
+  backdrop-filter: blur(10px);
+  animation: agente-entra 160ms ease-out both;
+}
+
+.agente-soltar > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.28));
+  border-radius: 18px;
+  color: var(--muted);
+  text-align: center;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.agente-soltar > div:hover {
+  border-color: var(--text);
+  background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05));
+  color: var(--text);
+}
+
+.agente-soltar strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.agente-soltar svg {
+  stroke: currentColor;
+}
+
+/* ——— El visor que reproduce el proyecto y su timeline ——— */
 
 .agente-der {
   min-width: 0;
@@ -258,11 +445,80 @@
   font-size: 11.5px;
 }
 
-.agente-visor img {
+/* La pantalla del visor: el cuadro del proyecto, tan grande como quepa y centrado, sin deformarse. */
+.agente-visor-pantalla {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.agente-visor-pantalla[hidden] {
+  display: none;
+}
+
+.agente-visor-pantalla :is(canvas, img) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
   max-width: 100%;
   max-height: 100%;
-  object-fit: contain;
   border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  animation: agente-entra 300ms ease-out both;
+}
+
+.agente-visor-pantalla canvas {
+  /* El lienzo trae las medidas del proyecto; el CSS lo encaja. */
+  object-fit: contain;
+}
+
+.agente-visor-barra {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.agente-visor-barra .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+  transition: transform 140ms ease;
+}
+
+.agente-visor-barra .icon:active {
+  transform: scale(0.92);
+}
+
+.agente-visor-reloj {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agente-visor-nota {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.agente-visor-volver {
+  position: absolute;
+  right: 12px;
+  top: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
 }
 
 .agente-hoja {

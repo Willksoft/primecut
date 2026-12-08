@@ -45,6 +45,30 @@ test('agente: la bitácora dice lo hecho en frases, junta lo repetido y acaba co
   assert.equal(bitacora(registros, false).some((l) => l.tipo === 'ahora'), false)
 })
 
+test('agente: con lo que pide cada orden, la bitácora dice qué hizo en concreto y lo de «ahora» no repite lo hecho', () => {
+  const llamada = (id: string, herramienta: string, breve: object) => r({ tipo: 'llamada', id, herramienta, datos: '{"recortado', breve: JSON.stringify(breve) })
+  const hecho = (id: string, herramienta: string) => r({ tipo: 'resultado', id, herramienta, ok: true, texto: '' })
+  const registros = [
+    r({ tipo: 'modelo', texto: 'Creo el proyecto.' }),
+    llamada('a', 'primecut_nuevo', { formato: '9:16' }),
+    hecho('a', 'primecut_nuevo'),
+    llamada('b', 'primecut_mas', { orden: 'primecut_catalogo', datos: { que: 'piezas', buscar: 'logo reveal' } }),
+    hecho('b', 'primecut_catalogo'),
+    llamada('c', 'primecut_capas', { capas: [{ tipo: 'forma', pista: 'principal' }, { tipo: 'texto', texto: 'Café Oliva' }, { tipo: 'pieza', pieza: 'pn-logo' }] }),
+    hecho('c', 'primecut_capas'),
+    llamada('d', 'primecut_capas', { capas: [{ editar: 'Título', color: '#fff' }] }),
+    hecho('d', 'primecut_capas'),
+  ]
+  assert.deepEqual(
+    bitacora(registros, true).map((l) => l.texto),
+    ['Creó el proyecto en 9:16', 'Buscó «logo reveal» en piezas', 'Montó 3 capas: el fondo y «Café Oliva»…', 'Ajustó una capa', 'Pensando el siguiente paso'],
+  )
+  // Mientras una orden corre, lo dice en gerundio; lo que dijo el modelo antes de lo último hecho no se repite.
+  const corriendo = bitacora([...registros, llamada('e', 'primecut_ver_cuadros', { segundos: [1, 2] })], true)
+  assert.equal(corriendo.at(-1)!.texto, 'Mirando cómo queda')
+  assert.equal(bitacora(registros.slice(0, 3), true).at(-1)!.texto, 'Pensando el siguiente paso')
+})
+
 test('agente: el final: listo, parado o con el motivo', () => {
   const fin = (estado: string, motivo = '') => bitacora([r({ tipo: 'fin', resumen: { estado, motivo, proyecto: 'p', existeProyecto: true, segundos: 1, costeUsd: 0, revision: null } })], false)[0]
   assert.deepEqual(pick(fin('terminado')), { texto: 'Listo y revisado', tipo: 'bien' })

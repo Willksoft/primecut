@@ -137,6 +137,9 @@ test('definiciones: las de la sesión, sin datos internos, con la orden de termi
   for (const n of ['primecut_exportar', 'primecut_traer', 'primecut_en_vivo', 'primecut_comparar']) assert.ok(!nombres.includes(n), n)
   assert.ok(definiciones(politica({ exportar: true })).some((d) => d.nombre === 'primecut_exportar'))
   assert.ok(definiciones(politica({ conReferencia: true })).some((d) => d.nombre === 'primecut_comparar'))
+  // Con imágenes de la persona (quizá un logo en JPG), se ofrece limpiar el logo; sin ellas, no ocupa sitio.
+  assert.ok(definiciones(politica({ conImagenes: true })).some((d) => d.nombre === 'primecut_logo_sin_fondo'))
+  assert.ok(!nombres.includes('primecut_logo_sin_fondo'))
   assert.doesNotMatch(JSON.stringify(definiciones(politica({ todas: true }))), /"aliases"/)
   assert.ok(new Set(nombres).size === nombres.length)
 })

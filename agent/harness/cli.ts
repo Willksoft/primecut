@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { listarModelos } from './lista-modelos.ts'
 import { ejecutarEncargo } from './motor.ts'
 import { crearProveedor, esProveedor, MODELO_ANTHROPIC, NOMBRES, type NombreProveedor } from './modelos.ts'
 import { ocultar } from './secretos.ts'
@@ -43,7 +44,8 @@ Trabajo:
                          Por defecto: Documentos\\Prime Cut Pro\\Harness\\<fecha>-<encargo>
   --nombre NOMBRE        nombre del proyecto
   --base PROYECTO        trabaja sobre un .primecut que ya existe (se copia; el original no se toca)
-  --historial ARCHIVO    JSON con los encargos anteriores de la conversación: [{"encargo", "resumen"}]
+  --historial ARCHIVO    JSON con los encargos anteriores de la conversación: [{"encargo", "resumen", "pregunto"}]
+                         («pregunto»: true si en ese turno solo contestó con preguntas)
   --exportar             permite (y pide) exportar el video al final
   --ventana              permite mirar la aplicación abierta y abrir en ella el proyecto terminado
   --todas                ofrece al modelo todas las órdenes permitidas, no solo el perfil compacto
@@ -59,6 +61,8 @@ Frenos:
 
 Salida:
   --json                 cada evento como una línea JSON (para otros programas)
+  --modelos              solo escribe (en JSON) los modelos de --proveedor: los que da para la clave o,
+                         si no contesta, los del catálogo
   --escuchar             lee de la entrada una línea JSON por mensaje: {"tipo":"correccion","texto":"…"}
                          le llega al modelo entre ronda y ronda; {"tipo":"cancelar"} cancela
   --ayuda                esta ayuda
@@ -74,7 +78,7 @@ interface Opciones {
 }
 
 const CON_VALOR = new Set(['proveedor', 'modelo', 'url', 'clave-env', 'esfuerzo', 'param-tokens', 'referencia', 'salida', 'nombre', 'base', 'historial', 'pasos', 'minutos', 'tokens', 'max-salida', 'contexto', 'reintentos', 'archivo'])
-const BANDERAS = new Set(['sin-imagenes', 'exportar', 'ventana', 'todas', 'json', 'escuchar', 'ayuda', 'help', 'h'])
+const BANDERAS = new Set(['sin-imagenes', 'exportar', 'ventana', 'todas', 'json', 'escuchar', 'modelos', 'ayuda', 'help', 'h'])
 
 export class ErrorDeUso extends Error {}
 
@@ -123,9 +127,9 @@ export function leerHistorial(ruta: string): TurnoAnterior[] {
   if (!Array.isArray(datos)) throw new ErrorDeUso('«--historial» tiene que ser una lista JSON de {"encargo", "resumen"}.')
   return datos.flatMap((t): TurnoAnterior[] => {
     if (typeof t !== 'object' || t === null) return []
-    const { encargo, resumen } = t as Record<string, unknown>
+    const { encargo, resumen, pregunto } = t as Record<string, unknown>
     if (typeof encargo !== 'string' || !encargo.trim()) return []
-    return [{ encargo, ...(typeof resumen === 'string' && resumen.trim() ? { resumen } : {}) }]
+    return [{ encargo, ...(typeof resumen === 'string' && resumen.trim() ? { resumen } : {}), ...(pregunto === true ? { pregunto: true } : {}) }]
   })
 }
 
@@ -178,7 +182,7 @@ export function lineaDeEvento(e: Evento): string | undefined {
 }
 
 export function textoDeResumen(r: Resumen): string {
-  const estado = { terminado: 'TERMINADO', incompleto: 'INCOMPLETO', cancelado: 'CANCELADO', error: 'ERROR' }[r.estado]
+  const estado = { terminado: 'TERMINADO', pregunta: 'PREGUNTA', incompleto: 'INCOMPLETO', cancelado: 'CANCELADO', error: 'ERROR' }[r.estado]
   return [
     '',
     `== ${estado}: ${r.motivo}`,
@@ -187,7 +191,8 @@ export function textoDeResumen(r: Resumen): string {
     r.costeUsd ? `   coste aproximado: ${r.costeUsd.toFixed(4).replace('.', ',')} USD (según el catálogo de precios)` : '',
     `   proyecto: ${r.existeProyecto ? r.proyecto : `(no se creó) ${r.proyecto}`}`,
     r.revision ? `   revisión: ${r.revision.aprobado ? 'aprobada' : 'sin aprobar'}${r.revision.vuelta ? ` (vuelta ${r.revision.vuelta})` : ''}${r.revision.pendientes.length ? ` · pendiente: ${r.revision.pendientes.slice(0, 3).join(' · ')}` : ''}` : '   revisión: no se pasó',
-    r.resumenDelModelo ? `   resumen del modelo: ${r.resumenDelModelo.replace(/\s+/g, ' ').slice(0, 600)}` : '',
+    r.resumenDelModelo ? `   ${r.estado === 'pregunta' ? 'le dice' : 'resumen del modelo'}: ${r.resumenDelModelo.replace(/\s+/g, ' ').slice(0, 600)}` : '',
+    r.sugerencias?.length ? `   sugerencias: ${r.sugerencias.map((s) => `«${s}»`).join(' · ')}` : '',
     `   archivos creados (${r.archivosCreados.length}): ${r.archivosCreados.slice(0, 20).join(', ')}${r.archivosCreados.length > 20 ? ', …' : ''}`,
     `   registro: ${r.registro}`,
   ]
@@ -213,6 +218,17 @@ export async function principal(argumentos: readonly string[]): Promise<number> 
   } catch (e) {
     process.stderr.write(`${(e as Error).message}\n`)
     return 2
+  }
+  // Solo la lista de modelos del proveedor (la pantalla «Agente», al pegar una clave): una línea JSON.
+  if (o.banderas.has('modelos')) {
+    const pedido = o.valores.get('proveedor')?.toLowerCase() ?? ''
+    if (!esProveedor(pedido)) {
+      process.stderr.write(`«--proveedor» es uno de: ${NOMBRES.join(', ')}.\n`)
+      return 2
+    }
+    const lista = await listarModelos(pedido, { url: o.valores.get('url') })
+    process.stdout.write(`${ocultar(JSON.stringify(lista))}\n`)
+    return 0
   }
   if (o.banderas.has('ayuda') || o.banderas.has('help') || o.banderas.has('h') || !o.encargo) {
     process.stdout.write(`${AYUDA}\n`)
@@ -280,7 +296,8 @@ export async function principal(argumentos: readonly string[]): Promise<number> 
       },
     })
     if (!json) escribir(textoDeResumen(resumen))
-    return resumen.estado === 'terminado' ? 0 : resumen.estado === 'cancelado' ? 130 : 1
+    // Preguntar antes de montar también es acabar bien: la conversación sigue con la respuesta de la persona.
+    return resumen.estado === 'terminado' || resumen.estado === 'pregunta' ? 0 : resumen.estado === 'cancelado' ? 130 : 1
   } catch (e) {
     process.stderr.write(`${ocultar((e as Error).message)}\n`)
     return e instanceof ErrorDeUso ? 2 : 1

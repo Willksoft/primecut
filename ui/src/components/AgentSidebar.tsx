@@ -20,15 +20,16 @@ export function hace(ms: number, ahora = Date.now()): string {
 }
 
 /** Lo que dice el punto de cada conversación. */
-export function estadoDe(c: Conversacion, enMarcha: string | null): 'trabajando' | 'decidir' | 'listo' | 'parado' | null {
+export function estadoDe(c: Conversacion, enMarcha: string | null): 'trabajando' | 'pregunta' | 'decidir' | 'listo' | 'parado' | null {
   if (c.id === enMarcha) return 'trabajando'
-  if (c.conflicto || (!c.proyectoId && c.resultado)) return 'decidir'
   const fin = c.turnos.at(-1)?.resumen
+  if (fin?.estado === 'pregunta') return 'pregunta'
+  if (c.conflicto || (!c.proyectoId && c.resultado)) return 'decidir'
   if (!fin) return null
   return fin.estado === 'terminado' ? 'listo' : 'parado'
 }
 
-const ESTADOS = { trabajando: 'trabajando', decidir: 'espera que decidas', listo: 'terminado', parado: 'parado' } as const
+const ESTADOS = { trabajando: 'trabajando', pregunta: 'te pregunta algo', decidir: 'espera que decidas', listo: 'terminado', parado: 'parado' } as const
 
 function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMarcha: string | null }) {
   const estado = estadoDe(c, enMarcha)
@@ -36,8 +37,14 @@ function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMar
     <li className="agente-conv" data-activa={activa || undefined}>
       <button onClick={() => elegirConversacion(c.id)} aria-current={activa || undefined} title={estado ? `${c.titulo} (${ESTADOS[estado]})` : c.titulo}>
         <span>{c.titulo}</span>
-        {estado && <i className="agente-estado" data-estado={estado} aria-hidden />}
-        <small>{hace(c.actualizada)}</small>
+        {/* Sin puntos: lo que trabaja lo dice con la palabra en degradado y lo que espera una decisión, en ámbar. */}
+        {estado === 'trabajando' ? (
+          <small className="agente-vivo">trabajando</small>
+        ) : estado === 'decidir' || estado === 'pregunta' ? (
+          <small className="agente-conv-espera">{estado === 'pregunta' ? 'pregunta' : 'decide'}</small>
+        ) : (
+          <small>{hace(c.actualizada)}</small>
+        )}
       </button>
       {estado !== 'trabajando' && (
         <button className="icon agente-quitar" onClick={() => quitarConversacion(c.id)} aria-label={`Quitar «${c.titulo}» de la lista`} title="Quitar de la lista (el proyecto no se borra)">
@@ -126,7 +133,7 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
               // Lo que trabaja o espera una decisión no queda escondido dentro de un proyecto plegado.
               const urge = suyas.some((c) => {
                 const e = estadoDe(c, enMarcha)
-                return e === 'trabajando' || e === 'decidir'
+                return e === 'trabajando' || e === 'decidir' || e === 'pregunta'
               })
               const desplegado = abiertos.has(p.id) || (q !== '' && suyas.length > 0) || urge
               const Carpeta = desplegado ? FolderOpen : Folder

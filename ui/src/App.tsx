@@ -2,7 +2,7 @@ import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaS
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
-import { AgentsBadge, AgentsDialog } from './components/AgentsDialog'
+import { AgentsDialog } from './components/AgentsDialog'
 import { AgentButton, AgentScreen } from './components/AgentScreen'
 import { abrirAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
@@ -162,7 +162,7 @@ export function App() {
       <div className="editor" hidden={home} data-layout={layout}>
         {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
         <div className="shell">
-        <Header onSettings={() => openSettings('project')} onAgents={openAgents} rail={rail !== null} />
+        <Header onSettings={() => openSettings('project')} rail={rail !== null} />
         <div className="workspace" style={sizes} data-aside={aside ?? undefined}>
           {aside && !asideAfter && panels[aside]}
           {aside && !asideAfter && <Splitter panel={aside} after={false} label={names[aside]} />}
@@ -327,7 +327,7 @@ function useNombresQueCaben(rail: boolean) {
   return { zona, caben }
 }
 
-function Header({ onSettings, onAgents, rail }: { onSettings: () => void; onAgents: () => void; rail: boolean }) {
+function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
@@ -341,7 +341,6 @@ function Header({ onSettings, onAgents, rail }: { onSettings: () => void; onAgen
       </div>
       <div className="actions">
         <LayoutMenu />
-        <AgentsBadge onOpen={onAgents} />
         <AgentButton onOpen={abrirAgente} />
         <button className="primary" onClick={commands.showExport} disabled={empty || exporting} title={`Exportar${hint('Exportar…')}`}>
           <Download size={15} /> Exportar

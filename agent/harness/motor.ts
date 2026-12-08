@@ -18,9 +18,10 @@ import { GATE } from '../mcp-compact.ts'
 import { conReintentos } from './conexion.ts'
 import { contarImagenes, hayQueRecortar, recortar, RECORTE_POR_DEFECTO, type OpcionesRecorte } from './contexto.ts'
 import { apuntar, faltas, nuevoProgreso, pendientesDe, type Progreso } from './estado.ts'
-import { ajustar, carpetasDeLectura, definiciones, ejecutar, resolverNombre, TERMINAR, type Contexto, type Ejecucion, type Politica } from './herramientas.ts'
+import { ajustar, carpetasDeLectura, definiciones, ejecutar, PREGUNTAR, PROPIAS, resolverNombre, TERMINAR, type Contexto, type Ejecucion, type Politica } from './herramientas.ts'
 import { Registro } from './registro.ts'
 import { ocultar } from './secretos.ts'
+import { breve } from './breve.ts'
 import { archivosDe, carpetaDeSesion, copiarDentro, copiarProyecto, slug } from './sesion.ts'
 import { instrucciones, mensajeDeEncargo } from './sistema.ts'
 import { usoVacio, type EstadoFinal, type Evento, type Proveedor, type Resumen, type TurnoAnterior, type Uso } from './tipos.ts'
@@ -110,7 +111,7 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
   const registro = new Registro(join(carpeta, 'harness', 'registro.jsonl'))
 
   const proveedor = opciones.proveedor
-  const politica: Politica = { salida: carpeta, lectura: [...carpetasDeLectura(), ...mediosDeBase], exportar: !!opciones.exportar, ventana: !!opciones.ventana, todas: !!opciones.todas, conReferencia: !!referencia }
+  const politica: Politica = { salida: carpeta, lectura: [...carpetasDeLectura(), ...mediosDeBase], exportar: !!opciones.exportar, ventana: !!opciones.ventana, todas: !!opciones.todas, conReferencia: !!referencia, conImagenes: archivos.some((a) => /\.(jpe?g|png|webp|bmp)$/i.test(a)) }
   const herramientas = definiciones(politica)
   const visibles = new Set(herramientas.map((h) => h.nombre))
   const sistema = instrucciones({ salida: carpeta, proyecto, referencia, archivos, exportar: politica.exportar, ventana: politica.ventana, veImagenes: proveedor.veImagenes, existe: !!opciones.base })
@@ -134,6 +135,8 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
   let estado: EstadoFinal = 'incompleto'
   let motivo = ''
   let resumenDelModelo: string | undefined
+  /** Contestó con preguntas y sugerencias en vez de montar (harness_preguntar o una pregunta sin herramientas). */
+  let pregunta: { mensaje: string; sugerencias: string[] } | undefined
   let contextoReal = 0
   let respuestasSinHerramientas = 0
   let sinAvance = 0
@@ -175,10 +178,25 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
     return responder('Aceptado: el encargo queda terminado.', false)
   }
 
+  /** Preguntar solo vale antes de tocar el proyecto: después, lo que se hizo se entrega y las dudas van en el resumen. */
+  const preguntar = (datos: unknown): AgentToolResult => {
+    const mensaje = campo(datos, 'mensaje')
+    if (typeof mensaje !== 'string' || !mensaje.trim()) return responder('Falta «mensaje»: lo que le dices a la persona.', true)
+    if (progreso.cambios > 0)
+      return responder(`Ya cambiaste el proyecto: no se puede dejar a medias. Termina el encargo (${TERMINAR}) y cuenta tus dudas o propuestas en el resumen.`, true)
+    const dadas = campo(datos, 'sugerencias')
+    const sugerencias = (Array.isArray(dadas) ? (dadas as unknown[]) : []).filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim().slice(0, 160)).slice(0, 4)
+    pregunta = { mensaje: mensaje.trim(), sugerencias }
+    resumenDelModelo = pregunta.mensaje
+    terminado = true
+    return responder('Aceptado: la persona verá tu mensaje y contestará en otro encargo.', false)
+  }
+
   const correr = (id: string, nombre: string): AgentToolResult => {
     llamadas++
     const datos = crudos.get(id)
     if (nombre === TERMINAR) return terminar(datos)
+    if (nombre === PREGUNTAR) return preguntar(datos)
     const restantes = (maxMs - (Date.now() - inicio)) / 60_000
     const hecho = ejecutor(nombre, datos, { politica, minutosRestantes: Math.max(1, restantes), veImagenes: proveedor.veImagenes })
     if (!hecho.error && apuntar(progreso, hecho.herramienta, hecho.datos, hecho.resultado)) emitir({ tipo: 'cambio', proyecto, cambios: progreso.cambios })
@@ -235,7 +253,7 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
     if (e.type === 'message_end' && e.message.role === 'assistant') alRecibir(e.message)
     else if (e.type === 'tool_execution_start') {
       pedidas.set(e.toolCallId, e.args)
-      emitir({ tipo: 'llamada', id: e.toolCallId, herramienta: e.toolName, datos: ocultar(JSON.stringify(e.args) ?? '').slice(0, 400) })
+      emitir({ tipo: 'llamada', id: e.toolCallId, herramienta: e.toolName, datos: ocultar(JSON.stringify(e.args) ?? '').slice(0, 400), breve: ocultar(JSON.stringify(breve(e.args)) ?? '') })
     } else if (e.type === 'tool_execution_end') {
       const resultado = e.result as AgentToolResult
       const real = campo(resultado.details, 'herramienta')
@@ -251,7 +269,7 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
         ms: Math.round(e.durationMs ?? 0),
         rutas: Array.isArray(rutas) ? rutas.filter((r): r is string => typeof r === 'string') : [],
       })
-      if (!cortada && !terminado && !senal.aborted && e.toolName !== TERMINAR) contarRepeticion(e.toolName, pedidas.get(e.toolCallId))
+      if (!cortada && !terminado && !senal.aborted && !PROPIAS.includes(e.toolName)) contarRepeticion(e.toolName, pedidas.get(e.toolCallId))
     }
   }
 
@@ -288,7 +306,11 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
     if (senal.aborted || respuesta.stopReason === 'aborted') return parar('cancelado', 'Cancelado por la persona.')
     if (respuesta.stopReason === 'error') return parar('error', `El modelo no respondió: ${respuesta.errorMessage ?? 'sin explicación'}`)
     const corregido = recoger()
-    if (corregido) terminado = false
+    if (corregido) {
+      terminado = false
+      pregunta = undefined
+    }
+    if (terminado && pregunta) return parar('pregunta', 'El modelo preguntó antes de montar: espera la respuesta de la persona.')
     if (terminado) return parar('terminado', 'El modelo terminó y la revisión está al día.')
 
     const usoHerramientas = respuesta.content.some((c) => c.type === 'toolCall')
@@ -310,6 +332,13 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
       if (!falta.length) {
         resumenDelModelo = textoDe(respuesta)
         return parar('terminado', 'El modelo terminó y la revisión está al día.')
+      }
+      // Sin haber tocado nada, una respuesta con preguntas es preguntar (como harness_preguntar, sin sugerencias).
+      const dicho = textoDe(respuesta)
+      if (progreso.cambios === 0 && dicho.includes('?')) {
+        pregunta = { mensaje: dicho, sugerencias: [] }
+        resumenDelModelo = dicho
+        return parar('pregunta', 'El modelo preguntó antes de montar: espera la respuesta de la persona.')
       }
       respuestasSinHerramientas++
       if (respuestasSinHerramientas >= 3) return parar('incompleto', 'El modelo dejó de usar herramientas sin terminar el encargo.')
@@ -408,10 +437,11 @@ export async function ejecutarEncargo(opciones: OpcionesEncargo): Promise<Resume
     existeProyecto: !!progreso.huella,
     revision: progreso.vueltas ? { aprobado: progreso.aprobado, ...(progreso.vuelta ? { vuelta: progreso.vuelta } : {}), pendientes: progreso.pendientes } : null,
     ...(resumenDelModelo ? { resumenDelModelo: ocultar(resumenDelModelo) } : {}),
+    ...(pregunta?.sugerencias.length ? { sugerencias: pregunta.sugerencias.map(ocultar) } : {}),
     archivosCreados: [],
     registro: registro.ruta,
   }
-  if (resumen.estado !== 'terminado' && final.length) registro.escribir({ tipo: 'faltaba', faltas: final })
+  if (resumen.estado !== 'terminado' && resumen.estado !== 'pregunta' && final.length) registro.escribir({ tipo: 'faltaba', faltas: final })
   registro.escribir({ tipo: 'contexto', turnos, imagenesEnContexto })
   const rutaResumen = join(carpeta, 'harness', 'resumen.json')
   writeFileSync(rutaResumen, '{}')

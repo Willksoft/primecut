@@ -244,6 +244,8 @@ export interface AgentSettings {
   available: boolean
   proveedor: string
   modelo: string
+  /** El nombre con que se enseña el modelo (sin guiones), si se eligió de la lista. */
+  nombreModelo?: string | null
   proveedores: { id: string; nombre: string; variable: string; guardada: boolean; entorno: boolean }[]
 }
 
@@ -298,6 +300,16 @@ function call<T>(type: string, payload: object = {}): Promise<T> {
     waiting.set(id, { resolve, reject })
     // El número de la petición y la orden van detrás: un dato que se llame igual no los puede pisar.
     webview.postMessage({ ...payload, id, type })
+  })
+}
+
+/** Como `call`, con archivos soltados encima: la aplicación lee su ruta (los File no la dicen). */
+function callWithFiles<T>(type: string, files: ArrayLike<File>): Promise<T> {
+  if (!webview) return Promise.reject(new Error('Esto solo funciona en la aplicación, no en el navegador de vista previa.'))
+  const id = ++counter
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    webview.postMessageWithAdditionalObjects({ id, type }, files)
   })
 }
 
@@ -361,8 +373,15 @@ export const platform = {
   /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
   agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
   /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */
-  agentSaveSettings: (proveedor: string, modelo: string, clave?: string) => call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}) }),
+  agentSaveSettings: (proveedor: string, modelo: string, clave?: string, nombre?: string) =>
+    call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}), ...(nombre ? { nombre } : {}) }),
+  /** Los modelos del proveedor para la clave pegada (o la guardada); llega de fuera: se lee con leerListaModelos. */
+  agentModels: (proveedor: string, clave?: string) => call<unknown>('agentModels', { proveedor, ...(clave ? { clave } : {}) }),
   agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
+  /** Las rutas de los archivos soltados sobre la pantalla «Agente» (no se importan al editor). */
+  agentDrop: (files: ArrayLike<File>) => (webview ? callWithFiles<string[]>('agentDrop', files) : Promise.resolve<string[]>([])),
+  /** La dirección de cada imagen dada al agente, para enseñarla en la conversación (null si no se puede). */
+  agentThumbs: (rutas: string[]) => (webview ? call<(string | null)[]>('agentThumbs', { rutas }) : Promise.resolve(rutas.map(() => null))),
   agentStart: (request: AgentRequest) => call<{ carpeta: string; proveedor: string; modelo: string }>('agentStart', request),
   agentSay: (texto: string) => call<null>('agentSay', { texto }),
   agentStop: () => call<null>('agentStop'),

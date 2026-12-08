@@ -135,6 +135,8 @@ export function drawTimeline(
   const { tracks } = scene
   /** Dónde manda cada cámara encendida (ver cameras.ts): se calcula al dibujar. */
   let runs = new Map<number, [number, number][]>()
+  /** Dónde queda la etiqueta con el nombre de cada clip (de izquierda a derecha), para no escribir encima. */
+  const names = new Map<number, [number, number]>()
   /** Una barra arriba del clip por cada animación, tan larga como dura. */
   const animations = (clip: edit.Clip, left: number, right: number, top: number) => {
     if (right < GUTTER || left > view.width) return
@@ -154,7 +156,15 @@ export function drawTimeline(
       g.fillStyle = '#ffd60a'
       g.fillRect(x, top + 1, wide, 3)
       g.fillRect(side ? x : x + wide - 1, top + 1, 1, 9)
-      if (wide > 34) g.fillText(`${seconds.toFixed(1)} s`, side ? x + 4 : x + wide - 31, top + 11)
+      if (wide <= 34) return
+      // Lo que dura, junto al final de su raya; si cae sobre el nombre del clip (clips cortos), no se escribe: la raya
+      // ya lo enseña.
+      const text = `${seconds.toFixed(1)} s`
+      const room = g.measureText(text).width
+      const at = side ? x + 4 : x + wide - room - 4
+      const name = names.get(clip.id)
+      if (name && at < name[1] + 4 && at + room > name[0] - 4) return
+      g.fillText(text, at, top + 11)
     })
   }
 
@@ -362,7 +372,9 @@ export function drawTimeline(
       const lead = clip.cam ? 36 : 0
       if (seen > 30) {
         g.fillStyle = 'rgb(0 0 0 / 0.5)'
-        g.fillRect(from, top, Math.min(seen, g.measureText(label).width + 12 + lead), 15)
+        const strip = Math.min(seen, g.measureText(label).width + 12 + lead)
+        g.fillRect(from, top, strip, 15)
+        names.set(clip.id, [from, from + strip])
         if (clip.cam) {
           eyeGlyph(from + 4, top + 3, !(clip as { hidden?: boolean }).hidden)
           cameraGlyph(from + 22, top + 3)

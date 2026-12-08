@@ -2,10 +2,9 @@
  * La ventana «Agentes»: conectar programas de IA, copiar la configuración MCP y pegarle las
  * guías y skills. Todo lo de aquí es `data-sin-ia`: lo toca la persona, no la IA.
  */
-import { User, X } from '../icons'
+import { X } from '../icons'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { hosted, platform, type AiEditorConfig } from '../platform'
-import { usePrefs } from '../preferences'
 import { notify } from '../store'
 import { AiSetup } from './AiSetup'
 import { Dropdown, type Choice } from './Dropdown'
@@ -184,22 +183,6 @@ function Guides() {
         ))}
       </ul>
     </div>
-  )
-}
-
-/** El botón de arriba: siempre está; el punto dice si una IA puede usar la aplicación. */
-export function AgentsBadge({ onOpen }: { onOpen: () => void }) {
-  const ai = usePrefs((s) => s.aiControl)
-  return (
-    <button
-      className="ai-badge"
-      data-sin-ia
-      onClick={onOpen}
-      title={ai ? 'Una IA puede usar la aplicación. Pulsa para conectar agentes o apagarlo.' : 'Conecta agentes de IA para que usen la aplicación.'}
-      aria-label="Agentes"
-    >
-      <User size={15} aria-hidden /> <span className="ai-dot" data-on={ai || undefined} aria-hidden />
-    </button>
   )
 }
 

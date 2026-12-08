@@ -7,7 +7,7 @@ import { parse, restore, serialize, type ProjectFile } from './model/project'
 import { parseTema } from './model/interfaz'
 import { duration, type Clip } from './model/timeline'
 import { hosted, platform, type MediaDto } from './platform'
-import { type Snapshot, appended, askMore, discardVoiceover, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
+import { type Snapshot, appended, askMore, discardVoiceover, dismiss, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
 export const currentProject = (): ProjectFile => {
   const { order, media, format, fps, resolution, tema, blur } = get()
@@ -162,6 +162,15 @@ function reset(projectId: string | null, project: string | null): void {
  * deshacer: los archivos que ya estaban se reutilizan y los nuevos se abren.
  */
 export async function replaceProject(data: unknown): Promise<void> {
+  notify('Cargando el proyecto', { kind: 'busy', key: 'abriendo' })
+  try {
+    await replaceNow(data)
+  } finally {
+    dismiss('abriendo')
+  }
+}
+
+async function replaceNow(data: unknown): Promise<void> {
   const file = parse(data)
   await warnMissingFonts(await adoptProjectFonts(file.fonts, file))
   leaveAllCompounds()
@@ -190,10 +199,13 @@ export async function replaceProject(data: unknown): Promise<void> {
 }
 
 export async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
-  const file = parse(data)
-  const missingFonts = await adoptProjectFonts(file.fonts, file)
+  // Mientras se buscan sus archivos y letras, se dice qué se está abriendo (y se quita al acabar, salga bien o no).
+  const shown = name ?? (typeof (data as { name?: unknown } | null)?.name === 'string' ? (data as { name: string }).name : null)
+  notify(shown ? `Abriendo «${shown}»` : 'Abriendo el proyecto', { kind: 'busy', key: 'abriendo' })
   restoring = true
   try {
+    const file = parse(data)
+    const missingFonts = await adoptProjectFonts(file.fonts, file)
     const found = await platform.resolve(file.media)
     reset(id, name)
     set({ screen: 'editor' })
@@ -219,10 +231,12 @@ export async function loadProject(data: unknown, id: string | null, name: string
         `${lost.length === 1 ? 'Falta 1 archivo' : `Faltan ${lost.length} archivos`}. Sus clips se conservan: pulsa «Localizar» en la biblioteca.`,
         { kind: 'error' },
       )
+    dismiss('abriendo')
     await warnMissingFonts(missingFonts)
     warnMissingSystemFonts(file)
   } finally {
     restoring = false
+    dismiss('abriendo')
   }
 }
 
@@ -351,10 +365,12 @@ export async function openStartup(): Promise<void> {
 
 export async function openStored(id: string): Promise<void> {
   const summary = get().projects.find((p) => p.id === id)
+  notify(summary ? `Abriendo «${summary.name}»` : 'Abriendo el proyecto', { kind: 'busy', key: 'abriendo' })
   try {
     await loadProject(await platform.openProject(id), id, summary?.name ?? null)
     await offerRecovery(id)
   } catch (e) {
+    dismiss('abriendo')
     notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
   }
 }

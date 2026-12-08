@@ -607,8 +607,18 @@ public partial class MainWindow : Window
                 case "agentSaveSettings":
                     result = AgentSaveSettings(root);
                     break;
+                case "agentModels":
+                    result = await AgentModelsAsync(root);
+                    break;
                 case "agentPick":
                     result = AgentPick(root);
+                    break;
+                case "agentDrop":
+                    // Lo soltado sobre la pantalla del agente: solo las rutas, para pasárselas como material.
+                    result = AgentGive(e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path));
+                    break;
+                case "agentThumbs":
+                    result = AgentThumbs(root);
                     break;
                 case "agentStart":
                     result = await AgentStartAsync(root);
