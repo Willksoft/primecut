@@ -11,6 +11,8 @@ import { idiomaDe, metadatosPagina } from '@/lib/servidor'
 import { sitio } from '@/lib/sitio'
 import { comun } from '@/lib/textos/comun'
 import { textosDocs } from '@/lib/textos/docs'
+import { textosTutoriales } from '@/lib/textos/tutoriales'
+import { minutos, tutorialDeTema } from '@/lib/tutoriales'
 
 /** La ruta va siempre en español (el proxy traduce la inglesa): una página por idioma y documento. */
 export function generateStaticParams() {
@@ -35,11 +37,15 @@ export async function generateMetadata(props: PageProps<'/[lang]/documentacion/[
 const localizar = (html: string, lang: Idioma) =>
   html.replace(/href="(\/[^"]*)"/g, (todo, href: string) => (/^\/demo(\/|$)/.test(href) ? todo : `href="${ruta(lang, href)}"`))
 
-function Guia({ c, lang }: { c: Contenido; lang: Idioma }) {
+/** Los temas de la ayuda. Si hay un tutorial en video del tema, se enlaza (se busca por el id en español). */
+function Guia({ c, lang, slug, idsEs }: { c: Contenido; lang: Idioma; slug: string; idsEs: string[] }) {
   const x = textosDocs[lang]
+  const xt = textosTutoriales[lang]
   return (
     <div className="docs-temas">
-      {(c.temas ?? []).map((t) => (
+      {(c.temas ?? []).map((t, i) => {
+        const video = tutorialDeTema(slug, idsEs[i] ?? t.id)
+        return (
         <section key={t.id} id={t.id} className="docs-tema" aria-labelledby={`${t.id}-titulo`}>
           <h2 id={`${t.id}-titulo`}>
             <a href={`#${t.id}`}>{t.titulo}</a>
@@ -60,8 +66,14 @@ function Guia({ c, lang }: { c: Contenido; lang: Idioma }) {
               </ul>
             </div>
           )}
+          {video && (
+            <Link className="docs-tema__video" href={ruta(lang, `/tutoriales/${video.slug}`)}>
+              ▶ {xt.verTutorial} ({minutos(video.duracion)})
+            </Link>
+          )}
         </section>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -104,7 +116,7 @@ export default async function PaginaDocumento(props: PageProps<'/[lang]/document
             </ul>
           </details>
         )}
-        {c.tipo === 'guia' ? <Guia c={c} lang={lang} /> : <div className="prosa docs__prosa" dangerouslySetInnerHTML={{ __html: localizar(c.html ?? '', lang) }} />}
+        {c.tipo === 'guia' ? <Guia c={c} lang={lang} slug={slug} idsEs={(p.es.temas ?? []).map((t) => t.id)} /> : <div className="prosa docs__prosa" dangerouslySetInnerHTML={{ __html: localizar(c.html ?? '', lang) }} />}
 
         <footer className="docs__pie" lang={lang}>
           <a href={enlaceOriginal} rel="noopener">

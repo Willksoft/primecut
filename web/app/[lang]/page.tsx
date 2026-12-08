@@ -19,6 +19,9 @@ import { aplicacion, faq } from '@/lib/esquemas'
 import { ruta } from '@/lib/rutas'
 import { idiomaDe } from '@/lib/servidor'
 import { portada } from '@/lib/textos/portada'
+import { textosTutoriales } from '@/lib/textos/tutoriales'
+import { tutoriales } from '@/lib/tutoriales'
+import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
@@ -30,6 +33,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const lang = await idiomaDe(params)
   const { porSlug, preguntas } = contenido(lang)
   const x = portada[lang].portada
+  const xt = textosTutoriales[lang]
   const f = (slug: string) => porSlug(slug)!
 
   return (
@@ -214,6 +218,23 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           <Planes lang={lang} />
         </div>
       </section>
+
+      {tutoriales.length > 0 && (
+        <section id="tutoriales" className="seccion" aria-labelledby="tutoriales-titulo">
+          <div className="envoltura">
+            <div className="seccion__cabeza">
+              <h2 id="tutoriales-titulo" className="titulo-seccion titulo-seccion--centro">
+                {xt.portadaTitulo}
+              </h2>
+              <p className="entrada entrada--centro">{xt.portadaTexto}</p>
+            </div>
+            <TarjetasTutoriales lang={lang} lista={tutoriales.slice(0, 3)} />
+            <p className="planes__nota">
+              <Link href={ruta(lang, '/tutoriales')}>{xt.verTodos}</Link>
+            </p>
+          </div>
+        </section>
+      )}
 
       <section className="seccion seccion--completa" aria-labelledby="preguntas-titulo">
         <div className="envoltura">

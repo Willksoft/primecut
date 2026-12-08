@@ -1,0 +1,15 @@
+{
+  "en": "first-video",
+  "titulo": { "es": "Tu primer video", "en": "Your first video" },
+  "descripcion": {
+    "es": "Importa tus clips, mira cómo entran en orden en la pista principal y reprodúcelos.",
+    "en": "Import your clips, see them line up in order on the main track and play them."
+  },
+  "ayuda": "guia/primeros-pasos#hacer-mi-primer-video",
+  "pasos": [
+    { "id": "importar", "es": "Pulsa «Importar» (o Ctrl+O) y elige tus videos, fotos y música.", "en": "Click Import («Importar») or press Ctrl+O and pick your videos, photos and music." },
+    { "id": "timeline", "es": "Los videos y las fotos entran en la pista principal, en el orden en que los elegiste.", "en": "Videos and photos go onto the main track, in the order you picked them." },
+    { "id": "reproducir", "es": "Pulsa reproducir (o la barra espaciadora) para ver el montaje.", "en": "Click play (or press the space bar) to watch the edit." },
+    { "id": "exportar", "es": "Cuando esté listo, «Exportar» guarda el video en tu equipo.", "en": "When it is ready, Export («Exportar») saves the video to your computer." }
+  ]
+}

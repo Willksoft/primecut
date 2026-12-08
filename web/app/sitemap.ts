@@ -5,6 +5,7 @@ import { ruta } from '@/lib/rutas'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
 import { slugs } from '@/lib/documentacion'
+import { tutoriales } from '@/lib/tutoriales'
 
 /** Fecha de la última revisión del contenido; cámbiala al publicar cambios grandes. */
 const revisado = new Date('2026-12-08')
@@ -22,6 +23,8 @@ const paginas: Entrada[] = [
   { interna: '/contacto', frecuencia: 'yearly', prioridad: 0.4 },
   { interna: '/privacidad', frecuencia: 'yearly', prioridad: 0.3 },
   { interna: '/terminos', frecuencia: 'yearly', prioridad: 0.3 },
+  { interna: '/tutoriales', frecuencia: 'monthly', prioridad: 0.7 },
+  ...tutoriales.map((t) => ({ interna: `/tutoriales/${t.slug}`, frecuencia: 'monthly' as const, prioridad: 0.6, imagen: t.portada })),
   { interna: '/documentacion', frecuencia: 'weekly', prioridad: 0.6 },
   ...slugs.map((slug) => ({ interna: `/documentacion/${slug}`, frecuencia: 'weekly' as const, prioridad: slug.startsWith('ia/') ? 0.3 : 0.5 })),
 ]

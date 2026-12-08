@@ -110,6 +110,9 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
             <Link className="menu__enlace" href={a('/preguntas')}>
               {t.preguntas}
             </Link>
+            <Link className="menu__enlace" href={a('/tutoriales')}>
+              {t.tutoriales}
+            </Link>
             <Link className="menu__enlace" href={a('/documentacion')}>
               {t.documentacion}
             </Link>
@@ -152,6 +155,7 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
             ))}
             <a href="/demo">{t.pruebalo}</a>
             <Link href={a('/preguntas')}>{t.preguntas}</Link>
+            <Link href={a('/tutoriales')}>{t.tutoriales}</Link>
             <Link href={a('/documentacion')}>{t.documentacion}</Link>
             <SelectorIdioma lang={lang} className="selector-idioma selector-idioma--movil" />
           </nav>

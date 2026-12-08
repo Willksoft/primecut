@@ -754,3 +754,48 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
   .docs__vecinas { grid-template-columns: minmax(0, 1fr); }
   .docs__vecina--siguiente { grid-column: auto; }
 }
+
+/* ---------- Tutoriales en video ---------- */
+
+.tutoriales { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 28px; }
+.tutoriales__tarjeta { display: grid; gap: 8px; }
+.tutoriales__portada { position: relative; display: block; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--linea); border-radius: var(--radio-chico); background: var(--tarjeta); }
+.tutoriales__portada img { display: block; width: 100%; height: auto; transition: transform .5s var(--t-suave); }
+.tutoriales__tarjeta:hover .tutoriales__portada img { transform: scale(1.03); }
+.tutoriales__duracion { position: absolute; right: 10px; bottom: 10px; padding: 3px 8px; border-radius: 8px; background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tutoriales__titulo { color: var(--texto); font-size: 1.125rem; font-weight: 500; }
+.tutoriales__tarjeta:hover .tutoriales__titulo { color: var(--acento); }
+.tutoriales__texto { color: var(--texto-3); font-size: 15px; }
+.tutoriales__nota { margin-top: 56px; color: var(--texto-3); }
+.tutoriales__nota a { color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+
+.cabeza-pagina--corta { padding-bottom: 8px; }
+.cabeza-pagina--corta h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); max-width: none; }
+
+.tutorial { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 28px; align-items: start; }
+.tutorial__video { overflow: hidden; border: 1px solid var(--linea-fuerte); border-radius: var(--radio-chico); background: #000; }
+.tutorial__video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.tutorial__pasos h2 { font-size: 15px; font-weight: 600; color: var(--texto); }
+.tutorial__pasos ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.tutorial__pasos button {
+  display: grid; grid-template-columns: 44px 1fr; gap: 8px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--radio-chico);
+  background: none; color: var(--texto-2); font: inherit; font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer;
+}
+.tutorial__pasos button:hover { background: var(--tarjeta); color: var(--texto); }
+.tutorial__pasos button[aria-current='step'] { background: var(--acento-fondo); color: var(--texto); }
+.tutorial__pasos button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.tutorial__tiempo { color: var(--acento); font-variant-numeric: tabular-nums; }
+.tutorial__enlaces { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 24px; }
+.tutorial__enlaces a { color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+.tutorial__otros { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 28px; }
+.tutorial__otros h2 { font-size: 1.5rem; font-weight: 500; }
+.tutorial__otros a { color: var(--texto-2); }
+.tutorial__otros a:hover { color: #fff; }
+
+.docs-tema__video { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--acento); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.docs-tutoriales { margin-top: 20px; color: var(--texto-3); }
+.docs-tutoriales a { color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .tutorial { grid-template-columns: minmax(0, 1fr); }
+}

@@ -54,6 +54,9 @@ export function Pie({ lang }: { lang: Idioma }) {
                 <Link href={a('/preguntas')}>{t.preguntasFrecuentes}</Link>
               </li>
               <li>
+                <Link href={a('/tutoriales')}>{t.tutoriales}</Link>
+              </li>
+              <li>
                 <Link href={a('/documentacion')}>{t.documentacion}</Link>
               </li>
               <li>

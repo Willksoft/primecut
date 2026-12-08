@@ -8,6 +8,7 @@ import { ruta } from '@/lib/rutas'
 import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
 import { comun } from '@/lib/textos/comun'
 import { textosDocs } from '@/lib/textos/docs'
+import { textosTutoriales } from '@/lib/textos/tutoriales'
 
 export const generateStaticParams = parametrosIdioma
 
@@ -21,6 +22,7 @@ export default async function Documentacion({ params }: PageProps<'/[lang]/docum
   const lang = await idiomaDe(params)
   const c = comun[lang]
   const x = textosDocs[lang]
+  const xt = textosTutoriales[lang]
 
   return (
     <>
@@ -35,6 +37,9 @@ export default async function Documentacion({ params }: PageProps<'/[lang]/docum
           <h1 id="titulo">{x.titulo}</h1>
           <p className="entrada">{x.entrada}</p>
           <BuscadorDocs lang={lang} entradas={buscables(lang)} />
+          <p className="docs-tutoriales">
+            {xt.portadaTexto} <Link href={ruta(lang, '/tutoriales')}>{xt.verTodos}</Link>
+          </p>
         </div>
       </section>
 

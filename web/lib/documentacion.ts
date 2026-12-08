@@ -52,6 +52,19 @@ export function vecinas(slug: string): [string | null, string | null] {
   return [i > 0 ? orden[i - 1] : null, i >= 0 && i < orden.length - 1 ? orden[i + 1] : null]
 }
 
+/**
+ * La ruta interna de un tema de la documentación («guia/exportar#elegir-como-exportar», con el id en español) con el
+ * ancla del idioma de la página: en inglés los temas tienen ids en inglés, en el mismo orden.
+ */
+export function rutaDeTema(ayuda: string, lang: Idioma): string {
+  const [slug, id] = ayuda.split('#')
+  const p = paginas[slug]
+  if (!p || !id) return `/documentacion/${ayuda}`
+  const i = (p.es.temas ?? p.es.indice ?? []).findIndex((t) => t.id === id)
+  const destino = i >= 0 ? (p[lang].temas ?? p[lang].indice ?? [])[i]?.id : undefined
+  return `/documentacion/${slug}#${destino ?? id}`
+}
+
 export interface Resultado {
   titulo: string
   texto: string

@@ -1,5 +1,5 @@
 /** Datos estructurados (schema.org) para buscadores y asistentes de IA, en el idioma de la página. */
-import type { BreadcrumbList, FAQPage, Organization, SoftwareApplication, WebSite, WithContext } from 'schema-dts'
+import type { BreadcrumbList, FAQPage, Organization, SoftwareApplication, VideoObject, WebSite, WithContext } from 'schema-dts'
 import { contenido } from './datos'
 import { locales, type Idioma } from './i18n'
 import { ruta } from './rutas'
@@ -60,4 +60,29 @@ export const migas = (pasos: { nombre: string; ruta: string }[]): WithContext<Br
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: pasos.map((paso, i) => ({ '@type': 'ListItem', position: i + 1, name: paso.nombre, item: absoluta(paso.ruta) })),
+})
+
+/** Un tutorial en video, con sus capítulos (cada paso es un momento del video). */
+export const videoTutorial = (
+  lang: Idioma,
+  v: { titulo: string; descripcion: string; pagina: string; video: string; portada: string; duracion: string; subido: string; pasos: { texto: string; desde: number; hasta: number }[] },
+): WithContext<VideoObject> => ({
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: v.titulo,
+  description: v.descripcion,
+  thumbnailUrl: absoluta(v.portada),
+  contentUrl: absoluta(v.video),
+  uploadDate: v.subido,
+  duration: v.duracion,
+  inLanguage: locales[lang].html,
+  url: absoluta(v.pagina),
+  publisher: { '@id': absoluta('/#organizacion') },
+  hasPart: v.pasos.map((p) => ({
+    '@type': 'Clip',
+    name: p.texto,
+    startOffset: Math.floor(p.desde),
+    endOffset: Math.ceil(p.hasta),
+    url: `${absoluta(v.pagina)}?t=${Math.floor(p.desde)}`,
+  })),
 })

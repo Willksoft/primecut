@@ -45,3 +45,4 @@ next-env.d.ts
 
 # documentación generada (scripts/documentacion.mjs)
 /contenido/docs/generado/
+/contenido/tutoriales/generado/
