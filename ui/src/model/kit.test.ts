@@ -8,18 +8,18 @@ import { restore, serialize } from './project.ts'
 import { newClip, type Clip } from './timeline.ts'
 import { TITLE } from './title.ts'
 
-const drawings = ['carousels', 'products', 'liquid', 'calls', 'motion-extra', 'social', 'data', 'lowers', 'more', 'carousels2', 'liquid2', 'screens', 'texts', 'clicks', 'morph', 'curtains', 'carousels3', 'screens2', 'curtains2', 'maps', 'notifications', 'textfx', 'glow', 'lists', 'agenda', 'agents', 'curtains3', 'data2', 'speech', 'nuevos', 'architect', 'inbox', 'builder', 'workflow', 'coder', 'promo', 'promokit', 'swiss', 'glowads', 'formia', 'desk', 'promo2', 'showreel', 'onda', 'lightui', 'buttons', 'particles', 'emitter', 'widgets'].map((name) => readFileSync(new URL(`../media/${name}.ts`, import.meta.url), 'utf8')).join('\n')
+const drawings = ['carousels', 'products', 'liquid', 'calls', 'motion-extra', 'social', 'data', 'lowers', 'more', 'carousels2', 'liquid2', 'screens', 'texts', 'clicks', 'morph', 'curtains', 'carousels3', 'screens2', 'curtains2', 'maps', 'notifications', 'textfx', 'glow', 'lists', 'agenda', 'agents', 'curtains3', 'data2', 'speech', 'nuevos', 'architect', 'inbox', 'builder', 'workflow', 'coder', 'promo', 'promokit', 'swiss', 'glowads', 'formia', 'desk', 'promo2', 'showreel', 'onda', 'lightui', 'buttons', 'particles', 'emitter', 'widgets', 'logointros'].map((name) => readFileSync(new URL(`../media/${name}.ts`, import.meta.url), 'utf8')).join('\n')
 
 test('cada pieza del catálogo tiene su dibujo, sin repetidas', () => {
   assert.equal(new Set(KIT.map((k) => k.kind)).size, KIT.length)
   assert.equal(new Set(GRAPHICS.map((g) => g.kind)).size, GRAPHICS.length)
   for (const k of KIT) {
     // Los efectos de texto que solo mueven letras se registran con moving('tf-…'), a veces en varias líneas.
-    assert.ok(drawings.includes(`DRAW['${k.kind}'] =`) || drawings.includes(`piece('${k.kind}', (b)`) || new RegExp(`moving\\(\\s*'${k.kind}'`).test(drawings), `sin dibujo: ${k.kind}`)
+    assert.ok(drawings.includes(`DRAW['${k.kind}'] =`) || drawings.includes(`piece('${k.kind}', (b)`) || new RegExp(`(moving|intro)\\(\\s*'${k.kind}'`).test(drawings), `sin dibujo: ${k.kind}`)
     assert.equal(graphicKind(k.kind).group, k.group)
     assert.equal(graphicTitle(k.kind).text, k.text)
   }
-  const drawn = [...drawings.matchAll(/(?:DRAW\[|moving\(\s*)'([\w-]+)'/g), ...drawings.matchAll(/piece\('(ui-[\w-]+)'/g)].map((m) => m[1])
+  const drawn = [...drawings.matchAll(/(?:DRAW\[|moving\(\s*|intro\(\s*)'([\w-]+)'/g), ...drawings.matchAll(/piece\('(ui-[\w-]+)'/g)].map((m) => m[1])
   for (const kind of drawn) assert.ok(KIT.some((k) => k.kind === kind), `sin ficha: ${kind}`)
   for (const group of KIT_GROUPS) assert.ok(KIT.filter((k) => k.group === group).length >= 9, group)
   assert.ok(hasGlass('lg-button') && !hasGlass('car-slide'))

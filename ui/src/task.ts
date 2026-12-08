@@ -12,7 +12,10 @@ import { duration, place, type Clip } from './model/timeline'
 import { cutRanges, fillerIndexes, pauses } from './model/words'
 import { VOICES } from './model/voice'
 import { allCaptionLooks, CAPTION_POSITIONS } from './model/captionlooks'
-import { captionKindOf, type CaptionStyle } from './model/captions'
+import { animKind, captionKindOf, CAPTION_DEFAULTS, isPhraseKind, styleKind, SUBTITLE_STYLES, TEXT_CAPTIONS, type CaptionStyle } from './model/captions'
+import { textCaptionKind, textCaptions } from './model/textcaptions'
+import { WORD_LOOKS, wordKind } from './model/wordcaptions'
+import { loadReady } from './model/ready'
 import {
   applyCutout,
   applySound,
@@ -31,6 +34,7 @@ import {
   reframeVertical,
   restyleSubtitles,
   setSubtitles,
+  setWordCaptions,
   snap,
   subtitles,
   toggleTrack,
@@ -108,6 +112,12 @@ const optionalSeek = (a: Order) => (a.en === undefined ? player.time : seek(a))
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+/** Los textos animados de los proyectos listos (plantillas «texto:text-…») llegan aparte: antes de usarlos, se cargan. */
+const library = () =>
+  loadReady().catch(() => {
+    // Sin ellos quedan los estilos de Textos; un «texto:text-…» lo dirá al no encontrarse.
+  })
+
 /** La plantilla de subtítulos que pide una orden, por su id corto o su tipo. */
 const kindOfCaption = (value: unknown): string => captionKindOf(String(value)) ?? fail(`No hay ninguna plantilla de subtítulos «${String(value)}»: mira plantillasDeSubtitulos.`)
 
@@ -183,15 +193,26 @@ const ACTIONS: Record<string, Action> = {
   subtitulos: {
     data: 'idioma, estilo, color, colorTexto, altura',
     run: async (a) => {
+      await library()
       const kind = a.estilo ? kindOfCaption(a.estilo) : ''
       await transcribe(String(a.idioma ?? 'es'), kind, a.color ? String(a.color) : undefined, captionOptions(a))
       return { subtitulos: subtitles().length }
     },
   },
   ponerSubtitulos: {
-    data: 'lineas [{de, a, texto}], estilo, color, colorTexto, altura',
+    data: 'lineas [{de, a, texto}] o palabras [{de, a, texto}] (una por palabra), estilo, color, colorTexto, altura',
     changes: true,
-    run: (a) => {
+    run: async (a) => {
+      await library()
+      // Con los tiempos de cada palabra y un estilo de captions, cada una entra en su momento exacto.
+      if (Array.isArray(a.palabras)) {
+        const kind = kindOfCaption(a.estilo ?? 'palabra:inmobiliaria')
+        if (isPhraseKind(kind)) fail('«palabras» es para captions; un subtítulo de frase va con «lineas».')
+        const words = (a.palabras as Order[]).map((w) => ({ from: Number(w.de), to: Number(w.a), text: String(w.texto) }))
+        if (words.some((w) => !(w.to > w.from) || !w.text.trim())) fail('Cada palabra lleva de, a (mayor que de) y texto.')
+        const look = captionOptions(a)
+        return { puestos: setWordCaptions(words, kind, look.accent ?? CAPTION_DEFAULTS.accent, look) }
+      }
       const put = setSubtitles((a.lineas as Order[]).map((l) => ({ from: Number(l.de), to: Number(l.a), text: String(l.texto) })))
       // Con una plantilla, las frases se reparten por igual entre sus palabras.
       if (a.estilo) restyleSubtitles(kindOfCaption(a.estilo), captionOptions(a))
@@ -201,14 +222,24 @@ const ACTIONS: Record<string, Action> = {
   estiloSubtitulos: {
     data: 'estilo (id de plantillasDeSubtitulos), color, colorTexto, altura (arriba, centro, abajo o 0 a 1)',
     changes: true,
-    run: (a) => {
+    run: async (a) => {
+      await library()
       if (!a.estilo) throw new Error('Falta «estilo»: mira el catálogo plantillasDeSubtitulos.')
       return { cambiados: restyleSubtitles(kindOfCaption(a.estilo), captionOptions(a)) }
     },
   },
   plantillasDeSubtitulos: {
     data: '',
-    run: () => ({ plantillas: allCaptionLooks().map((l) => ({ id: l.id, nombre: l.name, grupo: l.group, descripcion: l.hint })) }),
+    run: async () => {
+      await library()
+      return {
+        porPalabras: WORD_LOOKS.map((l) => ({ id: wordKind(l.id), nombre: l.name, descripcion: l.hint })),
+        plantillas: allCaptionLooks().map((l) => ({ id: l.id, nombre: l.name, grupo: l.group, descripcion: l.hint })),
+        textosAnimados: textCaptions().map((t) => ({ id: textCaptionKind(t.id), nombre: t.name, grupo: t.group })),
+        animaciones: TEXT_CAPTIONS.map((k) => ({ id: animKind(k.id), nombre: k.name })),
+        subtitulosDeFrase: SUBTITLE_STYLES.map((s) => ({ id: styleKind(s.id), nombre: s.label })),
+      }
+    },
   },
   leerSubtitulos: { data: '', run: () => ({ lineas: subtitles().map((c) => ({ de: round(c.from), a: round(c.to), texto: c.text })) }) },
   quitarPalabras: {

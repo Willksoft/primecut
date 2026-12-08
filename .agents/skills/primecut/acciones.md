@@ -7,7 +7,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 ```json
 [
   {"accion":"quitarSilencios","minimo":0.5},
-  {"accion":"subtitulos","idioma":"es","estilo":"sub-one","color":"#c6f432"},
+  {"accion":"subtitulos","idioma":"es","estilo":"palabra:inmobiliaria"},
   {"accion":"estabilizar","principal":1,"suavizado":30},
   {"accion":"exportar","preajuste":"reels","nombre":"Final"}
 ]
@@ -16,7 +16,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 | Para | Acciones |
 |---|---|
 | Saber qué se dice (tú no oyes) | `transcribir` |
-| Subtítulos | `subtitulos`, `ponerSubtitulos` (`lineas` o `srt`), `leerSubtitulos`, `guardarSubtitulos` |
+| Subtítulos y captions | `subtitulos`, `ponerSubtitulos` (`lineas`, `srt` o `palabras` con el tiempo de cada una), `estiloSubtitulos`, `plantillasDeSubtitulos`, `leerSubtitulos`, `guardarSubtitulos` |
 | Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
 | Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido`, `bajarMusica`, `separarAudio`, `marcarRitmo` |
 | Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |

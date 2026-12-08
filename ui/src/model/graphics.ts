@@ -3,6 +3,7 @@
  * cursor, listas, contadores…). Son capas como los textos: se dibujan en media/graphics.ts
  * y ese mismo dibujo es el que se exporta.
  */
+import { LOGO_INTRO_KINDS } from './kit-logointros.ts'
 import { CAPTION_LOOKS, captionKind } from './captionlooks.ts'
 import { CLASSIC, ELEMENTS } from './elements.ts'
 import { BACKGROUND_NAMES, KIT, kitKind, type KitGroup } from './kit.ts'
@@ -313,6 +314,7 @@ export const TAKES_LOGO = new Set([
   'logo', 'gl-logo', 'gl-greet', 'gl-input', 'gl-mark', 'gl-endmark', 'ag-wordmark', 'ag-closing', 'ar-mark', 'se-brand', 'se-signoff',
   'bd-brand', 'bd-ask', 'bd-sign', 'cd-sign', 'wf-logo', 'dk-icon', 'dk-boxes', 'dk-sign', 'fm-brand', 'fm-home', 'fm-plan',
   'pc-open', 'pc-end', 'pn-reveal', 'pn-end', 'pn-logo', 'mu-sign', 'on-tabs', 'on-friends', 'on-sign',
+  ...LOGO_INTRO_KINDS,
 ])
 /** Estas piezas se encuadran solas en el cuadro. El tamaño que les dejaba el panel al ponerlas no hacía nada. */
 export const framesItself = (kind: string) => /^(ag|se)-/.test(kind) || kind === 'nv-appicon' || kind === 'nv-orb'

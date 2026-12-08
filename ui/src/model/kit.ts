@@ -19,13 +19,14 @@ import { MAP_KIT } from './kit-maps.ts'
 import { NOTICE_KIT } from './kit-notices.ts'
 import { MOTION_KIT } from './kit-motion.ts'
 import { WIDGET_KIT } from './kit-widgets.ts'
+import { LOGO_INTRO_KIT } from './kit-logointros.ts'
 
 export type KitGroup =
-  | 'Botones' | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
+  | 'Intros de logo' | 'Botones' | 'Luz y cristal' | 'Nuevos' | 'Pantallas' | 'Textos' | 'Clics' | 'Transforman' | 'Cortinas'
   | 'Carruseles' | 'Productos' | 'Cristal' | 'Notificaciones' | 'Mensajes' | 'Calendario' | 'Efectos de texto' | 'Tarjetas con brillo' | 'Mapas' | 'Redes' | 'Rótulos' | 'Datos' | 'Llamadas' | 'Motion'
 
-/** «Nuevos» va primero: son las piezas del último video de referencia. */
-export const KIT_GROUPS: KitGroup[] = ['Botones', 'Luz y cristal', 'Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
+/** «Intros de logo» va primero: es lo último que se hizo. */
+export const KIT_GROUPS: KitGroup[] = ['Intros de logo', 'Botones', 'Luz y cristal', 'Nuevos', 'Pantallas', 'Textos', 'Efectos de texto', 'Clics', 'Transforman', 'Cortinas', 'Carruseles', 'Productos', 'Cristal', 'Tarjetas con brillo', 'Notificaciones', 'Mensajes', 'Calendario', 'Mapas', 'Redes', 'Rótulos', 'Datos', 'Llamadas', 'Motion']
 
 export interface KitKind {
   kind: string
@@ -78,6 +79,7 @@ const FOOTERS = { hint: 'Un pie por foto (una línea cada uno)', second: '' }
 
 export const KIT: KitKind[] = [
   // Lo último, delante de lo anterior.
+  ...LOGO_INTRO_KIT,
   ...WIDGET_KIT,
   ...NEW_KIT,
   ...BUTTON_KIT,

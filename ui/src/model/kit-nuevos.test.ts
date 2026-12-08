@@ -5,9 +5,11 @@ import { KIT, kitKind } from './kit.ts'
 import { GRAPHICS, graphicTitle } from './graphics.ts'
 
 test('las piezas nuevas van delante, en «Nuevos» y con su ficha', () => {
-  // Los widgets de iOS son lo último; detrás, las del video anterior.
+  // Las intros de logo son lo último; detrás, los widgets de iOS y las del video anterior.
+  const intros = KIT.findIndex((k) => !k.kind.startsWith('li-'))
+  assert.equal(intros, 14)
   assert.deepEqual(
-    KIT.slice(0, 10).map((k) => k.kind),
+    KIT.slice(intros, intros + 10).map((k) => k.kind),
     ['wg-weather', 'wg-upnext', 'wg-music', 'wg-batteries', 'wg-stack', 'nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield'],
   )
   for (const kind of ['nv-mesh', 'nv-orb', 'nv-ringwords', 'nv-globe', 'nv-dotfield', 'se-bubble']) {

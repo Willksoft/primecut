@@ -21,6 +21,7 @@ import { defaultAmount, EFFECTS, FILTERS, type Applied, type Zone, type ZoneKind
 import { MOST_SHUTTER } from '../ui/src/model/shutter.ts'
 import { layerBlur } from '../ui/src/model/blur.ts'
 import { GRAPHICS, graphicTitle, withSize, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
+import { pieceColorsFromLogo, type LogoPalette } from '../ui/src/model/logocolors.ts'
 import { PIEZA_PROPIA, validarPieza } from '../ui/src/model/ownpiece.ts'
 import { aliasesOf, closest, search as searchCatalog } from '../ui/src/model/search.ts'
 import { isBase } from '../ui/src/model/gaps.ts'
@@ -756,13 +757,15 @@ export function removeLayers(s: Session, which: (number | string)[]): string[] {
 }
 
 /** Tu logo en todas las piezas con marca. Devuelve en cuántas. */
-export function setLogo(s: Session, path: string, logoColor?: string): number {
+/** Pone el logo en todas las piezas con marca; con `palette` (los colores del logo), las piezas los toman. */
+export function setLogo(s: Session, path: string, logoColor?: string, palette?: LogoPalette): number {
   const full = file(path)
   let count = 0
   for (const item of s.items) {
     const graphic = item.title?.graphic
     if (!graphic || !TAKES_LOGO.has(graphic.kind)) continue
-    item.title = { ...item.title!, graphic: { ...graphic, logo: full, logoColor: logoColor ? color(logoColor) : undefined } }
+    const colors = palette && graphic.colors?.length ? pieceColorsFromLogo(graphic.kind, graphic.colors, palette) : graphic.colors
+    item.title = { ...item.title!, graphic: { ...graphic, logo: full, logoColor: logoColor ? color(logoColor) : undefined, ...(colors ? { colors } : {}) } }
     count++
   }
   if (count) remember(s, full)

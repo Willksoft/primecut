@@ -132,6 +132,8 @@ export interface Title {
   materialColors?: Partial<Record<MaterialColor, ColorTrack>>
   /** Los subtítulos se importan y exportan como SRT. */
   subtitle?: boolean
+  /** Tarjeta de captions «Por palabras» (ver wordcaptions.ts): el id de su plantilla. */
+  byWord?: string
   /** Capa de un componente de interfaz: qué parte es y qué papel del tema pinta (ver interfaz.ts). */
   interfaz?: { componente: string; parte: string; papel: string; radio?: boolean; pintado?: string; letra?: string; esquina?: number }
 }
@@ -334,6 +336,29 @@ export const STYLES: Style[] = [
   make('Subtítulos', 'subelegant', 'Elegante', { size: 0.055, bold: false, italic: true, font: 'georgia', y: 0.88, subtitle: true }),
 
   make('Subtítulos', 'subreel', 'Para reels', { size: 0.075, uppercase: true, outline: '#000000', outlineWidth: 0.16, y: 0.68, subtitle: true }),
+  // Más subtítulos de frase: cada diseño una vez (el color se cambia en el estilo).
+  make('Subtítulos', 'subcine', 'Cine', { size: 0.046, bold: false, weight: 500, drop: '#000000', y: 0.9, subtitle: true }),
+  make('Subtítulos', 'subnetflix', 'Plataforma', { size: 0.05, bold: false, weight: 600, outline: '#000000', outlineWidth: 0.08, drop: '#000000', y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subdoc', 'Documental', { size: 0.042, bold: false, weight: 500, box: true, boxColor: '#000000', boxOpacity: 0.55, y: 0.9, subtitle: true }),
+  make('Subtítulos', 'subnews', 'Noticias', { size: 0.048, uppercase: true, box: true, boxColor: '#c8102e', boxOpacity: 1, spacing: 0.02, y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subband', 'Franja por línea', { size: 0.048, weight: 600, mark: '#111114', markShape: 'block', y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subround', 'Píldora', { size: 0.05, weight: 700, mark: '#1c1c20', markShape: 'pill', y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subglass', 'Cristal', { size: 0.05, weight: 600, box: true, boxColor: '#ffffff', boxOpacity: 0.18, backdrop: 0.02, y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subserif', 'Serifa', { size: 0.054, bold: false, font: 'georgia', drop: '#000000', y: 0.87, subtitle: true }),
+  make('Subtítulos', 'subcondensed', 'Condensada', { size: 0.066, font: 'condensed', uppercase: true, outline: '#000000', outlineWidth: 0.12, y: 0.84, subtitle: true }),
+  make('Subtítulos', 'submono', 'Terminal', { size: 0.044, font: 'consolas', bold: false, color: '#7dff5a', box: true, boxColor: '#000000', boxOpacity: 0.8, y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subspaced', 'Espaciada', { size: 0.04, uppercase: true, weight: 600, spacing: 0.22, drop: '#000000', y: 0.88, subtitle: true }),
+  make('Subtítulos', 'subthin', 'Fina', { size: 0.056, bold: false, weight: 300, drop: '#000000', y: 0.87, subtitle: true }),
+  make('Subtítulos', 'subheavy', 'Gruesa', { size: 0.07, weight: 900, outline: '#000000', outlineWidth: 0.22, y: 0.8, subtitle: true }),
+  make('Subtítulos', 'subdouble', 'Doble borde', { size: 0.066, uppercase: true, weight: 900, outline: '#000000', outlineWidth: 0.08, outline2: '#ffd60a', y: 0.8, subtitle: true }),
+  make('Subtítulos', 'subretro', 'Retro', { size: 0.07, uppercase: true, font: 'impact', bold: false, drop: '#ff3d6e', y: 0.78, subtitle: true }),
+  make('Subtítulos', 'subextrude', 'En relieve', { size: 0.068, uppercase: true, weight: 900, extrude: '#1b1b1f', extrudeDepth: 0.12, y: 0.78, subtitle: true }),
+  make('Subtítulos', 'subgradient', 'Degradado', { size: 0.068, uppercase: true, weight: 900, gradient: ['#ffffff', '#ffd60a'], outline: '#000000', outlineWidth: 0.12, y: 0.78, subtitle: true }),
+  make('Subtítulos', 'subhighlight', 'Subrayador', { size: 0.056, weight: 800, color: '#ffffff', mark: '#ff3d6e', markShape: 'half', y: 0.84, subtitle: true }),
+  make('Subtítulos', 'subleft', 'A la izquierda', { size: 0.05, weight: 700, align: 'left', pin: 'left', x: 0.08, blockWidth: 0.6, drop: '#000000', y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subtop', 'Arriba', { size: 0.05, weight: 700, outline: '#000000', outlineWidth: 0.14, y: 0.12, subtitle: true }),
+  make('Subtítulos', 'subitalic', 'Cursiva', { size: 0.058, italic: true, weight: 700, outline: '#000000', outlineWidth: 0.12, y: 0.86, subtitle: true }),
+  make('Subtítulos', 'subecho', 'Eco', { size: 0.064, uppercase: true, weight: 900, echo: '#ff2ea6', y: 0.8, subtitle: true }),
 ]
 
 export const styled = (id: string, text: string): Title => ({ ...(STYLES.find((s) => s.id === id) ?? STYLES[0]).style, text })

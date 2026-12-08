@@ -1,7 +1,7 @@
 /** Lo que se ha elegido en el módulo Subtítulos: la plantilla, los colores, la altura y el idioma de la voz. Se recuerda. */
 import { create } from 'zustand'
-import { CAPTION_POSITIONS, isCaptionKind } from './model/captionlooks.ts'
-import { CAPTION_DEFAULTS, type CaptionStyle } from './model/captions.ts'
+import { CAPTION_POSITIONS } from './model/captionlooks.ts'
+import { CAPTION_DEFAULTS, isSubtitleKind, type CaptionStyle } from './model/captions.ts'
 
 const KEY = 'captions'
 
@@ -29,7 +29,7 @@ export function readChoice(raw: string | null): CaptionsChoice {
     // Dañado: de fábrica.
   }
   return {
-    kind: typeof data.kind === 'string' && isCaptionKind(data.kind) ? data.kind : DEFAULT.kind,
+    kind: typeof data.kind === 'string' && isSubtitleKind(data.kind) ? data.kind : DEFAULT.kind,
     accent: hex(data.accent, DEFAULT.accent),
     text: hex(data.text, DEFAULT.text),
     place: data.place === 'auto' || CAPTION_POSITIONS.some(([id]) => id === data.place) ? (data.place as Place) : DEFAULT.place,

@@ -5,7 +5,7 @@
  * El id de cada una, como tipo de gráfico, es «sub-» y su nombre (sub-viral, sub-caja-oscura…).
  */
 
-export const CAPTION_GROUPS = ['Redes', 'Resaltado', 'Cajas', 'Cine', 'Aparecen', 'Clásicos'] as const
+export const CAPTION_GROUPS = ['Redes', 'Resaltado', 'Cajas', 'Dinámicos', 'Tipografías', 'Retro', 'Cine', 'Aparecen', 'Clásicos'] as const
 export type CaptionGroup = (typeof CAPTION_GROUPS)[number]
 
 export interface CaptionLook {
@@ -16,7 +16,7 @@ export interface CaptionLook {
   /** `line`: la frase entera con la palabra que suena marcada; `build`: las palabras van entrando; `one`: una palabra cada vez. */
   mode: 'line' | 'build' | 'one'
   /** Cómo se marca la palabra que suena. */
-  mark: 'pill' | 'box' | 'marker' | 'underline' | 'color' | 'scale' | 'glow' | 'none'
+  mark: 'pill' | 'box' | 'marker' | 'underline' | 'color' | 'scale' | 'glow' | 'bounce' | 'shake' | 'dot' | 'stamp' | 'none'
   /** Tamaño respecto al de siempre (1). */
   size?: number
   weight?: number
@@ -24,8 +24,22 @@ export interface CaptionLook {
   /** Grosor del contorno negro, respecto al tamaño (0 lo quita). Por defecto 0,16. */
   stroke?: number
   shadow?: boolean
-  /** Una caja detrás de la frase. */
-  frame?: 'dark' | 'light' | 'accent' | 'glass' | 'bar'
+  /** Una caja detrás de la frase (bocadillo con su pico, marco de línea, píldora redonda…). */
+  frame?: 'dark' | 'light' | 'accent' | 'glass' | 'bar' | 'bubble' | 'outline' | 'round'
+  /** Cada palabra en su propia ficha (del fondo de rame); la que suena, del color de realce. */
+  tiles?: boolean
+  /** La letra (un id de FACES en model/looks.ts); la que elija la persona en la capa manda. */
+  face?: string
+  /** El contorno en blanco, como una pegatina (por defecto negro). */
+  edge?: 'black' | 'white'
+  /** Sombra dura desplazada del color de realce, retro. */
+  offset?: boolean
+  /** Las palabras que no suenan, solo con el borde. */
+  hollow?: boolean
+  /** Inclinación de toda la tarjeta, en grados. */
+  tilt?: number
+  /** Las palabras ondean sin parar. */
+  wave?: boolean
   /** Las palabras que aún no suenan: se ven (por defecto), apagadas u ocultas. */
   future?: 'show' | 'dim' | 'hide'
   /** Las que ya sonaron se quedan del color de realce. */
@@ -33,7 +47,7 @@ export interface CaptionLook {
   /** Todo el texto del color de realce. */
   tint?: boolean
   /** Cómo entra cada palabra al sonar (en `build` y `one`). */
-  enter?: 'none' | 'rise' | 'pop' | 'fade'
+  enter?: 'none' | 'rise' | 'pop' | 'fade' | 'zoom' | 'drop' | 'slide' | 'flip'
   /** Letra a letra, como una máquina de escribir. */
   typed?: boolean
   /** En `one`: cada cuántas palabras toca el color de realce (0 nunca). */
@@ -91,6 +105,48 @@ export const CAPTION_LOOKS: CaptionLook[] = [
   { id: 'sombra', name: 'Sombra suave', group: 'Clásicos', mode: 'line', mark: 'none', stroke: 0, shadow: true, hint: 'Sin contorno, con una sombra suave.' },
   { id: 'mayusculas', name: 'Mayúsculas', group: 'Clásicos', mode: 'line', mark: 'none', upper: true, size: 0.95, hint: 'Todo en mayúsculas con contorno.' },
   { id: 'caja-simple', name: 'Caja simple', group: 'Clásicos', mode: 'line', mark: 'none', frame: 'dark', stroke: 0, hint: 'La frase sobre una caja oscura.' },
+  { id: 'contorno-fino', name: 'Contorno fino', group: 'Clásicos', mode: 'line', mark: 'none', weight: 600, stroke: 0.08, hint: 'Letra media con un contorno finito.' },
+
+  // Más de redes.
+  { id: 'bloques', name: 'Bloques que saltan', group: 'Redes', mode: 'build', mark: 'none', tiles: true, frame: 'light', upper: true, stroke: 0, enter: 'pop', hint: 'Cada palabra salta en su propio bloque blanco.' },
+  { id: 'golpe', name: 'Entran de golpe', group: 'Redes', mode: 'one', mark: 'none', upper: true, size: 1.3, stroke: 0.2, enter: 'zoom', alternate: 3, most: 2, hint: 'Una palabra que cae de golpe desde grande.' },
+  { id: 'una-color', name: 'Una palabra de color', group: 'Redes', mode: 'one', mark: 'none', tint: true, upper: true, size: 1.25, stroke: 0.18, enter: 'pop', most: 3, hint: 'Una palabra cada vez, toda del color de realce.' },
+  // Más maneras de marcar la que suena.
+  { id: 'punto', name: 'Punto debajo', group: 'Resaltado', mode: 'line', mark: 'dot', stroke: 0.12, hint: 'Un punto de color salta bajo la palabra que suena.' },
+  { id: 'hueco', name: 'Solo borde', group: 'Resaltado', mode: 'line', mark: 'color', hollow: true, upper: true, stroke: 0, hint: 'Las palabras son solo borde; la que suena se rellena.' },
+  { id: 'sello', name: 'Sello', group: 'Resaltado', mode: 'line', mark: 'stamp', upper: true, stroke: 0, shadow: true, hint: 'La palabra que suena se estampa en una caja torcida.' },
+  // Cajas con otra forma.
+  { id: 'fichas', name: 'Fichas por palabra', group: 'Cajas', mode: 'line', mark: 'none', tiles: true, frame: 'dark', stroke: 0, hint: 'Cada palabra en su ficha oscura; la que suena, de color.' },
+  { id: 'etiqueta', name: 'Etiqueta inclinada', group: 'Cajas', mode: 'line', mark: 'none', frame: 'accent', tilt: -3, upper: true, stroke: 0, hint: 'Una etiqueta de color torcida, como recortada.' },
+  { id: 'bocadillo', name: 'Bocadillo', group: 'Cajas', mode: 'line', mark: 'pill', frame: 'bubble', stroke: 0, hint: 'La frase en un bocadillo blanco con su pico; la palabra que suena, en una píldora.' },
+  { id: 'marco-linea', name: 'Marco de línea', group: 'Cajas', mode: 'line', mark: 'color', frame: 'outline', stroke: 0, shadow: true, hint: 'Un marco fino del color de realce, sin fondo.' },
+  { id: 'pildora', name: 'Píldora', group: 'Cajas', mode: 'line', mark: 'color', frame: 'round', stroke: 0, size: 0.9, hint: 'La frase en una píldora oscura y redonda.' },
+  // Dinámicos: se mueven solos.
+  { id: 'rebota', name: 'Palabra que bota', group: 'Dinámicos', mode: 'line', mark: 'bounce', upper: true, stroke: 0.18, hint: 'La palabra que suena da un bote.' },
+  { id: 'tiembla', name: 'Palabra que tiembla', group: 'Dinámicos', mode: 'line', mark: 'shake', upper: true, stroke: 0.18, size: 1.05, hint: 'La palabra que suena tiembla, para gritos y sustos.' },
+  { id: 'ola', name: 'Ola', group: 'Dinámicos', mode: 'line', mark: 'color', wave: true, stroke: 0.14, hint: 'Las palabras ondean como una ola.' },
+  { id: 'inclinado', name: 'Inclinado', group: 'Dinámicos', mode: 'build', mark: 'color', tilt: -5, upper: true, stroke: 0.2, enter: 'pop', hint: 'Torcido y en mayúsculas; cada palabra salta.' },
+  // Tipografías: la letra hace el estilo.
+  { id: 'impact', name: 'Impact', group: 'Tipografías', mode: 'line', mark: 'color', face: 'impact', upper: true, weight: 400, stroke: 0.14, size: 1.1, hint: 'La letra condensada de los memes.' },
+  { id: 'condensada', name: 'Condensada', group: 'Tipografías', mode: 'line', mark: 'color', face: 'condensed', upper: true, weight: 700, size: 1.1, stroke: 0.12, hint: 'Alta y estrecha, cabe más por línea.' },
+  { id: 'codigo', name: 'Código', group: 'Tipografías', mode: 'build', mark: 'color', face: 'consolas', typed: true, weight: 600, frame: 'dark', stroke: 0, size: 0.85, hint: 'Letra de programador que se escribe en una caja.' },
+  { id: 'manuscrita', name: 'Manuscrita', group: 'Tipografías', mode: 'line', mark: 'color', face: 'script', weight: 400, size: 1.05, stroke: 0, shadow: true, hint: 'Letra a mano con sombra suave.' },
+  { id: 'pesada', name: 'Negrita pesada', group: 'Tipografías', mode: 'line', mark: 'box', face: 'black', upper: true, weight: 900, stroke: 0.12, hint: 'Arial Black; la palabra que suena, en una caja.' },
+  { id: 'periodico', name: 'Periódico', group: 'Tipografías', mode: 'line', mark: 'underline', face: 'franklin', upper: true, weight: 600, stroke: 0.1, hint: 'Letra de titular con subrayado de color.' },
+  { id: 'redondeada', name: 'Redondeada', group: 'Tipografías', mode: 'line', mark: 'pill', face: 'trebuchet', weight: 700, stroke: 0.1, hint: 'Letra amable con la píldora que salta.' },
+  { id: 'serifa', name: 'Con serifa', group: 'Tipografías', mode: 'line', mark: 'color', face: 'georgia', weight: 400, size: 0.9, stroke: 0, shadow: true, hint: 'Georgia, de libro o de revista.' },
+  // Retro.
+  { id: 'retro', name: 'Sombra retro', group: 'Retro', mode: 'line', mark: 'none', offset: true, face: 'black', upper: true, stroke: 0, hint: 'Sombra dura de color desplazada, de los 70.' },
+  { id: 'pegatina', name: 'Pegatina', group: 'Retro', mode: 'build', mark: 'color', edge: 'white', stroke: 0.3, face: 'black', upper: true, tilt: -3, enter: 'pop', hint: 'Borde blanco grueso como una pegatina recortada.' },
+  { id: 'arcade', name: 'Arcade', group: 'Retro', mode: 'build', mark: 'color', face: 'consolas', upper: true, offset: true, stroke: 0, enter: 'drop', hint: 'Letra de máquina recreativa que cae con sombra.' },
+  { id: 'comic', name: 'Cómic', group: 'Retro', mode: 'line', mark: 'box', frame: 'bubble', face: 'impact', upper: true, weight: 400, tilt: -2, stroke: 0, hint: 'Bocadillo de tebeo torcido, en mayúsculas.' },
+  // Más entradas.
+  { id: 'llegan', name: 'Llegan de lejos', group: 'Aparecen', mode: 'build', mark: 'none', enter: 'zoom', stroke: 0.14, hint: 'Cada palabra llega desde grande y se asienta.' },
+  { id: 'gira', name: 'Se dan la vuelta', group: 'Aparecen', mode: 'build', mark: 'color', enter: 'flip', stroke: 0.14, hint: 'Cada palabra se da la vuelta al aparecer.' },
+  { id: 'caen', name: 'Caen', group: 'Aparecen', mode: 'build', mark: 'color', enter: 'drop', upper: true, stroke: 0.18, hint: 'Las palabras caen desde arriba con rebote.' },
+  { id: 'deslizan', name: 'Se deslizan', group: 'Aparecen', mode: 'build', mark: 'none', enter: 'slide', stroke: 0.12, shadow: true, hint: 'Cada palabra entra deslizándose desde la izquierda.' },
+  // Cine.
+  { id: 'creditos', name: 'Créditos', group: 'Cine', mode: 'line', mark: 'none', face: 'condensed', upper: true, weight: 300, size: 0.7, stroke: 0, shadow: true, y: 0.88, hint: 'Mayúsculas finas y estrechas, como unos créditos.' },
 ]
 
 /** Para la galería: todas (las de siempre y las nuevas) con su grupo, en el orden de los grupos. */

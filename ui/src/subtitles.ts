@@ -3,9 +3,8 @@
  * Es parte del almacén (store.ts, que lo vuelve a exportar): aquí solo está lo de los subtítulos.
  */
 import { assembleCues, writeSrt, type Cue } from './model/srt'
-import { assembleWords, cards, type Word } from './model/words'
-import { captionTitle, CAPTION_DEFAULTS, restyleCaptions, timesOf, type CaptionStyle } from './model/captions'
-import { placing } from './model/captionlooks'
+import { assembleWords, type Word } from './model/words'
+import { captionCard, CAPTION_DEFAULTS, isPhraseKind, restyleCaptions, wordCaptionItems, type CaptionStyle } from './model/captions'
 import { duration, length } from './model/timeline'
 import type { Item } from './model/connected'
 import { platform } from './platform'
@@ -20,15 +19,18 @@ export function subtitles(): Cue[] {
     .sort((a, b) => a.from - b.from)
 }
 
-/** Sustituye los subtítulos por estos, todos en una pista propia. */
-export function setSubtitles(cues: Cue[]): number {
+/** Sustituye los subtítulos por estos, todos en una pista propia, con un estilo de frase (estilo:<id>) o el de siempre. */
+export function setSubtitles(cues: Cue[], kind = '', look: Partial<CaptionStyle> = {}): number {
   const { clips, items } = get()
   const total = duration(clips)
   const rest = items.filter((i) => !i.title?.subtitle)
   const lane = laneAbove(rest, 0, total)
   const added: Item[] = cues
     .filter((c) => c.from < total - 0.05)
-    .map((c) => ({ ...textClip(styled('subtitle', c.text), Math.min(c.to, total) - c.from), at: c.from, lane }))
+    .map((c) => {
+      const title = isPhraseKind(kind) ? captionCard(kind, c.text, '', { ...CAPTION_DEFAULTS, ...look }, false) : styled('subtitle', c.text)
+      return { ...textClip(title, Math.min(c.to, total) - c.from), at: c.from, lane }
+    })
   commit(clips, { items: [...rest, ...added], selection: [], time: player.time })
   return added.length
 }
@@ -60,16 +62,7 @@ export function setWordCaptions(words: Word[], style: string, color: string, loo
   const rest = items.filter((i) => !i.title?.subtitle)
   const lane = laneAbove(rest, 0, total)
   const { width, height } = projectCanvas()
-  const portrait = width < height
-  const place = placing(style, portrait)
-  const groups = cards(words, place.most, place.letters)
-  const added: Item[] = groups.flatMap((group, i) => {
-    const from = Math.max(0, group[0].from - 0.05)
-    const to = Math.min(total, groups[i + 1] ? Math.min(groups[i + 1][0].from - 0.05, group.at(-1)!.to + 0.6) : group.at(-1)!.to + 0.4)
-    if (to - from < 0.15 || from > total - 0.1) return []
-    const title = captionTitle(style, group.map((w) => w.text).join(' '), timesOf(group, from), { ...CAPTION_DEFAULTS, accent: color, ...look }, portrait)
-    return [{ ...textClip(title, to - from), at: from, lane }]
-  })
+  const added = wordCaptionItems(words, style, { ...CAPTION_DEFAULTS, accent: color, ...look }, width < height, total, lane)
   commit(clips, { items: [...rest, ...added], selection: [], time: player.time })
   return added.length
 }
@@ -97,10 +90,12 @@ export async function transcribe(language: string, style = '', color = '#c6f432'
     const heard = await platform.transcribe(
       { main: main.map(exportPiece), extra: extra.filter((p) => !duckers.has(p.mediaId)).map(exportPiece) },
       language,
-      Boolean(style),
+      Boolean(style) && !isPhraseKind(style),
     )
     dismiss('transcribe')
-    const count = style ? setWordCaptions(assembleWords(heard.chunks), style, color, look) : setSubtitles(assembleCues(heard.chunks, heard.speech))
+    // Captions: palabra por palabra; subtítulos: frases enteras con su estilo.
+    const words = Boolean(style) && !isPhraseKind(style)
+    const count = words ? setWordCaptions(assembleWords(heard.chunks), style, color, look) : setSubtitles(assembleCues(heard.chunks, heard.speech), style, look)
     notify(count ? `${count} subtítulos añadidos. Revísalos: pueden tener errores. Ctrl+Z los quita.` : 'No se ha oído ninguna frase.', {
       kind: count ? 'success' : 'info',
     })

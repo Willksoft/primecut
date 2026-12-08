@@ -10,9 +10,10 @@
  * Si el fondo no es liso (una foto), no lo toca y lo dice. Sin dependencias: píxeles con FFmpeg.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { UsageError } from './core.ts'
+import { paletteOf, paletteOfSvg, type LogoPalette } from '../ui/src/model/logocolors.ts'
 import { tool, videoInfo } from './video.ts'
 
 const fail = (message: string): never => {
@@ -61,33 +62,22 @@ function escribir(salida: string, pixeles: Buffer, ancho: number, alto: number):
   if (out.status !== 0) fail(`No pude guardar ${salida}: ${out.stderr.toString().trim().split('\n').at(-1) ?? ''}`)
 }
 
-/** Los colores con más presencia entre los píxeles que se ven (agrupados de 16 en 16 por canal). */
+/** Los colores con más presencia entre los píxeles que se ven (los mismos que lee la ventana). */
 function coloresDe(p: Buffer): { colores: string[]; oscuro: number; claro: number } {
-  const cuenta = new Map<number, { n: number; r: number; g: number; b: number }>()
-  let total = 0
-  let oscuros = 0
-  let claros = 0
-  for (let i = 0; i < p.length; i += 4) {
-    if (p[i + 3] < 200) continue
-    const [r, g, b] = [p[i], p[i + 1], p[i + 2]]
-    const k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
-    const c = cuenta.get(k) ?? { n: 0, r: 0, g: 0, b: 0 }
-    c.n++
-    c.r += r
-    c.g += g
-    c.b += b
-    cuenta.set(k, c)
-    total++
-    const luz = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    if (luz < 70) oscuros++
-    else if (luz > 200) claros++
-  }
-  const colores = [...cuenta.values()]
-    .filter((c) => c.n / Math.max(1, total) > 0.03)
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 4)
-    .map((c) => hex([c.r / c.n, c.g / c.n, c.b / c.n]))
-  return { colores, oscuro: oscuros / Math.max(1, total), claro: claros / Math.max(1, total) }
+  const { colors, dark, light } = paletteOf(p)
+  return { colores: colors, oscuro: dark, claro: light }
+}
+
+/** Los colores de un logo (PNG, JPG, WebP… o SVG), para que una pieza los tome. */
+export function coloresDelLogo(archivo: string): LogoPalette {
+  const full = resolve(archivo)
+  if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
+  if (/\.svg$/i.test(full)) return paletteOfSvg(readFileSync(full, 'utf8'))
+  const info = videoInfo(full)
+  const escala = Math.min(1, 200 / Math.max(info.ancho, info.alto, 1))
+  const W = Math.max(1, Math.round(info.ancho * escala))
+  const H = Math.max(1, Math.round(info.alto * escala))
+  return paletteOf(leer(full, W, H))
 }
 
 export function logoSinFondo(archivo: string, salida?: string, tolerancia = TOLERANCIA, huecos = false): LogoLimpio {
