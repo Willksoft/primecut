@@ -4,7 +4,7 @@ import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
 
 /** Fecha de la última revisión del contenido; cámbiala al publicar cambios grandes. */
-const revisado = new Date('2026-12-06')
+const revisado = new Date('2026-12-08')
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -19,5 +19,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images: [absoluta(capturas[f.captura].src)],
     })),
     { url: absoluta('/preguntas'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.6 },
+    { url: absoluta('/novedades'), lastModified: revisado, changeFrequency: 'weekly', priority: 0.5 },
+    { url: absoluta('/soporte'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.5 },
+    { url: absoluta('/contacto'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.4 },
+    { url: absoluta('/privacidad'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.3 },
+    { url: absoluta('/terminos'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.3 },
   ]
 }

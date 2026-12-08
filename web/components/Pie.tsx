@@ -47,19 +47,25 @@ export function Pie() {
                 <Link href="/preguntas">Preguntas frecuentes</Link>
               </li>
               <li>
-                <Link href="/funciones">Todas las funciones</Link>
+                <Link href="/soporte">Soporte</Link>
               </li>
               <li>
-                <a href="https://ffmpeg.org" rel="noopener">
-                  FFmpeg
-                </a>
+                <Link href="/novedades">Novedades</Link>
+              </li>
+              <li>
+                <Link href="/contacto">Contacto</Link>
               </li>
             </ul>
           </div>
         </div>
         <div className="pie__base">
-          <span>© 2026 {sitio.nombre}. Versión {sitio.version}.</span>
-          <span>Sin cuenta, sin nube y sin telemetría.</span>
+          <span>
+            © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}.
+          </span>
+          <nav className="pie__legal" aria-label="Legal">
+            <Link href="/privacidad">Privacidad</Link>
+            <Link href="/terminos">Términos</Link>
+          </nav>
         </div>
       </div>
     </footer>

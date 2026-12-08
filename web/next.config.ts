@@ -18,6 +18,18 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 85],
   },
+  // Las direcciones en inglés que suelen pedir las tiendas de aplicaciones llevan a las páginas en español.
+  async redirects() {
+    return [
+      ['/download', '/descargar'],
+      ['/privacy', '/privacidad'],
+      ['/privacy-policy', '/privacidad'],
+      ['/terms', '/terminos'],
+      ['/support', '/soporte'],
+      ['/contact', '/contacto'],
+      ['/changelog', '/novedades'],
+    ].map(([source, destination]) => ({ source, destination, permanent: true }))
+  },
   async headers() {
     return [
       { source: '/:ruta*', headers: seguridad },

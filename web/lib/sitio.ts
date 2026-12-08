@@ -29,6 +29,9 @@ export const sitio = {
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || '',
   descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || '',
   tamanoCompleto: '220 MB',
+  /** Quien publica Prime Cut Pro y responde de él. */
+  titular: 'Willksoft',
+  correo: 'willksoft@gmail.com',
 } as const
 
 export const hayDescarga = Boolean(sitio.descarga || sitio.descargaCompleta)

@@ -332,12 +332,12 @@ export const funciones: Funcion[] = [
     captura: 'agenteTrabajando',
     alt: 'Pantalla Agente de Prime Cut Pro trabajando: la bitácora con lo que hace, los cuadros que mira, la vista previa y el timeline del video que monta.',
     oscura: true,
-    puntos: ['Pantalla Agente con tu propia clave o un modelo local', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
+    puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
         titulo: 'Tu modelo, tu clave',
         texto:
-          'Elige Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode y pega tu clave: se guarda cifrada en tu equipo. También vale un modelo en tu propio equipo, como Ollama o LM Studio.',
+          'Elige Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode y pega tu clave: se guarda cifrada en tu equipo. Desde la consola también vale un modelo en tu propio equipo, como Ollama o LM Studio.',
       },
       {
         titulo: 'Recrea un video',
@@ -437,7 +437,7 @@ export const preguntas = [
   },
   {
     p: '¿Necesito pagar una IA para usar la pantalla Agente?',
-    r: 'Usa tu propia clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode, y cada proveedor cobra según su tarifa. Si prefieres no pagar, conecta un modelo en tu equipo con Ollama o LM Studio. La clave se guarda cifrada en tu equipo. El resto del editor funciona sin IA.',
+    r: 'Usa tu propia clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode, y cada proveedor cobra según su tarifa. Si prefieres no pagar, la consola que trae Prime Cut Pro funciona con un modelo en tu equipo, como Ollama o LM Studio. La clave se guarda cifrada en tu equipo. El resto del editor funciona sin IA.',
   },
   {
     p: '¿Los subtítulos automáticos necesitan internet?',

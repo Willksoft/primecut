@@ -1,0 +1,88 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { PaginaTexto } from '@/components/PaginaTexto'
+import { sitio } from '@/lib/sitio'
+
+export const metadata: Metadata = {
+  title: 'Soporte técnico',
+  description: `Ayuda con ${sitio.nombre}: soluciones a los problemas más comunes (WebView2, FFmpeg, subtítulos, agente de IA) y cómo informar de un fallo.`,
+  alternates: { canonical: '/soporte' },
+}
+
+const correo = `mailto:${sitio.correo}?subject=${encodeURIComponent(`Soporte de ${sitio.nombre}`)}`
+
+export default function Soporte() {
+  return (
+    <PaginaTexto
+      titulo="Soporte técnico"
+      miga="Soporte"
+      ruta="/soporte"
+      entrada={
+        <>
+          Casi todo tiene respuesta en la ayuda de la aplicación, que tiene guías paso a paso con buscador, y en las{' '}
+          <Link href="/preguntas">preguntas frecuentes</Link>. Si no la encuentras, escríbenos.
+        </>
+      }
+    >
+      <h2>Problemas frecuentes</h2>
+
+      <h3>La aplicación no abre o la ventana se queda en blanco</h3>
+      <p>
+        {sitio.nombre} necesita el componente WebView2 de Microsoft. Viene con Windows 11 y casi siempre con Windows 10. Si
+        falta, instala el «Evergreen Runtime» desde la{' '}
+        <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">
+          página de WebView2 de Microsoft
+        </a>{' '}
+        y vuelve a abrir la aplicación.
+      </p>
+
+      <h3>No puedo importar ni exportar videos</h3>
+      <p>
+        Para leer y escribir video hace falta FFmpeg. Si instalaste la versión normal y no tienes FFmpeg en el equipo,
+        descarga el instalador con FFmpeg desde <Link href="/descargar">Descargar</Link> y ábrelo encima del que tienes: tus
+        proyectos no se tocan.
+      </p>
+
+      <h3>Los subtítulos automáticos no empiezan</h3>
+      <p>
+        La primera vez hay que descargar el modelo de voz (148 MB), así que necesitas conexión a internet. Después
+        funcionan sin conexión. Si la descarga se corta, vuelve a pedirla.
+      </p>
+
+      <h3>El agente no responde o da un error de clave</h3>
+      <p>
+        La pantalla Agente usa tu propia clave del proveedor de IA. Comprueba que la clave está bien copiada, que tu cuenta
+        con ese proveedor tiene saldo y que el modelo elegido sigue disponible. Puedes borrar la clave y volver a pegarla
+        en los ajustes del agente.
+      </p>
+
+      <h3>Perdí cambios de un proyecto</h3>
+      <p>
+        La aplicación guarda sola mientras trabajas. Elige cada cuánto en Configuración, con el ajuste «Guardar solo». Los
+        proyectos están en Documentos\Prime Cut Pro.
+      </p>
+
+      <h2>Cómo informar de un fallo</h2>
+      <p>
+        Escríbenos a <a href={correo}>{sitio.correo}</a>. Para resolverlo antes, cuéntanos:
+      </p>
+      <ul>
+        <li>La versión de {sitio.nombre} y de Windows que usas.</li>
+        <li>Qué hiciste, qué esperabas que pasara y qué pasó.</li>
+        <li>Una captura o un video corto de la pantalla, si puedes.</li>
+        <li>Si el fallo es con un proyecto concreto y no te importa compartirlo, el archivo .primecut.</li>
+      </ul>
+      <p>
+        El soporte es gratuito y lo atendemos por orden de llegada. Lo que nos envíes lo
+        usamos solo para ayudarte, como explica la <Link href="/privacidad">política de privacidad</Link>.
+      </p>
+
+      <h2>Requisitos</h2>
+      <ul>
+        <li>{sitio.sistemas}.</li>
+        <li>WebView2 (viene con Windows 11 y casi siempre con Windows 10).</li>
+        <li>FFmpeg, que ya viene dentro del instalador completo.</li>
+      </ul>
+    </PaginaTexto>
+  )
+}

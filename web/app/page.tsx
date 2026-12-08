@@ -21,7 +21,7 @@ import { aplicacion, faq } from '@/lib/esquemas'
 const PUNTOS_AGENTE = [
   {
     titulo: 'Tu modelo, tu clave',
-    texto: 'Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode, o un modelo en tu equipo como Ollama. La clave se guarda cifrada en tu equipo.',
+    texto: 'Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode: pegas tu propia clave y se guarda cifrada en tu equipo.',
     Icono: Lock,
   },
   {

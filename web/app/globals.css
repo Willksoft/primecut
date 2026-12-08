@@ -596,6 +596,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .pie a { color: var(--texto-2); }
 .pie a:hover { color: #fff; }
 .pie__lema { margin-top: 14px; color: var(--texto-3); max-width: 22em; }
+.pie__legal { display: flex; gap: 20px; }
 .pie__base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--linea); color: var(--texto-3); font-size: 13px; }
 @media (max-width: 760px) { .pie__columnas { grid-template-columns: 1fr 1fr; } .pie__columnas > :first-child { grid-column: 1 / -1; } }
 
