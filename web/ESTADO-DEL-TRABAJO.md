@@ -31,7 +31,10 @@
 - **Carrusel de plantillas**: 43 clips de 5 s en `public/media/plantillas/` indexados en `contenido/plantillas.json`.
   También sale en `/funciones/plantillas`.
 - **Dominio** primecutpro.app conectado y puesto como dirección pública.
-- **Bilingüe** es/en en todo lo anterior.
+- **Bilingüe** es/en en todo lo anterior. La documentación en inglés sale de los `.en.md` que viven junto a cada original.
+- **Descargas de Mac y Linux** (1.6.0, en pruebas) en `/descargar`: enlaces a los paquetes del release, que salen de
+  `sitio.paquetes` (`lib/sitio.ts`, con la versión en un solo sitio). Al sacar otra versión, basta con cambiar `VERSION`.
+- **Actualizar:** la página dice que la aplicación avisa y se instala sola al cerrarse.
 
 ## Cómo volver a generar los clips
 
