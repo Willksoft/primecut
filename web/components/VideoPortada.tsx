@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
 
 /**
- * La portada: la plantilla «Motor de voz» de Prime Cut Pro en horizontal (16:9), tal como la pinta su visor cuadro a
- * cuadro. En el móvil va una versión más ligera. Solo se reproduce mientras se ve.
+ * La portada: la ventana de Prime Cut Pro reproduciendo la plantilla «Que el trabajo fluya», con el visor arriba y las
+ * pistas del timeline abajo. En el móvil va una versión más ligera. Solo se reproduce mientras se ve.
  */
 export function VideoPortada() {
   const video = useRef<HTMLVideoElement>(null)
@@ -39,7 +39,7 @@ export function VideoPortada() {
       loop
       playsInline
       preload="auto"
-      aria-label="La plantilla «Motor de voz» de Prime Cut Pro en horizontal: una conversación con un agente de voz, sus orbes animados, el esquema del motor y el cierre con la marca."
+      aria-label="El editor de Prime Cut Pro reproduciendo la plantilla «Que el trabajo fluya»: el visor con el video y, debajo, el timeline con sus pistas de capas, textos y fondos."
     >
       <source src="/media/hero-movil.mp4" type="video/mp4" media="(max-width: 700px)" />
       <source src="/media/hero.mp4" type="video/mp4" />

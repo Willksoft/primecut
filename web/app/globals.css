@@ -435,7 +435,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .ventana__barra i { width: 11px; height: 11px; border-radius: 50%; background: #2f2f35; }
 .ventana__barra span { margin-left: 12px; font-size: 12px; color: var(--texto-3); }
 .ventana img { width: 100%; }
-.ventana__video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #f2f0ee; }
+.ventana__video { display: block; width: 100%; aspect-ratio: 1920 / 1174; object-fit: cover; background: #0e0e10; }
 
 /* ---------- Pestañas ---------- */
 
