@@ -1,7 +1,7 @@
 {
   "name": "prime-cut-pro-mac",
   "productName": "Prime Cut Pro",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Prime Cut Pro para Mac y Linux: la ventana (Electron) con la aplicación de siempre en modo servidor.",
   "main": "main.js",
   "private": true,
@@ -20,6 +20,7 @@
   "build": {
     "appId": "app.primecutpro.editor",
     "productName": "Prime Cut Pro",
+    "artifactName": "PrimeCutPro-${version}-${os}-${arch}.${ext}",
     "files": ["main.js", "package.json"],
     "extraResources": [{ "from": "host", "to": "host" }],
     "directories": { "output": "dist", "buildResources": "build" },

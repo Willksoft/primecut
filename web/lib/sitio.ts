@@ -34,7 +34,7 @@ export const sitio = {
   url: direccion(),
   idioma: 'es',
   locale: 'es_419',
-  version: '1.5.0',
+  version: '1.6.0',
   sistemas: 'Windows 10 y 11 de 64 bits',
   // Sin variable, el instalador del último release de GitHub (el repositorio es público).
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,

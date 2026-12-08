@@ -5,6 +5,14 @@ name: Versión para Linux
 # empaqueta nada sin pedirlo. Necesita FFmpeg en el equipo (el .deb lo instala solo).
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Etiqueta del release al que se suben los paquetes (v1.6.0). Vacío: solo como artefactos.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   linux:
@@ -57,3 +65,8 @@ jobs:
             mac/dist/*.AppImage
             mac/dist/*.deb
           retention-days: 14
+      - name: Subir al release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.release }}" mac/dist/*.AppImage mac/dist/*.deb --clobber --repo "${{ github.repository }}"

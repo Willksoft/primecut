@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.6.0',
+    fecha: '2026-12-08',
     cambios: [
       'Prime Cut Pro for Mac and Linux (in testing): the same app in its own window. On Linux, as an AppImage and a .deb package for x64 and ARM64.',
       '24 new "Cutout VFX" animations: warps, glows, pixel grids and jolts so a layer comes in or goes out like in reels.',

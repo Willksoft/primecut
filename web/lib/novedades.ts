@@ -12,6 +12,7 @@ export interface Version {
 export const versiones: Version[] = [
   {
     numero: '1.6.0',
+    fecha: '2026-12-08',
     cambios: [
       'Prime Cut Pro para Mac y para Linux (en pruebas): la misma aplicación en su propia ventana. En Linux, como AppImage y paquete .deb para x64 y ARM64.',
       '24 animaciones nuevas «VFX de recorte»: warps, brillos, rejillas de píxeles y tirones para que una capa entre o salga como en los reels.',

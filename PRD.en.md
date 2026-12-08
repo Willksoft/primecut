@@ -8,7 +8,7 @@
 |---|---|
 | Document version | 1.1 (Mac, Linux, English for AI and changelog) |
 | Date | December 8, 2026 |
-| Released version | 1.5.0; 1.6.0 in preparation (what is marked «unreleased» is in the code, still without an installer). Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
+| Released version | 1.6.0 (2026-12-08), with installers for Windows, Mac and Linux on GitHub Releases. Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
 | Platform | Windows 10/11 x64. Mac (Apple Silicon and Intel) and Linux (x64 and ARM64) in testing, not yet tried on real machines |
 | Technology | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg · Electron on Mac and Linux |
 

@@ -4,6 +4,14 @@ name: Versión para Mac
 # no se empaqueta nada sin pedirlo. Sale sin firmar: la primera vez se abre con clic derecho → Abrir.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Etiqueta del release al que se suben los paquetes (v1.6.0). Vacío: solo como artefactos.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   mac:
@@ -48,3 +56,8 @@ jobs:
             mac/dist/*.dmg
             mac/dist/*.zip
           retention-days: 14
+      - name: Subir al release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.release }}" mac/dist/*.dmg mac/dist/*.zip --clobber --repo "${{ github.repository }}"

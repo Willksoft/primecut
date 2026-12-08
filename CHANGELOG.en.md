@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 97fbc196cbb9 -->
+<!-- fuente: CHANGELOG.md ab4f839f6c99 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -6,7 +6,7 @@
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
 
-## 1.6.0 — in preparation
+## 1.6.0 — 2026-12-08
 
 - Prime Cut Pro for Mac and Linux (in testing): the same app in its own window. On Linux, as an AppImage and a .deb package for x64 and ARM64.
 - 24 new "Cutout VFX" animations: warps, glows, pixel grids and jolts so a layer comes in or goes out like in reels.
