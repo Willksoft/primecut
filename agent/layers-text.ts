@@ -45,7 +45,7 @@ export function textOf(spec: Spec, title: Title): Title {
   if (spec.anguloDegradado !== undefined) set('gradientAngle', spec.anguloDegradado ? number(spec.anguloDegradado, 'anguloDegradado') : undefined)
   if (spec.fuente !== undefined) {
     const font = word(spec.fuente, 'fuente')
-    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}». Mira primecut_catalogo «fuentes», o las libres de internet con primecut_web accion «fuentes».`)
     out.font = font
   }
   if (spec.alineacion !== undefined) out.align = ALIGN[word(spec.alineacion, 'alineacion')] ?? fail('«alineacion» es izquierda, centro, derecha o justificar.')

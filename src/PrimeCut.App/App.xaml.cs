@@ -6,6 +6,12 @@ public partial class App : System.Windows.Application
 {
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
+        // Doble clic en un .pcp con Prime Cut Pro ya abierta: se lo pasa a esa ventana y esta no se abre.
+        if (e.Args.Length == 1 && PluginPackage.IsPackage(e.Args[0]) && OpenWith.SendToRunning(e.Args[0]))
+        {
+            // Sale ya, antes de que se cree la ventana de StartupUri.
+            Environment.Exit(0);
+        }
         // Si FFmpeg viene junto al ejecutable, se usa ese; si no, el instalado en el equipo.
         var ffmpeg = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
         var ffprobe = Path.Combine(AppContext.BaseDirectory, "ffprobe.exe");

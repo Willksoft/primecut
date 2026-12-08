@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>PrimeCut.ico</ApplicationIcon>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,23 +18,24 @@
   </ItemGroup>
 
   <!--
-    Los sonidos que acompañan a los proyectos listos, para que suenen como en el equipo de quien los hizo:
+    Los sonidos que acompaÃ±an a los proyectos listos, para que suenen como en el equipo de quien los hizo:
     el audio original de cada proyecto, los efectos propios (carpeta audios/) y los que usan las
     plantillas (sonidos-plantillas/). En el primer arranque se copian a Documentos\Prime Cut Pro\Sonidos
     lo que falte. Entran en el instalador: repartirlos es cosa de quien los tiene (ver audios-plantillas/LEEME.md).
   -->
   <ItemGroup>
+    <None Include="plugin.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="..\..\audios-plantillas\*.*" Exclude="..\..\audios-plantillas\*.md" Link="audios-plantillas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="..\..\audios\**\*.*" Link="audios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="..\..\sonidos-plantillas\**\*.*" Link="sonidos-plantillas\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
-  <!-- El modelo de «Quitar fondo» (MODNet, Apache-2.0): junto a la aplicación, en models\. -->
+  <!-- El modelo de Â«Quitar fondoÂ» (MODNet, Apache-2.0): junto a la aplicaciÃ³n, en models\. -->
   <ItemGroup>
     <None Include="..\..\assets\modelos\*.onnx" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
-  <!-- La interfaz compilada con "npm run build" viaja junto a la aplicación. -->
+  <!-- La interfaz compilada con "npm run build" viaja junto a la aplicaciÃ³n. -->
   <ItemGroup>
     <None Include="..\..\ui\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>

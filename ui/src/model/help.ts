@@ -61,7 +61,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Cómo está organizada la ventana',
         steps: [
-          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, el de otros programas de IA, «Agente» y «Exportar».',
+          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Plugins, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, el de otros programas de IA, «Agente» y «Exportar».',
           'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas van cargando solas según bajas.',
           'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
@@ -157,6 +157,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Actualizar a una versión nueva',
+        steps: [
+          'Al abrir, una vez al día, la aplicación mira si hay una versión nueva y la avisa abajo con el botón «Descargar».',
+          'Descarga el instalador y ábrelo: instala encima y tus proyectos, sonidos y ajustes se quedan como estaban.',
+          'En Configuración → General, «Buscar ahora» mira en ese momento; «Avisar de versiones nuevas» lo apaga.',
+        ],
+        tips: ['La de la Microsoft Store se actualiza sola desde la Store.'],
+      },
+      {
         title: 'Exportar e importar mi biblioteca',
         about: 'Configuración → Mi biblioteca.',
         steps: [
@@ -166,6 +175,51 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Debajo ves lo que hay en tu biblioteca y puedes quitar lo que no quieras.',
         ],
         tips: ['El archivo .json no lleva tus videos ni sonidos grandes: para que viajen, una IA exporta un paquete .zip con primecut_biblioteca.', 'Para guardar un elemento, una transición, un movimiento o un estilo de textos: clic derecho sobre capas del timeline.'],
+      },
+      {
+        title: 'Plugins',
+        about: 'Módulo «Plugins»: herramientas automatizadas con sus ajustes, como los paneles de los paquetes de motion.',
+        steps: [
+          'Elige un plugin (barrido de píxeles, animación de texto, contador, carrusel, cursor, título…). Cada ficha se mueve: así ves qué hace.',
+          'Ábrelo y cambia sus ajustes: dirección, cuándo (entrada, salida o las dos), duración, color… La vista previa de arriba cambia al momento.',
+          'Si cambia una capa (barrido, animación de texto), elige antes la capa en el timeline. Luego pulsa «Aplicar»; «Quitar» lo deshace.',
+          'Si crea su capa (contador, carrusel, cursor), sale en el cursor de reproducción.',
+        ],
+        tips: [
+          'Los ajustes que usaste se quedan para la próxima vez.',
+          'Una IA también crea e instala plugins (primecut_plugins) y salen aquí, los primeros.',
+        ],
+      },
+      {
+        title: 'Crear tu propio plugin',
+        about: '«Plugins» → «Crear». Sin escribir código.',
+        steps: [
+          'Ponle nombre y elige qué hace: animar una capa, animar un texto, poner una pieza o una transición.',
+          'Elige una o varias animaciones, piezas o transiciones. Con varias, quien lo use elige una en fichas con su vista previa.',
+          'Decide lo que verá quien lo use: cuándo (entrada, salida o que elija), duración, color, por letra o palabra, texto… Marca «Que lo cambie» o déjalo fijo.',
+          'Arriba lo ves en marcha; en «Probar sus ajustes» los pruebas. Pulsa «Guardar»: sale el primero en «Mis plugins».',
+          'Si lo vas a compartir, ponle tu nombre en «Autor» y una «Versión» (1.0, 1.1…): sube la versión cuando lo cambies.',
+        ],
+        tips: [
+          'Para lo que el creador no cubre, la pestaña «JSON» edita el plugin entero.',
+          'En un plugin de serie, «Copiar y editar» hace uno tuyo a partir de él.',
+        ],
+      },
+      {
+        title: 'Instalar y compartir plugins',
+        about: 'Un plugin es un archivo .pcp (Prime Cut Plugin): con doble clic se instala.',
+        steps: [
+          'Haz doble clic en el .pcp: se abre Prime Cut Pro (o la ventana que ya tenías abierta) y pregunta «¿Instalar este plugin?».',
+          'O en «Plugins» → «Instalar», pulsa «Elegir .pcp» y busca el que te pasaron (puedes elegir varios), o arrástralo al módulo «Plugins».',
+          'O cópialo en Documentos → Prime Cut Pro → Plugins: se instala solo al abrir el módulo. Para actualizarlo, copia el nuevo encima.',
+          'Para compartir el tuyo, ábrelo y pulsa «Exportar»: guarda su .pcp para pasarlo. En «Editar» le pones autor y versión.',
+        ],
+        tips: [
+          'Al instalar se revisa cada plugin: solo entra lo que funciona y se dice qué falla. Un plugin no ejecuta código.',
+          'Si ya lo tenías, avisa de que es una actualización y de qué versión a cuál.',
+          'Los .json de antes siguen valiendo, y también se puede pegar su texto en «Instalar».',
+          '«Bajar un ejemplo para probar» guarda un plugin de ejemplo para practicar la instalación.',
+        ],
       },
       {
         title: 'Guardar mis propias plantillas',
@@ -394,7 +448,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
           'Un video nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus proyectos. Sobre tu proyecto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
         ],
-        tips: ['Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo, se buscan con la lupa de arriba y las flechas vuelven a la anterior.', 'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.', 'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.'],
+        tips: [
+          'Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo, se buscan con la lupa de arriba y las flechas vuelven a la anterior.',
+          'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.',
+          'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.',
+          'Busca en internet cuando lo necesita: cómo se hace un efecto, datos de una marca y letras libres de hoy para tus textos. Lo que baja se queda en la carpeta del encargo.',
+        ],
       },
       {
         title: 'Que una IA use la aplicación',
@@ -405,7 +464,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
         ],
-        tips: ['Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en la ventana «Agentes» o en Configuración → Agentes.', 'La IA no puede tocar la ventana «Agentes»: conectar programas, descargar Node o cambiar el permiso lo haces tú.'],
+        tips: ['Cualquier IA conectada también puede buscar en internet, leer páginas y elegir letras libres actuales (primecut_web) para documentarse y acertar con la tipografía.', 'Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en la ventana «Agentes» o en Configuración → Agentes.', 'La IA no puede tocar la ventana «Agentes»: conectar programas, descargar Node o cambiar el permiso lo haces tú.'],
       },
       {
         title: 'Botones animados',

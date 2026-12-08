@@ -1,0 +1,622 @@
+/* Módulo «Plugins»: la ficha abierta de un plugin, con su vista previa, sus ajustes y «Aplicar». */
+
+.plugin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 10px 0;
+  overflow: auto;
+}
+
+.plugin-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plugin-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plugin-title h3 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-title span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.plugin-back,
+.plugin-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.plugin-back:not(:disabled):hover,
+.plugin-icon:not(:disabled):hover {
+  background: var(--raised);
+}
+
+.plugin-preview {
+  width: 100%;
+  aspect-ratio: 480 / 300;
+  border-radius: 12px;
+  background: #101014;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.plugin-about {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.plugin-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plugin-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plugin-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.plugin-label output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.plugin-choices {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.plugin-choices > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.plugin-choices > button:not(:disabled):hover {
+  background: var(--raised);
+}
+
+.plugin-choices > button[aria-pressed='true'] {
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.plugin-arrows > button {
+  flex: 1 1 0;
+  font-size: 15px;
+}
+
+.plugin-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+}
+
+.plugin-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plugin-color input[type='color'] {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+}
+
+.plugin-color code {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.plugin-input {
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+/* «Quitar» y «Aplicar» quedan siempre a la vista, abajo. */
+.plugin-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.plugin-foot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.plugin-foot > div {
+  display: flex;
+  gap: 8px;
+}
+
+.plugin-foot button {
+  flex: 1;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.plugin-foot button:not(.primary) {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  background: var(--raised);
+}
+
+/* ---------- Crear e instalar ---------- */
+
+/* «Crear» e «Instalar», a la vista encima de la lista. */
+.plugin-cta {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.plugin-cta button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--card, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--edge, var(--line));
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plugin-cta button:hover {
+  background: var(--lifted, var(--raised));
+}
+
+/* Arrastrar un .json encima del módulo lo instala. */
+.plugin-drop {
+  position: relative;
+}
+
+.plugin-drop.is-dropping {
+  border-radius: 12px;
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.plugin-drop-hint {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 8px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+  font-size: 12.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.plugin-tabs {
+  flex-wrap: nowrap;
+}
+
+.plugin-empty {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.plugin-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 8px;
+}
+
+.plugin-pair .plugin-input {
+  min-width: 0;
+}
+
+.plugin-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 6px;
+}
+
+.plugin-kinds > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--card, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--edge, var(--line));
+  text-align: left;
+}
+
+.plugin-kinds > button strong {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-kinds > button span {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-kinds > button[aria-pressed='true'] {
+  background: var(--accent-soft-strong);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.plugin-kinds > button[aria-pressed='true'] strong {
+  color: var(--accent-text);
+}
+
+.plugin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.plugin-chips > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* La lista de donde se elige: alta, con su propio desplazamiento. */
+.plugin-pick {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--well, transparent);
+}
+
+.plugin-pick h3 {
+  margin: 8px 4px 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.plugin-subhead {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.plugin-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.plugin-trial summary {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plugin-trial .plugin-controls {
+  margin-top: 10px;
+}
+
+.plugin-code {
+  height: auto;
+  min-height: 90px;
+  padding: 8px 9px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.plugin-problems {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--danger, #ff6b6b);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* «Instalar plugins»: los pasos numerados, cada uno con su botón. */
+.plugin-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.plugin-steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px 12px 40px;
+  border-radius: 11px;
+  background: var(--card, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--edge, var(--line));
+  counter-increment: paso;
+}
+
+.plugin-steps > li::before {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+  content: counter(paso);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.plugin-steps h4,
+.plugin-share h4,
+.plugin-installed h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.plugin-steps p,
+.plugin-share p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.plugin-steps button,
+.plugin-share button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--lifted, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--edge, var(--line));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plugin-steps button.primary {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.plugin-steps .plugin-code {
+  width: 100%;
+}
+
+.plugin-path {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-installed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plugin-installed h4 {
+  width: 100%;
+}
+
+.plugin-installed button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plugin-share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.plugin-share svg {
+  vertical-align: -2px;
+}
+/* Editar, exportar, copiar y desinstalar: con su nombre, bajo el título. */
+.plugin-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.plugin-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--card, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--edge, var(--line));
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plugin-tools button:hover {
+  background: var(--lifted, var(--raised));
+}
+/* «¿Instalar este plugin?» al abrir un .pcp con doble clic. */
+.plugin-offer .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plugin-offer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
+}
+
+.plugin-offer-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.plugin-offer-head span {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.plugin-offer-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+}
+
+.plugin-offer-card {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.plugin-offer-card strong {
+  display: block;
+  font-size: 14px;
+}
+
+.plugin-offer-card span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plugin-offer-card p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.plugin-offer-notes {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--accent-text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.plugin-offer-safe {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}

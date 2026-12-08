@@ -134,7 +134,7 @@ export interface State {
   photoItem: number | null
   screen: 'home' | 'editor'
   /** Qué enseña el panel de la izquierda. */
-  section: 'media' | 'audio' | 'text' | 'captions' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'cameras' | 'graphics' | 'filters' | 'templates'
+  section: 'media' | 'audio' | 'text' | 'captions' | 'transitions' | 'effects' | 'shapes' | 'materials' | 'animations' | 'plugins' | 'cameras' | 'graphics' | 'filters' | 'templates'
   /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
   textTab: TextTab
   /** Pestaña elegida en el panel derecho. */

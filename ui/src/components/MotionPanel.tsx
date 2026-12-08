@@ -17,6 +17,7 @@ import {
   type Slot,
 } from '../model/motion'
 import { ADJUSTMENT } from '../model/fx'
+import { PIXEL_TINT } from '../model/pixelwipe'
 import { length, type Clip } from '../model/timeline'
 import { beginChange, player, useStore } from '../store'
 import { Dropdown, Dropdowns } from './Dropdown'
@@ -24,7 +25,7 @@ import { Slider } from './Slider'
 import { Tile } from './Tile'
 
 /** En una capa de efectos solo tiene sentido lo que abre, cierra o mueve la imagen entera. */
-const FOR_LAYERS = ['Cine', 'Aparecer', 'Zoom', 'Efecto', 'Ken Burns', 'Ritmo']
+const FOR_LAYERS = ['Barrido de píxeles', 'Cine', 'Aparecer', 'Zoom', 'Efecto', 'Ken Burns', 'Ritmo']
 
 const SLOTS: [Slot, string][] = [
   ['in', 'Entrada'],
@@ -166,6 +167,21 @@ export function MotionPanel({ clip, ids, start }: { clip: Clip; ids: Set<number>
             0.1,
             chosen.duration,
             (v) => adjust({ duration: v }),
+          )}
+          {all.find((k) => k.id === chosen.id)?.colored && (
+            <div className="row">
+              <label htmlFor="motion-color">Color</label>
+              <input
+                id="motion-color"
+                type="color"
+                value={chosen.color ?? PIXEL_TINT}
+                onChange={(e) => {
+                  finish ??= beginChange()
+                  adjust({ color: e.target.value })
+                }}
+                onBlur={() => (finish?.(), (finish = null))}
+              />
+            </div>
           )}
           <details className="more">
             <summary>Más ajustes</summary>

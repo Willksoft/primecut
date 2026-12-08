@@ -8,6 +8,7 @@ import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
 import { ask, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
+import { checkForUpdates } from '../updates'
 import { AiSetup } from './AiSetup'
 import { Help } from './Help'
 import { MyLibraryTools } from './MyLibraryTools'
@@ -67,6 +68,16 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 function General() {
   const startup = usePrefs((s) => s.startup)
+  const updates = usePrefs((s) => s.updateChecks)
+  const [looking, setLooking] = useState(false)
+  const lookNow = async () => {
+    setLooking(true)
+    try {
+      await checkForUpdates(true)
+    } finally {
+      setLooking(false)
+    }
+  }
   const reset = async () => {
     const yes = await ask({ title: '¿Restablecer los ajustes?', text: 'Vuelven a como venían. Tus proyectos y atajos no se tocan.', action: 'Restablecer' })
     if (!yes) return
@@ -89,6 +100,14 @@ function General() {
       <Row title="Carpeta de sonidos" hint="Una subcarpeta por categoría: lo que dejes ahí aparece en Audio.">
         <button className="secondary" disabled={!hosted} onClick={() => platform.openFolder('sounds')}>
           <FolderOpen size={14} /> Abrir carpeta de sonidos
+        </button>
+      </Row>
+      <Row title="Avisar de versiones nuevas" hint="Mira una vez al día al abrir. La de la Microsoft Store se actualiza sola desde la Store.">
+        <Switch label="Avisar de versiones nuevas" checked={updates} onChange={(v) => setPref('updateChecks', v)} />
+      </Row>
+      <Row title="Actualizaciones" hint={looking ? 'Buscando…' : 'Tus proyectos no se tocan al actualizar.'}>
+        <button className="secondary" disabled={!hosted || looking} onClick={() => void lookNow()}>
+          <Download size={14} /> Buscar ahora
         </button>
       </Row>
       <Row title="Volver a como venía">

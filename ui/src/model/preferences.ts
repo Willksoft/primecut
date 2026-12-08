@@ -32,6 +32,8 @@ export interface Preferences {
   mediaOrder: MediaSort
   /** Cada cuántos segundos se guarda solo lo que cambia; 0, en cuanto se deja de tocar. */
   autosaveSeconds: number
+  /** Buscar una versión nueva al abrir (una vez al día). */
+  updateChecks: boolean
 }
 
 export const DEFAULTS: Preferences = {
@@ -48,6 +50,7 @@ export const DEFAULTS: Preferences = {
   mediaView: 'grid',
   mediaOrder: 'added',
   autosaveSeconds: 0,
+  updateChecks: true,
 }
 
 /** 0: en cuanto se deja de tocar (medio segundo). */
@@ -81,5 +84,6 @@ export function parsePreferences(raw: string | null): Preferences {
     mediaView: one(data.mediaView, ['grid', 'list'] as const, DEFAULTS.mediaView),
     mediaOrder: one(data.mediaOrder, ['added', 'name', 'duration'] as const, DEFAULTS.mediaOrder),
     autosaveSeconds: one(data.autosaveSeconds, AUTOSAVE_CHOICES, DEFAULTS.autosaveSeconds),
+    updateChecks: typeof data.updateChecks === 'boolean' ? data.updateChecks : DEFAULTS.updateChecks,
   }
 }

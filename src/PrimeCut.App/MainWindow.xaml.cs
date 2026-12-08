@@ -60,6 +60,12 @@ public partial class MainWindow : Window
             : Headless ? Path.Combine(Persistent ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-pintor") : StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
         if (!Selftest && !Headless) projects.MigrateAutosave();
+        if (!Selftest && !Headless)
+        {
+            // Doble clic en un .pcp: esta aplicación los abre, y los que llegan con la ventana abierta van a la interfaz.
+            _ = Task.Run(OpenWith.Register);
+            _ = OpenWith.ListenAsync(path => Dispatcher.BeginInvoke(() => PluginOpened(path)), closing.Token);
+        }
         // En la autoprueba solo ajustes y sonido necesitan biblioteca; las demás esperan una vacía.
         if (!Headless && (!Selftest || arguments[2] is "ajustes" or "sound"))
         {
@@ -413,6 +419,18 @@ public partial class MainWindow : Window
                     // Solo se enseñan archivos o carpetas que existen; el argumento va entre comillas.
                     if (File.Exists(target) || Directory.Exists(target)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{target}\"");
                     return;
+                case "pluginFolder":
+                    result = PluginFolder.List();
+                    break;
+                case "startupPlugin":
+                    result = StartupPlugin();
+                    break;
+                case "saveFile":
+                    result = SaveFile(root.GetProperty("name").GetString()!, Convert.FromBase64String(root.GetProperty("data").GetString()!));
+                    break;
+                case "openPluginFolder":
+                    PluginFolder.Open();
+                    return;
                 case "saveText":
                     result = SaveText(root.GetProperty("name").GetString()!, root.GetProperty("text").GetString()!);
                     break;
@@ -574,6 +592,12 @@ public partial class MainWindow : Window
                         System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
                     }
                     return;
+                case "updates":
+                    result = await Updates.CheckAsync();
+                    break;
+                case "openUpdate":
+                    if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
+                    break;
                 case "closeConfirmed":
                     closeAfterExport = true;
                     if (export is null) Close();

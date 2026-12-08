@@ -39,6 +39,7 @@ import {
 import { cleanStack } from '../ui/src/model/myeffects.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import type { Title } from '../ui/src/model/title.ts'
+import type { PluginDef } from '../ui/src/model/plugins.ts'
 import { UsageError } from './core.ts'
 import { tool } from './video.ts'
 import * as live from './live.ts'
@@ -142,6 +143,7 @@ const summary = (library: MyLibrary) => ({
   preajustes: library.preajustes.map((p) => ({ nombre: p.name })),
   curvas: library.curvas.map((c) => ({ nombre: c.name, puntos: c.points.length })),
   plantillas: library.proyectos.map((p) => ({ plantilla: p.id, nombre: p.name })),
+  plugins: library.plugins.map((p) => ({ plugin: p.id, nombre: p.nombre, grupo: p.grupo })),
   resumen: describe(library),
 })
 
@@ -150,7 +152,7 @@ const answer = (done: { library: MyLibrary; aplicacion: boolean }, extra: Record
   ...summary(done.library),
   archivo: libraryFile(),
   enLaAplicacion: done.aplicacion
-    ? 'Sincronizada: ya sale en la aplicación (Texto, Materiales, Plantillas, Gráficos → De plantillas y Animaciones).'
+    ? 'Sincronizada: ya sale en la aplicación (Texto, Materiales, Plantillas, Gráficos → De plantillas, Animaciones y Plugins).'
     : 'Guardada en el archivo. La aplicación la recibe la próxima vez que una IA la use abierta (o con Texto → Mi biblioteca → Importar).',
 })
 
@@ -677,6 +679,7 @@ export function removeMine(id: string): unknown {
     efectosNuevos: library.efectosNuevos.filter((e) => e.id !== id && `a-${e.id}` !== id),
     medios: library.medios.filter((m) => m.id !== id && m.file !== id),
     imagenes: library.imagenes.filter((i) => i.id !== id && `mi-img:${i.id}` !== id),
+    plugins: library.plugins.filter((p) => p.id !== id),
   }))
   // Un archivo que ya no tiene ni lista ni plantilla que lo pida se borra de la carpeta «medios».
   for (const old of before.medios.filter((m) => !done.library.medios.some((x) => x.file === m.file))) rmSync(mediaPath(old.file), { force: true })
@@ -697,4 +700,9 @@ export function mineText(id: string): { title: Title; blend?: string } | undefin
   return found ? { title: { ...structuredClone(found.style), text: 'Texto' } as Title, ...(found.blend ? { blend: found.blend } : {}) } : undefined
 }
 
+/** Un plugin ya revisado (ver agent/plugins.ts): si había uno propio con el mismo id, lo sustituye. */
+export function savePluginDef(plugin: PluginDef): Record<string, unknown> {
+  const done = update((library) => ({ ...library, plugins: [...library.plugins.filter((p) => p.id !== plugin.id), plugin] }))
+  return answer(done)
+}
 export { materialPreset, myPackItems }

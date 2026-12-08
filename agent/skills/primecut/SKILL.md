@@ -28,7 +28,8 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - **Guía y estado:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
 - **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_ajustar`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
 - **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`.
-- **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`, `primecut_traer`.
+- **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`.
+- **Internet:** `primecut_web` (buscar, leer páginas, letras libres), `primecut_traer`.
 - **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`.
 - **Interfaces, SVG y Lottie:** `primecut_interfaz`, `primecut_svg`, `primecut_lottie`.
 - **Organizar y animar:** `primecut_organizar`, `primecut_estados`.
@@ -41,7 +42,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 
 - `recrear` — recorrido corto y prohibiciones. **Empieza aquí.**
 - `recrear-detalle` — fiel a la referencia, método paso a paso y qué mirar.
-- `rapido` — menos pasos y contexto: estudiar una vez, pistas automáticas, resumen de ver y presupuesto de parecido.
+- `rapido` — menos pasos y menos contexto.
 - `lecciones` — prompt maestro y medir la referencia; `lecciones-tipografia`, `lecciones-texto`, `lecciones-exportar`.
 - `estandares` — tiempos, entradas y composición con números.
 - `tecnicas` — recetario de plantillas (curvas, escalonado, títulos cinéticos, transiciones, rótulos, logos) con sus campos.
@@ -52,6 +53,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `capas` — tipos, propiedades, claves y animación; `capas-3d`, `capas-animadores`, `capas-avanzado` (materiales, máscaras, transiciones).
 - `personas` — quitar el fondo y pasar capas por detrás.
 - `biblioteca` — elementos, estilos y plantillas reutilizables.
+- `plugins` — herramientas automatizadas con ajustes (`primecut_plugins`): usarlas en capas.json con `plugin`, crear las tuyas y compartirlas como `.pcp`.
 - `grupos` — partículas, botones, luz y cristal.
 - `montar` — un video desde cero.
 - `acciones` — lo que hace la aplicación con `primecut_acciones`.
@@ -63,7 +65,8 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `crear` — pieza propia con código; `crear-ejemplos`.
 - `interfaces` — componentes de interfaz, temas y gestos animados.
 - `svg` — meter SVG (por ejemplo, de Figma) como capas, e iconos.
-- `lottie` — importar y exportar animaciones Lottie (.json o .lottie) sin perder nada en silencio.
+- `lottie` — importar y exportar Lottie (.json o .lottie).
+- `internet` — documentarte en la web y elegir letras libres de hoy.
 - `catalogo` — cómo pedir una variante de una familia.
 - `animar` — alinear, repartir y escalonar, «Animar esto», transición entre estados y estela.
 - `exportar-y-letras` — fondo transparente (ProRes 4444, WebM VP9, secuencia PNG) y letras propias o instaladas.

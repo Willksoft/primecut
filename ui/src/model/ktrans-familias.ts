@@ -6,6 +6,7 @@
 import { isOwn, OWN } from './ktrans'
 import { TRANSITIONS } from './fx'
 import { MIL_FAMILIES, milId, milParts } from './ktrans-mil'
+import { PIXEL_DIRECTIONS } from './pixelwipe'
 
 /** Las propias y las de siempre, sin depender de en qué orden se hayan registrado. */
 const ALL = [...OWN.map(({ id, name, group }) => ({ id, name, group })), ...TRANSITIONS.filter((t) => !isOwn(t.id))]
@@ -143,8 +144,12 @@ const LIGHT_COLORS: [string, string][] = [
   ['k-lightpink', 'rosa'],
 ]
 
+/** El barrido de píxeles: una ficha con sus seis direcciones (ver pixelwipe.ts). */
+const PIXEL_WAYS: [string, string][] = PIXEL_DIRECTIONS.map((d) => [`k-pw-${d.id}`, d.arrow])
+
 /** Una ficha por familia; el resto de transiciones, cada una con su diseño, se quedan como están. */
 export const TRANSITION_FAMILIES: Family[] = [
+  directions('Barrido de píxeles', 'Barrido de píxeles', PIXEL_WAYS),
   ...mil(),
   directions('Latigazo', 'Latigazo', WHIP_WAYS),
   directions('Rebote', 'Deslizar con rebote', BOUNCE_WAYS),

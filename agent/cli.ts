@@ -60,6 +60,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   fidelidad: ['primecut_fidelidad', ['proyecto', 'video']],
   versiones: ['primecut_versiones', ['proyecto', 'accion']],
   traer: ['primecut_traer', ['url']],
+  web: ['primecut_web', ['accion', 'consulta']],
   marca: ['primecut_marca', ['accion', 'nombre']],
   estimar: ['primecut_estimar', ['proyecto']],
   fondo: ['primecut_quitar_fondo', ['proyecto', 'accion']],
@@ -67,6 +68,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   referencia: ['primecut_referencia', ['imagen']],
   biblioteca: ['primecut_biblioteca', ['accion']],
   sonidos: ['primecut_biblioteca', ['accion']],
+  plugins: ['primecut_plugins', ['accion', 'plugin']],
   interfaz: ['primecut_interfaz', ['proyecto']],
 }
 

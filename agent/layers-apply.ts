@@ -18,6 +18,7 @@ import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE
 import { dress } from './layers-dress.ts'
 import { pideLaPrincipal, toMain } from './layers-main.ts'
 import { transitionOf } from './layers-parts.ts'
+import { withPlugin } from './plugins.ts'
 import { fotosDePieza, iconParts } from './layers-vocabulary.ts'
 
 export interface StackOrder {
@@ -272,6 +273,8 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
   const joins: [item: Item, spec: Spec, n: number][] = []
   specs.forEach((spec, i) => {
     try {
+      // Un plugin (ver plugins.ts) se convierte en lo que hace: capa nueva, cambios en la capa o la transición.
+      if (spec.plugin !== undefined) spec = withPlugin(spec)
       const main = mains[i]
       if (main) {
         editMain(s, main, spec)
@@ -321,7 +324,7 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         // La letra de todos los textos de la pieza (como en un texto: del catálogo, `web:` de Google Fonts o `sys:`). Vacío = la de la pieza.
         if (fuente !== undefined) {
           const font = word(fuente, 'fuente')
-          if (font && !font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+          if (font && !font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}». Mira primecut_catalogo «fuentes», o las libres de internet con primecut_web accion «fuentes».`)
           if (font?.startsWith('sys:')) {
             const problem = systemFontProblem(font)
             if (problem) fail(problem)

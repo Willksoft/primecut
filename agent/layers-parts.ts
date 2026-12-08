@@ -3,7 +3,7 @@ import { CHROMA } from '../ui/src/model/chroma.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import { DEFAULT_TRANSITION, TRANSITIONS } from '../ui/src/model/fx.ts'
 import { MASK, MAX_MORE, MODES as MASK_MODES, SHAPES as MASK_SHAPES, startOf, tidyMask, type Mask } from '../ui/src/model/mask.ts'
-import { DEFAULT_MOVE, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
+import { DEFAULT_MOVE, EASES, movesOf, type Motion, type Slot } from '../ui/src/model/motion.ts'
 import { CURVES as SPEED_CURVES, MAX_SPEED, MIN_SPEED, type Point } from '../ui/src/model/ramp.ts'
 import type { Look } from '../ui/src/model/timeline.ts'
 import { FONTS, parseOwnFont, parseWebFont } from '../ui/src/model/title.ts'
@@ -23,7 +23,7 @@ function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {})
   if (m.texto !== undefined) mask.text = word(m.texto, 'mascara.texto')
   if (m.fuente !== undefined) {
     const font = word(m.fuente, 'mascara.fuente')
-    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}».`)
+    if (!font.startsWith('sys:') && !parseWebFont(font) && !parseOwnFont(font) && !FONTS.some((f) => f.id === font)) fail(`No existe la fuente «${font}». Mira primecut_catalogo «fuentes», o las libres de internet con primecut_web accion «fuentes».`)
     if (font.startsWith('sys:')) {
       const problem = systemFontProblem(font)
       if (problem) fail(problem)
@@ -149,12 +149,21 @@ export function clipParts(item: Item | core.Session['clips'][number], spec: Spec
           continue
         }
         const given: Spec = typeof value === 'string' ? { animacion: value } : record(value, `animacion.${SLOT_NAMES[slot]}`)
-        unknownIn(given, ['animacion', 'segundos', 'cantidad'], `animacion.${SLOT_NAMES[slot]}`)
+        unknownIn(given, ['animacion', 'segundos', 'cantidad', 'color', 'bordes', 'suavidad', 'tinte', 'curva'], `animacion.${SLOT_NAMES[slot]}`)
+        const kind = named(movesOf(slot), given.animacion, 'la animación de clip')
+        // Solo las que llevan color (el barrido de píxeles) lo aceptan, y también sus bordes dentados y su suavidad.
+        if (given.color !== undefined && !kind.colored) fail(`«${kind.name}» no lleva color: el color es de los barridos de píxeles.`)
+        if ((given.bordes !== undefined || given.suavidad !== undefined || given.tinte !== undefined) && !kind.colored) fail(`«${kind.name}» no lleva bordes, suavidad ni tinte: son de los barridos de píxeles.`)
         motion[slot] = {
           ...DEFAULT_MOVE[slot],
-          id: named(movesOf(slot), given.animacion, 'la animación de clip').id,
+          id: kind.id,
           ...(given.segundos !== undefined ? { duration: number(given.segundos, 'segundos') } : {}),
           ...(given.cantidad !== undefined ? { amount: within(given.cantidad, 'cantidad', 0, 1) } : {}),
+          ...(given.color !== undefined ? { color: color(given.color, `animacion.${SLOT_NAMES[slot]}.color`) } : {}),
+          ...(given.bordes !== undefined ? { ragged: within(given.bordes, 'bordes', 0, 1) } : {}),
+          ...(given.suavidad !== undefined ? { soft: within(given.suavidad, 'suavidad', 0, 1) } : {}),
+          ...(given.tinte !== undefined ? { tint: within(given.tinte, 'tinte', 0, 1) } : {}),
+          ...(given.curva !== undefined ? { ease: (EASES.find((e) => e.id === given.curva) ?? fail(`No existe la curva «${String(given.curva)}»: usa ${EASES.map((e) => e.id).join(', ')}.`)).id } : {}),
         }
       }
       if (slots.desenfoqueDeMovimiento !== undefined) motion.blur = slots.desenfoqueDeMovimiento ? true : undefined

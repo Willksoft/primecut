@@ -1,4 +1,4 @@
-import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
+import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
@@ -7,6 +7,7 @@ import { AgentButton, AgentScreen } from './components/AgentScreen'
 import { abrirAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { PluginOpened } from './components/PluginOpened'
 import { Splitter } from './components/Splitter'
 import { IconRail } from './components/IconRail'
 import { Inspector } from './components/Inspector'
@@ -30,6 +31,7 @@ import { player, useStore } from './store'
 import { insertSvg, insertSvgFile, isSvgFile, svgFromClipboard } from './svgImport'
 import { isBlank } from './model/background'
 import { useAnimationDialog } from './animationTools'
+import { checkForUpdatesLater } from './updates'
 
 // Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
 // portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
@@ -59,6 +61,7 @@ const SECTIONS = [
   ['shapes', 'Formas', Shapes],
   ['materials', 'Materiales', Sphere],
   ['animations', 'Animaciones', Motion],
+  ['plugins', 'Plugins', Plug],
   ['cameras', 'Cámaras', Video],
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
@@ -100,6 +103,9 @@ export function App() {
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
+
+  // Una vez al día, al abrir, mira si hay una versión nueva (sin estorbar el arranque).
+  useEffect(() => checkForUpdatesLater(), [])
 
   // Pedir otro módulo desde cualquier sitio abre el panel si estaba cerrado.
   useEffect(
@@ -186,6 +192,7 @@ export function App() {
 
       <Toaster />
       <ConfirmDialog />
+      <PluginOpened />
       {/* Los diálogos grandes llegan al abrirse, no al arrancar. */}
       <LoadGuard
         resetKey={`${dialog ?? ''}|${animationMode ? 'animar' : ''}`}

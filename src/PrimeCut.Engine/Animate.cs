@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 
@@ -11,7 +11,7 @@ namespace PrimeCut.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 95;
+    public const int Count = 109;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
@@ -23,7 +23,39 @@ public static class Animate
         Rx = 55, Ry = 56, Persp = 57, Cyl = 58, CylTurn = 59, Sph = 60, SphTurn = 61, Mon = 62, M0 = 63, Rip = 72, RipF = 73, RipPh = 74, BendY = 75,
         Kaleido = 76, MirrorX = 77, MirrorY = 78, Blocks = 79, Poster = 80, Halftone = 81, Contour = 82,
         Tunnel = 83, Skew = 84, Dither = 85, VSlice = 86, VBands = 87, Polar = 88,
-        Flute = 89, Flutes = 90, FluteP = 91, FluteDir = 92, ZoneVeil = 93, ZoneSeam = 94;
+        Flute = 89, Flutes = 90, FluteP = 91, FluteDir = 92, ZoneVeil = 93, ZoneSeam = 94,
+        PWipe = 95, PCell = 96, PAngle = 97, PRag = 98, PBand = 99, PSoft = 100, PTint = 101, PR = 102, PG = 103, PB = 104,
+        PBoxX = 105, PBoxY = 106, PBoxW = 107, PBoxH = 108;
+
+    /// <summary>
+    /// Barrido de píxeles: el estado del bloque de un píxel (igual que pixelWipe del sombreador). Devuelve 1 o más si
+    /// se ve entero, 0 o menos si está tapado y entre medias la franja que avanza; si va de color y el centro del bloque.
+    /// </summary>
+    private static float PixelWipe(ReadOnlySpan<float> p, int x, int y, int width, int height, out bool colored, out float cu, out float cv)
+    {
+        colored = false;
+        cu = x + 0.5f;
+        cv = y + 0.5f;
+        if (p[PWipe] <= 0) return 2;
+        var cell = Math.Max(2f, MathF.Floor(p[PCell] * height + 0.5f));
+        var bx = MathF.Floor(x / cell);
+        var by = MathF.Floor(y / cell);
+        float nx = (bx + 0.5f) * cell / width, ny = (by + 0.5f) * cell / height;
+        if (p[PBoxW] > 0)
+        {
+            nx = (nx - p[PBoxX]) / p[PBoxW];
+            ny = (ny - p[PBoxY]) / Math.Max(0.0001f, p[PBoxH]);
+        }
+        float ca = MathF.Cos(p[PAngle]), sa = MathF.Sin(p[PAngle]);
+        float lo = Math.Min(0, ca) + Math.Min(0, sa), hi = Math.Max(0, ca) + Math.Max(0, sa);
+        float rag = Math.Max(0, p[PRag]), band = Math.Max(0.0001f, p[PBand]);
+        var s = (nx * ca + ny * sa - lo) / Math.Max(0.0001f, hi - lo) + rag * (Hash((int)bx + 3, (int)by + 11) - 0.5f);
+        var f = -rag * 0.5f + (1 - Math.Clamp(p[PWipe], 0, 1)) * (1 + rag + band);
+        colored = Hash((int)bx + 5, (int)by + 9) < p[PTint];
+        cu = (bx + 0.5f) * cell;
+        cv = (by + 0.5f) * cell;
+        return (f - s) / band;
+    }
 
     /// <summary>Número entre 0 y 1 a partir de dos enteros; idéntico en el sombreador.</summary>
     private static float Hash(int a, int b)
@@ -120,6 +152,18 @@ public static class Animate
                 {
                     u = (Floor((float)x / side) + 0.5f) * side;
                     v = (Floor((float)y / side) + 0.5f) * side;
+                }
+                var pw = PixelWipe(p, x, y, width, height, out var pwColored, out var pwU, out var pwV);
+                if (pw <= 0)
+                {
+                    target[at] = target[at + 1] = target[at + 2] = target[at + 3] = 0;
+                    continue;
+                }
+                // En la franja, cada bloque toma el color de su centro.
+                if (pw < 1)
+                {
+                    u = pwU;
+                    v = pwV;
                 }
                 if (p[Fish] != 0 || p[Bulge] != 0 || p[Swirl] != 0)
                 {
@@ -359,7 +403,8 @@ public static class Animate
                 else if (smooth) TakeSmooth(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else if (plain) TakeFast(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else Take(sharp, third, whole, p, su, sv, zw, width, height, out r, out g, out b, out opaque);
-                var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) + 0.5f);
+                var shown = pw < 1 ? 1 + (pw - 1) * Math.Clamp(p[PSoft], 0, 1) : 1;
+                var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) * shown + 0.5f);
 
                 if (p[Saturation] != 1)
                 {
@@ -499,6 +544,12 @@ public static class Animate
                     r *= 1 - p[Dark];
                     g *= 1 - p[Dark];
                     b *= 1 - p[Dark];
+                }
+                if (pw < 1 && pwColored)
+                {
+                    r = p[PR];
+                    g = p[PG];
+                    b = p[PB];
                 }
 
                 target[at] = Byte(r);

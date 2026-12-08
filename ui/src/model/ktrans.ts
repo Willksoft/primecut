@@ -8,6 +8,7 @@ import { MORE, type Own } from './ktrans-more.ts'
 import { THOUSAND } from './ktrans-mil.ts'
 import { BULK_TRANSITIONS } from './ktrans-bulk.ts'
 import { easeOf } from './motion.ts'
+import { PIXEL_DIRECTIONS, pixelWipe } from './pixelwipe.ts'
 
 const own = (group: string, id: string, name: string, at: Own['at']): Own => ({ group, id: `k-${id}`, name, at })
 
@@ -27,7 +28,13 @@ const whip = (dx: number, dy: number) => (p: number) => {
   return { a: { dx: dx * k, dy: dy * k, blur, edge: 1 }, b: { dx: dx * (k - 1), dy: dy * (k - 1), blur, edge: 1 } }
 }
 
+/** El barrido de píxeles: el de después aparece encima por bloques (lo último que se hizo, va primero). */
+const PIXEL_TRANSITIONS: Own[] = PIXEL_DIRECTIONS.map((d) =>
+  own('Barrido de píxeles', `pw-${d.id}`, `Barrido de píxeles ${d.arrow}`, (p) => ({ a: {}, b: pixelWipe(1 - ease(p), d.angle, { tint: 0.2 }) })),
+)
+
 export const OWN: Own[] = [
+  ...PIXEL_TRANSITIONS,
   own('Zoom', 'zoomin', 'Zoom adentro', (p) => ({ a: { zoom: 1 + 1.6 * ease(p) }, b: { zoom: 0.5 + 0.5 * ease(p), alpha: cross(p) } })),
   own('Zoom', 'zoomout', 'Zoom afuera', (p) => ({ a: { zoom: 1 - 0.4 * ease(p) }, b: { zoom: 2.6 - 1.6 * ease(p), alpha: cross(p) } })),
   own('Zoom', 'zoomblur', 'Zoom desenfocado', (p) => ({ a: { zoom: 1 + 1.8 * ease(p), blur: 0.05 * hump(p) }, b: { zoom: 1 + 1.8 * (1 - ease(p)), blur: 0.05 * hump(p), alpha: cross(p) } })),
