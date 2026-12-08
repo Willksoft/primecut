@@ -4,6 +4,7 @@
  * archivo se guarda en el proyecto para que viaje a otro equipo.
  */
 import { bundledFont, bundledFontUrl } from '../model/bundled-fonts'
+import { publicUrl } from '../publicUrl'
 import { ownFontId, parseOwnFont, OWN_FONT, type OwnFont } from '../model/title'
 import { platform } from '../platform'
 import { arrived } from './stored'
@@ -42,7 +43,7 @@ export async function adoptFont(meta: OwnFontMeta): Promise<void> {
 
 /** El archivo de una letra que trae la aplicación, en base64 (así también se guarda dentro del proyecto). */
 async function bundledData(id: string): Promise<string> {
-  const response = await fetch(bundledFontUrl(id))
+  const response = await fetch(publicUrl(bundledFontUrl(id)))
   if (!response.ok) throw new Error(`Falta el archivo de la letra incluida ${id}.`)
   const bytes = new Uint8Array(await response.arrayBuffer())
   let text = ''

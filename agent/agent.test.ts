@@ -1165,7 +1165,8 @@ test('la skill y las configuraciones del repositorio están al día', () => {
   const guides = readdirSync(join(core.ROOT, 'agent/skills/primecut')).filter((f) => f.endsWith('.md'))
   for (const guide of guides) {
     for (const copy of ['.claude', '.agents']) assert.equal(root(`${copy}/skills/primecut/${guide}`), root(`agent/skills/primecut/${guide}`), `${copy}/${guide}`)
-    assert.ok(root(`agent/skills/primecut/${guide}`).length < 8000, `${guide} pasa de 8.000 caracteres`)
+    // Sin los «\r» que pone Git en Windows al bajar el código: el límite es del texto, no de los saltos de línea.
+    assert.ok(root(`agent/skills/primecut/${guide}`).replace(/\r/g, '').length < 8000, `${guide} pasa de 8.000 caracteres`)
   }
   const grow = root('agent/skills/primecut/ampliar.md')
   assert.equal(root('.claude/skills/primecut/ampliar.md'), grow)

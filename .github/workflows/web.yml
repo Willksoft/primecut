@@ -1,8 +1,8 @@
 name: Web en Vercel
 
-# Vercel bloquea los despliegues automáticos de este repositorio por el autor
-# del commit. Este flujo los pide con un Deploy Hook del proyecto en Vercel,
-# guardado como secreto VERCEL_DEPLOY_HOOK en GitHub.
+# Vercel despliega solo al subir a main. Este flujo es un respaldo: con un Deploy
+# Hook del proyecto guardado como secreto VERCEL_DEPLOY_HOOK en GitHub, pide además
+# el despliegue; sin él, solo lo avisa y no falla.
 
 on:
   push:
@@ -21,8 +21,8 @@ jobs:
           GANCHO: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
           if [ -z "$GANCHO" ]; then
-            echo "::error::Falta el secreto VERCEL_DEPLOY_HOOK en GitHub (Settings > Secrets and variables > Actions)."
-            exit 1
+            echo "::notice::Sin el secreto VERCEL_DEPLOY_HOOK: Vercel despliega solo desde main."
+            exit 0
           fi
           curl --fail --silent --show-error -X POST "$GANCHO" > /dev/null
           echo "Despliegue pedido a Vercel."

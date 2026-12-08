@@ -24,6 +24,12 @@ Gratis, sin cuenta y sin permisos de administrador. Los instaladores están en e
 
 También está enviada a la **Microsoft Store** (en certificación); esa copia se actualiza sola desde la Store.
 
+**Probar sin instalar:** [primecutpro.vercel.app/demo](https://primecutpro.vercel.app/demo) es el mismo editor en el
+navegador (mejor en un ordenador, con Chrome o Edge). Se editan videos del propio equipo, que no se suben a ningún sitio,
+y se usan las plantillas y las piezas. Exportar graba el video mientras se reproduce, en MP4 o WebM y a la medida del visor.
+Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápido, subtítulos automáticos, voz, sonidos y
+el agente de IA.
+
 **Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Descargar».
 Se ejecuta el instalador nuevo encima y los proyectos, sonidos y ajustes se quedan. En **Configuración → General**
 está «Buscar ahora» y el interruptor para apagar el aviso. El instalador no está firmado, así que Windows puede avisar
@@ -41,7 +47,8 @@ la primera vez («Más información» → «Ejecutar de todas formas»).
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
 | IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
 
-No hay versión para Mac ni para navegador: la aplicación usa FFmpeg y archivos de tu equipo, y es solo para Windows.
+No hay versión para Mac. En el navegador hay una [demo](https://primecutpro.vercel.app/demo) con el editor; la
+aplicación completa usa FFmpeg y los archivos de tu equipo, y es solo para Windows.
 
 ## Índice
 
@@ -88,8 +95,9 @@ menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para ac
 encima. El normal necesita FFmpeg en el equipo.
 
 **Publicar una versión:** sube la versión en `src/PrimeCut.App/PrimeCut.App.csproj` y `ui/package.json`, añade la
-entrada con fecha en `web/lib/novedades.ts` y crea el release con los dos instaladores. La web sirve
-`/version.json` a partir de esa entrada y la aplicación instalada avisa al abrir.
+entrada con fecha en `web/lib/novedades.ts`, vuelve a construir la demo web (`npm --prefix ui run build:demo`, que la
+deja en `web/public/demo`) y crea el release con los dos instaladores. La web sirve `/version.json` a partir de esa
+entrada y la aplicación instalada avisa al abrir.
 
 ## Inicio y proyectos
 

@@ -1,5 +1,6 @@
 /** La foto de muestra de las miniaturas (efectos, filtros, transiciones, animaciones). */
 import portrait from '../assets/muestra.jpg'
+import { publicUrl } from '../publicUrl'
 
 /** Las fichas son cuadradas. */
 export const SIDE = 128
@@ -12,7 +13,7 @@ export const loaded = new Promise<void>((resolve) => {
 })
 photo.src = portrait
 const other = new Image()
-other.src = '/muestras/fotos/playa-tropical.webp'
+other.src = publicUrl('muestras/fotos/playa-tropical.webp')
 
 /**
  * La foto tal cual y, para ver las transiciones, otra distinta.

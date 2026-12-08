@@ -224,6 +224,19 @@ export class Player {
     return this.master
   }
 
+  /**
+   * Demo web: lo que se ve y lo que suena, para grabarlo en tiempo real (ver demo/record.ts). Devuelve el lienzo del
+   * visor, una pista con todo el sonido y cómo soltarla. null sin visor.
+   */
+  recordingTap(): { canvas: HTMLCanvasElement; audio: MediaStream; release: () => void } | null {
+    const canvas = this.canvas
+    if (!(canvas instanceof HTMLCanvasElement)) return null
+    const tap = this.audioContext.createMediaStreamDestination()
+    const out = this.out
+    out.connect(tap)
+    return { canvas, audio: tap.stream, release: () => out.disconnect(tap) }
+  }
+
   /** Nivel de lo que está sonando, o null si aún no ha sonado nada. */
   get meter(): AnalyserNode | null {
     return this.analyser

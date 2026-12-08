@@ -69,9 +69,9 @@ export default function Inicio() {
           </p>
           <div className="portada__acciones">
             <BotonDescarga />
-            <Link className="boton boton--borde" href="#demo">
+            <a className="boton boton--borde" href="/demo">
               Pruébalo aquí
-            </Link>
+            </a>
           </div>
           <div className="garantias">
             <span>
@@ -133,6 +133,12 @@ export default function Inicio() {
             </p>
           </div>
           <Editor />
+          <div className="demo-completa">
+            <a className="boton boton--borde" href="/demo">
+              Abrir el editor en el navegador
+            </a>
+            <p>La interfaz de verdad, con tus videos y las plantillas. Sin instalar nada; funciona mejor en un ordenador.</p>
+          </div>
         </div>
       </section>
 

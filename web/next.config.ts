@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
       ['/changelog', '/novedades'],
     ].map(([source, destination]) => ({ source, destination, permanent: true }))
   },
+  // La demo web (la interfaz del editor, construida con tools/demo-web.mjs) es un index.html en public/demo.
+  async rewrites() {
+    return [{ source: '/demo', destination: '/demo/index.html' }, { source: '/demo/', destination: '/demo/index.html' }]
+  },
   async headers() {
     return [
       { source: '/:ruta*', headers: seguridad },

@@ -95,9 +95,10 @@ export function Cabecera() {
                 })}
               </div>
             </div>
-            <Link className="menu__enlace" href="/#demo">
+            {/* La demo es la interfaz real servida aparte (public/demo): un enlace normal, no una ruta de Next. */}
+            <a className="menu__enlace" href="/demo">
               Pruébalo
-            </Link>
+            </a>
             <Link className="menu__enlace" href="/preguntas">
               Preguntas
             </Link>
@@ -137,7 +138,7 @@ export function Cabecera() {
                 {f.nombre}
               </Link>
             ))}
-            <Link href="/#demo">Pruébalo</Link>
+            <a href="/demo">Pruébalo</a>
             <Link href="/preguntas">Preguntas</Link>
           </nav>
           <Link className="boton boton--blanco" href="/descargar">

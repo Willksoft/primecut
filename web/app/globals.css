@@ -633,3 +633,18 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 @media (max-width: 900px) { .rejilla-funciones { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .rejilla-funciones { grid-template-columns: 1fr; } }
 
+
+/* Debajo del editor simulado: el enlace a la demo de verdad (public/demo, la interfaz del editor). */
+.demo-completa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 36px;
+  text-align: center;
+}
+.demo-completa p {
+  max-width: 34em;
+  color: var(--texto-2);
+  font-size: 0.9375rem;
+}

@@ -33,7 +33,7 @@ export function Pie() {
                 <Link href="/descargar">Descargar</Link>
               </li>
               <li>
-                <Link href="/#demo">Pruébalo</Link>
+                <a href="/demo">Pruébalo en el navegador</a>
               </li>
               <li>
                 <Link href="/#animaciones">Ver animaciones</Link>

@@ -7,7 +7,7 @@
 import { viewName } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { duration } from './model/timeline'
-import { platform, type AiOrder } from './platform'
+import { hosted, platform, type AiOrder } from './platform'
 import { loadReady } from './model/ready'
 import { addToLibrary, currentLibrary, replaceLibrary, setMediaFolder } from './myLibrary'
 import { usePrefs, setPref } from './preferences'
@@ -242,19 +242,48 @@ const ORDERS: Record<string, (order: AiOrder) => unknown> = {
 
 let told = false
 
+/** Una orden, venga por el canal de la aplicación o, en el navegador, de window.primecut. */
+async function runOrder(order: AiOrder): Promise<unknown> {
+  if (!usePrefs.getState().aiControl) fail('La persona tiene apagado el control por IA.')
+  const run = ORDERS[order.orden] ?? fail(`No conozco la orden «${order.orden}».`)
+  // Sus órdenes pueden nombrar cosas sacadas de las recreaciones: se esperan. Si no llegan, se sigue sin ellas.
+  await loadReady().catch(() => undefined)
+  if (!told) {
+    told = true
+    notify(hosted ? 'Una IA está usando la aplicación. Lo puedes apagar arriba, en «Agentes».' : 'Una IA está usando el editor.', { key: 'ia' })
+  }
+  return run(order)
+}
+
+/** En el navegador (la demo web) no hay aplicación detrás: solo tienen sentido estas. */
+const IN_THE_BROWSER = ['estado', 'medidas', 'controles', 'donde', 'permitido', 'ir', 'reproducir', 'pausar', 'seleccionar', 'distribucion', 'deshacer', 'rehacer', 'poner', 'acciones', 'cargar']
+
+/**
+ * La demo web: una IA que maneja un navegador (Claude en Chrome, Playwright, el navegador de un agente…) usa las
+ * mismas órdenes que por el canal de la aplicación, llamando a `await window.primecut.orden({ orden: 'estado' })`.
+ * La guía para ellas está en agentes.md, junto a la demo. Solo llega a lo que ya puede tocar quien abre la página.
+ */
+export function startBrowserAi(): void {
+  // Sin proyectos guardados, lo que hay en pantalla es el proyecto: así «estado», «poner» y «acciones» tienen dónde trabajar.
+  if (!state().projectId) useStore.setState({ projectId: 'navegador', project: 'Mi video' })
+  const api = Object.freeze({
+    version: 1,
+    guia: new URL(`${import.meta.env?.BASE_URL ?? '/'}agentes.md`, location.href).href,
+    ordenes: () => [...IN_THE_BROWSER],
+    orden: (order: AiOrder): Promise<unknown> => {
+      if (!order || typeof order.orden !== 'string') return Promise.reject(new Error('Pasa un objeto con «orden», p. ej. { orden: "estado" }.'))
+      if (!IN_THE_BROWSER.includes(order.orden)) return Promise.reject(new Error(`«${order.orden}» solo funciona en la aplicación de Windows. Aquí: ${IN_THE_BROWSER.join(', ')}.`))
+      return runOrder(order)
+    },
+  })
+  Object.defineProperty(window, 'primecut', { value: api, enumerable: true })
+}
+
 export function startAi(): void {
   platform.onAi((request, order) => {
     void (async () => {
       try {
-        if (!usePrefs.getState().aiControl) fail('La persona tiene apagado el control por IA.')
-        const run = ORDERS[order.orden] ?? fail(`No conozco la orden «${order.orden}».`)
-        // Sus órdenes pueden nombrar cosas sacadas de las recreaciones: se esperan. Si no llegan, se sigue sin ellas.
-        await loadReady().catch(() => undefined)
-        if (!told) {
-          told = true
-          notify('Una IA está usando la aplicación. Lo puedes apagar arriba, en «Agentes».', { key: 'ia' })
-        }
-        platform.aiReply(request, await run(order))
+        platform.aiReply(request, await runOrder(order))
       } catch (e) {
         platform.aiReply(request, null, (e as Error).message || 'No se pudo.')
       }

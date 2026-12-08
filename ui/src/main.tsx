@@ -28,7 +28,8 @@ else if (location.search.includes('cuadros')) void stills()
 else if (location.search.includes('tarea')) void import('./task').then((m) => m.task())
 else {
   // El canal de la IA solo en la ventana normal: las que trabajan solas no atienden a nadie.
-  void import('./ia').then((m) => m.startAi())
+  // En el navegador (la demo web) no hay canal: las IA usan window.primecut (ver ia.ts y public/agentes.md).
+  void import('./ia').then((m) => (hosted ? m.startAi() : m.startBrowserAi()))
   startAgente()
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))
 }

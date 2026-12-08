@@ -57,9 +57,9 @@ export default async function PaginaFuncion({ params }: Props) {
           <p className="entrada">{funcion.resumen}</p>
           <div className="portada__acciones">
             <BotonDescarga />
-            <Link className="boton boton--borde" href="/#demo">
+            <a className="boton boton--borde" href="/demo">
               Pruébalo aquí
-            </Link>
+            </a>
           </div>
         </div>
       </section>

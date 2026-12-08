@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:demo": "tsc && node ../tools/demo-web.mjs",
     "test:components": "vitest run",
     "test": "node --test src/model/*.test.ts src/model/instagram/*.test.ts src/media/*.test.ts"
   },
