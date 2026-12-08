@@ -26,6 +26,9 @@ node agent/cli.ts servidor              # dice la dirección: http://127.0.0.1:P
 node agent/cli.ts servidor --parar      # o cerrar su ventana pequeña
 ```
 
+Sin consola: en la aplicación, **Configuración → Agentes → «Servir»** lo arranca y deja copiar o abrir la dirección
+(y «Parar» lo cierra). Con MCP, la herramienta `primecut_servidor` (`accion`: arrancar, estado o parar).
+
 Abre la dirección completa (la clave se guarda en una cookie de esa pestaña; sin ella contesta 403) y tendrás la
 aplicación de verdad: «Tus proyectos», guardado automático, FFmpeg, subtítulos automáticos, voz, quitar el fondo,
 sonidos y exportar. Solo escucha en 127.0.0.1 y atiende **una pestaña cada vez**: la última que se abre sustituye a la

@@ -44,6 +44,9 @@ export function Pie() {
             <h3>Ayuda</h3>
             <ul>
               <li>
+                <Link href="/docs">Documentación</Link>
+              </li>
+              <li>
                 <Link href="/preguntas">Preguntas frecuentes</Link>
               </li>
               <li>

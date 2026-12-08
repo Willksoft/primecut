@@ -179,12 +179,57 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Exportar e importar mi biblioteca',
         about: 'Configuración → Mi biblioteca.',
         steps: [
-          '«Exportar» guarda en un archivo todo lo tuyo: materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos y plantillas.',
+          '«Exportar» guarda en un archivo todo lo tuyo: materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos, plantillas y plugins. En «Qué exportar» eliges solo una parte para repartirla como pack.',
           '«Importar» suma la biblioteca de otra persona o la que dejó una IA (.json o un paquete .zip). Se suma a la tuya, no la pisa.',
           '«Guardar plantilla» guarda el proyecto abierto como plantilla: sale la primera en «Plantillas».',
           'Debajo ves lo que hay en tu biblioteca y puedes quitar lo que no quieras.',
         ],
         tips: ['El archivo .json no lleva tus videos ni sonidos grandes: para que viajen, una IA exporta un paquete .zip con primecut_biblioteca.', 'Para guardar un elemento, una transición, un movimiento o un estilo de textos: clic derecho sobre capas del timeline.'],
+      },
+      {
+        title: 'Qué puedo guardar en mi biblioteca',
+        about: 'Lo tuyo sale en su módulo, en una categoría propia, y sirve para todos tus proyectos.',
+        steps: [
+          'Estilo de texto: elige el texto → «⋯» del panel derecho → «Guardar como mi estilo». Sale arriba en el panel Texto.',
+          'Estilo de varios textos (título y subtítulo, tercio inferior…): elige 2 a 4 textos → clic derecho → «Guardar como mi estilo de textos».',
+          'Efecto mío: pon y ajusta varios efectos en una capa → «Guardar como efecto mío». Sale en Efectos → «Mis efectos».',
+          'Transición o elemento: elige las capas → clic derecho → «Guardar como mi transición» o «Guardar la capa como mi elemento». Salen en Gráficos → De plantillas.',
+          'Movimiento: una capa con fotogramas clave → clic derecho → «Guardar su movimiento como mío». Sale en Animaciones.',
+          'Preajuste de un clip («⋯» → «Guardar preajuste»), curva de velocidad («Guardar como curva mía»), plantilla, letra («Importar letra…») y plugin (Plugins → Crear).',
+        ],
+        tips: ['Materiales, acabados y efectos hechos con fórmulas, por ahora los guarda una IA (primecut_biblioteca).', 'La guía completa está en primecutpro.vercel.app/docs.'],
+      },
+      {
+        title: 'Crear un pack para compartir',
+        about: 'Un pack es una parte de tu biblioteca en un archivo: de textos, de efectos, de transiciones, de animaciones, de plantillas o de plugins.',
+        steps: [
+          'Haz las piezas en un proyecto y guárdalas en tu biblioteca, cada una con un nombre que diga de qué pack es («Neón · Título»).',
+          'Configuración → Mi biblioteca → «Qué exportar»: elige la parte (Estilos de texto, Efectos, Transiciones, Movimientos y curvas, Elementos, Plantillas, Materiales y acabados o Plugins).',
+          'Pulsa «Exportar»: sale un archivo .json listo para repartir.',
+          'Pruébalo antes en otro equipo: «Importar» y mira que todo sale.',
+        ],
+        tips: ['Si el pack lleva videos o sonidos, una IA lo exporta como .zip con primecut_biblioteca.', 'No metas letras, fotos ni sonidos de otros sin derechos.'],
+      },
+      {
+        title: 'Instalar un pack',
+        steps: [
+          'Configuración → Mi biblioteca → «Importar» y elige el .json o el .zip.',
+          'Te dice cuánto ha entrado de cada cosa; lo que ya tenías no se toca.',
+          'Cada cosa sale en su sitio: textos en Texto, efectos en «Mis efectos», transiciones y elementos en Gráficos → De plantillas, movimientos en Animaciones.',
+          'Para quitar algo, debajo de «Mi biblioteca» está la lista con su papelera.',
+        ],
+        tips: ['Todo se revisa al entrar: un archivo raro no rompe nada y nunca se ejecuta código.', 'Un plugin suelto (.pcp) se instala con doble clic.'],
+      },
+      {
+        title: 'Packs de sonidos',
+        about: 'Tus sonidos están en Documentos\\Prime Cut Pro\\Sonidos, una subcarpeta por categoría.',
+        steps: [
+          'Crear uno: una carpeta con una subcarpeta por categoría («Whoosh», «Clics»…) y sus audios (MP3, WAV, M4A, OGG, FLAC, AAC u Opus), con el nombre que quieres ver.',
+          'Comprímela en un .zip con un LEEME.txt que diga de quién son y si se pueden usar en algo comercial.',
+          'Instalarlo: descomprime sus subcarpetas en Documentos\\Prime Cut Pro\\Sonidos y abre Audio: salen como categorías.',
+          'Uno a uno: Audio → «Acciones» → «Añadir a mi biblioteca…».',
+        ],
+        tips: ['Revisa los derechos de cada sonido antes de usarlo en algo comercial.'],
       },
       {
         title: 'Plugins',
@@ -413,6 +458,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Hay 339 efectos animados (cámara, impactos, zoom, giros, glitch, retro, luz, ondas, espejos, dibujo y ambiente) y 1.394 transiciones propias.',
           'Con varios efectos puestos y ajustados, «Guardar como efecto mío» los junta en uno que sale en «Mis efectos», arriba del panel Efectos.',
           'La estrella guarda favoritos.',
+          'La intensidad de un LUT se cambia en el panel derecho (Color → LUT). Todavía no se pueden importar LUTs propios (.cube).',
         ],
       },
       {

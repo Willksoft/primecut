@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { layer, text } from './layered.ts'
 import { materialOf } from './material.ts'
 import { gap } from './gaps.ts'
-import { counts, describeCounts, elementFromItems, emptyLibrary, mergeLibrary, myPackItems, packFromItems, projectFromFile, slugOf, tidyLibrary } from './mylibrary.ts'
+import { counts, describeCounts, elementFromItems, emptyLibrary, mergeLibrary, myPackItems, packFromItems, packOf, projectFromFile, slugOf, tidyLibrary } from './mylibrary.ts'
 import { serialize } from './project.ts'
 import { graphicTitle } from './graphics.ts'
 import { tidyItem } from './mylibrary.ts'
@@ -157,4 +157,18 @@ test('efectos nuevos con fórmulas y fotos incrustadas: solo entra lo que vale',
   const own = layer('Foto', { ...text('', 0.5, 0.5, 0.05, '#ffffff'), shape: { kind: 'rect', width: 0.3, height: 0.2, photo: 'mi-img:casa' } as never }, 0, 2, 1)
   const kept = tidyLibrary({ elementos: [{ name: 'Con mi foto', group: 'Interfaz', items: [own] }] })
   assert.equal(kept.elementos[0].items[0].title?.shape?.photo, 'mi-img:casa')
+})
+
+test('un pack lleva solo su parte y se suma igual que una biblioteca', () => {
+  const lib = emptyLibrary()
+  lib.movimientos = [{ id: 'm1', name: 'Sube', keys: [] }]
+  lib.acabados = [{ id: 'a1', name: 'Oro', finish: { colors: ['#ffcc00'] } }]
+  lib.curvas = [{ name: 'Suave', points: [0, 1, 1, 1] }]
+  const moves = packOf(lib, 'animaciones')
+  assert.equal(moves.movimientos.length, 1)
+  assert.equal(moves.curvas.length, 1)
+  assert.equal(moves.acabados.length, 0)
+  assert.equal(packOf(lib, 'textos').movimientos.length, 0)
+  assert.equal(packOf(lib, 'todo'), lib)
+  assert.equal(counts(tidyLibrary(JSON.parse(JSON.stringify(packOf(lib, 'materiales'))))).acabados, 1)
 })

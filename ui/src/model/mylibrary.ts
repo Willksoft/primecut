@@ -502,6 +502,38 @@ export const counts = (lib: MyLibrary) => ({
   plugins: lib.plugins.length,
 })
 
+/** Las partes que se pueden exportar sueltas como un pack (de textos, de efectos, de transiciones…). */
+export const PACK_PARTS = [
+  ['todo', 'Todo'],
+  ['textos', 'Estilos de texto'],
+  ['efectos', 'Efectos'],
+  ['transiciones', 'Transiciones'],
+  ['animaciones', 'Movimientos y curvas'],
+  ['elementos', 'Elementos'],
+  ['plantillas', 'Plantillas'],
+  ['materiales', 'Materiales y acabados'],
+  ['plugins', 'Plugins'],
+] as const
+export type PackPart = (typeof PACK_PARTS)[number][0]
+
+/**
+ * Solo una parte de la biblioteca, para repartirla como pack: quien la importa la suma a la suya. Las fotos viajan con
+ * los elementos y las plantillas, que las piden como «mi-img:…».
+ */
+export function packOf(lib: MyLibrary, part: PackPart): MyLibrary {
+  if (part === 'todo') return lib
+  const pack = emptyLibrary()
+  if (part === 'textos') Object.assign(pack, { estilos: lib.estilos, packs: lib.packs })
+  if (part === 'efectos') Object.assign(pack, { efectos: lib.efectos, efectosNuevos: lib.efectosNuevos, preajustes: lib.preajustes })
+  if (part === 'transiciones') pack.elementos = lib.elementos.filter((e) => e.group === 'Transiciones')
+  if (part === 'animaciones') Object.assign(pack, { movimientos: lib.movimientos, curvas: lib.curvas })
+  if (part === 'elementos') Object.assign(pack, { elementos: lib.elementos.filter((e) => e.group !== 'Transiciones'), imagenes: lib.imagenes })
+  if (part === 'plantillas') Object.assign(pack, { proyectos: lib.proyectos, imagenes: lib.imagenes, medios: lib.medios })
+  if (part === 'materiales') Object.assign(pack, { materiales: lib.materiales, acabados: lib.acabados })
+  if (part === 'plugins') pack.plugins = lib.plugins
+  return pack
+}
+
 /** Lo que trae una biblioteca, dicho en una frase: «2 materiales, 3 transiciones…». */
 export const describe = (lib: MyLibrary): string => describeCounts(counts(lib))
 

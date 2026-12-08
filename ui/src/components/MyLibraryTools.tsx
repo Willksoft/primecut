@@ -1,7 +1,7 @@
 /** Mi biblioteca, dentro de Configuración: exportarla a un archivo, importar la de otra persona (o la que dejó una IA) y quitar lo propio. */
 import { Download, Save, Trash2, Upload } from '../icons'
-import { useRef } from 'react'
-import { describeCounts } from '../model/mylibrary'
+import { useRef, useState } from 'react'
+import { describe, describeCounts, PACK_PARTS, packOf, type PackPart } from '../model/mylibrary'
 import { readZip } from '../model/zip'
 import { addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
 import { platform } from '../platform'
@@ -22,6 +22,7 @@ const KINDS = {
 export function MyLibraryTools() {
   const input = useRef<HTMLInputElement>(null)
   const mine = useMyLibrary()
+  const [part, setPart] = useState<PackPart>('todo')
 
   const load = async (file: File | undefined) => {
     if (!file) return
@@ -57,15 +58,26 @@ export function MyLibraryTools() {
         <div>
           <strong>Exportar mi biblioteca</strong>
           <span>
-            Todo lo que guardas o te deja una IA (materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos y plantillas) en un solo archivo.
+            Todo lo que guardas o te deja una IA (materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos, plantillas y plugins) en un solo archivo, o solo una parte para repartirla como pack: quien lo importa lo suma a lo suyo.
           </span>
         </div>
         <div className="setting-control">
+          <select aria-label="Qué exportar" title="Qué exportar: todo o solo una parte, para repartirla como pack" value={part} onChange={(e) => setPart(e.target.value as PackPart)}>
+            {PACK_PARTS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
           <button
             className="secondary"
             onClick={async () => {
-              const name = await platform.saveText('mi-biblioteca.json', JSON.stringify(currentLibrary(), null, 2))
-              if (name) notify(`Biblioteca guardada en ${name}.${mine.medios.length ? ` No lleva los ${mine.medios.length} videos, sonidos o fotos grandes: para que viajen, usa primecut_biblioteca exportar con un archivo .zip.` : ''}`, { kind: 'success' })
+              const pack = packOf(currentLibrary(), part)
+              const found = describe(pack)
+              if (found === 'nada') return notify('No hay nada de eso en tu biblioteca todavía.', { kind: 'info' })
+              const file = part === 'todo' ? 'mi-biblioteca.json' : `mi-pack-${part}.json`
+              const name = await platform.saveText(file, JSON.stringify(pack, null, 2))
+              if (name) notify(`Guardado en ${name}: ${found}.${pack.medios.length ? ` No lleva los ${pack.medios.length} videos, sonidos o fotos grandes: para que viajen, usa primecut_biblioteca exportar con un archivo .zip.` : ''}`, { kind: 'success' })
             }}
           >
             <Download size={13} aria-hidden /> Exportar
@@ -107,6 +119,13 @@ export function MyLibraryTools() {
           </button>
         </div>
       </div>
+      <p className="note">
+        Cómo crear e instalar packs de textos, efectos, transiciones, animaciones y sonidos, y plugins:{' '}
+        <button className="link" onClick={() => void platform.openUpdate('https://primecutpro.vercel.app/docs/biblioteca')}>
+          guía completa
+        </button>{' '}
+        (también en Ayuda → «Crear un pack para compartir»).
+      </p>
       <h3 className="ai-step">Lo que hay en mi biblioteca</h3>
       {!rows.length && <p className="note">Aún no hay nada. Para guardar uno: clic derecho sobre capas del timeline (elemento, transición, movimiento o estilo de textos).</p>}
       {rows.map((x) => (

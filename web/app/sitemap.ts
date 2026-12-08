@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { funciones } from '@/lib/contenido'
+import { todasLasRutas } from '@/lib/documentacion'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
 
@@ -18,6 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
       images: [absoluta(capturas[f.captura].src)],
     })),
+    { url: absoluta('/docs'), lastModified: revisado, changeFrequency: 'weekly', priority: 0.7 },
+    ...todasLasRutas().map((slug) => ({ url: absoluta(`/docs/${slug}`), lastModified: revisado, changeFrequency: 'monthly' as const, priority: 0.5 })),
     { url: absoluta('/preguntas'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluta('/novedades'), lastModified: revisado, changeFrequency: 'weekly', priority: 0.5 },
     { url: absoluta('/soporte'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.5 },

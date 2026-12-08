@@ -9,7 +9,7 @@ crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo
 - Agentes (Claude, Gemini, Codex, OpenCode…) y consola para crear proyectos escribiendo lo que quieres.
 
 **[Web](https://primecutpro.vercel.app)** · **[Descargar](https://github.com/Willksoft/primecut/releases/latest)** ·
-**[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
+**[Documentación](https://primecutpro.vercel.app/docs)** · **[Packs y plugins](docs/BIBLIOTECA.md)** · **[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
 **[Guía para IA](GUIA-PARA-IA.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
 
 ## Descargar

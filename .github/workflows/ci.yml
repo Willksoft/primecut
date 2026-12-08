@@ -32,6 +32,8 @@ jobs:
         run: npm run lint
       - name: Pruebas
         run: npm test
+      - name: Documentación de la web al día
+        run: node tools/documentacion-web.mjs --comprobar
       - name: Interfaz
         run: npm --prefix ui run build
       - name: Aplicación (C#)

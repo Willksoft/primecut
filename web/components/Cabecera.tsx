@@ -99,6 +99,9 @@ export function Cabecera() {
             <a className="menu__enlace" href="/demo">
               Pruébalo
             </a>
+            <Link className="menu__enlace" href="/docs">
+              Documentación
+            </Link>
             <Link className="menu__enlace" href="/preguntas">
               Preguntas
             </Link>
@@ -139,6 +142,7 @@ export function Cabecera() {
               </Link>
             ))}
             <a href="/demo">Pruébalo</a>
+            <Link href="/docs">Documentación</Link>
             <Link href="/preguntas">Preguntas</Link>
           </nav>
           <Link className="boton boton--blanco" href="/descargar">
