@@ -1,0 +1,21 @@
+{
+  "duracion": 33,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.81
+    },
+    {
+      "id": "abrir",
+      "t": 8.6
+    },
+    {
+      "id": "arrastrar",
+      "t": 15.41
+    },
+    {
+      "id": "reproducir",
+      "t": 21.35
+    }
+  ]
+}

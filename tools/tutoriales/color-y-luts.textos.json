@@ -1,0 +1,17 @@
+{
+  "en": "color-and-luts",
+  "titulo": { "es": "Color y LUTs", "en": "Color and LUTs" },
+  "descripcion": {
+    "es": "Dale un look a tu clip con un LUT: elígelo, compara el antes y el después y ajusta cuánto se nota.",
+    "en": "Give your clip a look with a LUT: pick one, compare before and after and adjust how strong it is."
+  },
+  "ayuda": "guia/imagen-y-color#luts-efectos-y-transiciones",
+  "pasos": [
+    { "id": "importar", "es": "Importa un clip con «Importar»: queda en la pista principal y seleccionado.", "en": "Import a clip with Import («Importar»): it lands on the main track, already selected." },
+    { "id": "abrir", "es": "Abre «LUTs»: son looks de color listos para aplicar al clip seleccionado.", "en": "Open LUTs («LUTs»): they are ready-made color looks you apply to the selected clip." },
+    { "id": "categoria", "es": "Elige una categoría, por ejemplo «Viaje», para ver solo esos looks.", "en": "Pick a category, such as Travel («Viaje»), to see only those looks." },
+    { "id": "aplicar", "es": "Haz clic en un LUT, por ejemplo «Lago turquesa»: el clip cambia de color al instante en el visor.", "en": "Click a LUT, such as Turquoise lake («Lago turquesa»): the clip changes color right away in the viewer." },
+    { "id": "comparar", "es": "Para comparar, pulsa «Original» y verás el clip sin LUT; vuelve a pulsar el LUT para ver el después.", "en": "To compare, click Original («Original») to see the clip without a LUT; click the LUT again to see the after." },
+    { "id": "intensidad", "es": "Arrastra el deslizador de arriba para bajar la intensidad del LUT y dejarlo más suave.", "en": "Drag the slider at the top to lower the LUT's intensity and make it subtler." }
+  ]
+}
