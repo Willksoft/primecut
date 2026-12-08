@@ -48,6 +48,7 @@ import { TOOLS_SVG } from './tools-svg.ts'
 import { gateTool } from './mcp-compact.ts'
 import { TOOLS_ESTUDIAR } from './tools-estudiar.ts'
 import { TOOLS_ANIMAR } from './tools-animar.ts'
+import { TOOLS_INTRO } from './tools-intro.ts'
 import { TOOLS_LOTTIE } from './tools-lottie.ts'
 
 const source = { ...string('Ruta del video de referencia'), aliases: ['referencia'] }
@@ -917,6 +918,7 @@ export const TOOLS: Tool[] = [
   ...TOOLS_SVG,
   ...TOOLS_ESTUDIAR,
   ...TOOLS_ANIMAR,
+  ...TOOLS_INTRO,
   ...TOOLS_LOTTIE,
   gateTool(
     () => TOOLS,

@@ -85,6 +85,8 @@ const REGLAS: Record<string, Regla> = {
   primecut_logo: {},
   // Escribe el PNG en «salida» o, sin ella, al lado del logo: las dos tienen que estar en la carpeta de trabajo.
   primecut_logo_sin_fondo: { escribe: (d) => (d.salida ? ['salida'] : ['archivo']) },
+  // Recuerda el estilo usado en la carpeta de proyectos (un JSON pequeño) para no repetirlo en la siguiente intro.
+  primecut_intro_logo: {},
   primecut_duracion: {},
   primecut_revisar: {},
   primecut_fidelidad: {},
@@ -108,8 +110,8 @@ const REGLAS: Record<string, Regla> = {
   primecut_abrir: { requiere: 'ventana' },
 }
 
-/** Las que se enseñan siempre además del perfil compacto: sin ellas no se puede terminar. */
-const SIEMPRE = ['primecut_revisar', 'primecut_ver_cuadros']
+/** Las que se enseñan siempre además del perfil compacto: sin las dos primeras no se puede terminar, y la intro de logo es lo que más se pide. */
+const SIEMPRE = ['primecut_revisar', 'primecut_ver_cuadros', 'primecut_intro_logo']
 const CON_REFERENCIA = ['primecut_comparar', 'primecut_fidelidad', 'primecut_cuadros_video', 'primecut_cadencia', 'primecut_ajustar']
 
 const MAX_TEXTO = 40_000

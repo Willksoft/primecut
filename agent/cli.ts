@@ -25,6 +25,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   quitar: ['primecut_quitar', ['proyecto', 'capa']],
   logo: ['primecut_logo', ['proyecto', 'logo']],
   'logo-sin-fondo': ['primecut_logo_sin_fondo', ['archivo']],
+  'intro-logo': ['primecut_intro_logo', ['proyecto']],
   duracion: ['primecut_duracion', ['proyecto', 'segundos']],
   abrir: ['primecut_abrir', ['proyecto']],
   guia: ['primecut_guia', []],

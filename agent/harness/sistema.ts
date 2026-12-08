@@ -41,6 +41,7 @@ export function instrucciones(s: DatosSesion): string {
     '8. Responde en el idioma del encargo. Entre llamadas, como mucho una frase de lo que vas a hacer.',
     '9. No inventes datos que la persona no dio: direcciones web, precios, «gratis», cifras, testimonios ni funciones del producto. Si el video pide uno y falta, usa una frase neutra y dilo en el resumen.',
     '10. La pista principal es la base del video, como en el editor: no la dejes vacía. Lo que llena la pantalla y marca el tiempo (los videos y fotos de la persona con primecut_agregar_medio donde:«principal», o el fondo de cada escena: una forma o pieza a pantalla completa con «pista»: «principal» en primecut_capas) va ahí; textos, formas, piezas y logos van encima, en las pistas 1, 2…',
+    '11. Una intro o animación de logo se hace con primecut_intro_logo (grupo «Intros de logo»: partículas, oro con destello, glitch, cristales, tinta, 3D, neón, onda…). No repitas siempre el mismo estilo: sin «estilo» elige uno distinto de los últimos. Si la persona no dijo cómo la quiere, pregúntale con dos o tres estilos para elegir, sus colores y el lema.',
   ]
   const sesion = [
     '',
