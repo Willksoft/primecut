@@ -5,7 +5,7 @@ import type { Item } from './connected.ts'
 import { PACKS } from './textpacks.ts'
 import { textCaptionKind, textCaptionOf, textCaptions } from './textcaptions.ts'
 import { newClip } from './timeline.ts'
-import { TITLE } from './title.ts'
+import { styled, TITLE } from './title.ts'
 
 test('los textos animados de la biblioteca son plantillas de captions, sin repetir id ni nombre', () => {
   const all = textCaptions()
@@ -40,8 +40,8 @@ test('una plantilla de texto viste la tarjeta con todo su estilo y entra palabra
 test('cambiar a una plantilla de texto pone su modo de fusión y quita el de antes', () => {
   const kind = textCaptionKind(textCaptions()[0].id)
   const item = {
-    ...newClip({ id: 't', name: 'Texto', kind: 'title', duration: 2 }, 0),
-    title: { ...TITLE, text: 'uno dos', subtitle: true },
+    ...newClip(TITLE, 2),
+    title: { ...styled('subtitle', 'uno dos'), subtitle: true },
     blend: 'screen',
     at: 0,
     lane: 1,

@@ -3,9 +3,8 @@
  * Es parte del almacén (store.ts, que lo vuelve a exportar): aquí solo está lo de los subtítulos.
  */
 import { assembleCues, writeSrt, type Cue } from './model/srt'
-import { assembleWords, cards, type Word } from './model/words'
-import { captionBlend, captionCard, CAPTION_DEFAULTS, isPhraseKind, restyleCaptions, timesOf, type CaptionStyle } from './model/captions'
-import { placing } from './model/captionlooks'
+import { assembleWords, type Word } from './model/words'
+import { captionCard, CAPTION_DEFAULTS, isPhraseKind, restyleCaptions, wordCaptionItems, type CaptionStyle } from './model/captions'
 import { duration, length } from './model/timeline'
 import type { Item } from './model/connected'
 import { platform } from './platform'
@@ -63,17 +62,7 @@ export function setWordCaptions(words: Word[], style: string, color: string, loo
   const rest = items.filter((i) => !i.title?.subtitle)
   const lane = laneAbove(rest, 0, total)
   const { width, height } = projectCanvas()
-  const portrait = width < height
-  const place = placing(style, portrait)
-  const groups = cards(words, place.most, place.letters)
-  const added: Item[] = groups.flatMap((group, i) => {
-    const from = Math.max(0, group[0].from - 0.05)
-    const to = Math.min(total, groups[i + 1] ? Math.min(groups[i + 1][0].from - 0.05, group.at(-1)!.to + 0.6) : group.at(-1)!.to + 0.4)
-    if (to - from < 0.15 || from > total - 0.1) return []
-    const title = captionCard(style, group.map((w) => w.text).join(' '), timesOf(group, from), { ...CAPTION_DEFAULTS, accent: color, ...look }, portrait)
-    const blend = captionBlend(style)
-    return [{ ...textClip(title, to - from), at: from, lane, ...(blend ? { blend } : {}) }]
-  })
+  const added = wordCaptionItems(words, style, { ...CAPTION_DEFAULTS, accent: color, ...look }, width < height, total, lane)
   commit(clips, { items: [...rest, ...added], selection: [], time: player.time })
   return added.length
 }

@@ -10,9 +10,10 @@ import { drawGraphic } from '../media/graphics'
 import { drawTitle } from '../media/titles'
 import { SIDE } from '../media/sample'
 import { allCaptionLooks, CAPTION_POSITIONS, captionKind } from '../model/captionlooks'
-import { animKind, captionCard, evenTimes, isPhraseKind, styleKind, SUBTITLE_STYLES, TEXT_CAPTIONS } from '../model/captions'
+import { animKind, captionCard, CAPTION_DEFAULTS, evenTimes, isPhraseKind, styleKind, SUBTITLE_STYLES, TEXT_CAPTIONS } from '../model/captions'
 import { parseSrt } from '../model/srt'
 import { textCaptionKind, textCaptions } from '../model/textcaptions'
+import { WORD_LOOKS, wordCard, wordGroups, wordKind, wordLookOf, wordSpans } from '../model/wordcaptions'
 import { loadFontsIn } from '../media/webfonts'
 import { useReady } from '../useReady'
 import { hosted, platform } from '../platform'
@@ -31,6 +32,8 @@ const LANGUAGES: [string, string][] = [
 ]
 
 const SAMPLE = 'Cada palabra a su tiempo'
+/** La muestra de «Por palabras»: palabras que mandan y chicas, como en un video de una casa. */
+const WORD_SAMPLE = 'Bienvenidos a tu nueva casa'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -50,6 +53,7 @@ interface Entry {
  * proyectos llegan al abrir la aplicación: por eso se calcula al dibujar.
  */
 const captionEntries = (): Entry[] => [
+  ...WORD_LOOKS.map((l) => ({ kind: wordKind(l.id), id: l.id, name: l.name, group: 'Por palabras', hint: l.hint })),
   ...textCaptions().map((t) => ({ kind: textCaptionKind(t.id), id: t.id, name: t.name, group: t.group, hint: 'Texto animado de la biblioteca, con todo su estilo, en cada tarjeta.' })),
   ...allCaptionLooks().map((l) => ({ kind: captionKind(l.id), id: l.id, name: l.name, group: l.group, hint: l.hint })),
   ...TEXT_CAPTIONS.map((k) => ({ kind: animKind(k.id), id: k.id, name: k.name, group: `Animaciones · ${k.group}`, hint: 'Animación de la biblioteca de textos, palabra a palabra.' })),
@@ -73,7 +77,7 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const [, setFonts] = useState(0)
   useEffect(() => {
     let alive = true
-    void loadFontsIn(textCaptions().map((t) => t.title.font))
+    void loadFontsIn([...WORD_LOOKS.flatMap((l) => [l.small, ...l.big].map((f) => f.font)), ...textCaptions().map((t) => t.title.font)])
       .then(() => alive && setFonts((n) => n + 1))
       .catch(() => {
         // Sin conexión las fichas salen con la letra de reserva; los captions la cargan al ponerse.
@@ -229,6 +233,37 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
         resetKey={filter}
         render={(look) => {
           const kind = look.kind
+          const byWord = wordLookOf(kind)
+          if (byWord) {
+            // «Por palabras»: las tarjetas pasan una a una, como en el timeline.
+            const words = WORD_SAMPLE.split(' ').map((text, i) => ({ text, from: 0.15 + i * 0.6, to: 0.15 + i * 0.6 + 0.5 }))
+            const groups = wordGroups(words)
+            const spans = wordSpans(groups, 3.6)
+            const custom = choice.accent !== CAPTION_DEFAULTS.accent
+            const titles = groups.map((g, i) => wordCard(byWord, g.words.map((w) => w.text).join(' '), g.big, g.turn, { accent: choice.accent, text: choice.text, y: 0.6, custom }, false, spans[i].to - spans[i].from))
+            return (
+              <Tile
+                key={kind}
+                name={look.name}
+                hint={look.hint}
+                fav={['caption', kind]}
+                pressed={choice.kind === kind}
+                loop
+                rest={1}
+                onClick={() => pick(kind)}
+                paint={(g, time) => {
+                  g.fillStyle = '#16161a'
+                  g.fillRect(0, 0, SIDE, SIDE)
+                  const at = time % 3.6
+                  const i = spans.findIndex((s) => at >= s.from && at < s.to)
+                  if (i < 0) return
+                  const t = titles[i]
+                  const small = { ...t, size: Math.min(0.24, t.size * 1.9) }
+                  g.drawImage(drawTitle(small, { width: SIDE, height: SIDE }, { time: at - spans[i].from, length: spans[i].to - spans[i].from }), 0, 0)
+                }}
+              />
+            )
+          }
           const title = captionCard(kind, SAMPLE, evenTimes(SAMPLE, 2.6), { accent: choice.accent, text: choice.text, y: 0.5 }, false)
           // Las plantillas propias son gráficos; las de la biblioteca de textos, textos (más grandes para que se lean).
           const small = title.graphic ? { ...title, graphic: { ...title.graphic, size: 1.1 } } : { ...title, size: Math.min(0.2, title.size * 2.4), x: 0.5, blockWidth: 0.9 }

@@ -4,6 +4,7 @@
  *   captionlooks.ts), un texto animado de la biblioteca con todo su aspecto (`texto:<id>`, ver textcaptions.ts:
  *   letra, degradado, resplandor, sombras, efectos y modo de fusión) o cualquier animación por palabras de la
  *   biblioteca de textos (`anim:<efecto>`).
+ *   Y los «Por palabras» (`palabra:<id>`, ver wordcaptions.ts): una palabra cada vez, cada una en su capa.
  * - Subtítulos: la frase entera, quieta, con un estilo del grupo «Subtítulos» de la biblioteca de textos
  *   (`estilo:<id>`).
  * Aquí está la tarjeta de cada uno y cómo se cambia la plantilla de los que ya están puestos sin volver a escuchar el
@@ -12,10 +13,12 @@
 import { KINDS, motionId } from './anim.ts'
 import { captionKind, isCaptionKind, placing } from './captionlooks.ts'
 import { graphicTitle } from './graphics.ts'
-import { STYLES, styled, type Title } from './title.ts'
+import { STYLES, styled, TITLE, type Title } from './title.ts'
 import type { Item } from './connected.ts'
-import { length } from './timeline.ts'
+import { length, newClip } from './timeline.ts'
 import { textCaptionOf, textCaptionTitle } from './textcaptions.ts'
+import { cards, type Word } from './words.ts'
+import { isWordKind, keyWords, wordCard, wordKind, wordGroups, wordLookOf, wordSpans } from './wordcaptions.ts'
 
 export interface CaptionStyle {
   /** Color de realce (la palabra que suena, la caja de color…). */
@@ -41,7 +44,7 @@ const textEffect = (kind: string) => (kind.startsWith('anim:') ? TEXT_CAPTIONS.f
 /** ¿Es un subtítulo de frase (no palabra por palabra)? */
 export const isPhraseKind = (kind: string): boolean => Boolean(phraseStyle(kind))
 /** ¿Se puede usar para subtítulos o captions? */
-export const isSubtitleKind = (kind: string): boolean => isCaptionKind(kind) || Boolean(textEffect(kind)) || Boolean(phraseStyle(kind)) || Boolean(textCaptionOf(kind))
+export const isSubtitleKind = (kind: string): boolean => isCaptionKind(kind) || Boolean(textEffect(kind)) || Boolean(phraseStyle(kind)) || Boolean(textCaptionOf(kind)) || isWordKind(kind)
 
 /** El modo de fusión que lleva la capa de una tarjeta (los textos animados de la biblioteca traen el suyo). */
 export const captionBlend = (kind: string): string | undefined => textCaptionOf(kind)?.blend
@@ -75,6 +78,11 @@ export function captionTitle(kind: string, text: string, second: string, style: 
  * (`estilo:…`, el estilo tal cual).
  */
 export function captionCard(kind: string, text: string, second: string, style: CaptionStyle, portrait: boolean): Title {
+  const look = wordLookOf(kind)
+  if (look) {
+    const big = !/\s/.test(text.trim()) && keyWords([text.trim()])[0]
+    return wordCard(look, text, big, 0, { ...style, custom: style.accent !== CAPTION_DEFAULTS.accent }, portrait)
+  }
   const template = textCaptionOf(kind)
   if (template) return textCaptionTitle(template, text, portrait, style.y ?? placing('', portrait).y)
   const phrase = phraseStyle(kind)
@@ -104,6 +112,20 @@ export function captionCard(kind: string, text: string, second: string, style: C
  */
 export function restyleCaptions(items: Item[], kind: string, style: CaptionStyle, portrait: boolean): { items: Item[]; changed: number } {
   if (!isSubtitleKind(kind)) throw new Error(`«${kind}» no es una plantilla de subtítulos ni de captions.`)
+  // Entrar o salir de «Por palabras» cambia cuántas capas hay: se rehacen desde sus palabras y sus tiempos.
+  const subs = items.filter((i) => i.title?.subtitle).sort((a, b) => a.at - b.at)
+  if (subs.length && (isWordKind(kind) || subs.some((i) => i.title!.byWord))) {
+    const words = subs.flatMap(wordsOfCaption)
+    const end = Math.max(...subs.map((i) => i.at + length(i)))
+    const made = isPhraseKind(kind)
+      ? cards(words, 8, portrait ? 30 : 42).map((group) => {
+          const from = group[0].from
+          const to = Math.min(end, group.at(-1)!.to + 0.3)
+          return captionItem(captionCard(kind, group.map((w) => w.text).join(' '), '', style, portrait), from, to, subs[0].lane, undefined)
+        })
+      : wordCaptionItems(words, kind, style, portrait, end, subs[0].lane)
+    return { items: [...items.filter((i) => !i.title?.subtitle), ...made], changed: made.length }
+  }
   let changed = 0
   const result = items.map((item) => {
     if (!item.title?.subtitle) return item
@@ -117,6 +139,56 @@ export function restyleCaptions(items: Item[], kind: string, style: CaptionStyle
   return { items: result, changed }
 }
 
+/** Las palabras de una capa de subtítulos con sus momentos: los medidos si los tiene, si no repartidos por igual. */
+export function wordsOfCaption(item: Item): Word[] {
+  const title = item.title!
+  const seconds = length(item)
+  const second = title.graphic && isCaptionKind(title.graphic.kind) && title.graphic.second ? title.graphic.second : evenTimes(title.text, seconds)
+  const times = second.split('\n').map((line) => line.split('|').map(Number))
+  return title.text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((text, i) => ({ text, from: item.at + (times[i]?.[0] ?? 0), to: item.at + (times[i]?.[1] ?? seconds) }))
+}
+
+/** Una capa de texto con la tarjeta, de `from` a `to`. */
+const captionItem = (title: Title, from: number, to: number, lane: number, blend: string | undefined): Item => ({
+  ...newClip(TITLE, to - from),
+  muted: true,
+  title,
+  at: from,
+  lane,
+  ...(blend ? { blend } : {}),
+})
+
+/**
+ * Las capas de captions de unas palabras con la plantilla `kind`: «Por palabras», una tarjeta por palabra (o dos chicas);
+ * las demás, tarjetas cortas con los tiempos de cada palabra para que se animen al ritmo de la voz.
+ */
+export function wordCaptionItems(words: Word[], kind: string, style: CaptionStyle, portrait: boolean, total: number, lane: number): Item[] {
+  const look = wordLookOf(kind)
+  if (look) {
+    const groups = wordGroups(words)
+    const spans = wordSpans(groups, total)
+    const custom = style.accent !== CAPTION_DEFAULTS.accent
+    return groups.flatMap((group, i) => {
+      const { from, to } = spans[i]
+      if (to - from < 0.08 || from > total - 0.05) return []
+      const title = wordCard(look, group.words.map((w) => w.text).join(' '), group.big, group.turn, { ...style, custom }, portrait, to - from)
+      return [captionItem(title, from, to, lane, undefined)]
+    })
+  }
+  const place = placing(kind, portrait)
+  const groups = cards(words, place.most, place.letters)
+  const blend = captionBlend(kind)
+  return groups.flatMap((group, i) => {
+    const from = Math.max(0, group[0].from - 0.05)
+    const to = Math.min(total, groups[i + 1] ? Math.min(groups[i + 1][0].from - 0.05, group.at(-1)!.to + 0.6) : group.at(-1)!.to + 0.4)
+    if (to - from < 0.15 || from > total - 0.1) return []
+    return [captionItem(captionCard(kind, group.map((w) => w.text).join(' '), timesOf(group, from), style, portrait), from, to, lane, blend)]
+  })
+}
+
 /**
  * Las plantillas a las que se puede pasar: de captions por su id corto («viral», «caja-oscura»…) o su tipo
  * («sub-viral»), una animación de la biblioteca de textos («anim:<efecto>» o el efecto solo) o un estilo de subtítulo
@@ -127,5 +199,6 @@ export const captionKindOf = (id: string): string | undefined => {
   if (isSubtitleKind(kind)) return kind
   if (isSubtitleKind(styleKind(id))) return styleKind(id)
   if (isSubtitleKind(animKind(id))) return animKind(id)
+  if (isWordKind(wordKind(id))) return wordKind(id)
   return undefined
 }

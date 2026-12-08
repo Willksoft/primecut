@@ -132,6 +132,8 @@ export interface Title {
   materialColors?: Partial<Record<MaterialColor, ColorTrack>>
   /** Los subtítulos se importan y exportan como SRT. */
   subtitle?: boolean
+  /** Tarjeta de captions «Por palabras» (ver wordcaptions.ts): el id de su plantilla. */
+  byWord?: string
   /** Capa de un componente de interfaz: qué parte es y qué papel del tema pinta (ver interfaz.ts). */
   interfaz?: { componente: string; parte: string; papel: string; radio?: boolean; pintado?: string; letra?: string; esquina?: number }
 }
