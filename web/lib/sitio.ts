@@ -7,12 +7,17 @@ import type { Idioma } from './i18n'
  * sin tocar el código:
  *   NEXT_PUBLIC_DESCARGA_URL           instalador normal (necesita FFmpeg)
  *   NEXT_PUBLIC_DESCARGA_COMPLETA_URL  instalador con FFmpeg dentro (unos 325 MB)
- *   NEXT_PUBLIC_SITE_URL               dirección pública, p. ej. https://primecut.app (si no, la de Vercel)
+ *   NEXT_PUBLIC_SITE_URL               otra dirección pública (si no, https://primecutpro.app en producción)
  */
+
+/** Dominio propio (en Cloudflare, apuntando a Vercel). primecutpro.vercel.app sigue respondiendo: la app busca
+ *  ahí las versiones nuevas, así que no se redirige. */
+const DOMINIO = 'https://primecutpro.app'
 
 function direccion(): string {
   const propia = process.env.NEXT_PUBLIC_SITE_URL
   if (propia) return propia.replace(/\/$/, '')
+  if (process.env.VERCEL_ENV === 'production') return DOMINIO
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
   if (vercel) return `https://${vercel}`
   return 'http://localhost:3000'
