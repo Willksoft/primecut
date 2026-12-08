@@ -607,6 +607,9 @@ public partial class MainWindow : Window
                 case "agentSaveSettings":
                     result = AgentSaveSettings(root);
                     break;
+                case "agentModels":
+                    result = await AgentModelsAsync(root);
+                    break;
                 case "agentPick":
                     result = AgentPick(root);
                     break;

@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { listarModelos } from './lista-modelos.ts'
 import { ejecutarEncargo } from './motor.ts'
 import { crearProveedor, esProveedor, MODELO_ANTHROPIC, NOMBRES, type NombreProveedor } from './modelos.ts'
 import { ocultar } from './secretos.ts'
@@ -59,6 +60,8 @@ Frenos:
 
 Salida:
   --json                 cada evento como una línea JSON (para otros programas)
+  --modelos              solo escribe (en JSON) los modelos de --proveedor: los que da para la clave o,
+                         si no contesta, los del catálogo
   --escuchar             lee de la entrada una línea JSON por mensaje: {"tipo":"correccion","texto":"…"}
                          le llega al modelo entre ronda y ronda; {"tipo":"cancelar"} cancela
   --ayuda                esta ayuda
@@ -74,7 +77,7 @@ interface Opciones {
 }
 
 const CON_VALOR = new Set(['proveedor', 'modelo', 'url', 'clave-env', 'esfuerzo', 'param-tokens', 'referencia', 'salida', 'nombre', 'base', 'historial', 'pasos', 'minutos', 'tokens', 'max-salida', 'contexto', 'reintentos', 'archivo'])
-const BANDERAS = new Set(['sin-imagenes', 'exportar', 'ventana', 'todas', 'json', 'escuchar', 'ayuda', 'help', 'h'])
+const BANDERAS = new Set(['sin-imagenes', 'exportar', 'ventana', 'todas', 'json', 'escuchar', 'modelos', 'ayuda', 'help', 'h'])
 
 export class ErrorDeUso extends Error {}
 
@@ -213,6 +216,17 @@ export async function principal(argumentos: readonly string[]): Promise<number> 
   } catch (e) {
     process.stderr.write(`${(e as Error).message}\n`)
     return 2
+  }
+  // Solo la lista de modelos del proveedor (la pantalla «Agente», al pegar una clave): una línea JSON.
+  if (o.banderas.has('modelos')) {
+    const pedido = o.valores.get('proveedor')?.toLowerCase() ?? ''
+    if (!esProveedor(pedido)) {
+      process.stderr.write(`«--proveedor» es uno de: ${NOMBRES.join(', ')}.\n`)
+      return 2
+    }
+    const lista = await listarModelos(pedido, { url: o.valores.get('url') })
+    process.stdout.write(`${ocultar(JSON.stringify(lista))}\n`)
+    return 0
   }
   if (o.banderas.has('ayuda') || o.banderas.has('help') || o.banderas.has('h') || !o.encargo) {
     process.stdout.write(`${AYUDA}\n`)

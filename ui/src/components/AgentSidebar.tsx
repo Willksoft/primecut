@@ -7,6 +7,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { elegirConversacion, nuevaConversacion, quitarConversacion, useAgente, verAjustes, type Conversacion } from '../agente'
 import { Folder, FolderOpen, FolderPlus, Plus, Puzzle, Settings, SlidersHorizontal, Trash2 } from '../icons'
 import { useStore } from '../store'
+import { Rebote } from './Rebote'
 
 /** «hace 5 min», «ayer»… para la lista. */
 export function hace(ms: number, ahora = Date.now()): string {
@@ -36,7 +37,7 @@ function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMar
     <li className="agente-conv" data-activa={activa || undefined}>
       <button onClick={() => elegirConversacion(c.id)} aria-current={activa || undefined} title={estado ? `${c.titulo} (${ESTADOS[estado]})` : c.titulo}>
         <span>{c.titulo}</span>
-        {estado && <i className="agente-estado" data-estado={estado} aria-hidden />}
+        {estado === 'trabajando' ? <Rebote /> : estado && <i className="agente-estado" data-estado={estado} aria-hidden />}
         <small>{hace(c.actualizada)}</small>
       </button>
       {estado !== 'trabajando' && (

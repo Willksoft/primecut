@@ -47,7 +47,22 @@ export async function agentScreen(): Promise<object> {
     // Con un proyecto guardado y con algo, la conversación nueva es sobre él; si no, un proyecto nuevo.
     const conAlgo = Boolean(state().projectId) && state().items.length + state().clips.length > 0
     checks['la conversación nueva empieza sobre lo abierto'] = v().modo === (conAlgo ? 'proyecto' : 'nuevo') || `${v().modo} (proyecto ${String(state().projectId)})`
-    checks['el modelo elegido se ve abajo'] = document.querySelector('.agente-modelo')?.textContent?.includes('guion') || document.querySelector('.agente-modelo')?.textContent || 'sin botón'
+    checks['el modelo elegido se ve abajo, sin guiones'] = /guion/i.test(document.querySelector('.agente-modelo')?.textContent ?? '') || document.querySelector('.agente-modelo')?.textContent || 'sin botón'
+    // El modelo y su clave: la lista de modelos del proveedor sale en el panel.
+    document.querySelector<HTMLButtonElement>('.agente-modelo')!.click()
+    await until(() => document.querySelectorAll('.agente-modelos [role="option"]').length > 0, 'que salga la lista de modelos', 30_000)
+    checks['el panel del modelo marca el elegido'] = Boolean(document.querySelector('.agente-modelos [aria-selected="true"]')) || document.querySelector('.agente-ajustes-nota')?.textContent || 'sin elegido'
+    // Otro proveedor (sin clave en la prueba): salen los modelos que conoce, con su logo y su nombre sin guiones.
+    document.querySelector<HTMLButtonElement>('.agente-proveedor')!.click()
+    await sleep(150)
+    ;[...document.querySelectorAll<HTMLButtonElement>('.dropdown-list [role="option"]')].find((b) => b.textContent?.includes('OpenCode Go'))!.click()
+    await until(() => document.querySelectorAll('.agente-modelos [role="option"]').length > 5, 'que salgan los modelos de OpenCode Go', 30_000)
+    const nombres = [...document.querySelectorAll('.agente-modelo-nombre')].map((e) => e.textContent ?? '')
+    checks['los nombres van sin guiones'] = (nombres.includes('DeepSeek V4.1 Flash 1017') && !nombres.some((n) => n.includes('-'))) || nombres.slice(0, 8).join(' | ')
+    checks['cada modelo lleva su logo'] = document.querySelectorAll('.agente-modelos .logo-modelo:not(.logo-modelo-vacio)').length === document.querySelectorAll('.agente-modelos [role="option"]').length || 'faltan logos'
+    await platform.snap('agente-modelos')
+    boton('Cancelar')!.click()
+    await sleep(150)
     await platform.snap('agente-vacio')
 
     markStep('video nuevo')

@@ -8,6 +8,7 @@ import { buscar, cerrarAgente, elegirConversacion, irA, puedeIr, useAgente, verA
 import { ArrowLeft, ArrowRight, Ellipsis, LayoutPanelLeft, Search, X } from '../icons'
 import { reloj } from '../model/agente'
 import { Logo } from './Logo'
+import { Rebote } from './Rebote'
 
 /** La hora, cada segundo mientras `activo` (para los relojes de lo que está trabajando). */
 export function useAhora(activo: boolean): number {
@@ -126,8 +127,9 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
       <div className="agente-arriba-fin">
         {enMarcha && (
           <button className="agente-pastilla borde-holo" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
-            <span className="agente-punto" data-estado="trabajando" aria-hidden />
-            Trabajando · {reloj(ahora - (inicio ?? ahora))}
+            <span className="agente-vivo">Trabajando</span>
+            <Rebote />
+            <span className="agente-pastilla-reloj">{reloj(ahora - (inicio ?? ahora))}</span>
           </button>
         )}
         <Menu onOtros={onOtros} />

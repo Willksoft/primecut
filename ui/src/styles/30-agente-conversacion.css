@@ -163,24 +163,25 @@
   margin: 4px 0 0 4px;
 }
 
+/* Lo que hace ahora no lleva punto en el riel: lo dicen la frase con el degradado y los puntos que rebotan. */
 .agente-paso[data-tipo='ahora'] i {
-  background: #ff453a;
-  animation: agente-latido 1.4s ease-in-out infinite;
+  visibility: hidden;
 }
 
+.agente-ahora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Lo aprobado y terminado, con el degradado de la marca (no un verde). */
 .agente-paso[data-tipo='bien'] i {
-  background: #30d158;
+  background: var(--holo-line);
 }
 
 .agente-paso[data-tipo='tu'] i {
   border-radius: 2px;
   background: var(--text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .agente-paso[data-tipo='ahora'] i {
-    animation: none;
-  }
 }
 
 .agente-tira {

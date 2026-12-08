@@ -266,7 +266,7 @@
 
 /* Lo que dice que el agente trabaja gira sin parar: la pastilla de arriba y el botón «Agente» del editor. */
 .agente-pastilla.borde-holo::before,
-.agente-boton.borde-holo:has(.agente-punto[data-estado='trabajando'])::before {
+.agente-boton.borde-holo:has(.agente-puntos)::before {
   animation-play-state: running, paused;
 }
 

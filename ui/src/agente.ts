@@ -241,9 +241,9 @@ export async function leerAjustes(): Promise<void> {
   }
 }
 
-export async function guardarAjustes(proveedor: string, modelo: string, clave?: string): Promise<boolean> {
+export async function guardarAjustes(proveedor: string, modelo: string, clave?: string, nombre?: string): Promise<boolean> {
   try {
-    set({ ajustes: await platform.agentSaveSettings(proveedor, modelo, clave) })
+    set({ ajustes: await platform.agentSaveSettings(proveedor, modelo, clave, nombre) })
     return true
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })

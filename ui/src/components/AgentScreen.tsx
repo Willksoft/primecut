@@ -18,7 +18,6 @@ import {
   elegirDestino,
   elegirMaterial,
   enviar,
-  guardarAjustes,
   lineasDe,
   parar,
   quedarmeConLoMio,
@@ -30,26 +29,37 @@ import {
 } from '../agente'
 import { Agent, ArrowUp, ChevronDown, Film, Folder, ImagePlus, Plus, X } from '../icons'
 import { frase, reloj, ultimasImagenes, type Linea } from '../model/agente'
-import { hosted, type AgentSettings } from '../platform'
+import { hosted } from '../platform'
 import { useStore } from '../store'
+import { AjustesDelModelo, ModeloEnLaCaja } from './AgentModelos'
 import { AgentSidebar, estadoDe } from './AgentSidebar'
 import { AgentTimeline } from './AgentTimeline'
 import { AgentTopBar, useAhora } from './AgentTopBar'
 import { Dropdown } from './Dropdown'
 import { Logo } from './Logo'
+import { Rebote } from './Rebote'
 
 const nombreDeArchivo = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta
 
 function Paso({ linea, onVer }: { linea: Linea; onVer: (url: string) => void }) {
+  const vivo = linea.tipo === 'ahora'
   return (
     <li className="agente-paso" data-tipo={linea.tipo}>
       <time>{linea.tipo === 'tu' ? '—' : reloj(linea.en)}</time>
       <i aria-hidden />
       <div>
-        <span>
-          {linea.texto}
-          {linea.veces && linea.veces > 1 ? <small> · {linea.veces} veces</small> : null}
-        </span>
+        {vivo ? (
+          // Lo que hace ahora: la frase con el degradado que la recorre, sin el punto final, y los puntos que rebotan.
+          <span className="agente-ahora" role="status">
+            <span className="agente-vivo">{linea.texto.replace(/[.…]+$/, '')}</span>
+            <Rebote />
+          </span>
+        ) : (
+          <span>
+            {linea.texto}
+            {linea.veces && linea.veces > 1 ? <small> · {linea.veces} veces</small> : null}
+          </span>
+        )}
         {linea.imagenes && linea.imagenes.length > 0 && (
           <div className="agente-tira">
             {linea.imagenes.slice(0, 3).map((url, i) => (
@@ -146,46 +156,6 @@ function Ajustes() {
       <div className="agente-ajustes-botones">
         <button className="secondary" onClick={cerrarAjustes}>
           Cerrar
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/** La clave se escribe aquí y no vuelve a verse. */
-function AjustesDelModelo({ ajustes }: { ajustes: AgentSettings }) {
-  const [proveedor, setProveedor] = useState(ajustes.proveedor)
-  const [modelo, setModelo] = useState(ajustes.modelo)
-  const [clave, setClave] = useState('')
-  const cerrar = cerrarAjustes
-  const elegido = ajustes.proveedores.find((p) => p.id === proveedor)
-  const ayuda = elegido?.guardada ? 'Hay una clave guardada: escribe otra para cambiarla.' : elegido?.entorno ? `Se usa la de Windows (${elegido.variable}).` : 'Pega la clave de este proveedor.'
-  const guardar = async () => {
-    if (await guardarAjustes(proveedor, modelo, clave.trim() ? clave : undefined)) cerrar()
-  }
-  return (
-    <div className="agente-ajustes" role="group" aria-label="Modelo del agente">
-      <Dropdown label="Proveedor" options={ajustes.proveedores.map((p) => ({ id: p.id, label: p.nombre }))} value={proveedor} onPick={setProveedor} />
-      <label>
-        <span>Modelo</span>
-        <input value={modelo} onChange={(e) => setModelo(e.target.value)} spellCheck={false} />
-      </label>
-      <label>
-        <span>Clave</span>
-        <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} placeholder={elegido?.guardada ? '••••••••' : ''} autoComplete="off" />
-      </label>
-      <p className="note">{ayuda} Se guarda cifrada en este equipo.</p>
-      <div className="agente-ajustes-botones">
-        {elegido?.guardada && (
-          <button className="secondary" onClick={() => void guardarAjustes(proveedor, modelo, '').then((ok) => ok && cerrar())}>
-            Borrar clave
-          </button>
-        )}
-        <button className="secondary" onClick={cerrar}>
-          Cancelar
-        </button>
-        <button className="primary" onClick={() => void guardar()} disabled={!modelo.trim()}>
-          Guardar
         </button>
       </div>
     </div>
@@ -297,7 +267,7 @@ function Escribir() {
             )}
           </div>
           <button className="agente-modelo" onClick={() => verAjustes()} aria-expanded={ajustando} title="Modelo y clave">
-            <span>{ajustes ? ajustes.modelo : hosted ? '…' : 'Solo en la aplicación'}</span>
+            {ajustes ? <ModeloEnLaCaja ajustes={ajustes} /> : <span>{hosted ? '…' : 'Solo en la aplicación'}</span>}
             <ChevronDown size={12} aria-hidden />
           </button>
           {trabajando ? (
@@ -429,7 +399,7 @@ export function AgentButton({ onOpen }: { onOpen: () => void }) {
   const pendiente = useAgente((s) => s.conversaciones.some((c) => estadoDe(c, s.enMarcha) === 'decidir'))
   return (
     <button className="agente-boton borde-holo" data-sin-ia onClick={onOpen} title="Pide un video o un cambio al agente">
-      <Agent size={15} aria-hidden /> Agente {(trabajando || pendiente) && <span className="agente-punto" data-estado={trabajando ? 'trabajando' : 'listo'} aria-hidden />}
+      <Agent size={15} aria-hidden /> Agente {trabajando ? <Rebote /> : pendiente && <span className="agente-punto" data-estado="listo" aria-hidden />}
     </button>
   )
 }

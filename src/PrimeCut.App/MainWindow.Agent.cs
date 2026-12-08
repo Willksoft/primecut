@@ -95,6 +95,7 @@ public partial class MainWindow
             available = HarnessScript() is not null,
             proveedor = settings["proveedor"]?.GetValue<string>() ?? AgentDefaultProvider,
             modelo = settings["modelo"]?.GetValue<string>() ?? AgentDefaultModel,
+            nombreModelo = settings["nombreModelo"]?.GetValue<string>(),
             proveedores = AgentChoices.Select(p => new
             {
                 id = p.Id,
@@ -116,6 +117,10 @@ public partial class MainWindow
         var settings = AgentSettingsRead();
         settings["proveedor"] = provider;
         settings["modelo"] = model;
+        // El nombre con que se enseña (sin guiones); el de verdad es «modelo».
+        var shown = root.TryGetProperty("nombre", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()!.Trim() : "";
+        if (shown.Length is > 0 and <= 120 && !shown.Any(char.IsControl)) settings["nombreModelo"] = shown;
+        else settings.Remove("nombreModelo");
         // Sin «clave», la guardada se queda; vacía, se borra.
         if (found.Variable.Length > 0 && root.TryGetProperty("clave", out var key) && key.ValueKind == JsonValueKind.String)
         {
@@ -128,6 +133,48 @@ public partial class MainWindow
         Directory.CreateDirectory(Path.GetDirectoryName(AgentSettingsFile)!);
         File.WriteAllText(AgentSettingsFile, settings.ToJsonString());
         return AgentSettings();
+    }
+
+    /// <summary>
+    /// Los modelos de un proveedor para la clave recién pegada (o la guardada): se los pregunta el harness
+    /// (<c>--modelos</c>) y, si no contesta, da su catálogo. La clave solo viaja al proceso, en su variable.
+    /// </summary>
+    private async Task<JsonNode?> AgentModelsAsync(JsonElement root)
+    {
+        var provider = root.GetProperty("proveedor").GetString() ?? "";
+        var found = AgentChoices.FirstOrDefault(p => p.Id == provider);
+        if (found.Id is null) throw new ArgumentException("Proveedor no válido.");
+        var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
+        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
+        var pasted = root.TryGetProperty("clave", out var given) && given.ValueKind == JsonValueKind.String ? given.GetString()!.Trim() : "";
+        var key = pasted.Length > 0 ? pasted : found.Variable.Length > 0 ? AgentKey(AgentSettingsRead(), found.Variable) : null;
+        var start = new ProcessStartInfo(node.path)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        foreach (var word in new[] { script, "--modelos", "--proveedor", provider }) start.ArgumentList.Add(word);
+        if (key is not null) start.Environment[found.Variable] = key;
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo lanzar el agente.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new InvalidOperationException("El proveedor tardó demasiado en dar sus modelos.");
+        }
+        var line = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim();
+        if (process.ExitCode != 0 || line is null) throw new InvalidOperationException((await errors).Trim() is { Length: > 0 } why ? why : "No se pudo leer la lista de modelos.");
+        return JsonNode.Parse(line);
     }
 
     /// <summary>La persona elige un video de referencia o su material (logo, fotos, música).</summary>

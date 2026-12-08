@@ -244,6 +244,8 @@ export interface AgentSettings {
   available: boolean
   proveedor: string
   modelo: string
+  /** El nombre con que se enseña el modelo (sin guiones), si se eligió de la lista. */
+  nombreModelo?: string | null
   proveedores: { id: string; nombre: string; variable: string; guardada: boolean; entorno: boolean }[]
 }
 
@@ -361,7 +363,10 @@ export const platform = {
   /** La pantalla «Agente»: el modelo y su clave, elegir material, lanzar, hablarle y pararlo. */
   agentSettings: () => (webview ? call<AgentSettings>('agentSettings') : Promise.resolve(null)),
   /** Sin `clave` se queda la guardada; vacía, se borra. Se guarda cifrada en el equipo. */
-  agentSaveSettings: (proveedor: string, modelo: string, clave?: string) => call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}) }),
+  agentSaveSettings: (proveedor: string, modelo: string, clave?: string, nombre?: string) =>
+    call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}), ...(nombre ? { nombre } : {}) }),
+  /** Los modelos del proveedor para la clave pegada (o la guardada); llega de fuera: se lee con leerListaModelos. */
+  agentModels: (proveedor: string, clave?: string) => call<unknown>('agentModels', { proveedor, ...(clave ? { clave } : {}) }),
   agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
   agentStart: (request: AgentRequest) => call<{ carpeta: string; proveedor: string; modelo: string }>('agentStart', request),
   agentSay: (texto: string) => call<null>('agentSay', { texto }),

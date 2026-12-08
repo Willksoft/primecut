@@ -92,6 +92,10 @@ function delCatalogo(config: ConfigModelo, nombre: string, id: string): { provee
   let modelo = modelos.find((m) => m.id === id)
   // Con otra dirección (un intermediario) vale un nombre que no esté en el catálogo.
   if (!modelo && config.url && nombre === 'anthropic') modelo = { id, name: id, api: 'anthropic-messages', provider: 'anthropic', baseUrl: config.url, reasoning: false, input: ['text', 'image'], cost: SIN_COSTE, contextWindow: 200_000, maxTokens: 32_000 }
+  // Uno que el proveedor ofrece (sale en su lista, lista-modelos.ts) pero que el catálogo aún no trae: por su dirección
+  // compatible con OpenAI, si la tiene.
+  const compatibleBase = config.url ?? modelos.find((m) => m.api === 'openai-completions')?.baseUrl
+  if (!modelo && compatibleBase) return compatible(config, compatibleBase, id, config.claveEnv ?? CLAVES[nombre as keyof typeof CLAVES])
   if (!modelo) {
     const parecidos = modelos.filter((m) => m.id.includes(id.split(/[-/]/)[0])).slice(0, 12)
     throw new Error(`«${nombre}» no tiene el modelo «${id}». Algunos de los suyos: ${(parecidos.length ? parecidos : modelos.slice(0, 12)).map((m) => m.id).join(', ')}.`)
