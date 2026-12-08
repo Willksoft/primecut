@@ -93,8 +93,8 @@ export default function Terminos() {
 
       <h2>Actualizaciones</h2>
       <p>
-        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. La aplicación no se actualiza sola desde
-        esta web: tú decides cuándo instalar la nueva. En la Microsoft Store, las actualizaciones siguen los ajustes de la
+        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. La aplicación te avisa y la
+        instala solo cuando pulsas «Actualizar»: tú decides cuándo. En la Microsoft Store, las actualizaciones siguen los ajustes de la
         tienda. Los cambios de cada versión están en <Link href="/novedades">Novedades</Link>.
       </p>
 

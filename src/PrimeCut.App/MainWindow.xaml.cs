@@ -611,6 +611,27 @@ public partial class MainWindow : Window
                 case "openUpdate":
                     if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
                     break;
+                case "installUpdate" when !Selftest && !Headless && !Served:
+                    result = new { ready = await Updates.PrepareAsync(root.GetProperty("url").GetString() ?? "", closing.Token) };
+                    break;
+                case "serverStatus":
+                    result = RunningServer();
+                    break;
+                case "serverStart" when !Served:
+                    result = await StartServerAsync(closing.Token);
+                    break;
+                case "serverStop" when !Served:
+                    StopServer();
+                    break;
+                case "serverOpen" when !Served:
+                    // Solo la dirección que dejó el servidor, nunca una que llegue en el mensaje.
+                    OpenServer();
+                    break;
+                case "restartToUpdate" when !Selftest && !Headless && !Served:
+                    // Se cierra como siempre (si hay cambios sin guardar, la interfaz pregunta) y el ayudante la reabre.
+                    Updates.ReopenAfterInstall();
+                    Close();
+                    return;
                 case "closeConfirmed":
                     closeAfterExport = true;
                     if (export is null) Close();

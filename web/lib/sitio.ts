@@ -4,7 +4,7 @@
  * Los enlaces de descarga se ponen con variables de entorno en Vercel (Settings → Environment Variables),
  * sin tocar el código:
  *   NEXT_PUBLIC_DESCARGA_URL           instalador normal (necesita FFmpeg)
- *   NEXT_PUBLIC_DESCARGA_COMPLETA_URL  instalador con FFmpeg dentro (unos 220 MB)
+ *   NEXT_PUBLIC_DESCARGA_COMPLETA_URL  instalador con FFmpeg dentro (unos 325 MB)
  *   NEXT_PUBLIC_SITE_URL               dirección pública, p. ej. https://primecut.app (si no, la de Vercel)
  */
 
@@ -37,7 +37,7 @@ export const sitio = {
   /** El código, abierto con licencia MIT (salvo el material de terceros de AVISOS-DE-TERCEROS.md). */
   repositorio: REPOSITORIO,
   avisosTerceros: `${REPOSITORIO}/blob/main/AVISOS-DE-TERCEROS.md`,
-  tamanoCompleto: '220 MB',
+  tamanoCompleto: '325 MB',
   /** Quien publica Prime Cut Pro y responde de él. */
   titular: 'Willksoft',
   correo: 'willksoft@gmail.com',

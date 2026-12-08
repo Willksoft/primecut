@@ -8,6 +8,7 @@ import type { FxId, LayerFx } from './layerfx.ts'
 import type { Title } from './title.ts'
 import type { MaskNumber } from './mask.ts'
 import { pathAt } from './pen.ts'
+import { evaluateExpression } from './expressions.ts'
 
 export type FxParam = 'glow.size' | 'shadow.size' | 'shadow.x' | 'shadow.y' | 'blur' | 'brightness' | 'contrast' | 'saturation' | 'hue'
 
@@ -15,6 +16,8 @@ export interface FxTrack {
   /** El tercer dato es la curva propia desde esa clave hasta la siguiente. */
   keys: [at: number, value: number, curve?: Bezier][]
   ease?: KeyEase
+  /** Expresión que se calcula en cada cuadro sobre lo que dan las claves (ver expressions.ts), p. ej. «wiggle(2, 0.05)». */
+  expr?: string
 }
 
 /** Números del dibujo que se pueden animar: de un texto o de una forma (ver props.ts). */
@@ -56,7 +59,16 @@ export function writeFx(fx: LayerFx | undefined, param: FxParam, value: number):
 }
 
 /** El número en ese instante: antes de la primera clave y después de la última, quieto. */
-export function trackValue({ keys, ease = 'smooth' }: FxTrack, at: number): number {
+export function trackValue(track: FxTrack, at: number): number {
+  const keyed = keyedValue(track, at)
+  if (!track.expr) return keyed
+  const { keys } = track
+  const range: [number, number] | undefined = keys.length > 1 ? [keys[0][0], keys[keys.length - 1][0]] : undefined
+  return evaluateExpression(track.expr, { time: at, value: keyed, valueAt: (t) => keyedValue(track, t), keyRange: range }) ?? keyed
+}
+
+/** Lo que dan solo las claves, sin la expresión. */
+function keyedValue({ keys, ease = 'smooth' }: FxTrack, at: number): number {
   const next = keys.findIndex(([time]) => time > at)
   if (next === 0) return keys[0][1]
   if (next < 0) return keys[keys.length - 1][1]
@@ -77,11 +89,14 @@ export function fxAt(fx: LayerFx | undefined, keys: FxKeys | undefined, at: numb
 
 /** Si en ese tramo algo cambia: entonces cada cuadro es un dibujo distinto. */
 export function fxMoves(keys: FxKeys | undefined, from: number, to: number): boolean {
-  return Object.values(keys ?? {}).some((track) =>
-    track!.keys.some(([time, value], i) => {
-      const next = track!.keys[i + 1]
-      return Boolean(next) && next[1] !== value && next[0] > from + 0.001 && time < to - 0.001
-    }),
+  return Object.values(keys ?? {}).some(
+    (track) =>
+      // Con expresión puede cambiar en cualquier momento.
+      Boolean(track?.expr) ||
+      track!.keys.some(([time, value], i) => {
+        const next = track!.keys[i + 1]
+        return Boolean(next) && next[1] !== value && next[0] > from + 0.001 && time < to - 0.001
+      }),
   )
 }
 
@@ -198,6 +213,14 @@ export function colorMoves(keys: ColorKeys | undefined, from: number, to: number
   )
 }
 
+/** La máscara con sus números animados en el instante `at` (de un texto, una forma, una pieza, un video o una foto). */
+export function maskAt<M extends Partial<Record<MaskNumber, number>>>(mask: M, keys: Partial<Record<MaskNumber, FxTrack>> | undefined, at: number): M {
+  if (!keys) return mask
+  const out = { ...mask }
+  for (const [name, track] of Object.entries(keys) as [MaskNumber, FxTrack | undefined][]) if (track?.keys.length) (out as Record<MaskNumber, number>)[name] = round(trackValue(track, at))
+  return out
+}
+
 /** ¿Tiene algo que cambia con el tiempo, además de moverse? */
 export const isKeyed = (title: Title) =>
   Boolean(title.fxKeys || title.colorKeys || title.materialKeys || title.materialColors || title.propKeys || title.pathKeys || title.clipMask?.keys)
@@ -224,11 +247,7 @@ export function titleAt(given: Title, at: number): Title {
   const title = withProps(given, at)
   let out: Title = { ...title, fx: fxAt(title.fx, title.fxKeys, at) }
   if (out.shape && title.pathKeys?.length) out = { ...out, shape: { ...out.shape, ...pathAt(title.pathKeys, at) } }
-  if (title.clipMask?.keys) {
-    const mask = { ...title.clipMask.mask }
-    for (const [name, track] of Object.entries(title.clipMask.keys)) if (track?.keys.length) mask[name as MaskNumber] = round(trackValue(track, at))
-    out = { ...out, clipMask: { mask } }
-  }
+  if (title.clipMask?.keys) out = { ...out, clipMask: { mask: maskAt(title.clipMask.mask, title.clipMask.keys, at) } }
   if (out.material && (title.materialKeys || title.materialColors)) {
     const material = { ...out.material } as unknown as Record<string, unknown>
     for (const [param, track] of Object.entries(title.materialKeys ?? {})) if (track?.keys.length) material[param] = trackValue(track, at)

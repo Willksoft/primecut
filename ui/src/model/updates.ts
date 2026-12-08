@@ -1,6 +1,5 @@
 /**
- * Buscar versiones nuevas: la aplicación lee `version.json` de la web (el repositorio es privado y GitHub no
- * contesta sin clave) y aquí se decide, sin navegador, si lo que llega es más nuevo que lo instalado.
+ * Buscar versiones nuevas: la aplicación lee `version.json` de la web y aquí se decide, sin navegador, si lo que llega es más nuevo que lo instalado.
  */
 
 /** Lo que publica la web en /version.json. */
@@ -12,6 +11,8 @@ export interface UpdateInfo {
   descarga: string
   /** La página con todas las novedades. */
   novedades: string | null
+  /** El instalador de esa versión, que la aplicación baja e instala sola; sin él, se descarga a mano. */
+  instalador: string | null
 }
 
 /** Una vez al día como mucho, para no preguntar en cada arranque. */
@@ -61,6 +62,7 @@ export function parseUpdateInfo(text: string): UpdateInfo | null {
     cambios: Array.isArray(raw.cambios) ? raw.cambios.filter((c): c is string => typeof c === 'string').slice(0, 12) : [],
     descarga,
     novedades: https(raw.novedades),
+    instalador: https(raw.instalador),
   }
 }
 

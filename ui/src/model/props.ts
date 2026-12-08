@@ -10,6 +10,7 @@ import type { MaskNumber } from './mask.ts'
 import { ANIMATED_ENTRIES, isAnimated } from './animfx.ts'
 import { removeFxKey, setFxKey, setFxCurve, trackValue, keyIndex, type FxTrack, type TitleProp } from './fxanim.ts'
 import type { Bezier } from './keyframes.ts'
+import { EXPRESSION_LIMIT, expressionProblem } from './expressions.ts'
 import type { Clip } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
 
@@ -156,7 +157,8 @@ const strengths = (clip: Clip): Prop[] =>
 export function propsFor(clip: Clip): Prop[] {
   if (clip.cam) return CAMERA.filter((p) => !(clip.look?.nodes === 2 ? TURNING : AIMING).includes(p.id))
   const title: Title | undefined = clip.mediaId === TITLE ? clip.title : undefined
-  const extra = [...(title && clip.mask ? MASKING : []), ...strengths(clip)]
+  // La máscara se anima en cualquier capa: texto, forma, pieza, video o foto.
+  const extra = [...(clip.mask ? MASKING : []), ...strengths(clip)]
   // Los animadores también valen en una forma o una pieza (actúan sobre el bloque entero).
   if (!title || title.graphic) return [...PLACING, ...(title ? selectors(title) : []), ...extra]
   return [...PLACING, SKEW, ...(title.shape ? FIGURE : WRITING), ...selectors(title), ...extra]
@@ -252,6 +254,25 @@ export function togglePropKey(clip: Clip, prop: Prop, at: number): Partial<Clip>
   return withTrack(clip, prop, setFxKey(track, at, propValue(clip, prop, at)))
 }
 
+/**
+ * Poner o quitar la expresión de una propiedad (`null` o vacía la quita). Sin claves, empieza con una en el segundo 0
+ * con el valor que tiene: la expresión trabaja sobre `value`. Lanza si la fórmula está mal escrita.
+ */
+export function withExpression(clip: Clip, prop: Prop, expr: string | null): Partial<Clip> {
+  const track = trackOf(clip, prop)
+  const text = expr?.trim() ?? ''
+  if (!text) {
+    if (!track?.expr) return {}
+    const { expr: _, ...rest } = track
+    // Una sola clave que solo estaba para la expresión: vuelve a ser un valor fijo.
+    if (rest.keys.length === 1) return mergeChange(clip, withTrack(clip, prop, undefined), (c) => withValue(c, prop, rest.keys[0][1]))
+    return withTrack(clip, prop, rest)
+  }
+  const problem = expressionProblem(text)
+  if (problem) throw new Error(`La expresión de «${prop.name}» no vale: ${problem}`)
+  return withTrack(clip, prop, { ...(track ?? { keys: [[0, stored(clip, prop)]] }), expr: text })
+}
+
 /** Dos cambios seguidos sobre la misma capa. */
 const mergeChange = (clip: Clip, first: Partial<Clip>, second: (c: Clip) => Partial<Clip>): Partial<Clip> => ({ ...first, ...second({ ...clip, ...first }) })
 
@@ -268,7 +289,9 @@ export function tidyTracks<T extends Record<string, FxTrack | undefined>>(given:
   for (const [name, track] of Object.entries(given as Record<string, FxTrack>)) {
     if (!known.includes(name) || !Array.isArray(track?.keys)) continue
     const keys = track.keys.filter((k) => Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1])).sort((a, b) => a[0] - b[0])
-    if (keys.length) out[name] = { ...track, keys }
+    if (!keys.length) continue
+    const { expr, ...rest } = track
+    out[name] = { ...rest, keys, ...(typeof expr === 'string' && expr.trim() && expr.length <= EXPRESSION_LIMIT ? { expr: expr.trim() } : {}) }
   }
   return Object.keys(out).length ? (out as T) : undefined
 }

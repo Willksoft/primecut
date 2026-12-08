@@ -241,6 +241,12 @@ export interface AiEditorConfig {
   nota: string
 }
 
+/** La copia servida al navegador: su dirección lleva la clave de un solo uso para entrar. */
+export interface ServedApp {
+  direccion: string
+  pid: number
+}
+
 /** Lo que contesta la aplicación al buscar versiones nuevas: `text` es el version.json de la web, sin leer. */
 export interface UpdateCheck {
   current: string
@@ -381,6 +387,16 @@ export const platform = {
   updates: () => (webview ? call<UpdateCheck>('updates') : Promise.resolve(null)),
   /** Abre en el navegador el enlace de descarga de una versión nueva. */
   openUpdate: (url: string) => call<void>('openUpdate', { url }),
+  /** Baja e instala la versión nueva al cerrar; `ready: false` si esta copia no salió del instalador. */
+  installUpdate: (url: string) => call<{ ready: boolean }>('installUpdate', { url }),
+  /** Cierra (preguntando si hay cambios sin guardar) para instalar la versión nueva y volver a abrir. */
+  restartToUpdate: () => call<void>('restartToUpdate'),
+  /** La aplicación servida a un navegador (otra copia con `--servidor`), si está en marcha. */
+  serverStatus: () => call<ServedApp | null>('serverStatus'),
+  serverStart: () => call<ServedApp>('serverStart'),
+  serverStop: () => call<void>('serverStop'),
+  /** Abre la dirección del servidor (con su clave) en el navegador de Windows. */
+  serverOpen: () => call<void>('serverOpen'),
   /** Node, FFmpeg y los editores con IA que hay en el equipo. */
   aiStatus: () => (webview ? call<AiStatus>('aiStatus') : Promise.resolve(null)),
   /** Baja el Node oficial a la carpeta de la aplicación (solo porque la persona lo pide). */

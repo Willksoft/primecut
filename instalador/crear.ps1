@@ -9,6 +9,8 @@ $staging = Join-Path $dist 'paquete'
 $setup = Join-Path $dist $(if ($ConFFmpeg) { 'PrimeCutPro-Setup-completo.exe' } else { 'PrimeCutPro-Setup.exe' })
 
 if (-not (Test-Path -LiteralPath (Join-Path $app 'Prime Cut Pro.exe'))) { throw 'Primero genera la aplicación con publicar.cmd.' }
+# Con certificado (ver firmar.ps1), la aplicación va firmada dentro del paquete y el instalador también.
+& (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos (Join-Path $app 'Prime Cut Pro.exe')
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
 $zip = Join-Path $staging 'app.zip'
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
@@ -81,4 +83,5 @@ $entries
 Start-Process -FilePath "$env:SystemRoot\System32\iexpress.exe" -ArgumentList '/N', 'paquete.sed' -WorkingDirectory $dist -Wait
 if (-not (Test-Path -LiteralPath $setup)) { throw 'IExpress no generó el instalador.' }
 Remove-Item -LiteralPath $sed -Force
+& (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos $setup
 "Listo: $setup ($([math]::Round((Get-Item -LiteralPath $setup).Length / 1MB)) MB)"

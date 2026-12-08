@@ -9,7 +9,7 @@ import type { Slot } from '../ui/src/model/motion.ts'
 import { shapedPath, smoothPaths, withPath, type PathShape } from '../ui/src/model/paths.ts'
 import type { Handle, PathKey, PenPoint } from '../ui/src/model/pen.ts'
 import { LIMITE_TEXTO_AJUSTE } from '../ui/src/model/ownpiece-types.ts'
-import { propsFor, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
+import { propsFor, trackOf, withExpression, withTrack, withValue, type Prop } from '../ui/src/model/props.ts'
 import { TAGS } from '../ui/src/model/tags.ts'
 import { length } from '../ui/src/model/timeline.ts'
 import * as core from './core.ts'
@@ -71,7 +71,7 @@ export const MATERIAL_NUMBERS: Record<string, keyof Material> = {
 export const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', curva: 'arc', curva2: 'arc2', ese: 'wave', suave: 'smooth' }
 
 const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'colorTarjeta', 'en', 'hasta', 'segundos', 'pista', 'encima', 'debajo', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
-const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar']
+const DRAWN = [...COMMON, 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar', 'expresiones']
 /** Lo que admite un video o una foto además de sus propiedades. */
 export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar']
 export const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
@@ -82,10 +82,10 @@ export const KEYS: Record<string, string[]> = {
   forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'contornos', 'huecos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
   texto: [...MADE, ...BLOCK_MOTION, 'izquierda', 'derecha', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'cifras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
   pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente', 'codigo', 'controles', 'estela', 'fondoDeLaPieza'],
-  foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
-  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar'],
+  foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar', 'expresiones'],
+  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar', 'expresiones'],
   sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
-  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'camara', 'nodos', 'lente', 'movimiento', 'campo', 'activa'],
+  ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'expresiones', 'camara', 'nodos', 'lente', 'movimiento', 'campo', 'activa'],
 }
 
 export const SLOT_NAMES: Record<Slot, string> = { in: 'entrada', out: 'salida', combo: 'durante' }
@@ -175,7 +175,19 @@ export function ownProps(item: Item | core.Session['clips'][number], spec: Spec,
       if (!Array.isArray(curve) || curve.length !== 4) wrong()
       return [time, v, (curve as unknown[]).map((n) => number(n, name)) as [number, number, number, number]]
     })
-    Object.assign(item, withTrack(item, prop, { keys: keys.sort((a, b) => a[0] - b[0]), ...(own ? { ease: own } : {}) }))
+    // Al cambiar las claves, la expresión que hubiera se queda.
+    const before = trackOf(item, prop)?.expr
+    Object.assign(item, withTrack(item, prop, { keys: keys.sort((a, b) => a[0] - b[0]), ...(own ? { ease: own } : {}), ...(before ? { expr: before } : {}) }))
+  }
+  // «expresiones»: una fórmula por propiedad que se calcula en cada cuadro, como en After Effects (wiggle, loopOut…).
+  for (const [name, text] of Object.entries((spec.expresiones ?? {}) as Spec)) {
+    const prop = propNamed(item, name)
+    if (text !== null && typeof text !== 'string') fail(`«expresiones.${name}» es un texto, como "wiggle(2, 0.05)", o null para quitarla.`)
+    try {
+      Object.assign(item, withExpression(item, prop, text as string | null))
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e))
+    }
   }
 }
 

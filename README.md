@@ -30,10 +30,14 @@ y se usan las plantillas y las piezas. Exportar graba el video mientras se repro
 Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápido, subtítulos automáticos, voz, sonidos y
 el agente de IA.
 
-**Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Descargar».
-Se ejecuta el instalador nuevo encima y los proyectos, sonidos y ajustes se quedan. En **Configuración → General**
+**Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Actualizar».
+La aplicación baja la versión nueva y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos, ajustes y
+el FFmpeg que ya tenías se quedan. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
 está «Buscar ahora» y el interruptor para apagar el aviso. El instalador no está firmado, así que Windows puede avisar
-la primera vez («Más información» → «Ejecutar de todas formas»).
+la primera vez («Más información» → «Ejecutar de todas formas»). Para firmarlo, `instalador/crear.ps1` llama a
+[`instalador/firmar.ps1`](instalador/firmar.ps1), que usa `signtool` si hay certificado: `PRIMECUT_FIRMA_HUELLA` (uno
+instalado en Windows) o `PRIMECUT_FIRMA_PFX` y `PRIMECUT_FIRMA_CLAVE`, con `PRIMECUT_FIRMA_SELLO` opcional. Sin ellas
+no firma y sigue igual.
 
 ## Requisitos
 
@@ -89,7 +93,7 @@ incluido, y los sonidos de las plantillas.
 ```
 
 Crea `dist\PrimeCutPro-Setup.exe`. Con `.\instalador.cmd completo` crea además `dist\PrimeCutPro-Setup-completo.exe`
-(unos 220 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos sin nada instalado. FFmpeg es
+(unos 325 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos sin nada instalado. FFmpeg es
 GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
 menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
 encima. El normal necesita FFmpeg en el equipo.
@@ -806,7 +810,7 @@ editar proyectos. Todo está en este repositorio, sin claves ni coste:
 | **Servidor MCP** `primecut` | [`agent/mcp.ts`](agent/mcp.ts) · ya configurado en [`.mcp.json`](.mcp.json) | Las herramientas (`primecut_capas`, `primecut_catalogo`, `primecut_web`…) para cualquier editor con MCP |
 | **Skill** | [`agent/skills/primecut/SKILL.md`](agent/skills/primecut/SKILL.md) y sus guías (copias en `.claude/skills` y `.agents/skills`) | Cómo crear, recrear y revisar videos; [lecciones](agent/skills/primecut/lecciones.md) con los errores ya cometidos |
 | **Consola** | `node agent/cli.ts ayuda` | Lo mismo por comandos, para cualquier agente que ejecute órdenes |
-| **En un navegador** | `node agent/cli.ts servidor` | La aplicación entera servida en `127.0.0.1` (con clave): una IA que maneja un navegador la usa con `window.primecut`, con proyectos y exportar con FFmpeg. Guía: [`ui/public/agentes.md`](ui/public/agentes.md) |
+| **En un navegador** | `node agent/cli.ts servidor` · o Configuración → Agentes → «Servir» · o MCP `primecut_servidor` | La aplicación entera servida en `127.0.0.1` (con clave): una IA que maneja un navegador la usa con `window.primecut`, con proyectos y exportar con FFmpeg. Guía: [`ui/public/agentes.md`](ui/public/agentes.md) |
 | **Instrucciones** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | Lo que lee cada agente al abrir el repositorio |
 
 Con la aplicación instalada no hace falta el repositorio: **Configuración → Agentes** conecta de una vez los programas

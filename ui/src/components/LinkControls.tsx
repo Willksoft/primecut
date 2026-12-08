@@ -50,7 +50,7 @@ export function LinkControls({ id }: { id: number }) {
         <>
           <label className="row switch">
             <span>Recortar con</span>
-            <select value={cutter?.id ?? ''} onChange={(e) => commands.setMatte(id, e.target.value ? Number(e.target.value) : null, item.matte?.invert)}>
+            <select value={cutter?.id ?? ''} onChange={(e) => commands.setMatte(id, e.target.value ? Number(e.target.value) : null, item.matte?.invert, { mode: item.matte?.mode, luma: item.matte?.luma })}>
               <option value="">Nada</option>
               {drawn.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -60,10 +60,29 @@ export function LinkControls({ id }: { id: number }) {
             </select>
           </label>
           {cutter && (
-            <label className="row switch">
-              <span>Ver fuera de ella</span>
-              <input type="checkbox" checked={Boolean(item.matte?.invert)} onChange={(e) => commands.setMatte(id, cutter.id, e.target.checked)} />
-            </label>
+            <>
+              <label className="row switch">
+                <span>Cómo</span>
+                <select
+                  value={item.matte?.mode ?? (item.matte?.invert ? 'fuera' : 'dentro')}
+                  title="Como «Unir trazados»: recortar dentro o fuera de ella, sumar su silueta o dejar solo lo que no coincide"
+                  onChange={(e) => {
+                    const how = e.target.value
+                    const mode = how === 'unir' || how === 'excluir' ? how : undefined
+                    commands.setMatte(id, cutter.id, how === 'fuera', { mode, luma: item.matte?.luma })
+                  }}
+                >
+                  <option value="dentro">Dentro de ella</option>
+                  <option value="fuera">Fuera de ella</option>
+                  <option value="unir">Unir</option>
+                  <option value="excluir">Excluir</option>
+                </select>
+              </label>
+              <label className="row switch" title="Lo claro de la otra capa deja ver esta; lo oscuro la tapa (un degradado la funde)">
+                <span>Por luminosidad</span>
+                <input type="checkbox" checked={Boolean(item.matte?.luma)} onChange={(e) => commands.setMatte(id, cutter.id, item.matte?.invert, { mode: item.matte?.mode, luma: e.target.checked })} />
+              </label>
+            </>
           )}
         </>
       )}

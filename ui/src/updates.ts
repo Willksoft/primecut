@@ -1,4 +1,4 @@
-import { newerVersion, parseUpdateInfo, shouldCheck } from './model/updates'
+import { newerVersion, parseUpdateInfo, shouldCheck, type UpdateInfo } from './model/updates'
 import { hosted, platform } from './platform'
 import { usePrefs } from './preferences'
 import { notify } from './store'
@@ -15,7 +15,31 @@ function download(url: string): void {
 }
 
 /**
- * Pregunta a la web si hay una versión más nueva y la avisa con un botón para descargarla.
+ * «Actualizar»: la aplicación baja el instalador y lo deja listo para instalarse al cerrar (tus proyectos y FFmpeg se
+ * quedan). Una copia que no salió del instalador (compilada, de prueba) abre la descarga como antes.
+ */
+async function install(info: UpdateInfo): Promise<void> {
+  if (!info.instalador) return download(info.descarga)
+  notify(`Descargando la versión ${info.version}…`, { kind: 'info', key: 'update' })
+  const reply = await platform.installUpdate(info.instalador).catch((e: unknown) => {
+    notify(`No se pudo descargar la versión nueva: ${e instanceof Error ? e.message : String(e)}`, {
+      kind: 'error',
+      key: 'update',
+      action: { label: 'Descargar', run: () => download(info.descarga) },
+    })
+    return null
+  })
+  if (!reply) return
+  if (!reply.ready) return download(info.descarga)
+  notify(`La ${info.version} está lista: se instala al cerrar Prime Cut Pro.`, {
+    kind: 'success',
+    key: 'update',
+    action: { label: 'Reiniciar', run: () => void platform.restartToUpdate() },
+  })
+}
+
+/**
+ * Pregunta a la web si hay una versión más nueva y la avisa con un botón para instalarla.
  * `manual`: la pidió la persona, así que también se dice «estás al día» o por qué no se pudo mirar.
  */
 export async function checkForUpdates(manual = false): Promise<void> {
@@ -40,11 +64,11 @@ export async function checkForUpdates(manual = false): Promise<void> {
   }
   const nueva = newerVersion(reply.current, info)
   if (nueva) {
-    // Con acción no se va solo: se queda hasta que la persona lo cierre o descargue.
+    // Con acción no se va solo: se queda hasta que la persona lo cierre o actualice.
     notify(`Hay una versión nueva de Prime Cut Pro: la ${nueva.version} (tienes la ${reply.current}). Tus proyectos no se tocan al actualizar.`, {
       kind: 'info',
       key: 'update',
-      action: { label: 'Descargar', run: () => download(nueva.descarga) },
+      action: { label: 'Actualizar', run: () => void install(nueva) },
     })
   } else if (manual) notify(`Tienes la última versión (${reply.current}).`, { kind: 'success' })
 }

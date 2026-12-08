@@ -146,6 +146,10 @@ export interface Cutout {
   offset: number
   length: number
   invert?: boolean
+  /** Unir o excluir en lugar de recortar (ver Matte en links.ts). */
+  mode?: 'unir' | 'excluir'
+  /** Recortar por la luminosidad de la otra capa. */
+  luma?: boolean
   /** Las claves de la propia capa: se aplican al dibujar, para que el recorte no se mueva con ella. */
   own?: { keys: Keyframe[]; ease?: KeyEase }
 }

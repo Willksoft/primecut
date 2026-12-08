@@ -22,7 +22,25 @@ export interface Matte {
   link: number
   /** Se ve donde ella no está. */
   invert?: boolean
+  /**
+   * Como «Unir trazados» de After Effects: «unir» suma su silueta (con el color de esta capa) y «excluir» deja solo lo
+   * que no coincide. Sin poner, recorta (dentro o, con `invert`, fuera).
+   */
+  mode?: MatteMode
+  /** Recorta por la luminosidad de la otra (lo claro se ve, lo oscuro no), no por su silueta. */
+  luma?: boolean
 }
+
+export type MatteMode = 'unir' | 'excluir'
+export const MATTE_MODES: MatteMode[] = ['unir', 'excluir']
+
+/** Un recorte leído de fuera, con solo lo que vale. */
+export const tidyMatte = (m: Matte): Matte => ({
+  link: m.link,
+  ...(m.invert ? { invert: true } : {}),
+  ...(m.mode && MATTE_MODES.includes(m.mode) ? { mode: m.mode } : {}),
+  ...(m.luma ? { luma: true } : {}),
+})
 
 /** Dónde está una capa: su centro (0 a 1 del cuadro), cuánto está ampliada y girada, y su opacidad propia. */
 export interface Placement {

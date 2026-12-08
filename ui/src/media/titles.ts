@@ -463,9 +463,35 @@ function cut(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   const out = new OffscreenCanvas(size.width, size.height)
   const g = out.getContext('2d')!
   posed(g, plain, size, time + (title.fxShift ?? 0), cutout!.own?.keys, cutout!.own?.ease, mine)
+  if (cutout!.luma) lumaToAlpha(stencil)
+  if (cutout!.mode) {
+    // Unir o excluir: la silueta de la otra entra con el color de esta, como si fueran un solo trazado.
+    const tinted = new OffscreenCanvas(size.width, size.height)
+    const t = tinted.getContext('2d')!
+    t.drawImage(stencil, 0, 0)
+    t.globalCompositeOperation = 'source-in'
+    t.fillStyle = plain.color || '#ffffff'
+    t.fillRect(0, 0, size.width, size.height)
+    g.globalCompositeOperation = cutout!.mode === 'unir' ? 'source-over' : 'xor'
+    g.drawImage(tinted, 0, 0)
+    return out
+  }
   g.globalCompositeOperation = cutout!.invert ? 'destination-out' : 'destination-in'
   g.drawImage(stencil, 0, 0)
   return out
+}
+
+/** Recorte por luminosidad: cada píxel pasa a ser tan opaco como claro era (y como opaco ya fuese). */
+function lumaToAlpha(canvas: OffscreenCanvas): void {
+  const g = canvas.getContext('2d')!
+  const image = g.getImageData(0, 0, canvas.width, canvas.height)
+  const d = image.data
+  for (let i = 0; i < d.length; i += 4) {
+    const luma = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]
+    d[i + 3] = Math.round((luma * d[i + 3]) / 255)
+    d[i] = d[i + 1] = d[i + 2] = 255
+  }
+  g.putImageData(image, 0, 0)
 }
 
 /** La máscara animada de la capa, sobre el dibujo ya hecho. */

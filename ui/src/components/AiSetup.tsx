@@ -3,7 +3,7 @@
  * que hay en el equipo. Lo usan la ventana «Agentes» y Configuración → Agentes.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { hosted, platform, type AiStatus } from '../platform'
+import { hosted, platform, type AiStatus, type ServedApp } from '../platform'
 import { setPref, usePrefs } from '../preferences'
 import { ask, notify } from '../store'
 
@@ -143,6 +143,67 @@ export function AiPrograms({ onConfigure }: { onConfigure?: (id: string) => void
   )
 }
 
+/**
+ * Para una IA que maneja un navegador (Claude en Chrome, Playwright…): otra copia de la aplicación servida en
+ * 127.0.0.1 con una clave. La IA abre la dirección y usa `window.primecut`; su guía está en `/agentes.md`.
+ */
+export function AiBrowser() {
+  const [served, setServed] = useState<ServedApp | null>(null)
+  const [busy, setBusy] = useState(false)
+  const failed = useCallback((e: unknown) => notify((e as Error).message, { kind: 'error' }), [])
+  useEffect(() => {
+    if (hosted) platform.serverStatus().then(setServed, failed)
+  }, [failed])
+  if (!hosted) return null
+  const start = () => {
+    setBusy(true)
+    platform
+      .serverStart()
+      .then(setServed, failed)
+      .finally(() => setBusy(false))
+  }
+  const stop = () => {
+    setBusy(true)
+    platform
+      .serverStop()
+      .then(() => setServed(null), failed)
+      .finally(() => setBusy(false))
+  }
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(() => notify('Dirección copiada: pégasela a tu IA.', { kind: 'success' }), failed)
+  return (
+    <>
+      <h3 className="ai-step">3. Para una IA que usa un navegador</h3>
+      <Row
+        title="Servir al navegador"
+        hint={
+          served
+            ? `En marcha en ${served.direccion.replace(/\?.*$/, '')}: la dirección lleva una clave; solo se abre en este equipo.`
+            : 'Abre otra copia de Prime Cut Pro en una pestaña del navegador (solo en este equipo, con clave). La IA la maneja con window.primecut; su guía, en /agentes.md.'
+        }
+      >
+        {served ? (
+          <div className="agent-card-actions">
+            <button className="primary" disabled={busy} onClick={() => void copy(served.direccion)}>
+              Copiar
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => platform.serverOpen().catch(failed)}>
+              Abrir
+            </button>
+            <button className="secondary" disabled={busy} onClick={stop}>
+              Parar
+            </button>
+          </div>
+        ) : (
+          <button className="primary" disabled={busy} onClick={start}>
+            {busy ? 'Arrancando…' : 'Servir'}
+          </button>
+        )}
+      </Row>
+    </>
+  )
+}
+
 /** Los dos apartados juntos: el permiso y los programas. `data-sin-ia` los deja solo en manos de la persona. */
 export function AiSetup({ onConfigure }: { onConfigure?: (id: string) => void }) {
   const [again, setAgain] = useState(0)
@@ -150,6 +211,7 @@ export function AiSetup({ onConfigure }: { onConfigure?: (id: string) => void })
     <div data-sin-ia>
       <AiControl onConnected={() => setAgain((n) => n + 1)} />
       <AiPrograms key={again} onConfigure={onConfigure} />
+      <AiBrowser />
     </div>
   )
 }

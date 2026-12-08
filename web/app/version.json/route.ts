@@ -14,6 +14,9 @@ export function GET() {
     cambios: ultima.cambios,
     // La página del release: ahí se elige el instalador normal o el completo (con FFmpeg).
     descarga: sitio.releases,
+    // El instalador normal de esa versión, que la aplicación baja e instala sola al pulsar «Actualizar».
+    // FFmpeg no se pierde: lo que ya está en la carpeta (el del instalador completo) se queda.
+    instalador: `${sitio.repositorio}/releases/download/v${ultima.numero}/PrimeCutPro-Setup.exe`,
     novedades: absoluta('/novedades'),
   })
 }

@@ -4,7 +4,7 @@ import { refracted } from './material'
 import { keying } from '../model/chroma'
 import { frostOf, usesGlass } from './graphics'
 import { backdropOf } from '../model/glass'
-import { titleAt } from '../model/fxanim'
+import { maskAt, titleAt } from '../model/fxanim'
 import { overhang } from '../model/mask'
 import { drawMask } from './mask'
 import { valueAt, type Envelope } from '../model/audio'
@@ -67,6 +67,7 @@ interface LayerSpan extends PlacedSpan {
   chroma?: Layer['chroma']
   cutout?: Layer['cutout']
   mask?: Layer['mask']
+  maskMotion?: Layer['maskMotion']
   corners?: Layer['corners']
   group?: Layer['group']
 }
@@ -420,6 +421,7 @@ export class Player {
             span.chroma = layer.chroma
             span.cutout = layer.cutout
             span.mask = layer.mask
+            span.maskMotion = layer.maskMotion
             span.corners = layer.corners
             span.group = layer.group
             i++
@@ -898,6 +900,7 @@ export class Player {
       if (span.chroma) signature += JSON.stringify(span.chroma)
       if (span.cutout) signature += JSON.stringify(span.cutout)
       if (span.mask) signature += JSON.stringify(span.mask)
+      if (span.maskMotion) signature += `mask:${this.viewing.toFixed(3)};`
       if (span.corners) signature += span.corners.join()
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
       if (span.solid) signature += `3d:${this.viewing.toFixed(3)};`
@@ -1182,7 +1185,10 @@ export class Player {
     const key = span.chroma ? keying(span.chroma) : null
     // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
     if (glass) this.veil(g, drawn, canvasWidth, canvasHeight)
-    const { mask, corners } = span
+    const { corners } = span
+    // La máscara animada de un video o una foto, con el reloj de la capa (en segundos del original, como sus claves).
+    const clock = (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at)
+    const mask = span.mask && span.maskMotion ? maskAt(span.mask, span.maskMotion.keys, span.maskMotion.shift + span.maskMotion.rate * clock) : span.mask
     // Con el recorte todavía sin cuadro (o sin abrir) la capa se ve entera, no desaparece.
     const matte = span.cutout && drawn.matte ? drawn.matte : null
     if (grade || lut || basic || key || matte || mask || corners || span.effects?.length) {
@@ -1197,7 +1203,7 @@ export class Player {
       const bh = upright ? boardHeight : boardWidth
       board.drawImage(source, ...crop, -bw / 2, -bh / 2, bw, bh)
       board.setTransform(1, 0, 0, 1, 0, 0)
-      const time = (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at)
+      const time = clock
       // El croma va primero, sobre los colores tal como vienen.
       let ready: OffscreenCanvas = board.canvas
       if (key) {

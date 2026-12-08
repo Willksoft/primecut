@@ -12,12 +12,14 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
 import { loadSamples } from './media/samples'
+import { fitSmallScreen } from './demo'
 import './media/svg'
 
 // Las fotos de ejemplo, listas antes de que haga falta enseñar una ficha. Sacar cuadros ya las
 // carga a su ritmo (stills.ts), así que ahí no se adelanta trabajo.
 if (!/[?&](cuadros|tarea)/.test(location.search)) void loadSamples()
 
+fitSmallScreen()
 createRoot(document.getElementById('root')!).render(<App />)
 startTheme(platform.theme)
 startScale(platform.zoom)

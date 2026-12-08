@@ -7,7 +7,7 @@ import { kitKind } from '../ui/src/model/kit.ts'
 import { PIEZA_PROPIA } from '../ui/src/model/ownpiece.ts'
 import { sanearAjustes } from '../ui/src/model/ownpiece-adjust.ts'
 import { projectLibrary } from '../ui/src/model/library.ts'
-import { byLink, freshLink, placementAt, wouldLoop } from '../ui/src/model/links.ts'
+import { byLink, freshLink, placementAt, tidyMatte, wouldLoop } from '../ui/src/model/links.ts'
 import { PACKS, packItems } from '../ui/src/model/textpacks.ts'
 import { length, newClip, nextId } from '../ui/src/model/timeline.ts'
 import { FONTS, parseOwnFont, parseWebFont, STYLES, styled, TITLE, type Title } from '../ui/src/model/title.ts'
@@ -201,10 +201,17 @@ function linkUp(s: core.Session, item: Item, spec: Spec): void {
     if (!spec.mascaraDeCapa) delete item.matte
     else {
       const given: Spec = typeof spec.mascaraDeCapa === 'object' && spec.mascaraDeCapa !== null ? (spec.mascaraDeCapa as Spec) : { capa: spec.mascaraDeCapa }
-      unknownIn(given, ['capa', 'invertir'], 'mascaraDeCapa')
+      unknownIn(given, ['capa', 'invertir', 'modo', 'luminosidad'], 'mascaraDeCapa')
       const other = linkOf(given.capa)
       if (!other.title) fail('El recorte tiene que ser una forma, un texto o una pieza.')
-      item.matte = { link: other.link!, ...(given.invertir ? { invert: true } : {}) }
+      const modo = given.modo === undefined ? 'dentro' : String(given.modo)
+      if (!['dentro', 'fuera', 'unir', 'excluir'].includes(modo)) fail('«modo» de mascaraDeCapa es dentro, fuera, unir o excluir.')
+      item.matte = tidyMatte({
+        link: other.link!,
+        invert: Boolean(given.invertir) || modo === 'fuera',
+        ...(modo === 'unir' || modo === 'excluir' ? { mode: modo } : {}),
+        luma: given.luminosidad === true,
+      })
     }
   }
 }

@@ -61,6 +61,12 @@ function answer(served: Served, already: boolean): Record<string, unknown> {
   }
 }
 
+/** Si hay un servidor en marcha y su dirección, sin arrancar nada. */
+export function estadoServidor(): Record<string, unknown> {
+  const running = current()
+  return running ? answer(running, true) : { enMarcha: false, arrancar: 'primecut_servidor accion «arrancar» (o node agent/cli.ts servidor)' }
+}
+
 export async function servidor(argv: string[]): Promise<Record<string, unknown>> {
   const running = current()
   if (argv.includes('--parar')) {

@@ -35,6 +35,8 @@ import { finish, more, sound } from './selftest-sound'
 export async function selftest(): Promise<void> {
   try {
     const started = performance.now()
+    // Desde que la ventana empieza a cargar la interfaz hasta que la interfaz responde.
+    const loadMs = Math.round(started)
     const { script } = await platform.selftest()
     // Todos los videos listos y sin trabajo de fondo (análisis, proxy, forma de onda).
     const settled = (id: string) => {
@@ -64,7 +66,7 @@ export async function selftest(): Promise<void> {
       setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' || script === 'agente' ? 400_000 : 150_000),
     )
     const report = await Promise.race([scripts[script]?.() ?? preview(script.replace('preview:', '')), stuck])
-    await platform.report({ readyMs, cuttableMs, ...report })
+    await platform.report({ loadMs, readyMs, cuttableMs, ...report })
   } catch (e) {
     await platform.report({ error: (e as Error).stack ?? String(e), notice: state().notice })
   }

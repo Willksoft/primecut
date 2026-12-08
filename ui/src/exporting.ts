@@ -431,6 +431,9 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
  */
 const MANY_GRAPHICS = 3
 
+/** Una capa que el motor no sabe dibujar igual que el visor: un video o una foto con la máscara animada. */
+const needsVisor = (c: Clip): boolean => !c.title && Boolean(c.mask && c.maskKeys)
+
 function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
   // Con transparencia manda el motor: él conserva el alfa de los textos y las formas.
   if (settings.transparent) return undefined
@@ -439,10 +442,12 @@ function composable(state: State, settings: ExportSettings, canvas: Size, luts =
   const stills = (c: Clip) => isGap(c) || c.title || c.mediaId === ADJUSTMENT || Boolean(state.media[c.mediaId]?.info.image)
   const moving = (c: Clip) => !stills(c) && Boolean(state.media[c.mediaId]) && !state.media[c.mediaId].info.audioOnly
   const video = used.some(moving)
+  // Lo que solo sabe dibujar el visor (la máscara animada de un video o una foto) se compone aquí siempre que se pueda.
+  const visorOnly = used.some(needsVisor)
   // Sin nada que se componga (una foto sola) no hay ganancia.
-  if (!used.every((c) => stills(c) || moving(c)) || !used.some((c) => c.title)) return undefined
+  if (!used.every((c) => stills(c) || moving(c)) || (!used.some((c) => c.title) && !visorOnly)) return undefined
   // Con videos solo compensa si hay varias capas de gráficos; y las tablas de color (.cube) las hace el motor.
-  if (video && (luts > 0 || state.items.filter((i) => i.title && !i.hidden).length < MANY_GRAPHICS)) return undefined
+  if (video && (luts > 0 || (!visorOnly && state.items.filter((i) => i.title && !i.hidden).length < MANY_GRAPHICS))) return undefined
   const width = settings.width || canvas.width
   const height = settings.height || canvas.height
   // Con otra forma habría que encajar o recortar: eso lo hace el motor.

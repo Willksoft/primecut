@@ -19,6 +19,7 @@ import { gap, isGap } from './gaps.ts'
 import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
 import { tagId } from './tags.ts'
+import { tidyMatte } from './links.ts'
 
 interface SavedClip {
   name?: string
@@ -341,7 +342,7 @@ export function restore(
       ...(c.hidden ? { hidden: true } : {}),
       ...(typeof c.link === 'number' ? { link: c.link } : {}),
       ...(c.follow && [c.follow.link, c.follow.x, c.follow.y, c.follow.zoom, c.follow.rotate].every((v) => Number.isFinite(v)) ? { follow: c.follow } : {}),
-      ...(c.matte && Number.isFinite(c.matte.link) ? { matte: c.matte } : {}),
+      ...(c.matte && Number.isFinite(c.matte.link) ? { matte: tidyMatte(c.matte) } : {}),
       ...(typeof c.sfxOf === 'number' ? { sfxOf: c.sfxOf } : {}),
     }))
   const items = (file.items ?? []).flatMap(buildItem)

@@ -11,10 +11,10 @@ type Props = {
 }
 
 /**
- * Botón de descarga. Con el enlace puesto en Vercel descarga directamente; sin él, lleva a /descargar,
+ * Botón de descarga: por defecto el instalador completo (lleva FFmpeg y funciona en cualquier equipo). Con el enlace puesto en Vercel descarga directamente; sin él, lleva a /descargar,
  * donde se explica que llega pronto.
  */
-export function BotonDescarga({ variante = 'holo', completa = false, chico = false, ancho = false, children }: Props) {
+export function BotonDescarga({ variante = 'holo', completa = true, chico = false, ancho = false, children }: Props) {
   const url = (completa ? sitio.descargaCompleta : sitio.descarga) || sitio.descarga || sitio.descargaCompleta
   const clases = ['boton', `boton--${variante}`, chico && 'boton--chico', ancho && 'boton--ancho'].filter(Boolean).join(' ')
   const contenido = (

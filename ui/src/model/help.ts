@@ -159,8 +159,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Actualizar a una versión nueva',
         steps: [
-          'Al abrir, una vez al día, la aplicación mira si hay una versión nueva y la avisa abajo con el botón «Descargar».',
-          'Descarga el instalador y ábrelo: instala encima y tus proyectos, sonidos y ajustes se quedan como estaban.',
+          'Al abrir, una vez al día, la aplicación mira si hay una versión nueva y la avisa abajo con el botón «Actualizar».',
+          '«Actualizar» baja la versión nueva y la instala al cerrar la aplicación; «Reiniciar» la cierra (pregunta si hay algo sin guardar), instala y la vuelve a abrir. Tus proyectos, sonidos, ajustes y FFmpeg se quedan como estaban.',
           'En Configuración → General, «Buscar ahora» mira en ese momento; «Avisar de versiones nuevas» lo apaga.',
         ],
         tips: ['La de la Microsoft Store se actualiza sola desde la Store.'],
@@ -168,10 +168,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Usar la aplicación desde el navegador (para IA)',
         steps: [
-          'Para una IA que maneja un navegador: en una consola, «node agent/cli.ts servidor» (en la carpeta agent de la aplicación, primecut.mjs servidor) abre la aplicación entera para el navegador y dice su dirección.',
+          'Para una IA que maneja un navegador: en «Configuración» → «Agentes», pulsa «Servir» y luego «Copiar» o «Abrir». También en una consola, «node agent/cli.ts servidor» (en la carpeta agent de la aplicación, primecut.mjs servidor) abre la aplicación entera para el navegador y dice su dirección.',
           'Abre esa dirección completa: lleva una clave, y sin ella no se puede entrar. Solo funciona en este equipo.',
           'Es el mismo programa, con tus proyectos y exportar. La IA lo maneja con window.primecut; su guía está en la misma dirección, en /agentes.md.',
-          'Se para cerrando la ventana pequeña «servidor para el navegador» o con «servidor --parar».',
+          'Se para con «Parar», cerrando la ventana pequeña «servidor para el navegador» o con «servidor --parar».',
         ],
         tips: ['Comparte «Tus proyectos» con la ventana normal: no abráis el mismo proyecto en las dos a la vez.'],
       },
@@ -577,7 +577,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           '«Libre»: pulsa «Dibujar sobre el video»; arrastra los puntos, clic para añadir y doble clic para quitar.',
           '«Añadir otra máscara» suma, resta o deja solo lo común con las anteriores.',
         ],
-        tips: ['Los fotogramas clave mueven la primera máscara.', 'El difuminado suaviza el borde de cada una.'],
+        tips: ['Los fotogramas clave mueven la primera máscara, también en videos y fotos.', 'El difuminado suaviza el borde de cada una.'],
       },
       {
         title: 'Máscaras, esquinas y estabilizar',
@@ -829,9 +829,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Elige la capa que quieres recortar (texto, forma o pieza) y abre «Más».',
           'En «Recortar con» elige la forma o el texto que hace de ventana.',
-          '«Ver fuera de ella» la invierte.',
+          '«Cómo»: «Dentro de ella», «Fuera de ella», «Unir» (las dos figuras se funden en una, del color de esta) o «Excluir» (solo lo que no se solapa).',
+          '«Por luminosidad» recorta por lo claro de la otra capa: lo blanco deja ver, lo negro tapa y lo gris deja ver a medias.',
         ],
-        tips: ['La capa que recorta deja de verse sola.', 'Con videos y fotos usa «Máscara».'],
+        tips: ['La capa que recorta deja de verse sola.', 'Con «Unir» y «Excluir» haces formas combinadas, como en After Effects.', 'Con videos y fotos usa «Máscara».'],
+      },
+      {
+        title: 'Expresiones: una fórmula en vez de claves',
+        about: 'Como en After Effects: la propiedad se calcula en cada cuadro. Temblar, repetir la animación o girar sin parar.',
+        steps: [
+          'Elige la capa y, en «Propiedades», la que quieres mover.',
+          'Pulsa «Añadir expresión» y escribe la fórmula; se aplica al salir del campo o con Intro.',
+          'Ejemplos: wiggle(2, 0.05) tiembla; loopOut() repite las claves; value + time * 90 gira sin parar.',
+          'Bórrala y pulsa Intro para quitarla.',
+        ],
+        tips: ['value es lo que dan las claves en ese instante y time, el segundo.', 'Pasa el ratón por el campo para ver todas las funciones.', 'Si la fórmula está mal escrita, te dice por qué y no cambia nada.'],
       },
       {
         title: 'Cambiar la curva de una animación',

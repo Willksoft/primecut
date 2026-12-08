@@ -126,7 +126,11 @@ export async function speech() {
 
 export async function home() {
   const checks: Record<string, boolean | string> = {}
-  const click = (selector: string) => document.querySelector<HTMLElement>(selector)!.click()
+  // La pantalla de inicio se carga aparte: se espera a que el botón esté antes de pulsarlo.
+  const click = async (selector: string) => {
+    await until(() => document.querySelector(selector) !== null, `«${selector}» en la pantalla «${state().screen}»`, 10_000)
+    document.querySelector<HTMLElement>(selector)!.click()
+  }
   const names = () => [...document.querySelectorAll('.project strong')].map((e) => e.textContent)
   const submit = async (name: string) => {
     await until(() => document.querySelector('#project-name') !== null, 'el diálogo del nombre', 5000)
@@ -134,7 +138,7 @@ export async function home() {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, name)
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await sleep(100)
-    click('.sheet button[type=submit]')
+    await click('.sheet button[type=submit]')
   }
   // Los proyectos de pruebas anteriores se quitan.
   for (const old of await platform.projects()) await platform.deleteProject(old.id)
@@ -144,7 +148,7 @@ export async function home() {
   await goHome()
   checks['inicio sin proyectos'] = state().screen === 'home' && names().length === 0
 
-  click('.new-project')
+  await click('.new-project')
   await submit('Mi viaje')
   await until(() => state().screen === 'editor' && state().projectId !== null, 'entrar al proyecto', 10_000)
   // Un proyecto nuevo trae solo su fondo por defecto: está en blanco.
@@ -161,23 +165,23 @@ export async function home() {
     (saved?.name === 'Mi viaje' && Math.abs(saved.duration - 40) < 0.1 && Boolean(saved.thumbnail)) || JSON.stringify(saved)
   checks['aparece en el inicio'] = names().join() === 'Mi viaje' && document.querySelector('.hero h2')?.textContent === 'Mi viaje'
 
-  click('[aria-label="Cambiar el nombre de Mi viaje"]')
+  await click('[aria-label="Cambiar el nombre de Mi viaje"]')
   await submit('Viaje a la costa')
   await until(() => names().includes('Viaje a la costa'), 'renombrar', 10_000)
   checks['renombrar'] = names().join() === 'Viaje a la costa'
 
-  click('[aria-label="Duplicar Viaje a la costa"]')
+  await click('[aria-label="Duplicar Viaje a la costa"]')
   await until(() => names().length === 2, 'duplicar', 10_000)
   checks['duplicar proyecto'] = names().includes('Viaje a la costa (copia)')
 
-  click('[aria-label="Abrir Viaje a la costa"]')
+  await click('[aria-label="Abrir Viaje a la costa"]')
   await until(() => state().screen === 'editor' && state().clips.some((c) => !isBase(c)), 'abrir', 30_000)
   checks['abrir recupera los cortes'] = (describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa') || `${state().project} · ${describe(state().clips).join()}`
 
   await goHome()
-  click('[aria-label="Borrar Viaje a la costa (copia)"]')
+  await click('[aria-label="Borrar Viaje a la costa (copia)"]')
   await until(() => document.querySelector('.confirm .primary.danger') !== null, 'la confirmación', 5000)
-  click('.confirm .primary.danger')
+  await click('.confirm .primary.danger')
   await until(() => names().length === 1, 'borrar', 10_000)
   checks['borrar con confirmación'] = names().join() === 'Viaje a la costa'
   await sleep(300)

@@ -1,7 +1,5 @@
 # Trabajar sobre la aplicación abierta
 
-## Trabajar sobre la aplicación abierta
-
 Viene encendido de fábrica en **Configuración → Agentes → «Permitir que una IA use esta aplicación»** (la persona lo apaga cuando quiera). Si no está, las órdenes lo dicen: pídeselo, o trabaja sobre un archivo.
 
 - **Cambiar el montaje:** usa las herramientas de siempre con `"proyecto":"abierto"` (en la consola, `ver abierto`, `capas abierto capas.json`). Ella lo ve al momento y cada llamada es un paso de «Deshacer». Es lo más exacto: prefiérelo a hacer clic. Si ella cambió algo mientras tanto, te dará error: vuelve a leer y repite.
@@ -14,7 +12,7 @@ Viene encendido de fábrica en **Configuración → Agentes → «Permitir que u
 - **Vistas de cámara** (solo para mirar, no cambian el proyecto ni lo que se exporta): con alguna cámara o capa en 3D, junto a los botones de fondo sale «Vista de cámara: …» con «Cámara activa» (lo que ve la cámara encendida), «Frontal», «Atrás», «Izquierda», «Derecha», «Arriba», «Abajo» y «Personalizada» (arrastrar sobre el visor para girar). Con `primecut_en_vivo`: `pulsar` «Vista de cámara» y después el nombre de la vista (por ejemplo «Izquierda»); `estado` dice `vistaCamara`. «Volver a la cámara activa» la deja como estaba.
 - **El fondo del visor** (solo de la vista, no cambia el proyecto ni lo que se exporta): dos botones bajo el visor, «Fondo negro» y «Transparencia (cuadrícula)»; `pulsar` {nombre} los cambia y `estado` dice cuál está puesto (`fondoVisor`: negro o cuadricula).
 - **Moverte:** `estado`, `ir` {en}, `reproducir`, `pausar`, `seleccionar` {capas, principal}, `deshacer`, `rehacer`, `guardar`, `proyectos`, `abrir` {id}, `nuevo` {nombre}, `abrirArchivo` {ruta}.
-- **En un navegador** (sin MCP): `node agent/cli.ts servidor` sirve la aplicación entera en 127.0.0.1 (abre su dirección, con clave); la demo web (primecutpro.vercel.app/demo) no guarda ni usa FFmpeg. Ahí, `await window.primecut.orden({orden:'estado'})` con estas órdenes (`ordenes()`). Guía: /agentes.md.
+- **En un navegador** (sin MCP): `node agent/cli.ts servidor` (o `primecut_servidor`, o «Servir» en Agentes) sirve la aplicación entera en 127.0.0.1 (abre su dirección, con clave); la demo web no guarda ni usa FFmpeg. Ahí, `await window.primecut.orden({orden:'estado'})` con estas órdenes (`ordenes()`). Guía: /agentes.md.
 - **Cómo hacerlo:** captura, una acción, captura. No des por hecho que un clic funcionó.
 - Las fichas de la biblioteca se sueltan en el **timeline** (efectos, transiciones, filtros); los materiales, también sobre la figura en el visor.
 - No puedes usar las ventanas de Windows para elegir archivos (la aplicación las bloquea si las abres): para añadir archivos, la orden `importar` {rutas} o `primecut_agregar_medio` con `"proyecto":"abierto"`; para exportar, `primecut_exportar` con `"proyecto":"abierto"`. Tampoco el apartado de la IA ni la ventana minimizada: eso es de la persona.

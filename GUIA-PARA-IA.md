@@ -19,7 +19,7 @@ persona a usar Prime Cut Pro. Léela entera antes de recomendar nada: lo primero
 | Ejecutas órdenes **y** usas servidores MCP (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode, Antigravity, Windsurf, Claude de escritorio con MCP) | **Servidor MCP `primecut`** · recomendado | `node agent/cli.ts config <tu-programa> --escribir`, o la persona pulsa «Conectar» en la app: Configuración → Agentes | Todas las herramientas: crear y editar proyectos en capas, catálogo de piezas, ver cuadros pintados por la app, recrear videos de referencia, revisar y exportar |
 | Ejecutas órdenes pero **sin MCP** | **Consola** | `node agent/cli.ts ayuda` | Lo mismo que el MCP, por comandos |
 | Quieres trabajar **en la ventana que la persona tiene abierta**, a la vista | **En vivo** (`primecut_en_vivo`, dentro del MCP; en consola `vivo`) | Con la app abierta y el control por IA encendido (Configuración → Agentes; viene encendido) | Lo mismo que sus botones: abrir, crear, importar, cortar, subtítulos, voz, exportar… y capturas y clics en la ventana |
-| **Manejas un navegador** (Claude en Chrome, el navegador de un agente, Playwright) | **La app servida al navegador** | `node agent/cli.ts servidor` → abre la dirección (lleva una clave) y usa `await window.primecut.orden({ orden: 'estado' })` | La aplicación entera en una pestaña: proyectos, FFmpeg, exportar. Guía: `<dirección>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
+| **Manejas un navegador** (Claude en Chrome, el navegador de un agente, Playwright) | **La app servida al navegador** | `node agent/cli.ts servidor` (o la persona: Configuración → Agentes → «Servir» → «Copiar»; o MCP `primecut_servidor`) → abre la dirección (lleva una clave) y usa `await window.primecut.orden({ orden: 'estado' })` | La aplicación entera en una pestaña: proyectos, FFmpeg, exportar. Guía: `<dirección>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
 | Manejas un navegador pero la persona **no tiene la app instalada** | **Demo web** | <https://primecutpro.vercel.app/demo> y `window.primecut` | El editor para probar: no guarda, sin FFmpeg ni subtítulos automáticos; exporta grabando el visor |
 | **Solo puedes chatear** (sin órdenes ni navegador) | **Explícaselo a la persona** | La ayuda de la app (Configuración → Ayuda) y esta guía | Pasos para que lo haga ella; o que use el agente de la app (siguiente fila) |
 | La persona **no tiene ningún programa de IA**, solo la clave de un proveedor | **El agente de la aplicación** (pestaña «Agentes», el *harness*) | En la app: «Agentes» → elegir proveedor y modelo, pegar la clave, escribir el encargo. Por consola: `node agent/harness/cli.ts "encargo" --proveedor deepseek --modelo … --clave-env VARIABLE` | Un agente que trabaja solo con las mismas herramientas (Anthropic, OpenAI, DeepSeek, OpenRouter, Google, Groq, OpenCode, Ollama o cualquier servidor compatible) |
@@ -77,6 +77,9 @@ node agent/cli.ts abrir mi-video.primecut
 node agent/cli.ts servidor            # {"direccion": "http://127.0.0.1:PUERTO/?clave=…", …}
 node agent/cli.ts servidor --parar
 ```
+
+Si la persona no usa consola: en la app, **Configuración → Agentes → «Servir»**, y «Copiar» le da la dirección para
+pegártela. Con MCP: `primecut_servidor` con `accion` `arrancar`, `estado` o `parar`.
 
 ## 5. Lo que ninguna IA puede hacer aquí
 

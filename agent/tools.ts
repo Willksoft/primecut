@@ -52,6 +52,7 @@ import { TOOLS_ANIMAR } from './tools-animar.ts'
 import { TOOLS_INTRO } from './tools-intro.ts'
 import { TOOLS_LOTTIE } from './tools-lottie.ts'
 import { TOOLS_WEB } from './tools-web.ts'
+import { TOOLS_SERVIDOR } from './tools-servidor.ts'
 
 const source = { ...string('Ruta del video de referencia'), aliases: ['referencia'] }
 const crop = string('Zona del video que interesa: «x,y,ancho,alto» de 0 a 1 (p. ej. si el video va dentro de un marco)')
@@ -960,6 +961,7 @@ export const TOOLS: Tool[] = [
   ...TOOLS_INTRO,
   ...TOOLS_LOTTIE,
   ...TOOLS_WEB,
+  ...TOOLS_SERVIDOR,
   gateTool(
     () => TOOLS,
     (name, args) => call(name, args),

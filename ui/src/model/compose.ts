@@ -180,6 +180,8 @@ export interface Layer {
   /** Quitar el fondo: el recorte analizado y cómo se ajusta su borde (ver cutout.ts). */
   cutout?: Cutout
   mask?: Mask
+  /** Video o foto con la máscara animada: sus claves, en segundos del original (`shift` + `rate` × reloj de la capa). */
+  maskMotion?: { keys: NonNullable<Clip['maskKeys']>; shift: number; rate: number }
   corners?: Corners
   /** Lo que mueven las claves sale desenfocado según su velocidad. */
   smear?: boolean
@@ -297,6 +299,8 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
       offset: start - other.at + other.from - clip.from,
       length: length(other),
       invert: clip.matte!.invert,
+      ...(clip.matte!.mode ? { mode: clip.matte!.mode } : {}),
+      ...(clip.matte!.luma ? { luma: true } : {}),
       ...(clip.keys?.length ? { own: { keys: clip.keys, ease: clip.keyEase } } : {}),
     }
     return { ...clip, title: { ...clip.title!, cutout }, keys: undefined }
@@ -349,6 +353,8 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     // El recorte vale mientras el clip use el mismo archivo que se analizó.
     ...(clip.cutout?.on && validFor(clip.cutout, clip.mediaId) ? { cutout: clip.cutout, plain: false, seeThrough: true } : {}),
     ...(clip.mask ? (animatedMask(clip) ? { plain: false, seeThrough: true } : { mask: clip.mask, plain: false, seeThrough: true }) : {}),
+    // En un video o una foto la máscara animada la dibuja el visor con el reloj de la capa.
+    ...(clip.mask && clip.maskKeys && !clip.title ? { maskMotion: { keys: clip.maskKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start } : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
     ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Versión del documento | 1.0 (sustituye al borrador 0.1 del 27 de noviembre de 2026) |
-| Fecha | 30 de noviembre de 2026 |
+| Fecha | 8 de diciembre de 2026 |
 | Versión publicada | 1.0.0 (lo marcado «sin publicar» está en el código, todavía sin instalador) |
 | Plataforma | Windows 10/11 x64 |
 | Tecnología | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg |
@@ -55,7 +55,7 @@ Un editor local que junta dos cosas:
 | Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
 | Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; congelar e invertir |
 | Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables *(sin publicar)* |
-| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones *(sin publicar)* |
+| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones *(sin publicar)*. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos *(sin publicar)* |
 | Materiales *(sin publicar)* | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
 | Luz y cristal *(sin publicar)* | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
 | Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
@@ -174,7 +174,7 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 
 ## 7. Rendimiento
 
-Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16 GB, con video sintético 1080p30. No se ha vuelto a medir desde que se añadieron las piezas.
+Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16 GB, con video sintético 1080p30.
 
 | Operación | Velocidad | 10 min de video |
 |---|---|---|
@@ -184,15 +184,26 @@ Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16
 | AV1 CPU | 0,7x | 15 min |
 | ProRes CPU | 0,1x | 1 h 15 min |
 
-### Metas (no verificadas con la versión actual)
+### Metas, medidas el 8 de diciembre de 2026
 
-| Métrica | Meta |
-|---|---|
-| Abrir la aplicación | < 2 s |
-| Importar y poder cortar | < 2 s |
-| Respuesta a un corte | < 50 ms |
-| Preview 1080p | 30 fps sin saltos |
-| Memoria con un proyecto de 1 hora | < 800 MB |
+Mismo portátil, versión en desarrollo (1.5.x), autoprueba `perf` con un video sintético de 10 minutos 1080p30 (veinte
+cortes que dejan 6 min 40 s) y la memoria medida desde fuera (`tests/autoprueba.ps1` lanza la misma prueba).
+
+| Métrica | Meta | Medido | |
+|---|---|---|---|
+| Abrir la aplicación | < 2 s | Ventana a los 2,6 s; la interfaz, 1,6 s después | No llega |
+| Importar y poder cortar | < 2 s | 1,9 s (análisis completo: 10 s) | Sí |
+| Respuesta a un corte | < 50 ms | 3 ms el más lento | Sí |
+| Preview 1080p | 30 fps sin saltos | 163 cuadros en 6 s, 0 perdidos, 0 atascos | Casi (27 fps de media al arrancar la reproducción) |
+| Memoria | < 800 MB con 1 hora | 1.413 MB de pico con 10 min, contando WebView2 y el FFmpeg de la exportación | No llega |
+
+| Exportar los 6 min 40 s | Tiempo | Velocidad |
+|---|---|---|
+| Instantáneo (copia) | 62 s | 6,4x |
+| Sin recodificar (bordes) | 72 s | 5,6x |
+| Recodificar H.264 alta | 155 s | 2,6x |
+
+Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memoria de la interfaz con proyectos largos.
 
 ## 8. Calidad
 
@@ -200,11 +211,12 @@ Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16
 |---|---|
 | Modelo (cortes, proyecto, piezas, preferencias) | `npm test` en `ui/` |
 | Consola y MCP | `node --test agent/agent.test.ts` |
-| Aplicación completa | Autopruebas dentro de la ventana (`--selftest`) y guiones de `tests/` |
+| Aplicación completa | Autopruebas dentro de la ventana (`--selftest`) y guiones de `tests/`; `tests/autoprueba.ps1` las lanza y falla si una comprobación no sale |
+| En cada subida (GitHub Actions) | Tipos, linter, todas las pruebas, compilación y la aplicación entera abierta con la autoprueba `home` |
 
 ## 9. Distribución y derechos
 
-- Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas (no se instala sola).
+- Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas y, con «Actualizar», baja el instalador y la instala al cerrarse.
 - Repositorio público en GitHub (Willksoft/primecut), código abierto con licencia MIT desde el 8/12/2026; el material de terceros y la marca quedan fuera (`AVISOS-DE-TERCEROS.md`).
 - **Antes de vender o publicar:** el audio de `audios-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. No van en el instalador y no se deben repartir sin derechos.
 - Marcas de ejemplo genéricas; los iconos de aplicaciones son dibujos simplificados de marcas ajenas.
@@ -214,11 +226,18 @@ Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16
 
 | Prioridad | Qué |
 |---|---|
-| 1 | Simplificar la experiencia de uso (detalles por definir) |
-| 2 | Recrear los videos de referencia que quedan, como proyectos listos |
-| 3 | Publicar una versión con lo nuevo (instalador), cuando se pida |
-| 4 | Cambiar el cierre «Para Windows y Mac» de la promo mientras no exista la de Mac |
+| 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
+| 2 | Publicar una versión con lo nuevo (instalador), cuando se pida |
+| 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
+| 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
+| 5 | Interfaz en inglés: unos 4.100 textos en 143 componentes y 921 nombres de piezas |
+| 6 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
+| 7 | Motion que aún no hay: marionetas (puppet) y convertir una pieza del catálogo en capas sueltas editables |
+| 8 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
+| 9 | Cambiar el cierre «Para Windows y Mac» de la promo mientras no exista la de Mac |
 | Después | Mac: Electron con el motor en C#, empezando por separar la lógica de la ventana. Hace falta alguien con un Mac para probar |
+
+Cerrado el 8/12/2026: licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.
 
 ## 11. Riesgos
 

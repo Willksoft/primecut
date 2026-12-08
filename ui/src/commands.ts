@@ -7,7 +7,7 @@ import { baseOf, isOwn, rhythmOf } from './model/ktrans'
 import { backdrop, CHROMA, type Chroma } from './model/chroma'
 import type { Cutout } from './model/cutout'
 import { keyNear, removeKey, SAME, setKey, type Bezier, type Pose } from './model/keyframes'
-import { byLink, freshLink, placementAt, wouldLoop } from './model/links'
+import { byLink, freshLink, placementAt, tidyMatte, wouldLoop, type Matte } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
 import { maskAt, MASK, MAX_MORE, startOf, tidyCorners, tidyMask, withMask, type Mask, type MaskMode, type MaskShape } from './model/mask'
 import { valueAt, withPoint } from './model/audio'
@@ -31,7 +31,7 @@ import { cameraPreset, MOVE_SECONDS, newCamera, still, type CameraPreset } from 
 import { clashes, nextCameraName } from './model/cameras'
 import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths'
 import { setFxKey } from './model/fxanim'
-import { changeProp, curveProp, togglePropKey, trackOf, withTrack, type Prop } from './model/props'
+import { changeProp, curveProp, togglePropKey, trackOf, withExpression, withTrack, type Prop } from './model/props'
 import { avoiding } from './model/locks'
 import { isBase, isGap, keepPositions, lift, liftRange } from './model/gaps'
 import { isBlank } from './model/background'
@@ -462,6 +462,16 @@ export const commands = {
     if (!clip || at === null) return notify('Pon el cursor dentro del clip.')
     step(id, togglePropKey(clip, prop, at))
   },
+  /** Pone (o quita, con texto vacío) la expresión de una propiedad: «wiggle(2, 0.05)», «loopOut()»… */
+  setPropExpression: (id: number, prop: Prop, expr: string) => {
+    const clip = findClip(id)
+    if (!clip) return
+    try {
+      step(id, withExpression(clip, prop, expr))
+    } catch (e) {
+      notify(e instanceof Error ? e.message : String(e), { kind: 'error' })
+    }
+  },
   setPropCurve: (id: number, prop: Prop, index: number, curve: Bezier | undefined, live = false) => {
     const clip = findClip(id)
     if (clip) (live ? patch : step)(id, curveProp(clip, prop, index, curve))
@@ -786,14 +796,14 @@ export const commands = {
     })
   },
   /** Usar otra capa como recorte de esta, o quitarlo. */
-  setMatte: (id: number, sourceId: number | null, invert?: boolean) => {
+  setMatte: (id: number, sourceId: number | null, invert?: boolean, extra: Pick<Matte, 'mode' | 'luma'> = {}) => {
     const { items, clips } = state()
     if (sourceId === null) return step(id, { matte: undefined })
     const source = items.find((i) => i.id === sourceId)
     if (!source?.title || sourceId === id) return
     const link = source.link ?? freshLink(items)
     commit(clips, {
-      items: items.map((i) => (i.id === source.id ? { ...i, link } : i.id === id ? { ...i, matte: { link, ...(invert ? { invert: true } : {}) } } : i)),
+      items: items.map((i) => (i.id === source.id ? { ...i, link } : i.id === id ? { ...i, matte: tidyMatte({ link, invert, ...extra }) } : i)),
       time: player.time,
     })
   },

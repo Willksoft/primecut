@@ -96,7 +96,7 @@ export function Planes() {
           <p className="plan__precio">
             Gratis <small>para siempre</small>
           </p>
-          <BotonDescarga variante="borde" ancho>
+          <BotonDescarga variante="borde" completa={false} ancho>
             Descargar instalador
           </BotonDescarga>
           <p className="plan__letra">Versión {sitio.version}. Instala solo para tu usuario, sin permisos de administrador.</p>

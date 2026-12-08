@@ -271,6 +271,11 @@ export function specOf(s: core.Session, number_: number): Spec {
     return [[p.key, track.ease && track.ease !== 'smooth' ? { curva: back(EASES, track.ease), claves: keys } : keys]]
   })
   if (own.length) out.animar = Object.fromEntries(own)
+  const formulas = propsFor(item).flatMap((p) => {
+    const expr = trackOf(item, p)?.expr
+    return expr ? [[p.key, expr]] : []
+  })
+  if (formulas.length) out.expresiones = Object.fromEntries(formulas)
   // Lo puesto fijo que no tiene otro nombre en esta ficha.
   const fixed = [
     ...['scaleX', 'scaleY', 'anchorX', 'anchorY'].map((id) => [id, (item.look as Record<string, number> | undefined)?.[id]]),
@@ -320,6 +325,11 @@ export function specOf(s: core.Session, number_: number): Spec {
   if (item.follow) out.sigue = named(item.follow.link)
   if (item.behind) out.detras = item.behind.link === undefined ? true : named(item.behind.link)
   if (item.cutout) out.sinFondo = core.cutoutWords(s, item)
-  if (item.matte) out.mascaraDeCapa = { capa: named(item.matte.link), ...(item.matte.invert ? { invertir: true } : {}) }
+  if (item.matte)
+    out.mascaraDeCapa = {
+      capa: named(item.matte.link),
+      ...(item.matte.mode ? { modo: item.matte.mode } : item.matte.invert ? { invertir: true } : {}),
+      ...(item.matte.luma ? { luminosidad: true } : {}),
+    }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }

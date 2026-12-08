@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import { commands, keyMoment } from '../commands'
 import { keyIndex } from '../model/fxanim'
 import { propsFor, propValue, trackOf, type Prop } from '../model/props'
+import { EXPRESSION_FUNCTIONS, EXPRESSION_LIMIT } from '../model/expressions'
 import type { Clip } from '../model/timeline'
 import { beginChange, player } from '../store'
 import { KeyCurve } from './KeyCurve'
@@ -23,6 +24,43 @@ const SOFT: Partial<Record<Prop['id'], [number, number]>> = {
 export const softRange = (prop: Prop): [number, number] => SOFT[prop.id] ?? [prop.min, prop.max]
 
 const GROUPS: Prop['group'][] = ['Colocación', '3D', 'Cámara', 'Forma', 'Trazo', 'Deformar', 'Repetidor', 'Texto', 'Animadores', 'Máscara', 'Efectos']
+
+/**
+ * La expresión de la propiedad, como en After Effects: se escribe y se aplica al salir del campo o con Intro.
+ * Con ella la propiedad se calcula en cada cuadro sobre lo que dan sus claves (`value`).
+ */
+function ExpressionField({ value, name, onSet }: { value: string; name: string; onSet: (expr: string) => void }) {
+  const [text, setText] = useState(value)
+  const [open, setOpen] = useState(Boolean(value))
+  const apply = () => {
+    if (text.trim() !== value) onSet(text)
+  }
+  if (!open)
+    return (
+      <button className="link" title="Una fórmula que se calcula en cada cuadro: wiggle(2, 0.05), loopOut(), value + time * 90…" onClick={() => setOpen(true)}>
+        Añadir expresión
+      </button>
+    )
+  return (
+    <label className="row expression" title={EXPRESSION_FUNCTIONS.map(([fn, help]) => `${fn}: ${help}`).join('\n')}>
+      <span>Expresión</span>
+      <input
+        type="text"
+        spellCheck={false}
+        aria-label={`Expresión de ${name}`}
+        placeholder="wiggle(2, 0.05)"
+        value={text}
+        maxLength={EXPRESSION_LIMIT}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') apply()
+          if (e.key === 'Escape') setText(value)
+        }}
+      />
+    </label>
+  )
+}
 
 /** Cualquier propiedad de la capa, cada una con sus claves y su curva. */
 export function Properties({ clip }: { clip: Clip }) {
@@ -141,6 +179,7 @@ export function Properties({ clip }: { clip: Clip }) {
               />
             </>
           )}
+          <ExpressionField key={`${clip.id}:${prop.id}`} value={track?.expr ?? ''} name={prop.name} onSet={(expr) => commands.setPropExpression(clip.id, prop, expr)} />
           {track && (
             <button className="link" onClick={() => commands.clearProp(clip.id, prop)}>
               <X size={13} /> Dejar de animar «{prop.name}»

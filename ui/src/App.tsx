@@ -115,7 +115,7 @@ export function App() {
     // Sin botón, para que se vaya solo: la descarga ya está arriba, en «Demo · Descargar la app».
     notify('Demo web de Prime Cut Pro: arrastra tus videos o abre una plantilla. Nada sale de tu equipo y no se guarda al cerrar.', { kind: 'info', key: 'demo' })
     // Es el editor de escritorio tal cual: en un móvil no cabe.
-    if (window.matchMedia('(max-width: 900px)').matches) notify('La demo es el editor de escritorio: se usa mejor en un ordenador.', { kind: 'info', key: 'demo-pequena' })
+    if (Math.min(screen.width, screen.height) < 900) notify('La demo es el editor de escritorio: en el móvil se ve entero y en pequeño. Gíralo en horizontal o pellizca para acercar.', { kind: 'info', key: 'demo-pequena' })
     const leaving = (e: BeforeUnloadEvent) => {
       const { clips, items } = useStore.getState()
       if (!isBlank(clips, items)) e.preventDefault()

@@ -5,7 +5,7 @@
 ## Reglas de quien manda en el proyecto
 
 - **No exportes, empaquetes ni subas a GitHub sin que lo pidan.** Exportar mientras se añaden recursos tampoco.
-- **Remoto: solo `willksoft`** (privado; se trabaja en `main`). `origin` no se toca. Sin videos de referencia ajenos (`videos-instagram/`, ignorado) ni exportaciones de prueba (`RealtorVideo/exportado/`).
+- **Remoto: solo `willksoft`** (público; rama `main`). `origin` no se toca. Sin videos de referencia ajenos (`videos-instagram/`, ignorado) ni exportaciones de prueba (`RealtorVideo/exportado/`).
 - **No leas ni muestres `.env`.** No empaquetes instaladores salvo que lo pidan.
 - Los textos de la interfaz y los comentarios van en **español**.
 - **No cierres la aplicación abierta de la persona** para compilar: compila a otra carpeta (`dotnet build src/PrimeCut.App -c Release -o <carpeta>`) y úsala con `PRIMECUT_APP`.
@@ -14,12 +14,12 @@
 - **Todo lo de cada proyecto listo va a la biblioteca** (elementos, fondos, textos, materiales, animaciones y movimientos reutilizables): cada proyecto en capas sueltas con nombre «Grupo: parte» entra solo.
 - Todo lo nuevo de la aplicación va también al agente (`agent/`), a la ayuda y a la skill, para que cualquier IA haga lo mismo que una persona. Las tres copias de la skill (`agent/skills`, `.claude/skills`, `.agents/skills`) tienen que ser idénticas (una prueba lo exige).
 - Mac queda para después: primero Windows.
-- El código se abrirá más adelante: solo modelos y librerías con licencia permisiva (Apache-2.0, MIT, BSD), nada GPL. Apunta origen y licencia de lo que añadas (`assets/modelos/NOTICE.md`).
+- Código abierto (MIT): solo modelos y librerías con licencia permisiva (Apache-2.0, MIT, BSD), nada GPL; origen y licencia en `assets/modelos/NOTICE.md`.
 
 ## Comprobar un cambio
 
 - `npm run build` y `npm test` en `ui/` (más `npx tsc -b`); `node --test agent/agent.test.ts agent/robustez.test.ts`; `dotnet build -c Release`.
-- La app real: `"Prime Cut Pro.exe" --selftest <nombre> <informe.json> <video> <video>` con las pruebas de `ui/src/selftest.ts` (`home`, `edit`, `tools`, `panel`, `text`, `montage`, …).
+- La app real: `"Prime Cut Pro.exe" --selftest <nombre> <informe.json> <video> <video>` con las pruebas de `ui/src/selftest.ts` (`home`, `edit`, `tools`, `panel`, `text`, `montage`, `perf`, …). `tests/autoprueba.ps1` la lanza y comprueba (en CI, `home`).
 - **Compara siempre con la versión anterior** (compila aparte la de antes, p. ej. con `git worktree add`) para saber qué falla **ahora** y qué ya fallaba.
 
 ## Git y fusiones (varias ramas a la vez)
