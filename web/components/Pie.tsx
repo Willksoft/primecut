@@ -55,12 +55,15 @@ export function Pie() {
               <li>
                 <Link href="/contacto">Contacto</Link>
               </li>
+              <li>
+                <a href={sitio.repositorio}>Código abierto (GitHub)</a>
+              </li>
             </ul>
           </div>
         </div>
         <div className="pie__base">
           <span>
-            © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}.
+            © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}. Código abierto con licencia MIT.
           </span>
           <nav className="pie__legal" aria-label="Legal">
             <Link href="/privacidad">Privacidad</Link>

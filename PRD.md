@@ -98,7 +98,7 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 | Quitar el fondo sin pantalla verde | Descartado |
 | Grabar pantalla o cámara | Descartado |
 | Versión para Mac | Aplazada (ver §10) |
-| Código abierto para que otros creen elementos | Por revisar |
+| Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
 | Móvil, nube, colaboración en línea | No |
 
 ## 4. Experiencia de uso
@@ -204,8 +204,8 @@ Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16
 
 ## 9. Distribución y derechos
 
-- Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). Sin actualizaciones automáticas.
-- Repositorios privados en GitHub.
+- Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas (no se instala sola).
+- Repositorio público en GitHub (Willksoft/primecut), código abierto con licencia MIT desde el 8/12/2026; el material de terceros y la marca quedan fuera (`AVISOS-DE-TERCEROS.md`).
 - **Antes de vender o publicar:** el audio de `audios-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. No van en el instalador y no se deben repartir sin derechos.
 - Marcas de ejemplo genéricas; los iconos de aplicaciones son dibujos simplificados de marcas ajenas.
 - H.264 y HEVC tienen patentes: revisar si se vende.
@@ -219,7 +219,6 @@ Medido el 27 de noviembre de 2026 en un i5-7300U (2 núcleos), Intel HD 620 y 16
 | 3 | Publicar una versión con lo nuevo (instalador), cuando se pida |
 | 4 | Cambiar el cierre «Para Windows y Mac» de la promo mientras no exista la de Mac |
 | Después | Mac: Electron con el motor en C#, empezando por separar la lógica de la ventana. Hace falta alguien con un Mac para probar |
-| Después | Revisar el código abierto y la creación de elementos por terceros |
 
 ## 11. Riesgos
 

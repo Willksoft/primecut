@@ -1,5 +1,6 @@
 {
   "name": "prime-cut-pro",
+  "license": "MIT",
   "private": true,
   "description": "Herramientas de calidad del repositorio: tipos, linter y formato (la aplicaciÃƒÂ³n vive en ui/, src/ y agent/).",
   "type": "module",

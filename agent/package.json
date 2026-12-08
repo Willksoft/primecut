@@ -1,5 +1,6 @@
 {
   "name": "primecut-agent",
+  "license": "MIT",
   "version": "1.0.0",
   "private": true,
   "description": "CLI y servidor MCP de Prime Cut Pro",

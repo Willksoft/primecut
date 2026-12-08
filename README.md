@@ -10,7 +10,7 @@ crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo
 
 **[Web](https://primecutpro.vercel.app)** · **[Descargar](https://github.com/Willksoft/primecut/releases/latest)** ·
 **[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
-**[Guía para IA](GUIA-PARA-IA.md)**
+**[Guía para IA](GUIA-PARA-IA.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
 
 ## Descargar
 
@@ -849,8 +849,10 @@ los clips y las capas.
 
 - Todo se procesa en tu equipo, sin cuenta ni telemetría. Solo se usa internet para las letras del catálogo y los
   mapas (la primera vez), para bajar el modelo de subtítulos y para mirar si hay una versión nueva.
-- El repositorio es público, pero no todo su material es libre: `audios/`, `audios-plantillas`, parte de `ejemplo/` y
-  varios paquetes de sonido son de terceros. Antes de reutilizarlos, venderlos o publicarlos, revisa sus derechos.
+- **Código abierto con [licencia MIT](LICENSE)**: puedes usarlo, cambiarlo y repartirlo, también con fines comerciales.
+  Quedan fuera el material de terceros (`audios/`, `audios-plantillas/`, `sonidos-plantillas/`, parte de `ejemplo/`…,
+  ver [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.md)) y la marca: una copia modificada lleva otro nombre y otro logo.
+- Para aportar código, plugins o recambios libres de los sonidos: [CONTRIBUTING.md](CONTRIBUTING.md).
 - FFmpeg es GPL; H.264 y HEVC tienen patentes.
 - Nunca subas `.env`: ahí va la clave de ElevenLabs.
 
