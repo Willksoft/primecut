@@ -14,21 +14,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // La raíz de la web es app/[lang]: las direcciones que no existen usan app/global-not-found.tsx.
+  experimental: { globalNotFound: true },
   images: {
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 85],
-  },
-  // Las direcciones en inglés que suelen pedir las tiendas de aplicaciones llevan a las páginas en español.
-  async redirects() {
-    return [
-      ['/download', '/descargar'],
-      ['/privacy', '/privacidad'],
-      ['/privacy-policy', '/privacidad'],
-      ['/terms', '/terminos'],
-      ['/support', '/soporte'],
-      ['/contact', '/contacto'],
-      ['/changelog', '/novedades'],
-    ].map(([source, destination]) => ({ source, destination, permanent: true }))
   },
   async headers() {
     return [

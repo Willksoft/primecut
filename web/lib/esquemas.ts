@@ -1,55 +1,61 @@
-/** Datos estructurados (schema.org) para buscadores y asistentes de IA. */
+/** Datos estructurados (schema.org) para buscadores y asistentes de IA, en el idioma de la página. */
 import type { BreadcrumbList, FAQPage, Organization, SoftwareApplication, WebSite, WithContext } from 'schema-dts'
-import { funciones, preguntas } from './contenido'
-import { absoluta, sitio } from './sitio'
+import { contenido } from './datos'
+import { locales, type Idioma } from './i18n'
+import { ruta } from './rutas'
+import { absoluta, sitio, sitioDe } from './sitio'
 
 export const organizacion: WithContext<Organization> = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   '@id': absoluta('/#organizacion'),
-  name: sitio.nombre,
+  name: sitio.titular,
   url: sitio.url,
   logo: absoluta('/icon.png'),
-  slogan: sitio.lema,
+  email: sitio.correo,
 }
 
-export const sitioWeb: WithContext<WebSite> = {
+export const sitioWeb = (lang: Idioma): WithContext<WebSite> => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  '@id': absoluta('/#web'),
+  '@id': absoluta(`${ruta(lang, '/')}#web`),
   name: sitio.nombre,
-  url: sitio.url,
-  inLanguage: sitio.idioma,
+  url: absoluta(ruta(lang, '/')),
+  inLanguage: locales[lang].html,
   publisher: { '@id': absoluta('/#organizacion') },
+})
+
+export const aplicacion = (lang: Idioma): WithContext<SoftwareApplication> => {
+  const s = sitioDe(lang)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    '@id': absoluta('/#aplicacion'),
+    name: s.nombre,
+    description: s.descripcion,
+    url: absoluta(ruta(lang, '/')),
+    applicationCategory: 'MultimediaApplication',
+    applicationSubCategory: lang === 'en' ? 'Video editor' : 'Editor de video',
+    operatingSystem: 'Windows 10, Windows 11',
+    processorRequirements: '64-bit',
+    softwareVersion: s.version,
+    inLanguage: locales[lang].html,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
+    screenshot: absoluta(`${ruta(lang, '/')}/opengraph-image`.replace('//', '/')),
+    featureList: contenido(lang).funciones.map((f) => f.titulo),
+    ...(s.descarga ? { downloadUrl: s.descarga } : {}),
+    publisher: { '@id': absoluta('/#organizacion') },
+  }
 }
 
-export const aplicacion: WithContext<SoftwareApplication> = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  '@id': absoluta('/#aplicacion'),
-  name: sitio.nombre,
-  description: sitio.descripcion,
-  url: sitio.url,
-  applicationCategory: 'MultimediaApplication',
-  applicationSubCategory: 'Editor de video',
-  operatingSystem: 'Windows 10, Windows 11',
-  processorRequirements: '64 bits',
-  softwareVersion: sitio.version,
-  inLanguage: sitio.idioma,
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  screenshot: absoluta('/opengraph-image'),
-  featureList: funciones.map((f) => f.titulo),
-  ...(sitio.descarga ? { downloadUrl: sitio.descarga } : {}),
-  publisher: { '@id': absoluta('/#organizacion') },
-}
-
-export const faq = (lista = preguntas): WithContext<FAQPage> => ({
+export const faq = (lista: { p: string; r: string }[]): WithContext<FAQPage> => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: lista.map(({ p, r }) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })),
 })
 
+/** `ruta` ya en el idioma de la página (pasada por `ruta()` de lib/rutas). */
 export const migas = (pasos: { nombre: string; ruta: string }[]): WithContext<BreadcrumbList> => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',

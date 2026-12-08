@@ -1,3 +1,5 @@
+import type { Idioma } from './i18n'
+
 /**
  * Datos del sitio: dirección, versión y enlaces de descarga.
  *
@@ -33,6 +35,20 @@ export const sitio = {
   titular: 'Willksoft',
   correo: 'willksoft@gmail.com',
 } as const
+
+/** Lo que cambia con el idioma: `sitioDe('en').lema`. */
+const traducido = {
+  es: { lema: sitio.lema, descripcion: sitio.descripcion, sistemas: sitio.sistemas, tamanoCompleto: sitio.tamanoCompleto },
+  en: {
+    lema: 'Bring your ideas to life',
+    descripcion:
+      'Free video editor for Windows. Cut fast and make animated videos with 921 animated pieces and 58 templates. No account, no cloud.',
+    sistemas: 'Windows 10 and 11, 64-bit',
+    tamanoCompleto: '220 MB',
+  },
+} as const
+
+export const sitioDe = (lang: Idioma) => ({ ...sitio, ...traducido[lang] })
 
 export const hayDescarga = Boolean(sitio.descarga || sitio.descargaCompleta)
 

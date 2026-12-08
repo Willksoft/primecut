@@ -41,3 +41,7 @@
 - [Contacto](/contacto)
 - [Política de privacidad](/privacidad): sin cuenta, sin telemetría; qué se guarda en el equipo y cuándo se conecta a internet.
 - [Términos de uso](/terminos)
+
+## English
+
+The whole site is also in English under /en: [Home](/en), [Features](/en/features), [Download](/en/download), [FAQ](/en/faq), [Changelog](/en/changelog), [Support](/en/support), [Contact](/en/contact), [Privacy](/en/privacy), [Terms](/en/terms). The Prime Cut Pro app itself is in Spanish.

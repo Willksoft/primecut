@@ -6,11 +6,19 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Menu, X } from '@/components/glifos'
 import { Logo } from './Logo'
 import { EtiquetaPro } from './EtiquetaPro'
-import { funciones } from '@/lib/contenido'
+import { SelectorIdioma } from './SelectorIdioma'
 import { iconoFuncion } from '@/lib/iconos'
+import type { Idioma } from '@/lib/i18n'
+import { ruta as rutaEn } from '@/lib/rutas'
 import { sitio } from '@/lib/sitio'
+import { comun } from '@/lib/textos/comun'
 
-export function Cabecera() {
+/** Lo justo de cada función para el menú; la lista entera de contenido no viaja al navegador. */
+export type FuncionMenu = { slug: string; nombre: string; seoTitulo: string }
+
+export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: FuncionMenu[] }) {
+  const t = comun[lang]
+  const a = (interna: string) => rutaEn(lang, interna)
   const [bajado, setBajado] = useState(false)
   const [abierto, setAbierto] = useState(false)
   const [movil, setMovil] = useState(false)
@@ -68,21 +76,21 @@ export function Cabecera() {
     <>
       <header className="cabecera" data-bajado={bajado}>
         <div className="envoltura cabecera__fila">
-          <Link href="/" className="marca" aria-label={`${sitio.nombre}, inicio`}>
+          <Link href={a('/')} className="marca" aria-label={t.marcaInicio(sitio.nombre)}>
             <Logo />
             <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
           </Link>
 
-          <nav className="menu" aria-label="Principal">
+          <nav className="menu" aria-label={t.principal}>
             <div className="menu__item" ref={item}>
               <button className="menu__boton" aria-expanded={abierto} aria-controls="menu-funciones" onClick={() => setAbierto((a) => !a)}>
-                Funciones <ChevronDown aria-hidden="true" />
+                {t.funciones} <ChevronDown aria-hidden="true" />
               </button>
               <div id="menu-funciones" className="desplegable" data-abierto={abierto}>
                 {funciones.map((f) => {
                   const Icono = iconoFuncion[f.slug]
                   return (
-                    <Link key={f.slug} href={`/funciones/${f.slug}`} tabIndex={abierto ? 0 : -1}>
+                    <Link key={f.slug} href={a(`/funciones/${f.slug}`)} tabIndex={abierto ? 0 : -1}>
                       <span className="icono-caja" aria-hidden="true">
                         <Icono className="glyph-holo" />
                       </span>
@@ -95,25 +103,26 @@ export function Cabecera() {
                 })}
               </div>
             </div>
-            <Link className="menu__enlace" href="/#demo">
-              Pruébalo
+            <Link className="menu__enlace" href={a('/#demo')}>
+              {t.pruebalo}
             </Link>
-            <Link className="menu__enlace" href="/preguntas">
-              Preguntas
+            <Link className="menu__enlace" href={a('/preguntas')}>
+              {t.preguntas}
             </Link>
           </nav>
 
           <div className="cabecera__derecha">
-            <Link className="pildora-brillo" href="/funciones/agentes-de-ia">
+            <SelectorIdioma lang={lang} />
+            <Link className="pildora-brillo" href={a('/funciones/agentes-de-ia')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z" />
               </svg>
-              Crear con IA
+              {t.crearConIa}
             </Link>
-            <Link className="boton boton--blanco boton--chico" href="/descargar">
-              Descargar
+            <Link className="boton boton--blanco boton--chico" href={a('/descargar')}>
+              {t.descargar}
             </Link>
-            <button className="menu-movil-boton" aria-label="Abrir el menú" aria-expanded={movil} onClick={() => setMovil(true)}>
+            <button className="menu-movil-boton" aria-label={t.abrirMenu} aria-expanded={movil} onClick={() => setMovil(true)}>
               <Menu aria-hidden="true" />
             </button>
           </div>
@@ -121,27 +130,28 @@ export function Cabecera() {
       </header>
 
       {movil && (
-        <div className="menu-movil" role="dialog" aria-modal="true" aria-label="Menú">
+        <div className="menu-movil" role="dialog" aria-modal="true" aria-label={t.menu}>
           <div className="menu-movil__fila">
-            <Link href="/" className="marca">
+            <Link href={a('/')} className="marca">
               <Logo />
               <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
             </Link>
-            <button className="menu-movil-boton" style={{ display: 'inline-grid' }} aria-label="Cerrar el menú" onClick={() => setMovil(false)} autoFocus>
+            <button className="menu-movil-boton" style={{ display: 'inline-grid' }} aria-label={t.cerrarMenu} onClick={() => setMovil(false)} autoFocus>
               <X aria-hidden="true" />
             </button>
           </div>
-          <nav aria-label="Móvil">
+          <nav aria-label={t.movil}>
             {funciones.map((f) => (
-              <Link key={f.slug} href={`/funciones/${f.slug}`}>
+              <Link key={f.slug} href={a(`/funciones/${f.slug}`)}>
                 {f.nombre}
               </Link>
             ))}
-            <Link href="/#demo">Pruébalo</Link>
-            <Link href="/preguntas">Preguntas</Link>
+            <Link href={a('/#demo')}>{t.pruebalo}</Link>
+            <Link href={a('/preguntas')}>{t.preguntas}</Link>
+            <SelectorIdioma lang={lang} className="selector-idioma selector-idioma--movil" />
           </nav>
-          <Link className="boton boton--blanco" href="/descargar">
-            Descargar gratis
+          <Link className="boton boton--blanco" href={a('/descargar')}>
+            {t.descargarGratis}
           </Link>
         </div>
       )}

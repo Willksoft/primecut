@@ -1,59 +1,65 @@
 import Link from 'next/link'
 import { Logo } from './Logo'
 import { EtiquetaPro } from './EtiquetaPro'
-import { funciones } from '@/lib/contenido'
+import { contenido } from '@/lib/datos'
+import type { Idioma } from '@/lib/i18n'
+import { ruta } from '@/lib/rutas'
 import { sitio } from '@/lib/sitio'
+import { comun } from '@/lib/textos/comun'
 
-export function Pie() {
+export function Pie({ lang }: { lang: Idioma }) {
+  const t = comun[lang]
+  const a = (interna: string) => ruta(lang, interna)
+  const { funciones } = contenido(lang)
   return (
     <footer className="pie">
       <div className="envoltura">
         <div className="pie__columnas">
           <div>
-            <Link href="/" className="marca">
+            <Link href={a('/')} className="marca">
               <Logo />
               <span className="marca__texto">PrimeCut <EtiquetaPro /></span>
             </Link>
-            <p className="pie__lema">Editor de video gratis para Windows. Corta rápido y crea videos animados, todo en tu equipo.</p>
+            <p className="pie__lema">{t.pieLema}</p>
           </div>
           <div>
-            <h3>Funciones</h3>
+            <h3>{t.funciones}</h3>
             <ul>
               {funciones.map((f) => (
                 <li key={f.slug}>
-                  <Link href={`/funciones/${f.slug}`}>{f.nombre}</Link>
+                  <Link href={a(`/funciones/${f.slug}`)}>{f.nombre}</Link>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <h3>Producto</h3>
+            <h3>{t.producto}</h3>
             <ul>
               <li>
-                <Link href="/descargar">Descargar</Link>
+                <Link href={a('/descargar')}>{t.descargar}</Link>
               </li>
               <li>
-                <Link href="/#demo">Pruébalo</Link>
+                <Link href={a('/#demo')}>{t.pruebalo}</Link>
               </li>
               <li>
-                <Link href="/#animaciones">Ver animaciones</Link>
+                <Link href={a('/#animaciones')}>{t.verAnimaciones}</Link>
               </li>
             </ul>
           </div>
           <div>
-            <h3>Ayuda</h3>
+            <h3>{t.ayuda}</h3>
             <ul>
               <li>
-                <Link href="/preguntas">Preguntas frecuentes</Link>
+                <Link href={a('/preguntas')}>{t.preguntasFrecuentes}</Link>
               </li>
               <li>
-                <Link href="/soporte">Soporte</Link>
+                <Link href={a('/soporte')}>{t.soporte}</Link>
               </li>
               <li>
-                <Link href="/novedades">Novedades</Link>
+                <Link href={a('/novedades')}>{t.novedades}</Link>
               </li>
               <li>
-                <Link href="/contacto">Contacto</Link>
+                <Link href={a('/contacto')}>{t.contacto}</Link>
               </li>
             </ul>
           </div>
@@ -62,9 +68,9 @@ export function Pie() {
           <span>
             © 2026 {sitio.titular}. {sitio.nombre} {sitio.version}.
           </span>
-          <nav className="pie__legal" aria-label="Legal">
-            <Link href="/privacidad">Privacidad</Link>
-            <Link href="/terminos">Términos</Link>
+          <nav className="pie__legal" aria-label={t.legal}>
+            <Link href={a('/privacidad')}>{t.privacidad}</Link>
+            <Link href={a('/terminos')}>{t.terminos}</Link>
           </nav>
         </div>
       </div>

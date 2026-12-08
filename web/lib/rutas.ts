@@ -1,0 +1,70 @@
+/**
+ * Direcciones de la web en cada idioma. Por dentro todo vive en app/[lang]/<carpeta en español>; fuera, el inglés usa
+ * sus propias palabras. Lo usa el proxy (sin dependencias, porque corre antes de renderizar) y lo usan los enlaces.
+ */
+import { idiomaPorDefecto, type Idioma } from './i18n'
+
+/** Primera parte de la dirección: en español (la carpeta) → en inglés. */
+const SECCIONES: Record<string, string> = {
+  descargar: 'download',
+  funciones: 'features',
+  preguntas: 'faq',
+  privacidad: 'privacy',
+  terminos: 'terms',
+  soporte: 'support',
+  contacto: 'contact',
+  novedades: 'changelog',
+}
+
+/** Funciones: slug en español → en inglés. */
+const FUNCIONES: Record<string, string> = {
+  'editor-de-video': 'video-editor',
+  'motion-graphics': 'motion-graphics',
+  plantillas: 'templates',
+  'animacion-3d': '3d-animation',
+  'subtitulos-automaticos': 'auto-subtitles',
+  'color-y-efectos': 'color-and-effects',
+  'quitar-fondo': 'background-removal',
+  'agentes-de-ia': 'ai-agents',
+  'exportar-video': 'export-video',
+}
+
+const invertir = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a]))
+const SECCIONES_EN = invertir(SECCIONES)
+const FUNCIONES_EN = invertir(FUNCIONES)
+
+/** Separa la dirección del #ancla y de la ?búsqueda, para traducir solo la ruta. */
+function partir(href: string): [string, string] {
+  const i = href.search(/[?#]/)
+  return i < 0 ? [href, ''] : [href.slice(0, i), href.slice(i)]
+}
+
+/**
+ * La dirección pública de una página en un idioma, a partir de su ruta interna en español:
+ * `ruta('en', '/funciones/plantillas#demo')` → `/en/features/templates#demo`.
+ */
+export function ruta(lang: Idioma, interna: string): string {
+  if (lang === idiomaPorDefecto) return interna
+  const [camino, resto] = partir(interna)
+  const partes = camino.split('/').filter(Boolean)
+  if (partes[0]) partes[0] = SECCIONES[partes[0]] ?? partes[0]
+  if (partes[0] === 'features' && partes[1]) partes[1] = FUNCIONES[partes[1]] ?? partes[1]
+  return `/${lang}${partes.length ? `/${partes.join('/')}` : ''}${resto}` || '/'
+}
+
+/** Al revés: de una dirección pública en inglés (sin el /en) a la ruta interna en español. */
+export function internaDesdeIngles(camino: string): string {
+  const partes = camino.split('/').filter(Boolean)
+  if (partes[0] === 'features' && partes[1]) partes[1] = FUNCIONES_EN[partes[1]] ?? partes[1]
+  if (partes[0]) partes[0] = SECCIONES_EN[partes[0]] ?? partes[0]
+  return `/${partes.join('/')}`
+}
+
+/** Direcciones en inglés sin /en que piden las tiendas de aplicaciones (/privacy…): su ruta interna. */
+export function internaDeAtajo(camino: string): string | null {
+  const partes = camino.split('/').filter(Boolean)
+  if (partes.length !== 1) return null
+  if (partes[0] === 'privacy-policy') return '/privacidad'
+  const es = SECCIONES_EN[partes[0]]
+  return es && es !== 'funciones' ? `/${es}` : null
+}

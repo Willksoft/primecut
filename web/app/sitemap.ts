@@ -1,28 +1,38 @@
 import type { MetadataRoute } from 'next'
 import { funciones } from '@/lib/contenido'
+import { idiomas } from '@/lib/i18n'
+import { ruta } from '@/lib/rutas'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
 
 /** Fecha de la última revisión del contenido; cámbiala al publicar cambios grandes. */
 const revisado = new Date('2026-12-08')
 
+type Entrada = { interna: string; frecuencia: MetadataRoute.Sitemap[number]['changeFrequency']; prioridad: number; imagen?: string }
+
+const paginas: Entrada[] = [
+  { interna: '/', frecuencia: 'weekly', prioridad: 1, imagen: capturas.interfaz.src },
+  { interna: '/descargar', frecuencia: 'weekly', prioridad: 0.9 },
+  { interna: '/funciones', frecuencia: 'monthly', prioridad: 0.8 },
+  ...funciones.map((f) => ({ interna: `/funciones/${f.slug}`, frecuencia: 'monthly' as const, prioridad: 0.7, imagen: capturas[f.captura].src })),
+  { interna: '/preguntas', frecuencia: 'monthly', prioridad: 0.6 },
+  { interna: '/novedades', frecuencia: 'weekly', prioridad: 0.5 },
+  { interna: '/soporte', frecuencia: 'monthly', prioridad: 0.5 },
+  { interna: '/contacto', frecuencia: 'yearly', prioridad: 0.4 },
+  { interna: '/privacidad', frecuencia: 'yearly', prioridad: 0.3 },
+  { interna: '/terminos', frecuencia: 'yearly', prioridad: 0.3 },
+]
+
+/** Cada página en los dos idiomas, y cada una dice cuál es su versión en el otro. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: absoluta('/'), lastModified: revisado, changeFrequency: 'weekly', priority: 1, images: [absoluta(capturas.interfaz.src)] },
-    { url: absoluta('/descargar'), lastModified: revisado, changeFrequency: 'weekly', priority: 0.9 },
-    { url: absoluta('/funciones'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.8 },
-    ...funciones.map((f) => ({
-      url: absoluta(`/funciones/${f.slug}`),
+  return paginas.flatMap((p) =>
+    idiomas.map((lang) => ({
+      url: absoluta(ruta(lang, p.interna)),
       lastModified: revisado,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-      images: [absoluta(capturas[f.captura].src)],
+      changeFrequency: p.frecuencia,
+      priority: p.prioridad,
+      alternates: { languages: Object.fromEntries(idiomas.map((otro) => [otro, absoluta(ruta(otro, p.interna))])) },
+      ...(p.imagen ? { images: [absoluta(p.imagen)] } : {}),
     })),
-    { url: absoluta('/preguntas'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.6 },
-    { url: absoluta('/novedades'), lastModified: revisado, changeFrequency: 'weekly', priority: 0.5 },
-    { url: absoluta('/soporte'), lastModified: revisado, changeFrequency: 'monthly', priority: 0.5 },
-    { url: absoluta('/contacto'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.4 },
-    { url: absoluta('/privacidad'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.3 },
-    { url: absoluta('/terminos'), lastModified: revisado, changeFrequency: 'yearly', priority: 0.3 },
-  ]
+  )
 }
