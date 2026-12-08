@@ -37,9 +37,9 @@ const BY_KIND: [RegExp, SoundChoice][] = [
   [/^cl-/, ui('Button 1', 'click', old('Botón 1'))],
   [/^ct-/, mine('Transiciones', 'Deep whoosh', 'whoosh', old('Whoosh profundo'))],
   [/^mf-/, mine('Texturas', 'Ripple textures', 'swish', green('Textura de ondas'))],
-  // Las intros de logo: brillo con las de luz, golpe con las que caen o cruzan; las demás, un whoosh (por familia).
-  [/^li-(brillo|cristales|particulas|rayos|pixeles)$/, mine('Brillos', 'Sparkle', 'success', old('Destello'))],
-  [/^li-(onda|volumen|rebanadas)$/, mine('Transiciones', 'Deep whoosh', 'whoosh', old('Whoosh profundo'))],
+  // Las intros de logo: brillo con el confeti y los puntos, whoosh profundo con lo que barre o cruza; las demás, uno corto (por familia).
+  [/^li-(confeti|geometrico|particulas)$/, mine('Brillos', 'Sparkle', 'success', old('Destello'))],
+  [/^li-(circulos|pildoras|rebanadas|pincelada|liquido)$/, mine('Transiciones', 'Deep whoosh', 'whoosh', old('Whoosh profundo'))],
 ]
 const BY_FAMILY: Record<string, SoundChoice> = {
   Notificaciones: ui('Notification', 'notify', old('Botón 3')),

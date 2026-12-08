@@ -51,7 +51,7 @@ export const TOOLS_INTRO: Tool[] = [
   {
     name: 'primecut_intro_logo',
     description:
-      'Monta una intro de logo entera, al nivel de las de Envato o Shutterstock, en una orden: la pieza con tu logo al lado del nombre, el lema debajo, el acabado (colores del logo, un color, oro o cromo), los colores (acento, fondo, texto) y su sonido. Estilos: ' +
+      'Monta una intro de logo entera, en 2D moderno (colores planos y formas con rebote, como las «intro logo 2d» de Envato), en una orden: la pieza con tu logo al lado del nombre, el lema debajo, el acabado del logo (sus colores, blanco o del acento), los colores (acento, fondo, texto) y su sonido. Estilos: ' +
       ESTILOS_INTRO.map((e) => `${e.estilo} (${e.que.toLowerCase()})`).join(', ') +
       '. Sin «estilo» elige uno distinto de los últimos usados: no repitas siempre el mismo. Un logo en JPG o con fondo pásalo antes por primecut_logo_sin_fondo y usa sus colores. Si no sabes el estilo que quiere la persona, propónle dos o tres.',
     properties: {
@@ -60,7 +60,7 @@ export const TOOLS_INTRO: Tool[] = [
       logo: string('Ruta del logo (PNG transparente o SVG)'),
       nombre: string('Nombre de la marca, al lado del logo («» para solo el logo)'),
       lema: string('Lema, debajo'),
-      acabado: { type: 'string', enum: ACABADOS, description: 'original (colores del logo), color (todo del acento), oro o cromo' },
+      acabado: { type: 'string', enum: ACABADOS, description: 'original (colores del logo), blanco o color (del acento)' },
       colores: list('[acento, fondo, texto] #rrggbb'),
       colorLogo: string('Pintar el logo de un color #rrggbb'),
       en: number('Segundo en que empieza (0)'),

@@ -21,9 +21,9 @@ interface Hecha {
 }
 
 test('intro de logo: el estilo pedido, con o sin «li-» y sin tildes; uno que no exista se dice con la lista', () => {
-  assert.equal(elegirEstilo('Neón', [], 0), 'neon')
+  assert.equal(elegirEstilo('Píldoras', [], 0), 'pildoras')
   assert.equal(elegirEstilo('li-glitch', [], 0), 'glitch')
-  assert.throws(() => elegirEstilo('fuego', [], 0), /particulas, polvo/)
+  assert.throws(() => elegirEstilo('fuego', [], 0), /circulos, confeti/)
   // Sin pedirlo, nunca uno de los seis últimos usados.
   const usados = ESTILOS_INTRO.slice(0, 6).map((e) => e.estilo)
   for (let semilla = 0; semilla < 30; semilla++) assert.ok(!usados.includes(elegirEstilo(undefined, usados, semilla)))
@@ -34,20 +34,20 @@ test('intro de logo: monta la pieza con logo, nombre, lema y acabado, y no repit
   const logo = join(folder, 'logo.svg')
   writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#d81b3c"/></svg>')
   call('primecut_nuevo', { proyecto, formato: '16:9', segundos: 6 })
-  const hecha = call('primecut_intro_logo', { proyecto, estilo: 'brillo', logo, nombre: 'Café Oliva', lema: 'Tostado cada mañana', acabado: 'oro', colores: ['#f6d77a', '#0b0a08', '#ffffff'], sonido: false }) as unknown as Hecha
-  assert.equal(hecha.pieza, 'li-brillo')
-  assert.equal(hecha.acabado, 'oro')
+  const hecha = call('primecut_intro_logo', { proyecto, estilo: 'confeti', logo, nombre: 'Café Oliva', lema: 'Tostado cada mañana', acabado: 'color', colores: ['#f6d77a', '#0b0a08', '#ffffff'], sonido: false }) as unknown as Hecha
+  assert.equal(hecha.pieza, 'li-confeti')
+  assert.equal(hecha.acabado, 'color')
   assert.match(hecha.nota, /primecut_ver_cuadros/)
-  const pieza = core.load(proyecto).items.find((i) => i.title?.graphic?.kind === 'li-brillo')!
+  const pieza = core.load(proyecto).items.find((i) => i.title?.graphic?.kind === 'li-confeti')!
   const g = pieza.title!.graphic!
   assert.equal(g.logo, logo)
-  assert.equal(g.style, 'oro')
+  assert.equal(g.style, 'color')
   assert.deepEqual(g.colors, ['#f6d77a', '#0b0a08', '#ffffff'])
   assert.equal(pieza.title!.text, 'Café Oliva')
   assert.equal(g.second, 'Tostado cada mañana')
-  assert.equal(recientes()[0], 'brillo')
+  assert.equal(recientes()[0], 'confeti')
   // Sin estilo, las siguientes no repiten ninguno de los ya usados.
-  const vistos = new Set(['brillo'])
+  const vistos = new Set(['confeti'])
   for (let i = 0; i < 4; i++) {
     const otra = call('primecut_intro_logo', { proyecto, en: 6 + i * 5, sonido: false }) as unknown as Hecha
     assert.ok(!vistos.has(otra.estilo), `${otra.estilo} repetido`)

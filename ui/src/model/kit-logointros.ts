@@ -1,40 +1,41 @@
 /**
- * «Intros de logo»: las técnicas que más se venden en Envato y Shutterstock como «logo reveal» o «logo sting»
- * (partículas, arena, brillo y oro, rayos, glitch, cristales, tinta, volumen, trazo, minimal, neón, onda expansiva,
- * rebanadas y píxeles), hechas aquí sin copiar ninguna plantilla: cada técnica una vez. Toman tu logo y lo ponen al
- * lado del nombre (sin logo, el nombre hace de logo); el lema va debajo. El acabado (los colores del logo, un color,
- * oro o cromo) y los colores (acento, fondo y texto) van en los ajustes. Se dibujan en media/logointros.ts.
+ * «Intros de logo»: intros de marca en 2D moderno, como las que más se buscan en Envato («intro logo 2d», «flat logo
+ * opener»): colores planos y vivos, formas que entran con rebote (círculos que barren la pantalla, la ficha del logo
+ * con confeti, líquido plano, pinceladas, píldoras, marcos tipográficos, letras que botan, sombra larga), sin viñetas
+ * ni destellos. Hechas aquí sin copiar ninguna plantilla: cada técnica una vez. Toman tu logo y lo ponen al lado del
+ * nombre (sin logo, el nombre hace de logo y su inicial va en la ficha); el lema va debajo. El acabado del logo y los
+ * colores (acento, fondo y texto; el acento da también sus dos vecinos) van en los ajustes. Se dibujan en
+ * media/logointros.ts.
  */
 import type { KitKind } from './kit.ts'
 
 /** Los acabados del logo, para elegir en todas. */
 export const FINISHES: [id: string, name: string][] = [
   ['original', 'Colores del logo'],
-  ['color', 'Un color'],
-  ['oro', 'Oro'],
-  ['cromo', 'Cromo'],
+  ['blanco', 'Blanco'],
+  ['color', 'Del color de acento'],
 ]
 
 export const LOGO_INTRO_HINT = 'Lema (debajo del logo)'
 
 type Row = [kind: string, name: string, colors: [accent: string, fondo: string, texto: string], style: string, settle?: number]
 
-/** Dark, claro y de color: que no salgan todas iguales al ponerlas. */
+/** Fondos claros, oscuros y de color, para que no salgan todas iguales al ponerlas. Nada morado. */
 const ROWS: Row[] = [
-  ['li-particulas', 'Partículas que forman el logo', ['#4fd1ff', '#05070d', '#ffffff'], 'original', 2.4],
-  ['li-polvo', 'Arena que trae el viento', ['#e9b872', '#120d08', '#fff6e8'], 'original', 2.2],
-  ['li-brillo', 'Oro con destello', ['#f6d77a', '#0b0a08', '#fff4d6'], 'oro', 3.6],
-  ['li-rayos', 'Rayos de luz detrás', ['#ffd166', '#0d0a1a', '#ffffff'], 'original'],
-  ['li-glitch', 'Glitch digital', ['#00f0ff', '#07070a', '#ffffff'], 'original'],
-  ['li-cristales', 'Cristales que encajan', ['#7fe7ff', '#0a1220', '#ffffff'], 'cromo', 2.6],
-  ['li-tinta', 'Mancha de tinta', ['#151515', '#f2ede4', '#ffffff'], 'original', 2.4],
-  ['li-volumen', 'Logo en 3D que gira', ['#3d7bff', '#eef1f6', '#10131a'], 'original'],
-  ['li-trazo', 'Se dibuja a línea', ['#ff6b4a', '#0e0f12', '#ffffff'], 'original', 2.6],
+  ['li-circulos', 'Círculos de color que barren', ['#ff5a36', '#fff4e6', '#1b1b1f'], 'original', 2.2],
+  ['li-confeti', 'Ficha con confeti', ['#2f6bff', '#ffd23f', '#14151a'], 'blanco', 2.6],
+  ['li-liquido', 'Salpicadura líquida', ['#16c79a', '#0f1b2d', '#ffffff'], 'blanco'],
+  ['li-pincelada', 'Pincelada que lo descubre', ['#ff3b5c', '#ffffff', '#111111'], 'original', 2],
+  ['li-geometrico', 'Anillo y puntos', ['#ffb800', '#22252f', '#ffffff'], 'blanco', 2.6],
+  ['li-marco', 'Marco tipográfico', ['#f5c400', '#121212', '#ffffff'], 'blanco', 2.4],
+  ['li-pildoras', 'Píldoras que se cruzan', ['#00b4ff', '#f7f7f2', '#111111'], 'original', 2],
+  ['li-rebote', 'Letras que botan', ['#ff7a00', '#e8f6ff', '#0d1b2a'], 'original', 2.4],
+  ['li-sombra', 'Sombra larga retro', ['#2449c9', '#5b8cff', '#eef4ff'], 'blanco', 2],
+  ['li-particulas', 'Puntos que forman el logo', ['#ff4f8b', '#101828', '#ffffff'], 'original', 2.4],
+  ['li-trazo', 'Se dibuja a línea', ['#ff6b4a', '#fbf7f0', '#1a1a1a'], 'original', 2.6],
   ['li-minimal', 'Minimal con líneas', ['#111111', '#ffffff', '#111111'], 'original', 2.6],
-  ['li-neon', 'Neón que se enciende', ['#3ce8ff', '#07080c', '#e8fbff'], 'color'],
-  ['li-onda', 'Golpe con onda y humo', ['#ff8a3d', '#101014', '#ffffff'], 'original', 2.6],
   ['li-rebanadas', 'Franjas que se cruzan', ['#ff3d6e', '#ffffff', '#111111'], 'original', 2],
-  ['li-pixeles', 'Píxeles que se resuelven', ['#22e39b', '#0b0d10', '#ffffff'], 'original', 2.2],
+  ['li-glitch', 'Glitch digital', ['#00f0ff', '#0b0b10', '#ffffff'], 'original'],
 ]
 
 export const LOGO_INTRO_KIT: KitKind[] = ROWS.map(([kind, name, colors, style, settle]) => ({
