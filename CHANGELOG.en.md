@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 5919201675b5 -->
+<!-- fuente: CHANGELOG.md 07035679ffda -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -6,7 +6,7 @@
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
 
-## 1.6.1 — in preparation
+## 1.6.1 — 2026-12-08
 
 - The play button always sits in the center: in the viewer (on phones too, with the total time underneath), when reviewing a media file, in the agent view and in the text player.
 - When the library is full, saving now says so instead of answering "saved" and losing it.

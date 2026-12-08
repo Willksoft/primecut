@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.6.1',
+    fecha: '2026-12-08',
     cambios: [
       'The play button always sits in the center: in the viewer (on phones too, with the total time underneath), when reviewing a media file, in the agent view and in the text player.',
       'When the library is full, saving now says so instead of answering "saved" and losing it.',

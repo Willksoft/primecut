@@ -12,6 +12,7 @@ export interface Version {
 export const versiones: Version[] = [
   {
     numero: '1.6.1',
+    fecha: '2026-12-08',
     cambios: [
       'El botón de reproducir queda siempre en el centro: en el visor (también en el teléfono, con el tiempo total debajo), al revisar un medio, en la vista del agente y en el reproductor de un texto.',
       'Con la biblioteca llena, guardar lo dice en vez de contestar «guardado» y perderlo.',

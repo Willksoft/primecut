@@ -5,7 +5,7 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
-## 1.6.1 — en preparación
+## 1.6.1 — 2026-12-08
 
 - El botón de reproducir queda siempre en el centro: en el visor (también en el teléfono, con el tiempo total debajo), al revisar un medio, en la vista del agente y en el reproductor de un texto.
 - Con la biblioteca llena, guardar lo dice en vez de contestar «guardado» y perderlo.
