@@ -7,6 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as core from './core.ts'
 import { FINISHES, LOGO_INTRO_KIT } from '../ui/src/model/kit-logointros.ts'
+import { pieceColorsFromLogo } from '../ui/src/model/logocolors.ts'
+import { coloresDelLogo } from './logo-fondo.ts'
 import { boolean, edit, fail, list, number, optBool, optNum, optOneOf, optStr, optStrings, project, str, string, type Tool } from './toolkit.ts'
 
 /** Los estilos por su nombre corto (el tipo sin «li-») y lo que hacen. */
@@ -53,7 +55,7 @@ export const TOOLS_INTRO: Tool[] = [
     description:
       'Monta una intro de logo entera, en 2D moderno (colores planos y formas con rebote, como las «intro logo 2d» de Envato), en una orden: la pieza con tu logo al lado del nombre, el lema debajo, el acabado del logo (sus colores, blanco o del acento), los colores (acento, fondo, texto) y su sonido. Estilos: ' +
       ESTILOS_INTRO.map((e) => `${e.estilo} (${e.que.toLowerCase()})`).join(', ') +
-      '. Sin «estilo» elige uno distinto de los últimos usados: no repitas siempre el mismo. Un logo en JPG o con fondo pásalo antes por primecut_logo_sin_fondo y usa sus colores. Si no sabes el estilo que quiere la persona, propónle dos o tres.',
+      '. Sin «estilo» elige uno distinto de los últimos usados: no repitas siempre el mismo. Con logo y sin «colores» toma los del logo. Un logo en JPG o con fondo pásalo antes por primecut_logo_sin_fondo. Para cambiar luego el logo de las intros ya puestas, primecut_logo con «coloresDelLogo». Si no sabes el estilo que quiere la persona, propónle dos o tres.',
     properties: {
       proyecto: project,
       estilo: string('Uno de los estilos (sin él, uno que no se haya usado últimamente)'),
@@ -63,6 +65,7 @@ export const TOOLS_INTRO: Tool[] = [
       acabado: { type: 'string', enum: ACABADOS, description: 'original (colores del logo), blanco o color (del acento)' },
       colores: list('[acento, fondo, texto] #rrggbb'),
       colorLogo: string('Pintar el logo de un color #rrggbb'),
+      coloresDelLogo: boolean('Con logo y sin «colores», la intro toma los del logo (sí)'),
       en: number('Segundo en que empieza (0)'),
       segundos: number('Cuánto dura (5)'),
       sonido: boolean('Con su golpe de sonido (sí)'),
@@ -90,6 +93,11 @@ export const TOOLS_INTRO: Tool[] = [
         const acabado = optOneOf(a.acabado, ACABADOS, 'acabado')
         const item = core.ordered(s)[hecho.capa - 1]
         if (acabado && item.title?.graphic) item.title = { ...item.title, graphic: { ...item.title.graphic, style: acabado } }
+        // Con logo y sin colores pedidos, la intro va a juego con el logo.
+        const logo = optStr(a.logo, 'logo')
+        const paleta = logo && !colores && optBool(a.coloresDelLogo, 'coloresDelLogo') !== false ? coloresDelLogo(logo) : undefined
+        const graphic = item.title?.graphic
+        if (paleta && graphic?.colors) item.title = { ...item.title!, graphic: { ...graphic, colors: pieceColorsFromLogo(pieza, graphic.colors, paleta) } }
         recordar(estilo)
         const otros = ESTILOS_INTRO.filter((e) => e.estilo !== estilo && !enProyecto.includes(e.estilo)).slice(0, 3).map((e) => e.estilo)
         return {
@@ -97,6 +105,8 @@ export const TOOLS_INTRO: Tool[] = [
           pieza,
           estilo,
           acabado: acabado ?? item.title?.graphic?.style ?? 'original',
+          colores: item.title?.graphic?.colors ?? [],
+          ...(paleta ? { coloresDelLogo: paleta.colors } : {}),
           sonido: hecho.sonido,
           ...(existsSync(memoria()) ? {} : { aviso: 'No pude recordar el estilo usado; la próxima intro podría repetirlo.' }),
           nota: `Mira cómo queda con primecut_ver_cuadros (a 0,5, 1,2 y 3 s). Otros estilos para proponer: ${otros.join(', ')}.`,

@@ -1,11 +1,16 @@
-/** El módulo «Subtítulos»: escribirlos solos, traerlos de un .srt, guardarlos y elegir entre decenas de plantillas. */
+/**
+ * El módulo «Subtítulos», con dos pestañas que no son lo mismo: «Captions» (palabras animadas al ritmo de la voz: las
+ * plantillas propias y todas las animaciones por palabra de la biblioteca de textos) y «Subtítulos» (la frase entera,
+ * con los estilos del grupo «Subtítulos» de Textos). Escribirlos solos, traerlos de un .srt y guardarlos.
+ */
 import { Download, FileDown, FileUp, Mic } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { captionLook, setCaptions, useCaptions } from '../captionsUi'
 import { drawGraphic } from '../media/graphics'
+import { drawTitle } from '../media/titles'
 import { SIDE } from '../media/sample'
 import { allCaptionLooks, CAPTION_POSITIONS, captionKind } from '../model/captionlooks'
-import { captionTitle, evenTimes } from '../model/captions'
+import { animKind, captionCard, evenTimes, isPhraseKind, styleKind, SUBTITLE_STYLES, TEXT_CAPTIONS } from '../model/captions'
 import { parseSrt } from '../model/srt'
 import { hosted, platform } from '../platform'
 import { notify, restyleSubtitles, saveSubtitles, setSubtitles, transcribe, useStore } from '../store'
@@ -26,11 +31,30 @@ const SAMPLE = 'Cada palabra a su tiempo'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
+type Tab = 'captions' | 'frases'
+interface Entry {
+  /** El tipo que se elige: sub-…, nim:… o estilo:…. */
+  kind: string
+  id: string
+  name: string
+  group: string
+  hint: string
+}
+
+/** Captions: las plantillas propias y, detrás, las animaciones por palabra de la biblioteca de textos. */
+const CAPTION_ENTRIES: Entry[] = [
+  ...allCaptionLooks().map((l) => ({ kind: captionKind(l.id), id: l.id, name: l.name, group: l.group, hint: l.hint })),
+  ...TEXT_CAPTIONS.map((k) => ({ kind: animKind(k.id), id: k.id, name: k.name, group: `Textos · ${k.group}`, hint: 'Animación de la biblioteca de textos, palabra a palabra.' })),
+]
+/** Subtítulos de frase: el grupo «Subtítulos» de la biblioteca de textos. */
+const PHRASE_ENTRIES: Entry[] = SUBTITLE_STYLES.map((s) => ({ kind: styleKind(s.id), id: s.id, name: s.label, group: 'Subtítulos', hint: 'La frase entera, quieta, con este estilo.' }))
+
 export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFilter?: (value: string) => void }) {
   const choice = useCaptions()
   const count = useStore((s) => s.items.filter((i) => i.title?.subtitle).length)
   const hasVideo = useStore((s) => s.clips.length > 0)
   const [group, setGroup] = useState(ALL)
+  const [tab, setTab] = useState<Tab>(() => (isPhraseKind(choice.kind) ? 'frases' : 'captions'))
   const [model, setModel] = useState<{ ready: boolean; name: string; megabytes: number } | null>(null)
   const [downloading, setDownloading] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -68,9 +92,9 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
     }
   }
 
-  const all = allCaptionLooks()
+  const all = tab === 'captions' ? CAPTION_ENTRIES : PHRASE_ENTRIES
   const wanted = plain(filter.trim())
-  const looks = all.filter((look) => !wanted || plain(`${look.name} ${look.group} ${look.hint ?? ''}`).includes(wanted))
+  const looks = all.filter((look) => !wanted || plain(`${look.name} ${look.group} ${look.hint}`).includes(wanted))
 
   return (
     <>
@@ -79,13 +103,38 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
         count={count || all.length}
         search={filter}
         onSearch={(value) => onFilter?.(value)}
-        searchPlaceholder={`Buscar entre ${all.length} plantillas`}
+        searchPlaceholder={`Buscar entre ${all.length} ${tab === 'captions' ? 'captions' : 'estilos'}`}
         filterOptions={filterChoices(groupNames(all))}
         filterValue={group}
         onFilter={setGroup}
-        hint="Elige una plantilla y pulsa «Escribir»: se escucha la voz del video y salen palabra por palabra."
+        hint={
+          tab === 'captions'
+            ? 'Captions: palabras que se animan al ritmo de la voz. Elige una y pulsa «Escribir».'
+            : 'Subtítulos: la frase entera, quieta, abajo. Elige un estilo y pulsa «Escribir» o importa un .srt.'
+        }
       />
-      {count > 0 && <p className="note">{count} subtítulos en el timeline: elige una plantilla y se cambian todos.</p>}
+      <div className="segmented text-tabs" role="tablist" aria-label="Subtítulos o captions">
+        {(
+          [
+            ['captions', 'Captions'],
+            ['frases', 'Subtítulos'],
+          ] as [Tab, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            aria-pressed={tab === id}
+            onClick={() => {
+              setTab(id)
+              setGroup(ALL)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {count > 0 && <p className="note">{count} en el timeline: elige otra plantilla y se cambian todos.</p>}
       <Dock>
         <button className="secondary" onClick={() => file.current?.click()}>
           <FileUp size={14} aria-hidden /> Importar .srt
@@ -155,15 +204,16 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
         onChosen={setGroup}
         resetKey={filter}
         render={(look) => {
-          const kind = captionKind(look.id)
-          const title = captionTitle(kind, SAMPLE, evenTimes(SAMPLE, 2.6), { accent: choice.accent, text: choice.text, y: 0.5 }, false)
-          const small = { ...title, graphic: { ...title.graphic!, size: 1.1 } }
+          const kind = look.kind
+          const title = captionCard(kind, SAMPLE, evenTimes(SAMPLE, 2.6), { accent: choice.accent, text: choice.text, y: 0.5 }, false)
+          // Las plantillas propias son gráficos; las de la biblioteca de textos, textos (más grandes para que se lean).
+          const small = title.graphic ? { ...title, graphic: { ...title.graphic, size: 1.1 } } : { ...title, size: Math.min(0.2, title.size * 2.4), x: 0.5, blockWidth: 0.9 }
           return (
             <Tile
-              key={look.id}
+              key={kind}
               name={look.name}
               hint={look.hint}
-              fav={['caption', look.id]}
+              fav={['caption', kind.startsWith('sub-') ? look.id : kind]}
               pressed={choice.kind === kind}
               loop
               rest={1}
@@ -171,7 +221,9 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
               paint={(g, time) => {
                 g.fillStyle = '#16161a'
                 g.fillRect(0, 0, SIDE, SIDE)
-                drawGraphic(g, small, { width: SIDE, height: SIDE }, (time % 3.6) + 0.1)
+                const at = (time % 3.6) + 0.1
+                if (small.graphic) drawGraphic(g, small, { width: SIDE, height: SIDE }, at)
+                else g.drawImage(drawTitle(small, { width: SIDE, height: SIDE }, { time: at, length: 3.6 }), 0, 0)
               }}
             />
           )

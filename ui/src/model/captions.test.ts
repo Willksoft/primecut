@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { allCaptionLooks, BUILTIN_LOOKS, CAPTION_GROUPS, CAPTION_LOOKS, captionKind, isCaptionKind, placing } from './captionlooks.ts'
-import { CAPTION_DEFAULTS, captionKindOf, captionTitle, evenTimes, restyleCaptions, timesOf } from './captions.ts'
+import { CAPTION_DEFAULTS, captionCard, captionKindOf, captionTitle, evenTimes, isPhraseKind, restyleCaptions, SUBTITLE_STYLES, TEXT_CAPTIONS, timesOf } from './captions.ts'
 import type { Item } from './connected.ts'
 import { GRAPHICS, graphicTitle } from './graphics.ts'
 import { newClip, type Clip } from './timeline.ts'
 import { TITLE } from './title.ts'
+import { FACES } from './looks.ts'
 
 test('cada plantilla tiene id y nombre únicos, un grupo que existe y su tipo de gráfico', () => {
   const ids = [...BUILTIN_LOOKS, ...CAPTION_LOOKS].map((l) => l.id)
@@ -19,6 +20,39 @@ test('cada plantilla tiene id y nombre únicos, un grupo que existe y su tipo de
   }
   assert.ok(ids.length >= 30, `solo hay ${ids.length}`)
   assert.equal(allCaptionLooks().length, ids.length)
+})
+
+test('captions con la biblioteca de textos y subtítulos de frase: no son lo mismo', () => {
+  // Caption: una animación de Textos que entra palabra a palabra.
+  const anim = captionCard('anim:fade', 'Hola mundo', '', CAPTION_DEFAULTS, true)
+  assert.equal(anim.subtitle, true)
+  assert.equal(anim.graphic, undefined)
+  assert.equal(anim.animIn, 'fade|word|forward')
+  // Subtítulo: la frase entera con un estilo del grupo «Subtítulos» de Textos, sin animación por palabra.
+  const phrase = captionCard('estilo:subcine', 'Hola mundo', '', CAPTION_DEFAULTS, false)
+  assert.equal(phrase.subtitle, true)
+  assert.equal(phrase.animIn, undefined)
+  assert.equal(isPhraseKind('estilo:subcine'), true)
+  assert.equal(isPhraseKind('sub-viral'), false)
+  assert.ok(SUBTITLE_STYLES.length >= 30, `solo hay ${SUBTITLE_STYLES.length} estilos de subtítulo`)
+  assert.ok(TEXT_CAPTIONS.length >= 100, 'las animaciones de Textos valen de captions')
+  // Los nombres cortos que dan las IA.
+  assert.equal(captionKindOf('subcine'), 'estilo:subcine')
+  assert.equal(captionKindOf('anim:fade'), 'anim:fade')
+  assert.equal(captionKindOf('fade'), 'anim:fade')
+  assert.equal(captionKindOf('estilo:no-existe'), undefined)
+})
+
+test('hay muchas plantillas y cada una con letra propia usa una que existe', () => {
+  assert.ok(BUILTIN_LOOKS.length + CAPTION_LOOKS.length >= 65, `solo hay ${BUILTIN_LOOKS.length + CAPTION_LOOKS.length}`)
+  for (const look of CAPTION_LOOKS) if (look.face) assert.ok(FACES.some(([id]) => id === look.face), `${look.id}: no existe la letra ${look.face}`)
+  // Cada diseño una vez: dos plantillas no pueden ser iguales salvo en el nombre.
+  const seen = new Set<string>()
+  for (const { id: _id, name: _name, hint: _hint, ...rest } of CAPTION_LOOKS) {
+    const key = JSON.stringify(rest, Object.keys(rest).sort())
+    assert.ok(!seen.has(key), `repetida: ${_id}`)
+    seen.add(key)
+  }
 })
 
 test('cada grupo trae plantillas y los tres modos de palabra están representados', () => {

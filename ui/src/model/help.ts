@@ -86,7 +86,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         about: 'El módulo «Subtítulos» (icono de subtítulos, junto a Texto).',
         steps: [
           'Abre «Subtítulos»: arriba, «Escribir subtítulos solos» escucha la voz del video y pone cada frase en tarjetas cortas animadas al ritmo de las palabras.',
-          'Elige antes una de las más de 30 plantillas (Redes, Resaltado, Cajas, Cine, Aparecen y Clásicos), el color de realce, el del texto y la altura.',
+          'Arriba hay dos pestañas, que no son lo mismo: «Captions» (palabras que se animan al ritmo de la voz: más de 60 plantillas propias y todas las animaciones por palabra de la biblioteca de Textos) y «Subtítulos» (la frase entera, quieta, con los más de 30 estilos del grupo «Subtítulos» de Textos). Elige una, el color de realce, el del texto y la altura.',
           'Si ya hay subtítulos en el timeline, al pulsar otra plantilla se cambian todos a la vez, con los mismos textos y tiempos. Ctrl+Z lo deshace.',
           '«Importar .srt» trae subtítulos de un archivo (las palabras se reparten por igual en cada frase) y «Guardar .srt» los guarda.',
           'La primera vez hay que descargar el modelo de voz (148 MB); después funciona sin conexión. Elige el idioma de la voz.',
@@ -792,8 +792,13 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Poner mi logo',
-        steps: ['En todo el proyecto: Configuración (icono de barritas) → Proyecto → «Importar logo».', 'En una sola pieza: elígela y abre «Logo» en «Contenido».', 'Si hace falta, píntalo de un color.'],
-        tips: ['Sirven SVG, PNG, WebP, AVIF y JPG.'],
+        steps: [
+          'En una intro o pieza con marca: elígela y pulsa «Reemplazar logo…» en «Logo» (en «Contenido»). Toma también los colores del logo: su color de acento y un fondo y un texto que lo dejen leer.',
+          'Más rápido: arrastra una imagen de la biblioteca encima de la pieza, en el visor o en el timeline.',
+          'En todo el proyecto: Configuración (icono de barritas) → Proyecto → «Importar logo», o «En todo el proyecto» en «Logo».',
+          'Si hace falta, píntalo de un color.',
+        ],
+        tips: ['Sirven SVG, PNG, WebP, AVIF y JPG.', 'Si no quieres que cambien los colores, apaga «Tomar los colores del logo»; «Sus colores» los vuelve a tomar cuando quieras.'],
       },
       {
         title: 'Usar mis fotos en una pieza',

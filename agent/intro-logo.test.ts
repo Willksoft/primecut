@@ -55,3 +55,24 @@ test('intro de logo: monta la pieza con logo, nombre, lema y acabado, y no repit
   }
   assert.throws(() => call('primecut_intro_logo', { proyecto, acabado: 'plata' }), /acabado/)
 })
+
+test('intro de logo: sin «colores», con logo, toma los del logo; primecut_logo lo reemplaza en todas y también puede tomarlos', () => {
+  const proyecto = join(folder, 'colores.primecut')
+  const rojo = join(folder, 'rojo.svg')
+  const verde = join(folder, 'verde.svg')
+  writeFileSync(rojo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#d81b3c"/></svg>')
+  writeFileSync(verde, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#1eb45a"/></svg>')
+  call('primecut_nuevo', { proyecto, formato: '16:9', segundos: 6 })
+  const hecha = call('primecut_intro_logo', { proyecto, estilo: 'pildoras', logo: rojo, sonido: false }) as unknown as Hecha & { colores: string[] }
+  assert.equal(hecha.colores[0], '#d81b3c')
+  const sinColores = call('primecut_intro_logo', { proyecto, estilo: 'marco', logo: rojo, coloresDelLogo: false, en: 6, sonido: false }) as unknown as Hecha & { colores: string[] }
+  assert.notEqual(sinColores.colores[0], '#d81b3c')
+  // Reemplazar el logo de todas: con sus colores, el acento pasa al verde.
+  call('primecut_logo', { proyecto, logo: verde, coloresDelLogo: true })
+  const intros = core.load(proyecto).items.filter((i) => i.title?.graphic?.kind.startsWith('li-'))
+  assert.equal(intros.length, 2)
+  for (const i of intros) {
+    assert.equal(i.title!.graphic!.logo, verde)
+    assert.equal(i.title!.graphic!.colors?.[0], '#1eb45a')
+  }
+})

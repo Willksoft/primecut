@@ -8,6 +8,7 @@ import { BLENDS } from '../ui/src/model/blend.ts'
 import { CAMERA_PRESETS, MOVE_SECONDS, type CameraGroup, type CameraPreset } from '../ui/src/model/camera-presets.ts'
 import { nextCameraName } from '../ui/src/model/cameras.ts'
 import { allCaptionLooks } from '../ui/src/model/captionlooks.ts'
+import { SUBTITLE_STYLES } from '../ui/src/model/captions.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import { CURVES as MOTION_CURVES } from '../ui/src/model/curves.ts'
 import { FORMULA_FUNCTIONS } from '../ui/src/model/formula.ts'
@@ -163,8 +164,10 @@ export const vocabulary = {
     propiedades: CAMERA_PROPS.map((p) => ({ propiedad: p.key, nombre: p.name, de: p.min, a: p.max, normal: p.start })),
   }),
   plantillasDeSubtitulos: () => ({
-    uso: 'Subtítulos palabra por palabra con una plantilla: primecut_acciones {"accion":"subtitulos","idioma":"es","estilo":"viral","color":"#ffd60a"} (escucha el video), {"accion":"ponerSubtitulos","lineas":[…],"estilo":"caja-oscura"} (con tus frases, las palabras se reparten por igual) o {"accion":"estiloSubtitulos","estilo":"impacto"} (cambia los ya puestos). También valen como pieza: {"tipo":"pieza","pieza":"sub-viral","texto":"Hola mundo","segundoTexto":"0.00|0.40\n0.40|0.90","en":2,"hasta":3} (una línea «desde|hasta» por palabra, en segundos de la capa). Opciones: color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1). Con voz, el reconocimiento puede equivocarse en palabras con tilde, nombres y números: revisa el resultado con primecut_ver_cuadros.',
+    diferencia: 'Captions y subtítulos no son lo mismo. Captions: palabras animadas al ritmo de la voz (las «plantillas» de aquí, o cualquier animación de la biblioteca de textos como «anim:<efecto>», con el id de animacionesDeLetras). Subtítulos: la frase entera, quieta (los «subtitulosDeFrase», como «estilo:subcine»). Los tres valen en «estilo».',
+    uso: 'Captions palabra por palabra con una plantilla: primecut_acciones {"accion":"subtitulos","idioma":"es","estilo":"viral","color":"#ffd60a"} (escucha el video), {"accion":"ponerSubtitulos","lineas":[…],"estilo":"caja-oscura"} (con tus frases, las palabras se reparten por igual) o {"accion":"estiloSubtitulos","estilo":"impacto"} (cambia los ya puestos). También valen como pieza: {"tipo":"pieza","pieza":"sub-viral","texto":"Hola mundo","segundoTexto":"0.00|0.40\n0.40|0.90","en":2,"hasta":3} (una línea «desde|hasta» por palabra, en segundos de la capa). Opciones: color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1). Con voz, el reconocimiento puede equivocarse en palabras con tilde, nombres y números: revisa el resultado con primecut_ver_cuadros.',
     plantillas: allCaptionLooks().map((l) => ({ id: l.id, tipo: `sub-${l.id}`, nombre: l.name, grupo: l.group, descripcion: l.hint })),
+    subtitulosDeFrase: SUBTITLE_STYLES.map((s) => ({ id: `estilo:${s.id}`, nombre: s.label })),
   }),
   numerosDeEfecto: () => ({
     uso: 'Para un efecto nuevo (primecut_biblioteca guardarEfectoNuevo): cada número se da con una fórmula en t (segundos desde que empieza) y a (intensidad 0..1), como { "zoom": "1 + 0.3 * a * beat(t, 0.7, 5)", "flash": "0.1 * a" }. Funciones: ' + FORMULA_FUNCTIONS.join(', ') + '. Constantes: pi, tau. Operadores: + - * / % ^ y < > <= >= == != (dan 1 o 0). En reposo cada número vale lo de «reposo»; mira los efectos de fábrica (catálogo «filtros») para ver qué números mueven.',

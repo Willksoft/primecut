@@ -3,6 +3,7 @@ import { addElement, type MyElement } from './myElements'
 import { room } from './model/room'
 import { base, isBlank, tail, withBase } from './model/background'
 import { TAKES_LOGO } from './model/graphics'
+import { paletteOf, pieceColorsFromLogo, type LogoPalette } from './model/logocolors'
 import { usePrefs } from './preferences'
 import { kitKind } from './model/kit'
 import { connect, MAX_LANES, type Item, flush } from './model/connected'
@@ -226,18 +227,46 @@ function withSound(items: Item[], owner: number, mediaId: string): Item[] {
   return placed.items.map((i) => (i.id === placed.added.id ? { ...i, sfxOf: link, duck: false, volume: 0.8 } : i))
 }
 
-/** Pone o quita el logo de una pieza o, con `all`, de todas las del proyecto que admiten uno. */
-export function setPieceLogo(id: number, change: { logo?: string; logoColor?: string }, all = false): void {
+/** Los colores de una imagen ya abierta de la biblioteca (su copia pequeña basta), o nada si aún no está. */
+export function logoPalette(mediaId: string): LogoPalette | null {
+  const image = get().media[mediaId]?.asset?.image
+  if (!image) return null
+  const w = Math.max(1, Math.min(160, image.width))
+  const h = Math.max(1, Math.round((image.height * w) / image.width))
+  const canvas = new OffscreenCanvas(w, h)
+  const g = canvas.getContext('2d')
+  if (!g) return null
+  g.drawImage(image, 0, 0, w, h)
+  return paletteOf(g.getImageData(0, 0, w, h).data)
+}
+
+/**
+ * Pone o quita el logo de una pieza o, con `all`, de todas las del proyecto que admiten uno. Con `takeColors`, la
+ * pieza toma también los colores del logo (su color como acento, y fondo y texto que lo dejen leer).
+ */
+export function setPieceLogo(id: number, change: { logo?: string; logoColor?: string }, all = false, takeColors = false): void {
   const { clips, items } = get()
+  const palette = takeColors && change.logo ? logoPalette(change.logo) : null
   let count = 0
   const next = items.map((i) => {
     const graphic = i.title?.graphic
     if (!graphic || !(all ? TAKES_LOGO.has(graphic.kind) : i.id === id)) return i
     count++
-    return { ...i, title: { ...i.title!, graphic: { ...graphic, logo: change.logo, logoColor: change.logo ? change.logoColor : undefined } } }
+    const colors = palette?.colors.length && graphic.colors?.length ? pieceColorsFromLogo(graphic.kind, graphic.colors, palette) : graphic.colors
+    return { ...i, title: { ...i.title!, graphic: { ...graphic, logo: change.logo, logoColor: change.logo ? change.logoColor : undefined, ...(colors ? { colors } : {}) } } }
   })
   if (!count || !commit(clips, { items: next })) return
-  if (all) notify(`Logo puesto en ${count} ${count === 1 ? 'pieza' : 'piezas'}.`, { kind: 'success' })
+  if (all) notify(`Logo puesto en ${count} ${count === 1 ? 'pieza' : 'piezas'}${palette?.colors.length ? ', con sus colores' : ''}.`, { kind: 'success' })
+}
+
+/** Una imagen de la biblioteca soltada sobre una pieza con logo: lo reemplaza y toma sus colores. Dice si lo hizo. */
+export function dropLogoOn(id: number, mediaId: string): boolean {
+  const piece = get().items.find((i) => i.id === id)
+  const kind = piece?.title?.graphic?.kind
+  if (!kind || !TAKES_LOGO.has(kind) || !get().media[mediaId]?.info.image) return false
+  setPieceLogo(id, { logo: mediaId }, false, true)
+  notify('Logo reemplazado, con sus colores.', { kind: 'success' })
+  return true
 }
 
 /** Elige un archivo de logo y lo pone en todas las piezas con marca. */
@@ -253,12 +282,12 @@ export async function importProjectLogo(): Promise<void> {
 }
 
 /** Elige un archivo de logo y lo pone en la pieza. */
-export async function importLogo(id: number): Promise<void> {
+export async function importLogo(id: number, takeColors = false): Promise<void> {
   try {
     const made = await platform.pickPicture()
     if (!made) return
     await adopt(made)
-    setPieceLogo(id, { logo: made.id })
+    setPieceLogo(id, { logo: made.id }, false, takeColors)
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
   }

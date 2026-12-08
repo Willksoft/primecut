@@ -1974,7 +1974,7 @@ test('un paquete con nombres peligrosos no escribe fuera de «Medios» ni saca p
 })
 
 test('las plantillas de subtítulos están en el catálogo y valen como pieza con sus tiempos por palabra', () => {
-  const catalog = call('primecut_catalogo', { que: 'plantillasDeSubtitulos' }) as SubtitulosCatalogo
+  const catalog = call('primecut_catalogo', { que: 'plantillasDeSubtitulos', completo: true }) as SubtitulosCatalogo
   const found = catalog.resultado ?? catalog
   const list = (found.plantillas ?? found) as unknown as { id: string; tipo: string; grupo: string }[]
   assert.ok(list.length >= 30, `solo ${list.length}`)

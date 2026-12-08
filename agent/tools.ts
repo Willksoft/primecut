@@ -37,7 +37,7 @@ import { muestra } from './sample.ts'
 import { projectSheet } from './render.ts'
 import { summarize } from './summary.ts'
 import { removeBackground } from './cutout.ts'
-import { logoSinFondo } from './logo-fondo.ts'
+import { coloresDelLogo, logoSinFondo } from './logo-fondo.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
 import { compactCatalog } from './catalog-compact.ts'
@@ -550,11 +550,20 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_logo',
-    description: 'Pone tu logo en todas las piezas del proyecto que enseñan una marca.',
-    properties: { proyecto: project, logo: string('Ruta del logo'), colorLogo: string('Color #rrggbb para pintarlo') },
+    description:
+      'Pone (o reemplaza) tu logo en todas las piezas del proyecto que enseñan una marca, intros incluidas. Con «coloresDelLogo» las piezas toman también sus colores: el del logo de acento y, en las intros, fondo y texto que lo dejen leer.',
+    properties: {
+      proyecto: project,
+      logo: string('Ruta del logo'),
+      colorLogo: string('Color #rrggbb para pintarlo'),
+      coloresDelLogo: boolean('Que las piezas tomen los colores del logo (no)'),
+    },
     required: ['proyecto', 'logo'],
     run: (a) =>
-      edit(str(a.proyecto, 'proyecto'), (s) => ({ piezasCambiadas: core.setLogo(s, str(a.logo, 'logo'), optStr(a.colorLogo, 'colorLogo')) })),
+      edit(str(a.proyecto, 'proyecto'), (s) => {
+        const paleta = optBool(a.coloresDelLogo, 'coloresDelLogo') ? coloresDelLogo(str(a.logo, 'logo')) : undefined
+        return { piezasCambiadas: core.setLogo(s, str(a.logo, 'logo'), optStr(a.colorLogo, 'colorLogo'), paleta), ...(paleta ? { coloresDelLogo: paleta.colors } : {}) }
+      }),
   },
   {
     name: 'primecut_logo_sin_fondo',

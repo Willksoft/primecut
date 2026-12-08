@@ -17,12 +17,12 @@ import { PenHandles } from './Pen'
 import { TrackBox } from './MotionTools'
 import { RATIOS, type Ratio } from '../model/compose'
 import { duration, type Clip } from '../model/timeline'
-import { beginChange, player, projectCanvas, useStore, enterCompound, enterGroup } from '../store'
+import { beginChange, dropLogoOn, player, projectCanvas, useStore, enterCompound, enterGroup } from '../store'
 import { drawnAt, layerBox } from '../media/hittest'
 import { withGroups } from '../groups'
 import { areaBetween, boxAt, inArea, layersNow, moveSelected, selectedVisible, toggleSelected } from '../viewerSelect'
 import { MultiSelection } from './MultiSelection'
-import { MATERIAL_DRAG } from './Timeline'
+import { MATERIAL_DRAG, MEDIA_DRAG } from './Timeline'
 import { usePrefs } from '../preferences'
 import { setBackdrop, useBackdrop, type Backdrop } from '../viewBackdrop'
 import { canvasColors, useTheme } from '../theme'
@@ -59,11 +59,22 @@ export function Viewer() {
       <div
         className="stage"
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes(MATERIAL_DRAG)) e.preventDefault()
+          if (e.dataTransfer.types.includes(MATERIAL_DRAG) || e.dataTransfer.types.includes(MEDIA_DRAG)) e.preventDefault()
         }}
         onDrop={(e) => {
           const preset = e.dataTransfer.getData(MATERIAL_DRAG)
           const box = canvas.current?.getBoundingClientRect()
+          // Una imagen de la biblioteca soltada sobre una intro (o cualquier pieza con logo) se lo reemplaza.
+          const picture = e.dataTransfer.getData(MEDIA_DRAG)
+          if (picture && box) {
+            const under = drawnAt((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, projectCanvas())
+            const piece = under ?? useStore.getState().selection[0]
+            if (piece !== undefined && piece !== null && dropLogoOn(piece, picture)) {
+              e.preventDefault()
+              e.stopPropagation()
+            }
+            return
+          }
           if (!preset || !box) return
           e.preventDefault()
           e.stopPropagation()

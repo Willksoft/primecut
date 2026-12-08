@@ -19,10 +19,10 @@ const fail = (message: string): never => {
 export const ACCIONES: Record<string, string> = {
   exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente.',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
-  subtitulos: 'Subtítulos automáticos: idioma; con estilo (una plantilla de plantillasDeSubtitulos: viral, impacto, caja-oscura, karaoke…) van palabra a palabra; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
+  subtitulos: 'Subtítulos o captions automáticos: idioma; con estilo de captions (plantilla de plantillasDeSubtitulos: viral, impacto, karaoke…, o «anim:<efecto>» de la biblioteca de textos) van palabra a palabra; con «estilo:<id>» (subtitulosDeFrase) o sin estilo, frases enteras; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
   ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase).',
   estiloSubtitulos: 'Cambia la plantilla de los subtítulos ya puestos sin volver a escuchar el video: estilo (id de plantillasDeSubtitulos), color, colorTexto, altura. Se conservan texto y tiempos.',
-  plantillasDeSubtitulos: 'Lista las plantillas de subtítulos palabra por palabra (id, nombre, grupo, descripción).',
+  plantillasDeSubtitulos: 'Lista las plantillas de captions palabra por palabra (id, nombre, grupo, descripción) y los estilos de subtítulos de frase.',
   leerSubtitulos: 'Devuelve los subtítulos puestos.',
   guardarSubtitulos: 'archivo: dónde escribir el .srt.',
   quitarPalabras: 'Corta por el texto: palabras [números que dio transcribir], muletillas true, pausas segundos; idioma.',

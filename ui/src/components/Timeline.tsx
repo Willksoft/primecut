@@ -11,7 +11,7 @@ import { isBase, isGap, keepPositions, moveTo as moveFree } from '../model/gaps'
 import { avoiding } from '../model/locks'
 import * as edit from '../model/timeline'
 import { roll, slip } from '../model/trim'
-import { appendMedia, commit, connectMedia, currentSound, dropSound, dropText, enterCompound, enterGroup, makeRoom, notify, player, projectCanvas, snap, snapTime, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
+import { appendMedia, commit, connectMedia, currentSound, dropLogoOn, dropSound, dropText, enterCompound, enterGroup, makeRoom, notify, player, projectCanvas, snap, snapTime, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
 import { holoPaint, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
 import { drawTimeline, FILM, fitCanvas, layout, MAIN, rowHeight, RULER, WAVE, type TimelineScene } from './timelineDraw'
@@ -689,6 +689,12 @@ export function Timeline() {
       if (!id) return
       e.preventDefault()
       e.stopPropagation()
+      // Una imagen soltada sobre una pieza con logo (una intro) se lo reemplaza.
+      const under = hit(e.offsetX, e.offsetY)
+      if (under && !under.locked && dropLogoOn(under.clip.id, id)) {
+        dragLeave()
+        return
+      }
       const state = useStore.getState()
       const rows = grid()
       const audio = state.media[id]?.info.audioOnly
