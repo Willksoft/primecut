@@ -880,9 +880,13 @@ export function describe(s: Session) {
   const main = s.clips.map((c) => {
     // El fondo por defecto sale como «fondo»: es negro, no es un archivo y crece con las capas.
     const named = { ...(c.name ? { nombre: c.name } : {}), ...(c.tag ? { colorTarjeta: c.tag } : {}) }
+    // Una forma, un texto o una pieza que hace de base (pista «principal» en primecut_capas) dice qué es.
+    const capa = c.title ? (c.title.graphic ? `pieza ${c.title.graphic.kind}` : c.title.shape ? 'forma' : `texto «${c.title.text.slice(0, 40)}»`) : undefined
     const entry = isBase(c)
       ? { en: round(at), segundos: round(length(c)), fondo: true, archivo: '(fondo negro)', ...named }
-      : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)', ...named, ...(c.cutout ? { sinFondo: cutoutWords(s, c) } : {}) }
+      : capa
+        ? { en: round(at), segundos: round(length(c)), capa, ...named }
+        : { en: round(at), segundos: round(length(c)), archivo: c.mediaId ? basename(c.mediaId) : '(hueco)', ...named, ...(c.cutout ? { sinFondo: cutoutWords(s, c) } : {}) }
     at += length(c)
     return entry
   })

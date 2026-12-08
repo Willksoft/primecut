@@ -50,7 +50,8 @@ export interface Media {
 
 export interface Toast {
   id: number
-  kind: 'info' | 'success' | 'error'
+  /** «busy»: algo que está pasando (abrir un proyecto); no se va solo, lo quita quien lo puso al acabar. */
+  kind: 'info' | 'success' | 'error' | 'busy'
   text: string
   /** Dos avisos con la misma clave se sustituyen. */
   key?: string

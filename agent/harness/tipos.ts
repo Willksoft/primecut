@@ -65,10 +65,12 @@ export interface Proveedor {
 export interface TurnoAnterior {
   encargo: string
   resumen?: string
+  /** No montó nada: contestó con preguntas y sugerencias («resumen» es lo que le dijo). */
+  pregunto?: boolean
 }
 
-/** Cómo acabó una sesión. */
-export type EstadoFinal = 'terminado' | 'incompleto' | 'cancelado' | 'error'
+/** Cómo acabó una sesión. «pregunta»: no montó nada, contestó con preguntas y sugerencias y espera a la persona. */
+export type EstadoFinal = 'terminado' | 'pregunta' | 'incompleto' | 'cancelado' | 'error'
 
 export interface Resumen {
   estado: EstadoFinal
@@ -86,6 +88,8 @@ export interface Resumen {
   existeProyecto: boolean
   revision: { aprobado: boolean; vuelta?: string; pendientes: string[] } | null
   resumenDelModelo?: string
+  /** Con «pregunta»: encargos que la persona puede elegir con un clic. */
+  sugerencias?: string[]
   archivosCreados: string[]
   registro: string
 }
@@ -96,7 +100,8 @@ export type Evento =
   | { tipo: 'paso'; paso: number; maximo: number }
   | { tipo: 'modelo'; texto: string }
   | { tipo: 'correccion'; texto: string }
-  | { tipo: 'llamada'; id: string; herramienta: string; datos: string }
+  /** `breve`: lo que pide, reducido a lo que sirve para contarlo (breve.ts), en JSON entero. */
+  | { tipo: 'llamada'; id: string; herramienta: string; datos: string; breve?: string }
   | { tipo: 'resultado'; id: string; herramienta: string; ok: boolean; texto: string; imagenes: number; ms: number; rutas: string[] }
   /** El proyecto de la sesión cambió en el disco (para quien lo enseña mientras se monta). */
   | { tipo: 'cambio'; proyecto: string; cambios: number }

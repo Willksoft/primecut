@@ -16,6 +16,7 @@ import { loadMine, minePack, mineText, myPackItems } from './biblioteca.ts'
 import * as core from './core.ts'
 import { fail, find, KEYS, kindOf, number, optNumber, optWord, overlaps, PICTURE, remember, round, sinTextosLargos, unknownIn, word, type Kind, type Spec } from './layers-common.ts'
 import { dress } from './layers-dress.ts'
+import { pideLaPrincipal, toMain } from './layers-main.ts'
 import { transitionOf } from './layers-parts.ts'
 import { fotosDePieza, iconParts } from './layers-vocabulary.ts'
 
@@ -216,6 +217,9 @@ function editMain(s: core.Session, clip: core.Session['clips'][number], spec: Sp
   }
   const { principal: _, desde, segundos, transicion, ...rest } = spec
   const allowed = ['nombre', 'colorTarjeta', 'volumen', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
+  // Una forma o un texto que hace de base (layers-main.ts) se cambia con lo suyo: color, forma, texto…
+  const own = clip.title ? kindOf(s, { ...clip, at: 0, lane: 1 }) : undefined
+  if (own === 'forma' || own === 'texto') allowed.push(...KEYS[own].filter((k) => !['en', 'hasta', 'pista', 'encima', 'debajo', 'tipo', 'editar', 'quitar', 'principal'].includes(k)))
   unknownIn(rest, allowed, 'principal')
   if (desde !== undefined) {
     const span = clip.to - clip.from
@@ -354,6 +358,15 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         avisos.push(...dress(s, item, other))
       } else avisos.push(...dress(s, item, rest))
       const order = orderOf(spec)
+      // «pista»: «principal»: la capa hace de base del video, en la pista principal (layers-main.ts).
+      if (pideLaPrincipal(pista)) {
+        if (order.modo !== undefined) fail('La pista principal es la base: no lleva «encima» ni «debajo».')
+        if (existing) s.items = s.items.filter((x) => x !== existing)
+        toMain(s, item)
+        if (existing) count.cambiadas++
+        else count.creadas++
+        return
+      }
       if (!existing) {
         const placed = stack(s, item, optNumber(pista, 'pista'), order)
         if (placed.aviso) avisos.push(placed.aviso)

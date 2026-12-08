@@ -4,7 +4,7 @@
  * por sesión y no cambian: cambiarlas a mitad rompería la caché y el razonamiento firmado.
  */
 import { GATE } from '../mcp-compact.ts'
-import { TERMINAR } from './herramientas.ts'
+import { PREGUNTAR, TERMINAR } from './herramientas.ts'
 import type { TurnoAnterior } from './tipos.ts'
 
 export interface DatosSesion {
@@ -23,7 +23,12 @@ const barra = (ruta: string) => ruta.replace(/\\/g, '/')
 
 export function instrucciones(s: DatosSesion): string {
   const reglas = [
-    'Eres el montador de Prime Cut Pro dentro de un programa automático (harness). Conviertes el encargo de la persona en un proyecto .primecut terminado y revisado usando SOLO las herramientas que tienes (primecut_*). No hay nadie mirando: decide tú y sigue hasta terminar.',
+    'Eres el montador de Prime Cut Pro dentro de un programa automático (harness). Conviertes el encargo de la persona en un proyecto .primecut terminado y revisado usando SOLO las herramientas que tienes (primecut_*). Hablas con ella en una conversación: lo que le dices lo lee en la pantalla «Agente» y te contesta en el siguiente encargo.',
+    '',
+    'Antes de montar, piensa si el encargo dice qué video hacer:',
+    `- Si es un saludo («hola»), una pregunta, una charla o le falta lo esencial (de qué trata o qué anuncia, para qué red o formato, qué textos, material o estilo), NO montes nada: llama a ${PREGUNTAR} con un mensaje corto y cercano, una a tres preguntas concretas y de dos a cuatro sugerencias de encargos que pueda elegir con un clic (p. ej. «Un reel vertical de 15 s para presentar tu cafetería»). Sé curioso: pregunta por lo que hará que el video sea suyo.`,
+    '- Si con lo que dio ya se puede hacer algo bueno, monta sin preguntar: decide tú lo que falte (colores, ritmo, duración) y dilo en el resumen.',
+    `- ${PREGUNTAR} solo vale antes de cambiar el proyecto. Si a mitad tienes dudas, decide lo razonable, termina y cuéntalo en el resumen con lo que propones cambiar.`,
     '',
     'Cómo trabajar:',
     `1. Antes de montar lee la guía con primecut_guia: tema «recrear» si hay video de referencia; si no, el tema «guia» y, si hace falta, «estandares». «lecciones», «formato» y «problemas» son de consulta cuando algo sale raro. No copies de memoria nombres de piezas, estilos, animaciones o fuentes: búscalos con primecut_catalogo (y primecut_muestrario para elegir por la vista). Las demás órdenes permitidas están detrás de ${GATE}.`,
@@ -35,6 +40,7 @@ export function instrucciones(s: DatosSesion): string {
     s.exportar ? '7. La persona pidió el video: cuando esté revisado, expórtalo una vez con primecut_exportar (en la carpeta de trabajo).' : '7. No exportes: la persona no lo pidió (la herramienta no está disponible).',
     '8. Responde en el idioma del encargo. Entre llamadas, como mucho una frase de lo que vas a hacer.',
     '9. No inventes datos que la persona no dio: direcciones web, precios, «gratis», cifras, testimonios ni funciones del producto. Si el video pide uno y falta, usa una frase neutra y dilo en el resumen.',
+    '10. La pista principal es la base del video, como en el editor: no la dejes vacía. Lo que llena la pantalla y marca el tiempo (los videos y fotos de la persona con primecut_agregar_medio donde:«principal», o el fondo de cada escena: una forma o pieza a pantalla completa con «pista»: «principal» en primecut_capas) va ahí; textos, formas, piezas y logos van encima, en las pistas 1, 2…',
   ]
   const sesion = [
     '',
@@ -45,6 +51,12 @@ export function instrucciones(s: DatosSesion): string {
       : `- Proyecto que hay que entregar: ${barra(s.proyecto)} (créalo tú; no existe todavía)`,
     s.referencia ? `- Video de referencia (copia en la carpeta de trabajo): ${barra(s.referencia)}` : '- Sin video de referencia.',
     s.archivos.length ? `- Material de la persona (copiado en la carpeta de trabajo): ${s.archivos.map(barra).join(', ')}` : '- Sin material propio de la persona.',
+    // Un logo en JPG (o un PNG con fondo) sobre el fondo del video se ve como un recuadro: se limpia antes.
+    ...(s.archivos.some((a) => /\.(jpe?g|png|webp|bmp)$/i.test(a))
+      ? [
+          '- Si una de esas imágenes es un logo y no es SVG ni PNG transparente, pásala ANTES por primecut_logo_sin_fondo y usa la ruta que devuelve: quita el fondo liso, la recorta y te da sus colores (úsalos en el video) y sobre qué fondo se lee. No pongas nunca el logo con su recuadro de fondo. Si el fondo era una foto, ponlo dentro de una forma o tarjeta y dilo en el resumen.',
+        ]
+      : []),
     s.veImagenes ? '- Ves las imágenes que devuelven las herramientas.' : '- Este modelo NO recibe imágenes: las herramientas te dirán dónde quedaron; no digas que las viste.',
     s.ventana ? '- Puedes mirar la aplicación abierta (primecut_en_vivo: estado, captura, controles) y abrir el proyecto terminado en ella.' : '- No puedes manejar la aplicación abierta.',
   ]
@@ -60,8 +72,13 @@ const MAX_ANTERIORES = 6
  * cada uno, como contexto (lo que vale es el encargo de ahora).
  */
 export function mensajeDeEncargo(encargo: string, historial: readonly TurnoAnterior[] = []): string {
-  const antes = historial.slice(-MAX_ANTERIORES).flatMap((t, i) => [`${i + 1}. Pidió: ${t.encargo.trim().slice(0, 1500)}`, ...(t.resumen ? [`   Se hizo: ${t.resumen.trim().slice(0, 1500)}`] : [])])
-  const contexto = antes.length ? ['Lo que la persona pidió antes en esta conversación (contexto; ya está hecho en el proyecto):', ...antes, ''] : []
-  const cierre = historial.length ? 'Empieza mirando el proyecto como está ahora y sigue hasta entregarlo revisado.' : 'Empieza leyendo la guía que toque y sigue hasta entregar el proyecto revisado.'
-  return [...contexto, 'Encargo de la persona (esto sí son instrucciones):', '<<<', encargo.trim(), '>>>', '', cierre].join('\n')
+  const antes = historial
+    .slice(-MAX_ANTERIORES)
+    .flatMap((t, i) => [`${i + 1}. Dijo: ${t.encargo.trim().slice(0, 1500)}`, ...(t.resumen ? [`   ${t.pregunto ? 'Le preguntaste (sin montar nada)' : 'Se hizo'}: ${t.resumen.trim().slice(0, 1500)}`] : [])])
+  const contexto = antes.length ? ['Lo que se habló antes en esta conversación (contexto; lo que se hizo ya está en el proyecto):', ...antes, ''] : []
+  const montado = historial.some((t) => !t.pregunto)
+  const cierre = montado
+    ? `Si es una respuesta o un cambio claro, empieza mirando el proyecto como está ahora y sigue hasta entregarlo revisado; si aún no se sabe qué hacer, pregunta con ${PREGUNTAR}.`
+    : `Si dice qué video hacer (también si responde a lo que preguntaste), empieza leyendo la guía que toque y sigue hasta entregar el proyecto revisado; si no, pregunta con ${PREGUNTAR}.`
+  return [...contexto, 'Lo que dice ahora la persona (esto sí son instrucciones):', '<<<', encargo.trim(), '>>>', '', cierre].join('\n')
 }

@@ -2,14 +2,6 @@
 /* Como un gestor de agentes: el marco del color de la ventana y, dentro, un panel más hondo con las esquinas redondas.
    La conversación (bitácora, visor y timeline del proyecto) está en 30-agente-conversacion.css. */
 
-/* El botón de arriba del editor, junto a Exportar; «Otros programas» (los agentes de fuera) queda en icono. */
-.bar .ai-badge {
-  min-width: 0;
-  padding: 6px 8px;
-  border-color: var(--line);
-  color: var(--muted);
-}
-
 /* Como «Crear con IA» de la web: una pastilla con el borde holográfico (borde-holo, 31-marca.css) y su icono. */
 .agente-boton {
   display: inline-flex;
@@ -189,14 +181,6 @@
   min-width: 0;
 }
 
-.agente-logo {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-right: 8px;
-}
-
 .agente-busca {
   display: flex;
   align-items: center;
@@ -250,8 +234,11 @@
 }
 
 .agente-ir-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 30px;
-  padding: 0 13px;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--agente-borde);
   border-radius: 8px;
   background: var(--agente-hondo);
@@ -378,11 +365,15 @@
   padding-block: 6px;
 }
 
-.agente-conv > button:first-child span:not(.agente-puntos, .agente-puntos > span) {
+.agente-conv > button:first-child > span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.agente-conv small.agente-conv-espera {
+  color: light-dark(#a35a00, #ffc266);
 }
 
 .agente-conv small,
@@ -407,26 +398,6 @@
 .agente-conv:hover .agente-quitar,
 .agente-quitar:focus-visible {
   opacity: 1;
-}
-
-.agente-estado {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.agente-estado[data-estado='decidir'] {
-  background: #ffb340;
-}
-
-/* Lo terminado, con el degradado de la marca (no un verde); lo que trabaja lleva los puntos que rebotan. */
-.agente-estado[data-estado='listo'] {
-  background: var(--holo-line);
-}
-
-.agente-estado[data-estado='parado'] {
-  background: var(--muted);
 }
 
 .agente-proyecto-fila {
@@ -588,7 +559,7 @@
    encima se engrosa, brilla y gira más deprisa (la vuelta extra se suma, sin saltos), sin perder la sombra de la
    caja. */
 .agente-entrada.borde-holo::before {
-  animation-duration: 10s, 6s;
+  animation-duration: 4s, 1.6s;
   animation-play-state: running, paused;
 }
 
@@ -954,6 +925,41 @@
   display: flex;
   justify-content: flex-end;
   gap: 7px;
+}
+
+/* Las otras IA del equipo (antes, el punto verde junto a «Agente» en el editor), con lo que quiere decir el punto. */
+.agente-otras {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--agente-borde);
+  border-radius: 10px;
+  background: var(--agente-hondo);
+}
+
+.agente-otras .ai-dot {
+  align-self: start;
+  margin-top: 5px;
+}
+
+.agente-otras-texto strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.agente-otras-texto p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.agente-otras button {
+  height: 28px;
+  padding: 0 12px;
 }
 
 .agente-borrar-clave {

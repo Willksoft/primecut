@@ -1,5 +1,5 @@
 /**
- * La ventana «Agentes»: el botón de arriba la abre sin apagar nada, se cambia de apartado,
+ * La ventana «Agentes»: «Conectar» en los ajustes del agente la abre sin apagar nada, se cambia de apartado,
  * «Copiar» usa el portapapeles y sin la aplicación no se rompe.
  */
 import { act, useRef, type ReactNode } from 'react'
@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { platform, type AiEditorConfig } from '../platform'
 import { setPref, usePrefs } from '../preferences'
 import { useStore } from '../store'
-import { AgentsBadge, AgentsDialog } from './AgentsDialog'
+import { OtrasIA } from './AgentModelos'
+import { AgentsDialog } from './AgentsDialog'
 
 let root: Root | null = null
 let host: HTMLElement | null = null
@@ -48,12 +49,12 @@ async function settle(times = 8): Promise<void> {
 
 const button = (element: HTMLElement, text: string) => [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
 
-/** El botón de arriba con la ventana, como los pinta App. */
+/** «Otras IA» de los ajustes del agente con la ventana, como los pinta la pantalla «Agente». */
 function HeaderWithAgents() {
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <>
-      <AgentsBadge onOpen={() => dialog.current?.showModal()} />
+      <OtrasIA onOtros={() => dialog.current?.showModal()} />
       <AgentsDialog dialog={dialog} />
     </>
   )
@@ -69,13 +70,13 @@ async function render(element: ReactNode): Promise<HTMLElement> {
 
 async function renderOpen(): Promise<HTMLElement> {
   const element = await render(<HeaderWithAgents />)
-  await act(async () => element.querySelector<HTMLButtonElement>('button[aria-label="Agentes"]')!.click())
+  await act(async () => element.querySelector<HTMLButtonElement>('.agente-otras button')!.click())
   await settle()
   return element
 }
 
 describe('Agentes', () => {
-  test('el botón de arriba abre la ventana y no apaga el control', async () => {
+  test('«Conectar» abre la ventana y no apaga el control', async () => {
     const element = await renderOpen()
     const dialog = element.querySelector<HTMLDialogElement>('dialog.agentes')!
     expect(dialog.open).toBe(true)

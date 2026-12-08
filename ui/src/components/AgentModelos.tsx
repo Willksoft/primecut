@@ -8,6 +8,8 @@ import { guardarAjustes, verAjustes } from '../agente'
 import { Check, ChevronDown, Search } from '../icons'
 import { casaDe, casaDelProveedor, leerListaModelos, nombreBonito, type ListaModelosIA, type ModeloIA } from '../model/modelosIA'
 import { hosted, platform, type AgentSettings } from '../platform'
+import { usePrefs } from '../preferences'
+import { cambiarControlIA } from './AiSetup'
 import { Dropdown } from './Dropdown'
 import { LogoModelo } from './LogoModelo'
 
@@ -56,7 +58,31 @@ export function ModeloEnLaCaja({ ajustes }: { ajustes: AgentSettings }) {
   )
 }
 
-export function AjustesDelModelo({ ajustes }: { ajustes: AgentSettings }) {
+/**
+ * El permiso para las IA de fuera (antes, el punto verde junto a «Agente» en el editor), explicado: qué son, qué pueden
+ * hacer y qué quiere decir el punto. Se enciende aquí mismo; «Conectar» abre la ventana con cada programa.
+ */
+export function OtrasIA({ onOtros }: { onOtros: () => void }) {
+  const on = usePrefs((s) => s.aiControl)
+  return (
+    <div className="agente-otras" data-sin-ia>
+      <span className="ai-dot" data-on={on || undefined} aria-hidden />
+      <div className="agente-otras-texto">
+        <strong>Otras IA de tu equipo · {on ? 'con permiso' : 'sin permiso'}</strong>
+        <p>
+          Además de este agente, Claude Code, Codex, Cursor u otra IA que tengas instalada pueden manejar Prime Cut por MCP: abrir proyectos, montar capas y mirar
+          cómo queda. Con el punto verde tienen permiso para usar esta ventana; apagado, solo trabajan en archivos. Lo que hagan se deshace con Ctrl+Z.
+        </p>
+      </div>
+      <input type="checkbox" role="switch" aria-label="Permitir que otras IA usen esta ventana" checked={on} onChange={(e) => void cambiarControlIA(e.target.checked)} />
+      <button className="secondary" onClick={onOtros} title="Conectar Claude Code, Codex, Cursor y otros programas">
+        Conectar
+      </button>
+    </div>
+  )
+}
+
+export function AjustesDelModelo({ ajustes, onOtros }: { ajustes: AgentSettings; onOtros: () => void }) {
   const [proveedor, setProveedor] = useState(ajustes.proveedor)
   const [modelo, setModelo] = useState(ajustes.modelo)
   const [clave, setClave] = useState('')
@@ -153,6 +179,7 @@ export function AjustesDelModelo({ ajustes }: { ajustes: AgentSettings }) {
       <p className="note agente-ajustes-nota" data-aviso={(!estado.cargando && (estado.error || lista?.aviso)) || undefined}>
         {nota} La clave se guarda cifrada en este equipo.
       </p>
+      <OtrasIA onOtros={onOtros} />
       <div className="agente-ajustes-botones">
         {elegido?.guardada && (
           <button className="secondary agente-borrar-clave" onClick={() => void guardarAjustes(proveedor, modelo || ajustes.modelo, '', nombreDe(modelo || ajustes.modelo)).then((ok) => ok && cerrar())}>

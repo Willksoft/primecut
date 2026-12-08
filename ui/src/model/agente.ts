@@ -7,13 +7,16 @@ import { parse, restore } from './project.ts'
 import { duration, length } from './timeline.ts'
 
 export interface ResumenAgente {
-  estado: 'terminado' | 'incompleto' | 'cancelado' | 'error'
+  /** «pregunta»: no montó nada; contestó con preguntas y sugerencias y espera a la persona. */
+  estado: 'terminado' | 'pregunta' | 'incompleto' | 'cancelado' | 'error'
   motivo: string
   proyecto: string
   existeProyecto: boolean
   segundos: number
   costeUsd: number
   resumenDelModelo?: string
+  /** Con «pregunta»: encargos que se eligen con un clic. */
+  sugerencias?: string[]
   revision: { aprobado: boolean; pendientes: string[] } | null
 }
 
@@ -22,7 +25,9 @@ export type EventoAgente =
   | { tipo: 'paso'; paso: number; maximo: number }
   | { tipo: 'modelo'; texto: string }
   | { tipo: 'correccion'; texto: string }
-  | { tipo: 'resultado'; herramienta: string; ok: boolean; texto: string; urls: string[] }
+  /** Lo que pide una orden (datos en JSON, recortados): para decir en la bitácora qué hace en concreto. */
+  | { tipo: 'llamada'; id: string; herramienta: string; datos: string }
+  | { tipo: 'resultado'; id?: string; herramienta: string; ok: boolean; texto: string; urls: string[] }
   | { tipo: 'cambio'; proyecto: string; datos?: unknown }
   | { tipo: 'aviso'; texto: string }
   | { tipo: 'reintento'; motivo: string }
@@ -40,8 +45,9 @@ function leerResumen(v: unknown): ResumenAgente | null {
   const r = objeto(v)
   if (!r) return null
   const estado = r.estado
-  if (estado !== 'terminado' && estado !== 'incompleto' && estado !== 'cancelado' && estado !== 'error') return null
+  if (estado !== 'terminado' && estado !== 'pregunta' && estado !== 'incompleto' && estado !== 'cancelado' && estado !== 'error') return null
   const revision = objeto(r.revision)
+  const sugerencias = textos(r.sugerencias).filter((s) => s.trim())
   return {
     estado,
     motivo: texto(r.motivo),
@@ -50,6 +56,7 @@ function leerResumen(v: unknown): ResumenAgente | null {
     segundos: numero(r.segundos),
     costeUsd: numero(r.costeUsd),
     ...(typeof r.resumenDelModelo === 'string' && r.resumenDelModelo ? { resumenDelModelo: r.resumenDelModelo } : {}),
+    ...(sugerencias.length ? { sugerencias } : {}),
     revision: revision ? { aprobado: revision.aprobado === true, pendientes: textos(revision.pendientes) } : null,
   }
 }
@@ -66,8 +73,18 @@ export function leerEvento(v: unknown): EventoAgente | null {
     case 'correccion':
     case 'aviso':
       return { tipo: e.tipo, texto: texto(e.texto) }
+    case 'llamada':
+      // Lo breve (un JSON entero con lo que sirve para la frase) si viene; si no, los datos, que pueden ir recortados.
+      return { tipo: 'llamada', id: texto(e.id), herramienta: texto(e.herramienta), datos: (texto(e.breve) || texto(e.datos)).slice(0, 2000) }
     case 'resultado':
-      return { tipo: 'resultado', herramienta: texto(e.herramienta), ok: e.ok === true, texto: texto(e.texto), urls: textos(e.urls) }
+      return {
+        tipo: 'resultado',
+        ...(typeof e.id === 'string' && e.id ? { id: e.id } : {}),
+        herramienta: texto(e.herramienta),
+        ok: e.ok === true,
+        texto: texto(e.texto),
+        urls: textos(e.urls),
+      }
     case 'cambio':
       return { tipo: 'cambio', proyecto: texto(e.proyecto), ...(e.datos !== undefined ? { datos: e.datos } : {}) }
     case 'reintento':
@@ -121,7 +138,97 @@ const FRASES: Record<string, string> = {
   primecut_acciones: 'Usó una acción de la aplicación',
   primecut_biblioteca: 'Buscó sonidos',
   primecut_quitar_fondo: 'Quitó un fondo',
+  primecut_logo_sin_fondo: 'Limpió el fondo del logo',
   primecut_exportar: 'Exportó el video',
+}
+
+/** Lo que está haciendo mientras una orden corre, en gerundio. */
+const HACIENDO: Record<string, string> = {
+  primecut_guia: 'Leyendo la guía',
+  primecut_catalogo: 'Buscando en el catálogo',
+  primecut_muestrario: 'Mirando el muestrario',
+  primecut_nuevo: 'Creando el proyecto',
+  primecut_capas: 'Montando capas',
+  primecut_agregar_texto: 'Poniendo un texto',
+  primecut_agregar_pieza: 'Poniendo una pieza',
+  primecut_agregar_medio: 'Poniendo tu material',
+  primecut_crear_pieza: 'Creando una pieza nueva',
+  primecut_ver: 'Leyendo el proyecto',
+  primecut_ver_cuadros: 'Mirando cómo queda',
+  primecut_revisar: 'Revisando el video',
+  primecut_comparar: 'Comparando con la referencia',
+  primecut_logo_sin_fondo: 'Quitando el fondo del logo',
+  primecut_quitar_fondo: 'Quitando un fondo',
+  primecut_exportar: 'Exportando',
+}
+
+const objetoDe = (json: string): Record<string, unknown> | undefined => {
+  try {
+    return objeto(JSON.parse(json))
+  } catch {
+    // Los datos llegan recortados: si el JSON quedó a medias, la frase va sin detalle.
+    return undefined
+  }
+}
+
+/** «primecut_mas» con «orden» es esa orden con sus «datos». */
+function ordenReal(herramienta: string, datos: Record<string, unknown> | undefined): { nombre: string; datos: Record<string, unknown> | undefined } {
+  if (herramienta !== 'primecut_mas' || typeof datos?.orden !== 'string') return { nombre: herramienta, datos }
+  return { nombre: datos.orden.startsWith('primecut_') ? datos.orden : `primecut_${datos.orden}`, datos: objeto(datos.datos) }
+}
+
+const comillas = (t: string, largo = 32) => `«${frase(t, largo).replace(/[.!?]$/, '')}»`
+
+/** Una capa de primecut_capas dicha en pocas palabras: «el texto «Hola»», «la pieza pn-logo», «un fondo». */
+function capaDicha(c: Record<string, unknown>): string | undefined {
+  if (typeof c.texto === 'string' && c.texto.trim()) return comillas(c.texto)
+  if (typeof c.pieza === 'string') return `la pieza ${c.pieza}`
+  if (c.pista === 'principal') return 'el fondo'
+  if (c.tipo === 'forma') return typeof c.forma === 'string' && c.forma.startsWith('icon-') ? 'un icono' : 'una forma'
+  if (c.tipo === 'foto' || c.tipo === 'video') return 'tu material'
+  if (c.tipo === 'sonido') return 'un sonido'
+  if (c.tipo === 'ajuste') return 'un ajuste de color o efecto'
+  return undefined
+}
+
+/** El detalle de lo que hizo una orden con sus datos, o undefined si no hay nada que añadir. */
+export function detalle(herramienta: string, json: string): string | undefined {
+  const { nombre, datos: d } = ordenReal(herramienta, objetoDe(json))
+  if (!d) return undefined
+  switch (nombre) {
+    case 'primecut_guia':
+      return typeof d.tema === 'string' ? `Leyó la guía de ${d.tema}` : undefined
+    case 'primecut_catalogo':
+    case 'primecut_muestrario': {
+      const que = typeof d.que === 'string' ? d.que : ''
+      const busca = typeof d.buscar === 'string' ? d.buscar : ''
+      if (busca) return `Buscó ${comillas(busca, 28)}${que ? ` en ${que}` : ''}`
+      return que ? `${nombre === 'primecut_muestrario' ? 'Miró el muestrario de' : 'Miró en el catálogo'} ${que}` : undefined
+    }
+    case 'primecut_capas': {
+      const capas = Array.isArray(d.capas) ? (d.capas as unknown[]).map(objeto).filter((c): c is Record<string, unknown> => Boolean(c)) : []
+      if (!capas.length) return undefined
+      const nuevas = capas.filter((c) => c.editar === undefined && c.principal === undefined && c.capa === undefined)
+      const dichas = [...new Set(nuevas.map(capaDicha).filter((t): t is string => Boolean(t)))]
+      if (!nuevas.length) return capas.length === 1 ? 'Ajustó una capa' : `Ajustó ${capas.length} capas`
+      const lista = dichas.slice(0, 2).join(' y ')
+      return nuevas.length === 1 ? `Puso ${lista || 'una capa'}` : `Montó ${nuevas.length} capas${lista ? `: ${lista}${dichas.length > 2 ? '…' : ''}` : ''}`
+    }
+    case 'primecut_agregar_texto':
+      return typeof d.texto === 'string' ? `Puso el texto ${comillas(d.texto)}` : undefined
+    case 'primecut_agregar_pieza':
+      return typeof d.tipo === 'string' ? `Puso la pieza ${d.tipo}` : typeof d.pieza === 'string' ? `Puso la pieza ${d.pieza}` : undefined
+    case 'primecut_nuevo':
+      return typeof d.formato === 'string' ? `Creó el proyecto en ${d.formato}` : undefined
+    case 'primecut_ver_cuadros': {
+      const s = Array.isArray(d.segundos) ? (d.segundos as unknown[]).filter((x): x is number => typeof x === 'number') : []
+      return s.length ? `Miró cómo queda en ${s.slice(0, 4).map((x) => `${Math.round(x * 10) / 10} s`).join(', ')}` : undefined
+    }
+    case 'primecut_duracion':
+      return typeof d.segundos === 'number' ? `Dejó el video en ${d.segundos} s` : undefined
+    default:
+      return undefined
+  }
 }
 
 export type TipoLinea = 'hecho' | 'aviso' | 'bien' | 'tu' | 'ahora' | 'error'
@@ -155,7 +262,9 @@ function primerHallazgo(t: string): string | undefined {
   return que ? frase(que.replace(/\\"/g, '"'), 80) : undefined
 }
 
-function lineaDe(r: Registro): Linea | undefined {
+type Pedidos = Map<string, { herramienta: string; datos: string }>
+
+function lineaDe(r: Registro, pedidos: Pedidos): Linea | undefined {
   const e = r.evento
   switch (e.tipo) {
     case 'correccion':
@@ -167,7 +276,9 @@ function lineaDe(r: Registro): Linea | undefined {
         const que = primerHallazgo(e.texto)
         return { en: r.en, texto: que ? `Revisión: ${que}` : 'La revisión pide cambios', tipo: 'aviso' }
       }
-      const dicho = FRASES[e.herramienta]
+      // Con lo que pidió la orden, la frase dice qué hizo en concreto; sin eso, la frase de siempre.
+      const pedido = e.id ? pedidos.get(e.id) : undefined
+      const dicho = (pedido && FRASES[e.herramienta] ? detalle(pedido.herramienta, pedido.datos) : undefined) ?? FRASES[e.herramienta]
       if (!dicho) return undefined
       return { en: r.en, texto: dicho, tipo: 'hecho', ...(e.urls.length ? { imagenes: e.urls } : {}) }
     }
@@ -179,6 +290,8 @@ function lineaDe(r: Registro): Linea | undefined {
       return { en: r.en, texto: 'La conexión falló: reintentando', tipo: 'aviso' }
     case 'fin': {
       const s = e.resumen
+      // Lo que pregunta sale como su mensaje, en la conversación: no es un paso de la bitácora.
+      if (s.estado === 'pregunta') return undefined
       if (s.estado === 'terminado') return { en: r.en, texto: 'Listo y revisado', tipo: 'bien' }
       if (s.estado === 'cancelado') return { en: r.en, texto: 'Parado', tipo: 'aviso' }
       return { en: r.en, texto: `${s.estado === 'error' ? 'Error' : 'Se paró sin terminar'}: ${frase(s.motivo, 140)}`, tipo: s.estado === 'error' ? 'error' : 'aviso' }
@@ -196,8 +309,10 @@ function lineaDe(r: Registro): Linea | undefined {
  */
 export function bitacora(registros: readonly Registro[], trabajando: boolean): Linea[] {
   const lineas: Linea[] = []
+  const pedidos: Pedidos = new Map()
   for (const r of registros) {
-    const linea = lineaDe(r)
+    if (r.evento.tipo === 'llamada') pedidos.set(r.evento.id, { herramienta: r.evento.herramienta, datos: r.evento.datos })
+    const linea = lineaDe(r, pedidos)
     if (!linea) continue
     const ultima = lineas.at(-1)
     if (ultima && ultima.texto === linea.texto && ultima.tipo === linea.tipo && linea.tipo !== 'tu') {
@@ -207,13 +322,31 @@ export function bitacora(registros: readonly Registro[], trabajando: boolean): L
     }
     lineas.push(linea)
   }
-  if (trabajando) {
-    const dicho = [...registros].reverse().find((r) => r.evento.tipo === 'modelo' && r.evento.texto.trim())
-    const ultimo = registros.at(-1)
-    const ahora = dicho?.evento.tipo === 'modelo' ? frase(dicho.evento.texto) : 'Pensando'
-    lineas.push({ en: ultimo?.en ?? 0, texto: ahora, tipo: 'ahora' })
-  }
+  if (trabajando) lineas.push({ en: registros.at(-1)?.en ?? 0, texto: ahora(registros, lineas.at(-1)?.texto), tipo: 'ahora' })
   return lineas
+}
+
+/**
+ * Lo que hace en este momento: la orden que está corriendo (en gerundio) o, si está pensando, lo que dijo que
+ * iba a hacer, pero solo si lo dijo después de lo último hecho (si no, repetiría la línea de encima).
+ */
+function ahora(registros: readonly Registro[], ultimaLinea: string | undefined): string {
+  const corriendo = new Map<string, string>()
+  let dicho: string | undefined
+  for (const r of registros) {
+    const e = r.evento
+    if (e.tipo === 'llamada') corriendo.set(e.id, ordenReal(e.herramienta, objetoDe(e.datos)).nombre)
+    else if (e.tipo === 'resultado') {
+      if (e.id) corriendo.delete(e.id)
+      else corriendo.clear()
+      dicho = undefined
+    } else if (e.tipo === 'modelo' && e.texto.trim()) dicho = frase(e.texto)
+  }
+  const orden = [...corriendo.values()].at(-1)
+  if (orden) return HACIENDO[orden] ?? 'Trabajando'
+  const limpio = dicho?.replace(/[.…]+$/, '')
+  if (limpio && limpio.toLowerCase() !== ultimaLinea?.toLowerCase()) return dicho!
+  return registros.some((r) => r.evento.tipo === 'resultado') ? 'Pensando el siguiente paso' : 'Pensando'
 }
 
 /** Las imágenes más recientes que miró el agente. */

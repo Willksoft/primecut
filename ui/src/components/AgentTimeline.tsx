@@ -4,16 +4,16 @@
  * mirar: no se arrastra ni se elige nada; lo que hace el agente se toca en el editor.
  */
 import { useEffect, useMemo, useRef } from 'react'
-import { useVista } from '../agente'
 import { onThumbnail } from '../media/shared'
-import { esSonido, montaje } from '../model/agente'
+import { esSonido } from '../model/agente'
 import { atResolution, canvasSize } from '../model/compose'
 import { isBase, isGap } from '../model/gaps'
-import { projectData, useStore } from '../store'
+import { useStore } from '../store'
 import { useTheme } from '../theme'
 import { fittedView } from '../timelineView'
 import { drawTimeline, fitCanvas, layout, type TimelineScene } from './timelineDraw'
 import { TrackButtons } from './TrackButtons'
+import { useMontajeDelAgente } from './useMontajeDelAgente'
 
 const nombreDe = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta
 
@@ -32,21 +32,10 @@ const VACIO: TimelineScene = {
 }
 
 export function AgentTimeline() {
-  const { datos: suyos, proyectoId, conversacion } = useVista()
-  const abierto = useStore((s) => s.projectId)
-  const items = useStore((s) => s.items)
   const media = useStore((s) => s.media)
-  const order = useStore((s) => s.order)
   const dark = useTheme((s) => s.dark)
-  // Antes de que entregue nada, el proyecto sobre el que va a trabajar, si es el abierto.
-  const datos = useMemo(() => {
-    void items // se vuelve a leer cuando cambia el proyecto abierto
-    return suyos ?? (proyectoId && proyectoId === abierto && !conversacion?.turnos.length ? projectData() : null)
-  }, [suyos, proyectoId, abierto, conversacion, items])
+  const hecho = useMontajeDelAgente()
   const proyecto = useMemo(() => {
-    // Los archivos que ya están abiertos se reconocen por la ruta: así se ven sus imágenes y sus ondas.
-    const porRuta = new Map(order.flatMap((id) => (media[id]?.info.path ? [[media[id].info.path.toLowerCase(), id] as const] : [])))
-    const hecho = datos ? montaje(datos, (ruta) => porRuta.get(ruta.toLowerCase()) ?? ruta) : null
     if (!hecho) return null
     const escena: TimelineScene = {
       clips: hecho.clips,
@@ -63,7 +52,7 @@ export function AgentTimeline() {
       audioOnly: esSonido,
     }
     return { escena, total: hecho.total }
-  }, [datos, media, order])
+  }, [hecho, media])
   const escena = proyecto?.escena ?? VACIO
   const capas = escena.items.length + escena.clips.filter((c) => !isBase(c) && !isGap(c)).length
   const lienzo = useRef<HTMLCanvasElement>(null)

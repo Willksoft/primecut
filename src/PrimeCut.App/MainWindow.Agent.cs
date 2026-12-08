@@ -178,6 +178,32 @@ public partial class MainWindow
     }
 
     /// <summary>La persona elige un video de referencia o su material (logo, fotos, música).</summary>
+    /// <summary>Lo que la persona eligió o soltó para el agente en esta sesión: solo de eso se enseñan miniaturas.</summary>
+    private readonly HashSet<string> agentGiven = new(StringComparer.OrdinalIgnoreCase);
+
+    private string[] AgentGive(IEnumerable<string> paths)
+    {
+        var list = paths.Where(File.Exists).ToArray();
+        foreach (var p in list) agentGiven.Add(Path.GetFullPath(p));
+        return list;
+    }
+
+    private static readonly string[] AgentPictures = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"];
+
+    /// <summary>Miniaturas del material de un encargo: la dirección de cada imagen dada por la persona (o de la carpeta del agente), o null.</summary>
+    private JsonArray AgentThumbs(JsonElement root)
+    {
+        var result = new JsonArray();
+        foreach (var item in root.GetProperty("rutas").EnumerateArray())
+        {
+            var p = item.GetString() ?? "";
+            var ok = p.Length > 0 && File.Exists(p) && AgentPictures.Contains(Path.GetExtension(p).ToLowerInvariant())
+                && (agentGiven.Contains(Path.GetFullPath(p)) || AgentWithin(p));
+            result.Add(ok ? (JsonNode)server.Add(p) : null);
+        }
+        return result;
+    }
+
     private string[] AgentPick(JsonElement root)
     {
         var reference = root.GetProperty("kind").GetString() == "referencia";
@@ -189,7 +215,7 @@ public partial class MainWindow
                 ? "Videos|*.mp4;*.mov;*.m4v;*.webm;*.mkv|Todos|*.*"
                 : "Imágenes, audio y video|*.png;*.jpg;*.jpeg;*.webp;*.svg;*.gif;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.mp4;*.mov;*.webm|Todos|*.*",
         };
-        return dialog.ShowDialog(this) == true ? dialog.FileNames : [];
+        return dialog.ShowDialog(this) == true ? AgentGive(dialog.FileNames) : [];
     }
 
     private bool AgentWithin(string path)

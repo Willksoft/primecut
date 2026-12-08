@@ -9,6 +9,7 @@ import { platform } from './platform'
 import { setPref } from './preferences'
 import { currentStep, markStep, sleep, state, until } from './selftest-shared'
 import { useStore } from './store'
+import { TITLE } from './model/title'
 
 const boton = (texto: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('.agente button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === texto)
@@ -52,6 +53,10 @@ export async function agentScreen(): Promise<object> {
     document.querySelector<HTMLButtonElement>('.agente-modelo')!.click()
     await until(() => document.querySelectorAll('.agente-modelos [role="option"]').length > 0, 'que salga la lista de modelos', 30_000)
     checks['el panel del modelo marca el elegido'] = Boolean(document.querySelector('.agente-modelos [aria-selected="true"]')) || document.querySelector('.agente-ajustes-nota')?.textContent || 'sin elegido'
+    // El permiso para otras IA del equipo vive aquí, explicado, y no en la cabecera del editor.
+    checks['«Otras IA» está en los ajustes del agente, explicado'] =
+      ((document.querySelector('.agente-otras p')?.textContent?.length ?? 0) > 40 && !document.querySelector('header .ai-badge')) || 'falta el apartado o sigue el botón de la cabecera'
+    await platform.snap('agente-otras-ia')
     // Otro proveedor (sin clave en la prueba): salen los modelos que conoce, con su logo y su nombre sin guiones.
     document.querySelector<HTMLButtonElement>('.agente-proveedor')!.click()
     await sleep(150)
@@ -65,23 +70,54 @@ export async function agentScreen(): Promise<object> {
     await sleep(150)
     await platform.snap('agente-vacio')
 
+    markStep('un saludo no monta nada: pregunta')
+    const proyectoNuevo = () => [...document.querySelectorAll<HTMLButtonElement>('.agente-accion')].find((b) => b.textContent?.trim() === 'Proyecto nuevo')!.click()
+    proyectoNuevo()
+    await sleep(200)
+    await escribir('hola')
+    await until(() => turnos().length === 1 && !v().trabajando && Boolean(turnos()[0].resumen), 'que conteste al saludo', 120_000)
+    const saludoFin = turnos()[0].resumen!
+    checks['a «hola» pregunta en vez de montar'] = (saludoFin.estado === 'pregunta' && !v().resultado) || `${saludoFin.estado} resultado=${String(Boolean(v().resultado))}`
+    checks['y propone por dónde empezar'] = document.querySelectorAll('.agente-sugerencias button').length >= 2 || 'sin sugerencias'
+    const lado = (sel: string) => {
+      const el = document.querySelector(sel)
+      return el ? getComputedStyle(el).alignSelf : 'no está'
+    }
+    checks['lo tuyo a la derecha y lo del agente a la izquierda'] = (/end$/.test(lado('.agente-dicho')) && /start$/.test(lado('.agente-resumen'))) || `${lado('.agente-dicho')} / ${lado('.agente-resumen')}`
+    await sleep(500)
+    await platform.snap('agente-pregunta')
+
     markStep('video nuevo')
-    ;[...document.querySelectorAll<HTMLButtonElement>('.agente-accion')].find((b) => b.textContent?.trim() === 'Proyecto nuevo')!.click()
+    proyectoNuevo()
     await sleep(200)
     const abiertoAntes = state().projectId
     const itemsAntes = state().items.length
     await escribir('Un video de prueba para la cafetería')
     await until(() => v().trabajando || turnos().length > 0, 'que el agente empiece')
-    // El panel de la derecha mientras monta (lo último que miró y el timeline del proyecto), para enseñarlo. Si el guion
-    // acaba antes de mirar, no hay captura: no es un fallo.
-    const viendo = () => v().trabajando && Boolean(document.querySelector('.agente-visor img'))
-    await until(() => viendo() || terminado(1)(), 'que enseñe lo que va mirando', 180_000)
-    if (viendo()) await platform.snap('agente-trabajando')
+    // El panel de la derecha mientras monta (el visor y el timeline del proyecto), para enseñarlo. Si el guion
+    // acaba antes de entregar algo, no hay captura: no es un fallo.
+    const visorVivo = () => Boolean(document.querySelector('.agente-visor canvas:not([hidden])'))
+    const viendo = () => v().trabajando && visorVivo()
+    await until(() => viendo() || terminado(1)(), 'que enseñe lo que va montando', 180_000)
+    if (viendo()) {
+      checks['la lista dice «trabajando» sin puntos'] =
+        (Boolean(document.querySelector('.agente-conv .agente-vivo')) && !document.querySelector('.agente-lado .agente-puntos')) || 'sin palabra o con puntos'
+      await platform.snap('agente-trabajando')
+    }
     await until(terminado(1), 'que el agente termine el video nuevo', 180_000)
     const primero = turnos()[0].resumen!
     checks['el video nuevo termina revisado'] = (primero.estado === 'terminado' && primero.existeProyecto) || JSON.stringify(primero).slice(0, 300)
     checks['la bitácora lo cuenta en frases'] = (bitacora().includes('Creó el proyecto') && bitacora().includes('Listo y revisado')) || bitacora().slice(0, 300)
-    checks['enseña lo que miró'] = Boolean(document.querySelector('.agente-visor img')) || 'sin imagen'
+    // El visor reproduce el proyecto: darle a reproducir hace avanzar el reloj.
+    const reloj = () => document.querySelector('.agente-visor-reloj')?.textContent ?? ''
+    checks['el visor tiene el proyecto para reproducir'] = (visorVivo() && Boolean(boton('Reproducir'))) || 'sin visor'
+    const antesDePlay = reloj()
+    boton('Reproducir')?.click()
+    await until(() => reloj() !== antesDePlay, 'que avance el visor', 10_000).catch(() => undefined)
+    checks['al darle a reproducir avanza'] = reloj() !== antesDePlay || reloj()
+    await sleep(600)
+    await platform.snap('agente-visor')
+    boton('Pausar')?.click()
     checks['el timeline del agente (el del editor) trae sus capas'] = Number(document.querySelector<HTMLElement>('.agente-tl')?.dataset.capas ?? 0) > 0 || 'vacío'
     checks['el proyecto abierto no se tocó'] = (state().projectId === abiertoAntes && state().items.length === itemsAntes) || 'cambió'
     checks['la conversación sale en la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
@@ -100,6 +136,8 @@ export async function agentScreen(): Promise<object> {
     await until(() => !useAgente.getState().abierta && state().projectId !== abiertoAntes, 'que se abra el video del agente', 60_000)
     checks['se abre como proyecto y la conversación queda dentro de él'] = (v().modo === 'proyecto' && v().proyectoId === state().projectId) || `${v().modo} ${String(v().proyectoId)}`
     checks['trae lo que montó, con los dos encargos'] = textos().some((t) => /horario abajo/i.test(t)) || textos().join(' | ')
+    // El fondo va en la pista principal, no flotando encima de un hueco vacío.
+    checks['la pista principal lleva el fondo'] = state().clips.some((c) => c.mediaId === TITLE) || state().clips.map((c) => c.mediaId).join(' ')
     await until(() => state().projects.some((p) => p.id === state().projectId), 'que salga en «Tus proyectos»', 10_000).catch(() => undefined)
     checks['está en «Tus proyectos»'] = state().projects.some((p) => p.id === state().projectId) || 'no aparece'
     checks['el resultado sigue en la carpeta del agente'] = Boolean(resultado)
@@ -166,6 +204,21 @@ export async function agentScreen(): Promise<object> {
     boton('Conversación anterior')!.click()
     await sleep(200)
     checks['«atrás» vuelve a la conversación de antes'] = useAgente.getState().activa === deAntes || String(useAgente.getState().activa)
+
+    markStep('arrastrar archivos encima')
+    // Un logo y un video arrastrados: se ofrece soltarlos como material o como referencia, y no entran al editor.
+    const arrastrados = new DataTransfer()
+    arrastrados.items.add(new File(['x'], 'logo.jpg', { type: 'image/jpeg' }))
+    arrastrados.items.add(new File(['x'], 'referencia.mp4', { type: 'video/mp4' }))
+    const arrastrar = (donde: Element, tipo: string) => donde.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer: arrastrados }))
+    const enBiblioteca = state().order.length
+    arrastrar(document.querySelector('.agente-centro')!, 'dragenter')
+    await sleep(250)
+    checks['al arrastrar archivos encima, ofrece material o referencia'] = document.querySelectorAll('.agente-soltar > div').length === 2 || String(document.querySelectorAll('.agente-soltar > div').length)
+    await platform.snap('agente-soltar')
+    arrastrar(document.querySelector('.agente-soltar > div')!, 'drop')
+    await sleep(600)
+    checks['soltarlos no los mete en el editor'] = (!document.querySelector('.agente-soltar') && state().order.length === enBiblioteca) || `${state().order.length - enBiblioteca} nuevos`
 
     markStep('volver al editor')
     boton('Volver al editor')!.click()

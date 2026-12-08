@@ -22,6 +22,10 @@ import { dropDiscarded, leaveProject, loadProject, notify, openStored, projectDa
 
 export interface Turno {
   encargo: string
+  /** Lo que la persona mandó con este encargo (logo, fotos, música), para enseñarlo en su burbuja. */
+  adjuntos?: string[]
+  /** El video de referencia que mandó con este encargo. */
+  referencia?: string
   inicio: number
   registros: Registro[]
   resumen?: ResumenAgente
@@ -210,7 +214,18 @@ export function leerGuardadas(texto: string | null): Conversacion[] {
         return ev ? [{ evento: ev, en: numero((r as Record<string, unknown>).en) }] : []
       })
       const fin = registros.find((r) => r.evento.tipo === 'fin')?.evento
-      return [{ encargo, inicio: numero(x.inicio), registros, ...(fin?.tipo === 'fin' ? { resumen: fin.resumen } : {}) }]
+      const adjuntos = (Array.isArray(x.adjuntos) ? (x.adjuntos as unknown[]) : []).filter((a): a is string => typeof a === 'string')
+      const referencia = texto_(x.referencia)
+      return [
+        {
+          encargo,
+          ...(adjuntos.length ? { adjuntos } : {}),
+          ...(referencia ? { referencia } : {}),
+          inicio: numero(x.inicio),
+          registros,
+          ...(fin?.tipo === 'fin' ? { resumen: fin.resumen } : {}),
+        },
+      ]
     })
     return [
       {
@@ -321,7 +336,30 @@ export async function elegirMaterial(kind: 'referencia' | 'material'): Promise<v
   }
 }
 
-export const quitarAdjunto = (ruta: string) => set((s) => ({ referencia: s.referencia === ruta ? null : s.referencia, archivos: s.archivos.filter((a) => a !== ruta) }))
+const ES_VIDEO = /\.(mp4|mov|m4v|webm|mkv)$/i
+
+/**
+ * Archivos soltados sobre la pantalla: como material (logo, fotos, música) o, si se sueltan en «Video de
+ * referencia», el primer video como referencia y lo demás como material.
+ */
+export async function soltarMaterial(soltados: ArrayLike<File>, kind: 'referencia' | 'material'): Promise<void> {
+  if (!soltados.length) return
+  if (vista(get()).ocupado) {
+    notify('Espera a que termine: lo que sueltes ahora irá con el próximo encargo.', { key: 'agente-soltar' })
+    return
+  }
+  try {
+    const rutas = await platform.agentDrop(soltados)
+    if (!rutas.length) return
+    const referencia = kind === 'referencia' ? rutas.find((r) => ES_VIDEO.test(r)) : undefined
+    const material = rutas.filter((r) => r !== referencia)
+    set((s) => ({ ...(referencia ? { referencia } : {}), archivos: [...new Set([...s.archivos, ...material])] }))
+  } catch (e) {
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
+export const quitarAdjunto =(ruta: string) => set((s) => ({ referencia: s.referencia === ruta ? null : s.referencia, archivos: s.archivos.filter((a) => a !== ruta) }))
 
 // ——— Trabajar ———
 
@@ -356,19 +394,33 @@ export async function enviar(texto: string): Promise<boolean> {
     c = { id: crypto.randomUUID(), titulo: frase(encargo, 70), proyectoId, turnos: [], resultado: null, antes: null, aplicado: false, conflicto: false, firmaAlEmpezar: null, datos: null, creada: ahora, actualizada: ahora }
     set((x) => ({ conversaciones: [c!, ...x.conversaciones], activa: c!.id }))
   }
-  const historial = c.turnos.map((t) => ({ encargo: t.encargo, ...(t.resumen?.resumenDelModelo ? { resumen: t.resumen.resumenDelModelo } : {}) }))
+  const historial = c.turnos.map((t) => ({
+    encargo: t.encargo,
+    ...(t.resumen?.resumenDelModelo ? { resumen: t.resumen.resumenDelModelo } : {}),
+    // Lo que solo preguntó viaja marcado: así sabe que aún no montó nada.
+    ...(t.resumen?.estado === 'pregunta' ? { pregunto: true } : {}),
+  }))
   const antes = proyectoId ? projectData() : null
   // Un video nuevo que aún no se abrió sigue sobre lo que entregó el agente.
   const baseRuta = !proyectoId && c.resultado ? c.resultado : undefined
-  const turno: Turno = { encargo, inicio: Date.now(), registros: [] }
+  const turno: Turno = {
+    encargo,
+    ...(s.archivos.length ? { adjuntos: [...s.archivos] } : {}),
+    ...(s.referencia ? { referencia: s.referencia } : {}),
+    inicio: Date.now(),
+    registros: [],
+  }
+  // El material de los encargos anteriores de esta conversación sigue valiendo: un logo de antes no se pierde.
+  const material = [...new Set([...c.turnos.flatMap((t) => t.adjuntos ?? []), ...s.archivos])]
+  const referencia = s.referencia ?? c.turnos.findLast((t) => t.referencia)?.referencia
   const id = c.id
   cambiar(id, (x) => ({ turnos: [...x.turnos, turno], conflicto: false, aplicado: false, ...(antes ? { antes, firmaAlEmpezar: firma(), datos: antes } : {}) }))
   set({ enMarcha: id })
   try {
     await platform.agentStart({
       encargo,
-      ...(s.archivos.length ? { archivos: s.archivos } : {}),
-      ...(s.referencia ? { referencia: s.referencia } : {}),
+      ...(material.length ? { archivos: material } : {}),
+      ...(referencia ? { referencia } : {}),
       ...(antes ? { base: antes, nombre: useStore.getState().project ?? undefined } : {}),
       ...(baseRuta ? { baseRuta } : {}),
       ...(historial.length ? { historial } : {}),
@@ -416,15 +468,18 @@ export function alEvento(crudo: unknown): void {
 }
 
 async function acabar(id: string, resumen: ResumenAgente): Promise<void> {
+  // Si solo preguntó, no entregó nada: lo de antes (su resultado, el proyecto) se queda como estaba.
+  const pregunto = resumen.estado === 'pregunta'
   cambiar(id, (c) => {
     const turnos = [...c.turnos]
     turnos[turnos.length - 1] = { ...turnos[turnos.length - 1], resumen }
-    return { turnos, ...(resumen.existeProyecto ? { resultado: resumen.proyecto } : {}) }
+    return { turnos, ...(resumen.existeProyecto && !pregunto ? { resultado: resumen.proyecto } : {}) }
   })
   set({ enMarcha: null })
   const aviso = (texto: string) => {
     if (!get().abierta || get().activa !== id) notify(texto, { key: 'agente', action: { label: 'Ver', run: () => verConversacion(id) } })
   }
+  if (pregunto) return aviso('El agente te pregunta algo antes de montar.')
   if (!resumen.existeProyecto) return aviso('El agente se paró sin entregar nada.')
   try {
     cambiar(id, { datos: await platform.agentProject(resumen.proyecto) })

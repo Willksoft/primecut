@@ -21,6 +21,10 @@ import { comprobarDatos, DATOS_ESCRITURA, RutaProhibida } from './rutas.ts'
 import type { DefinicionHerramienta, Imagen } from './tipos.ts'
 
 export const TERMINAR = 'harness_terminar'
+/** Contestar a la persona sin montar nada: preguntas y sugerencias cuando el encargo no dice qué video hacer. */
+export const PREGUNTAR = 'harness_preguntar'
+/** Las dos órdenes propias del harness (no son de Prime Cut Pro). */
+export const PROPIAS = [TERMINAR, PREGUNTAR]
 
 export interface Politica {
   /** Carpeta de trabajo: todo lo que se escribe va aquí dentro. */
@@ -33,6 +37,8 @@ export interface Politica {
   todas: boolean
   /** Hay video de referencia: se ofrecen también comparar y fidelidad. */
   conReferencia: boolean
+  /** La persona dio imágenes (quizá un logo con fondo): se ofrece también limpiar el logo. */
+  conImagenes?: boolean
 }
 
 interface Regla {
@@ -77,6 +83,8 @@ const REGLAS: Record<string, Regla> = {
   primecut_crear_pieza: { prohibidos: ['guardarComo'] },
   primecut_quitar: {},
   primecut_logo: {},
+  // Escribe el PNG en «salida» o, sin ella, al lado del logo: las dos tienen que estar en la carpeta de trabajo.
+  primecut_logo_sin_fondo: { escribe: (d) => (d.salida ? ['salida'] : ['archivo']) },
   primecut_duracion: {},
   primecut_revisar: {},
   primecut_fidelidad: {},
@@ -126,7 +134,7 @@ export function definiciones(politica: Politica): DefinicionHerramienta[] {
   // El perfil compacto del MCP ya trae comparar, cadencia y cuadros del original; sin video de referencia no sirven
   // de nada y solo gastan contexto, así que en una sesión sin referencia se quitan.
   const compacto = COMPACT_NAMES.filter((n) => politica.conReferencia || !CON_REFERENCIA.includes(n))
-  const visibles = new Set([...(politica.todas ? permitidas(politica).map((t) => t.name) : compacto), ...SIEMPRE, ...(politica.conReferencia ? CON_REFERENCIA : [])])
+  const visibles = new Set([...(politica.todas ? permitidas(politica).map((t) => t.name) : compacto), ...SIEMPRE, ...(politica.conReferencia ? CON_REFERENCIA : []), ...(politica.conImagenes ? ['primecut_logo_sin_fondo'] : [])])
   const propias = permitidas(politica).filter((t) => visibles.has(t.name)).map(definicion)
   const puerta: DefinicionHerramienta = {
     nombre: GATE,
@@ -153,7 +161,21 @@ export function definiciones(politica: Politica): DefinicionHerramienta[] {
       additionalProperties: false,
     },
   }
-  return [...propias, puerta, terminar]
+  const preguntar: DefinicionHerramienta = {
+    nombre: PREGUNTAR,
+    descripcion:
+      'Contesta a la persona sin montar nada y deja la conversación esperando su respuesta. Úsala cuando el encargo es un saludo, una pregunta o no dice qué video hacer (de qué trata, para qué red o formato, qué textos o material): pregunta lo justo y propón ideas concretas que pueda elegir con un clic. Solo vale antes de cambiar el proyecto.',
+    esquema: {
+      type: 'object',
+      properties: {
+        mensaje: { type: 'string', description: 'Lo que le dices: corto, cercano y en su idioma, con una a tres preguntas.' },
+        sugerencias: { type: 'array', items: { type: 'string' }, description: 'De dos a cuatro encargos concretos que podría pedir, cada uno en una frase (p. ej. «Un reel vertical de 15 s para presentar tu cafetería»).' },
+      },
+      required: ['mensaje'],
+      additionalProperties: false,
+    },
+  }
+  return [...propias, puerta, terminar, preguntar]
 }
 
 export interface Ejecucion {
@@ -257,6 +279,7 @@ export function ajustar(nombre: string, crudo: unknown): Record<string, unknown>
   // Sin datos puede ser que el JSON llegara roto: lo explica la comprobación de Pi.
   if (dado && !Object.keys(dado).length) return dado
   if (nombre === TERMINAR) return { resumen: typeof dado?.resumen === 'string' ? dado.resumen : '' }
+  if (nombre === PREGUNTAR) return { mensaje: typeof dado?.mensaje === 'string' ? dado.mensaje : '', sugerencias: (Array.isArray(dado?.sugerencias) ? (dado.sugerencias as unknown[]) : []).filter((s): s is string => typeof s === 'string') }
   if (nombre === GATE) {
     if (typeof dado?.datos !== 'string') return dado ?? {}
     try {
@@ -300,7 +323,7 @@ function puerta(crudo: unknown, contexto: Contexto): Ejecucion {
 export function ejecutar(nombrePedido: string, crudo: unknown, contexto: Contexto, conPuerta = true): Ejecucion {
   let nombre: string
   try {
-    nombre = resolveTool(nombrePedido, [...TOOLS.map((t) => t.name), TERMINAR])
+    nombre = resolveTool(nombrePedido, [...TOOLS.map((t) => t.name), ...PROPIAS])
   } catch (e) {
     return fallo(nombrePedido, {}, (e as Error).message)
   }
@@ -343,7 +366,7 @@ export function ejecutar(nombrePedido: string, crudo: unknown, contexto: Context
 /** El nombre de la orden aunque venga con otras mayúsculas o sin «primecut_»; si no se reconoce, tal cual. */
 export function resolverNombre(nombre: string): string {
   try {
-    return resolveTool(nombre, [...TOOLS.map((t) => t.name), TERMINAR])
+    return resolveTool(nombre, [...TOOLS.map((t) => t.name), ...PROPIAS])
   } catch {
     // Un nombre desconocido se queda como vino: ejecutar() le explicará al modelo qué hay.
     return nombre

@@ -219,19 +219,6 @@
   gap: 4px;
 }
 
-/* Abre la ventana «Agentes»; el punto dice si una IA puede usar la aplicación. */
-.ai-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--accent);
-  background: transparent;
-  color: var(--accent);
-  font-weight: 600;
-}
-
 .ai-step {
   margin: 18px 0 2px;
   font-size: 13px;
@@ -624,8 +611,7 @@
   margin: 12px 0 10px;
 }
 
-/* Agentes y Exportar, del mismo tamaño. */
-.bar .ai-badge,
+/* Agente y Exportar, del mismo tamaño. */
 .bar .actions > .primary {
   min-width: 108px;
 }

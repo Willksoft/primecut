@@ -1384,6 +1384,40 @@ test('el fondo por defecto: alargar capas y la duración siguen valiendo, y el p
   assert.deepEqual(core.describe(s).principal.map((c: PrincipalEntry) => [c.archivo, c.segundos, Boolean(c.fondo)]), [['foto-fondo.png', 3, false], ['(fondo negro)', 5, true]])
 })
 
+test('«pista»: «principal» pone el fondo de una escena en la pista principal sin mover nada ni alargar el video', () => {
+  const path = join(folder, 'principal.primecut')
+  core.newProject(path, { seconds: 6 })
+  call('primecut_capas', {
+    proyecto: path,
+    capas: [
+      { tipo: 'forma', nombre: 'Fondo 1', en: 0, hasta: 3, forma: 'rect', ancho: 1, alto: 1, color: '#f4f1ea', pista: 'principal' },
+      { tipo: 'texto', nombre: 'Título', en: 0.5, hasta: 5, texto: 'Hola' },
+      { tipo: 'forma', nombre: 'Fondo 2', en: 4, hasta: 6, forma: 'rect', ancho: 1, alto: 1, color: '#16161a', pista: 'principal' },
+    ],
+  })
+  let s = core.load(path)
+  // La principal: forma, hueco, forma (el fondo negro se partió); lo que dura el video no cambia y el título sigue encima.
+  assert.deepEqual(
+    core.describe(s).principal.map((c) => [c.en, c.segundos, 'capa' in c ? c.capa : 'archivo' in c ? c.archivo : '']),
+    [
+      [0, 3, 'forma'],
+      [3, 1, '(hueco)'],
+      [4, 2, 'forma'],
+    ],
+  )
+  assert.equal(core.seconds(s), 6)
+  assert.deepEqual(core.describe(s).capas.map((c) => c.nombreDeCapa), ['Título'])
+  // Se cambia como un clip de la principal, con lo suyo (el color de la forma).
+  call('primecut_capas', { proyecto: path, capas: [{ principal: 1, color: '#ff0000' }] })
+  s = core.load(path)
+  assert.equal(s.clips[0].title?.color, '#ff0000')
+  // Una capa ya puesta pasa a la principal; donde ya hay algo, lo dice.
+  call('primecut_capas', { proyecto: path, capas: [{ tipo: 'forma', nombre: 'Banda', en: 3, hasta: 4, forma: 'rect', color: '#00ff00' }] })
+  call('primecut_capas', { proyecto: path, capas: [{ editar: 'Banda', pista: 'principal' }] })
+  assert.equal(core.load(path).clips.filter((c) => c.title).length, 3)
+  assert.throws(() => call('primecut_capas', { proyecto: path, capas: [{ tipo: 'forma', en: 1, hasta: 2, forma: 'rect', pista: 'principal' }] }), /ya tiene otra capa/)
+})
+
 test('un proyecto antiguo con «Base 16x9.png» (esté el archivo o no) se abre, se ve el fondo y se guarda sin el archivo', () => {
   const path = join(folder, 'antiguo.primecut')
   const old = {

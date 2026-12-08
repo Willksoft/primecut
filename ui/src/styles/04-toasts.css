@@ -52,6 +52,17 @@
   color: var(--accent-text);
 }
 
+/* Lo que está pasando (abrir un proyecto): los puntos que rebotan en el sitio del icono. */
+.toast > .agente-puntos {
+  flex: none;
+  width: 17px;
+  justify-content: center;
+}
+
+.toast.busy > span.agente-vivo {
+  font-weight: 600;
+}
+
 .toast.success > svg {
   color: light-dark(#1d7a30, #4cd964);
 }

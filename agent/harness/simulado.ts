@@ -27,6 +27,9 @@ export function encargoDe(primero: string): string {
   return /<<<\n([\s\S]*?)\n>>>/.exec(primero)?.[1]?.trim() ?? primero
 }
 
+/** Un saludo suelto («hola», «buenas tardes», «hey!»): no dice qué video hacer. */
+const SALUDO = /^\s*(hola|holi|buenas|buenos días|buenas tardes|buenas noches|hey|hi|hello|qué tal|que tal)\b[\s!¡.,¿?]*$/i
+
 /** El paso `ronda` (desde 0) del guion de demostración. */
 export function guionDemo(sistema: string, ronda: number, encargo: string): PasoGuion {
   const proyecto = proyectoDe(sistema)
@@ -34,6 +37,20 @@ export function guionDemo(sistema: string, ronda: number, encargo: string): Paso
   let titulo = ''
   for (const p of palabras) if (`${titulo} ${p}`.trim().length <= 28) titulo = `${titulo} ${p}`.trim()
   titulo ||= 'Prime Cut Pro'
+  // Un saludo no es un encargo: pregunta qué video quiere y propone ideas, sin montar nada.
+  if (SALUDO.test(encargo))
+    return {
+      texto: '',
+      llamadas: [
+        {
+          nombre: 'harness_preguntar',
+          datos: {
+            mensaje: '¡Hola! Cuéntame qué video quieres: ¿de qué trata o qué anuncia, y dónde lo vas a publicar? Si tienes logo, fotos o música, añádelos con +.',
+            sugerencias: ['Un reel vertical de 15 s para presentar mi negocio', 'Una intro de 5 s con mi logo', 'Subtítulos animados para un video mío'],
+          },
+        },
+      ],
+    }
   // Sobre un proyecto que ya existe: se mira, se le suma un texto con el encargo y se revisa.
   if (sistema.includes(`${proyecto} (ya existe`)) {
     const sobre: PasoGuion[] = [
@@ -56,7 +73,8 @@ export function guionDemo(sistema: string, ronda: number, encargo: string): Paso
           datos: {
             proyecto,
             capas: [
-              { tipo: 'forma', nombre: 'Fondo', en: 0, hasta: 5, forma: 'rect', ancho: 1, alto: 1, x: 0.5, y: 0.5, color: '#f4f1ea' },
+              // El fondo es la base del video: va en la pista principal, no encima.
+              { tipo: 'forma', nombre: 'Fondo', en: 0, hasta: 5, forma: 'rect', ancho: 1, alto: 1, x: 0.5, y: 0.5, color: '#f4f1ea', pista: 'principal' },
               { tipo: 'texto', nombre: 'Título', en: 0.3, hasta: 4.7, texto: titulo, x: 0.5, y: 0.45, letra: 0.06, color: '#16161a', entrada: 'up-word', salida: 'fade' },
             ],
           },

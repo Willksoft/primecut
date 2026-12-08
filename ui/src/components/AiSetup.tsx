@@ -19,22 +19,27 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   )
 }
 
+/**
+ * Enciende o apaga el permiso para que una IA de fuera maneje la ventana. Al encender, se ofrece conectar de una vez
+ * las que se ven en el equipo y aún no lo están.
+ */
+export async function cambiarControlIA(value: boolean, onConnected?: () => void): Promise<void> {
+  setPref('aiControl', value)
+  if (!value) return
+  const found = await platform.aiStatus().catch(() => null)
+  const todo = found?.node ? (found.editors ?? []).filter((e) => e.instalado && !e.conectado) : []
+  if (!todo.length) return
+  const names = todo.map((e) => e.nombre).join(', ')
+  if (!(await ask({ title: '¿Conectar tus programas de IA?', text: `He encontrado ${names}. Escribo su configuración para que vean Prime Cut Pro; dejo una copia de la anterior y tendrás que cerrarlos y abrirlos de nuevo.`, action: 'Conectar' }))) return
+  for (const editor of todo) await platform.aiConnect(editor.id).catch((e) => notify(`${editor.nombre}: ${(e as Error).message}`, { kind: 'error' }))
+  notify('Listo: tus programas de IA ya conocen Prime Cut Pro. Ciérralos y ábrelos de nuevo.', { kind: 'success' })
+  onConnected?.()
+}
+
 /** El permiso para que una IA maneje la ventana, con el ofrecimiento de conectar lo que se vea. */
 export function AiControl({ onConnected }: { onConnected?: () => void }) {
   const on = usePrefs((s) => s.aiControl)
-  /** Al encender, se ofrece conectar de una vez las que se ven en el equipo y aún no lo están. */
-  const turn = async (value: boolean) => {
-    setPref('aiControl', value)
-    if (!value) return
-    const found = await platform.aiStatus().catch(() => null)
-    const todo = found?.node ? (found.editors ?? []).filter((e) => e.instalado && !e.conectado) : []
-    if (!todo.length) return
-    const names = todo.map((e) => e.nombre).join(', ')
-    if (!(await ask({ title: '¿Conectar tus programas de IA?', text: `He encontrado ${names}. Escribo su configuración para que vean Prime Cut Pro; dejo una copia de la anterior y tendrás que cerrarlos y abrirlos de nuevo.`, action: 'Conectar' }))) return
-    for (const editor of todo) await platform.aiConnect(editor.id).catch((e) => notify(`${editor.nombre}: ${(e as Error).message}`, { kind: 'error' }))
-    notify('Listo: tus programas de IA ya conocen Prime Cut Pro. Ciérralos y ábrelos de nuevo.', { kind: 'success' })
-    onConnected?.()
-  }
+  const turn = (value: boolean) => cambiarControlIA(value, onConnected)
   return (
     <>
       <Row title="Permitir que una IA use esta aplicación" hint="Claude Code, Codex, Gemini u otra de tu equipo podrá ver la ventana, hacer clic, arrastrar y cambiar el proyecto abierto.">
@@ -42,7 +47,7 @@ export function AiControl({ onConnected }: { onConnected?: () => void }) {
       </Row>
       <p className="note">
         {on
-          ? 'Encendido. Arriba, el punto de «Agentes» está verde: ábrelo para conectarlos o apagarlo cuando quieras. Lo que cambie se deshace con Ctrl+Z.'
+          ? 'Encendido: en la pantalla «Agente» → Ajustes, el punto de «Otras IA» está verde; desde ahí se conectan o se apaga cuando quieras. Lo que cambie se deshace con Ctrl+Z.'
           : 'Apagado: la IA solo puede trabajar en archivos, no en tu ventana. Funciona dentro de tu usuario de Windows y no abre nada a la red.'}
       </p>
     </>

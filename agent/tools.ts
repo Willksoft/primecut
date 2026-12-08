@@ -37,6 +37,7 @@ import { muestra } from './sample.ts'
 import { projectSheet } from './render.ts'
 import { summarize } from './summary.ts'
 import { removeBackground } from './cutout.ts'
+import { logoSinFondo } from './logo-fondo.ts'
 import { ACCIONES, runActions } from './task.ts'
 import * as video from './video.ts'
 import { compactCatalog } from './catalog-compact.ts'
@@ -553,6 +554,19 @@ export const TOOLS: Tool[] = [
     required: ['proyecto', 'logo'],
     run: (a) =>
       edit(str(a.proyecto, 'proyecto'), (s) => ({ piezasCambiadas: core.setLogo(s, str(a.logo, 'logo'), optStr(a.colorLogo, 'colorLogo')) })),
+  },
+  {
+    name: 'primecut_logo_sin_fondo',
+    description:
+      'Prepara un logo en JPG o con fondo liso (blanco, negro o de color) para ponerlo sobre cualquier fondo: lo deja en PNG transparente, recortado y con la orilla suave, y dice sus colores y sobre qué fondo se lee. Quita el fondo desde los bordes (letras blancas dentro de una forma se quedan; «huecos»: true quita también lo encerrado de ese color, como el hueco de una «O»). Si el fondo es una foto, no lo toca y lo dice. Úsalo antes de poner un logo que no sea PNG transparente o SVG, y usa la ruta que devuelve.',
+    properties: {
+      archivo: string('Ruta del logo'),
+      salida: string('Dónde dejar el PNG (por defecto al lado, «…-sin-fondo.png»)'),
+      tolerancia: number('Cuánto se puede parecer un color al fondo para quitarse, 5–120 (40)'),
+      huecos: boolean('También lo encerrado del color del fondo'),
+    },
+    required: ['archivo'],
+    run: (a) => logoSinFondo(str(a.archivo, 'archivo'), optStr(a.salida, 'salida'), optNum(a.tolerancia, 'tolerancia'), optBool(a.huecos, 'huecos')),
   },
   {
     name: 'primecut_duracion',

@@ -303,6 +303,16 @@ function call<T>(type: string, payload: object = {}): Promise<T> {
   })
 }
 
+/** Como `call`, con archivos soltados encima: la aplicación lee su ruta (los File no la dicen). */
+function callWithFiles<T>(type: string, files: ArrayLike<File>): Promise<T> {
+  if (!webview) return Promise.reject(new Error('Esto solo funciona en la aplicación, no en el navegador de vista previa.'))
+  const id = ++counter
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    webview.postMessageWithAdditionalObjects({ id, type }, files)
+  })
+}
+
 let localCounter = 0
 
 /** Sin la aplicación detrás, la imagen hecha aquí se queda en memoria: así el lienzo también sale en el navegador. */
@@ -368,6 +378,10 @@ export const platform = {
   /** Los modelos del proveedor para la clave pegada (o la guardada); llega de fuera: se lee con leerListaModelos. */
   agentModels: (proveedor: string, clave?: string) => call<unknown>('agentModels', { proveedor, ...(clave ? { clave } : {}) }),
   agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
+  /** Las rutas de los archivos soltados sobre la pantalla «Agente» (no se importan al editor). */
+  agentDrop: (files: ArrayLike<File>) => (webview ? callWithFiles<string[]>('agentDrop', files) : Promise.resolve<string[]>([])),
+  /** La dirección de cada imagen dada al agente, para enseñarla en la conversación (null si no se puede). */
+  agentThumbs: (rutas: string[]) => (webview ? call<(string | null)[]>('agentThumbs', { rutas }) : Promise.resolve(rutas.map(() => null))),
   agentStart: (request: AgentRequest) => call<{ carpeta: string; proveedor: string; modelo: string }>('agentStart', request),
   agentSay: (texto: string) => call<null>('agentSay', { texto }),
   agentStop: () => call<null>('agentStop'),
