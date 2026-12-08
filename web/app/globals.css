@@ -564,6 +564,29 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .preguntas summary:hover { color: var(--acento); }
 .preguntas details p { padding: 0 48px 22px 0; color: var(--texto-2); }
 
+/* ---------- Páginas de texto (privacidad, términos, soporte, contacto, novedades) ---------- */
+
+.prosa__fecha { margin-top: 12px; font-size: 14px; color: var(--texto-3); }
+.prosa { max-width: 46rem; color: var(--texto-2); font-size: 1.0625rem; line-height: 1.7; }
+.prosa > * + * { margin-top: 1em; }
+.prosa h2 { margin-top: 2.4em; font-size: 1.5rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: var(--texto); }
+.prosa h2:first-child { margin-top: 0; }
+.prosa h3 { margin-top: 1.8em; font-size: 1.125rem; font-weight: 600; color: var(--texto); }
+.prosa ul, .prosa ol { padding-left: 1.25em; }
+.prosa li + li { margin-top: 0.4em; }
+.prosa strong { color: var(--texto); font-weight: 600; }
+.prosa a { color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+.prosa a:hover { color: #fff; }
+.prosa table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.prosa th, .prosa td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.prosa th { color: var(--texto); font-weight: 600; }
+.prosa .tabla { overflow-x: auto; }
+.version { padding-top: 2em; border-top: 1px solid var(--linea); }
+.prosa .version:first-child { padding-top: 0; border-top: 0; }
+.version__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.version__cabeza h2 { margin-top: 0; }
+.version__cabeza time { font-size: 14px; color: var(--texto-3); }
+
 /* ---------- Pie ---------- */
 
 .pie { border-top: 1px solid var(--linea); padding: 56px 0 32px; font-size: 14px; }
