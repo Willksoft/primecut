@@ -186,7 +186,7 @@
 .card-tabs {
   display: flex;
   flex: none;
-  gap: 14px;
+  gap: 11px;
   overflow-x: auto;
   border-bottom: 1px solid var(--edge);
   scrollbar-width: none;
@@ -393,4 +393,56 @@
 .inspector .section[data-card='motion-presets'] .fx-grid {
   max-height: 360px;
   overflow-y: auto;
+}
+
+/* ---------- Plugins VST ---------- */
+
+.vst-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+
+.vst-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vst-head > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vst-head.folder > span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.inspector .vst-head button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.inspector .vst-head button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.vst-params {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }

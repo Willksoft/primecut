@@ -7,6 +7,8 @@ import { isFlat, tidySound, type SoundFx } from './model/voice'
 import { canvasSize } from './model/compose'
 import { duration, length, place, sourceAt, speedOf, type Clip } from './model/timeline'
 import { ADJUSTMENT } from './model/fx'
+import { fluidFps, fluidRange } from './model/fluid'
+import { sameChain, tidySlots, type VstSlot } from './model/vst'
 import { platform } from './platform'
 import { adopt } from './projectFiles'
 import { changeClips, connectMedia, currentComposition, dismiss, firstPicture, notify, player, projectCanvas, get, set } from './store'
@@ -44,18 +46,72 @@ export async function matchLoudness(): Promise<void> {
   }
 }
 
+/** Vuelve a poner sobre `media` los plugins VST que llevaba el clip; sin ellos, deja `media` como está. */
+async function withVst(clip: Clip, media: string): Promise<{ id: string; vst: Clip['vst'] }> {
+  if (!clip.vst) return { id: media, vst: undefined }
+  const made = await platform.vstApply(media, clip.vst.chain)
+  await adopt(made)
+  return { id: made.id, vst: { chain: clip.vst.chain, dry: media } }
+}
+
+/** Los que parten del mismo archivo y llevan los mismos plugins que el primero: se rehacen juntos. */
+const alike = (chosen: Clip[], from: (c: Clip) => string) =>
+  new Set(chosen.filter((c) => from(c) === from(chosen[0]) && sameChain(c.vst?.chain ?? [], chosen[0].vst?.chain ?? [])).map((c) => c.id))
+
+/** Pone una cadena de plugins VST en el sonido de los clips elegidos; vacía, vuelve al sonido sin ellos. */
+export async function applyVst(wanted: VstSlot[]): Promise<boolean> {
+  const chosen: Clip[] = chosenWithSound()
+  if (!chosen.length) {
+    notify('Elige un clip con sonido.')
+    return false
+  }
+  const dryOf = (c: Clip) => c.vst?.dry ?? c.mediaId
+  const source = dryOf(chosen[0])
+  const ids = alike(chosen, dryOf)
+  const chain = tidySlots(wanted)
+  if (!chain.length) {
+    if (!chosen[0].vst) return false
+    changeClips(ids, (c) => ({ ...c, mediaId: source, vst: undefined }))
+    notify('Vuelve a sonar sin los plugins.', { kind: 'success' })
+    return true
+  }
+  if (!get().media[source]) {
+    notify('Falta el sonido original.', { kind: 'error' })
+    return false
+  }
+  notify('Pasando el sonido por los plugins. Puedes seguir editando.', { kind: 'busy', key: 'vst' })
+  try {
+    const made = await platform.vstApply(source, chain)
+    await adopt(made)
+    dismiss('vst')
+    if (!changeClips(ids, (c) => ({ ...c, mediaId: made.id, vst: { chain, dry: source } }))) {
+      notify('Los clips ya no están en el timeline.')
+      return false
+    }
+    notify('Plugins aplicados. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
+    return true
+  } catch (e) {
+    dismiss('vst')
+    notify((e as Error).message, { kind: 'error' })
+    return false
+  }
+}
+
 /** Crea una copia con el ruido de fondo reducido y la pone en los clips elegidos. */
 export async function reduceNoise(): Promise<void> {
-  const chosen = chosenWithSound()
+  const chosen: Clip[] = chosenWithSound()
   if (!chosen.length) return notify('Elige un clip con sonido.')
-  const source = chosen[0].mediaId
-  const ids = new Set(chosen.filter((c) => c.mediaId === source).map((c) => c.id))
+  const dryOf = (c: Clip) => c.vst?.dry ?? c.mediaId
+  const source = dryOf(chosen[0])
+  const ids = alike(chosen, dryOf)
   notify('Reduciendo el ruido. Puedes seguir editando.', { key: 'denoise' })
   try {
     const made = await platform.denoise(source)
     await adopt(made)
+    // Los plugins VST que llevara van después, sobre la copia ya sin ruido.
+    const wet = await withVst(chosen[0], made.id)
     dismiss('denoise')
-    if (!changeClips(ids, (c) => ({ ...c, mediaId: made.id, sound: undefined }))) return notify('Los clips ya no están en el timeline.')
+    if (!changeClips(ids, (c) => ({ ...c, mediaId: wet.id, vst: wet.vst, sound: undefined }))) return notify('Los clips ya no están en el timeline.')
     notify('Ruido reducido. Escúchalo; Ctrl+Z vuelve al original.', { kind: 'success' })
   } catch (e) {
     dismiss('denoise')
@@ -65,19 +121,21 @@ export async function reduceNoise(): Promise<void> {
 
 /** Cambia la voz, ecualiza y comprime los clips elegidos, siempre partiendo del sonido sin tocar. */
 export async function applySound(fx: SoundFx): Promise<void> {
-  const chosen = chosenWithSound()
+  const chosen: Clip[] = chosenWithSound()
   if (!chosen.length) return notify('Elige un clip con sonido.')
   const settings = tidySound(fx)
   if (isFlat(settings)) return removeSound()
-  const source = chosen[0].sound?.dry ?? chosen[0].mediaId
+  const dryOf = (c: Clip) => c.sound?.dry ?? c.vst?.dry ?? c.mediaId
+  const source = dryOf(chosen[0])
   if (!get().media[source]) return notify('Falta el sonido original.', { kind: 'error' })
-  const ids = new Set(chosen.filter((c) => (c.sound?.dry ?? c.mediaId) === source).map((c) => c.id))
+  const ids = alike(chosen, dryOf)
   notify('Procesando el sonido. Puedes seguir editando.', { key: 'sound' })
   try {
     const made = await platform.soundFx(source, settings)
     await adopt(made)
+    const wet = await withVst(chosen[0], made.id)
     dismiss('sound')
-    if (!changeClips(ids, (c) => ({ ...c, mediaId: made.id, sound: { ...settings, dry: source } }))) return notify('Los clips ya no están en el timeline.')
+    if (!changeClips(ids, (c) => ({ ...c, mediaId: wet.id, vst: wet.vst, sound: { ...settings, dry: source } }))) return notify('Los clips ya no están en el timeline.')
     notify('Sonido aplicado. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
   } catch (e) {
     dismiss('sound')
@@ -85,10 +143,76 @@ export async function applySound(fx: SoundFx): Promise<void> {
   }
 }
 
-/** Vuelve al archivo sin ecualizar ni cambiar la voz. */
-export function removeSound(): void {
-  const ids = new Set(chosenWithSound().filter((c) => c.sound && get().media[c.sound.dry]).map((c) => c.id))
-  if (ids.size) changeClips(ids, (c) => ({ ...c, mediaId: c.sound!.dry, sound: undefined }))
+/** Vuelve al archivo sin ecualizar ni cambiar la voz (los plugins VST se quedan puestos). */
+export async function removeSound(): Promise<void> {
+  const chosen: Clip[] = chosenWithSound().filter((c: Clip) => c.sound && get().media[c.sound.dry])
+  const plain = new Set(chosen.filter((c) => !c.vst).map((c) => c.id))
+  if (plain.size) changeClips(plain, (c) => ({ ...c, mediaId: c.sound!.dry, sound: undefined }))
+  const hosted = chosen.filter((c) => c.vst)
+  if (!hosted.length) return
+  const ids = alike(hosted, (c) => c.sound!.dry)
+  try {
+    const wet = await withVst(hosted[0], hosted[0].sound!.dry)
+    changeClips(ids, (c) => ({ ...c, mediaId: wet.id, vst: wet.vst, sound: undefined }))
+  } catch (e) {
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
+/**
+ * Cámara lenta fluida del clip elegido: una copia con fotogramas intermedios. `mode`: siguiendo el movimiento,
+ * fundiendo (rápido) o null para volver al video original.
+ */
+export async function applyFluid(mode: 'motion' | 'blend' | null): Promise<boolean> {
+  const { clips, items, selection, media } = get()
+  const clip = [...clips, ...items].find((c) => {
+    const info = media[c.mediaId]?.info
+    return selection.includes(c.id) && info && !info.image && !info.audioOnly
+  })
+  if (!clip) {
+    notify('Elige un clip de video.')
+    return false
+  }
+  if (clip.vst) {
+    notify('Quita primero los plugins VST del clip; después puedes volver a ponerlos.')
+    return false
+  }
+  const dry = clip.fluid?.dry ?? clip.mediaId
+  const original = media[dry]?.info
+  if (!original) {
+    notify('Falta el video original.', { kind: 'error' })
+    return false
+  }
+  const ids = new Set([clip.id])
+  if (!mode) {
+    if (!clip.fluid) return false
+    changeClips(ids, (c) => ({ ...c, mediaId: dry, fluid: undefined }))
+    notify('Vuelve a ser el video original.', { kind: 'success' })
+    return true
+  }
+  const fps = fluidFps(clip, original.fps)
+  if (!fps) {
+    notify('Primero pon el clip a cámara lenta (por ejemplo, 0,5×) en «Velocidad».')
+    return false
+  }
+  const range = fluidRange(clip, original.duration)
+  const wait = mode === 'motion' ? ' Puede tardar varios minutos por cada segundo de video; puedes seguir editando.' : ' Puedes seguir editando.'
+  notify(`Calculando los fotogramas intermedios.${wait}`, { kind: 'busy', key: 'fluid' })
+  try {
+    const made = await platform.fluid(dry, range.from, range.to, fps, mode === 'blend')
+    await adopt(made)
+    dismiss('fluid')
+    if (!changeClips(ids, (c) => ({ ...c, mediaId: made.id, fluid: { fps, ...(mode === 'blend' ? { blend: true } : {}), dry } }))) {
+      notify('El clip ya no está en el timeline.')
+      return false
+    }
+    notify('Cámara lenta fluida lista. Si luego alargas el clip, quítala y vuelve a ponerla.', { kind: 'success' })
+    return true
+  } catch (e) {
+    dismiss('fluid')
+    notify((e as Error).message, { kind: 'error' })
+    return false
+  }
 }
 
 /** Estabiliza y corrige el obturador del video elegido; con los dos a cero vuelve al original. */
@@ -100,9 +224,10 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
   })
   if (!chosen.length) return notify('Elige un clip de video.')
   const [first] = chosen
-  const source = first.steady?.dry ?? first.sound?.dry ?? first.mediaId
+  const dryOf = (c: Clip) => c.steady?.dry ?? c.sound?.dry ?? c.vst?.dry ?? c.mediaId
+  const source = dryOf(first)
   if (!get().media[source]) return notify('Falta el video original.', { kind: 'error' })
-  const ids = new Set(chosen.filter((c) => (c.steady?.dry ?? c.sound?.dry ?? c.mediaId) === source).map((c) => c.id))
+  const ids = alike(chosen, dryOf)
   const off = smoothing <= 0 && shutter <= 0
   if (off && !first.steady) return
   if (!off) notify('Analizando el video. Puede tardar; puedes seguir editando.', { key: 'steady' })
@@ -121,10 +246,12 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
       await adopt(made)
       voiced = made.id
     }
+    const wet = await withVst(first, voiced ?? base)
     dismiss('steady')
     const done = changeClips(ids, (c) => ({
       ...c,
-      mediaId: voiced ?? base,
+      mediaId: wet.id,
+      vst: wet.vst,
       steady: off ? undefined : { smoothing, shutter, dry: source },
       sound: voiced && c.sound ? { ...c.sound, dry: base } : undefined,
     }))

@@ -1,9 +1,10 @@
-import { ArrowDownUp, Brackets, FileJson, FolderInput, Layers, LayoutGrid, List, Music, Plus, Replace, Upload, X } from '../icons'
+import { ArrowDownUp, Bolt, Brackets, FileJson, FolderInput, Layers, LayoutGrid, List, Music, Plus, Replace, Upload, X } from '../icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
 import { previewAsset } from '../media/preview'
 import { setPref, usePrefs } from '../preferences'
+import { hosted, platform } from '../platform'
 import { collectProject, connectMedia, player, relocate, useStore, type Media } from '../store'
 import { clock } from './format'
 import { Dropdown } from './Dropdown'
@@ -126,6 +127,7 @@ function Tile({ id, item, active, selected, inUse, list }: { id: string; item: M
         <Poster media={item} />
         {info.audioOnly && asset && <ListenButton id={id} name={info.name} className="listen" listen={() => previewAsset(id, asset)} />}
         {inUse && <span className="media-use">En uso</span>}
+        {info.light && <span className="media-proxy" title="El visor lee una copia ligera; al exportar se usa el original">Proxy</span>}
         <div className="tile-actions">
           {!info.image && (
             <button disabled={!asset} onClick={() => commands.review(id)} title="Revisar y marcar entrada y salida" aria-label={`Revisar ${info.name}`}>
@@ -158,6 +160,17 @@ function Tile({ id, item, active, selected, inUse, list }: { id: string; item: M
               <Layers size={13} />
             </button>
           )}
+          {hosted && !info.image && !info.audioOnly && Math.min(info.width, info.height) > 540 && (
+            <button
+              disabled={!asset || info.proxying != null}
+              aria-pressed={Boolean(info.light)}
+              onClick={() => platform.proxyMedia(id, !info.light)}
+              title={info.light ? 'Ver el original (quitar la copia ligera)' : 'Editar con una copia ligera (proxy)'}
+              aria-label={info.light ? `Quitar la copia ligera de ${info.name}` : `Crear una copia ligera de ${info.name}`}
+            >
+              <Bolt size={13} />
+            </button>
+          )}
           <button onClick={() => commands.removeMedia(id)} title="Quitar de la biblioteca" aria-label={`Quitar ${info.name}`}>
             <X size={13} />
           </button>
@@ -179,6 +192,11 @@ function Tile({ id, item, active, selected, inUse, list }: { id: string; item: M
           <>
             <span className="detail">{asset ? 'Optimizando' : 'Preparando'} {Math.round(info.preparing * 100)} %</span>
             <progress value={info.preparing} max={1} />
+          </>
+        ) : info.proxying != null ? (
+          <>
+            <span className="detail">Copia ligera {Math.round(info.proxying * 100)} %</span>
+            <progress value={info.proxying} max={1} />
           </>
         ) : item.marks ? (
           <span className="detail">

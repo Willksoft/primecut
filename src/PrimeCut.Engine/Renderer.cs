@@ -129,6 +129,7 @@ public sealed record RenderMix(string Id, double Duration, double Offset, Render
 /// <param name="AudioKilobits">0 = la habitual del formato.</param>
 /// <param name="CanvasWidth">Forma del cuadro del proyecto; 0 = la de la salida.</param>
 /// <param name="Transparent">Guardar el fondo sin pintar: el cuadro queda con transparencia (alfa).</param>
+/// <param name="Hdr">Conservar el HDR (HEVC de 10 bits). Solo con clips enteros, sin capas.</param>
 public sealed record RenderSettings(
     string Format,
     string VideoCodec = "h264",
@@ -141,7 +142,8 @@ public sealed record RenderSettings(
     int AudioKilobits = 0,
     int CanvasWidth = 0,
     int CanvasHeight = 0,
-    bool Transparent = false);
+    bool Transparent = false,
+    bool Hdr = false);
 
 public sealed record RenderResult(TimeSpan Elapsed, string? Encoder, int Frames, int Width, int Height, double Fps);
 
@@ -231,7 +233,13 @@ public static class Renderer
                 return new RenderResult(watch.Elapsed, null, 0, 0, 0, 0);
             }
 
-            var encoder = gif ? "libx264" : await Encoders.PickAsync(settings.VideoCodec);
+            // Con HDR manda la curva del primer video que lo traiga; lo demás se sube a ella.
+            var hdr = settings.Hdr ? used.Select(u => u.Source).FirstOrDefault(s => s.IsHdr)?.ColorTransfer : null;
+            if (hdr is not null && (png || settings.VideoCodec != "hevc" || format is not ("mp4" or "mov" or "mkv")))
+                throw new NotSupportedException("Conservar el HDR necesita HEVC en .mp4, .mov o .mkv.");
+            if (hdr is not null && clips.Any(c => c.Layers is not null))
+                throw new NotSupportedException("Para conservar el HDR el montaje solo puede llevar cortes, velocidad y sonido.");
+            var encoder = gif ? "libx264" : hdr is not null ? await Encoders.PickHdrAsync() : await Encoders.PickAsync(settings.VideoCodec);
             // Cuadros por clip contados sobre el total: el redondeo no se acumula y el audio no se desfasa.
             var counts = new List<int>();
             double elapsed = 0;
@@ -282,7 +290,8 @@ public static class Renderer
                 var frames = counts[i];
                 var inner = new InlineProgress(value => progress?.Report(0.95 * (before + value * frames) / total));
                 var video = Encoders.Arguments(encoder, gif ? Quality.High : settings.Quality, gif ? 0 : settings.VideoMegabits, transparent);
-                await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct, transparent);
+                if (hdr is not null) video = [.. video, .. Encoders.HdrArguments(encoder, hdr)];
+                await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct, transparent, hdr: hdr);
                 await Pieces.PadAsync(file, ct);
                 done += frames;
                 files.Add((file, frames / fps.Value));
@@ -338,7 +347,7 @@ public static class Renderer
     private static async Task WriteClipAsync(
         RenderClip clip, string encoder, string[] video, int width, int height, Rate fps, RenderSettings settings, int frames,
         string output, IProgress<double> progress, CancellationToken ct, bool transparent = false, int startNumber = 0,
-        string? scratch = null)
+        string? scratch = null, string? hdr = null)
     {
         var canvas = Canvas(settings, width, height);
         var framed = canvas == (width, height);
@@ -369,15 +378,20 @@ public static class Renderer
         if (source.IsImage)
         {
             var stillFormat = transparent ? "rgba" : png ? "rgb24" : "yuv420p";
+            var raised = hdr is null ? "" : "," + Encoders.ToHdr(hdr);
+            // Una foto es RGB: al pasarla a YUV se pide la matriz que luego se declara, o cambia el tono.
+            var matrix = hdr is null ? "" : "scale=out_color_matrix=bt709:out_range=tv,";
             await FFmpeg.RunBackgroundAsync(
-                ["-loop", "1", "-framerate", fps.Text, "-i", clip.Path, "-vf", $"{Colors(clip.Path)}{size},setsar=1,format={stillFormat}", .. sequence, "-frames:v", count, .. video, output],
+                ["-loop", "1", "-framerate", fps.Text, "-i", clip.Path, "-vf", $"{Colors(clip.Path)}{size},setsar=1,{matrix}format={stillFormat}{raised}", .. sequence, "-frames:v", count, .. video, output],
                 seconds, progress, ct);
             return;
         }
 
         var from = Math.Max(0, clip.From + source.VideoStart - 0.001);
-        // Un original HDR se pasa a los colores normales antes de todo lo demás.
-        var tones = source.IsHdr ? MediaSummary.ToneMap + "," : "";
+        // Un original HDR se pasa a los colores normales antes de todo lo demás; si se conserva el HDR, al revés.
+        var tones = hdr is null ? (source.IsHdr ? MediaSummary.ToneMap + "," : "")
+            : source.ColorTransfer == hdr ? ""
+            : Encoders.ToHdr(hdr, source.IsHdr ? source.ColorTransfer : null) + ",";
         var speed = Math.Abs(clip.Speed - 1) < 0.001 ? "" : $"setpts=PTS/{FFmpeg.Seconds(clip.Speed)},";
         // tpad repite el último cuadro si el original se queda corto por el redondeo.
         var filter = $"{speed}fps={fps.Text}:start_time=0,tpad=stop_mode=clone:stop_duration=1,{tones}{size},setsar=1";
@@ -392,7 +406,7 @@ public static class Renderer
             output,
         ];
 
-        if (Encoders.IsHardware(encoder) && !source.IsHdr)
+        if (Encoders.IsHardware(encoder) && !source.IsHdr && hdr is null)
         {
             try
             {

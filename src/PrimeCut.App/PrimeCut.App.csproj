@@ -35,6 +35,11 @@
     <None Include="..\..\assets\modelos\*.onnx" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
+  <!-- Plugins VST3: el anfitrión que compila src\PrimeCut.Vst\compilar.ps1, junto a la aplicación en vst\. -->
+  <ItemGroup Condition="Exists('..\PrimeCut.Vst\bin\primecut-vst.exe')">
+    <None Include="..\PrimeCut.Vst\bin\primecut-vst.exe;..\PrimeCut.Vst\bin\LICENCIA-VST3.txt" Link="vst\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <!-- La interfaz compilada con "npm run build" viaja junto a la aplicaciÃ³n. -->
   <ItemGroup>
     <None Include="..\..\ui\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

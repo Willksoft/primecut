@@ -74,7 +74,8 @@ El qué y el porqué del producto están en el [PRD](PRD.md).
 ## Abrir
 
 **Para compilar desde el código:** lo de [Requisitos](#requisitos), [FFmpeg](https://ffmpeg.org) instalado, el SDK
-de .NET 10 y Node.js 24.
+de .NET 10 y Node.js 24. Para los plugins VST, además las herramientas de C++ de Visual Studio (sin ellas todo lo demás
+funciona igual).
 
 **Desde el código** (compila lo que haya cambiado y abre la aplicación):
 
@@ -136,13 +137,25 @@ Se elige en **Configuración → Guardado**:
 Preguntando, si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece **recuperar los cambios**. Un
 proyecto nuevo que no se quiere guardar va a la papelera.
 
+### La isla de la cabecera
+
+En el centro exacto de la cabecera sale una píldora negra, solo cuando hay actividad: exportar, quitar el fondo, la
+cámara lenta fluida, pasar el sonido por un plugin o abrir un proyecto. Tiene siempre la altura de los iconos de la
+barra y solo cambia de ancho, con un movimiento suave y sin rebote: cada tarea es un icono con su anillo de avance (la
+primera, con su nombre y su cifra). Al salir **se traga los iconos de la barra** (los de archivo y los módulos van
+hacia el centro, encogiéndose, el más cercano primero) y, cuando se retira, **los suelta con un rebote**. Se ensancha un
+momento al empezar cada tarea; con un toque muestra todas, con su avance y el tiempo que queda, y **Cancelar** para la
+exportación, todo en una sola fila. Al acabar dice «Terminado» (o «Con error»); mientras grabas la voz, un punto rojo.
+Sin actividad, los módulos van en dos mitades iguales a cada lado (si no caben con nombre, se quedan con el icono). En
+una ventana estrecha no hay isla y los avisos salen como siempre. Con «reducir movimiento» en el sistema, sin animación.
+
 ## Ajustes y ayuda
 
-El engranaje (arriba a la derecha, o **Ajustes** en el inicio):
+El engranaje (arriba a la derecha, o **Ajustes** en el inicio). La interfaz está en **español y en inglés** (sigue el idioma del sistema); los textos de tus videos no cambian.
 
 | Apartado | Qué tiene |
 |---|---|
-| General | Abrir en el inicio o en el último proyecto, abrir las carpetas de proyectos y sonidos, restablecer |
+| General | Idioma (el del sistema, español o inglés), abrir en el inicio o en el último proyecto, abrir las carpetas de proyectos y sonidos, restablecer |
 | Apariencia | Tema oscuro, claro o del sistema; tamaño de la interfaz (75, 85 o 100 %) |
 | Guardado | Solo o preguntando |
 | Edición | Imán, ajuste a los cortes, piezas con sonido, piezas con entrada y salida, duración de fotos y textos nuevos |
@@ -177,6 +190,12 @@ El engranaje (arriba a la derecha, o **Ajustes** en el inicio):
 - **Fotos:** entran con 5 s y se alargan arrastrando su borde.
 - **Velocidad:** de 0,25× a 4×. **Congelar** inserta 2 s con el cuadro del cursor; **Invertir** crea un video al revés
   (tarda un poco). Lo que se crea así se guarda en `Documentos\Prime Cut Pro\Generados`.
+- **Copias ligeras (proxies):** los videos de más de 1080p se copian en pequeño por detrás para editar fluido; el botón del rayo
+  lo pone o lo quita en cada archivo y en *Configuración → Edición* se elige (más de 1080p, siempre o nunca). Al exportar se
+  usa el original.
+- **Cámara lenta fluida:** con la velocidad por debajo de 1×, **Suavizar** crea los fotogramas que faltan siguiendo el movimiento
+  (tarda) y **Fundir** mezcla uno con el siguiente (rápido). **Quitar fluidez** vuelve al original.
+- **Marioneta:** **Poner puntos** clava puntos en una imagen o capa; al mover uno se dobla y los demás sujetan.
 
 Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus clips se conservan en rojo; pulsa
 **Localizar** en la biblioteca.
@@ -200,8 +219,9 @@ Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus 
 
 ### Color
 
-En el panel de la derecha: exposición, contraste, saturación y temperatura. Los videos **HDR** se convierten solos a
-colores normales.
+En el panel de la derecha: exposición, contraste, saturación, temperatura, tinte, tono, cuatro ruedas y **curvas** (general,
+rojo, verde y azul). Bajo el visor: parada RGB, histograma o vectorscopio. Los videos **HDR** se ven y se editan en color
+normal; con **Conservar HDR** el archivo sale en HDR (ver [Exportar](#exportar)).
 
 ### Audio
 
@@ -212,6 +232,9 @@ colores normales.
 - **Puntos de volumen:** `Alt`+clic sobre la onda; se arrastran y se quitan con doble clic.
 - **Voz, ecualizador y compresor:** cambia la voz (grave, aguda, ardilla, monstruo, robot, teléfono, radio, eco,
   sala), ajusta graves, medios y agudos, y comprime. Se pulsa **Aplicar** y se crea una copia.
+- **Plugins VST3** (Windows): en *Sonido → VST* se encadenan hasta ocho efectos instalados, con sus deslizadores o con la
+  ventana del propio plugin. Cada uno corre en un programa aparte (si falla, el editor sigue) y el original se conserva.
+  Solo efectos VST3 de 64 bits: ni instrumentos ni VST2.
 - **Igualar volumen** de los clips elegidos, **reducir ruido** (crea una copia limpia) y **voz en off** con el botón
   **Voz**. El medidor está al lado del visor.
 
@@ -591,7 +614,7 @@ para moverla y `Alt` + rueda la agranda (los textos también). En el panel: colo
 medidas y giro; y como cualquier capa se anima, se funde y se exporta.
 
 - **Color:** cuatro ruedas (maestro, sombras, medios y luces) con brillo y saturación, además de exposición,
-  contraste, saturación, temperatura, tinte y tono. **Parada RGB** bajo el visor para medir.
+  contraste, saturación, temperatura, tinte y tono. Parada RGB, histograma o vectorscopio bajo el visor para medir.
 - **Curva de velocidad** (pestaña *Velocidad*): nueve preajustes (Montaje, Héroe, Bala, Salto…) y edición de los puntos:
   arrastrar, doble clic para añadir o quitar. Se pueden guardar las propias. La voz va en trozos a velocidad fija, así
   que en una curva muy brusca puede notarse algún salto en el sonido.
@@ -767,6 +790,13 @@ dice cuánto duran sus animaciones de entrada y de salida.
 
 Nunca se sobrescribe un archivo: si el nombre existe, se numera.
 
+**HDR:** con videos HDR en el montaje, **Conservar HDR** exporta en HEVC de 10 bits. Solo montajes de cortes, velocidad y
+sonido (textos, efectos y color piden salir en color normal); el visor siempre enseña color normal.
+
+**Otros editores:** *Configuración del proyecto → Otros editores* guarda un **XML** (Premiere, DaVinci, Final Cut 7) o una
+**EDL**, y también los trae (**Traer montaje** en el inicio). Viajan cortes, pistas, velocidad, volumen y marcadores; no los
+textos, las piezas, los efectos ni el color.
+
 Con marcas `I`/`O` puedes exportar **solo el tramo**, y **Añadir a la cola** permite exportar varios seguidos; la cola
 sigue ahí aunque cierres la aplicación. Los **marcadores** se guardan como capítulos (MP4, MOV, MKV, WebM y M4A) y la
 lista se puede copiar para la descripción de YouTube.
@@ -791,7 +821,7 @@ la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg 
   la exportación.
 - El croma, las máscaras y las esquinas alargan la exportación. Con fotogramas clave o animaciones a la vez, lo que
   una esquina sacada hacia fuera sobresalga del clip puede salir recortado.
-- No se quita el fondo sin pantalla verde. Muchos subtítulos y, sobre todo,
+- Muchos subtítulos y, sobre todo,
   animaciones en bucle largas alargan bastante la exportación (cada cuadro del texto se dibuja aparte).
 - El grano y el temblor no caen exactamente igual en la vista previa que al exportar; *Disolver* tampoco punto por punto.
 - Fotos, encuadres, formato distinto al del video y cambios de velocidad obligan a exportar recodificando.

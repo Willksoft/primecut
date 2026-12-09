@@ -48,6 +48,7 @@ public sealed record MediaSummary(
 public static class MediaTools
 {
     public const int PeaksPerSecond = 100;
+    private const string PaceNote = "primecut-fps=";
 
     /// <summary>Añade capítulos a un archivo ya exportado, sin recodificar nada.</summary>
     public static async Task WriteChaptersAsync(
@@ -122,6 +123,9 @@ public static class MediaTools
 
         var rate = (Text(v, "avg_frame_rate") ?? "0/1").Split('/');
         var fps = rate.Length == 2 && Parse(rate[1]) != 0 ? Parse(rate[0]) / Parse(rate[1]) : 0;
+        // La copia de cámara lenta lleva cadencia variable: manda la del original, que deja anotada al hacerla.
+        if (format.TryGetProperty("tags", out var tags) && Text(tags, "comment") is { } note && note.StartsWith(PaceNote, StringComparison.Ordinal))
+            fps = Parse(note[PaceNote.Length..]);
 
         return new MediaSummary(
             Text(format, "format_name") ?? "",
@@ -371,6 +375,45 @@ public static class MediaTools
         finally
         {
             Directory.Delete(work, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Copia para cámara lenta: el tramo de `from` a `to` (segundos desde el primer cuadro) con los fotogramas intermedios
+    /// calculados hasta `fps`. Antes de `from` queda negro a un cuadro por segundo, que no pesa: así los segundos son
+    /// los mismos que en el original y nada de lo puesto sobre el clip se mueve. El sonido es el original.
+    /// </summary>
+    public static async Task FluidAsync(string source, MediaSummary media, double from, double to, int fps, bool blend, string output, CancellationToken ct = default)
+    {
+        var tone = media.IsHdr ? MediaSummary.ToneMap + "," : "";
+        var between = blend
+            ? $"minterpolate=fps={fps}:mi_mode=blend"
+            : $"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1";
+        var graph = $"[0:v:0]{tone}setpts=PTS-STARTPTS,format=yuv420p";
+        if (from > 0.05)
+        {
+            var frames = Math.Max(1, (int)Math.Ceiling(from));
+            var step = (from / frames).ToString("0.#########", CultureInfo.InvariantCulture);
+            graph += $",split=2[main][one];[main]{between}[seg];" +
+                     $"[one]trim=end_frame=1,drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill,loop=loop={frames - 1}:size=1:start=0,setpts=N*{step}/TB[black];" +
+                     "[black][seg]concat=n=2:v=1:a=0[v]";
+        }
+        else graph += $",{between}[v]";
+
+        var done = output + ".parte.mp4";
+        try
+        {
+            await FFmpeg.RunBackgroundAsync(
+                ["-ss", FFmpeg.Seconds(from + media.VideoStart), "-t", FFmpeg.Seconds(to - from), "-i", source,
+                 "-ss", FFmpeg.Seconds(media.VideoStart), "-t", FFmpeg.Seconds(to), "-i", source,
+                 "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0?", "-sn", "-dn", "-fps_mode", "vfr",
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-g", "30", "-c:a", "aac", "-b:a", "192k",
+                 "-metadata", "comment=" + PaceNote + media.Fps.ToString("0.######", CultureInfo.InvariantCulture), "-movflags", "+faststart", done], ct: ct);
+            File.Move(done, output, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(done);
         }
     }
 

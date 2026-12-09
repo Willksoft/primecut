@@ -26,7 +26,8 @@ export async function sound() {
   const checks: Record<string, boolean | string> = {}
   const button = async (label: string) => {
     const found = [...document.querySelectorAll<HTMLButtonElement>('.inspector button')].find((e) => e.textContent!.includes(label))
-    found!.click()
+    if (!found) throw new Error(`no está el botón «${label}»`)
+    found.click()
     await sleep(300)
   }
   await until(() => state().clips.length >= 2, 'que entren al timeline')
@@ -125,6 +126,7 @@ export async function sound() {
   await sleep(300)
   useStore.setState({ selection: [state().items[0].id], notice: null })
   await sleep(300)
+  await openCards('Mejorar')
   await button('Reducir ruido')
   await until(() => state().notice?.startsWith('Ruido reducido') === true, 'reducir el ruido', 60_000)
   checks['reducir ruido cambia el clip por la copia limpia'] = state().items[0].mediaId !== noisy

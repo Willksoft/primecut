@@ -11,6 +11,7 @@ import { Dropdown, Dropdowns } from './Dropdown'
 import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
+import { searchable } from '../i18n/lang'
 
 /** En la miniatura todas caben igual de grandes. */
 function small(title: Title, moves: boolean): Title {
@@ -48,7 +49,7 @@ export function ShapesPanel({ filter = '', onFilter }: { filter?: string; onFilt
         return shape ? [{ kind: `icon-${name}`, name, group: 'Iconos', shape }] : []
       })
   const all = icons ? iconEntries : animated ? LIVELY : SHAPE_BASICS
-  const entries = icons ? iconEntries : searchCatalog(all, filter, (shape) => `${shape.name} ${shape.group}`).items
+  const entries = icons ? iconEntries : searchCatalog(all, filter, (shape) => searchable(shape.name, shape.group)).items
   const go = (next: 'still' | 'live' | 'icons') => {
     setTab(next)
     setChosen(ALL)

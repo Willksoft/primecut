@@ -4,6 +4,7 @@
  * Todas las funciones devuelven una lista nueva y no tocan la original.
  */
 
+import type { VstSlot } from './vst.ts'
 import type { Follow, Matte } from './links.ts'
 import type { Channels } from './channels.ts'
 import type { MaskNumber } from './mask.ts'
@@ -19,6 +20,8 @@ import type { Keyframe, KeyEase } from './keyframes.ts'
 import { type Color } from './color.ts'
 import { type Applied, type Transition } from './fx.ts'
 import { type Motion } from './motion.ts'
+import type { Fluid } from './fluid.ts'
+import type { Puppet } from './puppet.ts'
 import { rampOf, sourceAtTime, subCurve, timeAt, type Curve } from './ramp.ts'
 import { type Title } from './title.ts'
 
@@ -111,6 +114,12 @@ export interface Clip {
   sound?: SoundFx & { dry: string }
   /** Estabilizado y obturador corregido: igual, con el video sin tocar en `dry`. */
   steady?: { smoothing: number; shutter: number; dry: string }
+  /** Plugins VST puestos en el sonido: la cadena y, en `dry`, el archivo sin ellos (ver vst.ts). */
+  vst?: { chain: VstSlot[]; dry: string }
+  /** Cámara lenta fluida: el clip usa una copia con fotogramas intermedios (ver fluid.ts). */
+  fluid?: Fluid
+  /** Marioneta: puntos que deforman la imagen (ver puppet.ts). */
+  puppet?: Puppet
   /** Clip compuesto: lo que lleva dentro (ver compound.ts). */
   inner?: Inner
   /** Forma que se deja ver, y esquinas movidas (ver mask.ts). */

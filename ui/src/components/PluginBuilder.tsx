@@ -18,6 +18,7 @@ import { Catalog } from './Catalog'
 import { Control, Preview, usePhotos } from './PluginControls'
 import { Slider } from './Slider'
 import { Tile } from './Tile'
+import { searchable } from '../i18n/lang'
 
 const WHAT: Record<RecipeKind, string> = { clip: 'animaciones', texto: 'animaciones de texto', pieza: 'piezas', transicion: 'transiciones' }
 
@@ -86,7 +87,7 @@ function Easy({ draft, setDraft }: { draft: Draft; setDraft: React.Dispatch<Reac
   const photos = usePhotos()
   const sample = useSample(r)
   const choices = choicesOf(r.tipo)
-  const found = useMemo(() => searchCatalog(choices, find, (c) => `${c.name} ${c.group} ${c.id}`).items, [choices, find])
+  const found = useMemo(() => searchCatalog(choices, find, (c) => searchable(c.name, c.group, c.id)).items, [choices, find])
   // Siempre sobre lo último (dos clics seguidos no se pisan).
   const recipe = (change: Partial<Recipe>) => setDraft((d) => ({ ...d, receta: { ...d.receta, ...change } }))
   const toggle = (id: string) => {

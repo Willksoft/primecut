@@ -1,4 +1,4 @@
-<!-- fuente: AVISOS-DE-TERCEROS.md bec83ea9d65e -->
+<!-- fuente: AVISOS-DE-TERCEROS.md da269674d3bb -->
 # Third-party notices
 
 *[Español](AVISOS-DE-TERCEROS.md) · English*
@@ -32,6 +32,7 @@ license.
 | Inter | `web/fuentes/`, the interface | SIL Open Font License 1.1 ([`tools/licencias`](tools/licencias/Inter-OFL-LICENSE.txt)) |
 | DM Sans and Google Sans Flex | The interface and the website | SIL Open Font License 1.1 |
 | Lucide (starting icons) | The interface | ISC ([`tools/licencias`](tools/licencias/Lucide-ISC-LICENSE.txt)) |
+| Steinberg's VST 3 SDK (the `vst\primecut-vst.exe` component) | Downloaded when building (`src/PrimeCut.Vst`); its notice ships next to the program | MIT |
 | Node.js (ships with the installer) | Installer | MIT and others ([`tools/licencias`](tools/licencias/Node-LICENSE.txt)) |
 | FFmpeg (only in the "complete" installer, not in this repository) | Installer | GPL: whoever distributes that installer has to comply with it (offer its source code) |
 | npm and NuGet packages | Each part's `package.json`, `*.csproj` | Each package's own (MIT, Apache-2.0, BSD…) |
@@ -47,3 +48,5 @@ them in another product or in a modified copy (give it another name and another 
 applications that appear in the parts (WhatsApp, Instagram, Spotify…) are simplified drawings of other people's
 trademarks, belonging to their owners; they are included only to illustrate notifications and screens. H.264 and HEVC
 are patented: check this if you sell a product based on this.
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.

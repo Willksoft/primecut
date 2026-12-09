@@ -46,7 +46,7 @@ public partial class MainWindow
         if (Selftest) path = Path.GetFullPath(arguments[3] + ".primecutpack");
         else
         {
-            var dialog = new SaveFileDialog { Filter = PackFilter, FileName = name + ".primecutpack", Title = "Guardar el proyecto empaquetado" };
+            var dialog = new SaveFileDialog { Filter = PackFilter, FileName = name + ".primecutpack", Title = Idioma.T("Guardar el proyecto empaquetado", "Save the packaged project") };
             if (dialog.ShowDialog(this) != true) return null;
             path = dialog.FileName;
         }
@@ -105,7 +105,7 @@ public partial class MainWindow
         if (Selftest) parent = Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!;
         else
         {
-            var dialog = new OpenFolderDialog { Title = "Elige dónde reunir el proyecto" };
+            var dialog = new OpenFolderDialog { Title = Idioma.T("Elige dónde reunir el proyecto", "Choose where to collect the project") };
             if (dialog.ShowDialog(this) != true) return null;
             parent = dialog.FolderName;
         }

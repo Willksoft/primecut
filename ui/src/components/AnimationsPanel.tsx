@@ -21,6 +21,7 @@ import { ModuleHeader } from './ModuleHeader'
 import { paintMove } from './MotionPanel'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
+import { locale, searchable } from '../i18n/lang'
 
 type Kind = 'layer' | 'combo' | 'text' | 'loop' | 'letters' | 'shape' | 'path' | 'project'
 
@@ -153,7 +154,7 @@ export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; on
   }
 
   const what = chosen.length === 1 ? 'la capa elegida' : `las ${chosen.length} capas elegidas`
-  const shown = searchCatalog(entries, filter, (item) => `${item.name} ${item.group}`).items
+  const shown = searchCatalog(entries, filter, (item) => searchable(item.name, item.group)).items
   return (
     <>
       <ModuleHeader
@@ -161,7 +162,7 @@ export function AnimationsPanel({ filter = '', onFilter }: { filter?: string; on
         count={shown.length}
         search={filter}
         onSearch={(value) => onFilter?.(value)}
-        searchPlaceholder={`Buscar entre ${entries.length.toLocaleString('es')} animaciones`}
+        searchPlaceholder={`Buscar entre ${entries.length.toLocaleString(locale)} animaciones`}
         filterOptions={filterChoices(groupNames(entries))}
         filterValue={chosenGroup}
         onFilter={setChosenGroup}

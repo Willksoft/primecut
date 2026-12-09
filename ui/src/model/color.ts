@@ -2,6 +2,7 @@
  * Corrección de color básica. Se hace en tres pasos sencillos (ganancia por canal,
  * contraste y saturación) que la vista previa y el motor aplican igual.
  */
+import { applyCurves, hasCurves, type ToneCurves } from './tonecurve.ts'
 
 /** Cada ajuste va de -1 a 1; 0 = sin cambio. */
 export interface Color {
@@ -19,6 +20,8 @@ export interface Color {
   shadows?: Wheel
   mids?: Wheel
   highlights?: Wheel
+  /** Curvas de todo, rojo, verde y azul (ver tonecurve.ts). */
+  curves?: ToneCurves
 }
 
 /** Una rueda: hacia dónde se empuja el color (x, y dentro del círculo), brillo y saturación. */
@@ -38,9 +41,12 @@ export const ZONES: [key: 'master' | 'shadows' | 'mids' | 'highlights', name: st
 
 const idle = (wheel: Wheel | undefined) => !wheel || (!wheel.x && !wheel.y && !wheel.light && !wheel.saturation)
 
-/** Usa algo que va por tabla de color (ruedas, tinte o tono). */
+/** Usa algo que va por tabla de color (ruedas, curvas, tinte o tono). */
 export const isAdvanced = (color: Color | undefined) =>
-  Boolean(color && (color.tint || color.hue || ZONES.some(([zone]) => !idle(color[zone]))))
+  Boolean(color && (color.tint || color.hue || ZONES.some(([zone]) => !idle(color[zone])) || hasCurves(color.curves)))
+
+/** Todo lo que cambia la tabla, para saber si dos son la misma. */
+export const tableKey = (color: Color): unknown[] => [color.tint, color.hue, color.master, color.shadows, color.mids, color.highlights, color.curves]
 
 /** Sin ajustes básicos (los de los deslizadores de siempre). */
 export const isBasicNeutral = (color: Color | undefined) =>
@@ -136,14 +142,25 @@ export function grade(color: Color, r: number, g: number, b: number): [number, n
     g = gray + (g - gray) * saturation
     b = gray + (b - gray) * saturation
   }
-  return [clamp(r), clamp(g), clamp(b)]
+  r = clamp(r)
+  g = clamp(g)
+  b = clamp(b)
+  // Las curvas van al final: se dibujan sobre lo que ya se ve.
+  return hasCurves(color.curves) ? toned(color.curves!)(r, g, b) : [r, g, b]
+}
+
+/** La última curva preparada: la tabla pregunta miles de veces seguidas por la misma. */
+let ready: { of: ToneCurves; apply: ReturnType<typeof applyCurves> } | null = null
+const toned = (curves: ToneCurves) => {
+  if (ready?.of !== curves) ready = { of: curves, apply: applyCurves(curves) }
+  return ready.apply
 }
 
 const tables = new Map<string, Uint8Array>()
 
 /** Tabla de color en bytes RGB; el rojo cambia más deprisa, como en los archivos .cube. */
 export function lutOf(color: Color): Uint8Array {
-  const key = JSON.stringify([color.tint, color.hue, color.master, color.shadows, color.mids, color.highlights])
+  const key = JSON.stringify(tableKey(color))
   const known = tables.get(key)
   if (known) return known
   const n = LUT_SIZE

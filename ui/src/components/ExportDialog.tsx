@@ -7,7 +7,7 @@ import {
   estimateBytes,
   FORMATS,
   isAudioOnly,
-  keepsAlpha,
+  HDR_FORMATS, keepsAlpha,
   PRESETS,
   SIZES,
   withFormat,
@@ -18,7 +18,7 @@ import {
 import { duration, length } from '../model/timeline'
 import { platform } from '../platform'
 import { usePrefs } from '../preferences'
-import { exportProblem, exportVideo, projectCanvas, queueExport, runQueue, transparencyProblem, unqueue, useStore, wholeTimeline } from '../store'
+import { exportProblem, exportVideo, hdrProblem, projectCanvas, queueExport, runQueue, transparencyProblem, unqueue, useStore, wholeTimeline } from '../store'
 import { clock } from './format'
 import { saveLottie } from '../lottieSave'
 import { Sheet } from './Sheet'
@@ -54,6 +54,9 @@ export function ExportDialog() {
   }))
   // Lo que no puede conservar el alfa se avisa aquí, antes de pulsar Exportar.
   const alphaProblem = useStore((s) => (settings.transparent ? transparencyProblem(s) : null))
+  // La opción de HDR solo sale con videos HDR en el montaje.
+  const hasHdr = useStore((s) => [...s.clips, ...s.items].some((c) => s.media[c.mediaId]?.info.hdr))
+  const hdrWhy = useStore((s) => (hasHdr ? hdrProblem(s) : null))
   // La imagen que hay ahora en el visor sirve de portada.
   const [copied, setCopied] = useState(false)
   const [poster] = useState(() => {
@@ -70,7 +73,7 @@ export function ExportDialog() {
   /** Al cambiar de formato, se conserva la transparencia solo si el nuevo la admite. */
   const formatChange = (value: string) => {
     const next = withFormat(settings, value)
-    setSettings({ ...next, mode: 'full', transparent: Boolean(next.transparent && keepsAlpha(next)) })
+    setSettings({ ...next, mode: 'full', transparent: Boolean(next.transparent && keepsAlpha(next)), hdr: Boolean(next.hdr && next.codec === 'hevc' && HDR_FORMATS.includes(next.format)) })
   }
   const full = settings.mode === 'full'
   const audioOnly = full && isAudioOnly(settings.format)
@@ -201,7 +204,7 @@ export function ExportDialog() {
               disabled={!format.codecs.length}
               onChange={(e) => {
                 const next = { ...settings, codec: e.target.value }
-                video({ codec: e.target.value, ...(next.transparent && !keepsAlpha(next) ? { transparent: false } : {}) })
+                video({ codec: e.target.value, ...(next.transparent && !keepsAlpha(next) ? { transparent: false } : {}), ...(e.target.value !== 'hevc' ? { hdr: false } : {}) })
               }}
             >
               {(format.codecs.length ? format.codecs : [settings.codec]).map((c) => (
@@ -285,6 +288,27 @@ export function ExportDialog() {
               />
               Fondo transparente
             </label>
+            {hasHdr && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={Boolean(settings.hdr)}
+                  disabled={audioOnly || gif || Boolean(hdrWhy)}
+                  onChange={(e) =>
+                    video(
+                      e.target.checked
+                        ? { hdr: true, codec: 'hevc', format: HDR_FORMATS.includes(settings.format) ? settings.format : 'mp4', transparent: false }
+                        : { hdr: false },
+                    )
+                  }
+                />
+                Conservar HDR
+              </label>
+            )}
+            {hasHdr && (hdrWhy || settings.hdr) && (
+              <p className="note">{hdrWhy ?? 'Sale en HEVC de 10 bits. El visor lo enseña en color normal; el archivo conserva el HDR.'}</p>
+            )}
             {settings.transparent && (
               <p className="note">
                 El fondo del proyecto no se pinta. En el visor, «Transparencia (cuadrícula)» enseña dónde no hay imagen. Las

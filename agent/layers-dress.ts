@@ -12,7 +12,7 @@ import { length, sourceAt, type Look } from '../ui/src/model/timeline.ts'
 import type { Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
 import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, fromKey, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
-import { clipParts, maskWords } from './layers-parts.ts'
+import { clipParts, puppetFrom, maskWords } from './layers-parts.ts'
 import { ANIMATOR_FIELDS, ANIMATOR_NUMBERS, CYCLE_FIELDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES, animatorsOf, textOf, withMotion } from './layers-text.ts'
 import { cameraOf, materialFrom, shapeOf } from './layers-vocabulary.ts'
 import { chosenSize } from '../ui/src/model/graphics.ts'
@@ -201,6 +201,8 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   if (kind === 'ajuste') cameraOf(s, item, spec)
   ownProps(item, spec, ease)
   if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, item) : undefined }
+  // Al final: sus claves dependen de dónde empieza la capa y de su velocidad, ya puestos.
+  if (spec.marioneta !== undefined) puppetFrom(item, spec.marioneta)
   return notices
 }
 
@@ -247,6 +249,7 @@ export function specOf(s: core.Session, number_: number): Spec {
     Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed })
     if (item.look) Object.assign(out, { x: round(0.5 + (item.look.x ?? 0)), y: round(0.5 + (item.look.y ?? 0)), escala: item.look.zoom })
   }
+  if (item.puppet) out.marioneta = { puntos: item.puppet.pins.map((p) => ({ x: p.x, y: p.y, ...(p.keys ? { claves: p.keys.map(([at, x, y]) => [fromKey(item, at), x, y]) } : {}) })) }
   const fx = title ? title.fx : item.fx
   if (fx)
     out.propiedades = Object.fromEntries(

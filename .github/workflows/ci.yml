@@ -64,8 +64,17 @@ jobs:
         run: |
           npm --prefix ui ci
           npm --prefix ui run build
+      - name: Anfitrión de plugins VST
+        shell: pwsh
+        run: ./src/PrimeCut.Vst/compilar.ps1 -Prueba
       - name: Aplicación
         run: dotnet build src/PrimeCut.App -c Release --nologo -o app
       - name: Autoprueba «home»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba home -Media "$env:RUNNER_TEMP/media"
+      - name: Autoprueba «vst»
+        shell: pwsh
+        run: |
+          $env:PRIMECUT_VST_DIR = "$pwd/src/PrimeCut.Vst/bin/prueba"
+          $env:PRIMECUT_VST_CERRAR = "800"
+          ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba vst -Media "$env:RUNNER_TEMP/media"

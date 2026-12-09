@@ -26,6 +26,13 @@ import { aiChannel, aiIncluded, aiSettings } from './selftest-ai'
 import { agentScreen } from './selftest-agente'
 import { editByKeyboard, extras, frame, montage, text, tools, tracks } from './selftest-editing'
 import { fx } from './selftest-fx'
+import { fluidSlow } from './selftest-fluid'
+import { hdrKeep } from './selftest-hdr'
+import { nativePieces } from './selftest-native'
+import { puppetShow } from './selftest-puppet'
+import { proxyEditing } from './selftest-proxy'
+import { vstPlugins } from './selftest-vst'
+import { interchange } from './selftest-interchange'
 import { blankCanvas, mediaKinds, promoShots } from './selftest-media'
 import { rightPanel } from './selftest-panel'
 import { home, perf, preview, queueRun, queueSave, speech } from './selftest-rest'
@@ -61,7 +68,7 @@ export async function selftest(): Promise<void> {
     setTheme('dark')
     // La segunda parte de la prueba de la cola necesita lo que dejó la primera.
     if (script !== 'queue-run') useStore.setState({ queue: [] })
-    const scripts: Record<string, () => Promise<object>> = { agente: agentScreen, ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun }
+    const scripts: Record<string, () => Promise<object>> = { vst: vstPlugins, proxy: proxyEditing, agente: agentScreen, ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun, intercambio: interchange, camaralenta: fluidSlow, hdr: hdrKeep, capas: nativePieces, marioneta: puppetShow }
     const stuck = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' || script === 'agente' ? 400_000 : 150_000),
     )

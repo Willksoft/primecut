@@ -7,6 +7,7 @@ import { player, projectCanvas, useStore } from '../store'
 import { length, sourceAt } from '../model/timeline'
 import { LETRA_INTERFAZ } from '../theme'
 import { useViewCamera } from '../viewCamera'
+import { tr } from '../i18n/lang'
 
 type P = [number, number, number]
 
@@ -87,7 +88,7 @@ export function ViewWireframe() {
         const quad = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)]
         line(quad, true)
         const label = at(corner(-1, -1))
-        if (label) g.fillText(clip.name ?? clip.title?.text ?? 'Capa', label[0] + 2, label[1] - 4)
+        if (label) g.fillText(clip.name ?? clip.title?.text ?? tr('Capa'), label[0] + 2, label[1] - 4)
       }
       // La cámara activa del proyecto: una pirámide desde su ojo hacia lo que mira.
       const camera = cameraAt(state.items, time, aspect)
@@ -110,7 +111,7 @@ export function ViewWireframe() {
         line(rect, true)
         for (const c of rect) line([from, c])
         const label = at(from)
-        if (label) g.fillText('Cámara', label[0] + 4, label[1] - 4)
+        if (label) g.fillText(tr('Cámara'), label[0] + 4, label[1] - 4)
       }
     }
     draw()

@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, Info, X } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { cancelExport, dismiss, useStore, type Toast } from '../store'
 import { Rebote } from './Rebote'
+import { useIslandRoom } from '../islandSpace'
 
 const ICONS = { info: Info, success: CircleCheck, error: CircleAlert }
 const BRIEF = 6000
@@ -89,14 +90,17 @@ function Progress({ value }: { value: number }) {
 }
 
 export function Toaster() {
-  const toasts = useStore((s) => s.toasts)
+  const all = useStore((s) => s.toasts)
   const progress = useStore((s) => s.progress)
+  // Con la isla a la vista, lo que está en marcha (y el avance de exportar) sale en ella.
+  const island = useIslandRoom()
+  const toasts = island ? all.filter((t) => t.kind !== 'busy') : all
   // Con un diálogo modal abierto no se podrían tocar: esperan a que se cierre.
   const blocked = useStore((s) => s.dialog !== null || s.confirm !== null)
   const stack = useRef<HTMLDivElement>(null)
   const live = useRef<HTMLParagraphElement>(null)
   const announced = useRef(0)
-  const visible = !blocked && (toasts.length > 0 || progress !== null)
+  const visible = !blocked && (toasts.length > 0 || (progress !== null && !island))
 
   useEffect(() => {
     const element = stack.current!
@@ -115,7 +119,7 @@ export function Toaster() {
     <>
       <p ref={live} className="visually-hidden" aria-live="polite" />
       <div ref={stack} popover="manual" className="toasts" role="region" aria-label="Notificaciones">
-        {progress !== null && <Progress value={progress} />}
+        {progress !== null && !island && <Progress value={progress} />}
         {toasts.map((toast) => (
           <Card key={toast.id} toast={toast} />
         ))}

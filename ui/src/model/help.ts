@@ -157,6 +157,28 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'La isla de la cabecera: lo que tarda y su avance',
+        steps: [
+          'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un proyecto) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
+          'Tiene siempre la altura de los iconos y solo cambia de ancho. Tócala para ver todas las tareas, en una fila, con su tiempo restante. Exportar tiene «Cancelar». Esc o un toque fuera la encogen.',
+          'Al terminar dice «Terminado» (o «Con error») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.',
+        ],
+        tips: [
+          'Sin actividad no hay isla: los módulos se reparten en dos mitades iguales a cada lado. Si no caben con nombre, se quedan con el icono (el nombre sale al pasar el ratón). Mientras los iconos están dentro de la isla no se pueden pulsar. En una ventana estrecha no hay isla y los avisos salen como siempre.',
+          'Con «reducir movimiento» activado en el sistema no hay animación: los iconos se esconden y vuelven sin moverse.',
+        ],
+      },
+      {
+        title: 'Usar la aplicación en inglés',
+        steps: [
+          'La aplicación sigue el idioma de tu sistema: español si el sistema está en español; si no, inglés.',
+          'Para elegirlo: Configuración → General → Idioma. La ventana se vuelve a abrir.',
+        ],
+        tips: [
+          'Solo cambia la interfaz: los textos de tus videos y de las piezas se quedan como están.',
+        ],
+      },
+      {
         title: 'Actualizar a una versión nueva',
         steps: [
           'Al abrir, una vez al día, la aplicación mira si hay una versión nueva y la avisa abajo con el botón «Actualizar».',
@@ -281,6 +303,17 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Monta tu proyecto.', 'Abre «Plantillas» y pulsa «Guardar este montaje».', 'Vuelve a usarla cuando quieras, si quieres con tus videos y fotos.'],
       },
       {
+        title: 'Pasar el montaje a Premiere, DaVinci o Final Cut',
+        about: 'Y traer el suyo, con un XML o una EDL.',
+        steps: [
+          'Para sacarlo: Configuración (icono de barritas) → Proyecto → «Otros editores» → «Guardar XML…» (todas las pistas) o «Guardar EDL…» (una de video y dos de sonido).',
+          'Para traerlo: en el inicio, «Traer montaje», y elige el .xml o el .edl. Se abre en un proyecto nuevo.',
+        ],
+        tips: [
+          'Viajan los cortes: qué archivo, de qué segundo a cuál, en qué pista y cuándo. Textos, piezas, efectos y color no, y se te dice qué se quedó fuera.',
+        ],
+      },
+      {
         title: 'Llevar un proyecto a otro equipo',
         about: 'Tus videos no viajan solos: el proyecto solo apunta a ellos.',
         steps: [
@@ -368,6 +401,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Elige un clip.', 'En la biblioteca, elige la otra cámara o grabadora y pulsa «Sincronizar»: se alinean por el sonido.', 'Las teclas 1, 2… eligen qué cámara se ve desde el cursor.'],
       },
       {
+        title: 'Editar fluido con copias ligeras (proxies)',
+        steps: [
+          'Los videos de más de 1080p se copian solos en pequeño por detrás y el visor pasa a leer la copia (se ve «Proxy» en Medios).',
+          'En Configuración → Edición → «Copias ligeras (proxies)» eliges: más de 1080p, siempre o nunca.',
+          'Para un archivo suelto, usa el botón del rayo en su miniatura de Medios.',
+        ],
+        tips: ['Al exportar se usa siempre el video original, a su tamaño.', 'Las copias se guardan en la caché; si se borran, se vuelven a hacer.'],
+      },
+      {
         title: 'Clip compuesto',
         steps: [
           'Elige varios clips y, con clic derecho, «Crear clip compuesto».',
@@ -436,13 +478,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'El rombo de cada tramo lo dobla: cambio de golpe al principio o disparo al final. Doble clic en el rombo lo deja suave.',
           '«Latigazo y frenazo», «Valle», «Doble golpe» y «Despegue» son rampas bruscas de edición de reels.',
           '«Congelar» inserta 2 segundos con el cuadro del cursor; «Invertir» crea un video al revés.',
+          'Con la velocidad por debajo de 1×, «Suavizar» crea los fotogramas que faltan siguiendo el movimiento y «Fundir» mezcla uno con el siguiente (más rápido). «Quitar fluidez» vuelve al original.',
         ],
         tips: ['Con una curva muy brusca puede notarse algún salto en el sonido.'],
       },
       {
         title: 'Corregir el color',
-        steps: ['En la pestaña «Color»: exposición, contraste, saturación, temperatura, tinte y tono.', 'Cuatro ruedas para sombras, medios, luces y todo.', '«Igualar color con» copia el aspecto de otro clip.'],
-        tips: ['La parada RGB bajo el visor ayuda a medir.', 'Los videos HDR se convierten solos a colores normales.'],
+        steps: ['En la pestaña «Color»: exposición, contraste, saturación, temperatura, tinte y tono.', 'Cuatro ruedas para sombras, medios, luces y todo.', '«Igualar color con» copia el aspecto de otro clip.', 'En «Curvas», arrastra la curva general o la de rojo, verde o azul: un clic añade un punto y el doble clic lo quita.'],
+        tips: ['Bajo el visor puedes poner la parada RGB, el histograma o el vectorscopio para medir.', 'Los videos HDR se ven y se editan en color normal; para que el archivo salga en HDR, marca «Conservar HDR» al exportar.'],
       },
       {
         title: 'LUTs, efectos y transiciones',
@@ -952,6 +995,28 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Aparece en las piezas que llevan icono.'],
       },
       {
+        title: 'Convertir una pieza en capas editables',
+        about: 'Para cambiar a mano un texto o una figura de una pieza del catálogo.',
+        steps: [
+          'Elige la pieza y pon el cursor en un momento en que se vea entera.',
+          'En sus partes, pulsa «Capas editables».',
+        ],
+        tips: [
+          'Las capas salen quietas, como se ven en el cursor. Lo que no es texto ni figura sencilla se queda como pieza, y el resultado te lo dice.',
+        ],
+      },
+      {
+        title: 'Doblar una imagen con puntos (marioneta)',
+        steps: [
+          'Elige un video o una foto y abre «Marioneta».',
+          'Pulsa «Poner puntos» y clava en el video los que quieras.',
+          'Mueve el cursor del tiempo y arrastra un punto: la imagen se dobla con él y queda animada. Los que no muevas la sujetan.',
+        ],
+        tips: [
+          'Al exportar hay que recodificar y no conserva la transparencia.',
+        ],
+      },
+      {
         title: 'Separar las partes de una pieza',
         steps: ['Elige la pieza → pestaña «Más» → «Ver las partes».', 'Oculta, cambia de color o reescribe cada parte.', '«Sacar a su capa» o «Separar todas en capas» para moverlas por separado.'],
         tips: ['La forma de una parte y el recorrido de su animación no se pueden cambiar.'],
@@ -1041,6 +1106,20 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Se crea una copia: el original no se toca.'],
       },
       {
+        title: 'Usar plugins VST',
+        steps: [
+          'Elige un clip con sonido y abre «Sonido» → «VST» en el panel derecho.',
+          '«Añadir plugin…» enseña los efectos VST3 instalados. Puedes encadenar hasta ocho; la flecha cambia el orden.',
+          'El botón de ajustes abre sus deslizadores; «Abrir su ventana» enseña la del propio plugin y guarda al cerrarla.',
+          'Pulsa «Aplicar». «Quitar los plugins» vuelve al sonido sin ellos.',
+        ],
+        tips: [
+          'Solo en Windows, con efectos VST3 de 64 bits. Los instrumentos y los VST2 antiguos no.',
+          'Si tus plugins están en otra carpeta, añádela con «Carpeta».',
+          'Se crea una copia: el original no se toca. Cada plugin corre aparte: si falla, el editor sigue.',
+        ],
+      },
+      {
         title: 'Marcar los golpes de la música',
         steps: ['Elige el audio y pulsa «Marcar picos o ritmo» (el botón de la onda).', 'Lo que muevas se pega a esas marcas.'],
       },
@@ -1070,6 +1149,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Exportar un tramo o varios videos',
         steps: ['Marca entrada (I) y salida (O) y activa «Solo el tramo marcado».', '«Añadir a la cola» permite exportar varios seguidos; la cola se conserva al cerrar.'],
+      },
+      {
+        title: 'Conservar el HDR al exportar',
+        steps: [
+          'Con videos HDR en el montaje, marca «Conservar HDR» en «Exportar». Sale en HEVC de 10 bits.',
+        ],
+        tips: [
+          'Solo vale si el montaje lleva cortes, velocidad y sonido; si no, se explica por qué. El visor lo enseña en color normal.',
+        ],
       },
       {
         title: 'La exportación tarda mucho',
@@ -1118,7 +1206,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'La vista previa va a saltos',
         steps: ['Cierra programas pesados (navegadores, otros editores).', 'Varias capas de video y efectos en movimiento exigen más.'],
-        tips: ['La exportación sale completa aunque la vista previa salte.'],
+        tips: ['La exportación sale completa aunque la vista previa salte.', 'Con videos grandes, edita con copias ligeras: Configuración → Edición → «Copias ligeras (proxies)» → «Siempre».'],
       },
       {
         title: 'No se oye',

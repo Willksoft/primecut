@@ -19,6 +19,7 @@ import { PluginBuilder } from './PluginBuilder'
 import { Control, Preview, usePhotos } from './PluginControls'
 import { PluginInstall } from './PluginInstall'
 import { Tile } from './Tile'
+import { searchable } from '../i18n/lang'
 
 const SAVED = 'plugin-values'
 
@@ -201,7 +202,7 @@ export function PluginsPanel({ filter = '', onFilter }: { filter?: string; onFil
   } else if (opened) {
     body = <PluginDetail key={opened.id} plugin={opened.plugin} own={opened.own} onBack={back} onEdit={() => setView({ kind: 'create', from: opened.plugin, own: opened.own })} />
   } else {
-    const found = searchCatalog(entries, filter, (e) => `${e.name} ${e.group} ${e.plugin.descripcion}`).items
+    const found = searchCatalog(entries, filter, (e) => searchable(e.name, e.group, e.plugin.descripcion)).items
     body = (
       <>
         <ModuleHeader

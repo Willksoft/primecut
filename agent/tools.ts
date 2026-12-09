@@ -21,6 +21,7 @@ import { point } from '../ui/src/model/ramp.ts'
 import { resolveTool, tidy } from './lenient.ts'
 import { variants } from './variants.ts'
 import * as paquete from './paquete.ts'
+import * as intercambio from './intercambio.ts'
 import * as remoteSounds from './remoteSounds.ts'
 import { brand } from './brand.ts'
 import { diagnose } from './doctor.ts'
@@ -617,6 +618,21 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'primecut_intercambio',
+    description:
+      'Pasa un proyecto a otros editores o trae un montaje de ellos. accion: guardar {proyecto, formato: xml|edl, archivo?} escribe un XML de Final Cut 7 (Premiere, DaVinci) o una EDL CMX 3600; viajan cortes, pistas, velocidad, volumen y marcadores, NO textos, piezas, efectos ni color (lo dice en «noViaja»). traer {archivo, proyecto?, fps?} crea un .primecut nuevo desde un .xml o .edl; «fps» solo hace falta para una EDL (30 si no se dice). Nunca sobrescribe. La persona lo hace en Configuración → Proyecto → «Otros editores».',
+    properties: { accion: { type: 'string', enum: ['guardar', 'traer'] }, proyecto: string('Ruta del .primecut'), formato: { type: 'string', enum: ['xml', 'edl'] }, archivo: string('El .xml o .edl'), fps: number('Fotogramas por segundo de la EDL') },
+    required: ['accion'],
+    run: (a) => {
+      const what = str(a.accion, 'accion')
+      if (what === 'traer') return intercambio.traer(str(a.archivo, 'archivo'), optStr(a.proyecto, 'proyecto'), optNum(a.fps, 'fps'))
+      if (what !== 'guardar') throw new core.UsageError('accion: guardar o traer.')
+      const proyecto = str(a.proyecto, 'proyecto')
+      if (proyecto === 'abierto') throw new core.UsageError('Dame la ruta del archivo .primecut (mira primecut_proyectos).')
+      return intercambio.guardar(proyecto, optStr(a.formato, 'formato') === 'edl' ? 'edl' : 'xml', optStr(a.archivo, 'archivo'))
+    },
+  },
+  {
     name: 'primecut_acciones',
     description: `Hace en el proyecto lo que solo sabe hacer la aplicación, en orden, con las mismas funciones que sus botones. Cada acción es {"accion": "nombre", ...datos}. «capa» es un número de primecut_ver o su nombre; «principal», el número de clip de la pista principal. Si una falla, no se guarda nada. Tarda: la aplicación trabaja fuera de la pantalla. Acciones: ${Object.entries(ACCIONES).map(([name, help]) => `${name} — ${help}`).join(' ')}`,
     properties: { proyecto: project, acciones: objects('Lista de acciones'), minutos: number('Tiempo máximo (60)') },
@@ -670,6 +686,7 @@ export const TOOLS: Tool[] = [
       desde: number('Segundo inicial, para sacar un tramo'),
       hasta: number('Segundo final del tramo'),
       transparente: boolean('Fondo transparente (ProRes 4444, WebM VP9 o secuencia PNG)'),
+      hdr: boolean('Conservar el HDR de los originales (HEVC 10 bits). Solo montajes de cortes, velocidad y sonido'),
       minutos: number('Tiempo máximo (60)'),
     },
     required: ['proyecto'],

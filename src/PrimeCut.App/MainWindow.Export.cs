@@ -44,7 +44,7 @@ public partial class MainWindow
             {
                 var dialog = new OpenFileDialog
                 {
-                    Title = $"No se encuentra {Path.GetFileName(path)}. ¿Dónde está ahora?",
+                    Title = Idioma.T($"No se encuentra {Path.GetFileName(path)}. ¿Dónde está ahora?", $"{Path.GetFileName(path)} was not found. Where is it now?"),
                     Filter = VideoFilter,
                 };
                 path = dialog.ShowDialog(this) == true ? dialog.FileName : "";
@@ -179,7 +179,8 @@ public partial class MainWindow
                     audioKilobits,
                     hasCanvas ? canvas.GetProperty("width").GetInt32() : 0,
                     hasCanvas ? canvas.GetProperty("height").GetInt32() : 0,
-                    transparent);
+                    transparent,
+                    settings.TryGetProperty("hdr", out var keepHdr) && keepHdr.ValueKind == JsonValueKind.True);
                 var done = await Task.Run(() => Renderer.RenderAsync(clips, render, output, progress, cancel.Token, mix));
                 if (format != "png") await AddChaptersAsync(request, output, cancel.Token);
                 var detail = done.Encoder is null ? "solo audio" : $"{done.Width}×{done.Height} · {done.Encoder}";
@@ -551,7 +552,7 @@ public partial class MainWindow
         if (Headless) throw new InvalidOperationException("Falta una carpeta que exista y un nombre para el archivo.");
         var dialog = new SaveFileDialog
         {
-            Filter = $"Archivo {format.ToUpperInvariant()}|*.{format}",
+            Filter = $"{Idioma.T("Archivo", "File")} {format.ToUpperInvariant()}|*.{format}",
             DefaultExt = format,
             FileName = string.IsNullOrEmpty(name) ? $"{Path.GetFileNameWithoutExtension(source)} - editado.{format}" : $"{name}.{format}",
             InitialDirectory = Path.GetDirectoryName(source),

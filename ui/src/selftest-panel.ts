@@ -280,8 +280,8 @@ export async function rightPanel(): Promise<object> {
   player.seek(0.05)
   await sleep(900)
   const clean = stage()
-  // En un video, las propiedades están en la tarjeta «Color», pestaña «Efectos de capa».
-  await openCards('Efectos de capa')
+  // En un video, las propiedades están en la tarjeta «Color», pestaña «Efectos».
+  await openCards('Efectos')
   const offered = [...panel().querySelectorAll<HTMLOptionElement>('[aria-label="Añadir propiedad"] option')].map((o) => o.value).filter(Boolean)
   checks['en video se ofrecen las de luz, color y desenfoque'] = offered.join() === 'blur,brightness,contrast,saturation,hue' || offered.join()
   const changed: string[] = []

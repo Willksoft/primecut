@@ -9,8 +9,55 @@ import type { Look } from '../ui/src/model/timeline.ts'
 import { FONTS, parseOwnFont, parseWebFont } from '../ui/src/model/title.ts'
 import { systemFontProblem } from './systemfonts.ts'
 import { mineCurves } from './biblioteca.ts'
+import { tidyCurves } from '../ui/src/model/tonecurve.ts'
+import { tidyPuppet } from '../ui/src/model/puppet.ts'
 import * as core from './core.ts'
-import { color, COLOR_NAMES, fail, MASK_FIELDS, named, number, record, SLOT_NAMES, unknownIn, within, word, type Spec } from './layers-common.ts'
+import { color, COLOR_NAMES, fail, MASK_FIELDS, named, number, record, SLOT_NAMES, unknownIn, within, word, type Spec, toKey } from './layers-common.ts'
+
+const CURVE_CHANNELS: Record<string, string> = { todo: 'master', rojo: 'red', verde: 'green', azul: 'blue' }
+
+/** Las curvas de color como las escribe un agente: {todo|rojo|verde|azul: [[entrada, salida], …]} de 0 a 1. */
+function curvesFrom(value: unknown) {
+  if (!value) return undefined
+  const spec = record(value, 'correccion.curvas')
+  unknownIn(spec, Object.keys(CURVE_CHANNELS), 'correccion.curvas')
+  const named_ = Object.entries(spec).map(([name, points]) => {
+    if (!Array.isArray(points) || points.length < 2 || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && v >= 0 && v <= 1)))
+      fail(`correccion.curvas.${name}: dos o más puntos [entrada, salida] de 0 a 1, por ejemplo [[0,0],[0.25,0.18],[0.75,0.85],[1,1]].`)
+    return [CURVE_CHANNELS[name], points]
+  })
+  return tidyCurves(Object.fromEntries(named_))
+}
+
+/**
+ * La marioneta como la escribe un agente: {puntos: [{x, y, claves: [[en, x, y], …]}]}, con x e y de 0 a 1 de la capa
+ * y «en» en segundos del video. Un punto sin claves es un ancla. null o vacío la quita.
+ */
+export function puppetFrom(item: Item, value: unknown): void {
+  if (!value) {
+    delete item.puppet
+    return
+  }
+  const spec = record(value, 'marioneta')
+  unknownIn(spec, ['puntos'], 'marioneta')
+  if (!Array.isArray(spec.puntos) || !spec.puntos.length) fail('«marioneta.puntos» es una lista de {x, y, claves: [[en, x, y]]} de 0 a 1.')
+  const pins = (spec.puntos as unknown[]).map((raw) => {
+    const pin = record(raw, 'marioneta.puntos')
+    unknownIn(pin, ['x', 'y', 'claves'], 'marioneta.puntos')
+    const keys = pin.claves === undefined ? [] : Array.isArray(pin.claves) ? pin.claves : fail('«claves» es una lista de [en, x, y].')
+    return {
+      x: number(pin.x, 'marioneta.puntos.x'),
+      y: number(pin.y, 'marioneta.puntos.y'),
+      keys: (keys as unknown[]).map((key) => {
+        if (!Array.isArray(key) || key.length !== 3) fail('Cada clave de la marioneta es [en, x, y].')
+        const [en, x, y] = (key as unknown[]).map((v) => number(v, 'marioneta.claves'))
+        // Se guardan en segundos del original: así recortar el clip no las mueve.
+        return [toKey(item, en), x, y]
+      }),
+    }
+  })
+  item.puppet = tidyPuppet({ pins }) ?? fail('Ningún punto de la marioneta era válido.')
+}
 
 /** Una máscara descrita sobre la que ya hubiera; al cambiar de forma entra con lo que esa necesita. */
 function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {}): Mask {
@@ -109,9 +156,10 @@ export function clipParts(item: Item | core.Session['clips'][number], spec: Spec
     if (!spec.correccion) delete item.color
     else {
       const grading = record(spec.correccion, 'correccion')
-      unknownIn(grading, Object.keys(COLOR_NAMES), 'correccion')
-      const grade: Record<string, number> = { ...(item.color as object) }
+      unknownIn(grading, [...Object.keys(COLOR_NAMES), 'curvas'], 'correccion')
+      const grade: Record<string, unknown> = { ...(item.color as object) }
       for (const [name, key] of Object.entries(COLOR_NAMES)) if (grading[name] !== undefined) grade[key] = within(grading[name], `correccion.${name}`, -1, 1)
+      if (grading.curvas !== undefined) grade.curves = curvesFrom(grading.curvas)
       item.color = grade
     }
   }

@@ -2,9 +2,11 @@
  * «Tarea»: la aplicación abre un proyecto fuera de la pantalla, hace lo que un agente le pide con
  * las mismas funciones que usan los botones, devuelve el resultado y se cierra.
  */
+import { applyFluid, applyVst } from './clipTools'
+import { findPlugin, type VstSlot } from './model/vst'
 import { commands } from './commands'
 import { platform } from './platform'
-import { keepsAlpha, PRESETS, type ExportSettings } from './model/export'
+import { HDR_FORMATS, keepsAlpha, PRESETS, type ExportSettings } from './model/export'
 import type { Item } from './model/connected'
 import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
@@ -20,6 +22,7 @@ import {
   applyCutout,
   applySound,
   applySteady,
+  nativeLayers,
   commit,
   exportVideo,
   followTracked,
@@ -50,6 +53,13 @@ async function until(done: () => boolean, most: number): Promise<boolean> {
 }
 
 const state = () => useStore.getState()
+
+/** Los efectos VST3 del equipo. */
+async function installedVst() {
+  const list = await platform.vstList()
+  if (!list.available) throw new Error('Los plugins VST solo funcionan en la aplicación de Windows.')
+  return list.plugins
+}
 
 /** Todo abierto y con su forma de onda: los silencios, la música que baja y exportar la necesitan. */
 const ready = () =>
@@ -167,6 +177,12 @@ async function render(a: Order): Promise<unknown> {
       }
       settings.mode = 'full'
     }
+  }
+  if (a.hdr) {
+    settings.hdr = true
+    settings.mode = 'full'
+    settings.codec = 'hevc'
+    if (!HDR_FORMATS.includes(settings.format)) settings.format = 'mp4'
   }
   if (a.tramo) {
     const [from, to] = a.tramo as number[]
@@ -289,6 +305,26 @@ const ACTIONS: Record<string, Action> = {
       return applySteady(Number(a.suavizado ?? 30), Number(a.obturador ?? 0))
     },
   },
+  camaraLenta: {
+    data: 'principal o capa; velocidad (0,1 a 1; si el clip ya va lento no hace falta); modo: movimiento (suave, tarda), fundido (rápido) o no (vuelve al original)',
+    changes: true,
+    run: async (a) => {
+      select(a, 1)
+      const mode = String(a.modo ?? 'movimiento')
+      if (!['movimiento', 'fundido', 'no'].includes(mode)) fail('modo: movimiento, fundido o no.')
+      if (a.velocidad !== undefined && mode !== 'no') commands.setSpeed(new Set(state().selection), Math.max(0.1, Math.min(1, Number(a.velocidad))))
+      if (!(await applyFluid(mode === 'no' ? null : mode === 'fundido' ? 'blend' : 'motion'))) fail('No se pudo: el clip tiene que ser un video e ir a cámara lenta.')
+    },
+  },
+  capasEditables: {
+    data: 'capa (una pieza del catálogo); en: segundo en el que se mira cómo está',
+    changes: true,
+    run: (a) => {
+      optionalSeek(a)
+      select(a, 1)
+      if (!nativeLayers(state().selection[0])) fail('No salió ninguna capa editable: la pieza no tiene textos ni figuras sencillas, o no quedan pistas.')
+    },
+  },
   quitarFondo: {
     data: 'principal(es) o capa(s); detalle (192 a 640, 352 normal); activo (false: se analiza pero la imagen se ve entera, para «detrás de la persona»); contraer (-100 a 100), suavizar, plumado, halo (0 a 100)',
     changes: true,
@@ -335,6 +371,41 @@ const ACTIONS: Record<string, Action> = {
     run: (a) => {
       select(a)
       return reduceNoise()
+    },
+  },
+  pluginsVst: {
+    data: 'nombre (opcional: da los ajustes de ese plugin)',
+    run: async (a) => {
+      const plugins = await installedVst()
+      if (a.nombre === undefined) return { plugins: plugins.map((p) => ({ nombre: p.name, de: p.vendor, tipo: p.category })) }
+      const plugin = findPlugin(plugins, String(a.nombre)) ?? fail(`No hay ningún plugin «${String(a.nombre)}».`)
+      const params = await platform.vstParams({ path: plugin.path, id: plugin.id, name: plugin.name })
+      return { plugin: plugin.name, ajustes: params.map((p) => ({ nombre: p.title, valor: p.value, texto: `${p.text} ${p.units}`.trim(), pasos: p.steps })) }
+    },
+  },
+  vst: {
+    data: 'principal(es) o capa(s); plugins [{nombre, ajustes {nombre del ajuste: 0 a 1}}] en el orden en que suenan; [] los quita',
+    changes: true,
+    run: async (a) => {
+      select(a)
+      const wanted: unknown[] = Array.isArray(a.plugins) ? a.plugins : fail('Falta «plugins»: una lista (vacía los quita).')
+      const installed = wanted.length ? await installedVst() : []
+      const chain: VstSlot[] = []
+      for (const entry of wanted) {
+        const given = object(entry, 'plugins')
+        const plugin = findPlugin(installed, String(given.nombre ?? '')) ?? fail(`No hay ningún plugin «${String(given.nombre)}». Míralos con pluginsVst.`)
+        const slot: VstSlot = { path: plugin.path, id: plugin.id, name: plugin.name }
+        if (given.ajustes !== undefined) {
+          const offered = await platform.vstParams(slot)
+          slot.params = {}
+          for (const [name, value] of Object.entries(object(given.ajustes, 'ajustes'))) {
+            const param = offered.find((p) => p.title.toLowerCase() === name.toLowerCase()) ?? fail(`«${plugin.name}» no tiene el ajuste «${name}».`)
+            slot.params[param.id] = Math.max(0, Math.min(1, Number(value)))
+          }
+        }
+        chain.push(slot)
+      }
+      if (!(await applyVst(chain))) fail('No se pudo aplicar: el clip tiene que tener sonido (y, para quitar, llevar plugins).')
     },
   },
   igualarVolumen: {

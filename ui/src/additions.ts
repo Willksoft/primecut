@@ -1,5 +1,8 @@
 /** Poner cosas en el timeline: textos, sonidos, gráficos, piezas, logos y elementos guardados. Parte del almacén (store.ts, que lo vuelve a exportar). */
 import { addElement, type MyElement } from './myElements'
+import { drawGraphic } from './media/graphics'
+import { nativeParts, type Native } from './media/native'
+import { scanParts } from './media/pieceparts'
 import { room } from './model/room'
 import { base, isBlank, tail, withBase } from './model/background'
 import { TAKES_LOGO } from './model/graphics'
@@ -19,7 +22,7 @@ import { type MotionPlan } from './model/motionplans'
 import { soundFor, type SoundChoice } from './model/elementsounds'
 import { hosted, platform, type MediaDto } from './platform'
 import { adopt, createProject } from './projectFiles'
-import { applyMine, applyMotion, commit, connectMedia, dismiss, libraryPhotos, notify, player, snapTime, snapshot, useStore, get, set } from './store'
+import { applyMine, applyMotion, commit, connectMedia, dismiss, libraryPhotos, notify, player, projectCanvas, snapTime, snapshot, useStore, get, set } from './store'
 
 export function laneAbove(items: Item[], from: number, to: number): number {
   const busy = items.filter((i) => i.lane > 0 && i.at < to && i.at + length(i) > from).map((i) => i.lane)
@@ -370,6 +373,73 @@ export function splitParts(id: number, parts: number[]): void {
   const others = items.filter((i) => i.id !== id).map((i) => (i.lane > item.lane ? { ...i, lane: i.lane + layers - 1 } : i))
   if (commit(clips, { items: [...others, ...made], selection: [made[0].id], time: player.time }))
     notify(layers < parts.length ? `${parts.length} partes en ${layers} capas (no hay más pistas).` : `${layers} partes, cada una en su capa.`, { kind: 'success' })
+}
+
+/**
+ * La pieza pasada a capas sueltas de verdad: textos y figuras sencillas quedan como textos y formas editables, tal
+ * como se ven en el cursor; lo demás sigue siendo parte de la pieza, con su animación. Devuelve cuántas son nativas.
+ */
+export function nativeLayers(id: number): number {
+  const { clips, items } = get()
+  const item = items.find((i) => i.id === id)
+  const graphic = item?.title?.graphic
+  if (!item || !graphic) {
+    notify('Elige una pieza en las pistas.')
+    return 0
+  }
+  const seconds = length(item)
+  const inside = player.time - item.at
+  // Con el cursor fuera, o cuando aún está entrando, se mira con la pieza ya puesta.
+  const t = inside > 0.4 && inside < seconds - 0.05 ? inside : seconds * 0.7
+  const found = nativeParts(item.title!, projectCanvas(), t, seconds)
+  const all = scanParts(item.title!, drawGraphic).parts.map((p) => p.id).filter((p) => !graphic.only?.length || graphic.only.includes(p))
+  // En el orden en que se pintan; las que siguen como pieza y van seguidas comparten capa.
+  const entries: ({ native: Native[]; part: number } | { piece: number[] })[] = []
+  for (const part of all.filter((p) => !graphic.hide?.includes(p))) {
+    const native = found.get(part)
+    const last = entries.at(-1)
+    if (native) entries.push({ native, part })
+    else if (last && 'piece' in last) last.piece.push(part)
+    else entries.push({ piece: [part] })
+  }
+  if (!entries.some((e) => 'native' in e)) {
+    notify('Esta pieza no tiene textos ni figuras sencillas que pasar a capas. Con «Separar todas en capas» puedes moverlas igualmente.')
+    return 0
+  }
+  // El fondo propio de la pieza va con una capa de pieza, debajo de todo.
+  if (graphic.back && 'native' in entries[0]) entries.unshift({ piece: [-1] })
+  const highest = Math.max(item.lane, ...items.map((i) => i.lane))
+  const room = MAX_LANES - highest + 1
+  const count = () => entries.reduce((n, e) => n + ('native' in e ? e.native.length : 1), 0)
+  // Si no caben, las últimas vuelven a ser parte de la pieza.
+  for (let i = entries.length - 1; i >= 0 && count() > room; i--) {
+    const e = entries[i]
+    if (!('native' in e)) continue
+    const next = entries[i + 1]
+    if (next && 'piece' in next) {
+      next.piece.unshift(e.part)
+      entries.splice(i, 1)
+    } else entries[i] = { piece: [e.part] }
+  }
+  if (count() > room || !entries.some((e) => 'native' in e)) {
+    notify('No quedan pistas libres para separarla.', { kind: 'error' })
+    return 0
+  }
+  const made: Item[] = []
+  let natives = 0
+  for (const entry of entries) {
+    if ('piece' in entry) made.push({ ...onlyParts(item, entry.piece, made.length === 0), lane: item.lane + made.length })
+    else
+      for (const layer of entry.native) {
+        natives++
+        made.push({ ...structuredClone(item), id: nextId(), group: undefined, name: layer.name, title: structuredClone(layer.title), lane: item.lane + made.length })
+      }
+  }
+  const others = items.filter((i) => i.id !== id).map((i) => (i.lane > item.lane ? { ...i, lane: i.lane + made.length - 1 } : i))
+  if (!commit(clips, { items: [...others, ...made], selection: [made.at(-1)!.id], time: player.time })) return 0
+  const rest = made.length - natives
+  notify(`${natives} ${natives === 1 ? 'capa editable' : 'capas editables'}${rest ? ` y ${rest} que ${rest === 1 ? 'sigue' : 'siguen'} como parte de la pieza` : ''}. Ctrl+Z vuelve atrás.`, { kind: 'success' })
+  return natives
 }
 
 /** Guarda las capas elegidas (formas, textos, iconos y gráficos) como un elemento propio. */

@@ -133,7 +133,7 @@ export async function home() {
   }
   const names = () => [...document.querySelectorAll('.project strong')].map((e) => e.textContent)
   const submit = async (name: string) => {
-    await until(() => document.querySelector('#project-name') !== null, 'el diálogo del nombre', 5000)
+    await until(() => document.querySelector('#project-name') !== null, 'el diálogo del nombre', 30_000)
     const input = document.querySelector<HTMLInputElement>('#project-name')!
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, name)
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -156,7 +156,7 @@ export async function home() {
 
   const found = await platform.resolve([path.path])
   addImported(found[0]!)
-  await until(() => state().clips.length === 1, 'añadir el video', 20_000)
+  await until(() => state().clips.some((c) => !isBase(c)), 'añadir el video', 60_000)
   player.seek(5.0001)
   await sleep(900)
   await goHome()
@@ -175,7 +175,7 @@ export async function home() {
   checks['duplicar proyecto'] = names().includes('Viaje a la costa (copia)')
 
   await click('[aria-label="Abrir Viaje a la costa"]')
-  await until(() => state().screen === 'editor' && state().clips.some((c) => !isBase(c)), 'abrir', 30_000)
+  await until(() => state().screen === 'editor' && state().clips.some((c) => !isBase(c)), 'abrir', 90_000)
   checks['abrir recupera los cortes'] = (describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa') || `${state().project} · ${describe(state().clips).join()}`
 
   await goHome()

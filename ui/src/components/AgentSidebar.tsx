@@ -7,6 +7,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { elegirConversacion, nuevaConversacion, quitarConversacion, useAgente, verAjustes, type Conversacion } from '../agente'
 import { Folder, FolderOpen, FolderPlus, Plus, Puzzle, Settings, SlidersHorizontal, Trash2 } from '../icons'
 import { useStore } from '../store'
+import { locale } from '../i18n/lang'
 
 /** «hace 5 min», «ayer»… para la lista. */
 export function hace(ms: number, ahora = Date.now()): string {
@@ -16,7 +17,7 @@ export function hace(ms: number, ahora = Date.now()): string {
   if (s < 86_400) return `${Math.floor(s / 3600)} h`
   if (s < 2 * 86_400) return 'ayer'
   if (s < 30 * 86_400) return `${Math.floor(s / 86_400)} d`
-  return new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+  return new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }
 
 /** Lo que dice el punto de cada conversación. */

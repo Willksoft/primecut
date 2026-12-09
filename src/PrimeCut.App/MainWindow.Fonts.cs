@@ -14,8 +14,8 @@ public partial class MainWindow
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Importar letra",
-            Filter = "Letras|*.ttf;*.otf;*.woff;*.woff2",
+            Title = Idioma.T("Importar letra", "Import font"),
+            Filter = Idioma.T("Letras", "Fonts") + "|*.ttf;*.otf;*.woff;*.woff2",
             Multiselect = false,
         };
         if (dialog.ShowDialog(this) != true) return null;

@@ -15,7 +15,7 @@ import { pictureTrack } from './model/connected'
 import { isPlaced } from './model/channels'
 import { anyHidden, shown } from './model/shown'
 import { isBase, isGap } from './model/gaps'
-import { keepsAlpha, type ExportSettings } from './model/export'
+import { HDR_FORMATS, keepsAlpha, type ExportSettings } from './model/export'
 import { duration, nextId, speedOf, type Clip } from './model/timeline'
 import { drawFrost, drawTitle, titleFrames, titlePng, fontsReady } from './media/titles'
 import { movesBetween } from './model/anim'
@@ -35,6 +35,7 @@ import { TITLE } from './model/title'
 import { filled, seeThrough } from './model/material'
 import { backdropOf } from './model/glass'
 import { frostOf, usesGlass } from './media/graphics'
+import { fullAssets, proxyRequested } from './importing'
 import { hosted, platform, type ExportClip, type ExportSummary, type ExportLayer } from './platform'
 import { type Media, type State, currentComposition, currentSound, firstPicture, generated, leaveAllCompounds, notify, player, projectCanvas, sizeOf, useStore, get, set } from './store'
 
@@ -75,6 +76,7 @@ export function exportProblem(state: State): string | null {
   if (seen.some((c) => c.fx && !c.title)) return 'Hay clips con propiedades añadidas: hay que recodificar.'
   if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Hay capas de efectos: hay que recodificar.'
   if (seen.some((c) => c.mask || c.corners)) return 'Hay máscaras o esquinas movidas: hay que recodificar.'
+  if (seen.some((c) => c.puppet)) return 'Hay clips con marioneta: hay que recodificar.'
   if (seen.some((c) => c.chroma)) return 'Hay clips con croma: hay que recodificar.'
   if (seen.some((c) => c.cutout?.on)) return 'Hay clips con el fondo quitado: hay que recodificar.'
   if (seen.some(mixes)) return 'Hay clips con modo de fusión u opacidad: hay que recodificar.'
@@ -103,6 +105,14 @@ export function transparencyProblem(state: State): string | null {
   if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Las capas de efectos no conservan el fondo transparente. Quítalas o exporta sin transparencia.'
   if (seen.some((c) => c.title?.graphic && usesGlass(c.title))) return 'El cristal no conserva el fondo transparente. Cámbialo por un relleno normal o exporta sin transparencia.'
   return null
+}
+
+/** Motivo por el que no se puede conservar el HDR, o null. */
+export function hdrProblem(state: State, segments: Segment[] = currentComposition().segments): string | null {
+  if (!segments.some((s) => s.layers.some((l) => state.media[l.mediaId]?.info.hdr))) return 'Este montaje no tiene videos HDR.'
+  // Lo que el motor copia de un video a otro sin dibujar encima; lo demás se monta en color normal.
+  const straight = segments.every((s) => !s.mix && s.layers.length <= 1 && s.layers.every((l) => l.plain && !l.title))
+  return straight ? null : 'Para conservar el HDR el montaje solo puede llevar cortes, velocidad y sonido: quita textos, capas, efectos, color, encuadres, curvas y transiciones.'
 }
 
 /** Hace falta montar la imagen capa a capa (imagen sobre imagen, encuadres, fotos…). */
@@ -382,6 +392,16 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
     notify(transparencyProblem(state)!)
     return null
   }
+  if (settings.hdr) {
+    const problem =
+      settings.mode !== 'full' || !HDR_FORMATS.includes(settings.format) || settings.codec !== 'hevc'
+        ? 'Conservar el HDR necesita recodificar en HEVC, en MP4, MOV o MKV.'
+        : hdrProblem(state, segments)
+    if (problem) {
+      notify(problem)
+      return null
+    }
+  }
   if (settings.mode !== 'full') {
     const problem = exportProblem(state)
     if (problem) {
@@ -420,7 +440,14 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const size = canvas ?? projectCanvas()
   const scale = settings.width && canvas ? Math.max(settings.width, settings.height) / Math.max(size.width, size.height) : 1
   const drawn = { width: Math.round(size.width * scale), height: Math.round(size.height * scale) }
-  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed: composable(state, settings, size, luts.length, composition) }
+  const composed = composable(state, settings, size, luts.length, composition)
+  // La marioneta solo la sabe dibujar el visor: si la salida no se puede componer aquí, se dice en vez de exportar sin ella.
+  const puppets = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)].some((c) => c.puppet?.pins.length)
+  if (puppets && !composed && !/^(mp3|m4a|wav|flac|opus)$/.test(settings.format)) {
+    notify('La marioneta se exporta recodificando a video (MP4, MOV…), sin fondo transparente, sin LUT en otros videos y con la forma del proyecto.')
+    return null
+  }
+  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed }
 }
 
 /**
@@ -431,8 +458,8 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
  */
 const MANY_GRAPHICS = 3
 
-/** Una capa que el motor no sabe dibujar igual que el visor: un video o una foto con la máscara animada. */
-const needsVisor = (c: Clip): boolean => !c.title && Boolean(c.mask && c.maskKeys)
+/** Una capa que el motor no sabe dibujar igual que el visor: marioneta, o video o foto con la máscara animada. */
+const needsVisor = (c: Clip): boolean => Boolean(c.puppet?.pins.length) || (!c.title && Boolean(c.mask && c.maskKeys))
 
 function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
   // Con transparencia manda el motor: él conserva el alfa de los textos y las formas.
@@ -442,8 +469,11 @@ function composable(state: State, settings: ExportSettings, canvas: Size, luts =
   const stills = (c: Clip) => isGap(c) || c.title || c.mediaId === ADJUSTMENT || Boolean(state.media[c.mediaId]?.info.image)
   const moving = (c: Clip) => !stills(c) && Boolean(state.media[c.mediaId]) && !state.media[c.mediaId].info.audioOnly
   const video = used.some(moving)
+  // Si de un video solo se puede leer una copia reducida, los cuadros los saca el motor del original.
+  const reduced = used.some((c) => moving(c) && state.media[c.mediaId].info.light && (!state.media[c.mediaId].info.fullUrl || proxyRequested.has(c.mediaId)))
   // Lo que solo sabe dibujar el visor (la máscara animada de un video o una foto) se compone aquí siempre que se pueda.
   const visorOnly = used.some(needsVisor)
+  if (reduced && !visorOnly) return undefined
   // Sin nada que se componga (una foto sola) no hay ganancia.
   if (!used.every((c) => stills(c) || moving(c)) || (!used.some((c) => c.title) && !visorOnly)) return undefined
   // Con videos solo compensa si hay varias capas de gráficos; y las tablas de color (.cube) las hace el motor.
@@ -493,7 +523,9 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
   const { width, height, seconds } = composed
   await fontsReady
   await Promise.all([loadFontsIn(composed.scene), loadMapsIn(composed.scene), loadPromoIn(composed.scene), loadSamples()])
-  const maker = new Player((id) => get().media[id]?.asset, true)
+  // El visor puede estar leyendo copias ligeras: lo que se exporta sale del video a su tamaño.
+  const full = await fullAssets()
+  const maker = new Player((id) => full.get(id) ?? get().media[id]?.asset, true)
   maker.setTimeline(composed.scene as Parameters<Player['setTimeline']>[0])
   const canvas = new OffscreenCanvas(width, height)
   maker.attachOffline(canvas)

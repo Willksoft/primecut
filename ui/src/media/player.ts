@@ -1,3 +1,5 @@
+import { pinAt } from '../model/puppet'
+import { PUPPET_ROOM, puppetWarp } from './puppetwarp'
 import { keenShutter, shutterOf } from '../model/shutter'
 import { filled, materialOf, seeThrough, type Material } from '../model/material'
 import { refracted } from './material'
@@ -68,6 +70,7 @@ interface LayerSpan extends PlacedSpan {
   cutout?: Layer['cutout']
   mask?: Layer['mask']
   maskMotion?: Layer['maskMotion']
+  puppet?: Layer['puppet']
   corners?: Layer['corners']
   group?: Layer['group']
 }
@@ -422,6 +425,7 @@ export class Player {
             span.cutout = layer.cutout
             span.mask = layer.mask
             span.maskMotion = layer.maskMotion
+            span.puppet = layer.puppet
             span.corners = layer.corners
             span.group = layer.group
             i++
@@ -902,6 +906,7 @@ export class Player {
       if (span.mask) signature += JSON.stringify(span.mask)
       if (span.maskMotion) signature += `mask:${this.viewing.toFixed(3)};`
       if (span.corners) signature += span.corners.join()
+      if (span.puppet) signature += JSON.stringify(span.puppet) + this.viewing.toFixed(3)
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
       if (span.solid) signature += `3d:${this.viewing.toFixed(3)};`
       if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
@@ -1191,7 +1196,8 @@ export class Player {
     const mask = span.mask && span.maskMotion ? maskAt(span.mask, span.maskMotion.keys, span.maskMotion.shift + span.maskMotion.rate * clock) : span.mask
     // Con el recorte todavía sin cuadro (o sin abrir) la capa se ve entera, no desaparece.
     const matte = span.cutout && drawn.matte ? drawn.matte : null
-    if (grade || lut || basic || key || matte || mask || corners || span.effects?.length) {
+    const { puppet } = span
+    if (grade || lut || basic || key || matte || mask || corners || puppet || span.effects?.length) {
       // Los efectos trabajan sobre la imagen ya derecha y a su tamaño, como al exportar.
       const scale = Math.min(1, 2048 / Math.max(width, height))
       const boardWidth = Math.max(2, Math.round((width * scale) / 2) * 2)
@@ -1235,6 +1241,15 @@ export class Player {
         result = masked.canvas
       }
       let [mx, my] = [0, 0]
+      if (puppet) {
+        const flat = this.work('puppet', boardWidth, boardHeight)
+        flat.drawImage(result, 0, 0)
+        const at = puppet.shift + puppet.rate * clock
+        // Con las esquinas movidas no hay aire alrededor: la perspectiva espera la imagen a su medida.
+        const room = corners ? 0 : PUPPET_ROOM
+        result = puppetWarp(flat.canvas, boardWidth, boardHeight, puppet.pins.map((p) => [p.x, p.y]), puppet.pins.map((p) => pinAt(p, at)), room)
+        mx = my = room
+      }
       if (corners) {
         // Lo que sobresale se dibuja también, con la imagen en su sitio.
         const [over, under] = overhang(corners)

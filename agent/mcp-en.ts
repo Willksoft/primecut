@@ -172,8 +172,13 @@ export const TOOLS_EN: Record<string, English> = {
       desde: 'Start second, to export a stretch',
       hasta: 'End second of the stretch',
       transparente: 'Transparent background (ProRes 4444, WebM VP9 or PNG sequence)',
+      hdr: 'Keep the HDR of the originals (10-bit HEVC). Only montages made of cuts, speed and sound',
       minutos: 'Time limit (60)',
     },
+  },
+  primecut_intercambio: {
+    description: 'Moves a project to other editors or brings an edit from them. accion: guardar (save) {proyecto, formato: xml|edl, archivo?} writes a Final Cut 7 XML (Premiere, DaVinci) or a CMX 3600 EDL; cuts, tracks, speed, volume and markers travel, NOT texts, pieces, effects or color (listed in «noViaja»). traer (bring) {archivo, proyecto?, fps?} creates a new .primecut from an .xml or .edl; «fps» is only needed for an EDL (30 if omitted). It never overwrites. The person does it in Settings → Project → «Other editors».',
+    props: { accion: 'guardar or traer', proyecto: 'Path of the .primecut', formato: 'xml or edl', archivo: 'The .xml or .edl', fps: 'Frames per second of the EDL' },
   },
   primecut_diagnostico: {
     description: 'CALL IT when something does not respond or before starting on a new computer: checks Node, FFmpeg, curl, the app, the connection with the open window, the folders and the connected editors, says what each thing is for and how to fix what fails. If you get an error you do not understand, also read primecut_guia with tema «problemas».',

@@ -26,6 +26,7 @@ import type { currentSound, Media } from '../store'
 import { canvasColors, holoPaint, LETRA_INTERFAZ, type CanvasInk } from '../theme'
 import { GUTTER } from '../timelineView'
 import { clock } from './format'
+import { tr } from '../i18n/lang'
 
 export const RULER = 22
 export const PAD = 4
@@ -340,29 +341,29 @@ export function drawTimeline(
       const info = scene.media(clip.mediaId)?.info
       const layer = clip.mediaId === ADJUSTMENT
       const applied = [
-        ...LAYER_FX.filter(([id]) => clip.fx?.[id] !== undefined).map(([, name]) => name),
-        ...(clip.effects ?? []).map((e) => nameOf(ALL_EFFECTS, e.id)),
-        ...(clip.filter ? [nameOf(FILTERS, clip.filter.id)] : []),
-        ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [moveName(slot, clip.motion[slot]!.id)] : [])),
+        ...LAYER_FX.filter(([id]) => clip.fx?.[id] !== undefined).map(([, name]) => tr(name)),
+        ...(clip.effects ?? []).map((e) => tr(nameOf(ALL_EFFECTS, e.id))),
+        ...(clip.filter ? [tr(nameOf(FILTERS, clip.filter.id))] : []),
+        ...(['in', 'out', 'combo'] as const).flatMap((slot) => (clip.motion?.[slot] ? [tr(moveName(slot, clip.motion[slot]!.id))] : [])),
         // Las de texto también se anotan: entrada, salida, bucle y cuántos animadores lleva.
         ...(clip.title
-          ? [motionOf(clip.title.animIn)?.name, motionOf(clip.title.animOut)?.name, loopOf(clip.title.animLoop)?.name, clip.title.animators?.length ? `${clip.title.animators.length} animador${clip.title.animators.length > 1 ? 'es' : ''}` : undefined].flatMap((n) => (n ? [n] : []))
+          ? [motionOf(clip.title.animIn)?.name, motionOf(clip.title.animOut)?.name, loopOf(clip.title.animLoop)?.name, clip.title.animators?.length ? `${clip.title.animators.length} animador${clip.title.animators.length > 1 ? 'es' : ''}` : undefined].flatMap((n) => (n ? [tr(n)] : []))
           : []),
       ]
       const cameraState = clip.cam ? ((clip as { hidden?: boolean }).hidden ? 'apagada' : runs.has(clip.id) ? 'activa' : 'tapada por otra') : ''
       const name = isBase(clip)
-        ? clip.name ?? (clip.canvas === 0 ? 'Cola negra' : 'Fondo negro')
+        ? clip.name ?? tr(clip.canvas === 0 ? 'Cola negra' : 'Fondo negro')
         : clip.inner
-        ? clip.name ?? `Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`
+        ? clip.name ?? tr(`Compuesto · ${everyClip([...clip.inner.clips, ...clip.inner.items]).filter((c) => !c.inner && !isGap(c)).length} capas`)
         : clip.cam
-        ? `${clip.name ?? 'Cámara'} · ${cameraState}`
+        ? `${clip.name ?? tr('Cámara')} · ${tr(cameraState)}`
         : layer
-        ? clip.name ?? `Capa de ajuste: ${applied.join(', ') || 'vacía'}`
+        ? clip.name ?? `${tr('Capa de ajuste')}: ${applied.join(', ') || tr('vacía')}`
         : clip.title
-          ? clip.name ?? (clip.title.graphic ? graphicKind(clip.title.graphic.kind).name + (clip.title.graphic.only?.length ? ` · parte ${clip.title.graphic.only[0] + 1}` : '') : clip.title.shape ? shapeName(clip.title.shape.kind) : clip.title.text.replace(/\s+/g, ' '))
-          : clip.name ?? (info?.missing ? `Falta: ${info.name}` : (info?.name ?? scene.nameOf?.(clip.mediaId) ?? ''))
-      const speed = clip.curve ? ' · curva' : edit.speedOf(clip) === 1 ? '' : ` · ${edit.speedOf(clip)}×`
-      const sound = clip.title || layer || isBase(clip) ? '' : clip.muted ? ' · silencio' : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
+          ? clip.name ?? (clip.title.graphic ? tr(graphicKind(clip.title.graphic.kind).name) + (clip.title.graphic.only?.length ? ` · ${tr(`parte ${clip.title.graphic.only[0] + 1}`)}` : '') : clip.title.shape ? tr(shapeName(clip.title.shape.kind)) : clip.title.text.replace(/\s+/g, ' '))
+          : clip.name ?? (info?.missing ? tr(`Falta: ${info.name}`) : (info?.name ?? scene.nameOf?.(clip.mediaId) ?? ''))
+      const speed = clip.curve ? ` · ${tr('curva')}` : edit.speedOf(clip) === 1 ? '' : ` · ${edit.speedOf(clip)}×`
+      const sound = clip.title || layer || isBase(clip) ? '' : clip.muted ? ` · ${tr('silencio')}` : clip.volume !== 1 ? ` · ${Math.round(clip.volume * 100)} %` : ''
       const badge = speed + sound
       const label = `${name} · ${clock(edit.length(clip))}${badge}`
       // El nombre sigue a la vista aunque el principio de la capa haya quedado atrás.
@@ -384,7 +385,7 @@ export function drawTimeline(
         // Lo que se tocó en el editor de texto, en una segunda línea: animaciones con sus ajustes, letra y aspecto.
         const touched = clip.title && size >= 34 ? touchedOf(clip) : []
         if (touched.length && seen > 70) {
-          const words = touched.map((t) => t.label).join(' · ')
+          const words = tr(touched.map((t) => t.label).join(' · '))
           const room = seen - 12
           g.fillStyle = 'rgb(0 0 0 / 0.4)'
           g.fillRect(from, top + 15, Math.min(seen, g.measureText(words).width + 12), 13)
@@ -454,8 +455,8 @@ export function drawTimeline(
       g.fillStyle = ink.hint
       g.fillText(
         lane > 0
-          ? 'Arrastra aquí un video (desde la biblioteca o desde la pista principal)'
-          : 'Arrastra aquí música, efectos o el sonido de un video',
+          ? tr('Arrastra aquí un video (desde la biblioteca o desde la pista principal)')
+          : tr('Arrastra aquí música, efectos o el sonido de un video'),
         GUTTER + 12,
         rows.top(lane) + rowHeight(lane) / 2,
       )
@@ -655,9 +656,9 @@ export function drawTimeline(
     g.fillText(text, 18, top + size / 2)
   }
   // La principal lleva el degradado de la marca, salvo que tenga su color.
-  label(namedTrack(tracks, 0), tagColor(tracks[0]?.color) ?? holoPaint(g, dark, 0, rows.main + MAIN / 2 - 7, 0, rows.main + MAIN / 2 + 7), rows.main, MAIN)
+  label(tracks[0]?.name ?? tr(namedTrack(tracks, 0)), tagColor(tracks[0]?.color) ?? holoPaint(g, dark, 0, rows.main + MAIN / 2 - 7, 0, rows.main + MAIN / 2 + 7), rows.main, MAIN)
   for (const lane of rows.lanes) {
-    const name = namedTrack(tracks, lane)
+    const name = tracks[lane]?.name ?? tr(namedTrack(tracks, lane))
     // La separación entre pistas ayuda a saber dónde soltar.
     label(name, tagColor(tracks[lane]?.color) ?? (lane > 0 ? ink.videoLabel : ink.audioLabel), rows.top(lane), rowHeight(lane))
   }
@@ -666,7 +667,7 @@ export function drawTimeline(
   if (!list.length) {
     g.fillStyle = ink.ruler
     g.textAlign = 'center'
-    g.fillText('El timeline está vacío', GUTTER + (width - GUTTER) / 2, rows.main + MAIN / 2)
+    g.fillText(tr('El timeline está vacío'), GUTTER + (width - GUTTER) / 2, rows.main + MAIN / 2)
     g.textAlign = 'start'
   }
 }

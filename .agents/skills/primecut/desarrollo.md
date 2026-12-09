@@ -7,7 +7,7 @@
 - **No exportes, empaquetes ni subas a GitHub sin que lo pidan.** Exportar mientras se añaden recursos tampoco.
 - **Remoto: solo `willksoft`** (público; rama `main`). `origin` no se toca. Sin videos de referencia ajenos (`videos-instagram/`, ignorado) ni exportaciones de prueba (`RealtorVideo/exportado/`).
 - **No leas ni muestres `.env`.** No empaquetes instaladores salvo que lo pidan.
-- Los textos de la interfaz y los comentarios van en **español**.
+- Los textos de la interfaz y los comentarios van en **español**. Cada texto nuevo lleva su inglés en `ui/src/i18n/en.json` (hay prueba); en C#, `Idioma.T`.
 - **No cierres la aplicación abierta de la persona** para compilar: compila a otra carpeta (`dotnet build src/PrimeCut.App -c Release -o <carpeta>`) y úsala con `PRIMECUT_APP`.
 - **Calidad del código** (`npm run check` en la raíz: tipos de `ui/` y de `agent/`, linter y pruebas; lo corre también `.github/workflows/ci.yml`): sin `any` (lo que llega de fuera es `unknown` y se estrecha con un lector o una interfaz: ver `str`/`num`/`optNum` en `agent/tools.ts` y `Probe` en `agent/video.ts`); sin `catch` vacío (hace algo o explica en un comentario por qué se ignora); sin código sin usar; un archivo que pasa de unas 800 líneas se parte por temas (como `ui/src/styles/` y los parciales de `MainWindow`). El agente se escribe en TypeScript que Node ejecuta sin comprobar tipos: `tsc -p agent` es quien los comprueba.
 - Convenciones de la interfaz: paneles y barra de módulos salen de las distribuciones (`ui/src/model/layouts.ts`), no de CSS suelto; cada categoría abre en «Todas» con un desplegable (`Dropdown.tsx`), no con fichas; cada diseño sale **una vez** (color, fondo y acabado van en ajustes); el control por IA va encendido de fábrica; lo animado lleva desenfoque de movimiento y los cambios de pantalla, transición.
@@ -28,7 +28,7 @@
 - Dos agentes arreglaron lo mismo de dos maneras (aceptar fuentes `web:`): tras fusionar, deja **una sola** validación.
 - Antes de `git worktree remove`, quita los **enlaces** (`rmdir` de la unión a `node_modules`): si no, se lleva el destino.
 - No hagas `git add -A` sobre una carpeta que puede tener gigas (los restos de una exportación cortada): primero mira qué hay. Si `git add` queda a medias, borra `.git/index.lock` (comprueba que no hay otro `git` en marcha).
-- Los agentes en paralelo van cada uno en su rama; **comprueba** lo que entregan (se les escaparon las copias de la skill, un esquema y rutas absolutas).
+- Los agentes en paralelo van cada uno en su rama; **comprueba** lo que entregan (se les escapan copias de la skill y rutas absolutas).
 - Un proyecto con recorte (`quitar fondo`) analizado dentro de una copia de trabajo apunta a esa carpeta: no la borres antes de relativizar las rutas.
 
 ## Pruebas de la aplicación (`--selftest`)
@@ -42,13 +42,12 @@
 - Cada llamada de Bash empieza sin `DOTNET_ROOT`: expórtalo (`export DOTNET_ROOT="C:\\Program Files\\dotnet"`) en la misma orden que lance la aplicación.
 - `PRIMECUT_APP` apunta al `.exe` compilado que se usa para ver cuadros y exportar; tras cambiar la interfaz o el motor, recompila **a otra carpeta**.
 - Un script largo pegado en un `<<'E'` se cortó a medias y colapsa las barras invertidas: guárdalo en un archivo y ejecútalo.
-- `sleep` suelto está bloqueado: usa un bucle `until` o una tarea en segundo plano.
 - Python no ve `/tmp` de Git Bash: usa rutas de Windows o `cygpath -w`.
-- Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). Un `uv cache clean` de 10,9 GB liberó ≈ 1 GB (están enlazados). No toques datos de la persona.
+- Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). No toques datos de la persona.
 
 ## Medir con FFmpeg y el visor
 
-- **Un cuadro exacto:** `-ss` justo en su segundo da a veces el siguiente (los tiempos llegan redondeados): busca medio cuadro antes (`seekArgs` en `agent/video.ts`). Pruébalo con `.nut` (tiempos exactos), no `.mkv` (los redondea y lo esconde); en `.nut` la duración no cuenta el último cuadro. Grises de prueba entre 16 y 235: fuera se recortan al pasar por YUV.
+- **Un cuadro exacto:** `-ss` justo en su segundo da a veces el siguiente: busca medio cuadro antes (`seekArgs` en `agent/video.ts`). Pruébalo con `.nut` (tiempos exactos), no `.mkv` (los redondea y lo esconde); en `.nut` la duración no cuenta el último cuadro. Grises de prueba entre 16 y 235: fuera se recortan al pasar por YUV.
 - **El visor quieto no recompone:** `present()` en cada `requestAnimationFrame` gastaba casi dos núcleos con un proyecto grande, también en el pintor sin ventana (FFmpeg iba de 3 a 7 veces más lento). Lo que cambie la imagen sin mover el tiempo marca `repaint` o llama a `refresh()`.
 - **La consola:** un sí o un no tras una opción de sí o no es su valor (`--completo true`), no texto que buscar.
 
@@ -57,7 +56,7 @@
 - `ui/src/model`: el modelo puro (sin navegador, con pruebas al lado): capas, claves, composición (`compose.ts`), proyecto (`project.ts`), biblioteca (`library.ts`), proyectos listos (`ready.ts`, `instagram/`).
 - `ui/src/media`: lo que dibuja (el visor `player.ts`, piezas, textos, cristal). El visor y la exportación rápida usan el **mismo** código de dibujo.
 - `ui/src/store.ts` y `commands.ts`: el estado y las órdenes de la interfaz; `ia.ts`: lo que el agente puede hacer en la aplicación abierta.
-- `src/PrimeCut.App` (WPF + WebView2) lleva los mensajes entre la interfaz y el motor; `src/PrimeCut.Engine`: FFmpeg, exportación (`Exporter`, `Renderer`, `Animate`), recorte de personas (`Matting`).
+- `src/PrimeCut.App` (WPF + WebView2) lleva los mensajes entre la interfaz y el motor; `src/PrimeCut.Engine`: FFmpeg, exportación (`Exporter`, `Renderer`, `Animate`), recorte de personas (`Matting`). VST3: `src/PrimeCut.Vst` (`compilar.ps1`).
 - `agent/`: la consola y el servidor MCP (`tools.ts`, `layers.ts`, `core.ts`), con sus pruebas; `tools/empaquetar-ia.mjs` arma la parte para IA que viaja con la aplicación (qué guías van se decide ahí). Harness: `agent/harness/`.
 - **Exportación**: dos caminos. La ruta rápida (la interfaz compone cada cuadro con el código del visor, `Player.capture`) cuando hay tres o más capas de gráficos; si no, el motor capa a capa (≈ 4 cuadros por segundo por capa).
 - Al aplazar cargas, mira agente y paneles; al optimizar el motor, prueba video sobre video (md5): ambos fallaron en verde.

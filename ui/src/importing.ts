@@ -58,6 +58,25 @@ async function openAsset(info: MediaDto): Promise<Asset> {
   return { media, cache: new BlockCache(source) }
 }
 
+/**
+ * Los videos del montaje que el visor está leyendo reducidos, abiertos a su tamaño: con estos se componen los cuadros
+ * al exportar. El que no se pueda abrir se queda con su copia.
+ */
+export async function fullAssets(): Promise<Map<string, Asset>> {
+  const found = new Map<string, Asset>()
+  const used = new Set(everyClip([...get().clips, ...get().items]).map((c) => c.mediaId))
+  for (const id of used) {
+    const info = get().media[id]?.info
+    if (!info?.light || !info.fullUrl || proxyRequested.has(id)) continue
+    try {
+      found.set(id, await openAsset({ ...info, previewUrl: info.fullUrl, previewSize: info.fullSize ?? 0 }))
+    } catch (e) {
+      console.warn('original al exportar', e)
+    }
+  }
+  return found
+}
+
 function load(id: string): void {
   loading = loading.then(async () => {
     const entry = get().media[id]

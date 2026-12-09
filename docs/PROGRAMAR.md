@@ -294,6 +294,22 @@ Las recreaciones generadas (como `ui/src/model/instagram/DeZoePdMpYc.ts`) se reg
 
 ---
 
+## 11. La pieza nativa de plugins VST
+
+`src/PrimeCut.Vst/host.cpp` es un programa de consola aparte que abre los `.vst3`; la aplicación le habla con un archivo
+de trabajo y él contesta una línea `@@OK {…}`. Se compila con `compilar.ps1` (lo llaman `run.cmd` y `publicar.cmd`), que
+descarga el SDK de Steinberg en revisiones fijas. El plugin de `prueba/` deja comprobarlo muestra a muestra:
+
+```powershell
+.\src\PrimeCut.Vst\compilar.ps1 -Prueba
+```
+
+Para la autoprueba `vst`, `PRIMECUT_VST_DIR` apunta a `src\PrimeCut.Vst\bin\prueba` y `PRIMECUT_VST_CERRAR=800` cierra
+sola la ventana. Solo se cargan plugins de las carpetas de plugins del equipo: un proyecto ajeno no puede hacer que se
+ejecute otro archivo.
+
+---
+
 ## Después de programar algo
 
 1. Que la IA también lo alcance: `agent/` y la skill (`agent/skills/primecut`, con sus copias iguales en

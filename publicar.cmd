@@ -6,6 +6,8 @@ tasklist /fi "imagename eq Prime Cut Pro.exe" | find /i "Prime Cut Pro.exe" >nul
 if not exist ui\node_modules call npm --prefix ui install || exit /b 1
 call npm --prefix ui run build || exit /b 1
 if exist app\ui rmdir /s /q app\ui
+rem Plugins VST3: se compila la primera vez; sin las herramientas de C++ la aplicacion funciona igual, sin VST.
+powershell -NoProfile -ExecutionPolicy Bypass -File src\PrimeCut.Vst\compilar.ps1 || echo Aviso: se sigue sin plugins VST.
 "%ProgramFiles%\dotnet\dotnet.exe" publish src\PrimeCut.App -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none ^
   -o app --nologo -v quiet || exit /b 1

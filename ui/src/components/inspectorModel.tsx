@@ -4,6 +4,7 @@ import { saveEffect } from '../myEffects'
 import { everyClip } from '../model/compound'
 import { FollowSection } from './MotionTools'
 import { MaskSection } from './MaskSection'
+import { PuppetSection } from './PuppetSection'
 import { Keyframes } from './Keyframes'
 import { MotionBlurControl } from './MotionBlurControl'
 import { Properties } from './Properties'
@@ -184,9 +185,16 @@ export function useInspector() {
 
   /** La máscara de un texto, una forma o una pieza (las de video y foto van con su croma). */
   const maskSection = single && !adjustment && (
-    <Section id="mask" ask="more" title="Máscara" icon={Square} used={Boolean(first.mask)}>
-      <MaskSection key={first.id} clip={first as Clip} />
-    </Section>
+    <>
+      <Section id="mask" ask="more" title="Máscara" icon={Square} used={Boolean(first.mask)}>
+        <MaskSection key={first.id} clip={first as Clip} />
+      </Section>
+      {!first.inner && (
+        <Section id="puppet" ask="more" title="Marioneta" icon={Crosshair} used={Boolean(first.puppet)} keywords="puntos doblar deformar animar">
+          <PuppetSection key={first.id} clip={first as Clip} />
+        </Section>
+      )}
+    </>
   )
 
   /** Fusión y opacidad: valen para cualquier capa. */

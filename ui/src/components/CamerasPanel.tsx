@@ -12,6 +12,7 @@ import { ModuleHeader } from './ModuleHeader'
 import { Dock } from './Dock'
 import { Tile } from './Tile'
 import { FX_DRAG } from './Timeline'
+import { searchable } from '../i18n/lang'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -162,7 +163,7 @@ export function CamerasPanel({ filter = '', onFilter }: { filter?: string; onFil
   useStore((s) => s.items)
   const chosen = chosenCameras()
   const wanted = plain(filter.trim())
-  const entries = CAMERA_PRESETS.filter((p) => !wanted || plain(`${p.name} ${p.group} ${p.hint}`).includes(wanted))
+  const entries = CAMERA_PRESETS.filter((p) => !wanted || plain(searchable(p.name, p.group, p.hint)).includes(wanted))
   const ids = new Set(chosen.map((c) => c.id))
 
   return (

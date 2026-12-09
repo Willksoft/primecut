@@ -7,6 +7,7 @@ import { setView, turnView, useViewCamera } from '../viewCamera'
 import { ViewWireframe } from './ViewWireframe'
 import { isBlank } from '../model/background'
 import { CornerHandles } from './CornerHandles'
+import { PuppetHandles } from './PuppetHandles'
 import { SelectionBox } from './SelectionBox'
 import { ViewerWriting } from './ViewerWriting'
 import { useViewerUi } from '../viewerUi'
@@ -122,6 +123,7 @@ export function Viewer() {
         <SelectionBox />
         <ViewerWriting />
         <CornerHandles />
+        <PuppetHandles />
         <MaskHandles />
         <PathHandles />
         <OwnAdjustHandles />

@@ -34,6 +34,8 @@ export interface Preferences {
   autosaveSeconds: number
   /** Buscar una versión nueva al abrir (una vez al día). */
   updateChecks: boolean
+  /** Editar con copias ligeras: los videos de más de 1080p, todos o ninguno. Al exportar se usa el original. */
+  proxies: 'auto' | 'all' | 'off'
 }
 
 export const DEFAULTS: Preferences = {
@@ -51,6 +53,7 @@ export const DEFAULTS: Preferences = {
   mediaOrder: 'added',
   autosaveSeconds: 0,
   updateChecks: true,
+  proxies: 'auto',
 }
 
 /** 0: en cuanto se deja de tocar (medio segundo). */
@@ -85,5 +88,6 @@ export function parsePreferences(raw: string | null): Preferences {
     mediaOrder: one(data.mediaOrder, ['added', 'name', 'duration'] as const, DEFAULTS.mediaOrder),
     autosaveSeconds: one(data.autosaveSeconds, AUTOSAVE_CHOICES, DEFAULTS.autosaveSeconds),
     updateChecks: typeof data.updateChecks === 'boolean' ? data.updateChecks : DEFAULTS.updateChecks,
+    proxies: one(data.proxies, ['auto', 'all', 'off'] as const, DEFAULTS.proxies),
   }
 }

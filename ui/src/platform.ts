@@ -2,6 +2,7 @@
  * Puente con la aplicación C#. En un navegador normal (desarrollo) importa archivos
  * locales, sin proxies, forma de onda, proyectos ni exportación.
  */
+import type { VstParam, VstPlugin, VstSlot } from './model/vst'
 import type { SoundFx } from './model/voice'
 import type { ExportSettings } from './model/export'
 import type { ProjectFile } from './model/project'
@@ -78,6 +79,13 @@ export interface MediaDto {
   videoStart: number
   /** Música, voz o efectos: solo va en las pistas conectadas. */
   audioOnly: boolean
+  /** El visor lee una copia ligera (proxy), no el video a su tamaño. */
+  light?: boolean
+  /** El video a su tamaño, si se puede leer: de ahí salen los cuadros al exportar. */
+  fullUrl?: string | null
+  fullSize?: number
+  /** Avance de la copia ligera que se hace por detrás. */
+  proxying?: number | null
   /** Null mientras se prepara el proxy. */
   previewUrl: string | null
   previewSize: number
@@ -88,6 +96,8 @@ export interface MediaDto {
   error: string | null
   /** Foto o logo: no tiene duración propia. */
   image?: boolean
+  /** Video HDR (PQ o HLG). */
+  hdr?: boolean
   /** El original no está donde el proyecto lo dejó. */
   missing?: boolean
   /** Solo en el navegador: el archivo elegido. */
@@ -298,6 +308,16 @@ const webview: WebView | undefined = (window as unknown as { chrome?: { webview?
 
 /** Con la aplicación detrás: en su ventana o servida al navegador. */
 export const hosted = Boolean(webview)
+
+export interface VstList {
+  /** Falso si esta copia no trae la pieza de VST (o no es Windows). */
+  available: boolean
+  plugins: VstPlugin[]
+  /** Archivos que no se pudieron abrir. */
+  failed: string[]
+  /** Carpetas añadidas por la persona, además de las de siempre. */
+  folders: string[]
+}
 export { served }
 
 let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, work: () => {}, notice: () => {}, confirmClose: () => {} }
@@ -525,6 +545,15 @@ export const platform = {
   downloadSpeechModel: () => call<null>('downloadSpeechModel'),
   /** Sonoridad (LUFS) y pico (0..1) de un tramo. */
   loudness: (media: string, from: number, to: number) => call<{ loudness: number; peak: number }>('loudness', { media, from, to }),
+  /** Los efectos VST3 de este equipo. `again` vuelve a mirar los archivos. */
+  vstList: (again = false) => (webview ? call<VstList>('vstList', { again }) : Promise.resolve<VstList>({ available: false, plugins: [], failed: [], folders: [] })),
+  /** Añade una carpeta de plugins (pregunta cuál) o quita la que se diga. */
+  vstFolder: (remove?: string) => call<VstList>('vstFolder', remove ? { remove } : {}),
+  vstParams: (slot: VstSlot) => call<VstParam[]>('vstParams', { slot }),
+  /** Abre la ventana del plugin y espera a que se cierre. */
+  vstEdit: (slot: VstSlot) => call<{ window: boolean; changed: Record<string, number>; state: string | null }>('vstEdit', { slot }),
+  /** Copia del archivo con la cadena de plugins puesta en el sonido. */
+  vstApply: (media: string, chain: VstSlot[]) => call<MediaDto>('vstApply', { media, chain }),
   /** Copia del archivo con el ruido de fondo reducido. */
   denoise: (media: string) => call<MediaDto>('denoise', { media }),
   soundFx: (media: string, fx: SoundFx) => call<MediaDto>('soundFx', { media, ...fx }),
@@ -534,6 +563,7 @@ export const platform = {
   /** Si el modelo de recorte viene con la aplicación. */
   cutoutModel: () => (webview ? call<{ ready: boolean }>('cutoutModel') : Promise.resolve({ ready: false })),
   steady: (media: string, smoothing: number, shutter: number) => call<MediaDto>('steady', { media, smoothing, shutter }),
+  fluid: (media: string, from: number, to: number, fps: number, blend: boolean) => call<MediaDto>('fluid', { media, from, to, fps, blend }),
   /** Los dos devuelven [segundos, x, y, parecido] por instante, en fracciones del cuadro original. */
   track: (media: string, from: number, to: number, box: { x: number; y: number; width: number; height: number }) =>
     call<[number, number, number, number][]>('track', { media, from, to, ...box }),
@@ -588,6 +618,12 @@ export const platform = {
   /** Con `value`, la ventana pregunta a la interfaz antes de cerrarse. */
   guardClose: (value: boolean) => webview?.postMessage({ id: 0, type: 'guardClose', value }),
   openFolder: (which: 'projects' | 'sounds') => webview?.postMessage({ id: 0, type: 'openFolder', which }),
+  /** El idioma de las ventanas de Windows (abrir, guardar), para que sea el mismo de la interfaz. */
+  language: (code: 'es' | 'en') => webview?.postMessage({ id: 0, type: 'language', code }),
+  /** Cuándo se edita con copias ligeras. */
+  proxyMode: (mode: 'auto' | 'all' | 'off') => webview?.postMessage({ id: 0, type: 'proxyMode', mode }),
+  /** Poner o quitar la copia ligera de un archivo. */
+  proxyMedia: (media: string, on: boolean) => webview?.postMessage({ id: 0, type: 'proxyMedia', media, on }),
   /** Guarda como PNG el cuadro de un original; devuelve la ruta. */
   snapshot: (media: string, time: number) => call<string>('snapshot', { media, time }),
 

@@ -1,3 +1,4 @@
+import { tidyPuppet } from './model/puppet'
 import { findMaterial, projectLibrary } from './model/library'
 import { FX_START } from './model/layerfx'
 import { addStack, type MyEffect } from './model/myeffects'
@@ -580,6 +581,7 @@ export const commands = {
     step(id, { mask: tidyMask({ ...first, more: rest.length ? rest : undefined }) })
   },
   setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners) }),
+  setPuppet: (id: number, puppet: edit.Clip['puppet']) => patch(id, { puppet: tidyPuppet(puppet) }),
   setKeyEase: (id: number, keyEase: KeyEase) => step(id, { keyEase }),
   /** La curva propia del tramo que empieza en esa clave. `live`: un paso de un arrastre ya agrupado. */
   setKeyCurve: (id: number, index: number, curve: Bezier | undefined, live = false) => {

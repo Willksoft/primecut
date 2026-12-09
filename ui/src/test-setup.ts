@@ -1,5 +1,8 @@
 /** Lo que jsdom no trae y la interfaz da por hecho: lienzo 2D, observadores, diálogos y medios de comunicación. */
 
+// Las pruebas leen la interfaz en español, sea cual sea el idioma del equipo.
+localStorage.setItem('idioma', 'es')
+
 /** Un contexto 2D que acepta cualquier orden y no pinta: basta para que los componentes se monten. */
 function quietContext(): CanvasRenderingContext2D {
   const calls = new Map<string | symbol, unknown>()

@@ -2,6 +2,7 @@
 import { Search } from '../icons'
 import { useState } from 'react'
 import { HELP } from '../model/help'
+import { searchable } from '../i18n/lang'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const ALL = 'Todas'
@@ -16,7 +17,7 @@ export function Help() {
     .map((group) => ({
       ...group,
       topics: group.topics.filter((t) => {
-        const text = plain(`${group.name} ${t.title} ${t.about ?? ''} ${t.steps.join(' ')} ${t.tips?.join(' ') ?? ''}`)
+        const text = plain(searchable(group.name, t.title, t.about, ...t.steps, ...(t.tips ?? [])))
         return words.every((w) => text.includes(w))
       }),
     }))

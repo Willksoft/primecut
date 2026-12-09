@@ -143,6 +143,8 @@ export interface State {
   liveFx: boolean
   /** El clip cuyas esquinas se están arrastrando en el visor. */
   cornerEdit: number | null
+  /** El clip cuyos puntos de marioneta se están poniendo en el visor. */
+  puppetEdit: number | null
   /** La máscara libre que se está dibujando sobre el video. */
   maskEdit: { id: number; index: number } | null
   /** La forma cuyos puntos se están editando con la pluma, y el punto elegido. */
@@ -226,6 +228,7 @@ export const useStore = create<State>()(() => ({
   inspectorTab: 'video',
   liveFx: true,
   cornerEdit: null,
+  puppetEdit: null,
   maskEdit: null,
   penEdit: null,
   penPoint: 0,
@@ -247,6 +250,7 @@ useStore.subscribe((state, previous) => {
 // Al cambiar la forma de guardar, lo que hay en pantalla pasa al disco.
 usePrefs.subscribe((now, before) => {
   if (now.saveMode !== before.saveMode) void saveNow()
+  if (now.proxies !== before.proxies) platform.proxyMode(now.proxies)
 })
 
 export const player = new Player((id) => get().media[id]?.asset)

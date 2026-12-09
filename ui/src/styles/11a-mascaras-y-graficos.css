@@ -314,3 +314,14 @@
   gap: 12px;
 }
 
+
+/* Marioneta: el fondo recoge los clics para clavar puntos; los que están quietos van en blanco. */
+.puppet-handles {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.puppet-handles button[data-still] {
+  background: #fff;
+  border-color: var(--accent-fill);
+}

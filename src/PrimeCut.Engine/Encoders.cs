@@ -45,6 +45,46 @@ public static class Encoders
         return candidates[^1];
     }
 
+    private static Task<string>? chosenHdr;
+
+    /// <summary>El codificador HEVC de 10 bits: el de la gráfica si de verdad puede y, si no, la CPU.</summary>
+    public static Task<string> PickHdrAsync() => chosenHdr ??= ProbeHdrAsync();
+
+    private static async Task<string> ProbeHdrAsync()
+    {
+        foreach (var encoder in new[] { "hevc_nvenc", "hevc_qsv" })
+        {
+            try
+            {
+                await FFmpeg.RunAsync(["-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=0.2",
+                    .. Arguments(encoder, Quality.Medium), .. HdrArguments(encoder, "arib-std-b67"), "-f", "null", "-"]);
+                return encoder;
+            }
+            catch (FFmpegException)
+            {
+                // Esta gráfica no codifica 10 bits: se prueba el siguiente.
+            }
+        }
+        return "libx265";
+    }
+
+    /// <summary>Lo que convierte la salida en HDR: 10 bits y las marcas de color BT.2020. Va detrás de los ajustes normales.</summary>
+    public static string[] HdrArguments(string encoder, string transfer) =>
+    [
+        "-pix_fmt", encoder == "libx265" ? "yuv420p10le" : "p010le", "-profile:v", "main10",
+        "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc", "-color_range", "tv",
+    ];
+
+    /// <summary>Filtro que sube a HDR un video o una foto: desde el color normal, o desde la otra curva HDR.</summary>
+    public static string ToHdr(string transfer, string? from = null)
+    {
+        var read = from is null ? "tin=bt709:pin=bt709:min=bt709:rin=tv" : $"tin={from}:pin=bt2020:min=bt2020nc:rin=tv";
+        // Un video en RGB (grabaciones de pantalla) pasa antes a YUV: si no, no hay camino entre los espacios de color.
+        var yuv = from is null ? "format=yuv420p," : "";
+        // 203 nits es el blanco de referencia del HDR: el color normal no queda apagado ni deslumbra.
+        return $"{yuv}zscale={read}:t={transfer}:p=bt2020:m=bt2020nc:r=tv:npl=203,format=yuv420p10le";
+    }
+
     /// <param name="megabits">Tasa de bits fija en Mbit/s; 0 = según la calidad.</param>
     /// <param name="alpha">Guardar la transparencia del cuadro (solo donde el códec lo admite).</param>
     public static string[] Arguments(string encoder, Quality quality, double megabits, bool alpha = false)

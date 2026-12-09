@@ -16,11 +16,11 @@ namespace PrimeCut.App;
 
 public partial class MainWindow : Window
 {
-    private const string VideoFilter =
-        "Video, audio y fotos|*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.gif;*.mp3;*.m4a;*.wav;*.flac;*.aac;*.ogg;*.opus;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.bmp;*.tif;*.tiff;*.svg|Todos los archivos|*.*";
-    private const string ProjectFilter = "Proyecto de Prime Cut Pro|*.primecut";
-    private const string PackFilter = "Paquete de Prime Cut Pro|*.primecutpack";
-    private const string OpenFilter = "Proyecto o paquete de Prime Cut Pro|*.primecut;*.primecutpack";
+    private static string VideoFilter =>
+        Idioma.T("Video, audio y fotos", "Video, audio and photos") + "|*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.gif;*.mp3;*.m4a;*.wav;*.flac;*.aac;*.ogg;*.opus;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.bmp;*.tif;*.tiff;*.svg|" + Idioma.T("Todos los archivos", "All files") + "|*.*";
+    private static string ProjectFilter => Idioma.T("Proyecto de Prime Cut Pro", "Prime Cut Pro project") + "|*.primecut";
+    private static string PackFilter => Idioma.T("Paquete de Prime Cut Pro", "Prime Cut Pro package") + "|*.primecutpack";
+    private static string OpenFilter => Idioma.T("Proyecto o paquete de Prime Cut Pro", "Prime Cut Pro project or package") + "|*.primecut;*.primecutpack";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly MediaServer server = new(Path.Combine(AppContext.BaseDirectory, "ui"));
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
             catch (Exception e)
             {
                 if (Headless) StillsEnd(e.Message);
-                else MessageBox.Show(this, e.Message, "Prime Cut Pro no pudo iniciar", MessageBoxButton.OK, MessageBoxImage.Error);
+                else MessageBox.Show(this, e.Message, Idioma.T("Prime Cut Pro no pudo iniciar", "Prime Cut Pro could not start"), MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
             }
         };
@@ -384,6 +384,12 @@ public partial class MainWindow : Window
                 case "proxy":
                     _ = library.RequestProxyAsync(root.GetProperty("media").GetString()!);
                     break;
+                case "proxyMode":
+                    library.SetProxyMode(root.GetProperty("mode").GetString() ?? "off");
+                    break;
+                case "proxyMedia":
+                    library.SetProxy(root.GetProperty("media").GetString()!, root.GetProperty("on").GetBoolean());
+                    break;
                 case "clearFrames":
                     ClearFrames();
                     break;
@@ -462,6 +468,9 @@ public partial class MainWindow : Window
                 case "steady":
                     result = await SteadyAsync(root);
                     break;
+                case "fluid":
+                    result = await FluidAsync(root);
+                    break;
                 case "cutout":
                     result = await CutoutAsync(root);
                     break;
@@ -479,6 +488,21 @@ public partial class MainWindow : Window
                     break;
                 case "soundFx":
                     result = await SoundFxAsync(root);
+                    break;
+                case "vstList":
+                    result = await VstListAsync(root.TryGetProperty("again", out var again) && again.GetBoolean());
+                    break;
+                case "vstFolder":
+                    result = await VstFolderAsync(root);
+                    break;
+                case "vstParams":
+                    result = await VstParamsAsync(root);
+                    break;
+                case "vstEdit":
+                    result = await VstEditAsync(root);
+                    break;
+                case "vstApply":
+                    result = await VstApplyAsync(root);
                     break;
                 case "denoise":
                     result = await DenoiseAsync(root);
@@ -523,14 +547,14 @@ public partial class MainWindow : Window
                     var choose = new OpenFileDialog
                     {
                         Multiselect = true,
-                        Title = "Añadir a mi biblioteca de sonidos",
+                        Title = Idioma.T("Añadir a mi biblioteca de sonidos", "Add to my sound library"),
                         Filter = "Audio|" + string.Join(";", SoundLibrary.Formats.Select(f => "*" + f)),
                     };
                     result = choose.ShowDialog(this) == true ? SoundLibrary.Add(SoundFolder, "Mis sonidos", choose.FileNames) : 0;
                     break;
                 case "soundAddFolder":
                 {
-                    var pickFolder = new OpenFolderDialog { Title = "Importar una carpeta de sonidos" };
+                    var pickFolder = new OpenFolderDialog { Title = Idioma.T("Importar una carpeta de sonidos", "Import a sound folder") };
                     result = pickFolder.ShowDialog(this) == true
                         ? await Task.Run(() => SoundLibrary.AddFolder(SoundFolder, pickFolder.FolderName))
                         : null;
@@ -597,6 +621,9 @@ public partial class MainWindow : Window
                 case "closeCancelled":
                     askedToClose = false;
                     return;
+                case "language":
+                    Idioma.Ingles = root.GetProperty("code").GetString() == "en";
+                    break;
                 case "openFolder":
                     var folder = root.GetProperty("which").GetString() == "sounds" ? SoundFolder : ProjectFiles.DefaultFolder;
                     if (!Selftest)

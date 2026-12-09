@@ -31,7 +31,12 @@ export interface ExportSettings {
   chapters?: boolean
   /** Fondo transparente: el fondo del proyecto no se pinta y el cuadro lleva alfa. */
   transparent?: boolean
+  /** Conservar el HDR del original: HEVC de 10 bits. Solo con montajes de cortes, velocidad y sonido. */
+  hdr?: boolean
 }
+
+/** Formatos donde cabe un video HDR. */
+export const HDR_FORMATS = ['mp4', 'mov', 'mkv']
 
 export const FORMATS: { id: string; label: string; codecs: string[] }[] = [
   { id: 'mp4', label: 'MP4', codecs: ['h264', 'hevc', 'av1'] },

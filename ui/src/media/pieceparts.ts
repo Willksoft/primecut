@@ -45,6 +45,16 @@ const scans = new Map<string, Scan>()
 /** Mientras se está haciendo la lista, quién recibe las pinceladas. */
 export let collector: Handler | null = null
 
+/** Dibuja con otro atendiendo las pinceladas (para pasar las partes a capas nativas). */
+export function observe(handler: Handler, draw: () => void): void {
+  collector = handler
+  try {
+    draw()
+  } finally {
+    collector = null
+  }
+}
+
 const keyOf = (title: Title) => {
   const g = title.graphic!
   return JSON.stringify([g.kind, title.text, g.second, g.value, g.style, g.icon, g.app, g.interval, g.font, g.images?.length])

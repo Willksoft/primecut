@@ -17,7 +17,7 @@ const fail = (message: string): never => {
 
 /** Nombre → para qué sirve y con qué datos. Los datos van junto a «accion». */
 export const ACCIONES: Record<string, string> = {
-  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente.',
+  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente, hdr (conserva el HDR: HEVC 10 bits, solo cortes, velocidad y sonido).',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
   subtitulos: 'Subtítulos o captions automáticos: idioma; con estilo de captions (plantilla de plantillasDeSubtitulos: viral, impacto, karaoke…, «palabra:<id>» de captionsPorPalabras (una palabra cada vez, como en real estate), «texto:<id>» de captionsDeTextosAnimados, con todo el estilo de un texto animado, o «anim:<efecto>» de la biblioteca de textos) van palabra a palabra; con «estilo:<id>» (subtitulosDeFrase) o sin estilo, frases enteras; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
   ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase). Con palabras [{de,a,texto}] (una por palabra, como las da transcribir) y un estilo de captions, cada palabra entra en su momento exacto: es lo mejor para «palabra:<id>».',
@@ -30,10 +30,14 @@ export const ACCIONES: Record<string, string> = {
   voces: 'Voces de Windows disponibles.',
   narrar: 'Voz que lee un texto: texto, voz, velocidad (-10 a 10), en.',
   estabilizar: 'principal o capa; suavizado 0-60 (30), obturador 0-100; con los dos a 0 vuelve al original.',
+  camaraLenta: 'Cámara lenta fluida: principal o capa; velocidad 0,1 a 1 (opcional si ya va lento); modo movimiento (calcula los fotogramas intermedios, tarda minutos), fundido (rápido) o no.',
+  capasEditables: 'Pasa una pieza del catálogo (capa) a capas nativas: textos y figuras sencillas editables, como se ven en «en»; lo demás sigue como parte de la pieza.',
   quitarFondo: 'Separa a la persona del fondo (sin internet; unos minutos en un video de 40 s): principal(es) o capa(s); detalle 192-640 (352); activo false analiza sin recortar la imagen (para «detras» de la persona); contraer -100 a 100, suavizar, plumado, halo 0-100.',
   invertir: 'principal o capa: el video al revés.',
   congelar: 'en: foto de 2 s con el cuadro de ese segundo.',
   quitarRuido: 'principales o capas con sonido.',
+  pluginsVst: 'Efectos VST3 instalados; con nombre, los ajustes de ese plugin (nombre y valor 0 a 1).',
+  vst: 'principales o capas con sonido; plugins [{nombre, ajustes {nombre: 0 a 1}}] en orden (solo efectos instalados); [] los quita. Se crea una copia: el original no se toca.',
   igualarVolumen: 'principales o capas.',
   sonido: 'principales o capas; voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir (0-100).',
   bajarMusica: 'capas de música que bajan cuando hay voz; activar false lo quita.',

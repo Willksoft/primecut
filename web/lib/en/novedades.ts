@@ -3,6 +3,21 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.7.0',
+    cambios: [
+      'The app is now also in English: it follows the system language and can be changed in Settings → General → Language. The texts in your videos are left alone.',
+      'Send edits to Premiere, DaVinci and Final Cut as XML or EDL, and bring theirs in. Cuts, tracks and sound travel; text, pieces, effects and color do not, and the app says what was left out.',
+      'Color: curves (master, red, green and blue), histogram and vectorscope, next to the wheels and the RGB parade.',
+      'Smooth slow motion: "Suavizar" (Smooth) creates the in-between frames so slow footage does not stutter. It takes a while and the original is kept.',
+      'Light copies (proxies) for smooth editing with large videos: automatic over 1080p, always or never, and per file. Export uses the original.',
+      'Export keeping HDR (HEVC) when the edit only has cuts, speed and sound. The viewer cannot show real HDR.',
+      'A catalog piece can be turned into "editable layers" (separate texts and shapes, as seen at the playhead); what cannot be separated stays as a piece.',
+      'Puppet animation: pin points on a video or photo, move them and the image bends, with keyframes.',
+      'VST3 audio plugins (Windows): up to eight installed effects in a chain, with their settings or their own window. Each plugin runs on its own and the original sound is kept.',
+      'The header island: a plain black pill in the exact centre of the bar, only while something is going on (exporting, background removal, slow motion, plugins, opening a project). It is always as tall as the icons and only its width changes, with a smooth motion: one icon with a progress ring per task; it widens for a moment when a task starts, a tap shows all of them with their time left, it lets you cancel an export and says «Done». When it appears it swallows the toolbar icons and, when it withdraws, releases them with a bounce.',
+    ],
+  },
+  {
     numero: '1.6.1',
     fecha: '2026-12-08',
     cambios: [

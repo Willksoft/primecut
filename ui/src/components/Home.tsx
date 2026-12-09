@@ -1,13 +1,15 @@
-import { Copy, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from '../icons'
+import { Copy, Download, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from '../icons'
 import { useState } from 'react'
 import { commands } from '../commands'
 import type { ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
+import { pickInterchange } from '../interchangeFiles'
 import { clock } from './format'
 import { Logo, Marca } from './Logo'
 import { ProjectGallery } from './ProjectGallery'
+import { locale } from '../i18n/lang'
 
-const dates = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 type Order = 'modified' | 'name'
 
@@ -94,6 +96,9 @@ export function Home({ onSettings }: { onSettings: () => void }) {
         <div className="home-actions">
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
             <FolderOpen size={15} /> Abrir archivo
+          </button>
+          <button className="pill" onClick={pickInterchange} title="Traer un montaje de Premiere, DaVinci o Final Cut (.xml o .edl)">
+            <Download size={15} /> Traer montaje
           </button>
           <button className="pill" onClick={onSettings} title="Configuración y ayuda">
             <Settings size={15} /> Configuración

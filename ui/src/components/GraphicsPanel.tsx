@@ -27,6 +27,7 @@ import { ProjectLibraryPanel } from './ProjectLibraryPanel'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
 import { ThemePanel } from './ThemePanel'
+import { locale, searchable } from '../i18n/lang'
 
 type Group = Kind['group'] | UseGroup
 /** Los grupos que salieron de repartir «Nuevos» por uso: van primero. */
@@ -140,13 +141,13 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
       !mixed &&
       (group === NUEVO ? isNew(g.kind, g.nuevo) : effective(g) === group) &&
       group !== 'Iconos' && group !== 'Emojis' && (!pieces || family === EVERYTHING || (!elements && wanted !== '')) &&
-      searchMatches(`${g.name} ${effective(g)}`, search) &&
+      searchMatches(searchable(g.name, effective(g)), search) &&
       (!elements || wanted !== '' || category === 'Todos' || g.category === category),
   )
   const found =
     pieces && catalog
       ? wanted
-        ? searchCatalog(catalog, search, (p) => `${p.name} ${p.family} ${p.kind}`).items
+        ? searchCatalog(catalog, search, (p) => searchable(p.name, p.family, p.kind)).items
         : family === EVERYTHING
           ? taking(catalog)
           : catalog.filter((p) => p.family === family)
@@ -278,7 +279,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const all =
     chosen === ALL
       ? sections(
-          GRAPHICS.filter((g) => (GROUPS.includes(effective(g)) || isNew(g.kind, g.nuevo)) && effective(g) !== 'Iconos' && effective(g) !== 'Emojis' && searchMatches(`${g.name} ${effective(g)}`, search)),
+          GRAPHICS.filter((g) => (GROUPS.includes(effective(g)) || isNew(g.kind, g.nuevo)) && effective(g) !== 'Iconos' && effective(g) !== 'Emojis' && searchMatches(searchable(g.name, effective(g)), search)),
           ALL,
           'graphic',
           (g) => g.kind,
@@ -303,7 +304,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
   const grouped: [string, Piece[]][] = [...new Set(current.map((entry) => entry.group))].map((name) => [name, current.filter((entry) => entry.group === name)])
   const page = firstOfGroups(grouped, scroll.shown)
 
-  const searchPlaceholder = chosen === ALL ? 'Buscar en todos los gráficos' : `Buscar entre ${total.toLocaleString('es')} ${elements ? 'elementos' : group === 'Cristal' ? 'piezas de cristal' : `piezas de ${group.toLowerCase()}`}`
+  const searchPlaceholder = chosen === ALL ? 'Buscar en todos los gráficos' : `Buscar entre ${total.toLocaleString(locale)} ${elements ? 'elementos' : group === 'Cristal' ? 'piezas de cristal' : `piezas de ${group.toLowerCase()}`}`
 
   return (
     <>
@@ -368,7 +369,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
             options={[ANIMATED, EVERYTHING, ...families].map((name) => ({
               id: name,
               label: name,
-              note: String(name === ANIMATED ? animatedCount : name === EVERYTHING ? total.toLocaleString('es') : catalog.filter((p) => p.family === name).length),
+              note: String(name === ANIMATED ? animatedCount : name === EVERYTHING ? total.toLocaleString(locale) : catalog.filter((p) => p.family === name).length),
             }))}
           />
         )}

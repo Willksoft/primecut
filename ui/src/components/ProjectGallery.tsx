@@ -10,6 +10,7 @@ import { templateWithMedia, useMyLibrary } from '../myLibrary'
 import { notify, openReady, openTemplateFile } from '../store'
 import { clock } from './format'
 import { LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
+import { searchable } from '../i18n/lang'
 
 const WIDE = 220
 
@@ -114,7 +115,7 @@ export function ProjectGallery({ search = '' }: { search?: string }) {
   void mine
   void ready
   const wanted = plain(search.trim())
-  const list = READY.filter((project) => !wanted || plain(`${project.name} ${project.note}`).includes(wanted))
+  const list = READY.filter((project) => !wanted || plain(searchable(project.name, project.note)).includes(wanted))
   const scroll = useScrollLoad(list.length, TILE_STEP, search)
   return (
     <>

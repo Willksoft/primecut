@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Document version | 1.1 (Mac, Linux, English for AI and changelog) |
+| Document version | 1.2 (pro editing and English interface) |
 | Date | December 8, 2026 |
 | Released version | 1.6.1 (2026-12-08), with installers for Windows, Mac and Linux on GitHub Releases. Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
 | Platform | Windows 10/11 x64. Mac (Apple Silicon and Intel) and Linux (x64 and ARM64) in testing, not yet tried on real machines |
@@ -57,11 +57,16 @@ A local editor that brings together two things:
 | Timeline | Magnetic main track, 64 video tracks and 64 audio tracks, lock, mute and hide track |
 | Cutting | Split, trim, replace, trim tool, remove silences, cut by the text |
 | Assembly | Markers, groups, multicam synced by sound, compound clips, split screen |
-| Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; freeze and reverse |
-| Effects | Transitions, still and moving effects, LUTs, color, blending, chroma key, masks, perspective, stabilize. On an element it is only its own; in a gap, an adjustment layer. Still, adjustable glow and brightness *(unreleased)* |
-| Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules *(unreleased)*. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos *(unreleased)* |
-| Materials *(unreleased)* | Metal, glass, liquid glass, iridescent, blurred, light edge and color blobs on text and shapes, animatable |
-| Light and glass *(unreleased)* | Twelve interface elements with shine and liquid glass, and six backgrounds |
+| Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; smooth slow motion *(unreleased)*; freeze and reverse |
+| Color *(new curves and scopes unreleased)* | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
+| VST3 plugins *(unreleased)* | Installed audio effects in a chain, with their settings or their window; each in a separate process. Windows only, 64-bit VST3 |
+| Header island *(unreleased)* | A plain black pill in the exact centre of the header, only while something is going on (exporting, background removal, slow motion, plugins, opening), always as tall as the icons and changing only its width with a smooth motion: one icon with a ring per task, progress, time left, cancelling an export and «Done»; it swallows the toolbar icons when it appears and releases them with a bounce when it withdraws |
+| Proxies *(unreleased)* | Light copies for smooth editing: automatic over 1080p, always or never, and per file; export uses the original |
+| Other editors *(unreleased)* | Export and import Final Cut 7 XML (Premiere, DaVinci) and EDL: cuts, tracks, speed, volume and markers |
+| Effects | Transitions, still and moving effects, LUTs, color, blending, chroma key, masks, perspective, stabilize. On an element it is only its own; in a gap, an adjustment layer. Still, adjustable glow and brightness |
+| Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos. Puppet (points that bend a layer) and catalog pieces turned into editable layers *(unreleased)* |
+| Materials | Metal, glass, liquid glass, iridescent, blurred, light edge and color blobs on text and shapes, animatable |
+| Light and glass | Twelve interface elements with shine and liquid glass, and six backgrounds |
 | Text | 58 styles, animations, thousands of fonts, `.srt` subtitles and automatic ones from speech |
 | Audio | Own library, fades, music that ducks under the voice, voice-over, narrator, noise, equalizer |
 
@@ -69,14 +74,14 @@ A local editor that brings together two things:
 
 | Area | Includes |
 |---|---|
-| Catalog | 846 pieces: backgrounds, glass, notifications, messages, calls, carousels, products, data, maps, curtains, clicks, text and more |
-| Shapes | Shapes, free line and figure, icons and emojis. They can be filled with a photo *(unreleased)* |
-| Customize | Text, colors, framed photos, own logo, font, piece parts as layers. Photos (sample ones too) and icons are changed from the panel *(unreleased)* |
+| Catalog | 940 pieces: backgrounds, glass, notifications, messages, calls, carousels, products, data, maps, curtains, clicks, text and more |
+| Shapes | Shapes, free line and figure, icons and emojis. They can be filled with a photo |
+| Customize | Text, colors, framed photos, own logo, font, piece parts as layers. Photos (sample ones too) and icons are changed from the panel |
 | Ready-made projects | 26, with their layers on the timeline and their audio |
-| Projects in loose layers *(unreleased)* | Three sound ads and one for a music app: named shapes, text and photos with keyframes, each with its card in `docs/recetas` |
-| Per-layer properties *(unreleased)* | Glow, shadow, blur, brightness, contrast, saturation and hue on text, shapes and pieces; the last five also on videos and photos. All animatable, like colors |
+| Projects in loose layers | Three sound ads and one for a music app: named shapes, text and photos with keyframes, each with its card in `docs/recetas` |
+| Per-layer properties | Glow, shadow, blur, brightness, contrast, saturation and hue on text, shapes and pieces; the last five also on videos and photos. All animatable, like colors |
 | Create without technique | «A mi manera» (My way): scenes, text and rhythm; save base projects and own elements |
-| Cutout VFX *(unreleased)* | 24 reel entrances and exits: warps, glows, pixel grids and jolts |
+| Cutout VFX | 24 reel entrances and exits: warps, glows, pixel grids and jolts |
 | Create with code | Custom pieces with a canvas script, effects with formulas, plugins and everything built in: [docs/PROGRAMAR.en.md](docs/PROGRAMAR.en.md) |
 
 ### 3.3 Project, settings and help
@@ -84,24 +89,23 @@ A local editor that brings together two things:
 | Feature | Detail |
 |---|---|
 | Home | New project, continue the last one, thumbnails, duplicate, rename, delete to the recycle bin |
-| Saving *(ask: unreleased)* | Automatic, or asking on close and on project change; recovery after a crash |
-| Project settings *(unreleased)* | Name, format, resolution, frames per second, logo, gather into a folder, copy |
-| Settings *(unreleased)* | General, appearance, saving, editing, export, shortcuts and help |
-| Help *(unreleased)* | Short topics with search, inside Settings |
+| Saving | Automatic, or asking on close and on project change; recovery after a crash |
+| Project settings | Name, format, resolution, frames per second, logo, gather into a folder, copy |
+| Settings | General, appearance, saving, editing, export, shortcuts and help |
+| Help | Short topics with search, inside Settings |
 
-### 3.4 Agents and console *(unreleased)*
+### 3.4 Agents and console
 
-Console, MCP server and skill to create and edit projects without opening the interface, with setup for Claude Code, Gemini CLI, Codex, OpenCode, Cursor and VS Code. *(Unreleased)* The MCP and the skill are also in English (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); command names stay in Spanish.
+Console, MCP server and skill to create and edit projects without opening the interface, with setup for Claude Code, Gemini CLI, Codex, OpenCode, Cursor and VS Code. The MCP and the skill are also in English (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); command names stay in Spanish.
 
-An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installer does not include it.
+An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installers include it, with Node.
 
-*(Unreleased)* The agent also uses the app's features on a project (transcribe, subtitles, narrator, silences, stabilize, reverse, freeze, tracking, reframe, compounds and export) without opening the window, and finds the projects in «Tus proyectos». Left out: recording with the microphone, creating sounds with ElevenLabs, downloading the voice model and the preferences.
+The agent also uses the app's features on a project (transcribe, subtitles, narrator, silences, stabilize, reverse, freeze, tracking, reframe, compounds and export) without opening the window, and finds the projects in «Tus proyectos». Left out: recording with the microphone, creating sounds with ElevenLabs, downloading the voice model and the preferences.
 
 ### 3.5 Out of scope
 
 | What | Status |
 |---|---|
-| Removing the background without a green screen | Discarded |
 | Screen or camera recording | Discarded |
 | Mac version | Done, not tried on a Mac (see §10 and `mac/LEEME.md`) |
 | Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
@@ -128,11 +132,11 @@ An agent that can see images can **recreate a reference video**: it analyzes the
 
 **Visual language:** dark by default (light and system too), a single accent color, Inter, tabular figures, Lucide icons, interface sizes of 75, 85 and 100 %.
 
-**Language:** Spanish.
+**Language:** Spanish and English *(English unreleased)*: it follows the system and can be chosen in Settings. Text inside videos is not translated.
 
-**Timeline** *(unreleased)*: horizontal bar to scroll it.
+**Timeline**: horizontal bar to scroll it.
 
-**Right panel** *(unreleased)*: tabs by intent. Pieces and text: Content, Style, Animate and More. Video: Basic, Color, Audio, Animate and More.
+**Right panel**: tabs by intent. Pieces and text: Content, Style, Animate and More. Video: Basic, Color, Audio, Animate and More.
 
 **Pending:** keep simplifying the user experience with what the user points out.
 
@@ -178,6 +182,7 @@ An agent that can see images can **recreate a reference video**: it analyzes the
 
 - **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF and GIF.
 - **Audio:** MP3, M4A, WAV, FLAC and Opus.
+- HDR *(unreleased)*: kept as 10-bit HEVC in edits made of cuts, speed and sound; the viewer shows normal color.
 - Presets, queue, export only a range, chapters from markers. A file is never overwritten.
 - GPU encoders (NVENC, Quick Sync, AMF) checked at startup; if they fail, CPU.
 
@@ -228,7 +233,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 
 - Per-user installer, without administrator rights; a variant with FFmpeg inside (GPL: if it is distributed, its license must be honored). The app tells you about new versions and, with «Actualizar» (Update), downloads the installer and installs it on close.
 - Public repository on GitHub (Willksoft/primecut), open source under the MIT license since 12/8/2026; third-party material and the brand are left out (`AVISOS-DE-TERCEROS.md`).
-- **Before selling or publishing:** the audio in `audios-plantillas`, part of `ejemplo/` and several sound packs come from third parties. They are not in the installer and must not be distributed without rights.
+- **Before selling:** the audio in `audios`, `audios-plantillas`, `sonidos-plantillas`, part of `ejemplo/` and several sound packs come from third parties. They are in the repository and in the installers, listed in `AVISOS-DE-TERCEROS.md`; it cannot be sold without the rights.
 - Mac: `.dmg` and `.zip`, unsigned and not notarized (that needs an Apple Developer account). Linux: `.AppImage` and `.deb` (the `.deb` installs FFmpeg and zenity); they can be published on GitHub Releases and, later, on Flathub or the Snap Store. None is published without being asked.
 - Generic sample brands; app icons are simplified drawings of other companies' brands.
 - H.264 and HEVC have patents: review this if it is sold.
@@ -238,14 +243,14 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish a version with what is new (installer), when asked |
+| 2 | Publish 1.7.0 (installers), when asked |
 | 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
 | 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
-| 5 | English interface: about 4,100 strings in 143 components and 921 piece names |
+| 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
 | 6 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
-| 7 | Motion still missing: puppets and turning a catalog piece into loose editable layers |
+| 7 | Real HDR in the viewer, and HDR export with text, effects or color |
 | 8 | Performance: startup under 2 s and less memory with long projects (see §7) |
-| 9 | Try Mac and Linux on real machines and then upload their packages to Releases (the website and the update notice still only offer Windows) |
+| 9 | Try the Mac and Linux packages, already on Releases, on real machines |
 | 10 | Automatic subtitles on Linux: the FFmpeg in Ubuntu and Debian does not include whisper; consider bundling an FFmpeg 8 in the AppImage |
 | 11 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
 | Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
@@ -256,7 +261,7 @@ Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in Engli
 
 | Risk | Impact | Response |
 |---|---|---|
-| Rights to third-party material | High | Do not distribute it; replace it with our own audio before selling |
+| Rights to third-party material | High | It is listed; replace it with our own audio before selling |
 | Modest computers: choppy preview and slow export with pieces | Medium | Measure again; export without videos is already composed by the interface |
 | Too many options for beginners | Medium | Simplify the experience and lean on ready-made projects |
 | Phone videos with variable fps | Medium | The real time of each frame is used; test with more footage |

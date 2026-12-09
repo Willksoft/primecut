@@ -21,9 +21,10 @@ import { useMyLibrary } from '../myLibrary'
 import { beginChange, markRhythm, useStore } from '../store'
 import { Slider } from './Slider'
 import { FX_DRAG } from './Timeline'
+import { locale, searchable } from '../i18n/lang'
 
 /** Las que se llaman así o están en un grupo que se llama así. */
-export const matching = (entries: Entry[], filter: string) => searchCatalog(entries, filter, (e) => `${e.name} ${e.group}`).items
+export const matching = (entries: Entry[], filter: string) => searchCatalog(entries, filter, (e) => searchable(e.name, e.group)).items
 
 /** Cómo puede repartir su tiempo una transición. */
 const RHYTHMS: [string, string][] = [
@@ -294,7 +295,7 @@ export function EffectsPanel({ filter = '', onFilter }: { filter?: string; onFil
         count={entries.length}
         search={filter}
         onSearch={(value) => onFilter?.(value)}
-        searchPlaceholder={`Buscar entre ${all.length.toLocaleString('es')} efectos`}
+        searchPlaceholder={`Buscar entre ${all.length.toLocaleString(locale)} efectos`}
         filterOptions={filterChoices(groupNames(all))}
         filterValue={group}
         onFilter={setGroup}

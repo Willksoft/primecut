@@ -11,6 +11,7 @@ import { AudioActions } from './Panels'
 import { peso, useRemoteSounds } from './RemoteSounds'
 import { ListenButton } from './ListenButton'
 import { SOUND_DRAG } from './Timeline'
+import { searchable } from '../i18n/lang'
 
 interface Entry {
   key: string
@@ -159,8 +160,8 @@ export function SoundGrid({ filter, onFilter, project, projectCount }: { filter:
   const remoteGroups = [...new Set(remote.sounds.map((sound) => sound.group))]
   const groups = [...new Set([...library.map((e) => e.group), ...remoteGroups])].sort((a, b) => place(a) - place(b))
   const wanted = plain(filter.trim())
-  const localFound = library.filter((e) => (kind === 'Todos' || kind === e.group) && plain(`${e.name} ${e.group}`).includes(wanted))
-  const remoteFound = remote.sounds.filter((sound) => (kind === 'Todos' || kind === sound.group) && plain(`${sound.name} ${sound.group}`).includes(wanted))
+  const localFound = library.filter((e) => (kind === 'Todos' || kind === e.group) && plain(searchable(e.name, e.group)).includes(wanted))
+  const remoteFound = remote.sounds.filter((sound) => (kind === 'Todos' || kind === sound.group) && plain(searchable(sound.name, sound.group)).includes(wanted))
   const shownGroups = kind === 'Todos' ? groups : groups.filter((group) => group === kind)
   const sequence: Row[] = shownGroups.flatMap((group) => [
     ...localFound.filter((entry) => entry.group === group).map((entry): Row => ({ key: entry.key, group, local: entry })),

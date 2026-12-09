@@ -210,10 +210,10 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             Multiselect = !reference,
-            Title = reference ? "Video de referencia" : "Logo, fotos o música",
+            Title = reference ? Idioma.T("Video de referencia", "Reference video") : Idioma.T("Logo, fotos o música", "Logo, photos or music"),
             Filter = reference
-                ? "Videos|*.mp4;*.mov;*.m4v;*.webm;*.mkv|Todos|*.*"
-                : "Imágenes, audio y video|*.png;*.jpg;*.jpeg;*.webp;*.svg;*.gif;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.mp4;*.mov;*.webm|Todos|*.*",
+                ? "Videos|*.mp4;*.mov;*.m4v;*.webm;*.mkv|" + Idioma.T("Todos", "All") + "|*.*"
+                : Idioma.T("Imágenes, audio y video", "Images, audio and video") + "|*.png;*.jpg;*.jpeg;*.webp;*.svg;*.gif;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.mp4;*.mov;*.webm|" + Idioma.T("Todos", "All") + "|*.*",
         };
         return dialog.ShowDialog(this) == true ? AgentGive(dialog.FileNames) : [];
     }

@@ -14,6 +14,7 @@ import { ModuleHeader } from './ModuleHeader'
 import { Tile } from './Tile'
 import { MATERIAL_DRAG } from './Timeline'
 import { ThemePanel } from './ThemePanel'
+import { searchable } from '../i18n/lang'
 
 const DARK = '#1b1b1d'
 
@@ -141,7 +142,7 @@ export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onF
   const selection = useStore((s) => s.selection)
   const selected = items.filter((i) => selection.includes(i.id) && i.title && !i.title.graphic)
   const wanted = plain(filter.trim())
-  const entries = materials.filter((preset) => !wanted || plain(`${preset.name} ${preset.group}`).includes(wanted))
+  const entries = materials.filter((preset) => !wanted || plain(searchable(preset.name, preset.group)).includes(wanted))
 
   const apply = (preset: MaterialPreset) => {
     if (selected.length) return commands.applyMaterialPreset(new Set(selected.map((i) => i.id)), preset.id)

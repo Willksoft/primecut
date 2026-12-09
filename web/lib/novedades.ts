@@ -11,6 +11,21 @@ export interface Version {
 
 export const versiones: Version[] = [
   {
+    numero: '1.7.0',
+    cambios: [
+      'La aplicación también en inglés: sigue el idioma del sistema y se cambia en Configuración → General → Idioma. Los textos de tus videos no se tocan.',
+      'Pasar montajes a Premiere, DaVinci y Final Cut en XML o EDL, y traer los suyos. Viajan los cortes, las pistas y el sonido; textos, piezas, efectos y color no, y se dice qué se quedó fuera.',
+      'Color: curvas (general, rojo, verde y azul), histograma y vectorscopio, junto a las ruedas y al medidor RGB.',
+      'Cámara lenta fluida: «Suavizar» crea los fotogramas intermedios para que la lentitud no vaya a saltos. Tarda un rato y el original se conserva.',
+      'Copias ligeras (proxies) para editar fluido con videos grandes: solas por encima de 1080p, siempre o nunca, y en cada archivo. Al exportar se usa el original.',
+      'Exportar conservando el HDR (HEVC) cuando el montaje solo lleva cortes, velocidad y sonido. El visor no puede enseñar el HDR de verdad.',
+      'Una pieza del catálogo se puede convertir en «Capas editables» (textos y formas sueltas, como se ven en el cursor); lo que no se puede separar se queda como pieza.',
+      'Animación de marioneta: clavas puntos en un video o una foto, los mueves y la imagen se dobla, con fotogramas clave.',
+      'Plugins VST3 en el sonido (Windows): hasta ocho efectos instalados en cadena, con sus ajustes o su propia ventana. Cada plugin corre aparte y el sonido original se conserva.',
+      'La isla de la cabecera: una píldora negra en el centro exacto de la barra, solo cuando hay actividad (exportar, quitar el fondo, cámara lenta, plugins, abrir un proyecto). Siempre tiene la altura de los iconos y solo cambia de ancho, con un movimiento suave: un icono con anillo de avance por tarea; se ensancha un momento al empezar, con un toque enseña todas con su tiempo restante, deja cancelar la exportación y dice «Terminado». Al salir se traga los iconos de la barra y, al retirarse, los suelta con un rebote.',
+    ],
+  },
+  {
     numero: '1.6.1',
     fecha: '2026-12-08',
     cambios: [

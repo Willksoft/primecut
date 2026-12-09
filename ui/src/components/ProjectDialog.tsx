@@ -1,5 +1,5 @@
 /** La configuración del proyecto abierto (dentro de Configuración): nombre, formato, resolución, fotogramas, logo y archivos. */
-import { Copy, FolderInput, ImagePlus, PackageOpen } from '../icons'
+import { Copy, Download, FolderInput, ImagePlus, PackageOpen, Upload } from '../icons'
 import { useEffect, useState } from 'react'
 import { commands } from '../commands'
 import { RATIOS } from '../model/compose'
@@ -7,6 +7,7 @@ import { MOST_PROJECT_BLUR } from '../model/blur'
 import { TAKES_LOGO } from '../model/graphics'
 import { duration } from '../model/timeline'
 import { collectProject, importProjectLogo, packProject, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
+import { exportInterchange, pickInterchange } from '../interchangeFiles'
 import { clock } from './format'
 import { ThemePanel } from './ThemePanel'
 
@@ -134,6 +135,21 @@ export function ProjectSettings() {
         <span />
         <button type="button" className="secondary" disabled={!clips.length} onClick={() => void saveCopy()}>
           <Copy size={14} /> Guardar una copia…
+        </button>
+
+        <label>Otros editores</label>
+        <span>Premiere, DaVinci y Final Cut</span>
+        <span />
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void exportInterchange('xml')} title="XML de Final Cut 7: cortes, pistas, velocidad, volumen y marcadores. Los textos, piezas y efectos no viajan">
+          <Upload size={14} /> Guardar XML…
+        </button>
+        <span />
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void exportInterchange('edl')} title="Lista de cortes: una pista de video y dos de sonido">
+          <Upload size={14} /> Guardar EDL…
+        </button>
+        <span />
+        <button type="button" className="secondary" onClick={pickInterchange} title="Abre un XML o una EDL de otro editor en un proyecto nuevo">
+          <Download size={14} /> Traer XML o EDL…
         </button>
       </div>
     </form>

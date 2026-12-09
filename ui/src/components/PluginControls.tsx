@@ -10,6 +10,7 @@ import type { PluginControl, PluginDef, PluginValue, PluginValues } from '../mod
 import { useStore } from '../store'
 import { Slider } from './Slider'
 import { Tile } from './Tile'
+import { locale } from '../i18n/lang'
 /** Las fotos de la biblioteca del proyecto, para los plugins que ponen piezas con fotos. */
 export function usePhotos(): string[] {
   const joined = useStore((s) => s.order.filter((id) => s.media[id].info.image && !s.media[id].info.name.startsWith('Base ')).slice(0, 12).join('|'))
@@ -55,7 +56,7 @@ const shown = (c: PluginControl, value: PluginValue): string => {
   if (typeof value !== 'number') return String(value)
   if (c.unidad === '%') return `${Math.round(value * 100)} %`
   if (c.unidad === 's') return `${value.toFixed(value < 10 ? 2 : 1).replace('.', ',')} s`
-  return `${value.toLocaleString('es')}${c.unidad ? ` ${c.unidad}` : ''}`
+  return `${value.toLocaleString(locale)}${c.unidad ? ` ${c.unidad}` : ''}`
 }
 
 /** Un ajuste del plugin, con el control de su tipo. */

@@ -2,7 +2,7 @@
  * LUTs: aspectos de color que se hornean en una tabla de 17 puntos por lado. La
  * vista previa y el motor reciben los mismos bytes, así que se ven igual.
  */
-import { grade as advanced, isAdvanced, LUT_SIZE, lutOf, type Color } from './color.ts'
+import { grade as advanced, isAdvanced, LUT_SIZE, lutOf, tableKey, type Color } from './color.ts'
 import type { Applied } from './fx.ts'
 
 export interface Recipe {
@@ -350,7 +350,7 @@ export function tableOf(color: Color | undefined, filter: Applied | undefined): 
   const own = isAdvanced(color)
   if (!chain) return own ? lutOf(color!) : undefined
   const amount = Math.min(1, filter!.amount)
-  const key = JSON.stringify([filter!.id, amount, own ? [color!.tint, color!.hue, color!.master, color!.shadows, color!.mids, color!.highlights] : 0])
+  const key = JSON.stringify([filter!.id, amount, own ? tableKey(color!) : 0])
   const known = tables.get(key)
   if (known) return known
   const n = LUT_SIZE

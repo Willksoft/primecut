@@ -31,7 +31,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`.
 - **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`.
 - **Internet:** `primecut_web` (buscar, leer páginas, letras libres), `primecut_traer`.
-- **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`, `primecut_servidor` (la app para un navegador).
+- **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`, `primecut_intercambio` (XML/EDL), `primecut_servidor` (la app para un navegador).
 - **Interfaces, SVG y Lottie:** `primecut_interfaz`, `primecut_svg`, `primecut_lottie`.
 - **Organizar y animar:** `primecut_organizar`, `primecut_estados`.
 - **Mirar y revisar:** `primecut_ver_cuadros`, `primecut_comparar`, `primecut_revisar`, `primecut_fidelidad`.

@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Versión del documento | 1.1 (Mac, Linux, inglés para IA y registro de cambios) |
+| Versión del documento | 1.2 (editor profesional e interfaz en inglés) |
 | Fecha | 8 de diciembre de 2026 |
 | Versión publicada | 1.6.1 (2026-12-08), con instaladores para Windows, Mac y Linux en GitHub Releases. Cada versión, en [CHANGELOG.md](CHANGELOG.md) |
 | Plataforma | Windows 10/11 x64. Mac (Apple Silicon e Intel) y Linux (x64 y ARM64) en pruebas, sin probar en equipos reales |
@@ -55,11 +55,16 @@ Un editor local que junta dos cosas:
 | Timeline | Pista principal magnética, 64 pistas de video y 64 de audio, bloquear, silenciar y ocultar pista |
 | Corte | Dividir, recortar, reemplazar, herramienta de ajuste, quitar silencios, cortar por el texto |
 | Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
-| Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; congelar e invertir |
-| Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables *(sin publicar)* |
-| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones *(sin publicar)*. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos *(sin publicar)* |
-| Materiales *(sin publicar)* | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
-| Luz y cristal *(sin publicar)* | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
+| Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; cámara lenta fluida *(sin publicar)*; congelar e invertir |
+| Color *(curvas y medidores nuevos sin publicar)* | Exposición, contraste, saturación, temperatura, tinte, tono, cuatro ruedas, curvas por canal; parada RGB, histograma y vectorscopio |
+| Plugins VST3 *(sin publicar)* | Efectos de sonido instalados, en cadena, con sus ajustes o su ventana; cada uno en un proceso aparte. Solo Windows, VST3 de 64 bits |
+| Isla de la cabecera *(sin publicar)* | Píldora negra en el centro exacto de la cabecera, solo con actividad (exportar, quitar el fondo, cámara lenta, plugins, abrir), siempre de la altura de los iconos y que solo cambia de ancho con un movimiento suave: un icono con anillo por tarea, avance, tiempo restante, cancelar la exportación y «Terminado»; se traga los iconos de la barra al salir y los suelta con un rebote al retirarse |
+| Proxies *(sin publicar)* | Copias ligeras para editar fluido: solas por encima de 1080p, siempre o nunca, y por archivo; la exportación usa el original |
+| Otros editores *(sin publicar)* | Sacar y traer XML de Final Cut 7 (Premiere, DaVinci) y EDL: cortes, pistas, velocidad, volumen y marcadores |
+| Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables |
+| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos. Marioneta (puntos que doblan una capa) y piezas del catálogo convertidas en capas editables *(sin publicar)* |
+| Materiales | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
+| Luz y cristal | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
 | Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
 | Audio | Biblioteca propia, fundidos, música que baja con la voz, voz en off, narrador, ruido, ecualizador |
 
@@ -67,14 +72,14 @@ Un editor local que junta dos cosas:
 
 | Área | Incluye |
 |---|---|
-| Catálogo | 846 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
-| Formas | Formas, línea y figura libres, iconos y emojis. Se pueden rellenar con una foto *(sin publicar)* |
-| Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas. Fotos (también las de ejemplo) e iconos se cambian desde el panel *(sin publicar)* |
+| Catálogo | 940 piezas: fondos, cristal, notificaciones, mensajes, llamadas, carruseles, productos, datos, mapas, cortinas, clics, textos y más |
+| Formas | Formas, línea y figura libres, iconos y emojis. Se pueden rellenar con una foto |
+| Personalizar | Textos, colores, fotos con encuadre, logo propio, letra, partes de la pieza en capas. Fotos (también las de ejemplo) e iconos se cambian desde el panel |
 | Proyectos listos | 26, con sus capas en el timeline y su audio |
-| Proyectos en capas sueltas *(sin publicar)* | Tres anuncios de sonidos y uno de una app de música: formas, textos y fotos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
-| Propiedades por capa *(sin publicar)* | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
+| Proyectos en capas sueltas | Tres anuncios de sonidos y uno de una app de música: formas, textos y fotos con nombre y fotogramas clave, cada uno con su ficha en `docs/recetas` |
+| Propiedades por capa | Resplandor, sombra, desenfoque, brillo, contraste, saturación y tono en textos, formas y piezas; las cinco últimas también en videos y fotos. Todas animables, igual que los colores |
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
-| VFX de recorte *(sin publicar)* | 24 entradas y salidas de reel: warps, brillos, rejillas de píxeles y tirones |
+| VFX de recorte | 24 entradas y salidas de reel: warps, brillos, rejillas de píxeles y tirones |
 | Crear con código | Piezas propias con un guion de lienzo, efectos con fórmulas, plugins y todo lo de fábrica: [docs/PROGRAMAR.md](docs/PROGRAMAR.md) |
 
 ### 3.3 Proyecto, ajustes y ayuda
@@ -82,24 +87,23 @@ Un editor local que junta dos cosas:
 | Función | Detalle |
 |---|---|
 | Inicio | Proyecto nuevo, seguir el último, miniaturas, duplicar, renombrar, borrar a la papelera |
-| Guardado *(preguntar: sin publicar)* | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
-| Configuración del proyecto *(sin publicar)* | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
-| Ajustes *(sin publicar)* | General, apariencia, guardado, edición, exportación, atajos y ayuda |
-| Ayuda *(sin publicar)* | Temas cortos con buscador, dentro de Ajustes |
+| Guardado | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
+| Configuración del proyecto | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
+| Ajustes | General, apariencia, guardado, edición, exportación, atajos y ayuda |
+| Ayuda | Temas cortos con buscador, dentro de Ajustes |
 
-### 3.4 Agentes y consola *(sin publicar)*
+### 3.4 Agentes y consola
 
-Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. *(Sin publicar)* El MCP y la skill también en inglés (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); los nombres de las órdenes siguen en español.
+Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. El MCP y la skill también en inglés (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); los nombres de las órdenes siguen en español.
 
-Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. El instalador no lo incluye.
+Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. Los instaladores lo traen, con Node incluido.
 
-*(Sin publicar)* El agente usa además las funciones de la aplicación sobre un proyecto (transcribir, subtítulos, narrador, silencios, estabilizar, invertir, congelar, seguimiento, reencuadre, compuestos y exportar) sin abrir la ventana, y encuentra los proyectos de «Tus proyectos». Quedan fuera: grabar con el micrófono, crear sonidos con ElevenLabs, descargar el modelo de voz y las preferencias.
+El agente usa además las funciones de la aplicación sobre un proyecto (transcribir, subtítulos, narrador, silencios, estabilizar, invertir, congelar, seguimiento, reencuadre, compuestos y exportar) sin abrir la ventana, y encuentra los proyectos de «Tus proyectos». Quedan fuera: grabar con el micrófono, crear sonidos con ElevenLabs, descargar el modelo de voz y las preferencias.
 
 ### 3.5 Fuera de alcance
 
 | Qué | Estado |
 |---|---|
-| Quitar el fondo sin pantalla verde | Descartado |
 | Grabar pantalla o cámara | Descartado |
 | Versión para Mac | Hecha, sin probar en un Mac (ver §10 y `mac/LEEME.md`) |
 | Versión para Linux | Hecha, sin probar en un Linux: AppImage y .deb (ver §10) |
@@ -126,11 +130,11 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 
 **Lenguaje visual:** oscuro por defecto (claro y según el sistema), un solo color de acento, Inter, números tabulares, iconos Lucide, tamaños de interfaz de 75, 85 y 100 %.
 
-**Idioma:** español.
+**Idioma:** español e inglés *(inglés sin publicar)*: sigue el del sistema y se elige en Ajustes. Los textos de los videos no se traducen.
 
-**Timeline** *(sin publicar)*: barra horizontal para desplazarlo.
+**Timeline**: barra horizontal para desplazarlo.
 
-**Panel derecho** *(sin publicar)*: pestañas por intención. Piezas y textos: Contenido, Estilo, Animar y Más. Video: Básico, Color, Audio, Animar y Más.
+**Panel derecho**: pestañas por intención. Piezas y textos: Contenido, Estilo, Animar y Más. Video: Básico, Color, Audio, Animar y Más.
 
 **Pendiente:** seguir simplificando la experiencia de uso con lo que indique el usuario.
 
@@ -176,6 +180,7 @@ Un agente que vea imágenes puede **recrear un video de referencia**: analiza el
 
 - **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF y GIF.
 - **Audio:** MP3, M4A, WAV, FLAC y Opus.
+- HDR *(sin publicar)*: se conserva en HEVC de 10 bits en montajes de cortes, velocidad y sonido; el visor enseña color normal.
 - Preajustes, cola, exportar solo un tramo, capítulos desde marcadores. Nunca se sobrescribe un archivo.
 - Codificadores de GPU (NVENC, Quick Sync, AMF) comprobados al arrancar; si fallan, CPU.
 
@@ -226,7 +231,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 
 - Instalador por usuario, sin permisos de administrador; variante con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas y, con «Actualizar», baja el instalador y la instala al cerrarse.
 - Repositorio público en GitHub (Willksoft/primecut), código abierto con licencia MIT desde el 8/12/2026; el material de terceros y la marca quedan fuera (`AVISOS-DE-TERCEROS.md`).
-- **Antes de vender o publicar:** el audio de `audios-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. No van en el instalador y no se deben repartir sin derechos.
+- **Antes de vender:** el audio de `audios`, `audios-plantillas`, `sonidos-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. Van en el repositorio y en los instaladores, marcados en `AVISOS-DE-TERCEROS.md`; sin derechos no se puede vender.
 - Mac: `.dmg` y `.zip` sin firmar ni notarizar (hace falta una cuenta de Apple Developer). Linux: `.AppImage` y `.deb` (el `.deb` instala FFmpeg y zenity); se pueden publicar en GitHub Releases y, más adelante, en Flathub o la Snap Store. Ninguno se publica sin pedirlo.
 - Marcas de ejemplo genéricas; los iconos de aplicaciones son dibujos simplificados de marcas ajenas.
 - H.264 y HEVC tienen patentes: revisar si se vende.
@@ -236,14 +241,14 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Prioridad | Qué |
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
-| 2 | Publicar una versión con lo nuevo (instalador), cuando se pida |
+| 2 | Publicar la 1.7.0 (instaladores), cuando se pida |
 | 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
 | 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
-| 5 | Interfaz en inglés: unos 4.100 textos en 143 componentes y 921 nombres de piezas |
+| 5 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |
 | 6 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
-| 7 | Motion que aún no hay: marionetas (puppet) y convertir una pieza del catálogo en capas sueltas editables |
+| 7 | HDR real en el visor, y HDR al exportar con textos, efectos o color |
 | 8 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
-| 9 | Probar Mac y Linux en equipos reales y, después, subir sus paquetes a Releases (la web y el aviso de versiones todavía solo ofrecen Windows) |
+| 9 | Probar en equipos reales los paquetes de Mac y Linux, ya subidos a Releases |
 | 10 | Subtítulos automáticos en Linux: el FFmpeg de Ubuntu y Debian no trae whisper; valorar incluir un FFmpeg 8 en el AppImage |
 | 11 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
 | Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
@@ -254,7 +259,7 @@ Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en in
 
 | Riesgo | Impacto | Respuesta |
 |---|---|---|
-| Derechos del material de terceros | Alto | No distribuirlo; sustituirlo por audio propio antes de vender |
+| Derechos del material de terceros | Alto | Está marcado; sustituirlo por audio propio antes de vender |
 | Equipos modestos: preview a saltos y exportación lenta con piezas | Medio | Medir de nuevo; la exportación sin videos ya la compone la interfaz |
 | Demasiadas opciones para quien empieza | Medio | Simplificar la experiencia y apoyarse en proyectos listos |
 | Videos de móvil con fps variable | Medio | Se usan los tiempos reales de cada cuadro; probar con más material |

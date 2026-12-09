@@ -17,7 +17,7 @@ export interface Verdict {
 
 export interface Handler {
   /** `site`: desde dónde se pinta; `style`: con qué color; `text`: lo que escribe. */
-  paint: (site: string, method: Method, style: string | null, text: string | null) => Verdict
+  paint: (site: string, method: Method, style: string | null, text: string | null, args?: unknown[]) => Verdict
   /** Texto cambiado a mano, por el que traía la pieza. */
   word: (text: string) => string
 }
@@ -72,7 +72,7 @@ export function through(g: G, handler: Handler, draw: () => void): void {
       const text = name === 'fillText' || name === 'strokeText' ? String(args[0]) : null
       const style = name === 'drawImage' ? null : stroke ? g.strokeStyle : g.fillStyle
       const now = typeof style === 'string' ? style : null
-      const verdict = handler.paint(site, name, now, text)
+      const verdict = handler.paint(site, name, now, text, args)
       if (verdict.skip) {
         // Lo que se rellenaba para recortar o dar sombra a lo siguiente no hace falta.
         return

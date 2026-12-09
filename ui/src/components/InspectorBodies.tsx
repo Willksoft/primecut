@@ -1,4 +1,5 @@
 /** Las tarjetas del panel derecho para videos, fotos, sonidos, capas de efectos y cámaras. */
+import type { ReactNode } from 'react'
 import { ChromaSection } from './ChromaSection'
 import { CutoutSection } from './CutoutSection'
 import { ReframeSection, SteadySection } from './MotionTools'
@@ -26,6 +27,8 @@ import {
   Volume2,
   X,
 } from '../icons'
+import { applyFluid } from '../clipTools'
+import { slowestOf } from '../model/fluid'
 import { commands } from '../commands'
 import { showLibrary } from '../layout'
 import { isNeutral, type Color } from '../model/color'
@@ -33,7 +36,10 @@ import { FILTERS, nameOf, TRANSITIONS } from '../model/fx'
 import { speedOf, type Clip, type Look } from '../model/timeline'
 import { removePreset, savePreset } from '../myPresets'
 import { MatchColor } from './MatchColor'
+import { VstSection } from './VstSection'
+import { hosted } from '../platform'
 import { notify, useStore } from '../store'
+import { ColorCurves } from './ColorCurves'
 import { ColorWheels } from './ColorWheels'
 import { CurveEditor } from './CurveEditor'
 import { LutFinish } from './Panels'
@@ -158,7 +164,7 @@ function SoundCard({ c }: { c: InspectorCtx }) {
       icon={Volume2}
       initially
       used={muted || volume !== 100 || Boolean(first.fadeIn || first.fadeOut)}
-      keywords="volumen silenciar fundido voz ecualizador compresor graves agudos mejorar igualar ruido"
+      keywords="volumen silenciar fundido voz ecualizador compresor graves agudos mejorar igualar ruido plugin vst efecto reverb"
     >
       <CardTabs
         id="sound"
@@ -193,6 +199,7 @@ function SoundCard({ c }: { c: InspectorCtx }) {
             ),
           ],
           ['voice', 'Voz y EQ', () => <SoundFxSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />],
+          ...(hosted ? [vstPage(first as Clip)] : []),
           [
             'fix',
             'Mejorar',
@@ -225,7 +232,7 @@ function SpeedCard({ c }: { c: InspectorCtx }) {
       icon={Activity}
       initially
       used={Boolean(first.curve) || speedOf(first) !== 1}
-      keywords="curva rápida cámara lenta congelar cuadro invertir al revés"
+      keywords="curva rápida cámara lenta fluida fotogramas intermedios congelar cuadro invertir al revés"
       extra={<span className="card-value">{first.curve ? 'Curva' : `${speedOf(first)}×`}</span>}
     >
       <CardTabs
@@ -246,9 +253,35 @@ function SpeedCard({ c }: { c: InspectorCtx }) {
           </button>
         </div>
       )}
+      {visual && (first.fluid || slowestOf(first) < 0.999) && (
+        <div className="card-pair">
+          {first.fluid ? (
+            <button className="toggle" aria-pressed onClick={() => void applyFluid(null)} title="Vuelve al video original">
+              Quitar fluidez
+            </button>
+          ) : (
+            <>
+              <button className="toggle" onClick={() => void applyFluid('motion')} title="Calcula los fotogramas que faltan siguiendo el movimiento. Lo más suave, pero tarda">
+                Suavizar
+              </button>
+              <button className="toggle" onClick={() => void applyFluid('blend')} title="Funde un fotograma con el siguiente. Rápido">
+                Fundir
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </Section>
   )
 }
+
+/** La pestaña de plugins VST (solo dentro de la aplicación). */
+const vstPage = (clip: Clip): [string, string, () => ReactNode, boolean] => [
+  'vst',
+  'VST',
+  () => <VstSection key={`${clip.id}-${clip.mediaId}`} clip={clip} />,
+  Boolean(clip.vst),
+]
 
 /** Color: los ajustes, las ruedas, el LUT y los efectos de la capa. */
 function ColorCard({ c }: { c: InspectorCtx }) {
@@ -265,10 +298,10 @@ function ColorCard({ c }: { c: InspectorCtx }) {
       onToggle={() => commands.togglePart(ids, 'color')}
       onReset={!neutral ? () => commands.resetColor(ids) : undefined}
       used={!neutral}
-      keywords="exposición contraste saturación temperatura tinte tono ruedas lut efectos de capa parada rgb igualar"
+      keywords="exposición contraste saturación temperatura tinte tono ruedas curvas lut efectos de capa parada rgb histograma vectorscopio medidores igualar"
     >
       <button className="toggle" aria-pressed={scope} onClick={() => useStore.setState({ scope: !scope })}>
-        <Pipette size={14} aria-hidden /> {scope ? 'Ocultar la parada RGB' : 'Ver la parada RGB'}
+        <Pipette size={14} aria-hidden /> {scope ? 'Ocultar los medidores' : 'Ver los medidores'}
       </button>
       {!adjustment && <MatchColor ids={ids} />}
       <CardTabs
@@ -292,6 +325,7 @@ function ColorCard({ c }: { c: InspectorCtx }) {
             ),
           ],
           ['wheels', 'Ruedas', () => <ColorWheels color={first.color} onStart={start} onChange={(change: Partial<Color>) => commands.setColor(ids, change)} onEnd={end} />],
+          ['curves', 'Curvas', () => <ColorCurves color={first.color} onStart={start} onChange={(change: Partial<Color>) => commands.setColor(ids, change)} onEnd={end} />],
           [
             'lut',
             'LUT',
@@ -317,7 +351,7 @@ function ColorCard({ c }: { c: InspectorCtx }) {
               ),
             Boolean(first.filter),
           ],
-          ['layer', 'Efectos de capa', () => <LayerEffects clip={first as Clip} ids={ids} slider={slider} />, Boolean(first.fx)],
+          ['layer', 'Efectos', () => <LayerEffects clip={first as Clip} ids={ids} slider={slider} />, Boolean(first.fx)],
         ]}
       />
     </Section>

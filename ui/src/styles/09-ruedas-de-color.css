@@ -83,3 +83,87 @@
   border-radius: 8px;
   background: #0b0b0d;
 }
+
+/* Medidores: el selector encima y el dibujo debajo. */
+.scope-box {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.scope-box .scope {
+  width: min(100vw - 24px, 520px);
+  max-width: 100%;
+  margin: 0;
+}
+
+.scope-box .scope.vector {
+  width: 160px;
+  height: 160px;
+}
+
+.scope-kinds,
+.curve-channels {
+  display: flex;
+  gap: 4px;
+}
+
+.scope-kinds button,
+.curve-channels button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.scope-kinds button[aria-checked='true'],
+.curve-channels button[aria-checked='true'] {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.curve-channels button[data-used]::after {
+  content: ' •';
+}
+
+/* Curvas de color. */
+.color-curves svg {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 8px;
+  background: #0b0b0d;
+  color: #e8e8ea;
+  touch-action: none;
+  overflow: visible;
+  cursor: crosshair;
+}
+
+.color-curves .curve-grid line {
+  stroke: rgb(255 255 255 / 0.1);
+}
+
+.color-curves .curve-diagonal {
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-dasharray: 3 4;
+}
+
+.color-curves polyline {
+  fill: none;
+  stroke-width: 2;
+}
+
+.color-curves circle {
+  fill: #0b0b0d;
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.color-curves circle:focus-visible {
+  fill: #e8e8ea;
+}

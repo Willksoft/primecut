@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { showLibrary } from '../layout'
 import { Dropdown, type Choice } from './Dropdown'
 import { ModuleTabs } from './ModuleTabs'
+import { locale } from '../i18n/lang'
 
 type Place = { left: number; top: number; width: number; up: boolean; maxHeight: number }
 
@@ -71,7 +72,7 @@ export function ModuleHeader({
           {title}
           {count !== undefined && (
             <span className="module-count" aria-label={`${count} elementos`}>
-              {count.toLocaleString('es')}
+              {count.toLocaleString(locale)}
             </span>
           )}
         </h2>

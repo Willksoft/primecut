@@ -220,10 +220,36 @@
   font-weight: 500;
 }
 
+/* El visor está leyendo una copia ligera de este video. */
+.media-panel .media-proxy {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  z-index: 2;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.media-shot .tile-actions button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
 /* Las acciones, encima de la miniatura, al pasar el ratón o con el foco. */
 .media-shot .tile-actions {
   top: 5px;
   right: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 10px);
+}
+
+.media-item:hover .media-proxy,
+.media-item:focus-within .media-proxy {
+  opacity: 0;
 }
 
 .media-shot .tile-actions button {

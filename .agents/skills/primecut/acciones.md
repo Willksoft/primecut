@@ -18,7 +18,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 | Saber qué se dice (tú no oyes) | `transcribir` |
 | Subtítulos y captions | `subtitulos`, `ponerSubtitulos` (`lineas`, `srt` o `palabras` con el tiempo de cada una), `estiloSubtitulos`, `plantillasDeSubtitulos`, `leerSubtitulos`, `guardarSubtitulos` |
 | Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
-| Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido`, `bajarMusica`, `separarAudio`, `marcarRitmo` |
+| Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido`, `bajarMusica`, `separarAudio`, `marcarRitmo`, `pluginsVst`, `vst` (efectos VST3 instalados, solo Windows) |
 | Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |
 | Organizar | `compuesto`, `deshacerCompuesto`, `agrupar`, `sincronizarAudio`, `camara`, `pista` |
 | Sacar el video | `exportar` (o `primecut_exportar`) |

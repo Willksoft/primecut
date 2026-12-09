@@ -21,6 +21,13 @@ public sealed class MediaItem
     public long PreviewSize { get; set; }
     /// <summary>Avance del proxy mientras se prepara.</summary>
     public double? Preparing { get; set; }
+    /// <summary>El visor lee una copia ligera, no el video a su tamaño.</summary>
+    public bool Light { get; set; }
+    /// <summary>El video a su tamaño, si la interfaz puede leerlo: de aquí salen los cuadros al exportar.</summary>
+    public string? FullUrl { get; set; }
+    public long FullSize { get; set; }
+    /// <summary>Avance de la copia ligera que se hace por detrás, mientras se sigue viendo el original.</summary>
+    public double? Proxying { get; set; }
     public string? PeaksUrl { get; set; }
     public string? ExportProblem { get; set; }
     /// <summary>Se sabe cuando termina el análisis; videos con la misma firma se pueden unir.</summary>
@@ -35,6 +42,11 @@ public sealed class MediaItem
     internal string Folder { get; init; } = "";
     /// <summary>La vista previa viene de otra sesión.</summary>
     internal bool Cached { get; set; }
+    /// <summary>Lo que la persona pidió para este archivo; sin pedir nada, manda el ajuste.</summary>
+    internal bool? WantsProxy { get; set; }
+    /// <summary>El archivo que está leyendo el visor y el que se ofrece a su tamaño.</summary>
+    internal string? Served { get; set; }
+    internal string? ServedFull { get; set; }
     /// <summary>La copia ya enderezada de una foto: es la que se ve y se exporta.</summary>
     internal string? Prepared { get; set; }
 
@@ -53,12 +65,17 @@ public sealed class MediaItem
         height = Summary.Height,
         codec = Summary.VideoCodec,
         fps = Summary.Fps,
+        hdr = Summary.IsHdr,
         hasAudio = Summary.AudioCodec is not null,
         audioOnly = Summary.IsAudioOnly && !Summary.IsImage,
         image = Summary.IsImage,
         previewUrl = PreviewUrl,
         previewSize = PreviewSize,
         preparing = Preparing,
+        light = Light,
+        fullUrl = FullUrl,
+        fullSize = FullSize,
+        proxying = Proxying,
         peaksUrl = PeaksUrl,
         exportProblem = ExportProblem,
         signature = Signature,
@@ -151,14 +168,11 @@ public sealed class MediaLibrary : IDisposable
         var item = new MediaItem { Id = $"m{items.Count + 1}", Path = full, Summary = summary, Folder = FolderFor(full) };
         items[item.Id] = item;
 
+        item.WantsProxy = File.Exists(Path.Combine(item.Folder, "proxy.si")) ? true : File.Exists(Path.Combine(item.Folder, "proxy.no")) ? false : null;
         // Lo preparado en otra sesión se usa tal cual.
-        if (File.Exists(PreviewFile(item)))
-        {
-            item.Proxied = item.Cached = true;
-            Serve(item, PreviewFile(item));
-        }
-        else if (summary.PreviewDirectly) Serve(item, full);
-        else item.Preparing = 0;
+        if (File.Exists(PreviewFile(item))) item.Proxied = item.Cached = true;
+        else if (!summary.PreviewDirectly) item.Preparing = 0;
+        Choose(item);
 
         if (summary.AudioCodec is not null && File.Exists(PeaksFile(item))) item.PeaksUrl = server.Add(PeaksFile(item));
 
@@ -328,11 +342,20 @@ public sealed class MediaLibrary : IDisposable
     public async Task RequestProxyAsync(string id)
     {
         var item = items[id];
+        // Si lo que no se pudo leer es la copia ligera, se vuelve a lo de siempre.
+        if (item.Served == LightFile(item))
+        {
+            TryDeleteFile(LightFile(item));
+            item.WantsProxy = false;
+            Choose(item);
+            Changed?.Invoke(item);
+            return;
+        }
         // Una copia guardada que no se puede leer se vuelve a hacer.
         if (item.Cached) TryDeleteFile(PreviewFile(item));
         else if (item.Proxied && !item.Remuxed) return;
         item.Cached = item.Remuxed = false;
-        item.PreviewUrl = null;
+        item.PreviewUrl = item.Served = null;
         item.Preparing = 0;
         Changed?.Invoke(item);
         await QueuedAsync(item, () => BuildProxyAsync(item, remux: false));
@@ -376,7 +399,111 @@ public sealed class MediaLibrary : IDisposable
         }
 
         await wave;
+        await ApplyProxyAsync(item);
     }
+
+    /// <summary>
+    /// Cuándo se edita con copias ligeras (proxies): «auto» (videos de más de 1080p), «all» o «off».
+    /// Las ventanas que trabajan solas no lo cambian: ven siempre el video a su tamaño.
+    /// </summary>
+    private string proxyMode = "off";
+
+    public void SetProxyMode(string mode)
+    {
+        if (mode == proxyMode) return;
+        proxyMode = mode;
+        foreach (var item in items.Values.ToList()) _ = ApplyProxyAsync(item);
+    }
+
+    /// <summary>Poner o quitar la copia ligera de un archivo; se recuerda para la próxima vez.</summary>
+    public void SetProxy(string id, bool on)
+    {
+        var item = items[id];
+        item.WantsProxy = on;
+        try
+        {
+            File.WriteAllText(Path.Combine(item.Folder, on ? "proxy.si" : "proxy.no"), "");
+            TryDeleteFile(Path.Combine(item.Folder, on ? "proxy.no" : "proxy.si"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Sin poder anotarlo, vale para esta sesión.
+        }
+        _ = ApplyProxyAsync(item);
+    }
+
+    private bool Wants(MediaItem item) =>
+        item.Summary is { IsImage: false, IsAudioOnly: false } s && Math.Min(s.Width, s.Height) > 540 && (item.WantsProxy ?? proxyMode switch
+        {
+            "all" => true,
+            "auto" => Math.Max(s.Width, s.Height) > 1920 || Math.Min(s.Width, s.Height) > 1080,
+            _ => false,
+        });
+
+    /// <summary>Hace la copia ligera por detrás, si hace falta, y pone al visor a leer lo que toque.</summary>
+    private async Task ApplyProxyAsync(MediaItem item)
+    {
+        if (item.Summary.IsImage || item.Summary.IsAudioOnly) return;
+        // Cuando lo de siempre ya es una copia reducida (HDR, ProRes…) no hace falta otra.
+        if (Wants(item) && !File.Exists(LightFile(item)) && item.Proxying is null && !(item.Light && item.Served == PreviewFile(item)))
+        {
+            item.Proxying = 0;
+            Changed?.Invoke(item);
+            await QueuedAsync(item, () => WriteLightAsync(item));
+            item.Proxying = null;
+        }
+        Choose(item);
+        Changed?.Invoke(item);
+    }
+
+    private async Task WriteLightAsync(MediaItem item)
+    {
+        if (!Wants(item)) return;
+        var progress = new Progress<double>(value =>
+        {
+            if (item.Proxying is not { } done || value - done < 0.02) return;
+            item.Proxying = value;
+            Changed?.Invoke(item);
+        });
+        try
+        {
+            await WriteAsync(LightFile(item), part => MediaTools.WriteProxyAsync(item.Path, part, item.Summary, false, progress, closing.Token));
+        }
+        catch (Exception e) when (e is FFmpegException or IOException or UnauthorizedAccessException)
+        {
+            // La copia ligera es una ayuda: sin ella (disco lleno, códec raro) se sigue con el original.
+            item.WantsProxy = false;
+        }
+    }
+
+    /// <summary>Qué copia lee el visor: la ligera si se quiere y ya está hecha; si no, la de siempre.</summary>
+    private void Choose(MediaItem item)
+    {
+        if (item.Summary.IsImage) return;
+        var preview = PreviewFile(item);
+        var made = File.Exists(preview);
+        var direct = item.Summary.PreviewDirectly;
+        // Una copia rápida lleva la imagen sin recodificar; las demás vistas previas van reducidas.
+        var reduced = made && !item.Summary.IsAudioOnly && (direct || !item.Summary.CanRemux || File.Exists(Path.Combine(item.Folder, "preview.light")));
+        var chosen = Wants(item) && File.Exists(LightFile(item)) ? LightFile(item) : made ? preview : direct ? item.Path : null;
+        if (chosen is null) return;
+        var full = direct ? item.Path : made && !reduced ? preview : null;
+        item.Light = chosen == LightFile(item) || (chosen == preview && reduced);
+        if (chosen != item.Served)
+        {
+            item.Served = chosen;
+            Serve(item, chosen);
+        }
+        item.Preparing = null;
+        if (full != item.ServedFull)
+        {
+            item.ServedFull = full;
+            item.FullUrl = full is null ? null : server.Add(full);
+            item.FullSize = full is null ? 0 : new FileInfo(full).Length;
+        }
+    }
+
+    private static string LightFile(MediaItem item) => Path.Combine(item.Folder, "light.mp4");
 
     private async Task WaveAsync(MediaItem item)
     {
@@ -408,7 +535,12 @@ public sealed class MediaLibrary : IDisposable
             Changed?.Invoke(item);
         });
         await WriteAsync(output, part => MediaTools.WriteProxyAsync(item.Path, part, item.Summary, remux, progress, closing.Token));
-        Serve(item, output);
+        var mark = Path.Combine(item.Folder, "preview.light");
+        if (remux) TryDeleteFile(mark);
+        else await File.WriteAllTextAsync(mark, "");
+        // Mismo nombre, archivo nuevo: se sirve otra vez.
+        item.Served = item.ServedFull = null;
+        Choose(item);
         Changed?.Invoke(item);
     }
 

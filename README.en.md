@@ -1,4 +1,4 @@
-<!-- fuente: README.md 8df555c38880 -->
+<!-- fuente: README.md ac16be166a4d -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -76,7 +76,8 @@ The what and the why of the product are in the [PRD](PRD.en.md).
 ## Open
 
 **To build from the code:** what is under [Requirements](#requisitos), [FFmpeg](https://ffmpeg.org) installed, the
-.NET 10 SDK and Node.js 24.
+.NET 10 SDK and Node.js 24. For VST plugins, also the Visual Studio C++ build tools (without them everything else works
+the same).
 
 **From the code** (builds what has changed and opens the application):
 
@@ -138,13 +139,26 @@ It is chosen in **Settings → Saving** (**«Configuración → Guardado»**):
 When asking, if the application closes abruptly, on reopening the project you are offered to **recover the changes**. A
 new project you do not want to save goes to the trash.
 
+### The header island
+
+In the exact centre of the header a plain black pill appears, only while something is going on: exporting, background
+removal, smooth slow motion, running the sound through a plugin or opening a project. It is always as tall as the
+toolbar icons and only its width changes, with a smooth, bounce-free motion: each task is an icon with its progress ring
+(the first one with its name and figure). When it appears it **swallows the toolbar icons** (the file buttons and the
+modules head for the centre, shrinking, the nearest first) and, when it withdraws, **releases them with a bounce**. It
+widens for a moment when each task starts; one tap shows all of them, with their progress and time left, and **Cancel**
+stops an export, all in a single row. When it finishes it says «Done» (or «Failed»); while you record a voiceover, a red
+dot. With nothing going on, the modules sit in two equal halves on either side (if their names do not fit, they keep
+just the icon). In a narrow window there is no island and the notices appear as usual. With «reduce motion» on in the
+system, no animation.
+
 ## Settings and help
 
 The gear (top right, or **Settings** («Ajustes») on the home screen):
 
 | Section | What it has |
 |---|---|
-| General | Open on the home screen or on the last project, open the project and sound folders, reset |
+| General | Language (the system’s, Spanish or English), open on the home screen or on the last project, open the project and sound folders, reset |
 | Appearance («Apariencia») | Dark, light or system theme; interface size (75, 85 or 100 %) |
 | Saving («Guardado») | Automatic or asking |
 | Editing («Edición») | Magnet, snapping to cuts, pieces with sound, pieces with in and out, duration of new photos and texts |
@@ -179,6 +193,9 @@ The gear (top right, or **Settings** («Ajustes») on the home screen):
 - **Photos:** they come in at 5 s and are lengthened by dragging their edge.
 - **Speed:** from 0.25× to 4×. **Freeze** («Congelar») inserts 2 s with the frame at the cursor; **Reverse** («Invertir») creates a video played backwards
   (it takes a little while). What is created this way is saved in `Documentos\Prime Cut Pro\Generados`.
+- **Light copies (proxies):** videos over 1080p are copied at a small size in the background for smooth editing; the bolt button turns it on or off per file, and *Settings → Editing* sets the rule (over 1080p, always or never). Export uses the original.
+- **Smooth slow motion:** with speed below 1×, **Smooth** («Suavizar») creates the missing frames following the motion (slow) and **Blend** («Fundir») mixes each frame with the next (fast). **Remove smoothing** («Quitar fluidez») goes back to the original.
+- **Puppet** («Marioneta»): **Add points** («Poner puntos») pins points on an image or layer; moving one bends it and the others hold.
 
 If a video in the project is no longer where it was and you do not point to it when opening, its clips are kept in red; press
 **Locate** («Localizar») in the library.
@@ -202,8 +219,7 @@ If a video in the project is no longer where it was and you do not point to it w
 
 ### Color
 
-In the right panel: exposure, contrast, saturation and temperature. **HDR** videos are converted by themselves to
-normal colors.
+In the right panel: exposure, contrast, saturation, temperature, tint, hue, four wheels and **curves** (overall, red, green and blue). Under the viewer: RGB parade, histogram or vectorscope. **HDR** videos are seen and edited in normal color; with **Keep HDR** («Conservar HDR») the file comes out in HDR (see Export).
 
 ### Audio
 
@@ -214,6 +230,9 @@ normal colors.
 - **Volume points:** `Alt`+click on the waveform; they are dragged and removed with a double-click.
 - **Voice, equalizer and compressor:** change the voice (deep, high, squirrel, monster, robot, telephone, radio, echo,
   room), adjust bass, mids and treble, and compress. You press **Apply** («Aplicar») and a copy is created.
+- **VST3 plugins** (Windows): under *Sound → VST* you chain up to eight installed effects, using their sliders or the
+  plugin's own window. Each one runs in a separate program (if it fails, the editor keeps going) and the original is kept.
+  64-bit VST3 effects only: no instruments and no VST2.
 - **Match volume** of the selected clips, **reduce noise** (creates a clean copy) and **voiceover** with the
   **Voice** button («Voz»). The meter is next to the viewer.
 
@@ -551,7 +570,7 @@ On all of them you choose what they **appear** with (bounce, elastic, spring, sp
 
 In the top bar, next to Effects («Efectos»): **Shapes** («Formas») (19: rectangles, circle, ring, frame, line, arrows, star, heart, speech bubble…). One click puts it at the cursor or you drag it to the timeline. On the video you **drag** it to move it and `Alt` + wheel enlarges it (texts too). In the panel: color, fill, border, shadow, glow, measurements and rotation; and like any layer it is animated, faded and exported.
 
-- **Color:** four wheels (master, shadows, midtones and highlights) with brightness and saturation, plus exposure, contrast, saturation, temperature, tint and hue. **RGB Parade** («Parada RGB») under the viewer for measuring.
+- **Color:** four wheels (master, shadows, midtones and highlights) with brightness and saturation, plus exposure, contrast, saturation, temperature, tint and hue. RGB parade, histogram or vectorscope under the viewer to measure.
 - **Speed curve** («Curva de velocidad») (*Speed* («Velocidad») tab): nine presets (Montage, Hero, Bullet, Jump…) and editing of the points: drag, double click to add or remove. You can save your own. The voice goes in chunks at a fixed speed, so on a very abrupt curve you may notice a jump in the sound.
 
 ## Motion graphics without being technical
@@ -670,6 +689,10 @@ shows how long its entrance and exit animations last.
 
 A file is never overwritten: if the name exists, a number is added.
 
+**HDR:** with HDR videos in the edit, **Keep HDR** («Conservar HDR») exports 10-bit HEVC. Only edits made of cuts, speed and sound (text, effects and color require normal color); the viewer always shows normal color.
+
+**Other editors:** *Project settings → Other editors* («Otros editores») saves an **XML** (Premiere, DaVinci, Final Cut 7) or an **EDL**, and brings them in too (**Import edit**, «Traer montaje», on the home screen). Cuts, tracks, speed, volume and markers travel; text, pieces, effects and color do not.
+
 With `I`/`O` marks you can export **only the selected range**, and **Add to queue** («Añadir a la cola») lets you export several in a row; the queue is still there even if you close the application. **Markers** are saved as chapters (MP4, MOV, MKV, WebM and M4A) and the list can be copied for the YouTube description.
 
 **Fast frame-by-frame export.** With no videos on the timeline (only graphics, texts, photos, shapes and layers), and also with videos 
@@ -691,7 +714,7 @@ the environment variable `PRIMECUT_TRACE` (a path) records every call to ffmpeg 
   the export quite a bit longer.
 - Chroma key, masks and corners make the export longer. With keyframes or animations at the same time, whatever part of
   a corner pulled outward sticks out of the clip may come out cropped.
-- The background is not removed without a green screen. Many subtitles and, above all,
+- Many subtitles and, above all,
   long looping animations make the export quite a bit longer (each frame of the text is drawn separately).
 - Grain and shake do not land exactly the same in the preview as in the export; *Dissolve* («Disolver») does not either, point by point.
 - Photos, framing, a format different from the video's and speed changes force you to export with re-encoding.

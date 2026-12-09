@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 565ebd3c872c -->
+<!-- fuente: docs/PROGRAMAR.md 90a61ac6e728 -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -297,6 +297,22 @@ A `MotionPlan` like those in `ui/src/model/templates.ts` and its card **at the s
 `ui/src/model/ready.ts`. Layers are named «Group: part», and that way each group enters the library by itself.
 Generated recreations (like `ui/src/model/instagram/DeZoePdMpYc.ts`) are registered at the start of
 `ui/src/model/instagram/index.ts`.
+
+---
+
+## 11. The native VST plugin component
+
+`src/PrimeCut.Vst/host.cpp` is a separate console program that opens `.vst3` files; the app talks to it through a job
+file and it answers with one `@@OK {…}` line. It is built with `compilar.ps1` (called by `run.cmd` and `publicar.cmd`),
+which downloads Steinberg's SDK at fixed revisions. The plugin in `prueba/` lets you check it sample by sample:
+
+```powershell
+.\src\PrimeCut.Vst\compilar.ps1 -Prueba
+```
+
+For the `vst` self-test, `PRIMECUT_VST_DIR` points at `src\PrimeCut.Vst\bin\prueba` and `PRIMECUT_VST_CERRAR=800` closes
+the window by itself. Only plugins from this computer's plugin folders are loaded: someone else's project cannot make
+another file run.
 
 ---
 

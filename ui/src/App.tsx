@@ -1,5 +1,5 @@
 import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
 import { AgentsDialog } from './components/AgentsDialog'
@@ -18,6 +18,8 @@ import { Intro } from './components/Intro'
 import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { Timeline } from './components/Timeline'
+import { Island } from './components/Island'
+import { useIslandShown } from './islandSpace'
 import { Toaster } from './components/Toaster'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
@@ -271,12 +273,12 @@ export function App() {
 }
 
 /** Los módulos: en fila arriba o, en las distribuciones con barra, en columna al lado. */
-function Sections({ rail = false }: { rail?: boolean }) {
+function Sections({ rail = false, part }: { rail?: boolean; part?: 0 | 1 }) {
   const section = useStore((s) => s.section)
   const closed = useLibraryPanel((s) => s.closed)
   return (
-    <nav className={rail ? 'sections rail' : 'sections'} aria-label="Añadir">
-      {SECTIONS.map(([id, name, Icon]) => (
+    <nav className={rail ? 'sections rail' : part === undefined ? 'sections' : `sections parte-${part}`} aria-label={part === 1 ? 'Añadir (más)' : 'Añadir'}>
+      {(part === undefined ? SECTIONS : part === 0 ? SECTIONS.slice(0, Math.ceil(SECTIONS.length / 2)) : SECTIONS.slice(Math.ceil(SECTIONS.length / 2))).map(([id, name, Icon]) => (
         <button
           key={id}
           aria-pressed={!closed && section === id}
@@ -351,46 +353,115 @@ function Rail({ onSettings }: { onSettings: () => void }) {
  * haya, la letra y los botones de la derecha.
  */
 function useNombresQueCaben(rail: boolean) {
-  const zona = useRef<HTMLDivElement>(null)
-  const [caben, setCaben] = useState(true)
-  // Si van solo con iconos y cuánto ocupaban con nombres la última vez que no cupieron.
-  const medida = useRef({ soloIconos: false, necesario: 0 })
+  const barra = useRef<HTMLElement>(null)
+  // Cómo va la barra, medido: si caben los nombres, si cabe la isla (que se traga los iconos, así que solo necesita sitio
+  // entre los botones de los lados) y si va tan justa que los módulos vuelven a una sola fila junto a los botones de
+  // archivo, como antes de la isla.
+  const [cabe, setCabe] = useState({ nombres: true, isla: false, apretada: false })
+  const cabeRef = useRef(cabe)
+  // Si van solo con iconos y cuánto ocupaba cada mitad de los módulos, con nombres y solo con iconos, la última vez.
+  const medida = useRef({ soloIconos: false, nombres: 0, iconos: 0 })
   useLayoutEffect(() => {
-    const caja = zona.current
-    if (!caja || rail || typeof ResizeObserver === 'undefined') return
+    const caja = barra.current
+    if (!caja || phone || typeof ResizeObserver === 'undefined') return
     const m = medida.current
+    // Lo que ocupan los botones de un lado, de su primer botón al último.
+    const ancho = (grupo: Element | null) => {
+      const hijos = grupo ? [...grupo.children] : []
+      return hijos.length === 0 ? 0 : hijos[hijos.length - 1]!.getBoundingClientRect().right - hijos[0]!.getBoundingClientRect().left
+    }
     const medir = () => {
-      if (!m.soloIconos && caja.scrollWidth > caja.clientWidth + 1) {
-        m.soloIconos = true
-        m.necesario = caja.scrollWidth
-      } else if (m.soloIconos && caja.clientWidth >= m.necesario) {
-        m.soloIconos = false
-      } else return
-      // Antes de pintar: así no llega a verse un cuadro con los nombres montados sobre los botones de la derecha.
-      flushSync(() => setCaben(!m.soloIconos))
+      // Con la pantalla de inicio la barra no se ve: no hay nada que medir.
+      const total = caja.clientWidth
+      if (total === 0) return
+      const mitades = [...caja.querySelectorAll<HTMLElement>('.centro .sections')]
+      const mayor = Math.max(0, ...mitades.map((mitad) => mitad.scrollWidth))
+      if (mitades.length > 0) {
+        if (m.soloIconos) m.iconos = mayor
+        else m.nombres = mayor
+      }
+      const izquierda = rail ? 0 : ancho(caja.querySelector('.actions.start'))
+      const derecha = rail ? 0 : ancho(caja.querySelector('.actions:not(.start)'))
+      // Simétrico: dos mitades iguales y, a cada lado, el sitio del lado más ancho (más huecos y relleno).
+      const simetrico = (mitad: number, medio: number) => 2 * mitad + medio + 2 * Math.max(izquierda, derecha) + 48
+      // Apretado: todo en una fila, de izquierda a derecha.
+      const enFila = (mitad: number) => izquierda + 2 * mitad + derecha + 48
+      const hayMitades = mitades.length > 0
+      let nombres = !hayMitades || simetrico(m.nombres, 0) <= total
+      const apretada = hayMitades && !nombres && simetrico(m.iconos, 0) > total
+      if (apretada) nombres = enFila(m.nombres) <= total
+      // Con un espacio fijo para la isla: lo que ocupa cambia con las tareas, y no debe ir y venir por eso.
+      const cabeLaIsla = rail ? total >= 780 : !apretada && simetrico(0, ISLA_ESPACIO) <= total
+      const was = cabeRef.current
+      if (nombres === was.nombres && cabeLaIsla === was.isla && apretada === was.apretada) return
+      m.soloIconos = !nombres
+      cabeRef.current = { nombres, isla: cabeLaIsla, apretada }
+      // Antes de pintar: así no llega a verse un cuadro con los nombres montados sobre los botones de los lados.
+      flushSync(() => setCabe({ nombres, isla: cabeLaIsla, apretada }))
     }
     const observador = new ResizeObserver(medir)
     observador.observe(caja)
-    // Los módulos cambian de ancho sin que cambie el hueco: al cargar la letra o al quitar y poner los nombres.
-    const modulos = caja.querySelector('.sections')
-    if (modulos) observador.observe(modulos)
+    // Los módulos y los lados cambian de ancho sin que cambie la barra: al cargar la letra o al quitar y poner los nombres.
+    for (const el of caja.querySelectorAll('.centro, .centro .sections, .actions')) observador.observe(el)
     return () => observador.disconnect()
   }, [rail])
-  return { zona, caben }
+  return { barra, caben: cabe.nombres, cabeIsla: cabe.isla, apretada: cabe.apretada }
+}
+
+/** Lo que se le reserva a la isla para decidir si cabe: su ancho de cerrada con una tarea más un poco de aire. */
+const ISLA_ESPACIO = 200
+
+/**
+ * Los iconos de la barra (los de archivo y los módulos) que se traga la isla: a cada uno se le apunta cuánto le falta
+ * para llegar al centro de la cabecera (--dx) y el orden en que le toca, del más cercano al más lejano (--orden). El CSS
+ * hace el resto: al verse la isla se mueven hacia el centro y desaparecen uno tras otro, y al retirarse salen de nuevo
+ * con un rebote. Mientras están dentro no se pueden pulsar ni tabular (inert).
+ */
+function useIconosTragados(barra: RefObject<HTMLElement | null>, tragada: boolean) {
+  useLayoutEffect(() => {
+    const caja = barra.current
+    if (!caja || phone) return
+    const iconos = [...caja.querySelectorAll<HTMLElement>('.actions.start > button, .centro .sections button')]
+    const centro = caja.getBoundingClientRect().left + caja.clientWidth / 2
+    const medidos = iconos.map((el) => {
+      // Su sitio sin el movimiento que lleve puesto en este momento: así vale igual al entrar que al salir.
+      const caja = el.getBoundingClientRect()
+      const puesto = Number.parseFloat(getComputedStyle(el).translate) || 0
+      return { el, dx: centro - (caja.left + caja.width / 2 - puesto) }
+    })
+    medidos.sort((a, b) => Math.abs(a.dx) - Math.abs(b.dx))
+    medidos.forEach(({ el, dx }, orden) => {
+      el.style.setProperty('--dx', `${Math.round(dx)}px`)
+      el.style.setProperty('--orden', String(orden))
+      el.dataset.tragado = tragada ? 'si' : 'no'
+      el.inert = tragada
+    })
+  }, [barra, tragada])
 }
 
 function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
   const hint = useHint()
-  const { zona, caben } = useNombresQueCaben(rail)
+  const { barra, caben, cabeIsla, apretada } = useNombresQueCaben(rail)
+  const tragada = useIslandShown()
+  useIconosTragados(barra, tragada)
 
   return (
-    <header className="bar">
-      <div ref={zona} className={caben ? 'actions start' : 'actions start solo-iconos'}>
+    <header ref={barra} data-tragada={tragada ? 'si' : 'no'} className={`bar${caben ? '' : ' solo-iconos'}${apretada ? ' apretada' : ''}`}>
+      <div className="actions start">
         {!rail && <FileButtons onSettings={onSettings} />}
-        {!rail && <Sections />}
+        {/* En el teléfono los módulos van abajo, en una sola fila. */}
+        {!rail && phone && <Sections />}
       </div>
+      {/* Los módulos, en dos mitades iguales a cada lado del centro, donde sale la isla cuando hay algo en marcha. */}
+      {!phone && (
+        <div className="centro">
+          {!rail && <Sections part={0} />}
+          <Island room={cabeIsla} />
+          {!rail && <Sections part={1} />}
+        </div>
+      )}
       <div className="actions">
         <LayoutMenu />
         {demo ? (

@@ -5,7 +5,7 @@ import { drawGraphic, partsOf } from '../media/graphics'
 import { parted, type Part, type Scan } from '../media/pieceparts'
 import type { Graphic } from '../model/graphics'
 import type { Title } from '../model/title'
-import { extractPart, splitParts, useStore } from '../store'
+import { extractPart, nativeLayers, splitParts, useStore } from '../store'
 
 function Thumb({ title, part, tall }: { title: Title; part: Part; tall: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -70,6 +70,9 @@ export function PartsControls({ title, id, set }: { title: Title; id: number; se
         <>
           <button className="secondary" disabled={shown.length < 2} onClick={() => splitParts(id, shown.map((p) => p.id))}>
             <Layers size={14} /> Separar todas en capas
+          </button>
+          <button className="secondary" onClick={() => nativeLayers(id)} title="Textos y figuras sencillas pasan a capas de texto y de forma, como se ven en el cursor">
+            <Layers size={14} /> Capas editables
           </button>
           <ul className="part-list">
             {shown.map((part) => (

@@ -25,6 +25,7 @@ import { firstOfGroups, LoadMore, TILE_STEP, useScrollLoad } from './ScrollLoad'
 import { MyPackTile, PackTile, ProjectTextTile } from './TextPackTiles'
 import { Tile } from './Tile'
 import { TEXT_DRAG } from './Timeline'
+import { searchable } from '../i18n/lang'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -102,7 +103,7 @@ function Animations({ search, group }: { search: string; group: string }) {
     : all
       ? everyEffect()
       : KINDS
-  const shown = searchCatalog(pool.filter((k) => group === ALL || k.group === group), search, (k) => `${k.name} ${k.group}`).items
+  const shown = searchCatalog(pool.filter((k) => group === ALL || k.group === group), search, (k) => searchable(k.name, k.group)).items
   const groups = groupNames(shown).map((name): [string, typeof shown] => [name, shown.filter((k) => k.group === name)])
   const scroll = useScrollLoad(shown.length, TILE_STEP, `${search}|${group}|${kind}|${all}|${unit}|${order}`)
   const page = firstOfGroups(groups, scroll.shown)
@@ -216,7 +217,7 @@ function Everything({ mine, styles, moving, search, chosen }: { mine: Drawn[]; s
   const worn = motionOf(items.find((i) => ids.has(i.id))?.title?.animIn)?.id
   const cards = (entries: StyleEntry[], kind: string, animated: boolean): [string, Drawn[]][] =>
     sections(entries, chosen, kind, (e) => e.id, (e) => e.group, marked[kind] ?? [], recent[kind] ?? []).map(([name, list]) => [name, list.map((e) => () => renderStyle(e, animated))])
-  const movements = searchCatalog(everyEffect().filter((k) => chosen === ALL || k.group === chosen), search, (k) => `${k.name} ${k.group}`).items
+  const movements = searchCatalog(everyEffect().filter((k) => chosen === ALL || k.group === chosen), search, (k) => searchable(k.name, k.group)).items
   const moves = groupNames(movements).map((name): [string, Drawn[]] => [
     name,
     movements.filter((k) => k.group === name).map((k) => () => {
@@ -292,8 +293,8 @@ export function TextPanel({ filter = '', onFilter }: { filter?: string; onFilter
   )
 
   const wanted = plain(filter.trim())
-  const filteredGroups = groups.filter((entry) => !wanted || plain(`${entry.name} ${entry.group}`).includes(wanted))
-  const filteredMoving = movingGroups.filter((entry) => !wanted || plain(`${entry.name} ${entry.group}`).includes(wanted))
+  const filteredGroups = groups.filter((entry) => !wanted || plain(searchable(entry.name, entry.group)).includes(wanted))
+  const filteredMoving = movingGroups.filter((entry) => !wanted || plain(searchable(entry.name, entry.group)).includes(wanted))
   const filterGroups =
     tab === 'styles' ? groupNames(groups) : tab === 'animations' ? groupNames(movingGroups) : tab === 'moves' ? groupNames(everyEffect()) : groupNames([...movingGroups, ...groups, ...everyEffect()])
   const mineStyles = mine.filter(({ name }) => (!wanted || plain(name).includes(wanted)) && chosen === ALL)

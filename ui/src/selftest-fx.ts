@@ -278,7 +278,7 @@ export async function fx() {
   await platform.mouse('mouseReleased', wheel.left + wheel.width * 0.5, wheel.top + wheel.height * 0.15)
   await sleep(300)
   checks['la rueda de sombras cambia el color'] = (state().clips[0].color?.shadows?.y ?? 0) < -0.5 || JSON.stringify(state().clips[0].color)
-  await click('Ver la parada RGB')
+  await click('Ver los medidores')
   await sleep(500)
   const scope = document.querySelector<HTMLCanvasElement>('canvas.scope')!
   checks['la parada RGB dibuja la imagen'] = scope.getContext('2d')!.getImageData(0, 0, scope.width, scope.height).data.some((v, i) => i % 4 === 3 && v > 100)
@@ -316,7 +316,7 @@ export async function fx() {
   await sleep(200)
   checks['apagar el color lo quita sin borrarlo'] =
     (currentComposition().segments[0].layers[0].color === undefined && Boolean(state().clips[0].color)) || 'sigue'
-  await click('Ocultar la parada RGB')
+  await click('Ocultar los medidores')
 
   await section('Efectos')
   await sleep(600)

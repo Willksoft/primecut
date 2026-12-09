@@ -73,7 +73,7 @@ export function SoundFxSection({ clip }: { clip: Clip }) {
         <button
           className="link"
           onClick={() => {
-            removeSound()
+            void removeSound()
             setDraft(FLAT_SOUND)
           }}
         >

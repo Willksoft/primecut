@@ -42,6 +42,18 @@ public partial class MainWindow
         return (await library.ImportAsync(path)).ToMessage();
     }
 
+    private async Task<object> FluidAsync(JsonElement request)
+    {
+        var item = library[request.GetProperty("media").GetString()!];
+        var from = Math.Max(0, request.GetProperty("from").GetDouble());
+        var to = request.GetProperty("to").GetDouble();
+        var fps = Math.Clamp((int)request.GetProperty("fps").GetDouble(), 12, 240);
+        var blend = request.GetProperty("blend").GetBoolean();
+        var path = Generated(item.Path, "fluido", ".mp4");
+        await Task.Run(() => MediaTools.FluidAsync(item.RenderPath, item.Summary, from, to, fps, blend, path, closing.Token));
+        return (await library.ImportAsync(path)).ToMessage();
+    }
+
     private CancellationTokenSource? cutoutRun;
 
     /// <summary>
@@ -150,8 +162,8 @@ public partial class MainWindow
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Elige tu logo",
-            Filter = "Imágenes|" + string.Join(";", PictureFiles.Extensions.Select(e => "*" + e)) + "|Todos los archivos|*.*",
+            Title = Idioma.T("Elige tu logo", "Choose your logo"),
+            Filter = Idioma.T("Imágenes", "Images") + "|" + string.Join(";", PictureFiles.Extensions.Select(e => "*" + e)) + "|" + Idioma.T("Todos los archivos", "All files") + "|*.*",
         };
         if (dialog.ShowDialog(this) != true) return null;
         var item = await library.ImportAsync(dialog.FileName);
@@ -169,7 +181,7 @@ public partial class MainWindow
         {
             var dialog = new OpenFileDialog
             {
-                Title = $"¿Dónde está ahora {Path.GetFileName(old)}?",
+                Title = Idioma.T($"¿Dónde está ahora {Path.GetFileName(old)}?", $"Where is {Path.GetFileName(old)} now?"),
                 Filter = VideoFilter,
                 FileName = Path.GetFileName(old),
             };

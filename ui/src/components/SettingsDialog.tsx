@@ -1,12 +1,14 @@
 import { Bot, CircleHelp, Download, FolderOpen, HalfCircle, Keyboard, Library, Monitor, Moon, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from '../icons'
 import { useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { chosenLanguage, setLanguage, type Language } from '../i18n/lang'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
 import { AUTOSAVE_CHOICES, PHOTO_CHOICES, TEXT_CHOICES } from '../model/preferences'
 import { hosted, platform } from '../platform'
+import { dropDiscarded, leaveProject } from '../projectFiles'
 import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
-import { ask, setExportPreset, setPreference, useStore } from '../store'
+import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
 import { checkForUpdates } from '../updates'
 import { AiSetup } from './AiSetup'
@@ -54,7 +56,8 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   return (
     <div className="segmented" role="group" aria-label={label}>
       {options.map(([id, name]) => (
-        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+        // El nombre de un idioma se escribe en ese idioma.
+        <button key={id} type="button" aria-pressed={value === id} translate={id === 'es' || id === 'en' ? 'no' : undefined} onClick={() => onChange(id)}>
           {name}
         </button>
       ))}
@@ -78,6 +81,17 @@ function General() {
       setLooking(false)
     }
   }
+  // El idioma se aplica volviendo a abrir la ventana: antes se guarda el proyecto (o se pregunta).
+  const changeLanguage = async (value: Language | 'system') => {
+    if (value === chosenLanguage()) return
+    if (useStore.getState().progress !== null) {
+      notify('Espera a que termine la exportación para cambiar de idioma.', { kind: 'info' })
+      return
+    }
+    if (!(await leaveProject())) return
+    await dropDiscarded()
+    setLanguage(value)
+  }
   const reset = async () => {
     const yes = await ask({ title: '¿Restablecer los ajustes?', text: 'Vuelven a como venían. Tus proyectos y atajos no se tocan.', action: 'Restablecer' })
     if (!yes) return
@@ -89,6 +103,9 @@ function General() {
   }
   return (
     <>
+      <Row title="Idioma" hint="La ventana se vuelve a abrir. Los textos de tus videos no cambian.">
+        <Choice label="Idioma" value={chosenLanguage()} onChange={(v) => void changeLanguage(v)} options={[['system', 'Sistema'], ['es', 'Español'], ['en', 'English']]} />
+      </Row>
       <Row title="Al abrir la aplicación" hint="Qué se ve al empezar.">
         <Choice label="Al abrir la aplicación" value={startup} onChange={(v) => setPref('startup', v)} options={[['home', 'Inicio'], ['last', 'Último proyecto']]} />
       </Row>
@@ -170,9 +187,19 @@ function Editing() {
   const magnet = useStore((s) => s.magnet)
   const snapping = useStore((s) => s.snapping)
   const sounds = useStore((s) => s.elementSounds)
-  const { entrances, photoSeconds, textSeconds } = usePrefs()
+  const { entrances, photoSeconds, textSeconds, proxies } = usePrefs()
   return (
     <>
+      {hosted && (
+        <Row title="Copias ligeras (proxies)" hint="Para editar fluido con videos grandes. Al exportar se usa el original.">
+          <Choice
+            label="Copias ligeras (proxies)"
+            value={proxies}
+            options={[['auto', 'Más de 1080p'], ['all', 'Siempre'], ['off', 'Nunca']]}
+            onChange={(v) => setPref('proxies', v)}
+          />
+        </Row>
+      )}
       <Row title="Imán de pista" hint="Al borrar se cierra el hueco (tecla P).">
         <Switch label="Imán de pista" checked={magnet} onChange={(v) => setPreference('magnet', v)} />
       </Row>

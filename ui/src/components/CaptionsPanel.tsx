@@ -22,6 +22,7 @@ import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
 import { Dock } from './Dock'
 import { Tile } from './Tile'
+import { searchable } from '../i18n/lang'
 
 const LANGUAGES: [string, string][] = [
   ['es', 'Español'],
@@ -122,7 +123,7 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
 
   const all = tab === 'captions' ? captions : PHRASE_ENTRIES
   const wanted = plain(filter.trim())
-  const looks = all.filter((look) => !wanted || plain(`${look.name} ${look.group} ${look.hint}`).includes(wanted))
+  const looks = all.filter((look) => !wanted || plain(searchable(look.name, look.group, look.hint)).includes(wanted))
 
   return (
     <>

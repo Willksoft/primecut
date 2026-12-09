@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createProject, renameProject, useStore } from '../store'
 import { Sheet } from './Sheet'
+import { locale, tr } from '../i18n/lang'
 
 const today = () =>
-  `Proyecto ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(Date.now())}`
+  `${tr('Proyecto')} ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(Date.now())}`
 
 /** Pide el nombre de un proyecto nuevo o el nuevo nombre de uno. */
 export function NameDialog({ mode }: { mode: 'newProject' | 'renameProject' }) {

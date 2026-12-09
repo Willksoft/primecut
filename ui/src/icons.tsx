@@ -146,6 +146,7 @@ export const Volume2 = draw('volume', all(P(SPEAKER), P('M16.8 9.2c.7.8 1.1 1.7 
 export const VolumeX = draw('volume-off', all(P(SPEAKER), P('M17 9.5l5 5M22 9.5l-5 5')))
 export const Mic = draw('mic', all(R(8.5, 3, 7, 11.5, 3.5), P('M5.5 11.5c0 3.8 2.7 6.3 6.5 6.3s6.5-2.5 6.5-6.3M12 18v3')))
 export const Music = draw('music', all(P('M9.1 17.5V7.2c0-.9.5-1.6 1.4-1.8l7.4-1.8c1.1-.3 2.2.5 2.2 1.7v10.2'), C(6.4, 17.5, 2.7), C(17.4, 15.5, 2.7)))
+export const Bolt = draw('bolt', P('M13 3.5 5.5 13.5H11l-1 7 7.5-10H12l1-7Z'))
 export const Activity = path('activity', 'M3 12h3.2c.6 0 1-.3 1.2-.9l1.9-5.3c.3-.9 1.5-.9 1.8 0l3.8 12.4c.3.9 1.5.9 1.8 0l1.9-5.3c.2-.6.6-.9 1.2-.9H21')
 
 /* ——— Ver, mirar y capturar ——— */

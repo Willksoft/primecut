@@ -3,6 +3,7 @@
  * capas apiladas (imagen sobre imagen). La vista previa y la exportación usan
  * estas mismas cuentas, así coinciden.
  */
+import type { Puppet } from './puppet.ts'
 import { LAYER_EFFECT } from './animfx.ts'
 import type { Applied as LayerEffectApplied } from './fx.ts'
 import type { Chroma } from './chroma.ts'
@@ -182,6 +183,8 @@ export interface Layer {
   mask?: Mask
   /** Video o foto con la máscara animada: sus claves, en segundos del original (`shift` + `rate` × reloj de la capa). */
   maskMotion?: { keys: NonNullable<Clip['maskKeys']>; shift: number; rate: number }
+  /** Marioneta; sus claves van en segundos del original (`shift` + `rate` × reloj de la capa). */
+  puppet?: Puppet & { shift: number; rate: number }
   corners?: Corners
   /** Lo que mueven las claves sale desenfocado según su velocidad. */
   smear?: boolean
@@ -356,6 +359,7 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     // En un video o una foto la máscara animada la dibuja el visor con el reloj de la capa.
     ...(clip.mask && clip.maskKeys && !clip.title ? { maskMotion: { keys: clip.maskKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start } : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
+    ...(clip.puppet?.pins.length ? { puppet: { ...clip.puppet, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
     ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT
       ? {

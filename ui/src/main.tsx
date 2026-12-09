@@ -2,6 +2,7 @@ import { startAgente } from './agente'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { hosted, platform, served } from './platform'
+import { usePrefs } from './preferences'
 import { stills } from './stills'
 import { openStartup, refreshProjects } from './store'
 import { startScale, startTheme } from './theme'
@@ -14,13 +15,15 @@ import './styles.css'
 import { loadSamples } from './media/samples'
 import { fitSmallScreen } from './demo'
 import './media/svg'
+import { language, loadLanguage } from './i18n/lang'
 
 // Las fotos de ejemplo, listas antes de que haga falta enseñar una ficha. Sacar cuadros ya las
 // carga a su ritmo (stills.ts), así que ahí no se adelanta trabajo.
 if (!/[?&](cuadros|tarea)/.test(location.search)) void loadSamples()
 
 fitSmallScreen()
-createRoot(document.getElementById('root')!).render(<App />)
+platform.language(language)
+void loadLanguage().then(() => createRoot(document.getElementById('root')!).render(<App />))
 startTheme(platform.theme)
 startScale(platform.zoom)
 
@@ -38,5 +41,7 @@ else {
     else if (!hosted) m.startBrowserAi()
   })
   startAgente()
+  // Antes de abrir nada: las ventanas que trabajan solas no lo piden y ven los videos a su tamaño.
+  platform.proxyMode(usePrefs.getState().proxies)
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))
 }

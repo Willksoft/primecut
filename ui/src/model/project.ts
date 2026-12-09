@@ -6,6 +6,7 @@ import { madeGlass } from './glass.ts'
 import { sanearAjustes } from './ownpiece-adjust.ts'
 import { tidyTracks } from './props.ts'
 import { tidyCorners, tidyMask } from './mask.ts'
+import { tidyPuppet } from './puppet.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
 import { tidySound, type SoundFx } from './voice.ts'
 import { type Color } from './color.ts'
@@ -20,6 +21,7 @@ import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
 import { tagId } from './tags.ts'
 import { tidyMatte } from './links.ts'
+import { tidySlots, type VstSlot } from './vst.ts'
 
 interface SavedClip {
   name?: string
@@ -52,9 +54,14 @@ interface SavedClip {
   behind?: Behind
   steady?: { smoothing: number; shutter: number; dry: number }
   /** `dry` va por su posición en `media`. */
+  fluid?: { fps: number; blend?: boolean; dry: number }
+  /** `dry` va por su posición en `media`. */
   sound?: SoundFx & { dry: number }
+  /** `dry` va por su posición en `media`. */
+  vst?: { chain: VstSlot[]; dry: number }
   mask?: Clip['mask']
   corners?: Clip['corners']
+  puppet?: Clip['puppet']
   keyEase?: Clip['keyEase']
   /** Con media -2: un clip de texto. */
   title?: Title
@@ -137,7 +144,7 @@ export function serialize(
     ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : []),
     ...(c.title?.shape?.photo && !isSample(c.title.shape.photo) ? [c.title.shape.photo] : []),
   ])
-  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry, c.cutout?.matte].filter(Boolean) as string[])
+  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry, c.fluid?.dry, c.vst?.dry, c.cutout?.matte].filter(Boolean) as string[])
   const ids = [...new Set([...library, ...all.filter((c) => !c.inner).map((c) => c.mediaId), ...pictures, ...dry])].filter((id) =>
     pathOf(id),
   )
@@ -213,9 +220,12 @@ export function serialize(
     ...(c.cutout && ids.includes(c.cutout.matte) ? { cutout: { ...c.cutout, matte: ids.indexOf(c.cutout.matte), of: ids.indexOf(c.cutout.of) } } : {}),
     ...(c.behind ? { behind: c.behind } : {}),
     ...(c.steady && ids.includes(c.steady.dry) ? { steady: { ...c.steady, dry: ids.indexOf(c.steady.dry) } } : {}),
+    ...(c.fluid && ids.includes(c.fluid.dry) ? { fluid: { ...c.fluid, dry: ids.indexOf(c.fluid.dry) } } : {}),
     ...(c.sound && ids.includes(c.sound.dry) ? { sound: { ...c.sound, dry: ids.indexOf(c.sound.dry) } } : {}),
+    ...(c.vst && ids.includes(c.vst.dry) ? { vst: { chain: c.vst.chain, dry: ids.indexOf(c.vst.dry) } } : {}),
     ...(c.mask ? { mask: c.mask } : {}),
     ...(c.corners ? { corners: c.corners } : {}),
+    ...(c.puppet ? { puppet: c.puppet } : {}),
     ...(c.keys?.length ? { keys: c.keys, ...(c.keyEase ? { keyEase: c.keyEase } : {}) } : {}),
   })
   return {
@@ -304,9 +314,12 @@ export function restore(
         ...(c.cutout && ids[c.cutout.matte] ? { cutout: tidyCutout({ ...c.cutout, matte: ids[c.cutout.matte]!, of: ids[c.cutout.of] ?? '' }) } : {}),
         ...(c.behind ? { behind: tidyBehind(c.behind) } : {}),
         ...(c.steady && ids[c.steady.dry] ? { steady: { ...c.steady, dry: ids[c.steady.dry]! } } : {}),
+        ...(c.fluid && ids[c.fluid.dry] ? { fluid: { ...c.fluid, dry: ids[c.fluid.dry]! } } : {}),
         ...(c.sound && ids[c.sound.dry] ? { sound: { ...tidySound(c.sound), dry: ids[c.sound.dry]! } } : {}),
+        ...(c.vst && ids[c.vst.dry] && tidySlots(c.vst.chain).length ? { vst: { chain: tidySlots(c.vst.chain), dry: ids[c.vst.dry]! } } : {}),
         ...(tidyMask(c.mask) ? { mask: tidyMask(c.mask) } : {}),
         ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
+        ...(tidyPuppet(c.puppet) ? { puppet: tidyPuppet(c.puppet) } : {}),
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
         ...(c.title ? { title: madeGlass(named(c.title), c.name) } : {}),
         ...(typeof c.name === 'string' && c.name ? { name: c.name } : {}),

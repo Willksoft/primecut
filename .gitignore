@@ -34,3 +34,6 @@ __pycache__/
 # Lo que arma la ventana de Mac y Linux (se rehace al empaquetar).
 mac/host/
 mac/build/
+
+# El SDK de VST 3 se descarga al compilar el anfitrión (src/PrimeCut.Vst/compilar.ps1).
+src/PrimeCut.Vst/sdk/
