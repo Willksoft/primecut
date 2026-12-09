@@ -14,7 +14,7 @@
     <Product>Prime Cut Pro</Product>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.6.1</Version>
+    <Version>1.7.0</Version>
     <DefineConstants>$(DefineConstants);PRIMECUT_MAC</DefineConstants>
     <!-- Los avisos de los archivos de Windows que aquí no se usan (P/Invoke de Win32) no son de este proyecto. -->
     <NoWarn>$(NoWarn);CA1416;CS0067;CS0169;CS0414;CS0649</NoWarn>

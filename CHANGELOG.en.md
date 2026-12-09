@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 020a4dc5b9c3 -->
+<!-- fuente: CHANGELOG.md 5495f62288ca -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -6,7 +6,7 @@
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
 
-## 1.7.0 — in preparation
+## 1.7.0 — 2026-12-09
 
 - The app is now also in English: it follows the system language and can be changed in Settings → General → Language. The texts in your videos are left alone.
 - Send edits to Premiere, DaVinci and Final Cut as XML or EDL, and bring theirs in. Cuts, tracks and sound travel; text, pieces, effects and color do not, and the app says what was left out.

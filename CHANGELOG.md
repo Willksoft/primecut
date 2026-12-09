@@ -5,7 +5,7 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
-## 1.7.0 — en preparación
+## 1.7.0 — 2026-12-09
 
 - La aplicación también en inglés: sigue el idioma del sistema y se cambia en Configuración → General → Idioma. Los textos de tus videos no se tocan.
 - Pasar montajes a Premiere, DaVinci y Final Cut en XML o EDL, y traer los suyos. Viajan los cortes, las pistas y el sonido; textos, piezas, efectos y color no, y se dice qué se quedó fuera.

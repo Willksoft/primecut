@@ -8,7 +8,7 @@
 |---|---|
 | Versión del documento | 1.2 (editor profesional e interfaz en inglés) |
 | Fecha | 8 de diciembre de 2026 |
-| Versión publicada | 1.6.1 (2026-12-08), con instaladores para Windows, Mac y Linux en GitHub Releases. Cada versión, en [CHANGELOG.md](CHANGELOG.md) |
+| Versión publicada | 1.7.0 (2026-12-09), con instaladores para Windows, Mac y Linux en GitHub Releases. Cada versión, en [CHANGELOG.md](CHANGELOG.md) |
 | Plataforma | Windows 10/11 x64. Mac (Apple Silicon e Intel) y Linux (x64 y ARM64) en pruebas, sin probar en equipos reales |
 | Tecnología | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg · Electron en Mac y Linux |
 

@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.7.0',
+    fecha: '2026-12-09',
     cambios: [
       'The app is now also in English: it follows the system language and can be changed in Settings → General → Language. The texts in your videos are left alone.',
       'Send edits to Premiere, DaVinci and Final Cut as XML or EDL, and bring theirs in. Cuts, tracks and sound travel; text, pieces, effects and color do not, and the app says what was left out.',

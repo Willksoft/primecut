@@ -12,6 +12,7 @@ export interface Version {
 export const versiones: Version[] = [
   {
     numero: '1.7.0',
+    fecha: '2026-12-09',
     cambios: [
       'La aplicación también en inglés: sigue el idioma del sistema y se cambia en Configuración → General → Idioma. Los textos de tus videos no se tocan.',
       'Pasar montajes a Premiere, DaVinci y Final Cut en XML o EDL, y traer los suyos. Viajan los cortes, las pistas y el sonido; textos, piezas, efectos y color no, y se dice qué se quedó fuera.',
