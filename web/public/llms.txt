@@ -7,7 +7,7 @@
 - [Inicio](/): qué es, demo con el timeline, funciones, descarga y preguntas.
 - [Descargar](/descargar): instalador normal (necesita FFmpeg) e instalador completo con FFmpeg (unos 325 MB; es el que descargan los botones de la web). Requisitos.
 - [Funciones](/funciones): las áreas de la aplicación.
-- [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, quitar silencios, multicámara, exportar sin recodificar.
+- [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, multicámara, exportar sin recodificar.
 - [Motion graphics](/funciones/motion-graphics): 940 piezas animadas, 59 plantillas, fotogramas clave, materiales, Lottie y SVG, alinear varias capas.
 - [Plantillas](/funciones/plantillas): 59 plantillas en 16:9, 9:16 y 4:5 que se abren en capas en el timeline; guardar un montaje como plantilla propia.
 - [3D y cámaras](/funciones/animacion-3d): profundidad y giro 3D en cada capa, 32 cámaras con lentes de 24 a 135 mm, movimientos hechos (dolly, órbita, grúa), profundidad de campo, vistas de cámara, fotogramas clave con curvas y animadores de texto.

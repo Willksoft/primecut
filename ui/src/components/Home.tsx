@@ -41,7 +41,7 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
         ) : (
           <>
             <h2>Dale vida a tus ideas</h2>
-            <p>Anuncios, intros y texto animado con piezas ya hechas, y un editor completo para montarlos. Todo en tu equipo.</p>
+            <p>Anuncios, intros y texto animado con piezas ya hechas. Todo en tu equipo.</p>
             {/* Quien llega por primera vez elige por dónde empezar, en vez de un solo botón. */}
             <div className="hero-choices" role="group" aria-label="Por dónde empezar">
               <button className="hero-button" onClick={onTemplates} title="Un anuncio, una intro o un reel ya hechos: cambias los textos, los colores y el logo">

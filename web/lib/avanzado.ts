@@ -1,5 +1,5 @@
 /** Las herramientas avanzadas de la portada. Todo sale del README de Prime Cut Pro. */
-import { Activity, AudioLines, Camera, Droplet, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, Type, type Icon } from '@/components/glifos'
+import { Activity, AudioLines, Camera, Droplet, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Type, type Icon } from '@/components/glifos'
 
 export type Destacado = { id: string; titulo: string; texto: string; video: string; poster: string; alt: string }
 
@@ -31,7 +31,7 @@ export const herramientas: { titulo: string; texto: string; Icono: Icon }[] = [
   { titulo: 'Croma', texto: 'Quita el fondo verde o azul: el color se detecta solo y ajustas tolerancia, borde y reflejo.', Icono: Droplet },
   { titulo: 'Estabilizar', texto: 'Quita el temblor de la cámara en una copia: siempre puedes volver al original.', Icono: Activity },
   { titulo: 'Reencuadre automático', texto: 'Pasa un video a 9:16 moviendo el encuadre hacia donde hay movimiento y detalle.', Icono: Smartphone },
-  { titulo: 'Multicámara', texto: 'Alinea las cámaras por el sonido y cambia de una a otra con las teclas 1, 2, 3…', Icono: Film },
+  { titulo: 'Efectos con controles', texto: '40 efectos «Pro» como los de After Effects: cada uno con sus controles con nombre (longitud, dirección, centro, velocidad…) y una mezcla con el original.', Icono: SlidersHorizontal },
   { titulo: 'Clip compuesto', texto: 'Junta varios clips en uno que se mueve y se anima entero; con doble clic editas lo de dentro.', Icono: Layers },
   { titulo: 'Enlazar capas', texto: 'Una capa sigue a otra (se mueve, crece y gira con ella) o se recorta con su forma.', Icono: Magnet },
   { titulo: 'Esquinas', texto: 'Pega una imagen en una pantalla o un cartel arrastrando sus cuatro puntos.', Icono: Maximize2 },

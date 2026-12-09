@@ -23,12 +23,14 @@ const ORDEN = [
   'color-y-luts',
   'formato-vertical',
   'exportar',
-  'cortar-y-recortar',
 ]
+
+/** Tutoriales que se graban pero no se enseñan en la web: la web presenta motion graphics, no cortar. */
+const OCULTOS = ['cortar-y-recortar']
 
 const leerJson = (archivo) => JSON.parse(readFileSync(archivo, 'utf8'))
 
-const slugs = existsSync(TEXTOS) ? readdirSync(TEXTOS).filter((a) => a.endsWith('.textos.json')).map((a) => a.replace('.textos.json', '')) : []
+const slugs = existsSync(TEXTOS) ? readdirSync(TEXTOS).filter((a) => a.endsWith('.textos.json')).map((a) => a.replace('.textos.json', '')).filter((s) => !OCULTOS.includes(s)) : []
 slugs.sort((a, b) => (ORDEN.indexOf(a) + 1 || 999) - (ORDEN.indexOf(b) + 1 || 999))
 
 const tutoriales = []

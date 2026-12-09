@@ -10,21 +10,16 @@ const lista: Funcion[] = [
       'Your animated pieces, text and clips live on a layered timeline with up to 64 video and 64 audio tracks and keyboard shortcuts. It is there to put everything together; the animation is what matters.',
     seoTitulo: 'Layered timeline for your motion graphics on Windows',
     seoDescripcion:
-      'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, silence removal, and export without re-encoding.',
-    claves: ['layered timeline', 'magnetic timeline', 'video and audio tracks', 'multicam', 'remove silences'],
+      'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, and export without re-encoding.',
+    claves: ['layered timeline', 'magnetic timeline', 'video and audio tracks', 'multicam'],
     alt: 'Prime Cut Pro timeline with clips on several tracks and the playhead.',
     oscura: true,
     puntos: ['64 video and 64 audio tracks', 'Multicam synced by sound', 'Exports without re-encoding when the footage allows it'],
     apartados: [
       {
-        titulo: 'Shortcuts to keep your hands on the keyboard',
+        titulo: 'Everything in layers',
         texto:
-          'S splits at the cursor, Q and W trim to the cursor, Del deletes and closes the gap, X removes silences. You can change every key in Settings.',
-      },
-      {
-        titulo: 'Track magnet',
-        texto:
-          'With the magnet on, deleting closes the gap. With it off, the space stays empty and you place clips wherever you like. Snap pulls what you drag to the cuts.',
+          'Animated pieces, text, shapes and clips are layers: you move them, animate them with keyframes and arrange them on the timeline. You can change every key in Settings.',
       },
       {
         titulo: 'Real editing',
@@ -204,11 +199,11 @@ const lista: Funcion[] = [
     nombre: 'Subtitles',
     titulo: 'Subtitles that come from your voice',
     resumen:
-      'Prime Cut listens to the video and writes the subtitles. Cut the video by deleting sentences from the text, add a narrator, or import your .srt file.',
+      'Prime Cut listens to the video and writes the subtitles. Add a narrator or import your .srt file.',
     seoTitulo: 'Automatic subtitles from your voice, no internet',
     seoDescripcion:
-      'Generate automatic subtitles from speech on your computer, with no internet after the first download. 34 subtitle styles and 617 captions, .srt, narrator, and cutting by text.',
-    claves: ['automatic subtitles', 'transcribe video', 'srt file', 'cut by text', 'narrator'],
+      'Generate automatic subtitles from speech on your computer, with no internet after the first download. 34 subtitle styles and 617 captions, .srt, and narrator.',
+    claves: ['automatic subtitles', 'transcribe video', 'srt file', 'styled subtitles', 'narrator'],
     alt: 'Video of a woman on the phone with a subtitle that highlights the word being spoken.',
     puntos: ['34 subtitle styles and 617 animated captions', 'Music that lowers itself when someone speaks', 'Voiceover, noise reduction, and equalizer'],
     apartados: [
@@ -216,10 +211,6 @@ const lista: Funcion[] = [
         titulo: 'On your computer',
         texto:
           'The speech model downloads once (148 MB) and then works offline. Always check the result, especially with noise or background music.',
-      },
-      {
-        titulo: 'Cut by text',
-        texto: 'Delete a sentence from the transcript and it disappears from the video. That\'s how you clean up an interview or a course in minutes.',
       },
       {
         titulo: 'Styled text',

@@ -43,21 +43,16 @@ const lista: Funcion[] = [
       'Tus piezas animadas, textos y clips viven en un timeline con capas, hasta 64 pistas de video y 64 de audio, y atajos de teclado. Sirve para juntarlo todo; lo importante son las animaciones.',
     seoTitulo: 'Timeline con capas para tus motion graphics en Windows',
     seoDescripcion:
-      'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara, quitar silencios y exportación sin recodificar.',
-    claves: ['timeline con capas', 'timeline magnético', 'pistas de video y audio', 'multicámara', 'quitar silencios'],
+      'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara y exportación sin recodificar.',
+    claves: ['timeline con capas', 'timeline magnético', 'pistas de video y audio', 'multicámara'],
     alt: 'Timeline de Prime Cut Pro con clips en varias pistas y el cabezal de reproducción.',
     oscura: true,
     puntos: ['64 pistas de video y 64 de audio', 'Multicámara sincronizada por el sonido', 'Exporta sin recodificar cuando el material lo permite'],
     apartados: [
       {
-        titulo: 'Atajos para no soltar el teclado',
+        titulo: 'Todo en capas',
         texto:
-          'S divide en el cursor, Q y W recortan hasta el cursor, Supr borra y cierra el hueco, X quita los silencios. Cada tecla se puede cambiar en Ajustes.',
-      },
-      {
-        titulo: 'Imán de pista',
-        texto:
-          'Con el imán encendido, al borrar se cierra el hueco. Apagado, queda espacio vacío y colocas los clips donde quieras. Ajuste pega lo que arrastras a los cortes.',
+          'Piezas animadas, textos, formas y clips son capas: las mueves, las animas con fotogramas clave y las ordenas en el timeline. Cada tecla se puede cambiar en Ajustes.',
       },
       {
         titulo: 'Montaje de verdad',
@@ -237,11 +232,11 @@ const lista: Funcion[] = [
     nombre: 'Subtítulos',
     titulo: 'Subtítulos que salen de tu voz',
     resumen:
-      'Prime Cut escucha el video y escribe los subtítulos. Corta el video borrando frases del texto, añade un narrador o importa tu archivo .srt.',
+      'Prime Cut escucha el video y escribe los subtítulos. Añade un narrador o importa tu archivo .srt.',
     seoTitulo: 'Subtítulos automáticos desde la voz, sin internet',
     seoDescripcion:
-      'Genera subtítulos automáticos a partir de la voz en tu equipo, sin internet después de la primera descarga. 34 estilos de subtítulos y 617 captions, .srt, narrador y cortar por el texto.',
-    claves: ['subtítulos automáticos', 'transcribir video', 'archivo srt', 'cortar por el texto', 'narrador'],
+      'Genera subtítulos automáticos a partir de la voz en tu equipo, sin internet después de la primera descarga. 34 estilos de subtítulos y 617 captions, .srt, narrador.',
+    claves: ['subtítulos automáticos', 'transcribir video', 'archivo srt', 'subtítulos con estilo', 'narrador'],
     alt: 'Video de una mujer al teléfono con un subtítulo que resalta la palabra que se dice.',
     puntos: ['34 estilos de subtítulos y 617 captions animados', 'Música que baja sola cuando alguien habla', 'Voz en off, ruido y ecualizador'],
     apartados: [
@@ -249,10 +244,6 @@ const lista: Funcion[] = [
         titulo: 'En tu equipo',
         texto:
           'El modelo de voz se descarga una vez (148 MB) y después funciona sin internet. Revisa siempre el resultado, sobre todo con ruido o música de fondo.',
-      },
-      {
-        titulo: 'Cortar por el texto',
-        texto: 'Borra una frase de la transcripción y desaparece del video. Así se limpia una entrevista o un curso en minutos.',
       },
       {
         titulo: 'Texto con estilo',

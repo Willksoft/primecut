@@ -25,12 +25,12 @@ Motion graphics y editor de video gratis para Windows: 940 piezas animadas y 59 
 
 ## Descripción
 
-Prime Cut Pro es una aplicación de motion graphics y edición de video para Windows: crea anuncios, intros, texto animado y videos con piezas ya hechas, y móntalos en un timeline completo.
+Prime Cut Pro es una aplicación de motion graphics para Windows: crea anuncios, intros, texto animado y videos con piezas ya hechas.
 
 Abre una de las 58 plantillas, cambia los textos, los colores, las fotos y el logo, y exporta. O parte de cero con 921 piezas animadas: notificaciones, mensajes, carruseles, mapas, datos, botones, rótulos y pantallas de aplicación, todas editables en capas.
 
 Lo que incluye:
-- Corte rápido con atajos de teclado, imán de pista y montaje sin tocar tus archivos originales.
+- 40 efectos «Pro» con controles con nombre (desenfoques, distorsiones, glitch, luz, partículas…) y un timeline de capas que no toca tus archivos originales.
 - 289 textos animados, 751 estilos de texto y unas 2.100 letras libres.
 - 1.534 animaciones de entrada, salida y recorrido; 94 transiciones y 360 efectos.
 - Cámaras y capas en 3D, con lentes, movimientos y profundidad de campo.
@@ -46,7 +46,7 @@ Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se
 
 1. 58 plantillas de video editables en capas
 2. 921 piezas animadas listas para usar
-3. Corte rápido con atajos de teclado
+3. 40 efectos con controles con nombre
 4. 1.534 animaciones, 94 transiciones y 360 efectos
 5. Textos animados y unas 2.100 letras
 6. Cámaras y capas en 3D
