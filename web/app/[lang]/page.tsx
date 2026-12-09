@@ -19,9 +19,8 @@ import { ruta } from '@/lib/rutas'
 import { idiomaDe } from '@/lib/servidor'
 import { portada } from '@/lib/textos/portada'
 import { textosTutoriales } from '@/lib/textos/tutoriales'
-import { tutorial, tutoriales } from '@/lib/tutoriales'
+import { tutoriales } from '@/lib/tutoriales'
 import { secciones } from '@/lib/textos/secciones'
-import { Recorrido } from '@/components/Recorrido'
 import { Usos } from '@/components/Usos'
 import { CaminosIA } from '@/components/CaminosIA'
 import { CarruselPlantillas } from '@/components/CarruselPlantillas'
@@ -37,10 +36,6 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const x = portada[lang].portada
   const xt = textosTutoriales[lang]
   const xs = secciones[lang]
-  const pasos = xs.recorrido.pasos.flatMap(({ slug, titulo }) => {
-    const t = tutorial(slug)
-    return t ? [{ titulo, tutorial: t }] : []
-  })
 
   return (
     <>
@@ -89,20 +84,6 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           <VideoPortada lang={lang} />
         </VentanaApp>
       </section>
-
-      {pasos.length > 0 && (
-        <section id="como-se-hace" className="seccion" aria-labelledby="como-se-hace-titulo">
-          <div className="envoltura">
-            <div className="seccion__cabeza">
-              <h2 id="como-se-hace-titulo" className="titulo-seccion titulo-seccion--centro">
-                {xs.recorrido.titulo}
-              </h2>
-              <p className="entrada entrada--centro">{xs.recorrido.texto}</p>
-            </div>
-            <Recorrido lang={lang} pasos={pasos} />
-          </div>
-        </section>
-      )}
 
       <section id="modulos" className="seccion" aria-labelledby="modulos-titulo">
         <div className="luz luz--arriba" aria-hidden="true" />

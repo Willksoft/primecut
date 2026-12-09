@@ -15,7 +15,7 @@ const REGLAS: [Efecto, string][] = [
     'sube',
     '.seccion__cabeza .entrada, .segmentos-centro, .filtros, .demo-completa, .carrusel-acciones, .caminos__cabeza p, .caminos__nota, ' +
       '.agente-otros > div > p, .destacados__nota, .planes__nota, .banda-final p, .banda-final__acciones, .herramienta > *, ' +
-      '.tutoriales__nota, .preguntas-dos__cabeza p, .docs-grupo__cabeza p, .aviso, .recorrido__miniatura',
+      '.tutoriales__nota, .preguntas-dos__cabeza p, .docs-grupo__cabeza p, .aviso',
   ],
   ['escena', '.modulos, .editor, .ventana.pantallas__ventana, .medio-grande, .carrusel, .banda, .tutorial__video, .herramientas'],
   ['carta', '.agente-puntos > .tarjeta, .caminos__tarjeta, .planes > .plan, .apartados > .tarjeta, .pasos > .paso, .rejilla-funciones > *, .tutoriales > li, .destacado, .clip-animado'],

@@ -2,20 +2,6 @@ import type { Idioma } from '../i18n'
 
 /** Textos de las secciones de la portada «Así se hace un video», «Para lo que hagas» y la banda final. */
 const es = {
-  recorrido: {
-    titulo: 'Así se hace un video',
-    texto: 'De tus clips al video vertical para Reels, paso a paso. Cada paso es un tutorial grabado en la interfaz de verdad.',
-    pasos: [
-      { slug: 'primer-video', titulo: 'Importa tus clips' },
-      { slug: 'usar-una-plantilla', titulo: 'Empieza con una plantilla' },
-      { slug: 'texto-animado', titulo: 'Anima tus textos' },
-      { slug: 'piezas-animadas', titulo: 'Añade piezas animadas' },
-      { slug: 'color-y-luts', titulo: 'Dale color' },
-      { slug: 'formato-vertical', titulo: 'Pásalo a vertical' },
-    ],
-    verTutorial: 'Ver el tutorial',
-    video: (titulo: string) => `Tutorial en video: ${titulo}`,
-  },
   usos: {
     titulo: 'Para lo que hagas',
     texto: 'Gráficos animados para un reel, el anuncio de tu negocio, la intro de tu canal o una clase de una hora.',
@@ -83,20 +69,6 @@ const es = {
 }
 
 const en: typeof es = {
-  recorrido: {
-    titulo: 'How a video gets made',
-    texto: 'From your clips to a vertical video for Reels, step by step. Each step is a tutorial recorded in the real interface.',
-    pasos: [
-      { slug: 'primer-video', titulo: 'Import your clips' },
-      { slug: 'usar-una-plantilla', titulo: 'Start from a template' },
-      { slug: 'texto-animado', titulo: 'Animate your text' },
-      { slug: 'piezas-animadas', titulo: 'Add animated graphics' },
-      { slug: 'color-y-luts', titulo: 'Give it color' },
-      { slug: 'formato-vertical', titulo: 'Make it vertical' },
-    ],
-    verTutorial: 'Watch the tutorial',
-    video: (titulo: string) => `Video tutorial: ${titulo}`,
-  },
   usos: {
     titulo: 'For whatever you make',
     texto: 'Animated graphics for a reel, an ad for your business, your channel intro or an hour-long class.',
