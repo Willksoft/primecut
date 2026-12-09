@@ -48,6 +48,7 @@ import { MontageSection } from './MontageSection'
 import { CardTabs, COLORS, CORNERS, CROP, Section } from './InspectorParts'
 
 import type { InspectorCtx } from './inspectorModel'
+import { GridTransitionControls } from './GridControls'
 import { ResetButton } from './ResetButton'
 
 const CORNER_ICONS = [ArrowUpLeft, ArrowUpRight, ArrowDownLeft, ArrowDownRight]
@@ -103,6 +104,7 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
               ))}
             </select>
           </label>
+          <GridTransitionControls id={entry.transition.id} />
           {slider('transition-duration', 'Duración', `${entry.transition.duration.toFixed(1)} s`, 0.2, 3, 0.1, entry.transition.duration, (v) =>
             commands.setTransitionDuration(ids, v),
           )}

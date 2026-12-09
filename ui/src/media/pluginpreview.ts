@@ -9,6 +9,7 @@ import { MOVE_SLOT_NAMES, moveOf, pieceOf, textAnimationOf } from '../model/plug
 import { resolveActions, type PluginDef, type PluginValues } from '../model/plugins'
 import { styled, type Title } from '../model/title'
 import { move, transition } from './gl'
+import { picture } from './samples'
 import { drawGraphic } from './graphics'
 import { drawTitle } from './titles'
 
@@ -63,6 +64,30 @@ export function card(width: number, height: number, which: 0 | 1): OffscreenCanv
   return canvas
 }
 
+/** Las dos fotos de ejemplo con las que se enseñan las transiciones cuando el proyecto no tiene fotos propias. */
+const SCENES = ['muestra:lago-montana', 'muestra:calle-cafeterias']
+const scenes = new Map<string, OffscreenCanvas>()
+
+/**
+ * Una foto llenando el cuadro (la del proyecto, o una de ejemplo) para enseñar lo que hace un barrido o una transición
+ * con una imagen de verdad; si aún no ha llegado, la tarjeta de siempre.
+ */
+export function scene(width: number, height: number, which: 0 | 1, photos: string[] = []): OffscreenCanvas {
+  const id = photos[which] ?? SCENES[which]
+  const image = picture(id)
+  if (!image) return card(width, height, which)
+  const key = `${width}x${height}:${id}`
+  const known = scenes.get(key)
+  if (known) return known
+  const canvas = new OffscreenCanvas(Math.max(1, width), Math.max(1, height))
+  const g = canvas.getContext('2d')!
+  const k = Math.max(width / image.width, height / image.height)
+  g.drawImage(image, (width - image.width * k) / 2, (height - image.height * k) / 2, image.width * k, image.height * k)
+  if (scenes.size > 40) scenes.clear()
+  scenes.set(key, canvas)
+  return canvas
+}
+
 /** El texto de muestra con las animaciones de la acción. */
 function sampleText(layer: Record<string, unknown>, text = 'Tu texto'): Title {
   const base: Title = { ...styled('title', text), size: 0.2, bold: true, x: 0.5, y: 0.5 }
@@ -92,7 +117,7 @@ export function paintPlugin(g: G, width: number, height: number, t: number, plug
     // Un segundo largo de paso y un respiro en la otra tarjeta.
     const duration = Math.max(0.3, Math.min(2.5, Number(first.corte.segundos) || 0.8))
     const progress = Math.min(1, (t % (duration + 0.9)) / duration)
-    g.drawImage(transition(card(width, height, 0), card(width, height, 1), width, height, first.corte.transicion, progress), 0, 0)
+    g.drawImage(transition(scene(width, height, 0, photos), scene(width, height, 1, photos), width, height, first.corte.transicion, progress), 0, 0)
     return
   }
   const layer = first.capa ?? first.nuevaCapa
@@ -110,7 +135,7 @@ export function paintPlugin(g: G, width: number, height: number, t: number, plug
     const span = Math.max(motion.in?.duration ?? 0, motion.out?.duration ?? 0, 0.5)
     const length = (motion.in ? span : 0) + (motion.out ? span : 0) + 0.9
     const time = t % (length + 0.4)
-    g.drawImage(move(card(width, height, 0), width, height, motionParams(motion, Math.min(time, length), length)), 0, 0)
+    g.drawImage(move(scene(width, height, 0, photos), width, height, motionParams(motion, Math.min(time, length), length)), 0, 0)
     return
   }
   if (first.nuevaCapa && first.nuevaCapa.pieza !== undefined) {

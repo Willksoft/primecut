@@ -17,6 +17,7 @@ import {
   type Slot,
 } from '../model/motion'
 import { ADJUSTMENT } from '../model/fx'
+import { amountOfGrid, GRIDS, gridOfAmount } from '../model/gridwipe'
 import { PIXEL_TINT } from '../model/pixelwipe'
 import { length, type Clip } from '../model/timeline'
 import { beginChange, player, useStore } from '../store'
@@ -154,8 +155,23 @@ export function MotionPanel({ clip, ids, start }: { clip: Clip; ids: Set<number>
               Quitar
             </button>
           </div>
-          {slider('motion-amount', 'Intensidad', `${Math.round(chosen.amount * 100)} %`, 5, 100, 1, Math.round(chosen.amount * 100), (v) =>
-            adjust({ amount: v / 100 }),
+          {chosen.id.startsWith('gw-') ? (
+            <>
+              <div className="row">
+                <span className="label">Cuadrícula</span>
+                <div className="segmented" role="radiogroup" aria-label="Cuadrícula">
+                  {GRIDS.map((g) => (
+                    <button key={g.id} role="radio" aria-checked={gridOfAmount(chosen.amount).id === g.id} aria-pressed={gridOfAmount(chosen.amount).id === g.id} onClick={() => adjust({ amount: amountOfGrid(g.id) })}>
+                      {`${g.cols}×${g.rows}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {slider('motion-gap', 'Espaciado', `${Math.round((chosen.ragged ?? 0) * 100)} %`, 0, 100, 1, Math.round((chosen.ragged ?? 0) * 100), (v) => adjust({ ragged: v / 100 }))}
+              {slider('motion-corner', 'Esquinas', `${Math.round((chosen.soft ?? 0) * 100)} %`, 0, 100, 1, Math.round((chosen.soft ?? 0) * 100), (v) => adjust({ soft: v / 100 }))}
+            </>
+          ) : (
+            slider('motion-amount', 'Intensidad', `${Math.round(chosen.amount * 100)} %`, 5, 100, 1, Math.round(chosen.amount * 100), (v) => adjust({ amount: v / 100 }))
           )}
           {slider(
             'motion-duration',
