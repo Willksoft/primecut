@@ -50,6 +50,9 @@ identificadores de siempre siguen valiendo en proyectos, bibliotecas, plantillas
   `{"efecto":"Desenfoque direccional","valores":{"Longitud":60,"Dirección":45}}` (un tipo de lista, por su nombre:
   `"Tipo":"Lluvia"`). `fuerza` es la mezcla con el original y `"apagado":true` es el ojo: sigue en la lista, pero no
   se ve ni se exporta.
+- «Pro · Transición» (barrido lineal, de iris, de baldosas, de píxeles y de cuadrícula) lleva «Finalización» (0 todo a la vista,
+  100 todo fuera) y, con «Duración del barrido», avanza solo:
+  positiva, la imagen se va; negativa, aparece. Ej.: `{"efecto":"Barrido de iris","valores":{"Finalización":0,"Duración del barrido":1.5}}`.
 
 ## Recorridos
 

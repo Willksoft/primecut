@@ -1,4 +1,4 @@
-<!-- fuente: README.md bc07830e0572 -->
+<!-- fuente: README.md 20a7aaaa505e -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -284,8 +284,8 @@ left. The thumbnails show how each thing looks.
 - **Effect settings** (right panel, *Applied effects*, «Efectos puestos»): intensity and, on the animated ones, **speed**, how much
   each thing it does weighs (zoom, cuts, waves, grain, vignette…) and the color of the light ones. The arrow resets it to how it came.
   As in After Effects, you press **Add effect** right there (with search and groups), turn each one off with its eye
-  without losing its settings, and reorder them with the arrows. The **Pro · …** effects (40: blurs, distortions,
-  glitch, color, light and particles) come with their own named controls —length and direction, segments, center,
+  without losing its settings, and reorder them with the arrows. The **Pro · …** effects (48: blurs, distortions,
+  glitch, color, light, particles, transitions with a “Completion” and perspective) come with their own named controls —length and direction, segments, center,
   speed…— and are drawn the same in the preview and on export.
 - **LUTs** (164): cinema, travel, nature, portrait, city and night, analog, fashion, tones and black and white, with
   intensity.

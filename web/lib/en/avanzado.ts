@@ -29,7 +29,7 @@ export const herramientas: { titulo: string; texto: string; Icono: Icon }[] = [
   { titulo: 'Chroma key', texto: 'Remove a green or blue background: the color is detected automatically, and you adjust tolerance, edge, and spill.', Icono: Droplet },
   { titulo: 'Stabilize', texto: 'Remove camera shake on a copy, so you can always go back to the original.', Icono: Activity },
   { titulo: 'Auto reframe', texto: 'Turn a video into 9:16 by moving the frame toward the motion and detail.', Icono: Smartphone },
-  { titulo: 'Effects with controls', texto: '40 “Pro” effects like the ones in After Effects: each with its own named controls (length, direction, center, speed…) and a mix with the original.', Icono: SlidersHorizontal },
+  { titulo: 'Effects with controls', texto: '48 “Pro” effects like the ones in After Effects, with “Completion” transitions: each with its own named controls (length, direction, center, speed…) and a mix with the original.', Icono: SlidersHorizontal },
   { titulo: 'Compound clip', texto: 'Combine several clips into one that moves and animates as a whole. Double-click to edit what\'s inside.', Icono: Layers },
   { titulo: 'Link layers', texto: 'One layer follows another (it moves, scales, and rotates with it) or is cropped by its shape.', Icono: Magnet },
   { titulo: 'Corner pin', texto: 'Place an image on a screen or a sign by dragging its four corners.', Icono: Maximize2 },

@@ -8,6 +8,8 @@
  * (por ejemplo 40 para «40 %» o 90 para «90°»).
  */
 import type { Params } from './animfx.ts'
+import { GRID_ORDERS, gridWipe } from './gridwipe.ts'
+import { PIXEL_DIRECTIONS, PIXEL_TINT, pixelWipe } from './pixelwipe.ts'
 
 /** Un ajuste de un efecto. */
 export interface Control {
@@ -66,7 +68,39 @@ const GROUPS = {
   color: 'Pro · Color',
   light: 'Pro · Luz y ritmo',
   particles: 'Pro · Partículas',
+  transition: 'Pro · Transición',
+  perspective: 'Pro · Perspectiva',
 }
+
+/**
+ * «Duración del barrido»: con 0 la «Finalización» queda quieta; positiva, avanza sola desde ella hasta 100 (la imagen se
+ * va); negativa, baja sola hasta 0 (la imagen aparece). Los controles no tienen fotogramas clave, así que esto es lo que
+ * deja usar estos efectos como transición de entrada o de salida.
+ */
+const sweepControl = () => num('duration', 'Duración del barrido', -10, 10, 0, 's', 0.5)
+const sweepAt = (v: Values, t: number): number => {
+  const c = f(v.completion)
+  if (!v.duration) return c
+  const run = Math.min(1, t / Math.abs(v.duration))
+  return v.duration > 0 ? c + (1 - c) * run : c * (1 - run)
+}
+
+/** El cuadro más ancho que se espera (16:9), en altos: el barrido lineal debe recorrerlo entero. */
+const WIDE = 16 / 9
+/**
+ * Un barrido con la zona (como los de transición de After Effects): con «Finalización» en 0 todo se ve y en 1 todo se
+ * va. `edge` es lo que hay que recorrer de punta a punta; la zona tapa lo que queda detrás del borde.
+ */
+const zoneWipe = (kind: number, completion: number, angle: number, soft: number, edge: number, at: [number, number] = [0.5, 0.5]): Params => ({
+  mkind: kind,
+  mfade: 1,
+  mx: at[0],
+  my: at[1],
+  mangle: angle,
+  msize: -edge + 2 * edge * completion,
+  msoft: soft,
+  minvert: 1,
+})
 
 const make = (group: string, id: string, name: string, controls: Control[], moves: boolean, at: Controlled['at'], color?: string): Controlled => ({
   group,
@@ -120,6 +154,12 @@ export const CONTROLLED: Controlled[] = [
     pixel: f(v.size) * 0.12,
     poster: f(v.colors),
   })),
+  make(GROUPS.blur, 'rack', 'Cambio de enfoque', [num('blur', 'Desenfoque máximo', 0, 100, 60), num('speed', 'Velocidad', 0, 100, 30), num('hold', 'Tiempo nítido', 0, 100, 30)], true, (v, t) => {
+    // Sube y baja como un enfoque que respira; con «Tiempo nítido» pasa más rato en foco antes de desenfocarse.
+    const wave = 0.5 - 0.5 * Math.cos(t * f(v.speed) * 6)
+    const sharp = f(v.hold) * 0.9
+    return { blur: f(v.blur) * 0.05 * Math.max(0, (wave - sharp) / (1 - sharp)) }
+  }),
 
   // ——— Distorsión ———
   make(
@@ -371,6 +411,104 @@ export const CONTROLLED: Controlled[] = [
     [choice('kind', 'Tipo', ['Nieve', 'Lluvia', 'Brillos', 'Confeti']), num('amount', 'Cantidad', 0, 100, 60), num('speed', 'Velocidad', 0, 300, 100), num('dim', 'Oscurecer el fondo', 0, 100, 0)],
     true,
     (v, t) => ({ particles: Math.round(v.kind) + 1, density: f(v.amount), time: t * f(v.speed), dark: f(v.dim) * 0.4 }),
+  ),
+
+  // ——— Transición: todos con «Finalización» (0 todo a la vista, 100 todo fuera), como los de After Effects ———
+  make(
+    GROUPS.transition,
+    'lineal',
+    'Barrido lineal',
+    [num('completion', 'Finalización', 0, 100, 50), sweepControl(), num('angle', 'Ángulo del barrido', -180, 180, 0, '°'), num('feather', 'Suavidad del borde', 0, 100, 15)],
+    true,
+    (v, t) => {
+      const angle = rad(v.angle)
+      const soft = 0.02 + f(v.feather) * 0.5
+      return zoneWipe(1, sweepAt(v, t), angle, soft, 0.5 * (Math.abs(Math.cos(angle)) * WIDE + Math.abs(Math.sin(angle))) + soft)
+    },
+  ),
+  make(
+    GROUPS.transition,
+    'iris',
+    'Barrido de iris',
+    [num('completion', 'Finalización', 0, 100, 50), sweepControl(), num('feather', 'Suavidad del borde', 0, 100, 15), switchOf('invert', 'Abrir desde el centro'), ...WARP_CENTRE],
+    true,
+    (v, t) => {
+      // Por defecto el círculo se cierra y se lleva la imagen; con «Abrir desde el centro» es un hueco que crece.
+      const soft = 0.02 + f(v.feather) * 0.5
+      const [cx, cy, c] = [f(v.cx), f(v.cy), sweepAt(v, t)]
+      const far = Math.hypot(Math.max(cx, 1 - cx) * WIDE, Math.max(cy, 1 - cy))
+      const size = v.invert ? -soft + (far + 2 * soft) * c : (far + soft) * (1 - c) - soft * c
+      return { mkind: 2, mfade: 1, mx: cx, my: cy, msize: size, msoft: soft, minvert: v.invert ? 1 : 0 }
+    },
+  ),
+  make(
+    GROUPS.transition,
+    'baldosas',
+    'Barrido de baldosas',
+    [num('completion', 'Finalización', 0, 100, 50), sweepControl(), num('angle', 'Ángulo del barrido', -180, 180, 45, '°'), num('feather', 'Suavidad entre baldosas', 0, 100, 25), num('seams', 'Líneas entre baldosas', 0, 100, 0)],
+    true,
+    (v, t) => {
+      const angle = rad(v.angle)
+      const soft = 0.05 + f(v.feather) * 0.4
+      return { ...zoneWipe(4, sweepAt(v, t), angle, soft, 0.5 * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle))) + 0.1 + soft), mseam: f(v.seams) * 0.7 }
+    },
+  ),
+  make(
+    GROUPS.transition,
+    'pixeles',
+    'Barrido de píxeles',
+    [
+      num('completion', 'Finalización', 0, 100, 50),
+      sweepControl(),
+      num('cell', 'Tamaño del bloque', 1, 30, 4),
+      choice('direction', 'Dirección', PIXEL_DIRECTIONS.map((d) => d.arrow)),
+      num('ragged', 'Borde dentado', 0, 100, 30),
+      num('band', 'Franja pixelada', 0, 100, 22),
+      num('soft', 'Transparencia de la franja', 0, 100, 35),
+      num('tint', 'Bloques de color', 0, 100, 0),
+    ],
+    true,
+    (v, t, rgb) => {
+      const wipe = pixelWipe(sweepAt(v, t), PIXEL_DIRECTIONS[Math.round(v.direction)]?.angle ?? 0, { cell: f(v.cell), ragged: f(v.ragged), band: f(v.band), soft: f(v.soft), tint: f(v.tint) })
+      return wipe.pwipe ? { ...wipe, pwr: rgb[0], pwg: rgb[1], pwb: rgb[2] } : wipe
+    },
+    PIXEL_TINT,
+  ),
+  make(
+    GROUPS.transition,
+    'cuadricula',
+    'Barrido de cuadrícula',
+    [
+      num('completion', 'Finalización', 0, 100, 50),
+      sweepControl(),
+      num('cols', 'Columnas', 1, 12, 4, ''),
+      num('rows', 'Filas', 1, 12, 4, ''),
+      choice('order', 'Orden', GRID_ORDERS.map((o) => o.name), 6),
+      num('gap', 'Espacio entre baldosas', 0, 100, 10),
+      num('corner', 'Esquinas redondas', 0, 100, 20),
+      switchOf('reverse', 'Irse en el mismo orden'),
+    ],
+    true,
+    (v, t) =>
+      gridWipe(sweepAt(v, t), { id: 'custom', cols: Math.round(v.cols), rows: Math.round(v.rows) }, Math.round(v.order), { gap: f(v.gap), corner: f(v.corner), reverse: v.reverse > 0 }),
+  ),
+
+  // ——— Perspectiva ———
+  make(
+    GROUPS.perspective,
+    'cilindro',
+    'Cilindro',
+    [num('curve', 'Curvatura', 5, 100, 60), num('turn', 'Giro', -180, 180, 0, '°'), num('speed', 'Giro continuo', 0, 100, 0), num('persp', 'Perspectiva', 15, 100, 30)],
+    true,
+    (v, t) => ({ cyl: 0.42 + (1 - f(v.curve)) * 4, cylturn: rad(v.turn) + t * f(v.speed) * 3, persp: f(v.persp) * 10, edge: 1 }),
+  ),
+  make(
+    GROUPS.perspective,
+    'esfera',
+    'Esfera',
+    [num('curve', 'Curvatura', 5, 100, 60), num('turn', 'Giro', -180, 180, 0, '°'), num('speed', 'Giro continuo', 0, 100, 0), num('tilt', 'Inclinación', -45, 45, 0, '°'), num('persp', 'Perspectiva', 15, 100, 30)],
+    true,
+    (v, t) => ({ sph: 0.42 + (1 - f(v.curve)) * 4, sphturn: rad(v.turn) + t * f(v.speed) * 3, angle: rad(v.tilt), persp: f(v.persp) * 10, edge: 1 }),
   ),
 ]
 

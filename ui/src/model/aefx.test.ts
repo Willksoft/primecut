@@ -61,6 +61,41 @@ test('la mezcla acerca el efecto a la imagen sin él', () => {
   assert.ok(fish(0.5) > 0 && fish(0.5) < fish(1))
 })
 
+test('los barridos de transición tapan más cuanto mayor es la «Finalización»', () => {
+  const at = (id: string, completion: number, name: 'msize' | 'pwipe' | 'gwipe') => paramsAt(id, 0.3, 1, { values: { completion } })[paramsIndex(name)]
+  for (const id of ['a-ae-lineal', 'a-ae-baldosas'] as const) {
+    assert.ok(at(id, 10, 'msize') < at(id, 50, 'msize') && at(id, 50, 'msize') < at(id, 90, 'msize'), `${id}: el borde no avanza`)
+  }
+  // El iris por defecto se cierra (el radio baja) y abierto desde el centro crece.
+  assert.ok(at('a-ae-iris', 10, 'msize') > at('a-ae-iris', 90, 'msize'))
+  const open = (completion: number) => paramsAt('a-ae-iris', 0.3, 1, { values: { completion, invert: 1 } })[paramsIndex('msize')]
+  assert.ok(open(10) < open(90))
+  // Con «Finalización» en 0 el barrido de píxeles y el de cuadrícula no tocan la imagen.
+  for (const id of ['a-ae-pixeles', 'a-ae-cuadricula']) assert.ok(isStill(paramsAt(id, 0.3, 1, { values: { completion: 0 } })), `${id} con 0 cambia la imagen`)
+  assert.ok(at('a-ae-pixeles', 60, 'pwipe') > 0 && at('a-ae-cuadricula', 60, 'gwipe') > 0)
+})
+
+test('la duración del barrido lo hace avanzar solo: hacia 100 si es positiva y hacia 0 si es negativa', () => {
+  const size = (duration: number, t: number, completion = 0) => paramsAt('a-ae-lineal', t, 1, { values: { completion, duration } })[paramsIndex('msize')]
+  // Quieto con 0: no depende del tiempo.
+  assert.equal(size(0, 0.2, 30), size(0, 1.7, 30))
+  // Positiva: el borde avanza con el tiempo y se queda al terminar.
+  assert.ok(size(2, 0.2) < size(2, 1) && size(2, 1) < size(2, 1.9))
+  assert.equal(size(2, 2), size(2, 5))
+  // Negativa: parte de la «Finalización» y baja hasta que no tapa nada.
+  assert.ok(size(-2, 0.2, 100) > size(-2, 1, 100) && size(-2, 1, 100) > size(-2, 1.9, 100))
+  assert.equal(size(-2, 2, 100), size(-2, 5, 100))
+  for (const id of ['a-ae-lineal', 'a-ae-iris', 'a-ae-baldosas', 'a-ae-pixeles', 'a-ae-cuadricula']) assert.ok(movesAlone(id), `${id} no se mueve solo`)
+})
+
+test('el cilindro y la esfera dibujan el cuadro en un cuerpo con borde transparente', () => {
+  for (const id of ['a-ae-cilindro', 'a-ae-esfera']) {
+    const params = paramsAt(id, 0.4, 1)
+    assert.equal(params[paramsIndex('edge')], 1)
+    assert.ok(params[paramsIndex(id.endsWith('cilindro') ? 'cyl' : 'sph')] > 0)
+  }
+})
+
 test('los que se mueven lo dicen, y la velocidad los afecta', () => {
   assert.ok(movesAlone('a-ae-ondas'))
   assert.ok(!movesAlone('a-ae-gauss'))

@@ -626,6 +626,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: [
           'El panel «Efectos» sigue ahí para arrastrar efectos sobre la imagen; las dos formas ponen lo mismo.',
           'Los efectos «Pro · …» (desenfoques, distorsiones, glitch, color, luz, partículas…) traen sus propios controles con nombre, como en After Effects: longitud y dirección, segmentos, centro, velocidad… «Mezcla con el original» los funde con la imagen sin efecto, y la flecha de cada uno lo deja como venía.',
+          'Los barridos «Pro · Transición» (lineal, de iris, de baldosas, de píxeles y de cuadrícula) llevan una «Finalización»: a 0 todo se ve y a 100 todo se ha ido. Con «Duración del barrido» avanzan solos: en positivo la imagen se va y en negativo aparece, así que valen como transición de salida o de entrada.',
         ],
       },
       {

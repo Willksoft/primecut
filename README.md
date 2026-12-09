@@ -286,8 +286,8 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
 - **Ajustes de un efecto** (panel derecho, *Efectos puestos*): intensidad y, en los animados, **velocidad**, cuánto
   pesa cada cosa que hace (zoom, cortes, ondas, grano, viñeta…) y el color de los de luz. La flecha lo deja como venía.
   Como en After Effects, ahí mismo pulsas **Añadir efecto** (con buscador y grupos), apagas cada uno con su ojo sin
-  perder sus ajustes y cambias su orden con las flechas. Los efectos **Pro · …** (40: desenfoques, distorsiones,
-  glitch, color, luz y partículas) traen sus propios controles con nombre —longitud y dirección, segmentos, centro,
+  perder sus ajustes y cambias su orden con las flechas. Los efectos **Pro · …** (48: desenfoques, distorsiones,
+  glitch, color, luz, partículas, transiciones con «Finalización» y perspectiva) traen sus propios controles con nombre —longitud y dirección, segmentos, centro,
   velocidad…— y se dibujan igual en la vista previa y al exportar.
 - **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
   intensidad.
