@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: funcion.seoDescripcion,
     keywords: funcion.claves,
     openGraph: { type: 'article', title: funcion.seoTitulo, description: funcion.seoDescripcion },
-  })
+  }, { imagenPropia: true })
 }
 
 export default async function PaginaFuncion({ params }: Props) {

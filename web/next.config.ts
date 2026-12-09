@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:ruta*', headers: seguridad },
+      // primecutpro.vercel.app sigue respondiendo (la app busca ahí las versiones nuevas), pero es una copia del
+      // sitio: que los buscadores indexen solo primecutpro.app.
+      { source: '/:ruta*', has: [{ type: 'host', value: 'primecutpro.vercel.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
       { source: '/media/:archivo*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }] },
     ]
   },

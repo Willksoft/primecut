@@ -29,8 +29,22 @@ async function leer(props: PageProps<'/[lang]/documentacion/[...ruta]'>) {
 }
 
 export async function generateMetadata(props: PageProps<'/[lang]/documentacion/[...ruta]'>): Promise<Metadata> {
-  const { lang, slug, c } = await leer(props)
-  return metadatosPagina(lang, `/documentacion/${slug}`, { title: `${c.titulo} · ${textosDocs[lang].miga}`, description: c.descripcion })
+  const { lang, slug, p, c } = await leer(props)
+  const interna = `/documentacion/${slug}`
+  const m = metadatosPagina(lang, interna, {
+    title: `${c.titulo} · ${textosDocs[lang].miga}`,
+    // Algunas páginas de la documentación no traen un primer párrafo útil (vacío o «Ejemplo:»): se parte del título.
+    description: c.descripcion.length >= 20 && !c.descripcion.endsWith(':') ? c.descripcion : `${c.titulo}. ${sitio.descripcion}`,
+  })
+  // Una página que en inglés sigue en español no se ofrece como traducción ni se indexa bajo /en: sería contenido
+  // duplicado en otro idioma. Se queda en la versión en español.
+  if (p.en.idioma === 'en') return m
+  const soloEspanol = { es: ruta('es', interna), 'x-default': ruta('es', interna) }
+  return {
+    ...m,
+    alternates: { ...m.alternates, languages: soloEspanol },
+    ...(lang === 'en' ? { robots: { index: false, follow: true } } : {}),
+  }
 }
 
 /** Los enlaces internos del documento (rutas en español) pasan al idioma de la página; la demo es la misma en los dos. */

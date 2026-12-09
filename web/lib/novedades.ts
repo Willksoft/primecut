@@ -11,6 +11,12 @@ export interface Version {
 
 export const versiones: Version[] = [
   {
+    numero: '1.7.1',
+    cambios: [
+      'Web: mejor posicionamiento en buscadores. Todas las páginas llevan imagen al compartirlas en redes, títulos y descripciones de la medida que enseña Google, y la documentación que aún no está en inglés ya no se ofrece como traducción. El dominio vercel.app dejó de indexarse y el sitio tiene su favicon.ico.',
+    ],
+  },
+  {
     numero: '1.7.0',
     fecha: '2026-12-09',
     cambios: [

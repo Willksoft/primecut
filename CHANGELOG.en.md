@@ -1,10 +1,14 @@
-<!-- fuente: CHANGELOG.md 5495f62288ca -->
+<!-- fuente: CHANGELOG.md 8541d991993f -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
 
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
+
+## 1.7.1 — in preparation
+
+- Web: better ranking in search engines. Every page now has a social sharing image, titles and descriptions sized the way Google shows them, and documentation not yet translated is no longer offered as an English version. The vercel.app domain is no longer indexed and the site has its favicon.ico.
 
 ## 1.7.0 — 2026-12-09
 

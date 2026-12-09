@@ -3,6 +3,12 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.7.1',
+    cambios: [
+      'Web: better ranking in search engines. Every page now has a social sharing image, titles and descriptions sized the way Google shows them, and documentation not yet translated is no longer offered as an English version. The vercel.app domain is no longer indexed and the site has its favicon.ico.',
+    ],
+  },
+  {
     numero: '1.7.0',
     fecha: '2026-12-09',
     cambios: [

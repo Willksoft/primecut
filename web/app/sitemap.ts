@@ -5,13 +5,21 @@ import { ruta } from '@/lib/rutas'
 import { absoluta } from '@/lib/sitio'
 import { capturas } from '@/lib/capturas'
 import { medioDe } from '@/lib/medios'
-import { slugs } from '@/lib/documentacion'
+import { pagina, slugs } from '@/lib/documentacion'
 import { tutoriales } from '@/lib/tutoriales'
+import { versiones } from '@/lib/novedades'
 
-/** Fecha de la última revisión del contenido; cámbiala al publicar cambios grandes. */
-const revisado = new Date('2026-12-08')
+/** La fecha de la última versión publicada: sube sola al sacar una versión con fecha en novedades. */
+const revisado = new Date(versiones.find((v) => v.fecha)?.fecha ?? '2026-12-09')
 
-type Entrada = { interna: string; frecuencia: MetadataRoute.Sitemap[number]['changeFrequency']; prioridad: number; imagen?: string }
+type Entrada = {
+  interna: string
+  frecuencia: MetadataRoute.Sitemap[number]['changeFrequency']
+  prioridad: number
+  imagen?: string
+  /** Si no está en todos los idiomas. */
+  idiomas?: readonly (typeof idiomas)[number][]
+}
 
 const paginas: Entrada[] = [
   { interna: '/', frecuencia: 'weekly', prioridad: 1, imagen: capturas.interfaz.src },
@@ -27,19 +35,26 @@ const paginas: Entrada[] = [
   { interna: '/tutoriales', frecuencia: 'monthly', prioridad: 0.7 },
   ...tutoriales.map((t) => ({ interna: `/tutoriales/${t.slug}`, frecuencia: 'monthly' as const, prioridad: 0.6, imagen: t.portada })),
   { interna: '/documentacion', frecuencia: 'weekly', prioridad: 0.6 },
-  ...slugs.map((slug) => ({ interna: `/documentacion/${slug}`, frecuencia: 'weekly' as const, prioridad: slug.startsWith('ia/') ? 0.3 : 0.5 })),
+  ...slugs.map((slug) => ({
+    interna: `/documentacion/${slug}`,
+    frecuencia: 'weekly' as const,
+    prioridad: slug.startsWith('ia/') ? 0.3 : 0.5,
+    // Una página de la documentación sin traducir solo existe (para el buscador) en español.
+    idiomas: pagina(slug)?.en.idioma === 'en' ? idiomas : (['es'] as const),
+  })),
 ]
 
-/** Cada página en los dos idiomas, y cada una dice cuál es su versión en el otro. */
+/** Cada página en los idiomas en que de verdad existe, y cada una dice cuál es su versión en el otro. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return paginas.flatMap((p) =>
-    idiomas.map((lang) => ({
+  return paginas.flatMap((p) => {
+    const disponibles = p.idiomas ?? idiomas
+    return disponibles.map((lang) => ({
       url: absoluta(ruta(lang, p.interna)),
       lastModified: revisado,
       changeFrequency: p.frecuencia,
       priority: p.prioridad,
-      alternates: { languages: Object.fromEntries(idiomas.map((otro) => [otro, absoluta(ruta(otro, p.interna))])) },
+      alternates: { languages: Object.fromEntries(disponibles.map((otro) => [otro, absoluta(ruta(otro, p.interna))])) },
       ...(p.imagen ? { images: [absoluta(p.imagen)] } : {}),
-    })),
-  )
+    }))
+  })
 }

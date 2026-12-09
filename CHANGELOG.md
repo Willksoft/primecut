@@ -5,6 +5,10 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.7.1 — en preparación
+
+- Web: mejor posicionamiento en buscadores. Todas las páginas llevan imagen al compartirlas en redes, títulos y descripciones de la medida que enseña Google, y la documentación que aún no está en inglés ya no se ofrece como traducción. El dominio vercel.app dejó de indexarse y el sitio tiene su favicon.ico.
+
 ## 1.7.0 — 2026-12-09
 
 - La aplicación también en inglés: sigue el idioma del sistema y se cambia en Configuración → General → Idioma. Los textos de tus videos no se tocan.
