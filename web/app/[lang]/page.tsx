@@ -22,6 +22,8 @@ import { textosTutoriales } from '@/lib/textos/tutoriales'
 import { tutoriales } from '@/lib/tutoriales'
 import { secciones } from '@/lib/textos/secciones'
 import { Usos } from '@/components/Usos'
+import { Comparativa } from '@/components/Comparativa'
+import { comparativa } from '@/lib/textos/comparativa'
 import { CaminosIA } from '@/components/CaminosIA'
 import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { BandaFinal } from '@/components/BandaFinal'
@@ -36,6 +38,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const x = portada[lang].portada
   const xt = textosTutoriales[lang]
   const xs = secciones[lang]
+  const xc = comparativa[lang]
 
   return (
     <>
@@ -223,6 +226,18 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="comparativa" className="seccion" aria-labelledby="comparativa-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="comparativa-titulo" className="titulo-seccion titulo-seccion--centro">
+              {xc.titulo}
+            </h2>
+            <p className="entrada entrada--centro">{xc.texto}</p>
+          </div>
+          <Comparativa lang={lang} />
         </div>
       </section>
 

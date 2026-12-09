@@ -15,6 +15,7 @@ import { sitio, sitioDe } from '@/lib/sitio'
 import { comun } from '@/lib/textos/comun'
 import '../globals.css'
 import '../glifos.css'
+import '@/components/comparativa.css'
 
 const dmSans = localFont({
   src: [

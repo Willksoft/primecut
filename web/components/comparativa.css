@@ -1,0 +1,69 @@
+/* Comparativa de la portada: Prime Cut Pro frente a los programas conocidos. */
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.comparativa { max-width: 1040px; margin: 0 auto; }
+
+.comparativa__tabla {
+  overflow-x: auto;
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+  border: 1px solid var(--linea);
+}
+.comparativa__tabla:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.comparativa table { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.comparativa th, .comparativa td {
+  padding: 14px 14px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--linea);
+  line-height: 1.35;
+}
+.comparativa tbody tr:last-child th, .comparativa tbody tr:last-child td { border-bottom: 0; }
+
+.comparativa thead th {
+  position: sticky;
+  top: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--texto-2);
+  background: var(--tarjeta-alta);
+  white-space: nowrap;
+}
+.comparativa thead td { background: var(--tarjeta-alta); }
+
+.comparativa tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 190px;
+  text-align: left;
+  font-weight: 400;
+  color: var(--texto);
+  background: var(--tarjeta);
+}
+
+.comparativa td { color: var(--texto-2); }
+.comparativa td small { display: block; margin-top: 4px; font-size: 12px; color: var(--texto-3); }
+
+/* La columna de Prime Cut Pro, resaltada. */
+.comparativa .comparativa__nuestro { background: var(--tarjeta-destacada); color: var(--texto); }
+.comparativa thead th.comparativa__nuestro { color: var(--texto); font-weight: 600; background: var(--tarjeta-destacada); }
+.comparativa__cifra { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+.comparativa tbody tr:first-child td.comparativa__nuestro .comparativa__cifra { font-size: 22px; }
+
+.comparativa__marca { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; }
+.comparativa__marca svg { width: 16px; height: 16px; }
+.comparativa__marca--s { color: var(--verde); background: rgb(51 209 122 / 0.14); }
+.comparativa__marca--p { color: var(--texto-2); background: rgb(255 255 255 / 0.08); }
+.comparativa__marca--n { color: var(--texto-3); background: rgb(255 255 255 / 0.04); }
+
+.comparativa__honesto { margin: 20px auto 0; max-width: 720px; text-align: center; font-size: 14px; color: var(--texto-2); }
