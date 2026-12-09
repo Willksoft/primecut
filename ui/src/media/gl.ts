@@ -825,6 +825,60 @@ vec4 pixelWipe(float x, float y) {
   float colored = hash(int(bx) + 5, int(by) + 9) < p[101] ? 1.0 : 0.0;
   return vec4((f - s) / band, colored, (bx + 0.5) * cell, (by + 0.5) * cell);
 }
+/* Cuadrícula: el turno de una baldosa, de 0 (la primera) a 1 (la última). Igual que gridRank de gridwipe.ts. */
+float gridRank(int order, float c, float r, float cols, float rows) {
+  float n = max(1.0, cols * rows - 1.0);
+  if (order == 0) return (r * cols + c) / n;
+  if (order == 1) return (c * rows + r) / n;
+  if (order == 2) return (r * cols + (mod(r, 2.0) > 0.5 ? cols - 1.0 - c : c)) / n;
+  float dd = max(1.0, cols + rows - 2.0);
+  if (order == 3) return (c + r) / dd;
+  if (order == 4) return (cols - 1.0 - c + r) / dd;
+  if (order == 5) return hash(int(c) * 7 + 3, int(r) * 13 + 5);
+  if (order == 6) {
+    float k = min(min(c, r), min(cols - 1.0 - c, rows - 1.0 - r));
+    float w = cols - 2.0 * k, h = rows - 2.0 * k;
+    float pos;
+    if (h < 1.5) pos = c - k;
+    else if (w < 1.5) pos = r - k;
+    else if (r < k + 0.5) pos = c - k;
+    else if (c > cols - 1.5 - k) pos = w - 1.0 + (r - k);
+    else if (r > rows - 1.5 - k) pos = w - 1.0 + (h - 1.0) + (cols - 1.0 - k - c);
+    else pos = 2.0 * (w - 1.0) + (h - 1.0) + (rows - 1.0 - k - r);
+    return (cols * rows - w * h + pos) / n;
+  }
+  if (order == 7) return mod(c + r, 2.0) * 0.5 + 0.5 * (r * cols + c) / n;
+  float far = max(0.0001, length(vec2((cols - 1.0) * 0.5, (rows - 1.0) * 0.5)));
+  float k = length(vec2(c - (cols - 1.0) * 0.5, r - (rows - 1.0) * 0.5)) / far;
+  return order == 8 ? k : 1.0 - k;
+}
+/*
+ * Cuadrícula: cuánto se ve este píxel (1 a la vista, 0 tapado). Cada baldosa crece desde su centro en su turno, con un
+ * espacio y unas esquinas redondeadas que se cierran al terminar; la última pasada deja todo entero y sin costuras.
+ */
+float gridVisible(float x, float y) {
+  if (p[109] <= 0.0) return 1.0;
+  vec2 origin = vec2(0.0), span = u_size;
+  if (p[107] > 0.0) { origin = vec2(p[105] * u_size.x, p[106] * u_size.y); span = vec2(p[107] * u_size.x, max(0.0001, p[108]) * u_size.y); }
+  float cols = max(1.0, floor(p[110] + 0.5)), rows = max(1.0, floor(p[111] + 0.5));
+  vec2 here = vec2(x + 0.5, y + 0.5);
+  vec2 tile = clamp(floor((here - origin) / span * vec2(cols, rows)), vec2(0.0), vec2(cols - 1.0, rows - 1.0));
+  int order = int(floor(abs(p[112]) + 0.5)) - 1;
+  float rank = gridRank(order, tile.x, tile.y, cols, rows);
+  if (p[112] < 0.0) rank = 1.0 - rank;
+  float tp = clamp((1.0 - clamp(p[109], 0.0, 1.0) - rank * 0.5) / 0.5, 0.0, 1.0);
+  if (tp <= 0.0) return 0.0;
+  if (tp >= 1.0) return 1.0;
+  float s = tp * tp * (3.0 - 2.0 * tp);
+  vec2 cell = span / vec2(cols, rows);
+  vec2 hf = cell * 0.5;
+  vec2 grown = hf * s - vec2(clamp(p[113], 0.0, 1.0) * min(cell.x, cell.y) * 0.5 * (1.0 - s));
+  if (grown.x <= 0.0 || grown.y <= 0.0) return 0.0;
+  float rad = min(clamp(p[114], 0.0, 1.0) * min(hf.x, hf.y) * (1.0 - s), min(grown.x, grown.y));
+  vec2 q = abs(here - (origin + (tile + 0.5) * cell)) - (grown - vec2(rad));
+  float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
+  return clamp(0.5 - d, 0.0, 1.0);
+}
 /* Cuánto actúa la zona en este píxel: 1 en todo si no hay zona. */
 float zoneWeight(float x, float y) {
   int kind = int(floor(p[46] + 0.5));
@@ -931,6 +985,8 @@ if (p[21] > 0.0) {
 }
 vec4 pw = pixelWipe(x, y);
 if (pw.x <= 0.0) { color = vec4(0.0); return; }
+float gridShown = gridVisible(x, y);
+if (gridShown <= 0.0) { color = vec4(0.0); return; }
 // En la franja, cada bloque toma el color de su centro.
 if (pw.x < 1.0) { u = pw.z; v = pw.w; }
 if (p[38] != 0.0 || p[39] != 0.0 || p[40] != 0.0) {
@@ -1179,7 +1235,7 @@ if (pw.x < 1.0) {
   if (pw.y > 0.5) c = vec3(p[102], p[103], p[104]);
   shown = mix(1.0, pw.x, clamp(p[100], 0.0, 1.0));
 }
-color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw) * shown);`
+color = vec4(clamp(c, 0.0, 1.0), middle.a * clamp(p[31], 0.0, 1.0) * (1.0 - clamp(p[48], 0.0, 1.0) * zw) * shown * gridShown);`
 
 export const knownBlends = () => Object.keys(FORMULAS)
 export const knownTransitions = () => Object.keys(MIXES)

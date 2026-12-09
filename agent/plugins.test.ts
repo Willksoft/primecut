@@ -57,6 +57,23 @@ test('en capas.json un plugin cambia la capa o crea la suya', () => {
   assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ plugin: 'no-existe', en: 0, hasta: 1 }] }), /No existe el plugin/)
 })
 
+test('la cuadrícula entra y sale por baldosas en capas.json, con su espaciado y sus esquinas', () => {
+  const file = project('cuadricula')
+  call('primecut_capas', {
+    proyecto: file,
+    capas: [{ tipo: 'forma', forma: 'rect', nombre: 'Panel', en: 0, hasta: 4, plugin: 'cuadricula', ajustesDelPlugin: { cuando: 'inout', rejilla: '4x4', orden: 'spiral', espacio: 0.2, esquinas: 0.5 } }],
+  })
+  const panel = itemsOf(file).find((i) => i.includes('"Panel"'))!
+  assert.match(panel, /"gw-spiral"/)
+  assert.match(panel, /"ragged":0\.2/)
+  assert.match(panel, /"soft":0\.5/)
+  // La animación directa también la acepta, y a las que no son de la cuadrícula ni del barrido se les dice que no.
+  call('primecut_capas', { proyecto: file, capas: [{ editar: 'Panel', animacion: { salida: { animacion: 'gw-checker', cantidad: 1, bordes: 0.1 } } }] })
+  assert.match(itemsOf(file).find((i) => i.includes('"Panel"'))!, /"gw-checker"/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Panel', animacion: { entrada: { animacion: 'fade', bordes: 0.1 } } }] }), /no lleva bordes ni suavidad/)
+  assert.throws(() => call('primecut_capas', { proyecto: file, capas: [{ editar: 'Panel', animacion: { entrada: { animacion: 'gw-row', tinte: 0.3 } } }] }), /no lleva tinte/)
+})
+
 test('una IA crea un plugin, sale en la lista, se usa y se quita', () => {
   const definicion = {
     id: 'entrada-rapida',

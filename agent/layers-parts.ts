@@ -201,7 +201,8 @@ export function clipParts(item: Item | core.Session['clips'][number], spec: Spec
         const kind = named(movesOf(slot), given.animacion, 'la animación de clip')
         // Solo las que llevan color (el barrido de píxeles) lo aceptan, y también sus bordes dentados y su suavidad.
         if (given.color !== undefined && !kind.colored) fail(`«${kind.name}» no lleva color: el color es de los barridos de píxeles.`)
-        if ((given.bordes !== undefined || given.suavidad !== undefined || given.tinte !== undefined) && !kind.colored) fail(`«${kind.name}» no lleva bordes, suavidad ni tinte: son de los barridos de píxeles.`)
+        if ((given.bordes !== undefined || given.suavidad !== undefined) && !kind.colored && !kind.edged) fail(`«${kind.name}» no lleva bordes ni suavidad: son de los barridos de píxeles y de la cuadrícula.`)
+        if (given.tinte !== undefined && !kind.colored) fail(`«${kind.name}» no lleva tinte: es de los barridos de píxeles.`)
         motion[slot] = {
           ...DEFAULT_MOVE[slot],
           id: kind.id,

@@ -47,8 +47,8 @@ export function moveOf(slot: Slot, given: unknown): Move | null {
     ...(duration !== undefined ? { duration } : {}),
     ...(amount !== undefined ? { amount } : {}),
     ...(kind.colored && color ? { color } : {}),
-    ...(kind.colored && ragged !== undefined ? { ragged } : {}),
-    ...(kind.colored && soft !== undefined ? { soft } : {}),
+    ...((kind.colored || kind.edged) && ragged !== undefined ? { ragged } : {}),
+    ...((kind.colored || kind.edged) && soft !== undefined ? { soft } : {}),
     ...(kind.colored && tint !== undefined ? { tint } : {}),
   }
 }

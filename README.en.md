@@ -1,4 +1,4 @@
-<!-- fuente: README.md ac16be166a4d -->
+<!-- fuente: README.md db50a6910462 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -606,6 +606,8 @@ the editor: you add them with one click (or by importing and dropping files), sw
 ### Transitions, camera and blur
 
 In **Transitions** («Transiciones»), the **More** («Más») categories have 102 movements (push, enter on top, zoom toward five points, spin, push with zoom, push spinning, stretch). With one placed, **Finish** («Acabado») chooses among 11 (clean, hard hit, very blurry, split colors, flash, through black, glitch, waves, blocks, warm light, film-like) and **Pacing** («Ritmo») sets how the time is distributed. The built-in transitions are blurred according to how fast they go.
+
+The **Grid** («Cuadrícula», like Premiere's «MultiGrid» transitions) breaks the scene into tiles that grow one after another: four sizes (2×2, 3×3, 4×4 and 5×3) and ten orders (row, column, snake, two diagonals, random, spiral, checkerboard, from the center out and from the edges in). It appears in **Transitions** (one card per size), in the entrances and exits of *Animate*, and in the **Grid** plugin, which also sets the spacing between tiles and the roundness of the corners. It looks the same in the viewer and in the export. Left out of this plugin: the flash, the per-tile sound and the original tool's video grid.
 
 The **Camera** («Cámara») category goes from one clip to another as if the camera were moving: spin to all four sides, blurry zoom and spin, fisheye, swirl, bulge, focus from the edges and soft sweeps. In *Animate* («Animar») there are six entrances and exits in the same style. The three templates change scenes this way.
 

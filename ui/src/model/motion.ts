@@ -4,6 +4,7 @@
  * como los mismos números que los efectos animados (ver animfx.ts).
  */
 import { pack, type Params } from './animfx.ts'
+import { GRID_ORDERS, gridOfAmount, gridWipe } from './gridwipe.ts'
 import { PIXEL_DIRECTIONS, pixelWipe } from './pixelwipe.ts'
 import { VFX_ENTRANCES } from './motion-vfx.ts'
 
@@ -125,6 +126,8 @@ export interface MoveKind {
   at: (k: number, a: number, color?: string, move?: Move) => Params
   /** Lleva un color que se puede cambiar. */
   colored?: boolean
+  /** Acepta «bordes» y «suavidad» sin llevar color: en la cuadrícula, el espacio entre baldosas y sus esquinas. */
+  edged?: boolean
   /** Al salir, si no es la entrada al revés (el barrido de píxeles sigue hacia el mismo lado). */
   leave?: MoveKind['at']
 }
@@ -144,6 +147,19 @@ const PIXEL_WIPES: MoveKind[] = PIXEL_DIRECTIONS.map((d) => ({
   colored: true,
 }))
 
+/**
+ * La cuadrícula con cada orden (ver gridwipe.ts); la intensidad elige la cuadrícula (2×2, 3×3, 4×4, 5×3), «bordes»
+ * deja un espacio entre baldosas y «suavidad» les redondea las esquinas mientras crecen.
+ */
+const GRID_WIPES: MoveKind[] = GRID_ORDERS.map((o, index) => ({
+  ...kind('Cuadrícula', `gw-${o.id}`, `Cuadrícula · ${o.name}`, (k, a, _color, move) =>
+    gridWipe(k, gridOfAmount(a), index, { gap: move?.ragged, corner: move?.soft }),
+  ),
+  // Se va en el mismo orden en que llegó: la primera baldosa en aparecer es la primera en irse.
+  leave: (k, a, _color, move) => gridWipe(k, gridOfAmount(a), index, { gap: move?.ragged, corner: move?.soft, reverse: true }),
+  edged: true,
+}))
+
 const TURN = Math.PI * 2
 const fade = (k: number) => Math.max(0, Math.min(1, 1 - k))
 /** Lo que aparece moviéndose se ve entero enseguida. */
@@ -152,6 +168,7 @@ const show = (k: number) => Math.max(0, Math.min(1, (1 - k) * 2.5))
 /** Entradas; las salidas son las mismas vistas al revés. Lo último que se hizo va primero. */
 export const ENTRANCES: MoveKind[] = [
   ...VFX_ENTRANCES,
+  ...GRID_WIPES,
   ...PIXEL_WIPES,
   // Como si se moviera la cámara: el desenfoque va en la dirección del gesto.
   kind('Cámara', 'cam-zoom', 'Zoom de cámara', (k, a) => ({ zoom: 1 + 0.6 * a * k, zblur: 0.4 * a * k, alpha: show(k) })),
@@ -335,7 +352,7 @@ export function motionParams(motion: Motion, time: number, length: number, cente
   result.cx = x + ((result.cx ?? 0.5) - 0.5)
   result.cy = y + ((result.cy ?? 0.5) - 0.5)
   // El barrido de píxeles recorre solo la caja de la capa (si se sabe y no llena el cuadro).
-  if (result.pwipe && size && (size[0] < 0.999 || size[1] < 0.999)) {
+  if ((result.pwipe || result.gwipe) && size && (size[0] < 0.999 || size[1] < 0.999)) {
     result.pwbx = x - size[0] / 2
     result.pwby = y - size[1] / 2
     result.pwbw = Math.max(0.01, size[0])

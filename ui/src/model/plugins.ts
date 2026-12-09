@@ -13,6 +13,7 @@
  * Aquí solo está lo puro: leer y revisar lo que llega de fuera, rellenar las acciones con los valores y los plugins
  * de serie. Lo aplican la aplicación (plugins-apply.ts) y la consola de las IA (agent/plugins.ts).
  */
+import { amountOfGrid, GRID_ORDERS, GRIDS } from './gridwipe.ts'
 import { PIXEL_DIRECTIONS, PIXEL_TINT } from './pixelwipe.ts'
 
 export type PluginValue = string | number | boolean
@@ -373,6 +374,7 @@ const pct = (id: string, nombre: string, valor: number, si?: PluginCondition): P
 const seconds = (id: string, nombre: string, valor: number, min: number, max: number): PluginControl => ({ id, tipo: 'deslizador', nombre, valor, min, max, paso: 0.05, unidad: 's' })
 
 const ON_LAYER = { cuando: ['in', 'out', 'inout'] }
+const gridMove = (grid: string) => ({ animacion: 'gw-{orden}', segundos: '{duracion}', cantidad: amountOfGrid(grid), bordes: '{espacio}', suavidad: '{esquinas}', curva: 'smooth' })
 const pixelMove = { animacion: 'pw-{direccion}', segundos: '{duracion}', cantidad: '{bloque}', bordes: '{bordes}', suavidad: '{suavidad}', tinte: '{tinte}', color: '{color}', curva: 'smooth' }
 
 /** Las animaciones de texto que salen en fichas, como las del panel del reel. */
@@ -434,6 +436,41 @@ export const PLUGINS: PluginDef[] = [
       { si: { cuando: ['in', 'inout'] }, capa: { animacion: { entrada: pixelMove } } },
       { si: { cuando: ['out', 'inout'] }, capa: { animacion: { salida: pixelMove } } },
       { si: { cuando: ['corte'] }, corte: { transicion: 'k-pw-{direccion}', segundos: '{duracion}' } },
+    ],
+  },
+  {
+    id: 'cuadricula',
+    nombre: 'Cuadrícula',
+    grupo: 'Transiciones',
+    descripcion:
+      'Rompe la escena en baldosas que aparecen una tras otra, en el orden que elijas (fila, espiral, ajedrez, aleatorio…). «Entre clips» lo pone de transición en el corte; el espaciado y las esquinas valen para entradas y salidas.',
+    deSerie: true,
+    ajustes: [
+      {
+        id: 'cuando',
+        tipo: 'opciones',
+        nombre: 'Dónde',
+        valor: 'corte',
+        opciones: [
+          { valor: 'corte', nombre: 'Entre clips' },
+          { valor: 'in', nombre: 'Entrada' },
+          { valor: 'out', nombre: 'Salida' },
+          { valor: 'inout', nombre: 'Las dos' },
+        ],
+      },
+      { id: 'rejilla', tipo: 'opciones', nombre: 'Cuadrícula', valor: '3x3', opciones: GRIDS.map((g) => ({ valor: g.id, nombre: `${g.cols}×${g.rows}` })) },
+      { id: 'orden', tipo: 'fichas', nombre: 'Orden', valor: 'row', opciones: GRID_ORDERS.map((o) => ({ valor: o.id, nombre: o.name })) },
+      seconds('duracion', 'Duración', 0.6, 0.2, 3),
+      pct('espacio', 'Espaciado', 0, ON_LAYER),
+      pct('esquinas', 'Esquinas', 0, ON_LAYER),
+    ],
+    acciones: [
+      // La intensidad de la animación elige la cuadrícula (ver gridOfAmount), así que cada tamaño lleva la suya.
+      ...GRIDS.flatMap((g) => [
+        { si: { cuando: ['in', 'inout'], rejilla: [g.id] }, capa: { animacion: { entrada: gridMove(g.id) } } },
+        { si: { cuando: ['out', 'inout'], rejilla: [g.id] }, capa: { animacion: { salida: gridMove(g.id) } } },
+      ]),
+      { si: { cuando: ['corte'] }, corte: { transicion: 'k-gw-{rejilla}-{orden}', segundos: '{duracion}' } },
     ],
   },
   {

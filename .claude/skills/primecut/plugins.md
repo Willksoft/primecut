@@ -14,7 +14,7 @@ Un plugin es una herramienta automatizada: unos ajustes (con vista previa en la 
 
 ## De serie
 
-`barrido-de-pixeles`, `animacion-de-texto` (subir, caer, mezclar letras, estirar, desvanecer, de lado, crecer, encoger, desenfoque…; por letra, palabra, línea o todo), `contador` (número que rueda con símbolo delante o detrás), `carrusel`, `cursor-y-clic` y `titulo-animado`. Sus ajustes exactos, con `ver`.
+`barrido-de-pixeles`, `cuadricula` (baldosas que aparecen una tras otra en el orden elegido: fila, columna, serpiente, diagonales, aleatorio, espiral, ajedrez, del centro o de las orillas; cuadrícula 2×2, 3×3, 4×4 o 5×3; `cuando` `corte` la pone de transición entre clips, y `in`, `out` o `inout` de entrada y salida con espaciado y esquinas), `animacion-de-texto` (subir, caer, mezclar letras, estirar, desvanecer, de lado, crecer, encoger, desenfoque…; por letra, palabra, línea o todo), `contador` (número que rueda con símbolo delante o detrás), `carrusel`, `cursor-y-clic` y `titulo-animado`. Sus ajustes exactos, con `ver`.
 
 ## Crear uno: `{accion:"crear", definicion}`
 

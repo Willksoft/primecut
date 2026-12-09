@@ -133,7 +133,7 @@ export const modulos: Modulo[] = [
     cifra: '6 plugins de fábrica',
     titulo: 'Herramientas que hacen el trabajo',
     texto:
-      'Barrido de píxeles, contador, carrusel, cursor y clic, y textos animados, con sus ajustes y vista previa. Haces los tuyos sin escribir código e instalas los que te pasen: un archivo .pcp, con doble clic.',
+      'Barrido de píxeles, cuadrícula, contador, carrusel, cursor y clic, y textos animados, con sus ajustes y vista previa. Haces los tuyos sin escribir código e instalas los que te pasen: un archivo .pcp, con doble clic.',
     partes: ['Transiciones', 'Texto', 'Animar', 'Crear', 'Instalar .pcp'],
   },
 ]

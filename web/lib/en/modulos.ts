@@ -120,7 +120,7 @@ export const modulos: Modulo[] = [
     cifra: '6 built-in plugins',
     titulo: 'Tools that do the work',
     texto:
-      'Pixel wipe, counter, carousel, cursor and click, and animated titles, each with its settings and a preview. Make your own without writing code and install the ones people send you: one .pcp file, double-click.',
+      'Pixel wipe, grid, counter, carousel, cursor and click, and animated titles, each with its settings and a preview. Make your own without writing code and install the ones people send you: one .pcp file, double-click.',
     partes: ['Transitions', 'Text', 'Animate', 'Create', 'Install .pcp'],
   },
 ]

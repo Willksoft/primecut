@@ -23,6 +23,7 @@ export const versiones: Version[] = [
       'Animación de marioneta: clavas puntos en un video o una foto, los mueves y la imagen se dobla, con fotogramas clave.',
       'Plugins VST3 en el sonido (Windows): hasta ocho efectos instalados en cadena, con sus ajustes o su propia ventana. Cada plugin corre aparte y el sonido original se conserva.',
       'La isla de la cabecera: una píldora negra en el centro exacto de la barra, solo cuando hay actividad (exportar, quitar el fondo, cámara lenta, plugins, abrir un proyecto). Siempre tiene la altura de los iconos y solo cambia de ancho, con un movimiento suave: un icono con anillo de avance por tarea; se ensancha un momento al empezar, con un toque enseña todas con su tiempo restante, deja cancelar la exportación y dice «Terminado». Al salir se traga los iconos de la barra y, al retirarse, los suelta con un rebote.',
+      'Plugin «Cuadrícula»: rompe la escena en baldosas (2×2, 3×3, 4×4 o 5×3) que aparecen una tras otra en el orden que elijas: fila, columna, serpiente, diagonales, aleatorio, espiral, ajedrez, del centro o de las orillas. Va de transición entre clips, o de entrada y salida con espaciado entre baldosas y esquinas redondeadas. Se ve igual en el visor y al exportar.',
     ],
   },
   {

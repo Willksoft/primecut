@@ -11,7 +11,7 @@ namespace PrimeCut.Engine;
 /// </summary>
 public static class Animate
 {
-    public const int Count = 109;
+    public const int Count = 115;
 
     private const int Zoom = 0, Dx = 1, Dy = 2, Angle = 3, Split = 4, Slice = 5, Bands = 6, Seed = 7,
         Wave = 8, Waves = 9, Phase = 10, Flash = 11, Dark = 12, Saturation = 13, Contrast = 14, Hue = 15, Invert = 16,
@@ -25,7 +25,82 @@ public static class Animate
         Tunnel = 83, Skew = 84, Dither = 85, VSlice = 86, VBands = 87, Polar = 88,
         Flute = 89, Flutes = 90, FluteP = 91, FluteDir = 92, ZoneVeil = 93, ZoneSeam = 94,
         PWipe = 95, PCell = 96, PAngle = 97, PRag = 98, PBand = 99, PSoft = 100, PTint = 101, PR = 102, PG = 103, PB = 104,
-        PBoxX = 105, PBoxY = 106, PBoxW = 107, PBoxH = 108;
+        PBoxX = 105, PBoxY = 106, PBoxW = 107, PBoxH = 108,
+        GWipe = 109, GCols = 110, GRows = 111, GOrder = 112, GGap = 113, GCorner = 114;
+
+    /// <summary>Cuadrícula: el turno de una baldosa, de 0 (la primera) a 1 (la última). Igual que gridRank de gridwipe.ts.</summary>
+    private static float GridRank(int order, float c, float r, float cols, float rows)
+    {
+        var n = Math.Max(1f, cols * rows - 1);
+        switch (order)
+        {
+            case 0: return (r * cols + c) / n;
+            case 1: return (c * rows + r) / n;
+            case 2: return (r * cols + (r % 2 > 0.5f ? cols - 1 - c : c)) / n;
+            case 3: return (c + r) / Math.Max(1f, cols + rows - 2);
+            case 4: return (cols - 1 - c + r) / Math.Max(1f, cols + rows - 2);
+            case 5: return Hash((int)c * 7 + 3, (int)r * 13 + 5);
+            case 6:
+            {
+                var k = Math.Min(Math.Min(c, r), Math.Min(cols - 1 - c, rows - 1 - r));
+                float w = cols - 2 * k, h = rows - 2 * k;
+                float pos;
+                if (h < 1.5f) pos = c - k;
+                else if (w < 1.5f) pos = r - k;
+                else if (r < k + 0.5f) pos = c - k;
+                else if (c > cols - 1.5f - k) pos = w - 1 + (r - k);
+                else if (r > rows - 1.5f - k) pos = w - 1 + (h - 1) + (cols - 1 - k - c);
+                else pos = 2 * (w - 1) + (h - 1) + (rows - 1 - k - r);
+                return (cols * rows - w * h + pos) / n;
+            }
+            case 7: return (c + r) % 2 * 0.5f + 0.5f * (r * cols + c) / n;
+            default:
+            {
+                var far = Math.Max(0.0001f, MathF.Sqrt((cols - 1) * 0.5f * ((cols - 1) * 0.5f) + (rows - 1) * 0.5f * ((rows - 1) * 0.5f)));
+                float dx = c - (cols - 1) * 0.5f, dy = r - (rows - 1) * 0.5f;
+                var k = MathF.Sqrt(dx * dx + dy * dy) / far;
+                return order == 8 ? k : 1 - k;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Cuadrícula: cuánto se ve un píxel (1 a la vista, 0 tapado). Cada baldosa crece desde su centro en su turno, con un
+    /// espacio y unas esquinas redondeadas que se cierran al terminar (igual que gridVisible del sombreador).
+    /// </summary>
+    private static float GridVisible(ReadOnlySpan<float> p, int x, int y, int width, int height)
+    {
+        if (p[GWipe] <= 0) return 1;
+        float ox = 0, oy = 0, sw = width, sh = height;
+        if (p[PBoxW] > 0)
+        {
+            ox = p[PBoxX] * width;
+            oy = p[PBoxY] * height;
+            sw = p[PBoxW] * width;
+            sh = Math.Max(0.0001f, p[PBoxH]) * height;
+        }
+        var cols = Math.Max(1f, MathF.Floor(p[GCols] + 0.5f));
+        var rows = Math.Max(1f, MathF.Floor(p[GRows] + 0.5f));
+        float hx = x + 0.5f, hy = y + 0.5f;
+        var tx = Math.Clamp(MathF.Floor((hx - ox) / sw * cols), 0, cols - 1);
+        var ty = Math.Clamp(MathF.Floor((hy - oy) / sh * rows), 0, rows - 1);
+        var order = (int)MathF.Floor(MathF.Abs(p[GOrder]) + 0.5f) - 1;
+        var rank = GridRank(order, tx, ty, cols, rows);
+        if (p[GOrder] < 0) rank = 1 - rank;
+        var tp = Math.Clamp((1 - Math.Clamp(p[GWipe], 0, 1) - rank * 0.5f) / 0.5f, 0, 1);
+        if (tp <= 0) return 0;
+        if (tp >= 1) return 1;
+        var s = tp * tp * (3 - 2 * tp);
+        float cw = sw / cols, ch = sh / rows;
+        float gw = cw * 0.5f * s - Math.Clamp(p[GGap], 0, 1) * Math.Min(cw, ch) * 0.5f * (1 - s);
+        float gh = ch * 0.5f * s - Math.Clamp(p[GGap], 0, 1) * Math.Min(cw, ch) * 0.5f * (1 - s);
+        if (gw <= 0 || gh <= 0) return 0;
+        var rad = Math.Min(Math.Clamp(p[GCorner], 0, 1) * Math.Min(cw, ch) * 0.5f * (1 - s), Math.Min(gw, gh));
+        float qx = MathF.Abs(hx - (ox + (tx + 0.5f) * cw)) - (gw - rad);
+        float qy = MathF.Abs(hy - (oy + (ty + 0.5f) * ch)) - (gh - rad);
+        var d = MathF.Sqrt(Math.Max(qx, 0) * Math.Max(qx, 0) + Math.Max(qy, 0) * Math.Max(qy, 0)) + Math.Min(Math.Max(qx, qy), 0) - rad;
+        return Math.Clamp(0.5f - d, 0, 1);
+    }
 
     /// <summary>
     /// Barrido de píxeles: el estado del bloque de un píxel (igual que pixelWipe del sombreador). Devuelve 1 o más si
@@ -155,6 +230,12 @@ public static class Animate
                 }
                 var pw = PixelWipe(p, x, y, width, height, out var pwColored, out var pwU, out var pwV);
                 if (pw <= 0)
+                {
+                    target[at] = target[at + 1] = target[at + 2] = target[at + 3] = 0;
+                    continue;
+                }
+                var gridShown = GridVisible(p, x, y, width, height);
+                if (gridShown <= 0)
                 {
                     target[at] = target[at + 1] = target[at + 2] = target[at + 3] = 0;
                     continue;
@@ -404,7 +485,7 @@ public static class Animate
                 else if (plain) TakeFast(sharp, su, sv, width, height, out r, out g, out b, out opaque);
                 else Take(sharp, third, whole, p, su, sv, zw, width, height, out r, out g, out b, out opaque);
                 var shown = pw < 1 ? 1 + (pw - 1) * Math.Clamp(p[PSoft], 0, 1) : 1;
-                var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) * shown + 0.5f);
+                var alpha = (byte)(opaque * 255 * Math.Clamp(p[Alpha], 0, 1) * (1 - Math.Clamp(p[ZoneFade], 0, 1) * zw) * shown * gridShown + 0.5f);
 
                 if (p[Saturation] != 1)
                 {

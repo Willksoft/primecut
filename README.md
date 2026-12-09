@@ -674,6 +674,13 @@ giro, empujar con zoom, empujar girando, estirón). Con una puesta, **Acabado** 
 muy borroso, colores separados, destello, por negro, glitch, ondas, bloques, luz cálida, de película) y **Ritmo** cómo
 reparte el tiempo. Las transiciones propias se desenfocan según lo rápido que van.
 
+La **Cuadrícula** (como las transiciones «MultiGrid» de Premiere) rompe la escena en baldosas que crecen una tras otra:
+cuatro tamaños (2×2, 3×3, 4×4 y 5×3) y diez órdenes (fila, columna, serpiente, dos diagonales, aleatorio, espiral,
+ajedrez, del centro afuera y de las orillas adentro). Sale en **Transiciones** (una ficha por tamaño), en las entradas y
+salidas de *Animar*, y en el plugin **Cuadrícula**, que además deja el espaciado entre baldosas y la redondez de las
+esquinas. En el visor y al exportar se ve igual. Quedan fuera de este plugin el flash, el sonido por baldosa y la
+cuadrícula de videos de la herramienta original.
+
 La categoría **Cámara** pasa de un clip a otro como si se moviera la cámara: giro a los cuatro lados, zoom y giro
 borrosos, ojo de pez, remolino, abombado, enfoque desde las orillas y barridos suaves. En *Animar* hay seis entradas
 y salidas del mismo estilo. Las tres plantillas cambian de escena así.

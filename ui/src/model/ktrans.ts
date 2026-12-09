@@ -8,6 +8,7 @@ import { MORE, type Own } from './ktrans-more.ts'
 import { THOUSAND } from './ktrans-mil.ts'
 import { BULK_TRANSITIONS } from './ktrans-bulk.ts'
 import { easeOf } from './motion.ts'
+import { GRIDS, GRID_ORDERS, gridWipe } from './gridwipe.ts'
 import { PIXEL_DIRECTIONS, pixelWipe } from './pixelwipe.ts'
 
 const own = (group: string, id: string, name: string, at: Own['at']): Own => ({ group, id: `k-${id}`, name, at })
@@ -33,7 +34,15 @@ const PIXEL_TRANSITIONS: Own[] = PIXEL_DIRECTIONS.map((d) =>
   own('Barrido de píxeles', `pw-${d.id}`, `Barrido de píxeles ${d.arrow}`, (p) => ({ a: {}, b: pixelWipe(1 - ease(p), d.angle, { tint: 0.2 }) })),
 )
 
+/** La cuadrícula: el de después va encima, baldosa a baldosa, en el orden elegido (ver gridwipe.ts). */
+const GRID_TRANSITIONS: Own[] = GRIDS.flatMap((grid) =>
+  GRID_ORDERS.map((order, index) =>
+    own(`Cuadrícula ${grid.cols}×${grid.rows}`, `gw-${grid.id}-${order.id}`, `Cuadrícula ${grid.cols}×${grid.rows} · ${order.name}`, (p) => ({ a: {}, b: gridWipe(1 - p, grid, index) })),
+  ),
+)
+
 export const OWN: Own[] = [
+  ...GRID_TRANSITIONS,
   ...PIXEL_TRANSITIONS,
   own('Zoom', 'zoomin', 'Zoom adentro', (p) => ({ a: { zoom: 1 + 1.6 * ease(p) }, b: { zoom: 0.5 + 0.5 * ease(p), alpha: cross(p) } })),
   own('Zoom', 'zoomout', 'Zoom afuera', (p) => ({ a: { zoom: 1 - 0.4 * ease(p) }, b: { zoom: 2.6 - 1.6 * ease(p), alpha: cross(p) } })),

@@ -56,6 +56,10 @@ export const PARAMS = [
   // La caja que recorre el barrido (izquierda, arriba, ancho y alto, en fracciones del cuadro): la de la capa, para
   // que una foto pequeña no se descubra de golpe. Con ancho 0, el cuadro entero.
   'pwbx', 'pwby', 'pwbw', 'pwbh',
+  // Cuadrícula (ver gridwipe.ts): el cuadro se tapa (1) o se descubre (0) por baldosas, cada una en su turno. Columnas y
+  // filas, el orden (índice + 1; negativo, el mismo orden al salir), el espacio entre baldosas y la redondez de las esquinas.
+  // Recorre la misma caja que el barrido de píxeles (pwbx…pwbh).
+  'gwipe', 'gcols', 'grows', 'gorder', 'ggap', 'gcorner',
 ] as const
 
 export type ParamName = (typeof PARAMS)[number]

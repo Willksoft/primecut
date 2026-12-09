@@ -15,6 +15,7 @@ export const versiones: Version[] = [
       'Puppet animation: pin points on a video or photo, move them and the image bends, with keyframes.',
       'VST3 audio plugins (Windows): up to eight installed effects in a chain, with their settings or their own window. Each plugin runs on its own and the original sound is kept.',
       'The header island: a plain black pill in the exact centre of the bar, only while something is going on (exporting, background removal, slow motion, plugins, opening a project). It is always as tall as the icons and only its width changes, with a smooth motion: one icon with a progress ring per task; it widens for a moment when a task starts, a tap shows all of them with their time left, it lets you cancel an export and says «Done». When it appears it swallows the toolbar icons and, when it withdraws, releases them with a bounce.',
+      '"Grid" plugin: breaks the scene into tiles (2×2, 3×3, 4×4 or 5×3) that appear one after another in the order you choose: row, column, snake, diagonals, random, spiral, checkerboard, from the center or from the edges. It works as a transition between clips, or as an entrance and exit with spacing between tiles and rounded corners. It looks the same in the viewer and in the export.',
     ],
   },
   {

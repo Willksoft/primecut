@@ -257,9 +257,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Plugins',
         about: 'Módulo «Plugins»: herramientas automatizadas con sus ajustes, como los paneles de los paquetes de motion.',
         steps: [
-          'Elige un plugin (barrido de píxeles, animación de texto, contador, carrusel, cursor, título…). Cada ficha se mueve: así ves qué hace.',
+          'Elige un plugin (barrido de píxeles, cuadrícula, animación de texto, contador, carrusel, cursor, título…). Cada ficha se mueve: así ves qué hace.',
           'Ábrelo y cambia sus ajustes: dirección, cuándo (entrada, salida o las dos), duración, color… La vista previa de arriba cambia al momento.',
-          'Si cambia una capa (barrido, animación de texto), elige antes la capa en el timeline. Luego pulsa «Aplicar»; «Quitar» lo deshace.',
+          'Si cambia una capa (barrido, cuadrícula, animación de texto), elige antes la capa en el timeline. Luego pulsa «Aplicar»; «Quitar» lo deshace.',
+          '«Cuadrícula» rompe la escena en baldosas (2×2, 3×3, 4×4 o 5×3) que aparecen una tras otra en el orden que elijas. «Entre clips» la pone de transición en el corte; con entrada o salida, también tiene espaciado y esquinas.',
           'Si crea su capa (contador, carrusel, cursor), sale en el cursor de reproducción.',
         ],
         tips: [
