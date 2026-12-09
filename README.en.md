@@ -1,4 +1,4 @@
-<!-- fuente: README.md db50a6910462 -->
+<!-- fuente: README.md 50352d33ff9f -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -37,7 +37,8 @@ the AI agent.
 («Actualizar»). The application downloads the new version and installs it when it closes («Restart» («Reiniciar») does it
 right away); your projects, sounds, settings and the FFmpeg you already had stay. A built or test copy opens the
 download instead. In **Settings → General** (**«Configuración → General»**) there is «Check now» («Buscar ahora») and
-the switch to turn off the notice. The installer is not signed, so Windows may warn you the first time («More info»
+the switch to turn off the notice and «Save report» («Guardar informe»: your computer, the versions and the latest errors,
+no projects, to send from Support). The installer is not signed, so Windows may warn you the first time («More info»
 («Más información») → «Run anyway» («Ejecutar de todas formas»)). To sign it, `instalador/crear.ps1` calls
 [`instalador/firmar.ps1`](instalador/firmar.ps1), which uses `signtool` if there is a certificate:
 `PRIMECUT_FIRMA_HUELLA` (one installed in Windows) or `PRIMECUT_FIRMA_PFX` and `PRIMECUT_FIRMA_CLAVE`, with

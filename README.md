@@ -35,7 +35,8 @@ el agente de IA.
 **Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Actualizar».
 La aplicación baja la versión nueva y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos, ajustes y
 el FFmpeg que ya tenías se quedan. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
-está «Buscar ahora» y el interruptor para apagar el aviso. El instalador no está firmado, así que Windows puede avisar
+está «Buscar ahora», el interruptor para apagar el aviso y «Guardar informe» (equipo, versiones y últimos errores, sin proyectos,
+para mandarlo desde Soporte). El instalador no está firmado, así que Windows puede avisar
 la primera vez («Más información» → «Ejecutar de todas formas»). Para firmarlo, `instalador/crear.ps1` llama a
 [`instalador/firmar.ps1`](instalador/firmar.ps1), que usa `signtool` si hay certificado: `PRIMECUT_FIRMA_HUELLA` (uno
 instalado en Windows) o `PRIMECUT_FIRMA_PFX` y `PRIMECUT_FIRMA_CLAVE`, con `PRIMECUT_FIRMA_SELLO` opcional. Sin ellas

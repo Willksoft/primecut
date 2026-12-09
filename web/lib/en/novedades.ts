@@ -5,6 +5,8 @@ export const versiones: Version[] = [
   {
     numero: '1.7.1',
     cambios: [
+      'Settings → General → “Save report”: saves a file with your computer, the versions, FFmpeg, the graphics card and the latest errors (no projects or file names), copies it and opens its folder, to send from Support. The app keeps an error log that holds only the latest ones.',
+      'On first launch the home screen offers three paths: “Cut a video”, “Use a template” (scrolls to the gallery) and “See how it works” (opens the help at Getting started).',
       'Web: better ranking in search engines. Every page now has a social sharing image, titles and descriptions sized the way Google shows them, and documentation not yet translated is no longer offered as an English version. The vercel.app domain is no longer indexed and the site has its favicon.ico.',
     ],
   },

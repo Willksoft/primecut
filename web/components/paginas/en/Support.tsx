@@ -66,10 +66,15 @@ export default function Support() {
 
       <h2>How to report a bug</h2>
       <p>
+        The fastest way: in the app, open Settings → General and click “Save report”. It saves a file with your computer, the
+        versions, FFmpeg, the graphics card and the latest errors (never your projects or your file names), copies it and
+        opens its folder. Paste it into your message or attach the file.
+      </p>
+      <p>
         Write to us at <a href={correo}>{sitio.correo}</a>. To get it fixed sooner, tell us:
       </p>
       <ul>
-        <li>The version of {sitio.nombre} and of Windows you use.</li>
+        <li>The version of {sitio.nombre} and of Windows you use (the report already has them).</li>
         <li>What you did, what you expected to happen and what happened.</li>
         <li>A screenshot or a short video of the screen, if you can.</li>
         <li>If the bug is with a specific project and you don’t mind sharing it, the .primecut file.</li>

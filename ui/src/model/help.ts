@@ -1226,6 +1226,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Liberar espacio',
         steps: ['La caché está en %LOCALAPPDATA%\\Prime Cut Pro\\Cache.', 'Se puede borrar con la aplicación cerrada sin perder nada.'],
       },
+      {
+        title: 'Mandar un informe del problema',
+        steps: [
+          'Configuración → General → «Guardar informe»: se guarda un archivo y se abre su carpeta.',
+          'Queda copiado: pégalo en tu mensaje, o adjunta el archivo, desde primecutpro.app/soporte.',
+        ],
+        tips: ['Lleva tu equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores; nunca tus proyectos ni los nombres de tus archivos.'],
+      },
     ],
   },
 ]

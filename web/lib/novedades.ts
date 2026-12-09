@@ -13,6 +13,8 @@ export const versiones: Version[] = [
   {
     numero: '1.7.1',
     cambios: [
+      'Configuración → General → «Guardar informe»: guarda un archivo con tu equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores (sin proyectos ni nombres de archivos), lo copia y abre su carpeta, para mandarlo desde Soporte. La aplicación lleva un registro de errores que guarda solo los últimos.',
+      'La portada, la primera vez, ofrece tres caminos: «Cortar un video», «Usar una plantilla» (baja a la galería) y «Ver cómo se usa» (abre la ayuda en Primeros pasos).',
       'Web: mejor posicionamiento en buscadores. Todas las páginas llevan imagen al compartirlas en redes, títulos y descripciones de la medida que enseña Google, y la documentación que aún no está en inglés ya no se ofrece como traducción. El dominio vercel.app dejó de indexarse y el sitio tiene su favicon.ico.',
     ],
   },

@@ -64,10 +64,15 @@ export default function Soporte() {
 
       <h2>Cómo informar de un fallo</h2>
       <p>
+        Lo más rápido: en la aplicación, abre Configuración → General y pulsa «Guardar informe». Se guarda un archivo con tu
+        equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores (nunca tus proyectos ni los nombres de tus
+        archivos), queda copiado y se abre su carpeta. Pégalo en tu mensaje o adjunta el archivo.
+      </p>
+      <p>
         Escríbenos a <a href={correo}>{sitio.correo}</a>. Para resolverlo antes, cuéntanos:
       </p>
       <ul>
-        <li>La versión de {sitio.nombre} y de Windows que usas.</li>
+        <li>La versión de {sitio.nombre} y de Windows que usas (el informe ya las lleva).</li>
         <li>Qué hiciste, qué esperabas que pasara y qué pasó.</li>
         <li>Una captura o un video corto de la pantalla, si puedes.</li>
         <li>Si el fallo es con un proyecto concreto y no te importa compartirlo, el archivo .primecut.</li>

@@ -1,5 +1,5 @@
 import { Copy, Download, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from '../icons'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { commands } from '../commands'
 import type { ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
@@ -14,7 +14,7 @@ const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', 
 type Order = 'modified' | 'name'
 
 /** Portada: el último proyecto para seguir, o la presentación si aún no hay ninguno. */
-function Hero({ latest }: { latest: ProjectSummary | undefined }) {
+function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefined; onTemplates: () => void; onHelp: () => void }) {
   return (
     <section className="hero">
       {latest?.thumbnail ? (
@@ -42,9 +42,18 @@ function Hero({ latest }: { latest: ProjectSummary | undefined }) {
           <>
             <h2>Dale vida a tus ideas</h2>
             <p>Corta al cuadro, anima textos y piezas, mezcla música y exporta, todo en tu equipo.</p>
-            <button className="hero-button" onClick={commands.newProject}>
-              Crear mi primer proyecto
-            </button>
+            {/* Quien llega por primera vez elige por dónde empezar, en vez de un solo botón. */}
+            <div className="hero-choices" role="group" aria-label="Por dónde empezar">
+              <button className="hero-button" onClick={commands.newProject} title="Empieza un proyecto vacío y arrastra tus videos">
+                Cortar un video
+              </button>
+              <button className="hero-button hero-button-ghost" onClick={onTemplates} title="Un anuncio o un reel ya hecho: cambias los textos, los colores y el logo">
+                Usar una plantilla
+              </button>
+              <button className="hero-button hero-button-ghost" onClick={onHelp} title="La ayuda de la aplicación, paso a paso">
+                Ver cómo se usa
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -78,9 +87,10 @@ function Card({ project }: { project: ProjectSummary }) {
   )
 }
 
-export function Home({ onSettings }: { onSettings: () => void }) {
+export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: () => void }) {
   const projects = useStore((s) => s.projects)
   const [order, setOrder] = useState<Order>('modified')
+  const templates = useRef<HTMLDivElement>(null)
 
   const latest = [...projects].sort((a, b) => b.modified - a.modified)[0]
   const sorted = [...projects].sort((a, b) =>
@@ -107,14 +117,14 @@ export function Home({ onSettings }: { onSettings: () => void }) {
       </header>
 
       <div className="home-top">
-        <Hero latest={latest} />
+        <Hero latest={latest} onTemplates={() => templates.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} onHelp={onHelp} />
         <button className="new-project" onClick={commands.newProject} title="Proyecto nuevo (Ctrl+N)">
           <Plus size={18} /> Proyecto nuevo
         </button>
       </div>
 
       <div className="home-list">
-        <div className="home-sort">
+        <div className="home-sort" ref={templates}>
           <h2>Plantillas listas para usar</h2>
         </div>
         <ProjectGallery />

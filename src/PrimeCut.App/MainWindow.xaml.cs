@@ -327,6 +327,8 @@ public partial class MainWindow : Window
             await HandleAsync(e.WebMessageAsJson, () => [.. e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)]);
         };
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
+        // Si Chromium se cae (sin memoria, el controlador de la tarjeta gráfica), queda anotado para el diagnóstico.
+        web.ProcessFailed += (_, e) => Registro.Escribir("webview", $"{e.ProcessFailedKind}, {e.Reason}, código {e.ExitCode}");
         web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Persistent ? "?cuadros&pintor" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
     }
 
@@ -635,6 +637,14 @@ public partial class MainWindow : Window
                 case "updates":
                     result = await Updates.CheckAsync();
                     break;
+                case "diagnostic":
+                {
+                    // Lo que cuenta la interfaz (tarjeta gráfica, pantalla…) y el resto lo suma el informe.
+                    var saved = await Registro.GuardarAsync(root.TryGetProperty("data", out var data) ? data.Clone() : default);
+                    if (!Selftest && !Headless && !Served) SystemShell.Reveal(saved.Ruta);
+                    result = new { path = saved.Ruta, text = saved.Texto };
+                    break;
+                }
                 case "openUpdate":
                     if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
                     break;
@@ -876,6 +886,8 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
+            // Solo el tipo y el mensaje: lo que la persona hizo mal (una carpeta que no existe) no es un fallo de la aplicación.
+            Registro.Escribir("orden", $"{error.GetType().Name}: {error.Message}");
             Post(new { type = "reply", id, error = error.Message });
         }
     }

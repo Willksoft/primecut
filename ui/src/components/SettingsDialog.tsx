@@ -10,6 +10,7 @@ import { resetPrefs, setPref, usePrefs } from '../preferences'
 import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
 import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
+import { saveDiagnostic } from '../diagnostic'
 import { checkForUpdates } from '../updates'
 import { AiSetup } from './AiSetup'
 import { Help } from './Help'
@@ -125,6 +126,11 @@ function General() {
       <Row title="Actualizaciones" hint={looking ? 'Buscando…' : 'Tus proyectos no se tocan al actualizar.'}>
         <button className="secondary" disabled={!hosted || looking} onClick={() => void lookNow()}>
           <Download size={14} /> Buscar ahora
+        </button>
+      </Row>
+      <Row title="Si algo falla" hint="Guarda un informe de tu equipo y de los últimos errores. No lleva tus proyectos.">
+        <button className="secondary" disabled={!hosted} onClick={() => void saveDiagnostic()}>
+          <Save size={14} /> Guardar informe
         </button>
       </Row>
       <Row title="Volver a como venía">

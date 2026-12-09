@@ -89,6 +89,13 @@ namespace Microsoft.Web.WebView2.Core
         public CoreWebView2Deferral GetDeferral() => new();
     }
 
+    public sealed class CoreWebView2ProcessFailedEventArgs : EventArgs
+    {
+        public string ProcessFailedKind { get; init; } = "";
+        public string Reason { get; init; } = "";
+        public int ExitCode { get; init; }
+    }
+
     public sealed class CoreWebView2DevToolsProtocolEventReceivedEventArgs : EventArgs
     {
         public string ParameterObjectAsJson { get; init; } = "{}";
@@ -111,6 +118,7 @@ namespace Microsoft.Web.WebView2.Core
         public event EventHandler<CoreWebView2WebMessageReceivedEventArgs>? WebMessageReceived;
         public event EventHandler<CoreWebView2WebResourceRequestedEventArgs>? WebResourceRequested;
         public event EventHandler<object>? ContainsFullScreenElementChanged;
+        public event EventHandler<CoreWebView2ProcessFailedEventArgs>? ProcessFailed;
 
         public void Navigate(string uri) => throw OnlyWindows.Error("WebView2");
         public void AddWebResourceRequestedFilter(string uri, CoreWebView2WebResourceContext context) => throw OnlyWindows.Error("WebView2");

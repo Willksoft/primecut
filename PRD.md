@@ -242,7 +242,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Prioridad | Qué |
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
-| 2 | Publicar la 1.7.0 (instaladores), cuando se pida |
+| 2 | Publicar la 1.7.1 (informe de diagnóstico, portada con tres caminos, SEO de la web), cuando se pida |
 | 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
 | 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
 | 5 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |

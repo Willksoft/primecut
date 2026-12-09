@@ -20,6 +20,9 @@ public partial class App : System.Windows.Application
             PrimeCut.Engine.FFmpeg.Ffmpeg = ffmpeg;
             PrimeCut.Engine.FFmpeg.Ffprobe = ffprobe;
         }
+        Registro.Enganchar();
+        // Un fallo de la interfaz de WPF se anota; después sigue lo de siempre (Windows decide si cierra).
+        DispatcherUnhandledException += (_, error) => Registro.Excepcion("ventana", error.Exception);
         base.OnStartup(e);
     }
 }

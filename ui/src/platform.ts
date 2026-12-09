@@ -405,6 +405,8 @@ function importLocal(files: Iterable<File>): void {
 export const platform = {
   /** La versión instalada y el `version.json` de la web (sin preguntar si es la copia de la Microsoft Store). */
   updates: () => (webview ? call<UpdateCheck>('updates') : Promise.resolve(null)),
+  /** Guarda un informe del equipo y de los últimos errores (sin proyectos) en la carpeta del registro y la enseña. */
+  diagnostic: (data: Record<string, string | number>) => call<{ path: string; text: string }>('diagnostic', { data }),
   /** Abre en el navegador el enlace de descarga de una versión nueva. */
   openUpdate: (url: string) => call<void>('openUpdate', { url }),
   /** Baja e instala la versión nueva al cerrar; `ready: false` si esta copia no salió del instalador. */

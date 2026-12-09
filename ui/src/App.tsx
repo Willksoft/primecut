@@ -192,7 +192,7 @@ export function App() {
       {home && (
         <LoadGuard resetKey="home">
           <Suspense fallback={<div className="home" aria-busy />}>
-            <Home onSettings={() => openSettings('general')} />
+            <Home onSettings={() => openSettings('general')} onHelp={() => openSettings('help')} />
           </Suspense>
         </LoadGuard>
       )}

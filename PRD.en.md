@@ -244,7 +244,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish 1.7.0 (installers), when asked |
+| 2 | Publish 1.7.1 (diagnostic report, home screen with three paths, web SEO), when asked |
 | 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
 | 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
 | 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
