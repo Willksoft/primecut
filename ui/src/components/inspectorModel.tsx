@@ -10,11 +10,12 @@ import { MotionBlurControl } from './MotionBlurControl'
 import { Properties } from './Properties'
 import { TextAnimators } from './TextAnimators'
 import { slotsOf } from '../model/animslots'
-import { Activity, Blend, Crosshair, Diamond, Droplet, Info, Motion, Pencil, RotateCcw, SlidersHorizontal, Square, Type, Volume2, VolumeX, X } from '../icons'
+import { Activity, ArrowDown, ArrowUp, Blend, Crosshair, Diamond, Droplet, Eye, EyeOff, Info, Motion, Pencil, RotateCcw, SlidersHorizontal, Square, Type, Volume2, VolumeX, X } from '../icons'
 import { useRef } from 'react'
 import { commands } from '../commands'
 import { DUCK_LEVEL } from '../model/audio'
 import { BLENDS } from '../model/blend'
+import { changedValues, controlledById, showValue, valuesOf, type Controlled } from '../model/aefx'
 import { centreOf, isAnimated, movesAlone, tintOf, tunableOf, zoneOf } from '../model/animfx'
 import { ADJUSTMENT, ALL_EFFECTS, hasAmount, nameOf, type Applied, type Zone, type ZoneKind } from '../model/fx'
 import { MOVES, paramsOf, shapeName, SHAPE_ENTRIES, withParam, type Shape } from '../model/shapes'
@@ -278,16 +279,66 @@ export function useInspector() {
     )
   }
 
+  /** Los ajustes con nombre de un efecto que los trae propios (ver model/aefx.ts): un control por cada uno, como en After Effects. */
+  const ownControls = (effect: Applied, definition: Controlled) => {
+    const shown = valuesOf(definition, effect.values)
+    return definition.controls.map((control) => {
+      const id = `effect-${effect.id}-${control.id}`
+      const value = shown[control.id]
+      if (control.options)
+        return (
+          <label className="row switch" key={id}>
+            <span>{control.label}</span>
+            <select value={Math.round(value)} onChange={(e) => commands.setEffectValue(ids, effect.id, control.id, Number(e.target.value))}>
+              {control.options.map((option, at) => (
+                <option key={option} value={at}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        )
+      if (control.kind === 'switch')
+        return (
+          <label className="row switch" key={id}>
+            <span>{control.label}</span>
+            <input type="checkbox" role="switch" checked={value > 0} onChange={(e) => commands.setEffectValue(ids, effect.id, control.id, e.target.checked ? 1 : 0)} />
+          </label>
+        )
+      return slider(id, control.label, showValue(control, value), control.min, control.max, control.step, value, (v) => commands.setEffectValue(ids, effect.id, control.id, v))
+    })
+  }
+
   /** Todo lo que se puede cambiar de un efecto puesto. */
   const effectControls = (effect: Applied) => {
     const name = nameOf(ALL_EFFECTS, effect.id)
     const animated = isAnimated(effect.id)
+    const definition = controlledById.get(effect.id)
     const tint = animated ? tintOf(effect.id) : null
-    const changed = Boolean(effect.speed || effect.tune || effect.tint || effect.zone)
+    const changed = Boolean(effect.speed || effect.tune || effect.tint || effect.zone || (definition && changedValues(definition, effect.values)))
     return (
       <div className="effect" key={effect.id}>
-        <div className="effect-head">
+        <div className={effect.off ? 'effect-head effect-off' : 'effect-head'}>
+          <button
+            className="icon"
+            onClick={() => commands.toggleEffectOff(ids, effect.id)}
+            aria-label={`${effect.off ? 'Encender' : 'Apagar'} ${name.toLowerCase()}`}
+            aria-pressed={!effect.off}
+            title={effect.off ? 'Encender' : 'Apagar sin quitarlo'}
+          >
+            {effect.off ? <EyeOff size={12} /> : <Eye size={12} />}
+          </button>
           <h4>{name}</h4>
+          {(first.effects?.length ?? 0) > 1 && (
+            <>
+              <button className="icon" disabled={first.effects?.[0]?.id === effect.id} onClick={() => commands.moveEffect(ids, effect.id, -1)} aria-label={`Subir ${name.toLowerCase()}`} title="Subir: se aplica antes">
+                <ArrowUp size={12} />
+              </button>
+              <button className="icon" disabled={first.effects?.at(-1)?.id === effect.id} onClick={() => commands.moveEffect(ids, effect.id, 1)} aria-label={`Bajar ${name.toLowerCase()}`} title="Bajar: se aplica después">
+                <ArrowDown size={12} />
+              </button>
+            </>
+          )}
           {changed && (
             <button className="icon" onClick={() => commands.resetEffect(ids, effect.id)} aria-label={`Restablecer ${name.toLowerCase()}`} title="Como venía">
               <RotateCcw size={12} />
@@ -298,7 +349,7 @@ export function useInspector() {
           </button>
         </div>
         {hasAmount(effect.id) ? (
-          slider(`effect-${effect.id}`, 'Intensidad', `${Math.round(effect.amount * 100)} %`, 5, 100, 5, Math.round(effect.amount * 100), (v) =>
+          slider(`effect-${effect.id}`, definition ? 'Mezcla con el original' : 'Intensidad', `${Math.round(effect.amount * 100)} %`, definition ? 0 : 5, 100, 5, Math.round(effect.amount * 100), (v) =>
             commands.setEffectAmount(ids, effect.id, v / 100),
           )
         ) : (
@@ -315,6 +366,7 @@ export function useInspector() {
             </label>
           </>
         )}
+        {definition && ownControls(effect, definition)}
         {zoneControls(effect)}
         {animated &&
           movesAlone(effect.id) &&

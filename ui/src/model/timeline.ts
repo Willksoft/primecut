@@ -225,9 +225,12 @@ export function boundaries(clips: Clip[]): number[] {
 /** El mismo clip sin transición: la segunda parte de un corte no la hereda. */
 /** El clip tal como se ve: sin lo de los apartados apagados. */
 export function effective<T extends Clip>(clip: T): T {
-  if (!clip.off?.length) return clip
+  const switchedOff = clip.effects?.some((e) => e.off)
+  if (!clip.off?.length && !switchedOff) return clip
   const off = new Set(clip.off)
   const result = { ...clip }
+  // Un efecto apagado con su ojo sigue en la lista, pero no llega a la imagen.
+  if (switchedOff) result.effects = clip.effects!.filter((e) => !e.off)
   if (clip.look) {
     const { crop, ...rest } = clip.look
     result.look = { ...(off.has('transform') ? {} : rest), ...(crop && !off.has('crop') ? { crop } : {}) }

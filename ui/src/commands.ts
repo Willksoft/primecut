@@ -1360,6 +1360,39 @@ export const commands = {
       return { ...c, effects: had ? rest : [...rest, ...adding.map((part) => ({ id: part, amount: defaultAmount(part) }))] }
     })
   },
+  /** Pone el efecto (a diferencia de `toggleEffect`, si ya lo tienen no hace nada). Es el «Añadir efecto» del inspector. */
+  addEffect: (id: string, ids = visualTargets()) => {
+    const { clips, items } = state()
+    const chosen = [...clips, ...items].filter((c) => ids.has(c.id))
+    if (chosen.length && chosen.every((c) => c.effects?.some((e) => e.id === id))) return
+    commands.toggleEffect(id, ids)
+  },
+  /** Sube (-1) o baja (1) un efecto en la lista: el orden cambia lo que se ve, como en After Effects. */
+  moveEffect: (ids: Set<number>, id: string, step: -1 | 1) =>
+    change(ids, (c) => {
+      const list = [...(c.effects ?? [])]
+      const from = list.findIndex((e) => e.id === id)
+      const to = from + step
+      if (from < 0 || to < 0 || to >= list.length) return c
+      ;[list[from], list[to]] = [list[to], list[from]]
+      return { ...c, effects: list }
+    }),
+  /** El ojo de un efecto: lo apaga sin perder sus ajustes, o lo vuelve a encender. */
+  toggleEffectOff: (ids: Set<number>, id: string) =>
+    change(ids, (c) => ({
+      ...c,
+      effects: c.effects?.map((e) => {
+        if (e.id !== id) return e
+        const { off: wasOff, ...rest } = e
+        return wasOff ? rest : { ...rest, off: true }
+      }),
+    })),
+  /** Un control de un efecto con ajustes propios (ver model/aefx.ts), sin pasos sueltos de historial. */
+  setEffectValue: (ids: Set<number>, id: string, control: string, value: number) =>
+    adjustAll(ids, (c) => ({
+      ...c,
+      effects: c.effects?.map((e) => (e.id === id ? { ...e, values: { ...e.values, [control]: value } } : e)),
+    })),
   /** Intensidades, sin pasos sueltos de historial. */
   setFilterAmount: (ids: Set<number>, amount: number) =>
     adjustAll(ids, (c) => (c.filter ? { ...c, filter: { ...c.filter, amount } } : c)),

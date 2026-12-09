@@ -43,6 +43,10 @@ export interface Applied {
   id: string
   /** Intensidad, de 0 a 1. */
   amount: number
+  /** Apagado con el ojo: se queda en la lista con sus ajustes, pero no se ve ni se exporta. */
+  off?: boolean
+  /** Solo en los efectos con controles (ver aefx.ts): lo elegido en cada uno, por nombre, en las unidades que se ven. */
+  values?: Record<string, number>
   /** Solo en los animados: lo rápido que va (1 = como viene). */
   speed?: number
   /** Cuánto pesa cada cosa que hace (1 = como viene), por nombre de número. */
@@ -257,7 +261,7 @@ export const nameOf = (entries: Entry[], id: string) => entries.find((e) => e.id
 
 /** Un efecto recién puesto: los de forma van enteros; los demás, a media intensidad. */
 export const defaultAmount = (id: string) =>
-  ['mirror', 'mirrorv', 'kaleido', 'fliph', 'flipv', 'negative'].includes(id) ? 1 : id.startsWith('a-') ? 0.7 : 0.5
+  ['mirror', 'mirrorv', 'kaleido', 'fliph', 'flipv', 'negative'].includes(id) || id.startsWith('a-ae-') ? 1 : id.startsWith('a-') ? 0.7 : 0.5
 
 /** Los que no tienen intensidad: o están o no. */
 export const hasAmount = (id: string) => !['mirror', 'mirrorv', 'kaleido', 'fliph', 'flipv'].includes(id)

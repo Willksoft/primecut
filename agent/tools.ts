@@ -111,7 +111,7 @@ const CHANGE: Record<string, Schema> = {
   efectos: {
     type: 'array',
     items: { anyOf: [{ type: 'string' }, { type: 'object' }] },
-    description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja|baldosas, x, y, angulo, desde, suavidad, invertir, desvanecer }, ajustes: { "Núm. de estrías": 1.5 } (multiplica cada número del efecto, 1 = como viene) }',
+    description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja|baldosas, x, y, angulo, desde, suavidad, invertir, desvanecer }, ajustes: { "Núm. de estrías": 1.5 } (multiplica cada número del efecto, 1 = como viene), valores: { "Longitud": 60, "Dirección": 45 } (los controles con nombre de los efectos «Pro · …», en las unidades del panel; primecut_catalogo los lista), apagado: true (el ojo: sigue en la lista pero no se ve) }',
   },
   volumen: number('0 a 2'),
   estela: number('Desenfoque de movimiento de toda la capa: 0 sin él, 1 normal, hasta 6 (estelas largas). Vale para claves, animaciones y piezas'),

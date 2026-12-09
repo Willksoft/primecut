@@ -3,6 +3,7 @@
  * imagen: una lista corta de números. La vista previa (media/gl.ts) y la exportación
  * (Animate.cs) aplican esos mismos números con la misma cuenta, así coinciden.
  */
+import { CONTROLLED_ENTRIES, controlledById, rgbOf, valuesOf } from './aefx.ts'
 import { MORE_EFFECTS } from './animfx-more.ts'
 import { BULK_EFFECTS } from './animfx-bulk.ts'
 import { compileFormula, type Formula } from './formula.ts'
@@ -199,7 +200,7 @@ const byId = new Map(ANIMATED.map((e) => [e.id, e]))
 /** El efecto que aplica las propiedades de un video o una foto. Empieza por «a-» como los animados. */
 export const LAYER_EFFECT = 'a-capa'
 
-export const isAnimated = (id: string) => id === LAYER_EFFECT || byId.has(id)
+export const isAnimated = (id: string) => id === LAYER_EFFECT || byId.has(id) || controlledById.has(id)
 
 /** Los números que dibujan unas propiedades: los mismos en la vista previa y en el motor. */
 export function layerParams(fx: LayerFx | undefined): Params {
@@ -214,7 +215,8 @@ export function layerParams(fx: LayerFx | undefined): Params {
     hue: ((fx?.hue ?? 0) * Math.PI) / 180,
   }
 }
-export const ANIMATED_ENTRIES: Entry[] = ANIMATED.map(({ id, name, group }) => ({ id, name, group }))
+/** Primero los que traen controles propios (aefx.ts), después los animados de siempre. */
+export const ANIMATED_ENTRIES: Entry[] = [...CONTROLLED_ENTRIES, ...ANIMATED.map(({ id, name, group }) => ({ id, name, group }))]
 ALL_EFFECTS.push(...ANIMATED_ENTRIES)
 
 /** Un efecto propio: cada número (de PARAMS) sale de una fórmula en `t` y `a` (ver formula.ts). */
@@ -248,7 +250,7 @@ export function setFormulaEffects(list: FormulaEffect[]): void {
     mineIds.add(entry.id)
   }
   // Las listas que ya se repartieron se actualizan en su sitio.
-  ANIMATED_ENTRIES.splice(0, ANIMATED_ENTRIES.length, ...ANIMATED.map(({ id, name, group }) => ({ id, name, group })))
+  ANIMATED_ENTRIES.splice(0, ANIMATED_ENTRIES.length, ...CONTROLLED_ENTRIES, ...ANIMATED.map(({ id, name, group }) => ({ id, name, group })))
   const rest = ALL_EFFECTS.filter((e) => !(e.group === FORMULA_GROUP))
   ALL_EFFECTS.splice(0, ALL_EFFECTS.length, ...rest, ...ANIMATED_ENTRIES.filter((e) => e.group === FORMULA_GROUP))
   used.clear()
@@ -305,6 +307,8 @@ export function centreOf(id: string): { x: number; y: number } | null {
 
 /** Si el efecto cambia con el tiempo: solo a esos les sirve la velocidad. */
 export function movesAlone(id: string): boolean {
+  const own = controlledById.get(id)
+  if (own) return own.moves
   const at = byId.get(id)?.at
   return !at || [0.37, 1.71].some((t) => JSON.stringify(at(t, 1)) !== JSON.stringify(at(0, 1)))
 }
@@ -333,6 +337,8 @@ const used = new Map<string, [ParamName, string][]>()
 
 /** Lo que ese efecto de verdad mueve: solo eso se ofrece. */
 export function tunableOf(id: string): [ParamName, string][] {
+  // Los que traen controles propios no usan «pesos»: se ajustan con sus nombres (ver aefx.ts).
+  if (controlledById.has(id)) return []
   const known = used.get(id)
   if (known) return known
   const effect = byId.get(id)
@@ -351,6 +357,8 @@ export function tunableOf(id: string): [ParamName, string][] {
 
 /** El color de la luz de un efecto, para empezar a cambiarlo desde el suyo. */
 export function tintOf(id: string): string | null {
+  const own = controlledById.get(id)
+  if (own) return own.color ?? null
   const p = byId.get(id)?.at(0, 1)
   if (p?.leak === undefined) return null
   const part = (v = 0) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')
@@ -387,11 +395,25 @@ function tuned(params: Params, { tune, tint }: Tuning): Params {
 }
 
 /** Los números de un efecto en un instante, en el orden de PARAMS. */
-export function paramsAt(id: string, time: number, given: number, own: Tuning & Pick<Applied, 'layer' | 'amountKeys' | 'clock'> = {}): number[] {
+export function paramsAt(id: string, time: number, given: number, own: Tuning & Pick<Applied, 'layer' | 'amountKeys' | 'clock' | 'values'> = {}): number[] {
   const amount = own.amountKeys?.keys.length ? Math.max(0, Math.min(1, trackValue(own.amountKeys, (own.clock?.shift ?? 0) + time * (own.clock?.rate ?? 1)))) : given
   if (id === LAYER_EFFECT && own.layer) {
     const { fx: still, keys, shift, rate } = own.layer
     return pack(layerParams(fxAt(still, keys, shift + time * rate)))
+  }
+  const controlled = controlledById.get(id)
+  if (controlled) {
+    const full = controlled.at(valuesOf(controlled, own.values), time * (own.speed ?? 1), rgbOf(own.tint ?? controlled.color))
+    // La intensidad mezcla el efecto con la imagen sin él: cada número vuelve hacia el de reposo.
+    const mix = Math.max(0, Math.min(1, amount))
+    // El caleidoscopio, el póster y el tipo de partícula no admiten mitad y mitad: o están o no.
+    const faded = Object.fromEntries(
+      (Object.entries(full) as [ParamName, number][]).map(([name, value]) => [
+        name,
+        FIXED.includes(name) ? value : STEPPED.includes(name) ? (mix > 0 ? value : REST[name]) : REST[name] + (value - REST[name]) * mix,
+      ]),
+    )
+    return pack(tuned(faded as Params, {}))
   }
   const params = byId.get(id)?.at(time * (own.speed ?? 1), Math.max(0, Math.min(1, amount))) ?? {}
   const made = own.tune || own.tint ? tuned(params, own) : params
@@ -401,6 +423,10 @@ export function paramsAt(id: string, time: number, given: number, own: Tuning & 
 
 /** Solos no cambian nada: solo acompañan a otro número. */
 const IDLE: ParamName[] = ['seed', 'time', 'bands', 'waves', 'phase', 'cx', 'cy', 'edge', 'leakX', 'leakY', 'leakR', 'leakG', 'leakB', 'dangle', 'mkind', 'mx', 'my', 'mangle', 'msize', 'msoft', 'minvert', 'persp', 'cylturn', 'sphturn', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'ripf', 'ripph', 'vbands', 'flutes', 'flutep', 'flutedir']
+
+/** Los que no se mezclan con la intensidad: dicen qué hacer o dónde, no cuánto. */
+const FIXED: ParamName[] = [...IDLE, 'mon']
+const STEPPED: ParamName[] = ['kaleido', 'poster', 'particles']
 
 /** Con estos números la imagen no cambia: ese cuadro se puede saltar. */
 export const isStill = (params: number[]) =>

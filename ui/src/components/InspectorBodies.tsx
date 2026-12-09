@@ -43,6 +43,7 @@ import { ColorCurves } from './ColorCurves'
 import { ColorWheels } from './ColorWheels'
 import { CurveEditor } from './CurveEditor'
 import { LutFinish } from './Panels'
+import { EffectPicker } from './EffectPicker'
 import { LayerEffects } from './LayerEffects'
 import { MontageSection } from './MontageSection'
 import { CardTabs, COLORS, CORNERS, CROP, Section } from './InspectorParts'
@@ -73,7 +74,7 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
           </Section>
         </>
       )}
-      {!camera && (adjustment || Boolean(first.effects?.length)) && (
+      {!camera && (
         <Section
           // Al poner o quitar uno se vuelve a leer si debe estar abierto.
           key={`fx-${first.effects?.length ?? 0}`}
@@ -81,14 +82,15 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
           ask="video"
           title="Efectos puestos"
           icon={Sparkles}
-          initially
+          initially={adjustment || Boolean(first.effects?.length)}
           used={Boolean(first.effects?.length)}
           on={on('effects')}
           onToggle={() => commands.togglePart(ids, 'effects')}
+          keywords="añadir efecto desenfoque resplandor viñeta grano pixelar espejo after effects lista orden ojo"
         >
           {adjustment && <p className="note">Actúa sobre todo lo que tiene debajo mientras dura.</p>}
-          {!first.effects?.length && <p className="note">Añádelos desde el panel FX.</p>}
           {first.effects?.map((effect) => effectControls(effect))}
+          <EffectPicker ids={ids} worn={first.effects?.map((e) => e.id) ?? []} />
           {saveMine()}
         </Section>
       )}

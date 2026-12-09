@@ -12,6 +12,7 @@ import { ElementSound } from './ElementSound'
 import { PieceLogo } from './PieceLogo'
 import { ShapePhoto } from './PieceMedia'
 import { GraphicControls } from './GraphicControls'
+import { EffectPicker } from './EffectPicker'
 import { LayerEffects } from './LayerEffects'
 import { BackdropControl, MaterialControls } from './MaterialControls'
 import { TextTiming } from './TextTiming'
@@ -21,11 +22,12 @@ import type { InspectorCtx } from './inspectorModel'
 
 /** Los efectos que se le han puesto a un texto. */
 function AppliedEffects({ c }: { c: InspectorCtx }) {
-  const { first, effectControls, saveMine } = c
-  if (!first.effects?.length) return null
+  const { first, ids, effectControls, saveMine } = c
+  const worn = first.effects ?? []
   return (
-    <Section id="fx" ask="style" title="Efectos puestos" icon={Sparkles} initially used>
-      {first.effects.map((effect) => effectControls(effect))}
+    <Section id="fx" ask="style" title="Efectos puestos" icon={Sparkles} initially={worn.length > 0} used={worn.length > 0} keywords="añadir efecto desenfoque resplandor viñeta grano lista orden ojo">
+      {worn.map((effect) => effectControls(effect))}
+      <EffectPicker ids={ids} worn={worn.map((e) => e.id)} />
       {saveMine()}
     </Section>
   )

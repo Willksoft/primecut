@@ -40,6 +40,17 @@ identificadores de siempre siguen valiendo en proyectos, bibliotecas, plantillas
 - Los identificadores no cambian: `primecut_catalogo` con `que: "piezas"` devuelve `tipo`,
   `nombre` y `grupo` (el de uso).
 
+## Efectos «Pro · …» (con controles, como en After Effects)
+
+- Cada uno trae sus ajustes con nombre: «Desenfoque direccional» (Longitud, Dirección), «Caleidoscopio ajustable»
+  (Segmentos, Zoom, Giro, Centro), «Plano en 3D», «Partículas» (Tipo, Cantidad, Velocidad)… Salen primero en el panel
+  Efectos y en «Añadir efecto» del inspector. `primecut_catalogo` con `que: "filtros"` y `buscar` los lista con su
+  rango y lo que traen.
+- Se piden con `valores`, por el nombre del panel o su id y en las unidades del panel:
+  `{"efecto":"Desenfoque direccional","valores":{"Longitud":60,"Dirección":45}}` (un tipo de lista, por su nombre:
+  `"Tipo":"Lluvia"`). `fuerza` es la mezcla con el original y `"apagado":true` es el ojo: sigue en la lista, pero no
+  se ve ni se exporta.
+
 ## Recorridos
 
 - **58 recorridos útiles** con nombres que dicen lo que hacen (`r-in-swirl`,

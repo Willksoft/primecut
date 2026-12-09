@@ -9,6 +9,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
+import { controlledById } from '../ui/src/model/aefx.ts'
 import { ANIMATED_ENTRIES, centreOf, tunableOf, zoneOf } from '../ui/src/model/animfx.ts'
 import { BUTTON_MOVES, buttonSign } from '../ui/src/model/kit-buttons.ts'
 import { APPS } from '../ui/src/model/apps.ts'
@@ -237,19 +238,42 @@ function tuneFrom(id: string, name: string, given: unknown): Record<string, numb
   return Object.keys(tune).length ? tune : undefined
 }
 
+/**
+ * Los controles con nombre de un efecto «Pro · …» (ver ui/src/model/aefx.ts): cada uno por su nombre del panel
+ * («Longitud») o su id («length»), en las unidades que se ven (40 es «40 %»; 90, «90°»). Un tipo de lista
+ * («Nieve», «Lluvia»…) se dice con su nombre o su lugar.
+ */
+function valuesFrom(id: string, name: string, given: unknown): Record<string, number> | undefined {
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) fail('«valores» es un objeto: { "Longitud": 60 }.')
+  const effect = controlledById.get(id) ?? fail(`«${name}» no trae controles propios: sus números se ajustan con «ajustes» (los efectos «Pro · …» usan «valores»).`)
+  const values: Record<string, number> = {}
+  for (const [key, value] of Object.entries(given as Record<string, unknown>)) {
+    const control = effect.controls.find((c) => c.id === key || plain(c.label) === plain(key))
+    if (!control) return fail(`«${name}» no tiene «${key}». Tiene: ${effect.controls.map((c) => `${c.label} (${c.id})`).join(', ')}.`)
+    const place = control.options && typeof value === 'string' ? control.options.findIndex((o) => plain(o) === plain(value)) : Number(value)
+    if (typeof value === 'boolean') values[control.id] = value ? 1 : 0
+    else if (!Number.isFinite(place) || place < 0) return fail(`«valores.${key}» tiene que ser un número entre ${control.min} y ${control.max}${control.options ? ` o uno de: ${control.options.join(', ')}` : ''}.`)
+    else values[control.id] = Math.max(control.min, Math.min(control.max, place))
+  }
+  return Object.keys(values).length ? values : undefined
+}
+
 /** Los efectos de una capa: cada uno es un nombre o un objeto con sus ajustes. */
 export function effectsFrom(list: unknown[]): Applied[] {
   return list.map((entry) => {
     const spec = (typeof entry === 'string' ? { efecto: entry } : entry) as Record<string, unknown>
     const name = String(spec?.efecto ?? '')
     const found = [...EFFECTS, ...ANIMATED_ENTRIES].find((e) => e.id === name || plain(e.name) === plain(name)) ?? fail(`No existe el efecto «${name}».`)
-    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona', 'ajustes'].includes(k))
-    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona, ajustes.`)
+    const unknown = Object.keys(spec).find((k) => !['efecto', 'fuerza', 'velocidad', 'color', 'zona', 'ajustes', 'valores', 'apagado'].includes(k))
+    if (unknown) fail(`Un efecto no tiene «${unknown}». Lleva: efecto, fuerza, velocidad, color, zona, ajustes, valores, apagado.`)
     const out: Applied = { id: found.id, amount: defaultAmount(found.id) }
     if (spec.fuerza !== undefined) out.amount = Math.max(0, Math.min(1, Number(spec.fuerza)))
     if (spec.velocidad !== undefined) out.speed = Math.max(0.1, Math.min(4, Number(spec.velocidad)))
     if (spec.color !== undefined) out.tint = color(String(spec.color))
     if (spec.ajustes !== undefined) out.tune = tuneFrom(found.id, found.name, spec.ajustes)
+    if (spec.valores !== undefined) out.values = valuesFrom(found.id, found.name, spec.valores)
+    // El ojo de la lista de «Efectos puestos»: sigue en el proyecto, pero no se ve ni se exporta.
+    if (spec.apagado === true) out.off = true
     if (spec.zona !== undefined) {
       if (!zoneOf(found.id) && !centreOf(found.id)) fail(`«${found.name}» no admite zona: usa uno de los grupos «Cámara» o «Desenfoque por zonas».`)
       out.zone = zoneFrom(spec.zona as Record<string, unknown>)
@@ -267,10 +291,13 @@ export function effectWords(effect: Applied): unknown {
     ...Object.fromEntries(Object.entries(ZONE_NUMBERS).flatMap(([name, key]) => (zone[key] === undefined ? [] : [[name, zone[key]]]))),
   }
   const tune = effect.tune && Object.keys(effect.tune).length ? effect.tune : undefined
-  if (!words && !tune && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
+  const values = effect.values && Object.keys(effect.values).length ? effect.values : undefined
+  if (!words && !tune && !values && !effect.off && !effect.speed && !effect.tint && effect.amount === defaultAmount(effect.id)) return effect.id
   return {
     efecto: effect.id,
     fuerza: effect.amount,
+    ...(effect.off ? { apagado: true } : {}),
+    ...(values ? { valores: { ...values } } : {}),
     ...(effect.speed ? { velocidad: effect.speed } : {}),
     ...(effect.tint ? { color: effect.tint } : {}),
     ...(words ? { zona: words } : {}),
@@ -281,9 +308,17 @@ export function effectWords(effect: Applied): unknown {
 export function looks(search = '', limit = 60) {
   const filters = searchCatalog(FILTERS, search, (f) => `${f.name} ${f.group ?? ''}`).items
   const effects = searchCatalog([...EFFECTS, ...ANIMATED_ENTRIES], search, (e) => `${e.name} ${e.group ?? ''}`).items
+  const shown = effects.slice(0, limit)
+  // Los «Pro · …» traen controles con nombre: se dicen aquí, con su rango y lo que traen, para pasarlos en «valores».
+  const controls = Object.fromEntries(
+    shown.flatMap((e) => {
+      const own = controlledById.get(e.id)
+      return own ? [[e.name, own.controls.map((c) => (c.options ? `${c.label}: ${c.options.join(' | ')}` : `${c.label}: ${c.min} a ${c.max}${c.unit} (trae ${c.value})`))]] : []
+    }),
+  )
   return {
     filtros: { total: filters.length, lista: filters.slice(0, limit).map((f) => f.name) },
-    efectos: { total: effects.length, lista: effects.slice(0, limit).map((e) => e.name) },
+    efectos: { total: effects.length, lista: shown.map((e) => e.name), ...(Object.keys(controls).length ? { controles: controls } : {}) },
   }
 }
 

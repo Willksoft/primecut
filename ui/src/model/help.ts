@@ -616,6 +616,19 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Añadir efectos desde las propiedades',
+        about: 'Como en After Effects: pones, ordenas y apagas los efectos de una capa sin salir del inspector.',
+        steps: [
+          'Elige la capa y abre «Efectos puestos» en el panel derecho (también en textos, formas, piezas y capas de efectos).',
+          'Pulsa «Añadir efecto», escribe el nombre (por ejemplo «viñeta» o «resplandor») o elige un grupo, y pulsa el que quieras.',
+          'Cada efecto trae su ojo (apagarlo sin perder sus ajustes), flechas para subirlo o bajarlo (el orden cambia lo que se ve) y la X para quitarlo.',
+        ],
+        tips: [
+          'El panel «Efectos» sigue ahí para arrastrar efectos sobre la imagen; las dos formas ponen lo mismo.',
+          'Los efectos «Pro · …» (desenfoques, distorsiones, glitch, color, luz, partículas…) traen sus propios controles con nombre, como en After Effects: longitud y dirección, segmentos, centro, velocidad… «Mezcla con el original» los funde con la imagen sin efecto, y la flecha de cada uno lo deja como venía.',
+        ],
+      },
+      {
         title: 'Glow y brillo sin movimiento',
         about: 'Luz fija: no late ni parpadea, y se ajusta.',
         steps: [

@@ -1149,6 +1149,16 @@ test('los efectos de cámara y las zonas se ponen y se leen igual', () => {
   assert.deepEqual(fluted.tune, { flutes: 1.5, flutep: 0.5 })
   assert.deepEqual(core.effectsFrom([core.effectWords(fluted)]), [fluted])
   assert.throws(() => core.effectsFrom([{ efecto: 'Cristal acanalado', ajustes: { zoom: 2 } }]), /no tiene «zoom»/)
+  // Los efectos «Pro · …» traen controles con nombre: se piden por su nombre del panel o su id, y el ojo apaga el efecto.
+  const [direction] = core.effectsFrom([{ efecto: 'Desenfoque direccional', valores: { Longitud: 70, Dirección: 45 }, apagado: true }])
+  assert.deepEqual(direction.values, { length: 70, angle: 45 })
+  assert.equal(direction.off, true)
+  assert.deepEqual(core.effectsFrom([core.effectWords(direction)]), [direction])
+  assert.equal(core.effectsFrom([{ efecto: 'Partículas', valores: { Tipo: 'Lluvia' } }])[0].values?.kind, 1)
+  assert.throws(() => core.effectsFrom([{ efecto: 'Desenfoque direccional', valores: { Brillo: 3 } }]), /no tiene «Brillo»/)
+  assert.throws(() => core.effectsFrom([{ efecto: 'Temblor', valores: { Longitud: 3 } }]), /no trae controles propios/)
+  const listed = core.looks('Desenfoque direccional').efectos as { controles?: Record<string, string[]> }
+  assert.ok(listed.controles?.['Desenfoque direccional']?.some((line) => line.startsWith('Longitud: 0 a 100')))
   // La fuerza de un efecto se anima también en una capa de ajuste: así se hacen los cambios de escena.
   const file = join(folder, 'cambio.primecut')
   core.newProject(file, { format: '16:9', seconds: 6 })

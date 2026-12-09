@@ -5,7 +5,7 @@ import { FILTERS, filterGrade, TRANSITIONS } from './fx.ts'
 import { chainOf, LUT_ENTRIES, RECIPES, tableOf } from './luts.ts'
 import { restore, serialize } from './project.ts'
 import { cropRange } from './range.ts'
-import { newClip, removeRange, split, type Clip } from './timeline.ts'
+import { effective, newClip, removeRange, split, type Clip } from './timeline.ts'
 
 const canvas = { width: 1920, height: 1080 }
 const size = () => ({ width: 1920, height: 1080, duration: 20 })
@@ -29,6 +29,19 @@ test('una transición se reparte a los dos lados del corte sin cambiar la duraci
     ['b', 4.5, 5, 3.5],
     ['a', 6, 6.5, 4],
   ])
+})
+
+test('un efecto apagado con su ojo se queda en la lista pero no llega a la imagen', () => {
+  const clip: Clip = { ...newClip('a', 20), effects: [{ id: 'blur', amount: 0.5, off: true }, { id: 'vignette', amount: 1 }] }
+  const seen = effective(clip)
+  assert.deepEqual(seen.effects?.map((e) => e.id), ['vignette'])
+  // El clip del proyecto no cambia: el ojo solo lo apaga, no lo borra.
+  assert.equal(clip.effects?.length, 2)
+  const layer = compose([clip], [], canvas, size).segments[0].layers[0]
+  assert.deepEqual(layer.effects?.map((e) => e.id), ['vignette'])
+  // Con todos apagados, la capa queda sin efectos (y puede dibujarse sin pasar por ellos).
+  const none = compose([{ ...clip, effects: [{ id: 'blur', amount: 1, off: true }] }], [], canvas, size).segments[0].layers[0]
+  assert.equal(none.effects?.length ?? 0, 0)
 })
 
 test('sin margen en el archivo se congela el primer o el último cuadro', () => {

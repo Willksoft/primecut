@@ -285,6 +285,10 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   video tiene intensidad, tamaño y color.
 - **Ajustes de un efecto** (panel derecho, *Efectos puestos*): intensidad y, en los animados, **velocidad**, cuánto
   pesa cada cosa que hace (zoom, cortes, ondas, grano, viñeta…) y el color de los de luz. La flecha lo deja como venía.
+  Como en After Effects, ahí mismo pulsas **Añadir efecto** (con buscador y grupos), apagas cada uno con su ojo sin
+  perder sus ajustes y cambias su orden con las flechas. Los efectos **Pro · …** (40: desenfoques, distorsiones,
+  glitch, color, luz y partículas) traen sus propios controles con nombre —longitud y dirección, segmentos, centro,
+  velocidad…— y se dibujan igual en la vista previa y al exportar.
 - **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
   intensidad.
 - **Texto:** 794 estilos y, en *Animaciones*, **1.610** de entrada, salida y recorrido: 91 efectos (fundido, desenfoque, deslizar,
