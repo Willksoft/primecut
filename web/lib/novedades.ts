@@ -13,6 +13,7 @@ export const versiones: Version[] = [
   {
     numero: '1.7.1',
     cambios: [
+      'Web y portada de la aplicación: Prime Cut Pro se presenta como lo que es, motion graphics (anuncios, intros, texto animado, 3D, transiciones y plugins), con el montaje como un apartado más y no como lo primero. Cinco páginas nuevas para buscarla por lo que se quiere hacer (alternativa a After Effects, texto animado, intros y logos animados, anuncios para redes, transiciones y plugins), más preguntas frecuentes y muchas más palabras de búsqueda, en español y en inglés.',
       'Configuración → General → «Guardar informe»: guarda un archivo con tu equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores (sin proyectos ni nombres de archivos), lo copia y abre su carpeta, para mandarlo desde Soporte. La aplicación lleva un registro de errores que guarda solo los últimos.',
       'La portada, la primera vez, ofrece tres caminos: «Cortar un video», «Usar una plantilla» (baja a la galería) y «Ver cómo se usa» (abre la ayuda en Primeros pasos).',
       'Web: mejor posicionamiento en buscadores. Todas las páginas llevan imagen al compartirlas en redes, títulos y descripciones de la medida que enseña Google, y la documentación que aún no está en inglés ya no se ofrece como traducción. El dominio vercel.app dejó de indexarse y el sitio tiene su favicon.ico.',

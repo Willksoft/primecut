@@ -21,11 +21,11 @@ Todo lo que pide la ficha, listo para copiar. Las capturas están en `capturas/`
 
 ## Descripción corta
 
-Editor de video gratis para Windows. Corta rápido y crea videos animados con 921 piezas y 58 plantillas en capas. Sin cuenta y sin nube.
+Motion graphics y editor de video gratis para Windows: 940 piezas animadas y 59 plantillas en capas. Sin cuenta y sin nube.
 
 ## Descripción
 
-Prime Cut Pro es un editor de video para Windows que junta dos cosas: cortar rápido y crear videos animados con piezas ya hechas.
+Prime Cut Pro es una aplicación de motion graphics y edición de video para Windows: crea anuncios, intros, texto animado y videos con piezas ya hechas, y móntalos en un timeline completo.
 
 Abre una de las 58 plantillas, cambia los textos, los colores, las fotos y el logo, y exporta. O parte de cero con 921 piezas animadas: notificaciones, mensajes, carruseles, mapas, datos, botones, rótulos y pantallas de aplicación, todas editables en capas.
 

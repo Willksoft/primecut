@@ -2,8 +2,8 @@
 
 *Español · [English](README.en.md)*
 
-**Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas): cortar, ordenar, mezclar pistas, añadir texto, transiciones, efectos y LUTs,
-crear videos animados con piezas y proyectos ya hechos, y exportar rápido. Todo en tu equipo, sin cuenta ni nube.
+**Dale vida a tus ideas.** Motion graphics y editor de video para Windows (y Mac y Linux, en pruebas): anuncios, intros, texto animado, 3D y cámaras, transiciones, plugins, efectos y LUTs,
+videos animados con piezas y proyectos ya hechos, y un timeline completo para montarlos y exportar. Todo en tu equipo, sin cuenta ni nube.
 
 - 940 piezas animadas y 59 plantillas listas para personalizar con tus textos, colores, fotos y logo.
 - Timeline magnético con 64 pistas de video y 64 de audio, y exportación sin recodificar cuando el material lo permite.

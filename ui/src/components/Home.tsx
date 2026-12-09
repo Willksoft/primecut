@@ -41,14 +41,14 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
         ) : (
           <>
             <h2>Dale vida a tus ideas</h2>
-            <p>Corta al cuadro, anima textos y piezas, mezcla música y exporta, todo en tu equipo.</p>
+            <p>Anuncios, intros y texto animado con piezas ya hechas, y un editor completo para montarlos. Todo en tu equipo.</p>
             {/* Quien llega por primera vez elige por dónde empezar, en vez de un solo botón. */}
             <div className="hero-choices" role="group" aria-label="Por dónde empezar">
-              <button className="hero-button" onClick={commands.newProject} title="Empieza un proyecto vacío y arrastra tus videos">
-                Cortar un video
-              </button>
-              <button className="hero-button hero-button-ghost" onClick={onTemplates} title="Un anuncio o un reel ya hecho: cambias los textos, los colores y el logo">
+              <button className="hero-button" onClick={onTemplates} title="Un anuncio, una intro o un reel ya hechos: cambias los textos, los colores y el logo">
                 Usar una plantilla
+              </button>
+              <button className="hero-button hero-button-ghost" onClick={commands.newProject} title="Empieza un proyecto vacío: arrastra tus videos o añade piezas animadas">
+                Proyecto en blanco
               </button>
               <button className="hero-button hero-button-ghost" onClick={onHelp} title="La ayuda de la aplicación, paso a paso">
                 Ver cómo se usa

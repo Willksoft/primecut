@@ -7,9 +7,9 @@ const es = {
     texto: 'De tus clips al video vertical para Reels, paso a paso. Cada paso es un tutorial grabado en la interfaz de verdad.',
     pasos: [
       { slug: 'primer-video', titulo: 'Importa tus clips' },
-      { slug: 'cortar-y-recortar', titulo: 'Corta lo que sobra' },
       { slug: 'usar-una-plantilla', titulo: 'Empieza con una plantilla' },
       { slug: 'piezas-animadas', titulo: 'Añade piezas animadas' },
+      { slug: 'cortar-y-recortar', titulo: 'Ajusta el ritmo' },
       { slug: 'color-y-luts', titulo: 'Dale color' },
       { slug: 'formato-vertical', titulo: 'Pásalo a vertical' },
     ],
@@ -18,7 +18,7 @@ const es = {
   },
   usos: {
     titulo: 'Para lo que hagas',
-    texto: 'El mismo editor sirve para un reel, el anuncio de tu negocio o una clase de una hora.',
+    texto: 'Gráficos animados para un reel, el anuncio de tu negocio, la intro de tu canal o una clase de una hora.',
     filas: [
       {
         id: 'redes',
@@ -57,7 +57,7 @@ const es = {
         id: 'youtube',
         titulo: 'YouTube y clases',
         texto:
-          'Corta horas de grabación con la tecla S, quita los silencios con la tecla X, añade títulos y exporta en 1080p o 4K.',
+          'Títulos animados, gráficos y capítulos para tus videos y tus clases, y un timeline completo para montarlos y exportarlos en 1080p o 4K.',
         video: '/media/hero.mp4',
         portada: '/media/hero.jpg',
         vertical: false,
@@ -88,9 +88,9 @@ const en: typeof es = {
     texto: 'From your clips to a vertical video for Reels, step by step. Each step is a tutorial recorded in the real interface.',
     pasos: [
       { slug: 'primer-video', titulo: 'Import your clips' },
-      { slug: 'cortar-y-recortar', titulo: 'Cut what you do not need' },
       { slug: 'usar-una-plantilla', titulo: 'Start from a template' },
       { slug: 'piezas-animadas', titulo: 'Add animated graphics' },
+      { slug: 'cortar-y-recortar', titulo: 'Tighten the pacing' },
       { slug: 'color-y-luts', titulo: 'Give it color' },
       { slug: 'formato-vertical', titulo: 'Make it vertical' },
     ],
@@ -99,7 +99,7 @@ const en: typeof es = {
   },
   usos: {
     titulo: 'For whatever you make',
-    texto: 'The same editor works for a reel, an ad for your business or an hour-long class.',
+    texto: 'Animated graphics for a reel, an ad for your business, your channel intro or an hour-long class.',
     filas: [
       {
         id: 'redes',
@@ -138,7 +138,7 @@ const en: typeof es = {
         id: 'youtube',
         titulo: 'YouTube and classes',
         texto:
-          'Cut hours of footage with the S key, remove the silences with the X key, add titles and export in 1080p or 4K.',
+          'Animated titles, graphics and chapters for your videos and classes, and a full timeline to assemble and export them in 1080p or 4K.',
         video: '/media/hero.mp4',
         portada: '/media/hero.jpg',
         vertical: false,

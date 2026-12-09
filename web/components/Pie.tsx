@@ -25,11 +25,23 @@ export function Pie({ lang }: { lang: Idioma }) {
           <div>
             <h3>{t.funciones}</h3>
             <ul>
-              {funciones.map((f) => (
-                <li key={f.slug}>
-                  <Link href={a(`/funciones/${f.slug}`)}>{f.nombre}</Link>
-                </li>
-              ))}
+              {funciones
+                .filter((f) => !f.tema)
+                .map((f) => (
+                  <li key={f.slug}>
+                    <Link href={a(`/funciones/${f.slug}`)}>{f.nombre}</Link>
+                  </li>
+                ))}
+            </ul>
+            <h3 style={{ marginTop: 24 }}>{t.paraQue}</h3>
+            <ul>
+              {funciones
+                .filter((f) => f.tema)
+                .map((f) => (
+                  <li key={f.slug}>
+                    <Link href={a(`/funciones/${f.slug}`)}>{f.nombre}</Link>
+                  </li>
+                ))}
             </ul>
           </div>
           <div>

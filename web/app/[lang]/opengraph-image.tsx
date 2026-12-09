@@ -11,8 +11,8 @@ export default async function Image({ params }: { params: Promise<{ lang: string
   return imagenOg({
     titulo: t(lang, { es: 'Dale vida a tus ideas', en: 'Bring your ideas to life' }),
     subtitulo: t(lang, {
-      es: 'Editor de video gratis para Windows. Sin cuenta y sin nube.',
-      en: 'Free video editor for Windows. No account, no cloud.',
+      es: 'Motion graphics y editor de video gratis para Windows. Sin cuenta y sin nube.',
+      en: 'Free motion graphics and video editor for Windows. No account, no cloud.',
     }),
   })
 }

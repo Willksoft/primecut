@@ -5,6 +5,7 @@ export const versiones: Version[] = [
   {
     numero: '1.7.1',
     cambios: [
+      'Website and app home screen: Prime Cut Pro now presents itself as what it is, motion graphics (ads, intros, animated text, 3D, transitions, and plugins), with editing as one more section rather than the headline. Five new pages to find it by what you want to do (After Effects alternative, animated text, animated logo intros, ads for social media, transitions and plugins), more FAQs, and many more search keywords, in Spanish and English.',
       'Settings → General → “Save report”: saves a file with your computer, the versions, FFmpeg, the graphics card and the latest errors (no projects or file names), copies it and opens its folder, to send from Support. The app keeps an error log that holds only the latest ones.',
       'On first launch the home screen offers three paths: “Cut a video”, “Use a template” (scrolls to the gallery) and “See how it works” (opens the help at Getting started).',
       'Web: better ranking in search engines. Every page now has a social sharing image, titles and descriptions sized the way Google shows them, and documentation not yet translated is no longer offered as an English version. The vercel.app domain is no longer indexed and the site has its favicon.ico.',

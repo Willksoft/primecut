@@ -5,7 +5,7 @@ const es = {
   portada: {
     insignia: 'Gratis para Windows 10 y 11',
     titular: ['Dale', 'vida', 'a', 'tus', 'ideas'],
-    entradaInicio: 'Editor de video para cortar rápido y crear videos animados con piezas ya hechas.',
+    entradaInicio: 'Motion graphics para crear anuncios, intros, texto animado y videos con piezas ya hechas, y un editor completo para montarlos.',
     entradaCifras: '940 piezas y 59 plantillas',
     entradaFin: 'para personalizar con tus textos, colores y logo.',
     probar: 'Pruébalo aquí',
@@ -24,7 +24,7 @@ const es = {
       'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
     funcionesTitulo: 'Herramientas para cada video',
     funcionesTexto: 'Lo común está a un clic y en español. Lo avanzado, cuando lo necesites.',
-    pestanas: ['Corta', 'Anima', 'Subtitula', 'Publica'],
+    pestanas: ['Anima', 'Plantillas', '3D y cámaras', 'Publica'],
     avanzadoTitulo: 'Lo avanzado, en tu equipo',
     avanzadoTexto:
       'Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet y sin suscripción.',
@@ -199,7 +199,7 @@ const en: typeof es = {
   portada: {
     insignia: 'Free for Windows 10 and 11',
     titular: ['Bring', 'your', 'ideas', 'to', 'life'],
-    entradaInicio: 'A video editor for cutting fast and making animated videos from ready-made pieces.',
+    entradaInicio: 'Motion graphics for making ads, intros, animated text, and videos from ready-made pieces, plus a full editor to put them together.',
     entradaCifras: '940 pieces and 59 templates',
     entradaFin: 'to customize with your own text, colors, and logo.',
     probar: 'Try it here',
@@ -218,7 +218,7 @@ const en: typeof es = {
       'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',
     funcionesTitulo: 'Tools for every video',
     funcionesTexto: 'The everyday tools are one click away. The advanced ones are there when you need them.',
-    pestanas: ['Cut', 'Animate', 'Subtitle', 'Publish'],
+    pestanas: ['Animate', 'Templates', '3D and cameras', 'Publish'],
     avanzadoTitulo: 'The advanced stuff, on your computer',
     avanzadoTexto:
       'Background removal, motion tracking, 3D with cameras, masks, and text animators. It all works offline, with no subscription.',

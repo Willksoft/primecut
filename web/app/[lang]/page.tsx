@@ -33,7 +33,7 @@ import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
 
 /** Funciones que se enseñan en las pestañas, en el orden de sus nombres. */
-const PESTANAS = ['editor-de-video', 'motion-graphics', 'subtitulos-automaticos', 'exportar-video']
+const PESTANAS = ['motion-graphics', 'plantillas', 'animacion-3d', 'exportar-video']
 
 export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const lang = await idiomaDe(params)

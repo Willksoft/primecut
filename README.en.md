@@ -1,10 +1,10 @@
-<!-- fuente: README.md 50352d33ff9f -->
+<!-- fuente: README.md 3380c99c9c28 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
 
-**Bring your ideas to life.** Video editor for Windows (and Mac and Linux, in testing): cut, arrange, mix tracks, add text, transitions, effects and LUTs,
-create animated videos from ready-made pieces and projects, and export fast. Everything on your computer, no account or cloud.
+**Bring your ideas to life.** Motion graphics and video editor for Windows (and Mac and Linux, in testing): ads, intros, animated text, 3D and cameras, transitions, plugins, effects and LUTs,
+animated videos from ready-made pieces and projects, and a full timeline to assemble and export them. Everything on your computer, no account or cloud.
 
 - 940 animated pieces and 59 ready-made templates to customize with your own text, colors, photos and logo.
 - Magnetic timeline with 64 video tracks and 64 audio tracks, and export without re-encoding when the material allows it.

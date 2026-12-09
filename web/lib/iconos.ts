@@ -1,11 +1,16 @@
 /** El icono de cada función, en un solo sitio. */
-import { Agent, Blend, Camera, Captions, Scissors, Sparkles, Templates, Upload, Wand2, type Icon } from '@/components/glifos'
+import { Agent, Blend, Camera, Captions, Film, Motion, Shapes, Smartphone, Sparkles, Templates, Transition, Type, Upload, Wand2, type Icon } from '@/components/glifos'
 
 export const iconoFuncion: Record<string, Icon> = {
-  'editor-de-video': Scissors,
+  'editor-de-video': Film,
   'motion-graphics': Sparkles,
   plantillas: Templates,
+  'alternativa-a-after-effects': Motion,
   'animacion-3d': Camera,
+  'tipografia-cinetica': Type,
+  'intros-y-logos-animados': Shapes,
+  'anuncios-para-redes': Smartphone,
+  'transiciones-y-plugins': Transition,
   'subtitulos-automaticos': Captions,
   'color-y-efectos': Blend,
   'quitar-fondo': Wand2,

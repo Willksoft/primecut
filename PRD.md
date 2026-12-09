@@ -2,7 +2,7 @@
 
 *Español · [English](PRD.en.md)*
 
-**Dale vida a tus ideas.** Editor de video para Windows (y Mac y Linux, en pruebas) para cortar rápido y crear videos animados sin saber de motion graphics.
+**Dale vida a tus ideas.** Motion graphics y editor de video para Windows (y Mac y Linux, en pruebas) para crear anuncios, intros y videos animados sin saber de motion graphics, y montarlos en un timeline completo. Cortar es lo básico y no es lo que la distingue.
 
 | | |
 |---|---|

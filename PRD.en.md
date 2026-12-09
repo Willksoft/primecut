@@ -2,7 +2,7 @@
 
 *[Español](PRD.md) · English*
 
-**Bring your ideas to life.** A video editor for Windows (and Mac and Linux, in testing) to cut fast and make animated videos without knowing motion graphics.
+**Bring your ideas to life.** A motion graphics and video editor for Windows (and Mac and Linux, in testing) to make ads, intros, and animated videos without knowing motion graphics, and assemble them on a full timeline. Cutting is the basics and not what sets it apart.
 
 | | |
 |---|---|

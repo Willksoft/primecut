@@ -1,17 +1,17 @@
 /** English site copy. Same exports and types as lib/contenido.ts. */
-import type { Funcion } from '../contenido'
+import { ORDEN, type Funcion } from '../contenido'
 
-export const funciones: Funcion[] = [
+const lista: Funcion[] = [
   {
     slug: 'editor-de-video',
-    nombre: 'Fast cutting',
-    titulo: 'Cut in seconds',
+    nombre: 'Editing',
+    titulo: 'A full timeline for assembling',
     resumen:
-      'Magnetic timeline: delete a clip and the gap closes itself. Split, trim to the cursor, and remove silences in one go, all from the keyboard.',
+      'When it is time to assemble, there is a magnetic timeline with 64 video and 64 audio tracks, multicam, and keyboard shortcuts. The basics are there, and they are not all it does.',
     seoTitulo: 'Video editor for Windows with a magnetic timeline',
     seoDescripcion:
-      'Cut videos fast on Windows: magnetic timeline, 64 video and 64 audio tracks, silence removal, multicam, and export without re-encoding.',
-    claves: ['video editor for Windows', 'cut video', 'remove silences', 'magnetic timeline', 'multicam'],
+      'Video editor for Windows with a magnetic timeline, 64 video and 64 audio tracks, multicam, silence removal, and export without re-encoding.',
+    claves: ['video editor for Windows', 'video editor with timeline', 'video editing software', 'remove silences', 'magnetic timeline', 'multicam'],
     alt: 'Prime Cut Pro timeline with clips on several tracks and the playhead.',
     oscura: true,
     puntos: ['64 video and 64 audio tracks', 'Multicam synced by sound', 'Exports without re-encoding when the footage allows it'],
@@ -47,7 +47,18 @@ export const funciones: Funcion[] = [
     seoTitulo: 'Motion graphics ready for your videos, no After Effects',
     seoDescripcion:
       '940 animated pieces and 59 templates to customize with your text, colors, photos, and logo. Import and export Lottie and SVG. Make animated ads on Windows without knowing animation.',
-    claves: ['motion graphics', 'animated video templates', 'animated ad', 'video animations', 'no After Effects', 'Lottie', 'import SVG'],
+    claves: [
+      'motion graphics',
+      'free motion graphics software',
+      'animated video templates',
+      'animated ad',
+      'video animations',
+      'animated intros',
+      'animated text',
+      'no After Effects',
+      'Lottie',
+      'import SVG',
+    ],
     alt: 'Graphics catalog with animated buttons: glowing pill, gradient border, nebula, and more.',
     oscura: true,
     puntos: ['940 pieces, many with their own sound', 'Import and export Lottie, and import SVG', 'Select several layers and align them'],
@@ -306,7 +317,22 @@ export const funciones: Funcion[] = [
     seoTitulo: 'Make videos with AI: type what you want and it builds itself',
     seoDescripcion:
       'Agent screen in Prime Cut Pro: describe the video and the AI builds it in layers, reviews it, and hands it over. Use your Anthropic, OpenAI, Google, and other keys, or a model on your computer. Everything undoes with Ctrl+Z.',
-    claves: ['make video with AI', 'AI agents', 'MCP', 'AI video editor', 'recreate video', 'Claude Code', 'Cursor', 'Codex', 'Gemini CLI'],
+    claves: [
+      'make video with AI',
+      'edit video with AI',
+      'AI agents',
+      'AI agent for video',
+      'MCP server',
+      'MCP for video editing',
+      'AI video editor',
+      'recreate video',
+      'Claude Code',
+      'Cursor',
+      'Codex',
+      'Gemini CLI',
+      'OpenAI',
+      'Anthropic',
+    ],
     alt: 'Prime Cut Pro Agent screen at work: the log of what it does, the frames it checks, the preview, and the timeline of the video it builds.',
     oscura: true,
     puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
@@ -382,7 +408,258 @@ export const funciones: Funcion[] = [
       },
     ],
   },
+  {
+    slug: 'alternativa-a-after-effects',
+    nombre: 'After Effects alternative',
+    titulo: 'After Effects-style motion graphics, free and on your computer',
+    resumen:
+      'Keyframes with curves, motion paths, text animators, 3D with cameras, masks, and motion blur, with no subscription, no account, and no cloud. Plus 940 ready-made pieces so you do not start from zero.',
+    seoTitulo: 'Free After Effects alternative for Windows',
+    seoDescripcion:
+      'A free After Effects alternative for Windows: keyframes with curves, 3D, cameras, masks, text animators, Lottie, and 940 animated pieces.',
+    claves: [
+      'After Effects alternative',
+      'free After Effects alternative',
+      'After Effects free',
+      'free motion graphics software',
+      'animation software for video',
+      'motion graphics for Windows',
+      'keyframes',
+      'Lottie',
+    ],
+    alt: 'Prime Cut Pro timeline with an animated piece and its keyframes.',
+    oscura: true,
+    tema: true,
+    puntos: ['Keyframes with curves and motion paths', '3D, cameras, and text animators', 'No subscription, no account, no cloud'],
+    apartados: [
+      {
+        titulo: 'Animate the same things',
+        texto:
+          'Position, scale, rotation, opacity, anchor, shape corners, and text spacing: any property has its keyframes and its curve, with curved paths and motion blur. When you do not want to touch keyframes, pick an entrance or an exit and you are done.',
+      },
+      {
+        titulo: 'Ready-made pieces',
+        texto:
+          '940 animated pieces (buttons, notifications, maps, data, wipes…) and 59 layered templates. You change the text, colors, photos, and logo from a panel, or animate from scratch.',
+      },
+      {
+        titulo: '3D and cameras',
+        texto: 'Depth, tilt, and 3D rotation on every layer, plus 32 cameras with 24 to 135 mm lenses and dolly, orbit, and crane moves.',
+      },
+      {
+        titulo: 'Text and shapes',
+        texto:
+          'Text animators by letter, word, or line; a pen tool with points and handles, strokes that draw themselves, repeaters, and deformers.',
+      },
+      {
+        titulo: 'Lottie and SVG',
+        texto: 'Import SVG (from Figma, for example) as editable layers, and import and export Lottie for the web or an app.',
+      },
+      {
+        titulo: 'With a transparent background',
+        texto: 'Export your graphics with alpha in ProRes 4444, WebM VP9, or a folder of PNGs, to use them in another editor.',
+      },
+      {
+        titulo: 'What it is not',
+        texto:
+          'It does not open After Effects projects (.aep) or use its plugins: it is a different application, with its own format, made for the same kind of work. It does import Premiere, DaVinci, and Final Cut edits (.xml and .edl).',
+      },
+    ],
+  },
+  {
+    slug: 'tipografia-cinetica',
+    nombre: 'Animated text',
+    titulo: 'Animated titles and text, letter by letter',
+    resumen:
+      'Entrances and exits by letter, word, or line, text animators, glowing styles, and thousands of fonts. For titles, lower thirds, and phrases that move to the beat of your video.',
+    seoTitulo: 'Animated text and titles for video, free on Windows',
+    seoDescripcion:
+      'Make animated text and kinetic typography on Windows: animators by letter, word, or line, glowing styles, 34 subtitle styles, and about 2,100 free fonts.',
+    claves: [
+      'animated text',
+      'animated titles',
+      'kinetic typography',
+      'text animation for video',
+      'lower thirds',
+      'TikTok-style subtitles',
+      'animated text for Reels',
+      'word by word captions',
+    ],
+    alt: 'Prime Cut Pro animating a text letter by letter in the viewer.',
+    oscura: true,
+    tema: true,
+    puntos: ['Text animators by letter, word, or line', '34 subtitle styles and 617 captions', 'About 2,100 free fonts plus the ones on your Windows'],
+    apartados: [
+      {
+        titulo: 'Text animators',
+        texto: 'Move, rotate, stretch, space out, tint, or blur spread across letters, words, or lines, tied to the entrance, the exit, or running all the time.',
+      },
+      {
+        titulo: 'Ready-made entrances and exits',
+        texto: 'You choose how the text comes in and goes out, with no keyframes. When you want more control, any property has its curve.',
+      },
+      {
+        titulo: 'Word by word',
+        texto:
+          'Captions mark each word to the beat of the voice, with 617 ready captions and 34 subtitle styles. Subtitles come from your voice, on your computer.',
+      },
+      {
+        titulo: 'Glow and glass',
+        texto: 'Text styles with glow and glass that blurs what is behind. Each design exists once, and color and finish are settings.',
+      },
+      {
+        titulo: 'Your fonts',
+        texto: 'The app\'s own, the ones on your Windows, and about 2,100 free ones. Import your .ttf or .otf and they travel inside the project.',
+      },
+      {
+        titulo: 'Lower thirds and labels',
+        texto: 'Labels and lower thirds, animated messages and alerts that fill in with your text, and that you can pin to something moving with tracking.',
+      },
+    ],
+  },
+  {
+    slug: 'intros-y-logos-animados',
+    nombre: 'Intros and animated logos',
+    titulo: 'Animate your logo and make your intro',
+    resumen:
+      'Put your logo in an intro piece and it picks up your colors, with its entrance, exit, and sound. Export with a transparent background or leave it inside your video.',
+    seoTitulo: 'Animated intros and logos, free, no After Effects',
+    seoDescripcion:
+      'Make logo intros and logo animations free on Windows: pick a piece, add your logo with its colors, and export with a transparent background in ProRes 4444, WebM, or PNG.',
+    claves: [
+      'animated logo intro',
+      'animate logo free',
+      'logo animation',
+      'logo reveal',
+      'YouTube intro',
+      'logo intro without After Effects',
+      'animated video intro',
+    ],
+    alt: 'An intro piece with an animated logo in the Prime Cut Pro viewer.',
+    oscura: true,
+    tema: true,
+    puntos: ['Your logo in any piece, with its colors', 'Transparent background in ProRes, WebM, or PNG', 'Many pieces come with their sound'],
+    apartados: [
+      {
+        titulo: 'Your logo in the piece',
+        texto: 'You pick the intro piece, drop your logo in, and the piece takes its colors. You change text, photos, and speed from the panel.',
+      },
+      {
+        titulo: 'Entrances and exits',
+        texto: 'Each piece comes in and goes out with its animation. You change the duration, the curve, and the motion blur when you want more control.',
+      },
+      {
+        titulo: 'With sound',
+        texto: 'Many of the 940 pieces come with their sound, which you mix on the timeline like any audio.',
+      },
+      {
+        titulo: 'For another program',
+        texto: 'Check "Transparent background" and export the animated logo as ProRes 4444, WebM, or a folder of PNGs, or save it as Lottie.',
+      },
+      {
+        titulo: 'At the start and at the end',
+        texto: 'Put it at the opening of your video, as a closing with your brand, or between scenes, with a transition between clips.',
+      },
+    ],
+  },
+  {
+    slug: 'anuncios-para-redes',
+    nombre: 'Ads for social media',
+    titulo: 'Animated ads for Reels, TikTok, and Shorts',
+    resumen:
+      'Offers, prices, app launches, and promos that come in with motion. Start with one of the 59 templates in 9:16, 4:5, or 16:9, change the text, colors, and logo, and export for each network.',
+    seoTitulo: 'Make animated ads for Reels, TikTok, and Shorts',
+    seoDescripcion:
+      'Make animated ads and promos for Reels, TikTok, and Shorts on Windows: 59 templates in 9:16, 4:5, and 16:9, 940 animated pieces, and export for each network.',
+    claves: [
+      'animated ad',
+      'make Instagram ads',
+      'video for Reels',
+      'video for TikTok',
+      'ad for Shorts',
+      'app promo video',
+      'product video',
+      'ad templates',
+    ],
+    alt: 'An ad template with an animated offer in the Prime Cut Pro viewer.',
+    oscura: true,
+    tema: true,
+    puntos: ['59 templates in 9:16, 4:5, and 16:9', '940 animated pieces with your text and your logo', 'Export presets for each network'],
+    apartados: [
+      {
+        titulo: 'Start from a template',
+        texto: 'Landscape ads for apps and services, vertical reels with captions, real-estate tours, and promos with music.',
+      },
+      {
+        titulo: 'Your brand on everything',
+        texto: 'You change text, colors, photos with their framing, and your logo from the panel, without redoing the animation.',
+      },
+      {
+        titulo: 'A piece for everything',
+        texto: 'Offers, prices, buttons, polls, messages, notifications, maps, calendars, and data that draws itself.',
+      },
+      {
+        titulo: 'From one format to another',
+        texto: 'The project switches between 16:9, 9:16, 1:1, and 4:5 without redoing anything.',
+      },
+      {
+        titulo: 'With AI, if you want',
+        texto: 'Type the ad you want on the Agent screen and the AI builds it in layers that you then fine-tune by hand.',
+      },
+      {
+        titulo: 'All on your computer',
+        texto: 'No account, no cloud, and no subscription. Your originals are never touched.',
+      },
+    ],
+  },
+  {
+    slug: 'transiciones-y-plugins',
+    nombre: 'Transitions and plugins',
+    titulo: 'Transitions, plugins, and effects you install',
+    resumen:
+      'More than a hundred transitions and plugins with settings, such as Grid, which breaks the scene into tiles in the order you choose. Install your own as a .pcp file or make one.',
+    seoTitulo: 'Video transitions and plugins, free for Windows',
+    seoDescripcion:
+      'Video transitions, grid transitions, and plugins with settings for Windows: more than a hundred transitions and .pcp plugins that you install, make, and share.',
+    claves: [
+      'video transitions',
+      'grid transition',
+      'transition plugins',
+      'free video editing plugins',
+      'transitions for Reels',
+      'transition effects',
+    ],
+    alt: 'The Prime Cut Pro transitions panel with its cards in motion.',
+    oscura: true,
+    tema: true,
+    puntos: ['More than a hundred transitions', 'Plugins with settings, installable as .pcp', 'Grid: tiles in the order you choose'],
+    apartados: [
+      {
+        titulo: 'Transitions between clips',
+        texto: 'The Transitions module shows them, and you drop one on the cut between two clips with the duration you want.',
+      },
+      {
+        titulo: 'Grid',
+        texto:
+          'Breaks the scene into tiles that appear one after another, in rows, in a spiral, like a chessboard, or at random. It works between clips and as an entrance or exit of a layer.',
+      },
+      {
+        titulo: 'Plugins with settings',
+        texto: 'Each plugin has its controls in the Plugins module: transitions, text, animations, and tools for making things.',
+      },
+      {
+        titulo: 'Install and share',
+        texto: 'A plugin is a .pcp file: you install it from Plugins, make your own, or hand it to someone else.',
+      },
+      {
+        titulo: 'With the live preview',
+        texto: 'The viewer shows what gets exported, so the transition looks the same when you save the video.',
+      },
+    ],
+  },
 ]
+
+export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => f.slug === slug))
 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
@@ -394,6 +671,22 @@ export const pasos = [
 
 export const preguntas = [
   { p: 'Is it really free?', r: 'Yes. Download the installer and use every feature, with no account or subscription.' },
+  {
+    p: 'Is it a free After Effects alternative?',
+    r: 'It is made for the same kind of work: keyframes with curves, motion paths, 3D with cameras, masks, text animators, Lottie and SVG, and 940 ready-made pieces. It does not open After Effects projects or use its plugins, and it does not do everything After Effects does, but for ads, intros, and animated graphics you do not need a subscription.',
+  },
+  {
+    p: 'Can I make logo intros, animated text, and ads for Reels, TikTok, and Shorts?',
+    r: 'Yes, that is what it is for. Pick a piece or one of the 59 templates, change the text, colors, and logo, and export in 9:16, 4:5, 1:1, or 16:9. If you need to lay it over another video, export with a transparent background.',
+  },
+  {
+    p: 'Can I use it with Claude, Codex, Cursor, or another AI?',
+    r: 'Yes. Claude Code, Codex, Gemini CLI, Cursor, VS Code, Windsurf, Antigravity, OpenCode, and Claude Desktop connect through the MCP server or the console that comes with Prime Cut Pro. And the Agent screen works with your own key from Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, or xAI.',
+  },
+  {
+    p: 'Is it open source?',
+    r: 'Yes, under the MIT license. The code is at github.com/Willksoft/primecut; third-party material, such as some sounds, is marked in AVISOS-DE-TERCEROS.md.',
+  },
   { p: 'Is the app in English?', r: 'Not yet. Prime Cut Pro’s interface is in Spanish for now. This website is in English and Spanish.' },
   {
     p: 'Are my videos uploaded anywhere?',
