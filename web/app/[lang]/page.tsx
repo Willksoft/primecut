@@ -257,6 +257,20 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
         </div>
       </section>
 
+      <section className="seccion seccion--completa" aria-labelledby="preguntas-titulo">
+        <div className="envoltura preguntas-dos">
+          <div className="preguntas-dos__cabeza">
+            <h2 id="preguntas-titulo" className="titulo-seccion">
+              {x.preguntasTitulo}
+            </h2>
+            <p>
+              <Link href={ruta(lang, '/preguntas')}>{x.verPreguntas}</Link>
+            </p>
+          </div>
+          <Preguntas lang={lang} lista={preguntas.slice(0, 6)} />
+        </div>
+      </section>
+
       {tutoriales.length > 0 && (
         <section id="tutoriales" className="seccion" aria-labelledby="tutoriales-titulo">
           <div className="envoltura">
@@ -273,20 +287,6 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           </div>
         </section>
       )}
-
-      <section className="seccion seccion--completa" aria-labelledby="preguntas-titulo">
-        <div className="envoltura preguntas-dos">
-          <div className="preguntas-dos__cabeza">
-            <h2 id="preguntas-titulo" className="titulo-seccion">
-              {x.preguntasTitulo}
-            </h2>
-            <p>
-              <Link href={ruta(lang, '/preguntas')}>{x.verPreguntas}</Link>
-            </p>
-          </div>
-          <Preguntas lang={lang} lista={preguntas.slice(0, 6)} />
-        </div>
-      </section>
 
       <BandaFinal lang={lang} />
 
