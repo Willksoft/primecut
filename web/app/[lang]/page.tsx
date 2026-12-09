@@ -8,10 +8,9 @@ import { Avanzado } from '@/components/Avanzado'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
-import { PanelFuncion, Planes, Preguntas } from '@/components/Bloques'
+import { Planes, Preguntas } from '@/components/Bloques'
 import { Editor } from '@/components/demo/Editor'
 import { JsonLd } from '@/components/JsonLd'
-import { Pestanas } from '@/components/Pestanas'
 import { VentanaApp } from '@/components/VentanaApp'
 import { VideoPortada } from '@/components/VideoPortada'
 import { contenido } from '@/lib/datos'
@@ -32,15 +31,11 @@ import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
 
-/** Funciones que se enseñan en las pestañas, en el orden de sus nombres. */
-const PESTANAS = ['motion-graphics', 'plantillas', 'animacion-3d', 'exportar-video']
-
 export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const lang = await idiomaDe(params)
-  const { porSlug, preguntas } = contenido(lang)
+  const { preguntas } = contenido(lang)
   const x = portada[lang].portada
   const xt = textosTutoriales[lang]
-  const f = (slug: string) => porSlug(slug)!
   const xs = secciones[lang]
   const pasos = xs.recorrido.pasos.flatMap(({ slug, titulo }) => {
     const t = tutorial(slug)
@@ -188,24 +183,6 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </a>
             <p>{x.abrirDemoTexto}</p>
           </div>
-        </div>
-      </section>
-
-      <section id="funciones" className="seccion" aria-labelledby="funciones-titulo">
-        <div className="envoltura">
-          <div className="seccion__cabeza">
-            <h2 id="funciones-titulo" className="titulo-seccion titulo-seccion--centro">
-              {x.funcionesTitulo}
-            </h2>
-            <p className="entrada entrada--centro">{x.funcionesTexto}</p>
-          </div>
-          <Pestanas
-            lang={lang}
-            pestanas={PESTANAS.map((slug, i) => ({
-              nombre: x.pestanas[i],
-              panel: <PanelFuncion lang={lang} funcion={f(slug)} />,
-            }))}
-          />
         </div>
       </section>
 

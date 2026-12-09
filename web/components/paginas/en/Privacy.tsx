@@ -18,7 +18,7 @@ export default function Privacy() {
       titulo="Privacy policy"
       miga="Privacy"
       ruta="/privacidad"
-      entrada={`${sitio.nombre} is a video editor that runs on your computer. It has no accounts, doesn't upload your files and doesn't send usage data. Here is exactly what it saves and when it connects to the internet.`}
+      entrada={`${sitio.nombre} is a motion graphics app that runs on your computer. It has no accounts, doesn't upload your files and doesn't send usage data. Here is exactly what it saves and when it connects to the internet.`}
       actualizado="December 8, 2026"
     >
       <h2>Who is responsible</h2>

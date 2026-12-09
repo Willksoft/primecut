@@ -37,14 +37,14 @@ export const ORDEN = [
 const lista: Funcion[] = [
   {
     slug: 'editor-de-video',
-    nombre: 'Edición y montaje',
-    titulo: 'Un timeline completo para montar',
+    nombre: 'Timeline',
+    titulo: 'Un timeline para ordenar tus piezas',
     resumen:
-      'Cuando toca montar, hay un timeline magnético con 64 pistas de video y 64 de audio, multicámara y atajos de teclado. Lo básico está, y no es lo único que hace.',
-    seoTitulo: 'Editor de video para Windows con timeline magnético',
+      'Tus piezas animadas, textos y clips viven en un timeline con capas, hasta 64 pistas de video y 64 de audio, y atajos de teclado. Sirve para juntarlo todo; lo importante son las animaciones.',
+    seoTitulo: 'Timeline con capas para tus motion graphics en Windows',
     seoDescripcion:
-      'Editor de video para Windows con timeline magnético, 64 pistas de video y 64 de audio, multicámara, quitar silencios y exportación sin recodificar.',
-    claves: ['editor de video para Windows', 'editor de video con timeline', 'programa para editar videos', 'quitar silencios', 'timeline magnético', 'multicámara'],
+      'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara, quitar silencios y exportación sin recodificar.',
+    claves: ['timeline con capas', 'timeline magnético', 'pistas de video y audio', 'multicámara', 'quitar silencios'],
     alt: 'Timeline de Prime Cut Pro con clips en varias pistas y el cabezal de reproducción.',
     oscura: true,
     puntos: ['64 pistas de video y 64 de audio', 'Multicámara sincronizada por el sonido', 'Exporta sin recodificar cuando el material lo permite'],
@@ -272,7 +272,7 @@ const lista: Funcion[] = [
       'Aplica un LUT o un look con un clic, quita el fondo verde con el croma y anima máscaras. Sobre un clip, el efecto es solo suyo; en un hueco, afecta a todo lo de abajo.',
     seoTitulo: 'LUTs, croma, máscaras y transiciones para tus videos',
     seoDescripcion:
-      'Corrección de color, LUTs, croma, máscaras, perspectiva, estabilizar y más de cien transiciones en un editor de video gratis para Windows.',
+      'Corrección de color, LUTs, croma, máscaras, perspectiva, estabilizar y más de cien transiciones, gratis y para Windows.',
     claves: ['LUTs', 'croma pantalla verde', 'transiciones de video', 'corrección de color', 'máscaras de video'],
     alt: 'Carretera de montaña con el look Noir en blanco y negro.',
     puntos: ['LUTs, curvas y fusión', 'Croma, máscaras y perspectiva', 'Estabilizar y reencuadre automático'],
@@ -357,7 +357,7 @@ const lista: Funcion[] = [
       'agente de IA para video',
       'servidor MCP',
       'MCP para video',
-      'editor de video con IA',
+      'motion graphics con IA',
       'recrear video',
       'Claude Code',
       'Cursor',

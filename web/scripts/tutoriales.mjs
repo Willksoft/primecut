@@ -15,7 +15,6 @@ const SALIDA = path.join(WEB, 'contenido/tutoriales/generado')
 /** El orden de la web: de lo primero que se hace a lo último. Los que no estén aquí van al final. */
 const ORDEN = [
   'primer-video',
-  'cortar-y-recortar',
   'usar-una-plantilla',
   'texto-animado',
   'piezas-animadas',
@@ -24,6 +23,7 @@ const ORDEN = [
   'color-y-luts',
   'formato-vertical',
   'exportar',
+  'cortar-y-recortar',
 ]
 
 const leerJson = (archivo) => JSON.parse(readFileSync(archivo, 'utf8'))

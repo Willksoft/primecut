@@ -4,14 +4,14 @@ import { ORDEN, type Funcion } from '../contenido'
 const lista: Funcion[] = [
   {
     slug: 'editor-de-video',
-    nombre: 'Editing',
-    titulo: 'A full timeline for assembling',
+    nombre: 'Timeline',
+    titulo: 'A timeline to arrange your pieces',
     resumen:
-      'When it is time to assemble, there is a magnetic timeline with 64 video and 64 audio tracks, multicam, and keyboard shortcuts. The basics are there, and they are not all it does.',
-    seoTitulo: 'Video editor for Windows with a magnetic timeline',
+      'Your animated pieces, text and clips live on a layered timeline with up to 64 video and 64 audio tracks and keyboard shortcuts. It is there to put everything together; the animation is what matters.',
+    seoTitulo: 'Layered timeline for your motion graphics on Windows',
     seoDescripcion:
-      'Video editor for Windows with a magnetic timeline, 64 video and 64 audio tracks, multicam, silence removal, and export without re-encoding.',
-    claves: ['video editor for Windows', 'video editor with timeline', 'video editing software', 'remove silences', 'magnetic timeline', 'multicam'],
+      'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, silence removal, and export without re-encoding.',
+    claves: ['layered timeline', 'magnetic timeline', 'video and audio tracks', 'multicam', 'remove silences'],
     alt: 'Prime Cut Pro timeline with clips on several tracks and the playhead.',
     oscura: true,
     puntos: ['64 video and 64 audio tracks', 'Multicam synced by sound', 'Exports without re-encoding when the footage allows it'],
@@ -239,7 +239,7 @@ const lista: Funcion[] = [
       'Apply a LUT or a look in one click, remove the green background with chroma key, and animate masks. On a clip, the effect is only for that clip; in a gap, it affects everything below.',
     seoTitulo: 'LUTs, chroma key, masks, and transitions for your videos',
     seoDescripcion:
-      'Color correction, LUTs, chroma key, masks, perspective, stabilization, and over a hundred transitions in a free video editor for Windows.',
+      'Color correction, LUTs, chroma key, masks, perspective, stabilization, and over a hundred transitions, free and for Windows.',
     claves: ['LUTs', 'green screen chroma key', 'video transitions', 'color correction', 'video masks'],
     alt: 'Mountain road with the black-and-white Noir look.',
     puntos: ['LUTs, curves, and blending', 'Chroma key, masks, and perspective', 'Stabilization and auto reframe'],
@@ -324,7 +324,7 @@ const lista: Funcion[] = [
       'AI agent for video',
       'MCP server',
       'MCP for video editing',
-      'AI video editor',
+      'AI motion graphics',
       'recreate video',
       'Claude Code',
       'Cursor',

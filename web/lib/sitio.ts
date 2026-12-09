@@ -33,7 +33,7 @@ export const sitio = {
   nombre: 'Prime Cut Pro',
   lema: 'Dale vida a tus ideas',
   descripcion:
-    'Motion graphics y editor de video gratis para Windows: 940 piezas animadas, 59 plantillas, 3D, plugins y agentes de IA. Sin cuenta y sin nube.',
+    'Motion graphics gratis para Windows: 940 piezas animadas, 59 plantillas, 3D, plugins y agentes de IA. Sin cuenta y sin nube.',
   url: direccion(),
   idioma: 'es',
   locale: 'es_419',
@@ -68,7 +68,7 @@ const traducido = {
   en: {
     lema: 'Bring your ideas to life',
     descripcion:
-      'Free motion graphics and video editor for Windows: 940 animated pieces, 59 templates, 3D, plugins, and AI agents. No account, no cloud.',
+      'Free motion graphics for Windows: 940 animated pieces, 59 templates, 3D, plugins, and AI agents. No account, no cloud.',
     sistemas: 'Windows 10 and 11, 64-bit',
     tamanoCompleto: '325 MB',
   },

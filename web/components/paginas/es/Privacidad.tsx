@@ -17,7 +17,7 @@ export default function Privacidad() {
       titulo="Política de privacidad"
       miga="Privacidad"
       ruta="/privacidad"
-      entrada={`${sitio.nombre} es un editor de video que funciona en tu equipo. No tiene cuentas, no sube tus archivos y no envía datos de uso. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
+      entrada={`${sitio.nombre} es una aplicación de motion graphics que funciona en tu equipo. No tiene cuentas, no sube tus archivos y no envía datos de uso. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
       actualizado="8 de diciembre de 2026"
     >
       <h2>Quién es el responsable</h2>

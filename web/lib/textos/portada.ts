@@ -5,11 +5,11 @@ const es = {
   portada: {
     insignia: 'Gratis para Windows 10 y 11',
     titular: ['Dale', 'vida', 'a', 'tus', 'ideas'],
-    entradaInicio: 'Motion graphics para crear anuncios, intros, texto animado y videos con piezas ya hechas, y un editor completo para montarlos.',
+    entradaInicio: 'Motion graphics para crear anuncios, intros, texto animado y videos con piezas ya hechas.',
     entradaCifras: '940 piezas y 59 plantillas',
     entradaFin: 'para personalizar con tus textos, colores y logo.',
     probar: 'Pruébalo aquí',
-    abrirDemo: 'Abrir el editor en el navegador',
+    abrirDemo: 'Abrir la demo completa',
     abrirDemoTexto: 'La interfaz de verdad, con tus videos y las plantillas. Sin instalar nada; funciona mejor en un ordenador.',
     sinCuenta: 'Sin cuenta',
     sinNube: 'Sin nube',
@@ -22,13 +22,10 @@ const es = {
     demoTitulo: 'Mueve el cabezal y mira cómo cambia',
     demoTexto:
       'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
-    funcionesTitulo: 'Herramientas para cada video',
-    funcionesTexto: 'Lo común está a un clic y en español. Lo avanzado, cuando lo necesites.',
-    pestanas: ['Anima', 'Plantillas', '3D y cámaras', 'Publica'],
     avanzadoTitulo: 'Lo avanzado, en tu equipo',
     avanzadoTexto:
       'Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet y sin suscripción.',
-    agentesTitulo: 'Pon a la IA a editar para ti',
+    agentesTitulo: 'Pon a la IA a crear para ti',
     agentesTexto: 'Abre la pantalla Agente, escribe el video que quieres y la IA lo monta en capas, textos y sonido.',
     puntosAgente: [
       {
@@ -68,7 +65,7 @@ const es = {
         },
         {
           nombre: 'En vivo, en tu ventana',
-          texto: 'La IA trabaja en la ventana que tienes abierta y la ves hacerlo: abre, corta, pone subtítulos, narra y exporta con los mismos botones que tú. El control por IA viene encendido.',
+          texto: 'La IA trabaja en la ventana que tienes abierta y la ves hacerlo: abre, anima, pone subtítulos, narra y exporta con los mismos botones que tú. El control por IA viene encendido.',
           uso: 'Configuración → Agentes',
         },
         {
@@ -78,7 +75,7 @@ const es = {
         },
         {
           nombre: 'Demo web',
-          texto: 'Para probar sin instalar nada: el mismo editor en el navegador, con window.primecut para que una IA lo maneje. No guarda proyectos ni exporta con FFmpeg.',
+          texto: 'Para probar sin instalar nada: la misma aplicación en el navegador, con window.primecut para que una IA lo maneje. No guarda proyectos ni exporta con FFmpeg.',
           uso: "window.primecut.orden({ orden: 'estado' })",
         },
         {
@@ -150,7 +147,6 @@ const es = {
       },
     ],
   },
-  pestanas: { etiqueta: 'Qué quieres hacer' },
   avanzado: {
     nota: 'Recorte y seguimiento hechos con Prime Cut Pro sobre la misma toma.',
     enlace: 'Cómo funciona quitar el fondo',
@@ -199,11 +195,11 @@ const en: typeof es = {
   portada: {
     insignia: 'Free for Windows 10 and 11',
     titular: ['Bring', 'your', 'ideas', 'to', 'life'],
-    entradaInicio: 'Motion graphics for making ads, intros, animated text, and videos from ready-made pieces, plus a full editor to put them together.',
+    entradaInicio: 'Motion graphics for making ads, intros, animated text, and videos from ready-made pieces.',
     entradaCifras: '940 pieces and 59 templates',
     entradaFin: 'to customize with your own text, colors, and logo.',
     probar: 'Try it here',
-    abrirDemo: 'Open the editor in your browser',
+    abrirDemo: 'Open the full demo',
     abrirDemoTexto: 'The real interface, with your own videos and the templates. Nothing to install; works best on a computer. The interface is in Spanish for now.',
     sinCuenta: 'No account',
     sinNube: 'No cloud',
@@ -216,13 +212,10 @@ const en: typeof es = {
     demoTitulo: 'Move the playhead and watch it change',
     demoTexto:
       'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',
-    funcionesTitulo: 'Tools for every video',
-    funcionesTexto: 'The everyday tools are one click away. The advanced ones are there when you need them.',
-    pestanas: ['Animate', 'Templates', '3D and cameras', 'Publish'],
     avanzadoTitulo: 'The advanced stuff, on your computer',
     avanzadoTexto:
       'Background removal, motion tracking, 3D with cameras, masks, and text animators. It all works offline, with no subscription.',
-    agentesTitulo: 'Put AI to work editing for you',
+    agentesTitulo: 'Put AI to work creating for you',
     agentesTexto: 'Open the Agent screen, describe the video you want, and the AI builds it in layers, text, and sound.',
     puntosAgente: [
       {
@@ -262,7 +255,7 @@ const en: typeof es = {
         },
         {
           nombre: 'Live, in your window',
-          texto: 'The AI works in the window you have open and you watch it happen: it opens, cuts, adds subtitles, narrates, and exports with the same buttons you use. AI control comes switched on.',
+          texto: 'The AI works in the window you have open and you watch it happen: it opens, animates, adds subtitles, narrates, and exports with the same buttons you use. AI control comes switched on.',
           uso: 'Settings → Agents',
         },
         {
@@ -272,7 +265,7 @@ const en: typeof es = {
         },
         {
           nombre: 'Web demo',
-          texto: 'To try it without installing anything: the same editor in the browser, with window.primecut so an AI can drive it. It doesn’t save projects or export with FFmpeg.',
+          texto: 'To try it without installing anything: the same app in the browser, with window.primecut so an AI can drive it. It doesn’t save projects or export with FFmpeg.',
           uso: "window.primecut.orden({ orden: 'estado' })",
         },
         {
@@ -344,7 +337,6 @@ const en: typeof es = {
       },
     ],
   },
-  pestanas: { etiqueta: 'What do you want to do?' },
   avanzado: {
     nota: 'Cutout and tracking done with Prime Cut Pro on the same shot.',
     enlace: 'How background removal works',

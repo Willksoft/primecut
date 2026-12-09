@@ -25,10 +25,10 @@ The app interface is in Spanish; names in «quotes» are the Spanish labels you 
 
 ## 2. Product
 
-A local editor that brings together two things:
+A local motion graphics app that brings together two things:
 
-1. **Fast cutting**: magnetic timeline, keyboard and export without re-encoding when the footage allows it.
-2. **Ready-made motion graphics**: a catalog of animated pieces and complete projects you customize by changing text, colors, photos and logo.
+1. **Ready-made motion graphics**: a catalog of animated pieces and complete projects you customize by changing text, colors, photos and logo.
+2. **A timeline to put them together**: layers, keyboard and export without re-encoding when the footage allows it.
 
 ### Users
 

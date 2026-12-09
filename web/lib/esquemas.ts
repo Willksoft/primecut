@@ -35,7 +35,7 @@ export const aplicacion = (lang: Idioma): WithContext<SoftwareApplication> => {
     description: s.descripcion,
     url: absoluta(ruta(lang, '/')),
     applicationCategory: 'MultimediaApplication',
-    applicationSubCategory: lang === 'en' ? 'Video editor' : 'Editor de video',
+    applicationSubCategory: 'Motion graphics',
     operatingSystem: 'Windows 10, Windows 11, macOS, Linux',
     processorRequirements: '64-bit',
     softwareVersion: s.version,

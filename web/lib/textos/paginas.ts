@@ -33,11 +33,11 @@ const es = {
   },
   funciones: {
     miga: 'Funciones',
-    metaTitulo: 'Funciones del editor de video',
+    metaTitulo: 'Funciones de Prime Cut Pro',
     metaDescripcion:
       'Motion graphics, plantillas, 3D y cámaras, texto animado, transiciones y plugins, subtítulos, agentes de IA y exportación hasta 4K. Todo lo que trae Prime Cut Pro, gratis para Windows.',
-    titulo: 'Todo lo que necesitas para editar, en un programa',
-    entrada: 'Nueve áreas, una sola aplicación. Elige una para ver los detalles.',
+    titulo: 'Todo para tus motion graphics, en un programa',
+    entrada: 'Una sola aplicación, varias áreas. Elige una para ver los detalles.',
   },
   funcion: {
     pruebalo: 'Pruébalo aquí',
@@ -51,7 +51,7 @@ const es = {
     bandaTitulo: 'Gratis para Windows 10 y 11',
     bandaTexto: 'Sin cuenta, sin nube y con todas las funciones.',
     ogSubtitulo: (nombre: string) => `${nombre} en Prime Cut Pro, gratis para Windows.`,
-    ogGenerico: 'Motion graphics y editor de video gratis para Windows.',
+    ogGenerico: 'Motion graphics gratis para Windows.',
   },
   preguntas: {
     miga: 'Preguntas',
@@ -104,11 +104,11 @@ const en: typeof es = {
   },
   funciones: {
     miga: 'Features',
-    metaTitulo: 'Video editor features',
+    metaTitulo: 'Prime Cut Pro features',
     metaDescripcion:
       'Motion graphics, templates, 3D and cameras, animated text, transitions and plugins, subtitles, AI agents, and export up to 4K. Everything in Prime Cut Pro, free for Windows.',
-    titulo: 'Everything you need to edit, in one program',
-    entrada: 'Nine areas, one app. Pick one to see the details.',
+    titulo: 'Everything for your motion graphics, in one program',
+    entrada: 'One app, several areas. Pick one to see the details.',
   },
   funcion: {
     pruebalo: 'Try it here',
@@ -122,7 +122,7 @@ const en: typeof es = {
     bandaTitulo: 'Free for Windows 10 and 11',
     bandaTexto: 'No account, no cloud, and every feature included.',
     ogSubtitulo: (nombre) => `${nombre} in Prime Cut Pro, free for Windows.`,
-    ogGenerico: 'Free motion graphics and video editor for Windows.',
+    ogGenerico: 'Free motion graphics for Windows.',
   },
   preguntas: {
     miga: 'FAQ',

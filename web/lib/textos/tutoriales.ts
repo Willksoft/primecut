@@ -5,7 +5,7 @@ const es = {
   miga: 'Tutoriales',
   titulo: 'Tutoriales en video',
   metaDescripcion:
-    'Tutoriales cortos de Prime Cut Pro: importar, cortar, plantillas, texto animado, piezas, transiciones, animaciones, color y formato vertical. Cada uno en menos de un minuto.',
+    'Tutoriales cortos de Prime Cut Pro: importar, plantillas, texto animado, piezas, transiciones, animaciones, color y formato vertical. Cada uno en menos de un minuto.',
   entrada:
     'Cada uno enseña una cosa en menos de un minuto, con la interfaz de verdad. Pulsa un paso para saltar a ese momento.',
   pasos: 'Pasos',
@@ -24,7 +24,7 @@ const en: typeof es = {
   miga: 'Tutorials',
   titulo: 'Video tutorials',
   metaDescripcion:
-    'Short Prime Cut Pro tutorials: importing, cutting, templates, animated text, animated graphics, transitions, animations, color and vertical format. Each one in under a minute.',
+    'Short Prime Cut Pro tutorials: importing, templates, animated text, animated graphics, transitions, animations, color and vertical format. Each one in under a minute.',
   entrada:
     'Each one shows one thing in under a minute, with the real interface (which is in Spanish). Click a step to jump to that moment.',
   pasos: 'Steps',

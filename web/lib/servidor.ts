@@ -57,7 +57,7 @@ export function ajustarDescripcion(lang: Idioma, descripcion: string): string {
   const limpia = descripcion.replace(/\s+/g, ' ').trim()
   if (limpia.length < 20 || limpia.endsWith(':')) return recortar(s.descripcion, MAX_DESCRIPCION)
   if (limpia.length >= MIN_DESCRIPCION) return recortar(limpia, MAX_DESCRIPCION)
-  const cola = lang === 'en' ? 'Free motion graphics and video editor for Windows, no account and no cloud.' : 'Motion graphics y editor de video gratis para Windows, sin cuenta y sin nube.'
+  const cola = lang === 'en' ? 'Free motion graphics for Windows, no account and no cloud.' : 'Motion graphics gratis para Windows, sin cuenta y sin nube.'
   return recortar(`${limpia.replace(/[.\s]+$/, '')}. ${cola}`, MAX_DESCRIPCION)
 }
 

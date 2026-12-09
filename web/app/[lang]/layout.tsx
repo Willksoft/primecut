@@ -60,14 +60,12 @@ const PALABRAS = {
     'subtítulos automáticos',
     'captions palabra por palabra',
     'crear video con IA',
-    'editor de video con IA',
+    'motion graphics con IA',
     'servidor MCP para video',
-    'Claude Code editar video',
-    'editor de video gratis',
-    'editor de video para Windows',
-    'programa para editar videos',
-    'editor de video de código abierto',
-    'editor de video sin cuenta ni nube',
+    'Claude Code motion graphics',
+    'motion graphics para Windows',
+    'motion graphics de código abierto',
+    'motion graphics sin cuenta ni nube',
   ],
   en: [
     'motion graphics',
@@ -91,21 +89,19 @@ const PALABRAS = {
     'automatic subtitles',
     'word by word captions',
     'make video with AI',
-    'AI video editor',
-    'MCP server for video editing',
-    'Claude Code video editing',
-    'free video editor',
-    'video editor for Windows',
-    'video editing software',
-    'open source video editor',
-    'video editor with no account or cloud',
+    'AI motion graphics',
+    'MCP server for video',
+    'Claude Code motion graphics',
+    'motion graphics for Windows',
+    'open source motion graphics',
+    'motion graphics with no account or cloud',
   ],
 }
 
 export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Promise<Metadata> {
   const lang = await idiomaDe(params)
   const s = sitioDe(lang)
-  const titulo = lang === 'en' ? `${s.nombre}: free motion graphics and video editor` : `${s.nombre}: motion graphics y editor de video gratis`
+  const titulo = lang === 'en' ? `${s.nombre}: free motion graphics for Windows` : `${s.nombre}: motion graphics gratis para Windows`
   return metadatosPagina(lang, '/', {
     metadataBase: new URL(sitio.url),
     title: { default: titulo, template: `%s | ${s.nombre}` },

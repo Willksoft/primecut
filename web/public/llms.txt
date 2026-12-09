@@ -1,13 +1,13 @@
 # Prime Cut Pro
 
-> Editor de video gratis para Windows 10 y 11 (64 bits). Corta rápido y crea videos animados con 940 piezas y 59 plantillas. Sin cuenta, sin nube y sin telemetría.
+> Motion graphics gratis para Windows 10 y 11 (64 bits). Crea anuncios, intros y videos animados con 940 piezas y 59 plantillas. Sin cuenta, sin nube y sin telemetría.
 
 ## Páginas
 
-- [Inicio](/): qué es, demo del timeline, funciones, descarga y preguntas.
+- [Inicio](/): qué es, demo con el timeline, funciones, descarga y preguntas.
 - [Descargar](/descargar): instalador normal (necesita FFmpeg) e instalador completo con FFmpeg (unos 325 MB; es el que descargan los botones de la web). Requisitos.
-- [Funciones](/funciones): las nueve áreas del editor.
-- [Corte rápido](/funciones/editor-de-video): timeline magnético, 64 pistas de video y 64 de audio, quitar silencios, multicámara, exportar sin recodificar.
+- [Funciones](/funciones): las áreas de la aplicación.
+- [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, quitar silencios, multicámara, exportar sin recodificar.
 - [Motion graphics](/funciones/motion-graphics): 940 piezas animadas, 59 plantillas, fotogramas clave, materiales, Lottie y SVG, alinear varias capas.
 - [Plantillas](/funciones/plantillas): 59 plantillas en 16:9, 9:16 y 4:5 que se abren en capas en el timeline; guardar un montaje como plantilla propia.
 - [3D y cámaras](/funciones/animacion-3d): profundidad y giro 3D en cada capa, 32 cámaras con lentes de 24 a 135 mm, movimientos hechos (dolly, órbita, grúa), profundidad de campo, vistas de cámara, fotogramas clave con curvas y animadores de texto.
@@ -38,7 +38,7 @@
 ## Para agentes de IA
 
 - [Guía para IA](https://github.com/Willksoft/primecut/blob/main/GUIA-PARA-IA.md): qué camino usar según lo que puede hacer la IA: servidor MCP `primecut`, consola `node agent/cli.ts`, la ventana abierta, la aplicación servida al navegador (`node agent/cli.ts servidor` y `window.primecut`), la demo o el agente de la aplicación.
-- [Demo en el navegador](/demo): el editor sin instalar; una IA que maneja el navegador usa `window.primecut`. Sus órdenes: [/demo/agentes.md](/demo/agentes.md).
+- [Demo en el navegador](/demo): la aplicación sin instalar; una IA que maneja el navegador usa `window.primecut`. Sus órdenes: [/demo/agentes.md](/demo/agentes.md).
 - [Repositorio](https://github.com/Willksoft/primecut): código abierto (licencia MIT; el material de terceros y la marca quedan fuera), skill `agent/skills/primecut` y servidor MCP.
 
 ## Páginas de ayuda y legales

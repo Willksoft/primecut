@@ -23,10 +23,10 @@ Cómo se usa cada función está en el [README](README.md). Este documento dice 
 
 ## 2. Producto
 
-Un editor local que junta dos cosas:
+Una aplicación local de motion graphics que junta dos cosas:
 
-1. **Corte rápido**: timeline magnético, teclado y exportación sin recodificar cuando el material lo permite.
-2. **Motion graphics ya hechos**: un catálogo de piezas animadas y proyectos completos que se personalizan cambiando textos, colores, fotos y logo.
+1. **Motion graphics ya hechos**: un catálogo de piezas animadas y proyectos completos que se personalizan cambiando textos, colores, fotos y logo.
+2. **Un timeline para juntarlos**: capas, teclado y exportación sin recodificar cuando el material lo permite.
 
 ### Usuarios
 
