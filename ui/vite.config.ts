@@ -16,7 +16,7 @@ export default defineConfig({
     },
   ],
   resolve: { alias: { '@idioma': fileURLToPath(new URL('./src/i18n', import.meta.url)) } },
-  // La demo web vive en primecutpro.vercel.app/demo/ (ver tools/demo-web.mjs); la aplicación, en la raíz.
+  // La demo web vive en primecutpro.app/demo/ (ver tools/demo-web.mjs); la aplicación, en la raíz.
   base: process.env.VITE_DEMO === '1' ? '/demo/' : '/',
   build: {
     // La interfaz solo corre en WebView2, que se actualiza solo. Con un objetivo más viejo

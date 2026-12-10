@@ -5,16 +5,16 @@ using System.Net.Http;
 namespace PrimeCut.App;
 
 /// <summary>
-/// Buscar versiones nuevas. El repositorio es privado y GitHub no contesta sin clave, así que se lee
-/// <c>version.json</c> de la web; la interfaz decide si lo que llega es más nuevo (ver ui/src/model/updates.ts).
+/// Buscar versiones nuevas. Se lee <c>version.json</c> de la web; la interfaz decide si lo que llega es más nuevo (ver ui/src/model/updates.ts).
 /// La copia de la Microsoft Store no pregunta: la actualiza la propia Store.
 /// </summary>
 internal static class Updates
 {
-    private const string Feed = "https://primecutpro.vercel.app/version.json";
+    /// <summary>La web y, por si el dominio falla, su dirección de Vercel.</summary>
+    private static readonly string[] Feeds = ["https://primecutpro.app/version.json", "https://primecutpro.vercel.app/version.json"];
 
     /// <summary>Solo se abren enlaces https de estos sitios: los de descarga de Prime Cut Pro.</summary>
-    private static readonly string[] Hosts = ["primecutpro.vercel.app", "github.com", "objects.githubusercontent.com"];
+    private static readonly string[] Hosts = ["primecutpro.app", "primecutpro.vercel.app", "github.com", "objects.githubusercontent.com"];
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -42,17 +42,22 @@ internal static class Updates
     public static async Task<object> CheckAsync()
     {
         if (OpenWith.Packaged) return new { current = Current, store = true, text = (string?)null, problem = (string?)null };
-        var feed = Environment.GetEnvironmentVariable("PRIMECUT_UPDATES_URL") is { Length: > 0 } other ? other : Feed;
-        try
+        string[] feeds = Environment.GetEnvironmentVariable("PRIMECUT_UPDATES_URL") is { Length: > 0 } other ? [other] : Feeds;
+        string? problem = null;
+        foreach (var feed in feeds)
         {
-            var text = await Http.GetStringAsync($"{feed}?v={Uri.EscapeDataString(Current)}");
-            return new { current = Current, store = false, text = (string?)text, problem = (string?)null };
+            try
+            {
+                var text = await Http.GetStringAsync($"{feed}?v={Uri.EscapeDataString(Current)}");
+                return new { current = Current, store = false, text = (string?)text, problem = (string?)null };
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or UriFormatException)
+            {
+                // Sin internet o la web caída: la interfaz solo lo dice si la búsqueda la pidió la persona.
+                problem ??= e.Message;
+            }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or UriFormatException)
-        {
-            // Sin internet o la web caída: la interfaz solo lo dice si la búsqueda la pidió la persona.
-            return new { current = Current, store = false, text = (string?)null, problem = (string?)e.Message };
-        }
+        return new { current = Current, store = false, text = (string?)null, problem };
     }
 
     /// <summary>Abre en el navegador el enlace de descarga, si es https y de un sitio de Prime Cut Pro.</summary>

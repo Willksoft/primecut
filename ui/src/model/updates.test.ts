@@ -12,9 +12,9 @@ test('actualizaciones: compara versiones por números', () => {
 
 test('actualizaciones: lee el JSON de la web y descarta lo que no vale', () => {
   const ok = parseUpdateInfo(
-    JSON.stringify({ version: 'v1.5.0', fecha: '2026-12-08', cambios: ['Uno', 2, 'Dos'], descarga: 'https://primecutpro.vercel.app/descargar', novedades: 'http://inseguro', instalador: 'https://github.com/Willksoft/primecut/releases/download/v1.5.0/PrimeCutPro-Setup.exe' }),
+    JSON.stringify({ version: 'v1.5.0', fecha: '2026-12-08', cambios: ['Uno', 2, 'Dos'], descarga: 'https://primecutpro.app/descargar', novedades: 'http://inseguro', instalador: 'https://github.com/Willksoft/primecut/releases/download/v1.5.0/PrimeCutPro-Setup.exe' }),
   )
-  assert.deepEqual(ok, { version: '1.5.0', fecha: '2026-12-08', cambios: ['Uno', 'Dos'], descarga: 'https://primecutpro.vercel.app/descargar', novedades: null, instalador: 'https://github.com/Willksoft/primecut/releases/download/v1.5.0/PrimeCutPro-Setup.exe' })
+  assert.deepEqual(ok, { version: '1.5.0', fecha: '2026-12-08', cambios: ['Uno', 'Dos'], descarga: 'https://primecutpro.app/descargar', novedades: null, instalador: 'https://github.com/Willksoft/primecut/releases/download/v1.5.0/PrimeCutPro-Setup.exe' })
   assert.equal(parseUpdateInfo(JSON.stringify({ version: '1.5.0', descarga: 'https://x.test', instalador: 'file:///C:/malo.exe' }))?.instalador, null)
   assert.equal(parseUpdateInfo('<!DOCTYPE html>'), null)
   assert.equal(parseUpdateInfo('null'), null)
@@ -24,7 +24,7 @@ test('actualizaciones: lee el JSON de la web y descarta lo que no vale', () => {
 })
 
 test('actualizaciones: avisa solo si la de la web es más nueva', () => {
-  const info = parseUpdateInfo(JSON.stringify({ version: '1.5.0', descarga: 'https://primecutpro.vercel.app/descargar' }))
+  const info = parseUpdateInfo(JSON.stringify({ version: '1.5.0', descarga: 'https://primecutpro.app/descargar' }))
   assert.equal(newerVersion('1.4.0', info)?.version, '1.5.0')
   assert.equal(newerVersion('1.5.0', info), null)
   assert.equal(newerVersion('1.6.0', info), null)

@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.9.0',
+    fecha: '2026-12-10',
     cambios: [
       'Choose the best take (“Audio” → “Actions”): put several takes in a row and it finds the sentences you repeated, proposes the best of each (complete, with no stumbles or fillers) and assembles the video. Paste your script and it orders them and tells you which are missing. It listens on your computer, offline.',
       '3D models: import a .glb, .gltf, .obj or .stl from “Media” → “3D” (or drag it) and turn, tilt and light an object with real volume, with its textures, reflections and a matte, glossy, metal or chrome finish. It travels inside the project.',
@@ -14,6 +15,7 @@ export const versiones: Version[] = [
       'Word times are more exact in projects with many clips: subtitles, captions and “Cut by the text” no longer drift.',
       'Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.',
       'Website: the “Connect your AI” page, with a text to paste into Codex, Claude, OpenCode, Cursor and others: it installs the program, connects it through MCP and copies the skills. Also the skills as ZIP files and an extension for the Claude chat.',
+      'The app looks for new versions at primecutpro.app, and the packs and plugins guide in “My library” opens again.',
       'For agents: the `elegirTomas` action, and `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.',
     ],
   },

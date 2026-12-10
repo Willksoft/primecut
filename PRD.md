@@ -59,10 +59,10 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Color | Exposición, contraste, saturación, temperatura, tinte, tono, cuatro ruedas, curvas por canal; parada RGB, histograma y vectorscopio |
 | Mezcla de audio | Mezclador con medidores, silenciar, solo, volumen (0 a 200 %), balance, graves y agudos por pista y volumen maestro, sonoridad al exportar (LUFS), balance por clip, sincronizar clips por el sonido, pegar atributos, fundido cruzado, marcas en los cambios de plano, quitar siseos y compuerta de ruido, y quitar o realzar la voz (aproximado) en «Voz y EQ» |
 | Seguir y tapar | Zonas desenfocadas o pixeladas y máscaras que siguen lo que tienen dentro; imagen pegada a una superficie plana con su perspectiva. Sin reconocer caras |
-| Estilo de capa *(1.9.0, sin publicar)* | Sombra, resplandor y contorno en videos y fotos, siguiendo su silueta |
-| Modelos 3D *(1.9.0, sin publicar)* | GLB, glTF, OBJ y STL dentro del proyecto, con giro, luz, reflejos y acabado. Sin las animaciones del modelo ni compresión Draco |
-| Elegir la mejor toma *(1.9.0, sin publicar)* | Encuentra las frases repetidas entre tomas, propone la mejor (completa, sin muletillas) y las ordena con un guion. No juzga el tono ni la imagen |
-| Balance animado *(1.9.0, sin publicar)* | Puntos de balance en cada clip: el sonido pasa de un lado al otro |
+| Estilo de capa | Sombra, resplandor y contorno en videos y fotos, siguiendo su silueta |
+| Modelos 3D | GLB, glTF, OBJ y STL dentro del proyecto, con giro, luz, reflejos y acabado. Sin las animaciones del modelo ni compresión Draco |
+| Elegir la mejor toma | Encuentra las frases repetidas entre tomas, propone la mejor (completa, sin muletillas) y las ordena con un guion. No juzga el tono ni la imagen |
+| Balance animado | Puntos de balance en cada clip: el sonido pasa de un lado al otro |
 | Limpiar video | Quitar ruido y parpadeo, enderezar la curva del lente y elegir la vista de un video de 360, en una copia |
 | Líneas de tiempo y prerender | Varias líneas de tiempo por proyecto, con pestañas; prerenderizar un tramo pesado (solo mientras la aplicación está abierta) |
 | Sonido 5.1 | Al exportar, con el altavoz de cada pista en el mezclador; la vista previa suena en estéreo |
@@ -107,6 +107,8 @@ Una aplicación local de motion graphics que junta dos cosas:
 Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. El MCP y la skill también en inglés (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); los nombres de las órdenes siguen en español.
 
 Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. Los instaladores lo traen, con Node incluido.
+
+En la web, «Conecta tu IA» (primecutpro.app/conectar) da un texto para pegar en Codex, Claude, OpenCode y otras: instala la aplicación si falta, añade el MCP y copia las skills. La orden automática es solo para Windows.
 
 El agente usa además las funciones de la aplicación sobre un proyecto (transcribir, subtítulos, narrador, silencios, estabilizar, invertir, congelar, seguimiento, reencuadre, compuestos y exportar) sin abrir la ventana, y encuentra los proyectos de «Tus proyectos». Quedan fuera: grabar con el micrófono, crear sonidos con ElevenLabs, descargar el modelo de voz y las preferencias.
 
@@ -253,16 +255,15 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Prioridad | Qué |
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
-| 2 | Publicar la 1.9.0 (elegir la mejor toma, HDR con capas encima, estilo de capa, modelos 3D, balance animado y subtítulos en Linux), cuando se pida |
-| 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
-| 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
-| 5 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |
-| 6 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
-| 7 | HDR real en el visor, y HDR al exportar en los tramos con filtros o efectos sobre el video |
-| 8 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
-| 9 | Probar en equipos reales los paquetes de Mac y Linux, ya subidos a Releases |
-| 10 | Modelos 3D: reproducir las animaciones que traen y leer los comprimidos (Draco) |
-| 11 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
+| 2 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
+| 3 | Microsoft Store: el primer envío espera la certificación de Microsoft |
+| 4 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |
+| 5 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
+| 6 | HDR real en el visor, y HDR al exportar en los tramos con filtros o efectos sobre el video |
+| 7 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
+| 8 | Probar en equipos reales los paquetes de Mac y Linux, ya subidos a Releases |
+| 9 | Modelos 3D: reproducir las animaciones que traen y leer los comprimidos (Draco) |
+| 10 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
 | Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
 
 Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en inglés, 24 VFX de recorte, registro de cambios (`CHANGELOG.md` y `CHANGELOG.en.md`), guía de programación (`docs/PROGRAMAR.md`), documentos del repositorio en español e inglés, licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.

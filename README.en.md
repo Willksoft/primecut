@@ -1,4 +1,4 @@
-<!-- fuente: README.md b1ca2a2877c9 -->
+<!-- fuente: README.md 5b92c4a4726a -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -11,8 +11,8 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 - Automatic subtitles, narrator, multicam, chroma key, masks, keyframes and more.
 - Agents (Claude, Gemini, Codex, OpenCode…) and a console to create projects by typing what you want.
 
-**[Website](https://primecutpro.vercel.app)** · **[Download](https://github.com/Willksoft/primecut/releases/latest)** ·
-**[Documentation](https://primecutpro.vercel.app/documentacion)** · **[Packs and plugins](docs/BIBLIOTECA.en.md)** · **[What's new](https://primecutpro.vercel.app/novedades)** · **[Support](https://primecutpro.vercel.app/soporte)** ·
+**[Website](https://primecutpro.app)** · **[Download](https://github.com/Willksoft/primecut/releases/latest)** ·
+**[Documentation](https://primecutpro.app/en/docs)** · **[Packs and plugins](docs/BIBLIOTECA.en.md)** · **[What's new](https://primecutpro.app/en/changelog)** · **[Support](https://primecutpro.app/en/support)** ·
 **[Guide for AI](GUIA-PARA-IA.en.md)** · **[Build with code](docs/PROGRAMAR.en.md)** · **[Changelog](CHANGELOG.en.md)** · **[Contribute](CONTRIBUTING.en.md)** · Open source, [MIT](LICENSE)
 
 ## In action
@@ -29,7 +29,7 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 | **Bend a picture with points** | **A text made of particles** |
 | ![Bend a picture with points](web/public/media/gif/marioneta.gif) | ![A text made of particles](web/public/media/gif/particulas.gif) |
 
-All the videos, on the [website](https://primecutpro.vercel.app/en#en-accion), and the whole list in [Every feature](https://primecutpro.vercel.app/en/features#todas).
+All the videos, on the [website](https://primecutpro.app/en#en-accion), and the whole list in [Every feature](https://primecutpro.app/en/features#todas).
 
 ## Download
 
@@ -42,7 +42,7 @@ Free, no account and no administrator permissions. The installers are in the
 
 It has also been submitted to the **Microsoft Store** (in certification); that copy updates itself from the Store.
 
-**Try without installing:** [primecutpro.vercel.app/demo](https://primecutpro.vercel.app/demo) is the same editor in the
+**Try without installing:** [primecutpro.app/demo](https://primecutpro.app/demo) is the same editor in the
 browser (best on a computer, with Chrome or Edge). You edit videos from your own computer, which are not uploaded anywhere,
 and you use the templates and the pieces. Export records the video while it plays, as MP4 or WebM and at the size of the viewer.
 What only the application does: save projects, export at 1080p or 4K fast, automatic subtitles, voice, sounds and
@@ -75,7 +75,7 @@ no projects, to send from Support). The installer is not signed, so Windows may 
 FFmpeg from Homebrew (`brew install ffmpeg`); Linux as `.AppImage` and `.deb` (x64 and ARM64), with the system's FFmpeg
 and zenity. They are built on GitHub (Actions → «Versión para Mac» / «Versión para Linux»); how they are made and what
 they still lack, in [mac/README.en.md](mac/README.en.md). In the browser there is also a
-[demo](https://primecutpro.vercel.app/demo) with the editor.
+[demo](https://primecutpro.app/demo) with the editor.
 
 ## Contents
 

@@ -61,10 +61,10 @@ A local motion graphics app that brings together two things:
 | Color | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
 | Audio mixing | Mixer with meters, mute, solo, volume (0 to 200 %), balance, bass and treble per track and a master volume, loudness on export (LUFS), balance per clip, syncing clips by sound, paste attributes, crossfade, markers on scene changes, de-ess and noise gate, and remove or boost the voice (approximate) in “Voice & EQ” |
 | Track and cover | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
-| Layer style *(1.9.0, unreleased)* | Shadow, glow and outline on videos and photos, following their silhouette |
-| 3D models *(1.9.0, unreleased)* | GLB, glTF, OBJ and STL inside the project, with turn, light, reflections and finish. Without the model’s own animations or Draco compression |
-| Choose the best take *(1.9.0, unreleased)* | Finds sentences repeated across takes, proposes the best one (complete, no fillers) and orders them with a script. It does not judge tone or picture |
-| Animated balance *(1.9.0, unreleased)* | Balance points on each clip: the sound moves from one side to the other |
+| Layer style | Shadow, glow and outline on videos and photos, following their silhouette |
+| 3D models | GLB, glTF, OBJ and STL inside the project, with turn, light, reflections and finish. Without the model’s own animations or Draco compression |
+| Choose the best take | Finds sentences repeated across takes, proposes the best one (complete, no fillers) and orders them with a script. It does not judge tone or picture |
+| Animated balance | Balance points on each clip: the sound moves from one side to the other |
 | Clean video | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |
 | Timelines and pre-render | Several timelines per project, with tabs; pre-render a heavy section (only while the app is open) |
 | 5.1 sound | On export, with the speaker of each track in the mixer; the preview plays in stereo |
@@ -107,6 +107,8 @@ A local motion graphics app that brings together two things:
 ### 3.4 Agents and console
 
 Console, MCP server and skill to create and edit projects without opening the interface, with setup for Claude Code, Gemini CLI, Codex, OpenCode, Cursor and VS Code. The MCP and the skill are also in English (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); command names stay in Spanish.
+
+On the website, “Connect your AI” (primecutpro.app/en/connect) gives a text to paste into Codex, Claude, OpenCode and others: it installs the app if missing, adds the MCP and copies the skills. The automatic command is Windows-only.
 
 An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installers include it, with Node.
 
@@ -255,16 +257,15 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish 1.9.0 (choose the best take, HDR with layers on top, layer style, 3D models, animated balance and subtitles on Linux), when asked |
-| 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
-| 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
-| 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
-| 6 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
-| 7 | Real HDR in the viewer, and HDR export in sections with filters or effects over the video |
-| 8 | Performance: startup under 2 s and less memory with long projects (see §7) |
-| 9 | Try the Mac and Linux packages, already on Releases, on real machines |
-| 10 | 3D models: play the animations they bring and read compressed ones (Draco) |
-| 11 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
+| 2 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
+| 3 | Microsoft Store: the first submission is waiting for Microsoft's certification |
+| 4 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
+| 5 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
+| 6 | Real HDR in the viewer, and HDR export in sections with filters or effects over the video |
+| 7 | Performance: startup under 2 s and less memory with long projects (see §7) |
+| 8 | Try the Mac and Linux packages, already on Releases, on real machines |
+| 9 | 3D models: play the animations they bring and read compressed ones (Draco) |
+| 10 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
 | Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
 
 Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in English, 24 cutout VFX, changelog (`CHANGELOG.md` and `CHANGELOG.en.md`), programming guide (`docs/PROGRAMAR.md`), repository documents in Spanish and English, MIT license, updates that install themselves, full download (with FFmpeg) by default on the website, a demo usable on mobile, the «Servir» (Serve) button for AIs with a browser (and `primecut_servidor`), luma matte, union/exclude, expressions, animated mask on videos and photos, performance measurement and the whole app tested on every push. Rotoscoping is covered by «Quitar fondo» (Remove background) and the animated mask.

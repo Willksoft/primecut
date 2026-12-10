@@ -23,7 +23,7 @@ if (-not $signtool) {
 if (-not $signtool) { throw 'Para firmar hace falta signtool.exe (SDK de Windows 10/11: «Windows SDK Signing Tools»).' }
 
 $sello = if ($env:PRIMECUT_FIRMA_SELLO) { $env:PRIMECUT_FIRMA_SELLO } else { 'http://timestamp.digicert.com' }
-$comun = @('sign', '/fd', 'SHA256', '/tr', $sello, '/td', 'SHA256', '/d', 'Prime Cut Pro', '/du', 'https://primecutpro.vercel.app')
+$comun = @('sign', '/fd', 'SHA256', '/tr', $sello, '/td', 'SHA256', '/d', 'Prime Cut Pro', '/du', 'https://primecutpro.app')
 $quien = if ($huella) { @('/sha1', $huella) } else {
     if (-not (Test-Path -LiteralPath $pfx)) { throw "No encuentro el certificado $pfx." }
     @('/f', $pfx) + $(if ($env:PRIMECUT_FIRMA_CLAVE) { @('/p', $env:PRIMECUT_FIRMA_CLAVE) } else { @() })

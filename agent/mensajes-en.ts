@@ -378,7 +378,7 @@ export const MENSAJES_EN: Record<string, string> = {
   '«fondo» es un color #rrggbb o negro, blanco, gris, azul o claro.': '«fondo» is a #rrggbb color or negro, blanco, gris, azul or claro.',
   'No se pudo juntar la hoja del muestrario.': 'Could not put together the sampler sheet.',
   '--puerto es un número entre 1 y 65535 (sin él, uno libre).': '--puerto is a number between 1 and 65535 (without it, a free one).',
-  'No encuentro la aplicación. Instálala (primecutpro.vercel.app/descargar), compílala con run.cmd o indica PRIMECUT_APP.': 'Cannot find the app. Install it (primecutpro.vercel.app/descargar), build it with run.cmd or set PRIMECUT_APP.',
+  'No encuentro la aplicación. Instálala (primecutpro.app/descargar), compílala con run.cmd o indica PRIMECUT_APP.': 'Cannot find the app. Install it (primecutpro.app/en/download), build it with run.cmd or set PRIMECUT_APP.',
   'La aplicación se cerró al arrancar (código {0}).': 'The app closed on startup (code {0}).',
   'La aplicación no dijo su dirección en 90 s.': 'The app did not give its address in 90 s.',
   'Editor desconocido «{0}». Disponibles: {1}.': 'Unknown editor «{0}». Available: {1}.',

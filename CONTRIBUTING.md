@@ -65,5 +65,5 @@ nombre y otro logo.
 ## Fallos e ideas
 
 Abre un *issue* en GitHub con lo que pasó, lo que esperabas y los pasos para repetirlo (versión de la aplicación,
-Windows y, si puedes, el proyecto). Configuración → Ayuda y <https://primecutpro.vercel.app/soporte> explican cómo
+Windows y, si puedes, el proyecto). Configuración → Ayuda y <https://primecutpro.app/soporte> explican cómo
 sacar esos datos.

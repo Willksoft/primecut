@@ -55,7 +55,7 @@ desde cero en capas o recrear uno de referencia, mejor el servidor MCP `primecut
 
 ## La demo web
 
-<https://primecutpro.vercel.app/demo>: la misma interfaz, sin la aplicación detrás. Espera unos 10 segundos al abrir
+<https://primecutpro.app/demo>: la misma interfaz, sin la aplicación detrás. Espera unos 10 segundos al abrir
 (pasa la intro de la marca). Sin guardar proyectos (se pierde al cerrar la pestaña), proyectos guardados, subtítulos
 automáticos, voz, quitar el fondo, sonidos de la biblioteca, el agente ni FFmpeg: «Exportar» graba el video mientras se
 reproduce (MP4 o WebM, a la medida del visor) y tarda lo que dura el video. Las órdenes que dependen de la aplicación
@@ -89,4 +89,4 @@ está cada cosa.
 
 El formato del proyecto, las piezas y las técnicas de motion están en la skill del repositorio (público):
 <https://github.com/Willksoft/primecut/tree/main/agent/skills/primecut>. La aplicación para Windows es gratis:
-<https://primecutpro.vercel.app/descargar>.
+<https://primecutpro.app/descargar>.

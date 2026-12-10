@@ -129,7 +129,7 @@ private:
 
 static const FUID kId (0x5072696D, 0x65437574, 0x50727565, 0x62610001);
 
-BEGIN_FACTORY_DEF ("Prime Cut Pro", "https://primecutpro.vercel.app", "")
+BEGIN_FACTORY_DEF ("Prime Cut Pro", "https://primecutpro.app", "")
 DEF_CLASS2 (INLINE_UID_FROM_FUID (kId), PClassInfo::kManyInstances, kVstAudioEffectClass, "Prueba de Prime Cut", 0,
             "Fx|Tools", "1.0.0", kVstVersionString, Gain::create)
 END_FACTORY

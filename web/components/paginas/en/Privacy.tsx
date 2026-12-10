@@ -77,7 +77,7 @@ export default function Privacy() {
       <ul>
         <li>
           <strong>New version notice.</strong> At most once a day, the copy downloaded from this website reads
-          primecutpro.vercel.app/version.json to find out whether there is a new version. It only sends the number of the
+          primecutpro.app/version.json to find out whether there is a new version. It only sends the number of the
           version you have installed. You can turn it off in Settings → General («Configuración → General») with “Notify me
           of new versions” («Avisar de versiones nuevas»), and “Check now” («Buscar ahora») in the same place checks
           whenever you want. The Microsoft Store copy doesn’t check: the store updates it.

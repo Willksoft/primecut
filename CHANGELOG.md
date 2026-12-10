@@ -5,7 +5,7 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
-## 1.9.0 — en preparación
+## 1.9.0 — 2026-12-10
 
 - Elegir la mejor toma («Audio» → «Acciones»): pon varias tomas seguidas y encuentra las frases que repetiste, propone la mejor de cada una (completa, sin trabarse ni muletillas) y monta el video. Con tu guion pegado, las ordena y te avisa de las que faltan. Se escucha en tu equipo, sin internet.
 - Modelos 3D: importa un .glb, .gltf, .obj o .stl desde «Medios» → «3D» (o arrástralo) y gira, inclina e ilumina un objeto con volumen de verdad, con sus texturas, reflejos y acabado mate, brillante, metal o cromo. Va dentro del proyecto.
@@ -16,6 +16,7 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - Los tiempos de cada palabra son más exactos en proyectos con muchos clips: subtítulos, captions y «Cortar por el texto» ya no se van desviando.
 - Web: página «Editar por el texto», siete videos nuevos hechos en la aplicación y la lista de todas las funciones por temas.
 - Web: página «Conecta tu IA», con un texto para pegar en Codex, Claude, OpenCode, Cursor y otras: instala el programa, lo conecta por MCP y copia las skills. También las skills en ZIP y una extensión para el chat de Claude.
+- La aplicación busca las versiones nuevas en primecutpro.app, y la guía de packs y plugins de «Mi biblioteca» vuelve a abrirse.
 - Para los agentes: la acción `elegirTomas`, y `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.
 
 ## 1.8.0 — 2026-12-10

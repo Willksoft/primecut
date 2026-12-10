@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:ruta*', headers: seguridad },
-      // primecutpro.vercel.app sigue respondiendo (la app busca ahí las versiones nuevas), pero es una copia del
+      // primecutpro.vercel.app sigue respondiendo (las copias anteriores a la 1.9.0 buscan ahí las versiones nuevas), pero es una copia del
       // sitio: que los buscadores indexen solo primecutpro.app.
       { source: '/:ruta*', has: [{ type: 'host', value: 'primecutpro.vercel.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
       // Se lee en el navegador y PowerShell lo recibe como texto.

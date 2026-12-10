@@ -80,7 +80,7 @@ export async function servidor(argv: string[]): Promise<Record<string, unknown>>
   const at = argv.indexOf('--puerto')
   const port = at >= 0 ? Number(argv[at + 1]) : 0
   if (!Number.isInteger(port) || port < 0 || port > 65535) fail('--puerto es un número entre 1 y 65535 (sin él, uno libre).')
-  const [exe, args] = appCommand() ?? fail('No encuentro la aplicación. Instálala (primecutpro.vercel.app/descargar), compílala con run.cmd o indica PRIMECUT_APP.')
+  const [exe, args] = appCommand() ?? fail('No encuentro la aplicación. Instálala (primecutpro.app/descargar), compílala con run.cmd o indica PRIMECUT_APP.')
   mkdirSync(dirname(NOTICE), { recursive: true })
   rmSync(NOTICE, { force: true })
   // Independiente de quien la lanza: sigue sirviendo al terminar esta orden, hasta que se pare o se cierre su ventana.

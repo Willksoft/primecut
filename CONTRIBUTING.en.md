@@ -1,4 +1,4 @@
-<!-- fuente: CONTRIBUTING.md 4143dda17434 -->
+<!-- fuente: CONTRIBUTING.md a880e174d6fa -->
 # Contributing to Prime Cut Pro
 
 *[Español](CONTRIBUTING.md) · English*
@@ -68,5 +68,5 @@ another name and another logo.
 ## Bugs and ideas
 
 Open an *issue* on GitHub with what happened, what you expected and the steps to reproduce it (app version, Windows
-and, if you can, the project). Settings → Help («Configuración → Ayuda») and <https://primecutpro.vercel.app/soporte>
+and, if you can, the project). Settings → Help («Configuración → Ayuda») and <https://primecutpro.app/en/support>
 explain how to get that information.

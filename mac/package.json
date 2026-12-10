@@ -1,12 +1,12 @@
 {
   "name": "prime-cut-pro-mac",
   "productName": "Prime Cut Pro",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Prime Cut Pro para Mac y Linux: la ventana (Electron) con la aplicación de siempre en modo servidor.",
   "main": "main.js",
   "private": true,
   "license": "MIT",
-  "homepage": "https://primecutpro.vercel.app",
+  "homepage": "https://primecutpro.app",
   "author": "Prime Cut Pro",
   "scripts": {
     "start": "electron .",

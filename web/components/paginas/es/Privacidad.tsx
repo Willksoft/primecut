@@ -76,7 +76,7 @@ export default function Privacidad() {
       <ul>
         <li>
           <strong>Aviso de versiones nuevas.</strong> Una vez al día como mucho, la copia descargada de esta web lee
-          primecutpro.vercel.app/version.json para saber si hay una versión nueva. Solo envía el número de la versión que
+          primecutpro.app/version.json para saber si hay una versión nueva. Solo envía el número de la versión que
           tienes instalada. Se apaga en Configuración → General, con «Avisar de versiones nuevas», y ahí mismo «Buscar
           ahora» mira cuando tú quieras. La copia de la Microsoft Store no pregunta: la actualiza la tienda.
         </li>

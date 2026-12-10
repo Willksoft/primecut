@@ -13,21 +13,21 @@ Todo lo que pide la ficha, listo para copiar. Las capturas están en `capturas/`
 | Idioma de la ficha | Español |
 | Sistema | Windows 10 y 11 de 64 bits (x64) |
 | Correo de soporte | willksoft@gmail.com |
-| Web | https://primecutpro.vercel.app |
-| Política de privacidad | https://primecutpro.vercel.app/privacidad |
-| Soporte | https://primecutpro.vercel.app/soporte |
-| Términos de uso | https://primecutpro.vercel.app/terminos |
+| Web | https://primecutpro.app |
+| Política de privacidad | https://primecutpro.app/privacidad |
+| Soporte | https://primecutpro.app/soporte |
+| Términos de uso | https://primecutpro.app/terminos |
 | Copyright | © 2026 Willksoft |
 
 ## Descripción corta
 
-Motion graphics y editor de video gratis para Windows: 940 piezas animadas y 59 plantillas en capas. Sin cuenta y sin nube.
+Motion graphics gratis para Windows: 940 piezas animadas y 59 plantillas en capas. Sin cuenta y sin nube.
 
 ## Descripción
 
 Prime Cut Pro es una aplicación de motion graphics para Windows: crea anuncios, intros, texto animado y videos con piezas ya hechas.
 
-Abre una de las 58 plantillas, cambia los textos, los colores, las fotos y el logo, y exporta. O parte de cero con 921 piezas animadas: notificaciones, mensajes, carruseles, mapas, datos, botones, rótulos y pantallas de aplicación, todas editables en capas.
+Abre una de las 59 plantillas, cambia los textos, los colores, las fotos y el logo, y exporta. O parte de cero con 940 piezas animadas: notificaciones, mensajes, carruseles, mapas, datos, botones, rótulos y pantallas de aplicación, todas editables en capas.
 
 Lo que incluye:
 - 48 efectos «Pro» con controles con nombre (desenfoques, distorsiones, glitch, luz, partículas, transiciones con «Finalización»…) y un timeline de capas que no toca tus archivos originales.
@@ -45,7 +45,7 @@ Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se
 ## Características (una por línea)
 
 1. 58 plantillas de video editables en capas
-2. 921 piezas animadas listas para usar
+2. 940 piezas animadas listas para usar
 3. 48 efectos con controles con nombre
 4. 1.534 animaciones, 94 transiciones y 360 efectos
 5. Textos animados y unas 2.100 letras

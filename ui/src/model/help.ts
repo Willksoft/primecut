@@ -219,7 +219,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Movimiento: una capa con fotogramas clave → clic derecho → «Guardar su movimiento como mío». Sale en Animaciones.',
           'Preajuste de un clip («⋯» → «Guardar preajuste»), curva de velocidad («Guardar como curva mía»), plantilla, letra («Importar letra…») y plugin (Plugins → Crear).',
         ],
-        tips: ['Materiales, acabados y efectos hechos con fórmulas, por ahora los guarda una IA (primecut_biblioteca).', 'La guía completa está en primecutpro.vercel.app/docs.'],
+        tips: ['Materiales, acabados y efectos hechos con fórmulas, por ahora los guarda una IA (primecut_biblioteca).', 'La guía completa está en primecutpro.app/docs.'],
       },
       {
         title: 'Crear un pack para compartir',
@@ -590,6 +590,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también «Otros programas» en la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
           'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
+          'En primecutpro.app/conectar hay un texto para pegar en Codex, Claude, OpenCode y otras: la IA se conecta sola y copia las skills.',
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
           'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
         ],

@@ -1,4 +1,4 @@
-<!-- fuente: GUIA-PARA-IA.md a240076c5604 -->
+<!-- fuente: GUIA-PARA-IA.md e2ca2f893bef -->
 # How to use Prime Cut Pro with an AI
 
 *[Español](GUIA-PARA-IA.md) · English*
@@ -10,7 +10,7 @@
 > browser), **web demo** (no install, limited), or the app's **built-in agent** (the person has no AI tool, only an API
 > key). If you can only chat, explain the steps to the person.
 
-This is the guide for an AI that receives this repository (or the website primecutpro.vercel.app) and has to help a
+This is the guide for an AI that receives this repository (or the website primecutpro.app) and has to help a
 person use Prime Cut Pro. Read all of it before recommending anything: first **know what you can do** and **what the
 person wants to do**.
 
@@ -22,7 +22,7 @@ person wants to do**.
 | Run commands but **without MCP** | **Console** | `node agent/cli.ts ayuda` | The same as the MCP, through commands |
 | Want to work **in the window the person has open**, in plain view | **Live** (`primecut_en_vivo`, inside the MCP; in the console `vivo`) | With the app open and AI control turned on (Settings → Agents («Configuración → Agentes»); it comes turned on) | The same as its buttons: open, create, import, cut, subtitles, voice, export… plus screenshots and clicks in the window |
 | **Drive a browser** (Claude in Chrome, an agent's browser, Playwright) | **The app served to the browser** | `node agent/cli.ts servidor` (or the person: Settings → Agents → «Servir» (Serve) → «Copiar» (Copy); or MCP `primecut_servidor`) → open the address (it carries a key) and use `await window.primecut.orden({ orden: 'estado' })` | The whole application in one tab: projects, FFmpeg, export. Guide: `<address>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
-| Drive a browser but the person **doesn't have the app installed** | **Web demo** | <https://primecutpro.vercel.app/demo> and `window.primecut` | The editor to try out: it doesn't save, has no FFmpeg or automatic subtitles; it exports by recording the viewer |
+| Drive a browser but the person **doesn't have the app installed** | **Web demo** | <https://primecutpro.app/demo> and `window.primecut` | The editor to try out: it doesn't save, has no FFmpeg or automatic subtitles; it exports by recording the viewer |
 | **Can only chat** (no commands or browser) | **Explain it to the person** | The app's help (Settings → Help («Configuración → Ayuda»)) and this guide | Steps for the person to follow; or have them use the app's agent (next row) |
 | The person **has no AI program**, only a provider's key | **The application's agent** (Agents tab («Agentes»), the *harness*) | In the app: Agents («Agentes») → choose provider and model, paste the key, write the task. From the console: `node agent/harness/cli.ts "task" --proveedor deepseek --modelo … --clave-env VARIABLE` | An agent that works on its own with the same tools (Anthropic, OpenAI, DeepSeek, OpenRouter, Google, Groq, OpenCode, Ollama or any compatible server) |
 
@@ -45,7 +45,7 @@ what the person is looking at.
 
 | Path | Needs |
 |---|---|
-| All but the demo | 64-bit Windows 10/11 with the app installed (<https://primecutpro.vercel.app/descargar>) or this repository built (`run.cmd`) |
+| All but the demo | 64-bit Windows 10/11 with the app installed (<https://primecutpro.app/en/download>) or this repository built (`run.cmd`) |
 | MCP, console, server, harness | Node.js 24 or later (the installer brings it, in the app's `agent` folder: `primecut.mjs` instead of `agent/cli.ts`) |
 | Export | FFmpeg: the installer brings it; if you build from source you have to install it |
 | Automatic subtitles | The voice model: the person downloads it in Text → Subtitles («Texto → Subtítulos») |
@@ -110,4 +110,4 @@ person's preferences, or turn on its own control. The details are in
 | Console, MCP and harness | [`agent/README.md`](agent/README.en.md), [`agent/harness/README.md`](agent/harness/README.md) |
 | Commands for the browser | [`ui/public/agentes.md`](ui/public/agentes.md) (served at `/agentes.md` and at `/demo/agentes.md`) |
 | Instructions for working on the code | [`AGENTS.md`](AGENTS.md) (Codex, Cursor, OpenCode…), [`GEMINI.md`](GEMINI.md) |
-| Download, requirements and news | [`README.md`](README.en.md) and <https://primecutpro.vercel.app> |
+| Download, requirements and news | [`README.md`](README.en.md) and <https://primecutpro.app> |

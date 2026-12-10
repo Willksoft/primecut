@@ -10,7 +10,7 @@
 > key). If you can only chat, explain the steps to the person. Everything below is in Spanish; answer in the person's
 > language.
 
-Esta es la guía para una IA que recibe este repositorio (o la web primecutpro.vercel.app) y tiene que ayudar a una
+Esta es la guía para una IA que recibe este repositorio (o la web primecutpro.app) y tiene que ayudar a una
 persona a usar Prime Cut Pro. Léela entera antes de recomendar nada: lo primero es **saber qué puedes hacer tú** y
 **qué quiere hacer la persona**.
 
@@ -22,7 +22,7 @@ persona a usar Prime Cut Pro. Léela entera antes de recomendar nada: lo primero
 | Ejecutas órdenes pero **sin MCP** | **Consola** | `node agent/cli.ts ayuda` | Lo mismo que el MCP, por comandos |
 | Quieres trabajar **en la ventana que la persona tiene abierta**, a la vista | **En vivo** (`primecut_en_vivo`, dentro del MCP; en consola `vivo`) | Con la app abierta y el control por IA encendido (Configuración → Agentes; viene encendido) | Lo mismo que sus botones: abrir, crear, importar, cortar, subtítulos, voz, exportar… y capturas y clics en la ventana |
 | **Manejas un navegador** (Claude en Chrome, el navegador de un agente, Playwright) | **La app servida al navegador** | `node agent/cli.ts servidor` (o la persona: Configuración → Agentes → «Servir» → «Copiar»; o MCP `primecut_servidor`) → abre la dirección (lleva una clave) y usa `await window.primecut.orden({ orden: 'estado' })` | La aplicación entera en una pestaña: proyectos, FFmpeg, exportar. Guía: `<dirección>/agentes.md` ([`ui/public/agentes.md`](ui/public/agentes.md)) |
-| Manejas un navegador pero la persona **no tiene la app instalada** | **Demo web** | <https://primecutpro.vercel.app/demo> y `window.primecut` | El editor para probar: no guarda, sin FFmpeg ni subtítulos automáticos; exporta grabando el visor |
+| Manejas un navegador pero la persona **no tiene la app instalada** | **Demo web** | <https://primecutpro.app/demo> y `window.primecut` | El editor para probar: no guarda, sin FFmpeg ni subtítulos automáticos; exporta grabando el visor |
 | **Solo puedes chatear** (sin órdenes ni navegador) | **Explícaselo a la persona** | La ayuda de la app (Configuración → Ayuda) y esta guía | Pasos para que lo haga ella; o que use el agente de la app (siguiente fila) |
 | La persona **no tiene ningún programa de IA**, solo la clave de un proveedor | **El agente de la aplicación** (pestaña «Agentes», el *harness*) | En la app: «Agentes» → elegir proveedor y modelo, pegar la clave, escribir el encargo. Por consola: `node agent/harness/cli.ts "encargo" --proveedor deepseek --modelo … --clave-env VARIABLE` | Un agente que trabaja solo con las mismas herramientas (Anthropic, OpenAI, DeepSeek, OpenRouter, Google, Groq, OpenCode, Ollama o cualquier servidor compatible) |
 
@@ -45,7 +45,7 @@ aplicación sobre lo que la persona está viendo.
 
 | Camino | Necesita |
 |---|---|
-| Todos menos la demo | Windows 10/11 de 64 bits con la app instalada (<https://primecutpro.vercel.app/descargar>) o este repositorio compilado (`run.cmd`) |
+| Todos menos la demo | Windows 10/11 de 64 bits con la app instalada (<https://primecutpro.app/descargar>) o este repositorio compilado (`run.cmd`) |
 | MCP, consola, servidor, harness | Node.js 24 o posterior (el instalador lo trae, en la carpeta `agent` de la app: `primecut.mjs` en lugar de `agent/cli.ts`) |
 | Exportar | FFmpeg: el instalador lo trae; si compilas desde el código hay que instalarlo |
 | Subtítulos automáticos | El modelo de voz: lo descarga la persona en Texto → Subtítulos |
@@ -109,4 +109,4 @@ preferencias de la persona ni encender su propio control. El detalle está en
 | Consola, MCP y harness | [`agent/README.md`](agent/README.md), [`agent/harness/README.md`](agent/harness/README.md) |
 | Órdenes para navegador | [`ui/public/agentes.md`](ui/public/agentes.md) (servida en `/agentes.md` y en `/demo/agentes.md`) |
 | Instrucciones para trabajar en el código | [`AGENTS.md`](AGENTS.md) (Codex, Cursor, OpenCode…), [`GEMINI.md`](GEMINI.md) |
-| Descarga, requisitos y novedades | [`README.md`](README.md) y <https://primecutpro.vercel.app> |
+| Descarga, requisitos y novedades | [`README.md`](README.md) y <https://primecutpro.app> |

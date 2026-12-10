@@ -9,8 +9,8 @@ import type { Idioma } from './i18n'
  *   NEXT_PUBLIC_SITE_URL               otra dirección pública (si no, https://primecutpro.app en producción)
  */
 
-/** Dominio propio (en Cloudflare, apuntando a Vercel). primecutpro.vercel.app sigue respondiendo: la app busca
- *  ahí las versiones nuevas, así que no se redirige. */
+/** Dominio propio (en Cloudflare, apuntando a Vercel). primecutpro.vercel.app sigue respondiendo: las
+ *  copias anteriores a la 1.9.0 buscan ahí las versiones nuevas, así que no se redirige. */
 const DOMINIO = 'https://primecutpro.app'
 
 function direccion(): string {
@@ -24,7 +24,7 @@ function direccion(): string {
 
 const REPOSITORIO = 'https://github.com/Willksoft/primecut'
 const RELEASES = `${REPOSITORIO}/releases`
-const VERSION = '1.8.0'
+const VERSION = '1.9.0'
 /** Un paquete de Mac o Linux del release de esta versión: los arma GitHub Actions y llevan la versión en el nombre. */
 const paquete = (nombre: string) => `${RELEASES}/download/v${VERSION}/PrimeCutPro-${VERSION}-${nombre}`
 

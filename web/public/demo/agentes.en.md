@@ -1,4 +1,4 @@
-<!-- fuente: ui/public/agentes.md c14f67a1a27b -->
+<!-- fuente: ui/public/agentes.md a075dfa5cb7c -->
 # Prime Cut Pro in the browser: guide for AI agents
 
 > English: Prime Cut Pro is a video editor. An AI agent that drives a browser controls it through `window.primecut`
@@ -56,7 +56,7 @@ from scratch in layers or recreate a reference video, the `primecut` MCP server 
 
 ## The web demo
 
-<https://primecutpro.vercel.app/demo>: the same interface, without the app behind it. Wait about 10 seconds when it opens
+<https://primecutpro.app/demo>: the same interface, without the app behind it. Wait about 10 seconds when it opens
 (the brand intro plays). No saving projects (it is lost when the tab closes), saved projects, automatic subtitles,
 voice, background removal, library sounds, the agent or FFmpeg: “Export” records the video while it
 plays (MP4 or WebM, at the viewer's size) and takes as long as the video lasts. The commands that depend on the app
@@ -90,4 +90,4 @@ each thing is.
 
 The project format, the pieces and the motion techniques are in the repository's skill (public):
 <https://github.com/Willksoft/primecut/tree/main/agent/skills/primecut>. The Windows app is free:
-<https://primecutpro.vercel.app/descargar>.
+<https://primecutpro.app/en/download>.

@@ -5,8 +5,12 @@ import { describe, describeCounts, PACK_PARTS, packOf, type PackPart } from '../
 import { readZip } from '../model/zip'
 import { fullNote, addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
 import { platform } from '../platform'
+import { language } from '../i18n/lang'
 import { pictures } from '../media/pictures'
 import { notify, projectData, useStore } from '../store'
+
+/** La guía de packs y plugins en la web. */
+const GUIA = language === 'es' ? 'https://primecutpro.app/documentacion/biblioteca' : 'https://primecutpro.app/en/docs/library'
 
 const KINDS = {
   packs: 'Estilo de varios textos',
@@ -121,7 +125,7 @@ export function MyLibraryTools() {
       </div>
       <p className="note">
         Cómo crear e instalar packs de textos, efectos, transiciones, animaciones y sonidos, y plugins:{' '}
-        <button className="link" onClick={() => void platform.openUpdate('https://primecutpro.vercel.app/docs/biblioteca')}>
+        <button className="link" onClick={() => void platform.openUpdate(GUIA)}>
           guía completa
         </button>{' '}
         (también en Ayuda → «Crear un pack para compartir»).
