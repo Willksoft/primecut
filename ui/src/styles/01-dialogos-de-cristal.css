@@ -50,6 +50,27 @@
   padding: 12px 20px;
 }
 
+/* Cada bloque de un diálogo respira: antes el texto se pegaba a los botones. */
+.sheet-body > * + * {
+  margin-top: 12px;
+}
+
+.sheet-body > .note + .note {
+  margin-top: 4px;
+}
+
+.sheet textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.11));
+  border-radius: 9px;
+  background: light-dark(#ffffff, rgb(0 0 0 / 0.28));
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
 .sheet footer {
   display: flex;
   align-items: center;
@@ -129,6 +150,16 @@
   gap: 10px;
 }
 
+/* Los tres bloques de «Exportar», con sus campos en la misma columna. */
+.export .fields {
+  grid-template-columns: 148px minmax(0, 1fr);
+}
+
+.lottie-save {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .export-options h3 {
   display: flex;
   align-items: center;
@@ -139,7 +170,7 @@
 
 .fields {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   align-items: center;
   gap: 7px 12px;
   border: 0;
@@ -174,6 +205,10 @@
 
 .fields input[type='range'] {
   accent-color: var(--accent);
+}
+
+.fields .segmented button {
+  flex: 1 0 auto;
 }
 
 .fields .value {
@@ -234,6 +269,7 @@
 }
 
 .theme-panel .fields {
+  column-gap: 28px;
   width: 100%;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }

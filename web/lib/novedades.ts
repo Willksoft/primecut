@@ -28,6 +28,7 @@ export const versiones: Version[] = [
       'Web: página «Conecta tu IA», con un texto para pegar en Codex, Claude, OpenCode, Cursor y otras: instala el programa, lo conecta por MCP y copia las skills. También las skills en ZIP y una extensión para el chat de Claude.',
       'La aplicación busca las versiones nuevas en primecutpro.app, y la guía de packs y plugins de «Mi biblioteca» vuelve a abrirse.',
       '«Añadir efecto» en las propiedades, más claro: el buscador y el grupo en su propia línea, la lista completa con el nombre de cada grupo, los ya puestos marcados y manejo con las flechas e Intro. En inglés busca también por el nombre en inglés, y en todos los desplegables de las propiedades se ve cuál se está señalando.',
+      'Repaso de toda la interfaz: la pestaña elegida en las propiedades (Entrada, Ajustar, 1×…) vuelve a leerse, los deslizadores de máscara, esquinas, croma y sonido son como los demás, las muestras de color y las casillas tienen el mismo aspecto en todas partes, los diálogos ya no pegan los textos a los botones, la caja de «Narrar un texto» ocupa todo el ancho, la barra flotante de cada módulo no tapa dos filas en ventanas pequeñas y, en el tema claro, se ve el recuadro de lo elegido sobre el video. En inglés ya no quedan atajos ni medidas en español.',
       'Para los agentes: la acción `elegirTomas`, y `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.',
     ],
   },

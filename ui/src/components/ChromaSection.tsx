@@ -25,7 +25,7 @@ export function ChromaSection({ clip }: { clip: Clip }) {
     <div className="section-body">
       <label className="row switch">
         <span>Quitar el color</span>
-        <input type="checkbox" checked={Boolean(chroma)} onChange={() => void commands.toggleChroma(clip.id)} />
+        <input type="checkbox" role="switch" checked={Boolean(chroma)} onChange={() => void commands.toggleChroma(clip.id)} />
       </label>
       {chroma ? (
         <>

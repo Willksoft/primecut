@@ -23,6 +23,10 @@
   padding-bottom: 18px;
 }
 
+.animation-dialog .sheet-body > * {
+  margin-top: 0;
+}
+
 .animation-dialog .row {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr) 56px;
@@ -138,7 +142,7 @@
 }
 
 .arrange-grid.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
 }
 
 .arrange-grid button {

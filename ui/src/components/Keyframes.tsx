@@ -135,7 +135,7 @@ export function Keyframes({ clip }: { clip: Clip }) {
               <p className="note">Si la capa se mueve, el recorrido se ve en el visor: arrastra sus dos tiradores.</p>
               <label className="row switch">
                 <span>Girar hacia donde va</span>
-                <input type="checkbox" checked={Boolean(clip.orient)} onChange={(e) => commands.setOrient(clip.id, e.target.checked)} />
+                <input type="checkbox" role="switch" checked={Boolean(clip.orient)} onChange={(e) => commands.setOrient(clip.id, e.target.checked)} />
               </label>
             </>
           )}

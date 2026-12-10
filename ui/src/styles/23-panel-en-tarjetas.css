@@ -317,6 +317,7 @@
   width: 4px;
   height: 14px;
   border-radius: 3px;
+  background: light-dark(#2b2b33, #ffffff);
 }
 
 .inspector .corners {
@@ -348,10 +349,89 @@
 
 .inspector .segmented button[aria-pressed='true'] {
   background: var(--lifted);
+  color: var(--text);
 }
 
 .inspector .segmented.speeds button {
   padding-inline: 2px;
+}
+
+/* Los deslizadores con su nombre encima (máscara, esquinas, voz, VST…), iguales que los demás: sin rayas entre medias. */
+.inspector .section .volume {
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inspector .section .volume > label {
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.inspector .section .volume > label > span:last-child:not(:empty) {
+  flex: none;
+  min-width: 40px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--well);
+  color: var(--text);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Muestras de color del mismo tamaño en todas las tarjetas. */
+.inspector .section-body input[type='color'] {
+  width: 44px;
+  height: 24px;
+  padding: 0;
+}
+
+/* El color junto a la letra, tan alto como su botón. */
+.inspector .text-studio .studio-letter input[type='color'] {
+  align-self: stretch;
+  height: auto;
+}
+
+/* Lo plegado dentro de una tarjeta, con aire entre una cosa y la siguiente. */
+.inspector .section-body details > * + * {
+  margin-top: 8px;
+}
+
+/* «Añadir propiedad…»: un solo botón con su lista, no una caja dentro de otra. */
+.inspector .section-body .layer-fx {
+  padding: 0;
+}
+
+.inspector .section-body .add-fx {
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+}
+
+.inspector .section-body .add-fx select {
+  max-width: none;
+  padding-inline: 0;
+  background: none;
+}
+
+/* Entrada, salida y mientras dura: una fila tras otra. */
+.inspector .section .timing {
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* El desplegable de categorías de una tarjeta va con el fondo de su tarjeta. */
+.inspector .section .dropdowns {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
 }
 
 .inspector .inspector-foot {
@@ -395,6 +475,22 @@
 .inspector .section[data-card='motion-presets'] .fx-grid {
   max-height: 360px;
   overflow-y: auto;
+}
+
+/* En ventanas pequeñas el panel mide 270 px: los títulos y los botones de tres en tres, más apretados para que se lean enteros. */
+@media (max-width: 1280px) {
+  .inspector .section {
+    padding-inline: 10px;
+  }
+
+  .inspector .section > header > .section-title {
+    gap: 6px;
+    font-size: 11.5px;
+  }
+
+  .inspector .arrange-grid.three button svg {
+    display: none;
+  }
 }
 
 /* ---------- Plugins VST ---------- */

@@ -328,7 +328,7 @@ export function useInspector() {
           >
             {effect.off ? <EyeOff size={12} /> : <Eye size={12} />}
           </button>
-          <h4>{name}</h4>
+          <h4 title={name}>{name}</h4>
           {(first.effects?.length ?? 0) > 1 && (
             <>
               <button className="icon" disabled={first.effects?.[0]?.id === effect.id} onClick={() => commands.moveEffect(ids, effect.id, -1)} aria-label={`Subir ${name.toLowerCase()}`} title="Subir: se aplica antes">
@@ -609,7 +609,7 @@ export function useInspector() {
           <Section id="motion-keys" ask="motion" title="Fotogramas clave" icon={Diamond} used={Boolean(first.keys?.length)} keywords="recorrido curva posición escala rotación">
             <Keyframes key={`keys-${first.id}`} clip={first as Clip} />
           </Section>
-          <Section id="motion-props" ask="motion" title="Propiedades, cada una con su curva" icon={SlidersHorizontal}>
+          <Section id="motion-props" ask="motion" title="Propiedades y curvas" icon={SlidersHorizontal}>
             <Properties key={`props-${first.id}`} clip={first as Clip} />
           </Section>
           {slots.animators && (

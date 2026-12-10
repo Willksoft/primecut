@@ -126,6 +126,14 @@
   color: var(--muted);
 }
 
+.settings-page > .note .link {
+  display: inline;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+}
+
 .settings-page .appearance {
   padding-top: 8px;
 }

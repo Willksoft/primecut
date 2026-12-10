@@ -131,6 +131,9 @@ const SHORTCUT = /^(.+?) \(((?:Ctrl|Mayús|Alt|Shift|Supr)\+?[^()]*|[A-Z0-9])\)$
 const KEYS: Record<string, string> = { Mayús: 'Shift', Supr: 'Del', Espacio: 'Space', Inicio: 'Home', Fin: 'End' }
 const keysOf = (shortcut: string) => shortcut.replace(/Mayús|Supr|Espacio|Inicio|Fin/g, (name) => KEYS[name])
 
+/** Una combinación de teclas suelta: «Ctrl Mayús Z». */
+const CHORD = /^(?:(?:Ctrl|Alt|Mayús)[ +])+\S+$/
+
 /** Lo que une nombres hechos de partes: «diseño · acabado», «fundido + una vuelta». */
 const JOINTS = [' · ', ' + ']
 
@@ -141,10 +144,13 @@ function compose(key: string, depth: number): string | undefined {
     const head = find(shortcut[1], depth + 1)
     if (head !== undefined) return `${head} (${keysOf(shortcut[2])})`
   }
+  if (CHORD.test(key)) return keysOf(key)
   const joint = JOINTS.find((mark) => key.includes(mark))
+  // En el patrón, el «+» de una frase va escapado (el suelto es de la propia expresión).
+  const joined = joint?.trim().replace('+', '\\+')
   for (const { match, to, holes, weight } of dictionaryOf.patterns) {
     // Un patrón que dice muy poco («{0} de {1}») no puede tragarse un nombre hecho de partes.
-    if (joint && weight < 6 && !match.source.includes(joint.trim())) continue
+    if (joint && weight < 6 && !match.source.includes(joined!)) continue
     const found = match.exec(key)
     if (!found) continue
     const filled = found.slice(1).map((value, i) => fill(value, holes[i], weight, depth + 1))

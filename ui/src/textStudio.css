@@ -29,8 +29,8 @@
 }
 
 .text-studio {
-  --studio: light-dark(#0a6cff, #4da3ff);
-  --studio-ink: light-dark(#ffffff, #06142b);
+  --studio: var(--accent);
+  --studio-ink: light-dark(#ffffff, #1a1236);
   --studio-card: light-dark(#ffffff, #141416);
   --studio-field: light-dark(#f1f1f5, #1c1c20);
   display: flex;
@@ -226,8 +226,9 @@
 
 .studio-segmented button {
   position: relative;
-  flex: 1;
-  padding: 7px 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 4px;
   font: inherit;
   font-weight: 600;
   color: var(--muted);

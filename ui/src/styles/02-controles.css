@@ -151,6 +151,29 @@ input[type='search']::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
+/* Muestras de color: el color entero, sin el marco gris del navegador. */
+input[type='color'] {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.18));
+  border-radius: 7px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
 /* Interruptores */
 input[type='checkbox'][role='switch'] {
   appearance: none;

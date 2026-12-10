@@ -4,6 +4,7 @@ import { COMPONENTES, TEMAS, type InterfazTema } from '../model/interfaz'
 import { FONTS } from '../model/title'
 import { ponerComponente, ponerTema } from '../interfazUi'
 import { useStore } from '../store'
+import { Slider } from './Slider'
 
 const COLORS: [keyof InterfazTema, string][] = [
   ['principal', 'Principal'],
@@ -58,7 +59,7 @@ export function ThemePanel({ onPicked }: { onPicked?: () => void }) {
           </label>
         ))}
         <label htmlFor="theme-radio">Esquinas</label>
-        <input id="theme-radio" type="range" min={0} max={1} step={0.01} value={tema.radio} onChange={(e) => change({ radio: Number(e.target.value) })} />
+        <Slider id="theme-radio" min={0} max={1} step={0.01} value={tema.radio} onChange={(e) => change({ radio: Number(e.target.value) })} />
         <label htmlFor="theme-font">Letra</label>
         <select id="theme-font" value={tema.letra} onChange={(e) => change({ letra: e.target.value })}>
           {FONTS.map((font) => (

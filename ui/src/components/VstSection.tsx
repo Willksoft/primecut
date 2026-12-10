@@ -34,7 +34,7 @@ function Params({ slot, onChange }: { slot: VstSlot; onChange: (id: number, valu
           return (
             <label className="row switch" key={p.id}>
               <span translate="no">{p.title}</span>
-              <input type="checkbox" checked={value > 0.5} onChange={(e) => onChange(p.id, e.target.checked ? 1 : 0)} />
+              <input type="checkbox" role="switch" checked={value > 0.5} onChange={(e) => onChange(p.id, e.target.checked ? 1 : 0)} />
             </label>
           )
         return (

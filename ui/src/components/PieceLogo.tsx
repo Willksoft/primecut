@@ -33,7 +33,7 @@ export function PieceLogo({ id }: { id: number }) {
       </div>
       <label className="row switch">
         <span>Tomar los colores del logo</span>
-        <input type="checkbox" checked={takeColors} onChange={(e) => setTakeColors(e.target.checked)} />
+        <input type="checkbox" role="switch" checked={takeColors} onChange={(e) => setTakeColors(e.target.checked)} />
       </label>
       <label className="row switch">
         <span>Marca</span>
@@ -47,7 +47,7 @@ export function PieceLogo({ id }: { id: number }) {
         </select>
       </label>
       {current && (
-        <div className="row">
+        <div className="motion-buttons">
           <button className="secondary" onClick={() => setPieceLogo(id, { logo: current, logoColor: graphic.logoColor }, true, takeColors)} title="Lo pone en todas las piezas del proyecto que admiten logo">
             En todo el proyecto
           </button>
@@ -56,7 +56,7 @@ export function PieceLogo({ id }: { id: number }) {
       {current && (
         <label className="row switch">
           <span>Pintarlo de un color</span>
-          <input type="checkbox" checked={Boolean(graphic.logoColor)} onChange={(e) => setPieceLogo(id, { logo: current, logoColor: e.target.checked ? '#ffffff' : undefined })} />
+          <input type="checkbox" role="switch" checked={Boolean(graphic.logoColor)} onChange={(e) => setPieceLogo(id, { logo: current, logoColor: e.target.checked ? '#ffffff' : undefined })} />
           {graphic.logoColor && (
             <input type="color" aria-label="Color del logo" value={graphic.logoColor} onChange={(e) => setPieceLogo(id, { logo: current, logoColor: e.target.value })} />
           )}

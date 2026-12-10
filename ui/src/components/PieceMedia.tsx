@@ -130,7 +130,7 @@ export function ShapePhoto({ id, title, slider }: { id: number; title: Title; sl
       {twins.length > 0 && (
         <label className="row switch">
           <span>Cambiar también en las otras {twins.length} capas con esta foto</span>
-          <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} />
+          <input type="checkbox" role="switch" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} />
         </label>
       )}
       {place('Acercar', 'photoZoom', 100, 300, 1)}

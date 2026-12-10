@@ -23,6 +23,10 @@
   background: var(--surface);
 }
 
+.dropdowns:empty {
+  display: none;
+}
+
 .dropdown {
   display: flex;
   flex: 1 1 130px;

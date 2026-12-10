@@ -338,7 +338,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
       {showTheme && <ThemePanel />}
       <label className="row switch" title="Al añadir una pieza entra también su sonido; se cambia o se quita a la derecha">
         <span>Piezas con sonido</span>
-        <input type="checkbox" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
+        <input type="checkbox" role="switch" checked={elementSounds} onChange={(e) => setPreference('elementSounds', e.target.checked)} />
       </label>
       <Dropdowns>
         {!mixed && group === 'Cristal' && (

@@ -12,6 +12,7 @@ import { platform } from '../platform'
 import { commands } from '../commands'
 import { beginChange, collectPhotos, projectCanvas, useStore } from '../store'
 import { Sheet } from './Sheet'
+import { Slider } from './Slider'
 
 const DRAG = 'application/x-primecut-photo'
 
@@ -242,7 +243,7 @@ export function PhotoEditor() {
                 </div>
                 <label className="row switch">
                   <span>Acercar</span>
-                  <input type="range" min={100} max={400} step={5} value={Math.round(slot.frame[0] * 100)} onChange={(e) => reframe([Number(e.target.value) / 100, slot.frame[1], slot.frame[2]])} />
+                  <Slider min={100} max={400} step={5} value={Math.round(slot.frame[0] * 100)} onChange={(e) => reframe([Number(e.target.value) / 100, slot.frame[1], slot.frame[2]])} />
                 </label>
                 <div className="fx-actions">
                   <button type="button" className="secondary" aria-pressed={replacing} onClick={() => setReplacing(!replacing)}>

@@ -7,6 +7,7 @@
 
 .motion-start {
   display: grid;
+  justify-content: stretch;
   gap: 4px;
   padding: 14px;
   border-radius: 12px;
@@ -100,17 +101,6 @@
   display: grid;
   gap: 6px;
   margin: 14px 0;
-}
-
-.takes-script textarea {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.11));
-  border-radius: 9px;
-  background: light-dark(#ffffff, rgb(0 0 0 / 0.28));
-  color: var(--text);
-  font: inherit;
-  resize: vertical;
 }
 
 .takes {

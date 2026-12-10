@@ -80,7 +80,7 @@ export function LinkControls({ id }: { id: number }) {
               </label>
               <label className="row switch" title="Lo claro de la otra capa deja ver esta; lo oscuro la tapa (un degradado la funde)">
                 <span>Por luminosidad</span>
-                <input type="checkbox" checked={Boolean(item.matte?.luma)} onChange={(e) => commands.setMatte(id, cutter.id, item.matte?.invert, { mode: item.matte?.mode, luma: e.target.checked })} />
+                <input type="checkbox" role="switch" checked={Boolean(item.matte?.luma)} onChange={(e) => commands.setMatte(id, cutter.id, item.matte?.invert, { mode: item.matte?.mode, luma: e.target.checked })} />
               </label>
             </>
           )}

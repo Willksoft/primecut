@@ -9,6 +9,7 @@ import { duration } from '../model/timeline'
 import { collectProject, importProjectLogo, packProject, projectCanvas, renameOpenProject, saveCopy, setPieceLogo, useStore } from '../store'
 import { exportInterchange, pickInterchange } from '../interchangeFiles'
 import { clock } from './format'
+import { Slider } from './Slider'
 import { ThemePanel } from './ThemePanel'
 
 export function ProjectSettings() {
@@ -88,9 +89,8 @@ export function ProjectSettings() {
 
         <label htmlFor="project-blur">Desenfoque de movimiento</label>
         <div className="value">
-          <input
+          <Slider
             id="project-blur"
-            type="range"
             min={0}
             max={Math.round(MOST_PROJECT_BLUR * 100)}
             step={10}

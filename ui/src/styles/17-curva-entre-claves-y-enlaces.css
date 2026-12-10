@@ -386,7 +386,9 @@
 }
 
 /* El selector del visor: caja con tiradores sobre lo elegido, barrita de opciones y texto escrito encima. */
+/* Va sobre el video, no sobre la ventana: siempre blanco, que en el tema claro era casi negro y no se veía. */
 .sel-layer {
+  --accent: #ffffff;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -469,6 +471,7 @@
 }
 
 .sel-turn {
+  --accent: #1a1236;
   top: -30px !important;
   width: 18px;
   height: 18px;
@@ -488,6 +491,7 @@
 }
 
 .sel-bar {
+  --accent: light-dark(#1a1236, #ffffff);
   position: absolute;
   z-index: 3;
   display: flex;

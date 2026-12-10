@@ -95,7 +95,7 @@ export function Properties({ clip }: { clip: Clip }) {
 
   return (
     <div className="section-body keyframes properties">
-      <h3 className="panel-title">Propiedades, cada una con su curva</h3>
+      <h3 className="panel-title">Propiedades y curvas</h3>
       <label className="row switch">
         <span>Propiedad</span>
         <select value={prop?.id ?? ''} onChange={(e) => setChosen(e.target.value as Prop['id'])}>

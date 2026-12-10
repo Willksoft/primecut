@@ -397,6 +397,7 @@
 
 /* Las acciones principales, flotando al pie. */
 .library .library-dock {
+  container: muelle / inline-size;
   position: sticky;
   bottom: 0;
   z-index: 6;
@@ -435,6 +436,27 @@
   border-radius: 999px;
   font-size: 11.5px;
   white-space: nowrap;
+}
+
+/* Las cuatro alturas del subtítulo, en una línea a todo lo ancho. */
+.library .caption-fields > .segmented {
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+}
+
+/* Con el panel estrecho, la barra se queda en una línea: sin dibujos y más apretada, para no tapar dos filas de fichas. */
+@container muelle (max-width: 330px) {
+  .module-dock {
+    gap: 4px;
+  }
+
+  .module-dock button {
+    padding-inline: 9px;
+  }
+
+  .module-dock button svg {
+    display: none;
+  }
 }
 
 .module-dock button:not(.primary) {

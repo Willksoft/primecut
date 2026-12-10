@@ -47,7 +47,7 @@ export function ElementSound({ id }: { id: number }) {
           ))}
         </select>
       </label>
-      <div className="row">
+      <div className="motion-buttons">
         {attached ? (
           <button className="secondary" disabled={!media?.info.previewUrl} onClick={() => void new Audio(media!.info.previewUrl!).play()}>
             <Volume2 size={14} /> Escuchar

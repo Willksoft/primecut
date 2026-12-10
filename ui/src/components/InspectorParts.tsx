@@ -173,12 +173,12 @@ export function Montage({ ids }: { ids: Set<number> }) {
   return (
     <div className="montage">
       {ids.size > 1 && !grouped && (
-        <button className="toggle" onClick={commands.group}>
+        <button className="secondary" onClick={commands.group}>
           Agrupar (Ctrl+G)
         </button>
       )}
       {grouped && (
-        <button className="toggle" onClick={commands.ungroup}>
+        <button className="secondary" onClick={commands.ungroup}>
           Desagrupar
         </button>
       )}

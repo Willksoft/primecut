@@ -144,7 +144,7 @@ export function MaskSection({ clip }: { clip: Clip }) {
           )}
           <label className="row switch">
             <span>Invertir</span>
-            <input type="checkbox" checked={Boolean(mask.invert)} onChange={(e) => set({ invert: e.target.checked || undefined })} />
+            <input type="checkbox" role="switch" checked={Boolean(mask.invert)} onChange={(e) => set({ invert: e.target.checked || undefined })} />
           </label>
           <ResetButton label="Restablecer la máscara" onClick={() => set({ ...MASK, shape: mask.shape })} />
           <div className="fx-actions">

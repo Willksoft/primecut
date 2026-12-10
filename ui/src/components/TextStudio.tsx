@@ -132,7 +132,7 @@ export function TextStudio({ clip, mask }: { clip: Clip; mask?: ReactNode }) {
       {mask}
       <Touches clip={clip} />
       <p className="studio-foot">
-        <button className="link" onClick={() => setMode('advanced')} title="Fotogramas clave y propiedades están en el modo Avanzado">
+        <button className="secondary" onClick={() => setMode('advanced')} title="Fotogramas clave y propiedades están en el modo Avanzado">
           Ir a Avanzado
         </button>
       </p>
@@ -390,7 +390,7 @@ function MotionTab({ clip, slider, live, set }: { clip: Clip; slider: SliderRow;
           {!curveAccepted && <p className="note">Esta animación lleva su propia curva dentro. Elige otra animación para cambiarla.</p>}
           <CurveGraph fn={curveAccepted ? curve?.fn : undefined} />
           <label className="studio-check">
-            <input type="checkbox" checked={Boolean(tune.blur)} onChange={(e) => change({ blur: e.target.checked ? 0.6 : undefined })} />
+            <input type="checkbox" role="switch" checked={Boolean(tune.blur)} onChange={(e) => change({ blur: e.target.checked ? 0.6 : undefined })} />
             Desenfoque durante el movimiento
           </label>
         </>
