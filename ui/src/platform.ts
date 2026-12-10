@@ -662,6 +662,11 @@ export const platform = {
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
   /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
   /** Al volver de una caída de la ventana: el proyecto que estaba abierto y si el motor sigue exportando. */
+  /** Apunta en el registro un fallo de la interfaz, para el informe. */
+  uiError(text: string): void {
+    if (!hosted) return
+    call<void>('uiError', { text: text.slice(0, 2000) }).catch((e: unknown) => console.warn('No se pudo apuntar el fallo', e))
+  },
   recoverProject: () => call<{ id: string | null; exporting: boolean }>('recoverProject'),
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
   /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. null si el pintor espera otro pedido. */

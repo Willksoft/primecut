@@ -14,19 +14,65 @@ function Show-Message([string]$text, [string]$icon = 'Information') {
     [System.Windows.Forms.MessageBox]::Show($text, 'Prime Cut Pro', 'OK', $icon) | Out-Null
 }
 
+# Lo cambiado hasta ahora, para dejarlo como estaba si algo falla a mitad: [ruta, dónde quedó lo anterior].
+$changed = New-Object System.Collections.ArrayList
+$stamp = '.viejo-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+
+# Pone lo nuevo en su sitio. Lo anterior se aparta cambiándole el nombre, que Windows permite aunque se esté usando:
+# el node.exe que mueve la IA puede estar abierto por Claude, Codex u otro programa.
+function Set-Piece([string]$from, [string]$to) {
+    $before = ''
+    if (Test-Path -LiteralPath $to) {
+        $before = $to + $stamp
+        Move-Item -LiteralPath $to -Destination $before -Force
+    }
+    $changed.Add(@($to, $before)) | Out-Null
+    Move-Item -LiteralPath $from -Destination $to -Force
+}
+
+function Test-Same([string]$one, [string]$other) {
+    if (-not (Test-Path -LiteralPath $other -PathType Leaf)) { return $false }
+    if ((Get-Item -LiteralPath $one).Length -ne (Get-Item -LiteralPath $other).Length) { return $false }
+    (Get-FileHash -LiteralPath $one).Hash -eq (Get-FileHash -LiteralPath $other).Hash
+}
+
+function Remove-Leftovers {
+    # Lo que aún esté en uso se queda y se quita en la próxima instalación.
+    Get-ChildItem -LiteralPath $Target -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '\.viejo-[0-9a-f]{8}$' } |
+        Sort-Object { $_.FullName.Length } -Descending |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 try {
     $running = Get-Process -Name 'Prime Cut Pro' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase) }
     if ($running) { Show-Message 'Cierra Prime Cut Pro y vuelve a ejecutar el instalador.' 'Warning'; exit 1 }
 
     New-Item -ItemType Directory -Force -Path $Target | Out-Null
-    # La interfaz anterior se quita entera: sus archivos cambian de nombre en cada versión.
-    $ui = Join-Path $Target 'ui'
-    if (Test-Path -LiteralPath $ui) { Remove-Item -LiteralPath $ui -Recurse -Force }
-    Expand-Archive -LiteralPath (Join-Path $PSScriptRoot 'app.zip') -DestinationPath $Target -Force
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'desinstalar.ps1') -Destination $Target -Force
+    Remove-Leftovers
+    # Todo se desempaqueta aparte antes de tocar nada: si no cabe o se corta, la versión que había sigue entera.
+    $fresh = Join-Path $Target '.nuevo'
+    if (Test-Path -LiteralPath $fresh) { Remove-Item -LiteralPath $fresh -Recurse -Force }
+    $fresh = (New-Item -ItemType Directory -Force -Path $fresh).FullName
+    Expand-Archive -LiteralPath (Join-Path $PSScriptRoot 'app.zip') -DestinationPath $fresh -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'desinstalar.ps1') -Destination $fresh -Force
     $tools = Join-Path $PSScriptRoot 'ffmpeg.zip'
-    if (Test-Path -LiteralPath $tools) { Expand-Archive -LiteralPath $tools -DestinationPath $Target -Force }
+    if (Test-Path -LiteralPath $tools) { Expand-Archive -LiteralPath $tools -DestinationPath $fresh -Force }
+
+    # La interfaz se cambia entera: sus archivos tienen otro nombre en cada versión.
+    Set-Piece (Join-Path $fresh 'ui') (Join-Path $Target 'ui')
+    foreach ($file in Get-ChildItem -LiteralPath $fresh -Recurse -File -Force) {
+        $to = Join-Path $Target $file.FullName.Substring($fresh.Length).TrimStart('\')
+        if (Test-Same $file.FullName $to) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+        Set-Piece $file.FullName $to
+    }
+
+    # Ya está todo en su sitio: un fallo de aquí en adelante (los accesos directos) no deshace nada.
+    $changed.Clear()
+    Remove-Item -LiteralPath $fresh -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Leftovers
 
     $exe = Join-Path $Target 'Prime Cut Pro.exe'
     if (-not $SinAccesos) {
@@ -63,6 +109,17 @@ try {
     Show-Message "Prime Cut Pro está instalado.$note"
 }
 catch {
-    Show-Message "No se pudo instalar: $($_.Exception.Message)" 'Error'
+    $why = $_
+    # Se deshace en orden inverso: queda la versión que había.
+    for ($i = $changed.Count - 1; $i -ge 0; $i--) {
+        $to, $before = $changed[$i]
+        try {
+            if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+            if ($before) { Move-Item -LiteralPath $before -Destination $to -Force }
+        }
+        catch { Write-Warning "No se pudo devolver ${to}: $($_.Exception.Message)" }
+    }
+    if ($fresh -and (Test-Path -LiteralPath $fresh)) { Remove-Item -LiteralPath $fresh -Recurse -Force -ErrorAction SilentlyContinue }
+    Show-Message "No se pudo instalar: $($why.Exception.Message)" 'Error'
     exit 1
 }

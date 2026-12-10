@@ -3,11 +3,16 @@
  * dibujarse, se dice y se puede seguir. Sin ello React quita toda la ventana y queda la pantalla en negro.
  */
 import { Component, type ReactNode } from 'react'
+import { comeBack } from '../crash'
 
 interface Props {
   children: ReactNode
   /** Cómo cerrar lo que falló (un diálogo), para volver al editor. */
   onClose?: () => void
+  /** La ventana entera: no queda nada más que usar, así que se ofrece volver al proyecto. */
+  whole?: boolean
+  /** Recibe el fallo, para apuntarlo. */
+  onError?: (error: Error) => void
   /** Al cambiar (otro módulo, otro diálogo) se olvida el fallo y se vuelve a intentar. */
   resetKey: string
 }
@@ -28,8 +33,26 @@ export class LoadGuard extends Component<Props, State> {
     return props.resetKey === state.key ? null : { failed: null, key: props.resetKey }
   }
 
+  componentDidCatch(error: Error): void {
+    this.props.onError?.(error)
+  }
+
   render(): ReactNode {
     if (this.state.failed === null) return this.props.children
+    if (this.props.whole)
+      return (
+        <div className="load-failed load-failed-over" role="alert">
+          <p>
+            <strong>La ventana ha fallado.</strong> Tu proyecto se guarda solo mientras editas.
+          </p>
+          <p className="note">{this.state.failed}</p>
+          <div className="choices">
+            <button type="button" className="primary" onClick={comeBack}>
+              Volver al proyecto
+            </button>
+          </div>
+        </div>
+      )
     const close = this.props.onClose
     return (
       <div className={close ? 'load-failed load-failed-over' : 'load-failed'} role="alert">

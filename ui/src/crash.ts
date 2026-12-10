@@ -9,6 +9,13 @@ export function fallen(): boolean {
   return true
 }
 
+/** Vuelve a cargar la ventana y abre el proyecto que había, como tras una caída. */
+export function comeBack(): void {
+  const url = new URL(location.href)
+  url.searchParams.set('recuperado', '')
+  location.href = url.href
+}
+
 const KEY = 'exportando'
 
 /** Deja anotado que se está exportando: si la ventana se cae a mitad, al volver se sabe por qué. */

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" translate="no">
   <head>
     <meta charset="utf-8" />
     <meta name="color-scheme" content="dark" />
@@ -9,6 +9,8 @@
       if (theme) document.querySelector('meta[name="color-scheme"]').content = theme === 'system' ? 'light dark' : theme
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- La traducción automática del navegador cambia lo que dibuja React y tira la ventana («…on 'Node'»): ya hay inglés en Ajustes. -->
+    <meta name="google" content="notranslate" />
     <title>Prime Cut Pro</title>
     <!-- Para agentes de IA que manejan el navegador: window.primecut y su guía. -->
     <link rel="help" type="text/markdown" href="%BASE_URL%agentes.md" title="Guía para agentes de IA" />

@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md d751999f8157 -->
+<!-- fuente: CHANGELOG.md b093b5dbe14b -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -18,6 +18,8 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.
 - Website: the “Connect your AI” page, with a text to paste into Codex, Claude, OpenCode, Cursor and others: it installs the program, connects it through MCP and copies the skills. Also the skills as ZIP files and an extension for the Claude chat.
 - The app looks for new versions at primecutpro.app, and the packs and plugins guide in “My library” opens again.
+- Updating can no longer break the app. If an AI was using Prime Cut Pro’s Node, the installer failed halfway and left it without an interface; now it moves it aside, and if anything fails it keeps the version you had.
+- It opens straight away: the logo animation at startup is gone.
 - Exporting no longer leaves the window on “This page is having a problem”. Exporting uses much less memory (40% less in 4K) and, if the window does crash, it comes back by itself with your project open and tells you what happened. If the engine was already writing the video, it carries on to the end and lets you know.
 - A clearer “Add effect” in the properties: the search box and the group each on their own line, the whole list with the name of each group, the ones already applied marked, and arrow keys and Enter to pick. In English it also searches by the English name, and every dropdown in the properties shows which option you are pointing at.
 - A full pass over the interface: the selected tab in the properties (Entrance, Fit, 1×…) is readable again, the sliders for mask, corners, chroma key and sound look like the rest, color swatches and checkboxes look the same everywhere, dialogs no longer squeeze text against buttons, the “Narrate a text” box takes the full width, each module’s floating bar no longer covers two rows in small windows and, in the light theme, the selection frame shows over the video. In English, no shortcuts or measurements are left in Spanish.

@@ -1,6 +1,7 @@
 import { startAgente } from './agente'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { LoadGuard } from './components/LoadGuard'
 import { hosted, platform, served } from './platform'
 import { usePrefs } from './preferences'
 import { stills } from './stills'
@@ -23,7 +24,14 @@ if (!/[?&](cuadros|tarea)/.test(location.search)) void loadSamples()
 
 fitSmallScreen()
 platform.language(language)
-void loadLanguage().then(() => createRoot(document.getElementById('root')!).render(<App />))
+void loadLanguage().then(() => 
+  createRoot(document.getElementById('root')!).render(
+    // Un fallo al dibujar que nadie recogió dejaría la ventana vacía: se dice y se puede volver al proyecto.
+    <LoadGuard whole resetKey="ventana" onError={(error) => platform.uiError(error.stack ?? error.message)}>
+      <App />
+    </LoadGuard>,
+  ),
+)
 startTheme(platform.theme)
 startScale(platform.zoom)
 

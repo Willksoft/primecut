@@ -670,6 +670,9 @@ public partial class MainWindow : Window
                     result = new { path = saved.Ruta, text = saved.Texto };
                     break;
                 }
+                case "uiError":
+                    Registro.Escribir("interfaz", root.GetProperty("text").GetString() ?? "");
+                    break;
                 case "openUpdate":
                     if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
                     break;

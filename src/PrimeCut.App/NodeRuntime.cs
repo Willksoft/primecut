@@ -67,7 +67,8 @@ internal static class NodeRuntime
         if (OperatingSystem.IsLinux()) candidates.AddRange(["/usr/bin/node", "/usr/local/bin/node"]);
         foreach (var path in candidates.Where(File.Exists))
         {
-            var (code, output, _) = await RunAsync(path, ["--version"], null, TimeSpan.FromSeconds(15));
+            // Recién instalado, el antivirus lo revisa entero la primera vez: en un equipo lento son muchos segundos.
+            var (code, output, _) = await RunAsync(path, ["--version"], null, TimeSpan.FromSeconds(45));
             var version = output.Trim();
             if (code == 0 && version.StartsWith('v') && int.TryParse(version[1..].Split('.')[0], out var major) && major >= Needed)
                 return new Found(path, version, path == Included);

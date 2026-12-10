@@ -102,6 +102,10 @@ jobs:
         run: ./src/PrimeCut.Vst/compilar.ps1 -Prueba
       - name: Aplicación
         run: dotnet build src/PrimeCut.App -c Release --nologo -o app
+      # Instalar encima con el Node en uso o con un fallo a mitad no puede dejar el programa roto.
+      - name: Instalador
+        shell: powershell
+        run: ./tests/instalador.ps1
       - name: Autoprueba «home»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba home -Media "$env:RUNNER_TEMP/media"
