@@ -896,8 +896,12 @@ public partial class MainWindow : Window
                     }));
                     break;
                 case "crash" when Selftest:
+                    crashNote = root.GetProperty("note").GetString();
                     CrashWeb(whole: root.GetProperty("what").GetString() == "navegador");
                     return;
+                case "crashNote" when Selftest:
+                    result = crashNote;
+                    break;
                 case "snap" when Selftest:
                     var wanted = string.Concat(root.GetProperty("name").GetString()!.Where(c => char.IsAsciiLetterOrDigit(c) || c == '-'));
                     var answer = await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"webp\",\"quality\":82}");
@@ -916,15 +920,15 @@ public partial class MainWindow : Window
                     Close();
                     return;
             }
+            if (kind == "export") ExportEnded(page != loadedPage, result, null);
             if (page == loadedPage || kind == "recoverProject") Post(new { type = "reply", id, result });
-            else OrphanFinished(kind, result, null);
         }
         catch (Exception error)
         {
             // Solo el tipo y el mensaje: lo que la persona hizo mal (una carpeta que no existe) no es un fallo de la aplicación.
             Registro.Escribir("orden", $"{error.GetType().Name}: {error.Message}");
+            if (kind == "export") ExportEnded(page != loadedPage, null, error.Message);
             if (page == loadedPage) Post(new { type = "reply", id, error = error.Message });
-            else OrphanFinished(kind, null, error.Message);
         }
     }
 

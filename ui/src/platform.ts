@@ -667,7 +667,7 @@ export const platform = {
     if (!hosted) return
     call<void>('uiError', { text: text.slice(0, 2000) }).catch((e: unknown) => console.warn('No se pudo apuntar el fallo', e))
   },
-  recoverProject: () => call<{ id: string | null; exporting: boolean }>('recoverProject'),
+  recoverProject: () => call<{ id: string | null; exporting: boolean; finished: string | null; failed: boolean }>('recoverProject'),
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
   /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. null si el pintor espera otro pedido. */
   stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number; reusar?: boolean } | null>('stillsJob'),
@@ -698,7 +698,9 @@ export const platform = {
   /** Solo en la autoprueba: tamaño y densidad de la página, y fotos nítidas de ella. */
   device: (width: number, height: number, scale: number) => call<null>('device', { width, height, scale }),
   /** Solo en la autoprueba: tira la página o el navegador entero de la ventana. */
-  crash: (what: 'pagina' | 'navegador') => call<null>('crash', { what }),
+  crash: (what: 'pagina' | 'navegador', note: string) => call<null>('crash', { what, note }),
+  /** Lo que se dejó dicho al tirarla. */
+  crashNote: () => call<string | null>('crashNote'),
   snap: (name: string) => call<null>('snap', { name }),
   /** Solo en la autoprueba: foto de la ventana. */
   shot: (name: string) => call<null>('shot', { name }),

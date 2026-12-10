@@ -4,11 +4,11 @@ import { platform } from './platform'
 import { sleep, state, until } from './selftest-shared'
 import { addTitle, adopt, appendMedia, createProject, exportVideo, openStartup, refreshProjects, saveNow } from './store'
 
-const KEY = 'caida'
 type Checks = Record<string, boolean | string>
 
 const never = () => new Promise<never>(() => {})
-const keep = (step: string, checks: Checks) => localStorage.setItem(KEY, JSON.stringify({ step, checks }))
+/** Tira la ventana; lo que llevaba la prueba se lo guarda la aplicación. */
+const fall = (step: 'pagina' | 'navegador', checks: Checks) => platform.crash(step, JSON.stringify({ step, checks }))
 
 /** Primera parte: un proyecto con un video y un texto, y la página se cae mientras el motor exporta. */
 export async function crash(): Promise<object> {
@@ -22,14 +22,13 @@ export async function crash(): Promise<object> {
   await sleep(500)
   void exportVideo({ ...PRESETS.find((p) => p.id === 'youtube')!.settings, mode: 'full', format: 'mp4', width: 1920, height: 1080, name: 'caida' })
   await until(() => (state().progress ?? 0) > 0.02, 'que empiece la exportación', 60_000)
-  keep('pagina', {})
-  await platform.crash('pagina')
+  await fall('pagina', {})
   return never()
 }
 
 /** Lo que sigue cada vez que la ventana vuelve. */
 export async function crashReturned(): Promise<void> {
-  const { step, checks } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { step: string; checks: Checks }
+  const { step, checks } = JSON.parse((await platform.crashNote()) ?? '{}') as { step: string; checks: Checks }
   const notices: string[] = []
   const watch = setInterval(() => {
     const { notice } = state()
@@ -45,16 +44,14 @@ export async function crashReturned(): Promise<void> {
     checks[`${name}: la dirección queda limpia`] = !location.search.includes('recuperado') || location.search
     await sleep(300)
     if (step === 'pagina') {
-      checks['avisa de que sigue exportando'] = notices.some((n) => n.includes('sigue exportando')) || notices.join(' · ')
-      await until(() => notices.some((n) => n.includes('caida') || n.includes('exportado')), 'el aviso de que acabó de exportar', 180_000)
+      // En un equipo rápido el video puede acabar antes de que vuelva la ventana: entonces dice eso.
+      checks['dice qué pasa con la exportación'] = notices.some((n) => n.includes('sigue exportando') || n.includes('exportado')) || notices.join(' · ')
+      await until(() => notices.some((n) => n.includes('exportado')), 'el aviso de que acabó de exportar', 180_000)
       checks['avisa al terminar'] = notices.some((n) => n.includes('exportado')) || notices.join(' · ')
-      localStorage.setItem('exportando', '1')
-      keep('navegador', checks)
-      await platform.crash('navegador')
+      await fall('navegador', checks)
       await never()
     }
-    checks['dice que fue al exportar'] = notices.some((n) => n.includes('sin memoria')) || notices.join(' · ')
-    localStorage.removeItem(KEY)
+    checks['dice que se ha vuelto a abrir'] = notices.some((n) => n.includes('se ha vuelto a abrir')) || notices.join(' · ')
     await platform.report({ checks })
   } catch (e) {
     await platform.report({ error: (e as Error).stack ?? String(e), checks, notices })

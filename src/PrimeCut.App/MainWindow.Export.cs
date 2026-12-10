@@ -547,6 +547,7 @@ public partial class MainWindow
     private bool PickOutput(JsonElement request)
     {
         pickedOutput = null;
+        lastExport = null;
         if (Selftest) return true;
         var settings = request.GetProperty("settings");
         var folder = settings.GetProperty("folder").GetString();

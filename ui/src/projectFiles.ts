@@ -362,6 +362,8 @@ async function reopenFallen(): Promise<void> {
   const exporting = exportMark.take()
   const left = await platform.recoverProject()
   if (left.id) await openStored(left.id)
+  // Acabó de exportar mientras la ventana volvía: lo que importa es cómo acabó.
+  if (exporting && left.finished) return notify(left.finished, { kind: left.failed ? 'error' : 'success' })
   notify(
     left.exporting
       ? 'La ventana se cerró sola y se ha vuelto a abrir. El video se sigue exportando: se avisará al terminar.'

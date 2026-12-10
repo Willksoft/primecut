@@ -17,8 +17,22 @@ public partial class MainWindow
     /// <summary>Qué carga de la interfaz es esta: lo que pidió una que ya se cayó no se le contesta a la nueva.</summary>
     private int loadedPage;
 
+    /// <summary>La ventana se cayó y la nueva aún no ha dicho que está lista: un aviso ahora se perdería.</summary>
+    private bool recovering;
+
+    /// <summary>
+    /// Cómo acabó la última exportación. Windows puede tardar segundos en avisar de una caída: lo que se contesta mientras
+    /// va a una ventana muerta, y la que vuelve lo pregunta (solo le vale si dejó una exportación a medias).
+    /// </summary>
+    private string? lastExport;
+
+    private bool lastExportFailed;
+
     /// <summary>La autoprueba «caida» (ui/src/selftest-crash.ts) tira la ventana a propósito.</summary>
     private bool CrashTest => Selftest && arguments[2] == "caida";
+
+    /// <summary>Por dónde iba la autoprueba al tirar la ventana: con el navegador entero se pierde lo último que guardó la página.</summary>
+    private string? crashNote;
 
     private void CrashWeb(bool whole)
     {
@@ -38,6 +52,7 @@ public partial class MainWindow
     private async void RecoverWeb(bool rebuild, int code)
     {
         loadedPage++;
+        recovering = true;
         // Nadie va a contestar a la pregunta de cerrar que tuviera la ventana caída.
         guardClose = false;
         askedToClose = false;
@@ -84,15 +99,23 @@ public partial class MainWindow
     private object RecoverProject()
     {
         loadedPage++;
-        return new { id = projects.Current, exporting = export is not null };
+        recovering = false;
+        var finished = lastExport;
+        lastExport = null;
+        return new { id = projects.Current, exporting = export is not null, finished, failed = lastExportFailed };
     }
 
-    /// <summary>Acabó algo que pidió una ventana que ya se cayó: de una exportación se avisa; lo demás no le sirve a la nueva.</summary>
-    private void OrphanFinished(string kind, object? result, string? error)
+    /// <summary>
+    /// Acabó una exportación: se anota cómo. Si la pidió una ventana que ya se cayó (<paramref name="orphan"/>), además se
+    /// avisa a la nueva; lo demás que pidiera aquella no le sirve.
+    /// </summary>
+    private void ExportEnded(bool orphan, object? result, string? error)
     {
-        if (kind != "export") return;
-        if (error is not null) Post(new { type = "notice", text = error });
-        else if (result?.GetType().GetProperty("path")?.GetValue(result) is string path)
-            Post(new { type = "notice", text = Idioma.T($"«{Path.GetFileName(path)}» exportado en {Path.GetDirectoryName(path)}.", $"“{Path.GetFileName(path)}” exported to {Path.GetDirectoryName(path)}.") });
+        var text = error;
+        if (text is null && result?.GetType().GetProperty("path")?.GetValue(result) is string path)
+            text = Idioma.T($"«{Path.GetFileName(path)}» exportado en {Path.GetDirectoryName(path)}.", $"“{Path.GetFileName(path)}” exported to {Path.GetDirectoryName(path)}.");
+        if (text is null) return;
+        if (orphan && !recovering) Post(new { type = "notice", text });
+        else (lastExport, lastExportFailed) = (text, error is not null);
     }
 }
