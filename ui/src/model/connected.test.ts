@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { connect, detach, dropToPrimary, follow, liftToLane, moveItem, pictureTrack, setItemEdge, soundTracks, splitItem, type Item } from './connected.ts'
+import { connect, detach, dropToPrimary, follow, isPlainTrack, liftToLane, moveItem, pictureTrack, setItemEdge, soundTracks, splitItem, tidyPan, tidyTrackState, type Item } from './connected.ts'
 import { move, newClip, remove, removeRange, split, trimStartTo, type Clip, type Snap } from './timeline.ts'
 
 const snap: Snap = (_, s) => Math.round(s * 100) / 100
@@ -68,6 +68,38 @@ test('el audio suma principal y conectados, recortados al final', () => {
   const { main, extra } = soundTracks(clips, [item(8, 0, 5, -1), { ...item(1, 0, 2, -2), volume: 0 }])
   assert.equal(main[0].volume, 0)
   assert.deepEqual(extra.map((e) => [e.at, e.to]), [[8, 2]])
+})
+
+test('el mezclador: volumen y balance de la pista se suman a los del clip', () => {
+  const clips = [{ ...clip('a', 0, 10), volume: 0.8, pan: 0.25 }]
+  const items = [item(0, 0, 5, -1), { ...item(0, 0, 5, -2), pan: -0.4 }]
+  const tracks = { 0: { volume: 0.5, pan: 0.5 }, [-1]: { volume: 2 }, [-2]: { pan: -0.8 } }
+  const { main, extra } = soundTracks(clips, items, { tracks })
+  assert.equal(main[0].volume, 0.4)
+  assert.equal(main[0].pan, 0.75)
+  assert.deepEqual(extra.map((e) => [e.volume, e.pan]), [[2, undefined], [1, -1]], 'el balance no pasa de los extremos')
+  assert.equal(soundTracks([clip('a', 0, 10)], [], {}).main[0].pan, undefined, 'centrado: no se escribe')
+})
+
+test('«solo» deja sonar solo las pistas que lo tienen; silenciar sigue callando', () => {
+  const clips = [clip('a', 0, 10)]
+  const items = [item(0, 0, 5, -1), item(0, 0, 5, -2)]
+  const some = soundTracks(clips, items, { tracks: { [-1]: { solo: true } } })
+  assert.equal(some.main[0].volume, 0)
+  assert.deepEqual(some.extra.map((e) => e.volume), [1])
+  // Una pista con solo que además está silenciada no suena, y las demás tampoco (hay un solo activo).
+  const both = soundTracks(clips, items, { tracks: { [-1]: { solo: true, muted: true } } })
+  assert.equal(both.extra.length, 0)
+  assert.equal(both.main[0].volume, 0)
+  assert.equal(soundTracks(clips, items, { tracks: { [-2]: { muted: true } } }).extra.length, 1)
+})
+
+test('el estado de las pistas guarda solo lo que se entiende del mezclador', () => {
+  const tidy = tidyTrackState({ 0: { volume: 1.5, pan: 0.456, solo: true }, [-1]: { volume: 1, pan: 0 }, [-2]: { volume: 9, pan: -5 }, [-3]: { volume: 'x', pan: NaN } })
+  assert.deepEqual(tidy, { 0: { solo: true, volume: 1.5, pan: 0.46 }, [-2]: { volume: 2, pan: -1 } })
+  assert.equal(isPlainTrack({ volume: 1 }), true)
+  assert.equal(isPlainTrack({ name: 'Voz' }), false)
+  assert.equal(tidyPan(7), 1)
 })
 
 test('conectar busca una pista libre', () => {

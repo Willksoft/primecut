@@ -53,6 +53,11 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   }
   if (spec.opacidad !== undefined) item.opacity = Math.max(0, Math.min(1, number(spec.opacidad, 'opacidad')))
   if (spec.volumen !== undefined) item.volume = Math.max(0, Math.min(2, number(spec.volumen, 'volumen')))
+  if (spec.balance !== undefined) {
+    const pan = Math.round(Math.max(-1, Math.min(1, number(spec.balance, 'balance'))) * 100) / 100
+    if (pan) item.pan = pan
+    else delete item.pan
+  }
   if (spec.efectos !== undefined) item.effects = core.effectsFrom(spec.efectos as unknown[])
   if (spec.filtro !== undefined) {
     if (!spec.filtro) delete item.filter
@@ -246,7 +251,7 @@ export function specOf(s: core.Session, number_: number): Spec {
   } else if (title?.graphic) {
     Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.code ? { codigo: title.graphic.code } : {}), ...(title.graphic.ajustes && Object.keys(title.graphic.ajustes).length ? { controles: title.graphic.ajustes } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
   } else if (item.mediaId !== ADJUSTMENT) {
-    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed })
+    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed, ...(item.pan ? { balance: item.pan } : {}) })
     if (item.look) Object.assign(out, { x: round(0.5 + (item.look.x ?? 0)), y: round(0.5 + (item.look.y ?? 0)), escala: item.look.zoom })
   }
   if (item.puppet) out.marioneta = { puntos: item.puppet.pins.map((p) => ({ x: p.x, y: p.y, ...(p.keys ? { claves: p.keys.map(([at, x, y]) => [fromKey(item, at), x, y]) } : {}) })) }

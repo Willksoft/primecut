@@ -573,9 +573,11 @@ export interface Change {
   /** Nombres, o { efecto, fuerza, velocidad, color, zona }. */
   effects?: unknown[]
   volume?: number
+  /** Balance del sonido, de -1 (izquierda) a 1 (derecha). */
+  pan?: number
 }
 
-export const file = (path: string) => {
+export const file =(path: string) => {
   const full = resolve(path)
   if (!existsSync(full) || !statSync(full).isFile()) fail(`No existe el archivo ${full}.`)
   return full
@@ -599,6 +601,11 @@ function apply(s: Session, item: Item, change: Change): void {
   }
   if (change.opacity !== undefined) item.opacity = Math.max(0, Math.min(1, change.opacity))
   if (change.volume !== undefined) item.volume = Math.max(0, Math.min(2, change.volume))
+  if (change.pan !== undefined) {
+    const pan = Math.round(Math.max(-1, Math.min(1, change.pan)) * 100) / 100
+    if (pan) item.pan = pan
+    else delete item.pan
+  }
   if (change.filter !== undefined) {
     if (!change.filter) delete item.filter
     else {

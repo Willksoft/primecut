@@ -54,7 +54,21 @@ export interface Track {
   name?: string
   /** Color de la tarjeta de la pista (uno de los de tags.ts). */
   color?: string
+  /** Mezclador: ganancia de toda la pista (1 = la de cada clip), de 0 a 2. */
+  volume?: number
+  /** Mezclador: balance izquierda (-1) a derecha (1); 0 = centrado. */
+  pan?: number
+  /** Mezclador: si alguna pista tiene «solo», solo suenan las que lo tienen. */
+  solo?: boolean
 }
+
+/** Una pista sin nada que guardar no hace falta en el estado. */
+export const isPlainTrack = (t: Track): boolean =>
+  !t.muted && !t.locked && !t.hidden && !t.name && !t.color && !t.solo && (t.volume ?? 1) === 1 && !t.pan
+
+/** Balance de -1 a 1 con dos decimales. */
+export const tidyPan = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(-1, Math.min(1, value)) * 100) / 100 : 0
 export type Tracks = Record<number, Track>
 
 /** Tope de pistas por encima y por debajo de la principal. */
@@ -85,6 +99,13 @@ export function tidyTrackState(value: unknown): Tracks {
     if (typeof given.name === 'string' && given.name.trim()) track.name = given.name.trim().slice(0, 60)
     const color = tagId(given.color)
     if (color) track.color = color
+    if (given.solo === true) track.solo = true
+    if (typeof given.volume === 'number' && Number.isFinite(given.volume)) {
+      const volume = Math.round(Math.max(0, Math.min(2, given.volume)) * 100) / 100
+      if (volume !== 1) track.volume = volume
+    }
+    const pan = tidyPan(given.pan)
+    if (pan) track.pan = pan
     if (Object.keys(track).length) out[lane] = track
   }
   return out
@@ -330,6 +351,8 @@ export interface Placed {
   ramp?: Ramp & { start: number }
   /** Curva de volumen (fundidos y música que baja), en segundos desde su inicio. */
   envelope?: Envelope
+  /** Balance de -1 (izquierda) a 1 (derecha); solo si no es 0. */
+  pan?: number
 }
 
 /** Lo que dura en el timeline. */
@@ -422,11 +445,16 @@ export interface SoundOptions {
 export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions = {}): { main: Placed[]; extra: Placed[] } {
   const { tracks = {}, waveform } = options
   const total = duration(clips)
-  const volume = (c: Clip, lane: number) => (c.muted || tracks[lane]?.muted ? 0 : c.volume)
+  // Con «solo» en alguna pista, solo suenan las que lo tienen; una silenciada no suena aunque tenga «solo».
+  const soloing = Object.values(tracks).some((t) => t.solo)
+  const quiet = (lane: number) => Boolean(tracks[lane]?.muted) || (soloing && !tracks[lane]?.solo)
+  const volume = (c: Clip, lane: number) => (c.muted || quiet(lane) ? 0 : c.volume * (tracks[lane]?.volume ?? 1))
+  const balance = (c: Clip, lane: number) => tidyPan((c.pan ?? 0) + (tracks[lane]?.pan ?? 0))
   const curved = new Map<Placed, Clip>()
   const piece = (c: Clip, at: number, to: number, lane: number): Placed => {
     const where = (source: number) => offsetOf(c, source)
     const envelope = combine(fades(where(to), c.fadeIn, c.fadeOut), pointsEnvelope(c.points, c.from, to, where))
+    const pan = balance(c, lane)
     const made: Placed = {
       mediaId: c.mediaId,
       from: c.from,
@@ -435,6 +463,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
       volume: volume(c, lane),
       ...rate(c),
       ...(envelope.length ? { envelope } : {}),
+      ...(pan ? { pan } : {}),
     }
     if (c.curve) curved.set(made, c)
     return made
@@ -452,6 +481,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
         at: p.at + s.at,
         volume: p.volume,
         speed: s.speed,
+        ...(p.pan ? { pan: p.pan } : {}),
         ...(p.envelope ? { envelope: slice(p.envelope, s.at, s.at + length) } : {}),
       }
     })

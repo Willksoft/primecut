@@ -13,9 +13,13 @@ export interface SoundFx {
   treble: number
   /** Compresor, de 0 (nada) a 100. */
   compress: number
+  /** Compuerta de ruido, de 0 (nada) a 100: calla lo que suena por debajo de un nivel, como el soplido entre frases. */
+  gate: number
+  /** Quitar siseos, de 0 (nada) a 100: baja las eses y los chasquidos agudos de una voz. */
+  deess: number
 }
 
-export const FLAT_SOUND: SoundFx = { voice: 'normal', bass: 0, mid: 0, treble: 0, compress: 0 }
+export const FLAT_SOUND: SoundFx = { voice: 'normal', bass: 0, mid: 0, treble: 0, compress: 0, gate: 0, deess: 0 }
 
 export const VOICES: { id: Voice; label: string }[] = [
   { id: 'normal', label: 'La suya' },
@@ -38,7 +42,7 @@ export const EQ_PRESETS: { label: string; values: Pick<SoundFx, 'bass' | 'mid' |
 ]
 
 export function isFlat(fx: SoundFx): boolean {
-  return fx.voice === 'normal' && !fx.bass && !fx.mid && !fx.treble && !fx.compress
+  return fx.voice === 'normal' && !fx.bass && !fx.mid && !fx.treble && !fx.compress && !fx.gate && !fx.deess
 }
 
 export function tidySound(fx: Partial<SoundFx> | undefined): SoundFx {
@@ -49,5 +53,7 @@ export function tidySound(fx: Partial<SoundFx> | undefined): SoundFx {
     mid: within(fx?.mid, -12, 12),
     treble: within(fx?.treble, -12, 12),
     compress: within(fx?.compress, 0, 100),
+    gate: within(fx?.gate, 0, 100),
+    deess: within(fx?.deess, 0, 100),
   }
 }

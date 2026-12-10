@@ -59,6 +59,7 @@ A local motion graphics app that brings together two things:
 | Assembly | Markers, groups, multicam synced by sound, compound clips, split screen |
 | Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; smooth slow motion *(unreleased)*; freeze and reverse |
 | Color *(new curves and scopes unreleased)* | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
+| Audio mixing *(unreleased)* | Mixer with mute, solo, volume (0 to 200 %) and balance per track, balance per clip, syncing two clips by sound, and de-ess and noise gate in “Voice & EQ” |
 | VST3 plugins *(unreleased)* | Installed audio effects in a chain, with their settings or their window; each in a separate process. Windows only, 64-bit VST3 |
 | Header island *(unreleased)* | A plain black pill in the exact centre of the header, only while something is going on (exporting, background removal, slow motion, plugins, opening), always as tall as the icons and changing only its width with a smooth motion: one icon with a ring per task, progress, time left, cancelling an export and «Done»; it swallows the toolbar icons when it appears and releases them with a bounce when it withdraws |
 | Grid plugin *(unreleased)* | Breaks the scene into tiles that grow one after another: 2×2, 3×3, 4×4 and 5×3 with ten orders; a transition between clips, entrance and exit with spacing and corners; identical in the viewer and in the export. No flash, no per-tile sound and no video grid |

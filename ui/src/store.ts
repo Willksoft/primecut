@@ -10,12 +10,13 @@ import { firstAfter, Player, type Asset } from './media/player'
 import { viewCamera } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, type Composition, type Ratio, type Size } from './model/compose'
-import { AUDIO_LANES, connect, follow, freeLane, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
+import { AUDIO_LANES, connect, follow, freeLane, isPlainTrack, tidyPan, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
 import { tagId } from './model/tags'
 import { shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
 import { chooseAngle } from './model/multicam'
 import { align } from './model/sync'
+import { planSync, SYNC_SURE_SCORE } from './model/syncclips'
 import { replaced } from './model/trim'
 import { isBase, tidy } from './model/gaps'
 import { PRESETS, type ExportSettings } from './model/export'
@@ -427,9 +428,31 @@ function editTrack(lane: number, change: (track: Track) => Track): void {
   const same = track.name === current.name && track.color === current.color
   if (same) return
   const next = { ...tracks, [lane]: track }
-  if (!track.muted && !track.locked && !track.hidden && !track.name && !track.color) delete next[lane]
+  if (isPlainTrack(track)) delete next[lane]
   const before = snapshot()
   set((s) => ({ tracks: next, past: [...s.past, before], future: [] }))
+}
+
+/**
+ * Volumen (de 0 a 2) y balance (de -1 a 1) de toda una pista, desde el mezclador. Como silenciar, no deja pasos
+ * de deshacer: un deslizador arrastrado cambiaría el valor cien veces.
+ */
+export function mixTrack(lane: number, mix: { volume?: number; pan?: number }): void {
+  const { tracks } = get()
+  const track = { ...tracks[lane] }
+  if (mix.volume !== undefined) {
+    const volume = Math.round(Math.max(0, Math.min(2, mix.volume)) * 100) / 100
+    if (volume === 1) delete track.volume
+    else track.volume = volume
+  }
+  if (mix.pan !== undefined) {
+    const pan = tidyPan(mix.pan)
+    if (pan) track.pan = pan
+    else delete track.pan
+  }
+  const next = { ...tracks, [lane]: track }
+  if (isPlainTrack(track)) delete next[lane]
+  set({ tracks: next })
 }
 
 /** Nombre propio de la pista; vacío, el de siempre («Principal», «Pista 1»…). */
@@ -453,11 +476,11 @@ export function setTrackColor(lane: number, color: string | undefined): void {
 }
 
 /** Estado de una pista entera. Al bloquearla se deja de elegir lo que tiene. */
-export function toggleTrack(lane: number, what: 'muted' | 'locked' | 'hidden'): void {
+export function toggleTrack(lane: number, what: 'muted' | 'locked' | 'hidden' | 'solo'): void {
   const { tracks, clips, items, selection } = get()
   const track = { ...tracks[lane], [what]: !tracks[lane]?.[what] }
   const next = { ...tracks, [lane]: track }
-  if (!track.muted && !track.locked && !track.hidden) delete next[lane]
+  if (isPlainTrack(track)) delete next[lane]
   const inside = new Set((lane === 0 ? clips : items.filter((i) => i.lane === lane)).map((c) => c.id))
   set({ tracks: next, selection: what === 'locked' && track.locked ? selection.filter((id) => !inside.has(id)) : selection })
 }
@@ -642,6 +665,47 @@ export function syncByAudio(): void {
       : `Cámara ${angle} sincronizada. Pon el cursor y pulsa 1 o ${angle} para elegir cámara desde ahí.${doubt}`,
     { kind: 'success' },
   )
+}
+
+/**
+ * Sincroniza dos clips que ya están en el timeline, por su sonido: elige un clip y, con Ctrl, el otro (un video y la
+ * grabadora, o dos cámaras). El que está en una pista conectada se mueve hasta que suene a la vez que el otro; si
+ * son los dos conectados, se mueve el de solo audio o, si no, el último elegido. Un audio sustituye al sonido de la
+ * cámara (la cámara queda en silencio), como al sincronizar desde la biblioteca.
+ */
+export function syncClips(): void {
+  const { clips, items, selection, media } = get()
+  const placed = place(clips)
+  const chosen = selection.flatMap((id) => {
+    const main = placed.find((p) => p.clip.id === id)
+    if (main) return [{ clip: main.clip as Clip, at: main.start, connected: false }]
+    const item = items.find((i) => i.id === id)
+    return item ? [{ clip: item as Clip, at: item.at, connected: true }] : []
+  })
+  const syncable = chosen.filter((c) => !c.clip.title && !c.clip.inner && media[c.clip.mediaId])
+  const movable = syncable.filter((c) => c.connected)
+  if (syncable.length !== 2 || !movable.length)
+    return notify('Elige dos clips con sonido, al menos uno en una pista de encima o de audio, para sincronizarlos.')
+  const moving = movable.length === 2 ? (movable.find((c) => media[c.clip.mediaId]?.info.audioOnly) ?? movable[1]) : movable[0]
+  const fixed = syncable.find((c) => c !== moving)!
+  const [own, other] = [media[fixed.clip.mediaId], media[moving.clip.mediaId]]
+  if (!own?.peaks || !other?.peaks) return notify('Los dos clips necesitan sonido ya analizado.')
+  if (speedOf(fixed.clip) !== 1 || speedOf(moving.clip) !== 1) return notify('Sincroniza con los clips a velocidad normal.')
+  const side = (c: typeof moving, m: Media) => ({ peaks: m.peaks!, videoStart: m.info.videoStart, at: c.at, from: c.clip.from, to: c.clip.to })
+  const plan = planSync(side(fixed, own), side(moving, other))
+  if (!plan) return notify('No se encontró el mismo sonido en los dos clips.', { kind: 'error' })
+
+  // Un audio sustituye al sonido de la cámara; de una segunda cámara solo se usa la imagen; dos audios suenan los dos.
+  const sound = Boolean(other.info.audioOnly) && !own.info.audioOnly
+  const secondCamera = !other.info.audioOnly && !own.info.audioOnly
+  const moved = items.map((i) =>
+    i.id === moving.clip.id ? { ...i, at: plan.at, from: plan.from, to: plan.to, ...(secondCamera ? { muted: true } : {}) } : i,
+  ) as Item[]
+  const next = sound ? clips.map((c) => (c.id === fixed.clip.id ? { ...c, muted: true } : c)) : clips
+  const nextItems = sound ? moved.map((i) => (i.id === fixed.clip.id ? { ...i, muted: true } : i)) : moved
+  if (!commit(next, { items: nextItems, selection: [moving.clip.id], time: player.time })) return
+  const doubt = plan.score < SYNC_SURE_SCORE ? ' La coincidencia es dudosa: compruébalo.' : ''
+  notify(sound ? `Sonido sincronizado; el de la cámara queda en silencio.${doubt}` : `Clips sincronizados por el sonido.${doubt}`, { kind: 'success' })
 }
 
 export function selectAngle(angle: number): void {

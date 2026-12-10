@@ -42,7 +42,12 @@ interface PlacedSpan extends Span {
 interface SoundSpan extends PlacedSpan {
   volume: number
   envelope?: Envelope
+  /** Balance de -1 a 1; sin definir, centrado. */
+  pan?: number
 }
+
+/** Ganancia de cada oído para un balance de -1 a 1: el mismo reparto que usa la exportación (ver AudioRenderer.cs). */
+export const balanceGains = (pan: number): [left: number, right: number] => [Math.min(1, 1 - pan), Math.min(1, 1 + pan)]
 
 interface LayerSpan extends PlacedSpan {
   geometry: Geometry
@@ -147,6 +152,8 @@ export class Player {
   private videos = new Map<string, VideoReader>()
   private audios = new Map<number, AudioReader>()
   private gains = new Map<number, GainNode>()
+  /** Desvío del balance de los sonidos que no están centrados (ver `balance`). */
+  private stages = new Map<number, { left: GainNode; right: GainNode; nodes: AudioNode[] }>()
   /** Fundidos y música que baja: un nodo por cada cosa que está sonando. */
   private envelopes = new Map<number, GainNode>()
   private context: AudioContext | null = null
@@ -255,7 +262,15 @@ export class Player {
   /** La autoprueba intercala aquí su micrófono. */
   set output(node: AudioNode) {
     this.sink = node
+    this.dropGains()
+  }
+
+  /** Suelta los nodos de volumen y de balance: se vuelven a armar al sonar. */
+  private dropGains(): void {
+    for (const gain of this.gains.values()) gain.disconnect()
+    for (const { left, right, nodes } of this.stages.values()) for (const node of [left, right, ...nodes]) node.disconnect()
     this.gains.clear()
+    this.stages.clear()
   }
 
   /** Momento del reloj de audio en que se programa un instante del timeline. */
@@ -390,8 +405,12 @@ export class Player {
       for (const item of scene.sound) {
         if (!this.asset(item.mediaId)?.media.audioConfig) continue
         this.sounds[n].volume = item.volume
+        this.sounds[n].pan = item.pan
         const gain = this.gains.get(n)
-        if (gain) gain.gain.value = item.volume
+        if (gain) {
+          gain.gain.value = item.volume
+          this.balance(n, gain, item.pan ?? 0)
+        }
         const changed = JSON.stringify(this.sounds[n].envelope) !== JSON.stringify(item.envelope)
         this.sounds[n].envelope = item.envelope
         const node = this.envelopes.get(n)
@@ -444,8 +463,7 @@ export class Player {
       })
     this.pause()
     this.closeVideo()
-    for (const gain of this.gains.values()) gain.disconnect()
-    this.gains.clear()
+    this.dropGains()
     this.spans = spans(scene.picture).filter((p) => visual(p.asset))
     // La última pista es la de las transiciones.
     this.partnerTrack = scene.tracks.length
@@ -689,8 +707,40 @@ export class Player {
       gain.gain.value = this.sounds[index].volume
       gain.connect(this.sink ?? this.out)
       this.gains.set(index, gain)
+      this.balance(index, gain, this.sounds[index].pan ?? 0)
     }
     return gain
+  }
+
+  /**
+   * Reparte el sonido entre los dos oídos. Solo se arma el desvío cuando hace falta; al volver al centro se deja con
+   * las dos ganancias a 1. El sonido de un solo canal se copia a los dos antes de repartir.
+   */
+  private balance(index: number, gain: GainNode, pan: number): void {
+    let stage = this.stages.get(index)
+    if (!stage) {
+      if (!pan) return
+      const context = this.audioContext
+      gain.channelCount = 2
+      gain.channelCountMode = 'explicit'
+      gain.channelInterpretation = 'speakers'
+      const split = context.createChannelSplitter(2)
+      const merge = context.createChannelMerger(2)
+      const left = context.createGain()
+      const right = context.createGain()
+      gain.disconnect()
+      gain.connect(split)
+      split.connect(left, 0)
+      split.connect(right, 1)
+      left.connect(merge, 0, 0)
+      right.connect(merge, 0, 1)
+      merge.connect(this.sink ?? this.out)
+      stage = { left, right, nodes: [split, merge] }
+      this.stages.set(index, stage)
+    }
+    const [l, r] = balanceGains(pan)
+    stage.left.gain.value = l
+    stage.right.gain.value = r
   }
 
   private pumpAudio(): void {

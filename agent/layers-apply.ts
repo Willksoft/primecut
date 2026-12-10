@@ -224,7 +224,7 @@ function editMain(s: core.Session, clip: core.Session['clips'][number], spec: Sp
     return
   }
   const { principal: _, desde, segundos, transicion, ...rest } = spec
-  const allowed = ['nombre', 'colorTarjeta', 'volumen', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
+  const allowed = ['nombre', 'colorTarjeta', 'volumen', 'balance', 'efectos', 'filtro', 'propiedades', 'propiedadClaves', 'claves', 'curva', 'x', 'y', 'escala', 'giro', 'opacidad', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', ...PICTURE]
   // Una forma o un texto que hace de base (layers-main.ts) se cambia con lo suyo: color, forma, texto…
   const own = clip.title ? kindOf(s, { ...clip, at: 0, lane: 1 }) : undefined
   if (own === 'forma' || own === 'texto') allowed.push(...KEYS[own].filter((k) => !['en', 'hasta', 'pista', 'encima', 'debajo', 'tipo', 'editar', 'quitar', 'principal'].includes(k)))

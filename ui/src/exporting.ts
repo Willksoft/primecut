@@ -47,6 +47,7 @@ export const exportPiece = (c: {
   at?: number
   speed?: number
   envelope?: [number, number][]
+  pan?: number
 }): ExportClip => ({
   media: c.mediaId === TITLE ? '' : c.mediaId,
   from: c.from,
@@ -55,6 +56,7 @@ export const exportPiece = (c: {
   at: c.at,
   speed: c.speed,
   envelope: c.envelope,
+  pan: c.pan,
 })
 
 /** Motivo por el que no se puede exportar sin recodificar, o null. */
@@ -418,7 +420,7 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const fps = own || wanted || (smooth ? 60 : Math.min(gif ? 15 : 60, firstPicture(state)?.fps || 30))
   const connected = state.items.length > 0
   const composing = needsComposing(segments, state.media)
-  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed)
+  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed || p.pan)
   if (mixing && settings.mode === 'instant') {
     notify('El modo Instantáneo no admite pistas conectadas ni fundidos. Usa "Sin recodificar".')
     return null

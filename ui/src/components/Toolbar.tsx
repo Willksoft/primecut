@@ -30,6 +30,7 @@ import { useStore } from '../store'
 import { timelineView } from '../timelineView'
 import { Slider } from './Slider'
 import { AudioMarks } from './AudioMarks'
+import { Mixer } from './Mixer'
 
 /** Botón de la barra: no roba el foco, así el teclado sigue mandando en el timeline. */
 function Tool({
@@ -120,6 +121,7 @@ export function Toolbar() {
         <Tool tip={`Capturar fotograma${hint('Capturar fotograma')}`} icon={<Camera size={15} />} run={commands.snapshot} disabled={empty} />
         <Tool tip={`Marcador en el cursor${hint('Poner marcador')}`} icon={<Flag size={15} />} run={commands.addMarker} />
         <AudioMarks disabled={empty} />
+        <Mixer disabled={empty} />
         <span className="separator" />
         <Tool tip={`Deshacer${hint('Deshacer')}`} icon={<Undo2 size={15} />} run={commands.undo} disabled={!canUndo} />
         <Tool tip={`Rehacer${hint('Rehacer')}`} icon={<Redo2 size={15} />} run={commands.redo} disabled={!canRedo} />

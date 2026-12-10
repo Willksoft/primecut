@@ -40,6 +40,7 @@ import {
   setWordCaptions,
   snap,
   subtitles,
+  mixTrack,
   toggleTrack,
   transcribe,
   useStore,
@@ -417,11 +418,11 @@ const ACTIONS: Record<string, Action> = {
     },
   },
   sonido: {
-    data: 'principal(es) o capa(s), voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir (0 a 100)',
+    data: 'principal(es) o capa(s), voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses) y compuerta (calla el ruido bajo), cada uno de 0 a 100',
     changes: true,
     run: (a) => {
       select(a)
-      return applySound({ voice: choice(a.voz ?? 'normal', VOICES.map((v) => v.id), 'voz'), bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0) })
+      return applySound({ voice: choice(a.voz ?? 'normal', VOICES.map((v) => v.id), 'voz'), bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0), deess: Number(a.siseos ?? 0), gate: Number(a.compuerta ?? 0) })
     },
   },
   bajarMusica: {
@@ -545,9 +546,29 @@ const ACTIONS: Record<string, Action> = {
   },
   marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada === 'peaks' ? 'peaks' : Number(a.cada ?? 1)) },
   pista: {
-    data: 'numero, que (muted, locked, hidden)',
+    data: 'numero, que (muted, locked, hidden, solo)',
     changes: true,
-    run: (a) => toggleTrack(Number(a.numero), choice(a.que, ['muted', 'locked', 'hidden'] as const, 'que')),
+    run: (a) => toggleTrack(Number(a.numero), choice(a.que, ['muted', 'locked', 'hidden', 'solo'] as const, 'que')),
+  },
+  mezclar: {
+    data: 'numero (0 = la principal, negativo = pistas de audio), volumen (0 a 2), balance (-1 izquierda a 1 derecha)',
+    changes: true,
+    run: (a) => {
+      const volume = a.volumen === undefined ? undefined : Number(a.volumen)
+      const pan = a.balance === undefined ? undefined : Number(a.balance)
+      if ((volume !== undefined && !Number.isFinite(volume)) || (pan !== undefined && !Number.isFinite(pan))) throw new Error('«volumen» y «balance» son números.')
+      mixTrack(Number(a.numero), { volume, pan })
+    },
+  },
+  sincronizarClips: {
+    data: 'principales y capas: los dos clips que ya están en el timeline y hay que alinear por el sonido',
+    changes: true,
+    run: async (a) => {
+      select(a)
+      const before = JSON.stringify(projectData())
+      commands.syncClips()
+      await until(() => JSON.stringify(projectData()) !== before, 60_000)
+    },
   },
 }
 

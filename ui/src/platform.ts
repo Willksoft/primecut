@@ -123,6 +123,8 @@ export interface ExportClip {
   /** Solo si no es 1. */
   speed?: number
   envelope?: [number, number][]
+  /** Balance del sonido de -1 (izquierda) a 1 (derecha); sin él, centrado. */
+  pan?: number
   /** Tramo con varias imágenes o con encuadre propio: de abajo arriba. */
   layers?: ExportLayer[]
   /** Transición debajo de las capas. */

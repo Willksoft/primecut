@@ -1107,6 +1107,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Elige el clip y, en la pestaña «Audio», ajusta volumen y fundidos.', 'Alt+clic sobre la onda pone un punto de volumen; doble clic lo quita.', '«Igualar volumen» hace que varios suenen parecido.'],
       },
       {
+        title: 'Mezclador: volumen, balance y solo por pista',
+        steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %) y el balance, de izquierda a derecha.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
+        tips: ['El volumen y el balance de la pista se suman a los del clip; lo que oyes es lo que se exporta.'],
+      },
+      {
+        title: 'Sincronizar el audio con el video',
+        steps: ['Pon la grabadora en una pista de audio, elige el video y, con Ctrl, el audio.', 'Pulsa «Sincronizar por el sonido» (en el panel de la derecha o con clic derecho): el de la pista de encima se mueve hasta que suenen a la vez.', 'El audio sustituye al de la cámara, que queda en silencio.'],
+        tips: ['Funciona comparando el sonido de los dos: los dos deben haber oído lo mismo (una palmada, una voz). Si la coincidencia es dudosa, te avisa.'],
+      },
+      {
         title: 'Que la música baje cuando alguien habla',
         steps: ['Una música de más de 15 segundos lo trae activado.', 'Ajusta cuánto baja en el panel de la derecha.'],
         tips: ['Detecta la voz por volumen: un ruido fuerte en otra pista también la baja.'],
@@ -1117,7 +1127,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Cambiar la voz y limpiar el sonido',
-        steps: ['«Voz, ecualizador y compresor»: grave, aguda, robot, radio, eco y más. Pulsa «Aplicar».', '«Reducir ruido» crea una copia limpia.'],
+        steps: ['«Voz, ecualizador y compresor»: grave, aguda, robot, radio, eco y más. Pulsa «Aplicar».', '«Quitar siseos» baja las eses de una voz y la «Compuerta de ruido» calla el soplido entre frases.', '«Reducir ruido» crea una copia limpia.'],
         tips: ['Se crea una copia: el original no se toca.'],
       },
       {

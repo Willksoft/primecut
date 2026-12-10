@@ -269,7 +269,11 @@ public partial class MainWindow
 
     private sealed record Requested(
         MediaItem? Item, double From, double To, double Volume, double At, double Speed,
-        List<EnvelopePoint>? Envelope, List<RequestedLayer>? Layers, RequestedMix? Mix);
+        List<EnvelopePoint>? Envelope, List<RequestedLayer>? Layers, RequestedMix? Mix)
+    {
+        /// <summary>Balance del sonido de -1 (izquierda) a 1 (derecha).</summary>
+        public double Pan { get; init; }
+    }
 
     private sealed record RequestedLayer(
         MediaItem? Item, string Path, MediaSummary Summary, double From, double Speed, LayerBox Box, List<double>? Color = null)
@@ -494,7 +498,10 @@ public partial class MainWindow
                     ? envelope.EnumerateArray().Select(p => new EnvelopePoint(p[0].GetDouble(), p[1].GetDouble())).ToList()
                     : null,
                 Array(c, "layers", out var layers) ? layers.EnumerateArray().Select(Layer).ToList() : null,
-                Blend(c)))
+                Blend(c))
+            {
+                Pan = Number(c, "pan", 0),
+            })
             .ToList();
     }
 
@@ -502,7 +509,7 @@ public partial class MainWindow
     {
         AudioPiece Piece(Requested c) => new(
             c.Item?.Path ?? "", c.From + (c.Item?.Summary.VideoStart ?? 0), (c.To - c.From) / c.Speed,
-            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed);
+            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan);
 
         return new AudioMix(
             Clips(sound.GetProperty("main")).Select(Piece).ToList(),

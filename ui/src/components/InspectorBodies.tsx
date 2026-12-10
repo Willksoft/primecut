@@ -160,6 +160,7 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
 function SoundCard({ c }: { c: InspectorCtx }) {
   const { chosen, first, ids, muted, volume, music, ducking, level, slider, toggle, fade, toggleDuck, volumeRow, muteButton, hasAudio } = c
   if (!hasAudio) return null
+  const pan = Math.round(((first as Clip).pan ?? 0) * 100)
   return (
     <Section
       id="sound"
@@ -167,8 +168,8 @@ function SoundCard({ c }: { c: InspectorCtx }) {
       title="Sonido"
       icon={Volume2}
       initially
-      used={muted || volume !== 100 || Boolean(first.fadeIn || first.fadeOut)}
-      keywords="volumen silenciar fundido voz ecualizador compresor graves agudos mejorar igualar ruido plugin vst efecto reverb"
+      used={muted || volume !== 100 || Boolean(first.fadeIn || first.fadeOut) || pan !== 0}
+      keywords="volumen balance panorama izquierda derecha silenciar fundido voz ecualizador compresor graves agudos mejorar igualar ruido plugin vst efecto reverb"
     >
       <CardTabs
         id="sound"
@@ -180,6 +181,16 @@ function SoundCard({ c }: { c: InspectorCtx }) {
             () => (
               <div className="section-body">
                 {volumeRow}
+                {slider(
+                  'pan',
+                  'Balance',
+                  pan === 0 ? 'Centro' : `${pan < 0 ? 'Izq.' : 'Der.'} ${Math.abs(pan)} %`,
+                  -100,
+                  100,
+                  5,
+                  pan,
+                  (v) => commands.setPan(ids, v / 100),
+                )}
                 {fade('fadeIn', 'Fundido entrada')}
                 {fade('fadeOut', 'Fundido salida')}
                 {music && (

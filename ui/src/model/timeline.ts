@@ -84,6 +84,8 @@ export interface Clip {
   /** Segundos de fundido de audio al empezar y al terminar. */
   fadeIn?: number
   fadeOut?: number
+  /** Balance del sonido de -1 (izquierda) a 1 (derecha); sin definir, centrado. */
+  pan?: number
   /** 2 = el doble de rápido; sin definir, 1. */
   speed?: number
   /** Curva de velocidad (ver ramp.ts); manda sobre `speed`. */

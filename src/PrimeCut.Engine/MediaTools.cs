@@ -299,17 +299,17 @@ public static class MediaTools
     /// Copia con otra voz, ecualizada y comprimida. La imagen no se toca y dura lo mismo que el original.
     /// </summary>
     public static Task SoundAsync(string source, string output, bool video, double seconds, string voice,
-        double bass, double mid, double treble, double compress, CancellationToken ct = default)
+        double bass, double mid, double treble, double compress, CancellationToken ct = default, double gate = 0, double deess = 0)
     {
         string[] picture = video ? ["-map", "0:v:0", "-c:v", "copy"] : ["-vn"];
         // Con eco la cola sobra y con el tono cambiado puede faltar algo: se rellena y se corta a lo que dura.
         string[] length = video ? ["-shortest"] : ["-t", FFmpeg.Seconds(seconds)];
         return FFmpeg.RunBackgroundAsync(
-            ["-i", source, .. picture, "-map", "0:a:0", "-af", SoundChain(voice, bass, mid, treble, compress), .. length,
+            ["-i", source, .. picture, "-map", "0:a:0", "-af", SoundChain(voice, bass, mid, treble, compress, gate, deess), .. length,
              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", output], ct: ct);
     }
 
-    private static string SoundChain(string voice, double bass, double mid, double treble, double compress)
+    private static string SoundChain(string voice, double bass, double mid, double treble, double compress, double gate = 0, double deess = 0)
     {
         var chain = new List<string>();
         var changed = voice switch
@@ -331,6 +331,14 @@ public static class MediaTools
         if (bass != 0) chain.Add($"bass=g={Db(bass)}:f=120");
         if (mid != 0) chain.Add($"equalizer=f=1200:t=o:w=2:g={Db(mid)}");
         if (treble != 0) chain.Add($"treble=g={Db(treble)}:f=5000");
+        // Primero se limpia (soplido y siseos) y después se ecualiza y comprime: así el compresor no sube el ruido.
+        if (gate > 0)
+        {
+            // De -60 dB (suave) a -30 dB (calla casi todo lo que no sea voz fuerte); lo callado baja unos 20 dB, no del todo.
+            var level = Math.Pow(10, (-60 + 30 * Math.Clamp(gate / 100, 0, 1)) / 20);
+            chain.Insert(0, $"agate=threshold={FFmpeg.Seconds(level)}:ratio=3:attack=8:release=220:range=0.1");
+        }
+        if (deess > 0) chain.Add($"deesser=i={FFmpeg.Seconds(Math.Clamp(deess / 100, 0, 1))}:m=0.6:f=0.6");
         if (compress > 0)
         {
             var amount = Math.Clamp(compress / 100, 0, 1);

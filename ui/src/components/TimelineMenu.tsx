@@ -177,6 +177,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         { label: 'Eliminar', danger: true, run: from(commands.deleteSelection) },
         sound ? { label: clip.muted ? 'Activar el sonido' : 'Silenciar', run: from(commands.toggleMute) } : null,
         !item && info?.hasAudio && !clip.muted ? { label: 'Separar el audio', run: from(commands.detachAudio) } : null,
+        selection.length === 2 && sound ? { label: 'Sincronizar los dos por el sonido', run: from(commands.syncClips) } : null,
         video ? { label: 'Congelar este cuadro', run: there(() => void commands.freeze()) } : null,
         video ? { label: 'Invertir (al revés)', run: from(() => void commands.reverse()) } : null,
         camera ? { label: item!.hidden ? 'Encender la cámara' : 'Apagar la cámara', run: from(() => setCameraOn(new Set(selection.includes(item!.id) ? selection : [item!.id]), Boolean(item!.hidden))) } : null,

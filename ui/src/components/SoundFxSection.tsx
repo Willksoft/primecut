@@ -66,6 +66,18 @@ export function SoundFxSection({ clip }: { clip: Clip }) {
         </label>
         <Slider id="eq-compress" min={0} max={100} step={5} value={draft.compress} onChange={(e) => set({ compress: Number(e.target.value) })} />
       </div>
+      <div className="volume">
+        <label htmlFor="eq-deess" title="Baja las eses y los chasquidos agudos de una voz">
+          Quitar siseos <span>{`${draft.deess} %`}</span>
+        </label>
+        <Slider id="eq-deess" min={0} max={100} step={5} value={draft.deess} onChange={(e) => set({ deess: Number(e.target.value) })} />
+      </div>
+      <div className="volume">
+        <label htmlFor="eq-gate" title="Calla lo que suena muy bajo, como el soplido entre frases">
+          Compuerta de ruido <span>{`${draft.gate} %`}</span>
+        </label>
+        <Slider id="eq-gate" min={0} max={100} step={5} value={draft.gate} onChange={(e) => set({ gate: Number(e.target.value) })} />
+      </div>
       <button className="secondary" disabled={busy || !changed} onClick={() => void apply()}>
         {busy ? 'Aplicando…' : 'Aplicar'}
       </button>

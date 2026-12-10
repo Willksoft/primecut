@@ -20,7 +20,7 @@ import { type Look } from './myPresets'
 import { hasMotion, type Move, type Slot } from './model/motion'
 import { MOST_LAYER_BLUR } from './model/blur'
 import { restyled, type Title } from './model/title'
-import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, type Item, connect, MAX_LANES } from './model/connected'
+import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, tidyPan, type Item, connect, MAX_LANES } from './model/connected'
 import { fullPose, hasChannels } from './model/channels'
 import type { SpatialPath } from './model/keyframes'
 import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } from './model/pen'
@@ -43,7 +43,7 @@ import { postcards, type Postcards } from './model/template'
 import { platform } from './platform'
 import { timelineView } from './timelineView'
 import { thumbnails } from './media/shared'
-import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, adopt, appendMedia, ask, beginChange, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
+import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, syncClips, adopt, appendMedia, ask, beginChange, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
 import { showPart } from './textPlayback'
 
 const state = () => useStore.getState()
@@ -933,6 +933,8 @@ export const commands = {
   group: () => group(true),
   ungroup: () => group(false),
   sync: () => syncByAudio(),
+  /** Sincroniza por el sonido los dos clips elegidos del timeline. */
+  syncClips: () => syncClips(),
   angle: (n: number) => selectAngle(n),
   review: (mediaId: string) => {
     player.pause()
@@ -1124,6 +1126,19 @@ export const commands = {
   setVolume: (ids: Set<number>, volume: number) => {
     const apply = <T extends edit.Clip>(list: T[]) =>
       list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, volume, muted: false } : c)) : list
+    useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
+  },
+  /** Balance de -1 (izquierda) a 1 (derecha) de los clips elegidos; sin pasos sueltos de historial, como el volumen. */
+  setPan: (ids: Set<number>, pan: number) => {
+    const value = tidyPan(pan)
+    const apply = <T extends edit.Clip>(list: T[]) =>
+      list.some((c) => ids.has(c.id))
+        ? list.map((c) => {
+            if (!ids.has(c.id)) return c
+            const { pan: _, ...rest } = c
+            return (value ? { ...rest, pan: value } : rest) as T
+          })
+        : list
     useStore.setState((s) => ({ clips: apply(s.clips), items: apply(s.items) }))
   },
   /** Fundidos y música que baja; igual que el volumen, sin pasos sueltos de historial. */

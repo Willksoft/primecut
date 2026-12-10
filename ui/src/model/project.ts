@@ -14,7 +14,7 @@ import { tidyBehind, tidyCutout, type Behind, type Cutout } from './cutout.ts'
 import { ADJUSTMENT, type Applied, type Transition } from './fx.ts'
 import { tidyCurve, type Curve } from './ramp.ts'
 import { type Ratio } from './compose.ts'
-import { tidyTrackState, type Item, type Tracks } from './connected.ts'
+import { tidyPan, tidyTrackState, type Item, type Tracks } from './connected.ts'
 import { isLegacyBase, withBase } from './background.ts'
 import { gap, isGap } from './gaps.ts'
 import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
@@ -44,6 +44,7 @@ interface SavedClip {
   canvas?: number
   fadeIn?: number
   fadeOut?: number
+  pan?: number
   speed?: number
   curve?: Curve
   look?: Look
@@ -214,6 +215,7 @@ export function serialize(
     ...(c.canvas !== undefined ? { canvas: c.canvas } : {}),
     ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
     ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
+    ...(c.pan ? { pan: c.pan } : {}),
     ...(c.curve ? { curve: c.curve } : speedOf(c) !== 1 ? { speed: c.speed } : {}),
     ...(c.look ? { look: c.look } : {}),
     ...(c.chroma ? { chroma: c.chroma } : {}),
@@ -307,6 +309,7 @@ export function restore(
         ...(typeof c.canvas === 'number' ? { canvas: Math.max(0, c.canvas) } : {}),
         ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
         ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
+        ...(tidyPan(c.pan) ? { pan: tidyPan(c.pan) } : {}),
         ...(c.speed && c.speed > 0 ? { speed: c.speed } : {}),
         ...(Array.isArray(c.curve) && c.curve.length > 1 ? { curve: tidyCurve(c.curve) } : {}),
         ...(c.look ? { look: c.look } : {}),

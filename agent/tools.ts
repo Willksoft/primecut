@@ -114,6 +114,7 @@ const CHANGE: Record<string, Schema> = {
     description: 'Nombres de efectos, o { efecto, fuerza 0-1, velocidad, color, zona: { forma: todo|lineal|radial|franja|baldosas, x, y, angulo, desde, suavidad, invertir, desvanecer }, ajustes: { "Núm. de estrías": 1.5 } (multiplica cada número del efecto, 1 = como viene), valores: { "Longitud": 60, "Dirección": 45 } (los controles con nombre de los efectos «Pro · …», en las unidades del panel; primecut_catalogo los lista), apagado: true (el ojo: sigue en la lista pero no se ve) }',
   },
   volumen: number('0 a 2'),
+  balance: number('Balance del sonido: -1 todo a la izquierda, 0 centrado, 1 todo a la derecha'),
   estela: number('Desenfoque de movimiento de toda la capa: 0 sin él, 1 normal, hasta 6 (estelas largas). Vale para claves, animaciones y piezas'),
 }
 
@@ -122,7 +123,7 @@ const change = (a: Args): core.Change => {
   const out: core.Change = {
     at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), lane: optNum(a.pista, 'pista'), text: optStr(a.texto, 'texto'), second: optStr(a.segundoTexto, 'segundoTexto'), colors: optStrings(a.colores, 'colores'), x: optNum(a.x, 'x'), y: optNum(a.y, 'y'),
     size: optNum(a.tamano, 'tamano'), speed: optNum(a.velocidad, 'velocidad'), value: optNum(a.valor, 'valor'), images: a.fotos === undefined ? undefined : fotosDePieza(optStrings(a.fotos, 'fotos')), logo: optStr(a.logo, 'logo'), logoColor: optStr(a.colorLogo, 'colorLogo'), app: optStr(a.app, 'app'),
-    opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'), code: optStr(a.codigo, 'codigo'),
+    opacity: optNum(a.opacidad, 'opacidad'), filter: optStr(a.filtro, 'filtro'), effects: mixedOrObjects(a.efectos, 'efectos'), volume: optNum(a.volumen, 'volumen'), pan: optNum(a.balance, 'balance'), code: optStr(a.codigo, 'codigo'),
     estela: optNum(a.estela, 'estela'),
   }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))

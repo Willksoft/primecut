@@ -12,9 +12,10 @@ public readonly record struct EnvelopePoint(double Time, double Gain);
 /// <param name="Duration">Segundos que ocupa en la salida.</param>
 /// <param name="Envelope">Fundidos y música que baja: entre punto y punto, línea recta.</param>
 /// <param name="Speed">2 = recorre el doble de original; se conserva el tono.</param>
+/// <param name="Pan">Balance de -1 (izquierda) a 1 (derecha); 0 = centrado y sin tocar.</param>
 public sealed record AudioPiece(
     string Path, double From, double Duration, int Channels, double Volume,
-    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1);
+    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0);
 
 /// <summary>Audio que suena encima del principal a partir de un instante de la salida.</summary>
 public sealed record AudioOverlay(AudioPiece Piece, double At);
@@ -98,7 +99,7 @@ public static class AudioRenderer
             var label = $"o{i}";
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, label);
             filter.Append(CultureInfo.InvariantCulture,
-                $"{source}volume={FFmpeg.Seconds(piece.Volume)},adelay=delays={delay}S:all=1[{label}];");
+                $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Balance(piece.Pan)},adelay=delays={delay}S:all=1[{label}];");
         }
         filter.Append("[0:a:0]");
         for (var i = 0; i < overlays.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[o{i}]");
@@ -110,6 +111,18 @@ public static class AudioRenderer
         File.WriteAllText(script, filter.ToString());
         args.AddRange(["-/filter_complex", script, "-map", "[out]", .. output]);
         return FFmpeg.RunAsync(args, ct);
+    }
+
+    /// <summary>
+    /// Reparte el sonido entre los dos oídos: el que queda lejos del lado elegido baja y el otro no se toca. Es el mismo
+    /// reparto que el del visor (balanceGains en player.ts). El trozo ya es estéreo aquí.
+    /// </summary>
+    public static string Balance(double pan)
+    {
+        pan = Math.Clamp(pan, -1, 1);
+        if (Math.Abs(pan) < 0.001) return "";
+        var (left, right) = (Math.Min(1, 1 - pan), Math.Min(1, 1 + pan));
+        return string.Create(CultureInfo.InvariantCulture, $",pan=stereo|c0={left:0.###}*c0|c1={right:0.###}*c1");
     }
 
     /// <summary>Cambia la velocidad sin cambiar el tono. Cada paso admite como mínimo la mitad.</summary>
@@ -181,7 +194,7 @@ public static class AudioRenderer
             filter.Append(CultureInfo.InvariantCulture,
                 $"[{input}:a:0]aresample={SampleRate}:async=1:first_pts=0,{stereo},atrim=start={FFmpeg.Seconds(piece.From - seek)},asetpts=PTS-STARTPTS{Tempo(piece.Speed)},apad,atrim=duration={duration}");
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, $"a{i}");
-            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}[a{i}];");
+            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Balance(piece.Pan)}[a{i}];");
         }
         for (var i = 0; i < pieces.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[a{i}]");
         filter.Append(CultureInfo.InvariantCulture, $"concat=n={pieces.Count}:v=0:a=1[out]");
