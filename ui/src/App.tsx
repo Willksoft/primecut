@@ -46,6 +46,7 @@ const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => 
 const DemoExport = lazy(() => import('./components/DemoExport').then((m) => ({ default: m.DemoExport })))
 const MotionBuilder = lazy(() => import('./components/MotionBuilder').then((m) => ({ default: m.MotionBuilder })))
 const WordCutDialog = lazy(() => import('./components/WordCutDialog').then((m) => ({ default: m.WordCutDialog })))
+const TakesDialog = lazy(() => import('./components/TakesDialog').then((m) => ({ default: m.TakesDialog })))
 const SpeakDialog = lazy(() => import('./components/SpeakDialog').then((m) => ({ default: m.SpeakDialog })))
 const PhotoEditor = lazy(() => import('./components/Photos').then((m) => ({ default: m.PhotoEditor })))
 const SilenceDialog = lazy(() => import('./components/SilenceDialog').then((m) => ({ default: m.SilenceDialog })))
@@ -256,6 +257,7 @@ export function App() {
         {dialog === 'export' && (demo ? <DemoExport /> : <ExportDialog />)}
         {dialog === 'motion' && <MotionBuilder />}
         {dialog === 'wordcut' && <WordCutDialog />}
+        {dialog === 'takes' && <TakesDialog />}
         {dialog === 'speak' && <SpeakDialog />}
         {dialog === 'photos' && <PhotoEditor />}
         {dialog === 'silence' && <SilenceDialog />}

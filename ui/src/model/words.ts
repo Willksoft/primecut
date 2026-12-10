@@ -15,35 +15,71 @@ export interface Word {
 export type TimedChunk = Chunk & { words: string }
 
 /** Sin tildes, mayúsculas ni signos: lo que se compara. */
-const bare = (value: string) =>
+export const bare = (value: string) =>
   value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '')
 
-export function assembleWords(chunks: TimedChunk[]): Word[] {
-  const found: Word[] = []
-  for (const chunk of chunks) {
-    const tokens = parseSrt(chunk.words).filter((t) => bare(t.text))
-    let next = 0
-    for (const sentence of parseSrt(chunk.srt)) {
-      for (const text of sentence.text.split(/\s+/)) {
-        const target = bare(text)
-        if (!target || next >= tokens.length) continue
-        const first = tokens[next]
-        let last = first
-        let got = ''
-        // Una palabra puede venir en varios trozos («film» + «ar»).
-        while (next < tokens.length && got.length < target.length) {
-          last = tokens[next++]
-          got += bare(last.text)
-        }
-        const from = chunk.from + first.from
-        found.push({ text, from, to: Math.min(chunk.to, Math.max(from + 0.08, chunk.from + last.to)) })
-      }
-    }
+/**
+ * Casa dos textos letra a letra: para cada letra del primero, cuál del segundo le toca, o -1. Las dos lecturas del
+ * reconocimiento no dicen siempre lo mismo, y contar letras desfasaría todo lo que viene detrás.
+ */
+function align(a: string, b: string): Int32Array {
+  const width = b.length + 1
+  const best = new Uint16Array((a.length + 1) * width)
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      best[i * width + j] = a[i] === b[j] ? best[(i + 1) * width + j + 1] + 1 : Math.max(best[(i + 1) * width + j], best[i * width + j + 1])
+  const match = new Int32Array(a.length).fill(-1)
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) match[i++] = j++
+    else if (best[(i + 1) * width + j] >= best[i * width + j + 1]) i++
+    else j++
   }
+  return match
+}
+
+/** Las palabras de un trozo con el instante que les da la segunda lectura. */
+function timedWords(chunk: TimedChunk): Word[] {
+  const tokens = parseSrt(chunk.words).filter((t) => bare(t.text))
+  const said = parseSrt(chunk.srt).flatMap((s) => s.text.split(/\s+/).filter((w) => bare(w)).map((text) => ({ text, from: s.from, to: s.to })))
+  if (!tokens.length) return []
+  // A qué trozo de la segunda lectura pertenece cada una de sus letras.
+  const owner: number[] = []
+  tokens.forEach((t, i) => owner.push(...Array<number>(bare(t.text).length).fill(i)))
+  const match = align(said.map((w) => bare(w.text)).join(''), tokens.map((t) => bare(t.text)).join(''))
+  const words: (Word & { sure: boolean })[] = []
+  let letter = 0
+  for (const w of said) {
+    const size = bare(w.text).length
+    const hits = [...match.subarray(letter, letter + size)].filter((m) => m >= 0)
+    letter += size
+    // Con menos de la mitad de sus letras, el parecido es casualidad.
+    const sure = hits.length * 2 >= size
+    const from = sure ? tokens[owner[hits[0]]].from : w.from
+    const to = sure ? tokens[owner[hits.at(-1)!]].to : w.to
+    words.push({ text: w.text, sure, from: chunk.from + from, to: Math.min(chunk.to, Math.max(chunk.from + from + 0.08, chunk.from + to)) })
+  }
+  // Las que solo están en una lectura se reparten el hueco entre sus vecinas.
+  for (let i = 0; i < words.length; ) {
+    if (words[i].sure) {
+      i++
+      continue
+    }
+    let j = i
+    while (j < words.length && !words[j].sure) j++
+    const a = words[i - 1]?.to ?? Math.max(chunk.from, Math.min(words[i].from, (words[j]?.from ?? Infinity) - 0.3 * (j - i)))
+    const b = Math.max(a + 0.08 * (j - i), words[j]?.from ?? Math.min(chunk.to, a + 0.4 * (j - i)))
+    for (let k = i; k < j; k++) Object.assign(words[k], { from: a + ((b - a) * (k - i)) / (j - i), to: a + ((b - a) * (k - i + 1)) / (j - i) })
+    i = j
+  }
+  return words.map(({ text, from, to }) => ({ text, from, to }))
+}
+
+export function assembleWords(chunks: TimedChunk[]): Word[] {
+  const found = chunks.flatMap(timedWords)
   // En orden y sin pisarse.
   found.sort((a, b) => a.from - b.from)
   // El reconocimiento reparte a veces una pausa entera dentro de la palabra anterior («canal.» durando dos segundos): una palabra

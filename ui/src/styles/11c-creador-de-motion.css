@@ -95,6 +95,95 @@
   padding: 4px 10px 10px;
 }
 
+/* Elegir la mejor toma. */
+.takes-script {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.takes-script textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.11));
+  border-radius: 9px;
+  background: light-dark(#ffffff, rgb(0 0 0 / 0.28));
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.takes {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.takes fieldset {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.takes legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+}
+
+.take {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.take label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.take > label:only-child {
+  margin-left: 34px;
+}
+
+.take label:hover,
+.take label:has(input:checked) {
+  background: var(--raised);
+}
+
+.take-at {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.take-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.takes small {
+  padding: 1px 7px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.14));
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.take-missing {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* Cortar por el texto. */
 .transcript {
   display: flex;

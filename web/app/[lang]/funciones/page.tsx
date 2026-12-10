@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PanelFuncion } from '@/components/Bloques'
 import { JsonLd } from '@/components/JsonLd'
+import { TodasLasFunciones } from '@/components/TodasLasFunciones'
 import { contenido } from '@/lib/datos'
 import { migas } from '@/lib/esquemas'
 import { ruta } from '@/lib/rutas'
@@ -44,7 +45,17 @@ export default async function Funciones({ params }: PageProps<'/[lang]/funciones
           </div>
         </section>
       ))}
-      <div style={{ height: 'clamp(80px, 10vw, 128px)' }} />
+      <section id="todas" className="seccion" aria-labelledby="todas-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="todas-titulo" className="titulo-seccion">
+              {x.todas}
+            </h2>
+            <p className="entrada">{x.todasTexto}</p>
+          </div>
+          <TodasLasFunciones lang={lang} />
+        </div>
+      </section>
       <JsonLd
         datos={migas([
           { nombre: c.inicio, ruta: ruta(lang, '/') },

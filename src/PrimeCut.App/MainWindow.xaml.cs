@@ -963,6 +963,7 @@ public partial class MainWindow : Window
         var mix = Mix(request.GetProperty("sound"));
         var language = request.GetProperty("language").GetString()!;
         var timed = request.TryGetProperty("words", out var wanted) && wanted.GetBoolean();
+        var cuts = request.TryGetProperty("cuts", out var marks) ? marks.EnumerateArray().Select(c => c.GetDouble()).ToArray() : [];
         var work = Directory.CreateTempSubdirectory("primecut-voz-").FullName;
         try
         {
@@ -972,20 +973,21 @@ public partial class MainWindow : Window
                 await AudioRenderer.RenderAsync(mix, Path.Combine(work, "mezcla"), ["-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], closing.Token);
                 var speech = await MediaTools.SpeechAsync(wav, closing.Token);
                 var chunks = new List<object>();
-                foreach (var (from, to) in MediaTools.SpeechChunks(speech))
+                foreach (var (from, to) in MediaTools.SpeechChunks(speech, cuts))
                 {
-                    // Un poco de aire a cada lado para no comerse la primera sílaba.
-                    var start = Math.Max(0, from - 0.2);
+                    // Un poco de aire a cada lado para no comerse la primera sílaba, sin entrar en otra toma.
+                    var start = Math.Max(cuts.Where(c => c <= from + 0.001).DefaultIfEmpty(0).Max(), from - 0.2);
+                    var end = Math.Min(cuts.Where(c => c >= to - 0.001).DefaultIfEmpty(double.MaxValue).Min(), to + 0.2);
                     var part = Path.Combine(work, $"trozo{chunks.Count}.wav");
                     await FFmpeg.RunAsync(
-                        ["-ss", FFmpeg.Seconds(start), "-t", FFmpeg.Seconds(to - start + 0.2), "-i", wav, "-c:a", "pcm_s16le", part], closing.Token);
+                        ["-ss", FFmpeg.Seconds(start), "-t", FFmpeg.Seconds(end - start), "-i", wav, "-c:a", "pcm_s16le", part], closing.Token);
                     var srt = await MediaTools.TranscribeAsync(
                         part, SpeechModel.FilePath, language, Path.ChangeExtension(part, ".srt"), closing.Token);
                     // Una segunda pasada con el instante de cada trozo.
                     var words = timed
                         ? await MediaTools.TranscribeAsync(part, SpeechModel.FilePath, language, Path.ChangeExtension(part, ".words.srt"), closing.Token, words: true)
                         : "";
-                    chunks.Add(new { from = start, to = to + 0.2, srt, words });
+                    chunks.Add(new { from = start, to = end, srt, words });
                 }
                 return (object)new { chunks, speech = speech.Select(r => new[] { r.From, r.To }) };
             });

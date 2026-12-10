@@ -17,6 +17,7 @@ The app opens off screen, runs the actions in order with the same functions as i
 - `subtitulos` — automatic subtitles or captions: `idioma`; `estilo` (an id from `plantillasDeSubtitulos`: `viral`, `palabra:<id>` one word at a time, `texto:<id>`, `anim:<id>` go word by word; `estilo:<id>` or none, whole sentences); `color`, `colorTexto`, `altura` (arriba, centro, abajo or 0 to 1).
 - `ponerSubtitulos` — yours: `lineas [{de,a,texto}]`, `srt` (path) or `palabras [{de,a,texto}]` (one per word: each enters at its exact moment); plus the style fields above.
 - `estiloSubtitulos` (new style, same text and times), `plantillasDeSubtitulos` (lists the styles), `leerSubtitulos`, `guardarSubtitulos` (`archivo` .srt).
+- `elegirTomas` — several takes of the same thing on the main track: keeps the best take of each sentence. `guion` (the script, one sentence per line: assembled in that order, the rest removed); `aplicar` false only lists sentences and takes; `elegir [[sentence, take]]` changes the proposal (take 0 removes it); `idioma`.
 - `quitarSilencios` — `nivel` dB (-35), `minimo` s (0.6), `margen` s (0.15), `principales`.
 - `quitarPalabras` — cut by the text: `palabras` [numbers given by transcribir], `muletillas` true (filler words), `pausas` seconds; `idioma`.
 - `cortar` (`en`; `capa` to cut a layer), `recortarInicio` / `recortarFinal` (`principal` or `capa`, `en`), `borrarTramo` (`de`, `a`), `borrar` / `duplicar` (`capas` or `principales`).

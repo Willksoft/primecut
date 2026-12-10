@@ -7,10 +7,11 @@
  *   APP_URL="http://127.0.0.1:…/?clave=…" MUESTRAS=<carpeta> node tools/tutoriales/avanzadas.mjs tapar-zona
  *
  * MUESTRAS es la carpeta con los videos: Vlog, Cartel, Hamburguesa, Noche en la jungla, Lago 360, Samurai, Superheroe,
- * Poder, Aventura 1 a 3 y DJ (.mp4), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
- * dron y moto (.primecut) de esa misma carpeta, y el segundo pide además Cohete.glb (lo hace cohete.mjs). Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
+ * Poder, Aventura 1 a 3, Toma1 a Toma3, Charla, Salto, Muebles, Vestidor y DJ (.mp4), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
+ * dron, moto, alpaca y parrilla (.primecut) de esa misma carpeta, y el segundo pide además Cohete.glb (lo hace cohete.mjs). Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
  */
 import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { empezar } from './grabador.mjs'
@@ -19,10 +20,11 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SALIDA = path.join(RAIZ, 'web/public/media/avanzado')
 const MUESTRAS = path.resolve(process.env.MUESTRAS ?? '.').replace(/\\/g, '/')
 const clip = process.argv[2]
+let grabacion
 
 /** Abre la aplicación con un proyecto nuevo y estos videos, y espera a que se vaya el aviso de la IA. */
 async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], preparar, proyecto } = {}) {
-  return empezar(clip, {
+  grabacion = await empezar(clip, {
     url: process.env.APP_URL,
     salida: SALIDA,
     ancho: 1280,
@@ -40,6 +42,7 @@ async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], 
       await p.waitForTimeout(6000)
     },
   })
+  return grabacion
 }
 
 const buscar = async (t, texto) => {
@@ -71,6 +74,117 @@ async function deslizar(t, control, hasta, ms = 900) {
 }
 
 const guiones = {
+  async tomas() {
+    const t = await abrir('Demo: tomas', ['Toma1', 'Toma2', 'Toma3'], { distribucion: 'reels' })
+    await t.pausa(500)
+    await t.clic(boton(t, 'Audio'), { espera: 600 })
+    await t.clic(boton(t, 'Acciones'), { espera: 500 })
+    await t.clic(t.p.getByRole('menuitem', { name: 'Elegir la mejor toma…' }), { espera: 900 })
+    await t.clic(boton(t, 'Escuchar el video'), { espera: 800 })
+    await t.acortar(() => t.p.locator('.takes').waitFor({ timeout: 300000 }), 1)
+    await t.pausa(1700)
+    await t.mover(t.p.locator('.take').nth(1), 700)
+    await t.pausa(700)
+    await t.clic(t.p.locator('.take input').nth(0), { espera: 700 })
+    await t.clic(t.p.locator('.take input').nth(2), { espera: 700 })
+    await t.clic(boton(t, 'Montar con las elegidas'), { espera: 1600 })
+    await reproducir(t, 5200)
+    await t.terminar({ portada: 6 })
+  },
+  async 'cortar-texto'() {
+    const t = await abrir('Demo: texto', ['Charla'], { distribucion: 'reels' })
+    await t.pausa(400)
+    await t.clic(boton(t, 'Audio'), { espera: 500 })
+    await t.clic(boton(t, 'Acciones'), { espera: 400 })
+    await t.clic(t.p.getByRole('menuitem', { name: 'Cortar por el texto…' }), { espera: 800 })
+    await t.clic(boton(t, 'Escuchar el video'), { espera: 600 })
+    await t.acortar(() => t.p.locator('.transcript').waitFor({ timeout: 300000 }), 1)
+    await t.pausa(1200)
+    const palabras = t.p.locator('.transcript button')
+    const n = await palabras.count()
+    for (let i = n - 5; i < n; i++) await t.clic(palabras.nth(i), { espera: 120 })
+    await t.pausa(600)
+    await t.clic(t.p.getByRole('button', { name: /pausas/i }).first(), { espera: 1000 })
+    await t.clic(boton(t, 'Quitar lo marcado'), { espera: 1500 })
+    await reproducir(t, 4500)
+    await t.terminar({ portada: 8 })
+  },
+  async 'camara-lenta'() {
+    const t = await abrir('Demo: cámara lenta', ['Salto'], { distribucion: 'reels', preparar: (p, orden) => orden({ orden: 'seleccionar', principal: 1 }) })
+    await t.pausa(400)
+    await buscar(t, 'velocidad')
+    await t.clic(boton(t, '0.5×'), { espera: 800 })
+    await t.clic(boton(t, 'Suavizar'), { espera: 800 })
+    await t.acortar(() => boton(t, 'Quitar fluidez').waitFor({ timeout: 300000 }), 1.2)
+    await t.pausa(800)
+    await reproducir(t, 7000)
+    await t.terminar()
+  },
+  async medidores() {
+    const t = await abrir('Demo: color', ['Muebles'], { preparar: (p, orden) => orden({ orden: 'seleccionar', principal: 1 }) })
+    await t.pausa(400)
+    await buscar(t, 'medidores')
+    await t.clic(boton(t, 'Ver los medidores'), { espera: 1200 })
+    const ajuste = (nombre) => t.p.getByRole('slider', { name: nombre }).locator('visible=true').first()
+    await t.acortar(() => deslizar(t, ajuste('Contraste'), 0.68), 1.8)
+    await t.acortar(() => deslizar(t, ajuste('Saturación'), 0.75), 1.8)
+    await t.acortar(() => deslizar(t, ajuste('Temperatura'), 0.68), 1.8)
+    await t.pausa(500)
+    await reproducir(t, 4500)
+    await t.terminar({ portada: 9 })
+  },
+  async marioneta() {
+    const t = await abrir('', [], {
+      proyecto: 'alpaca',
+      preparar: async (p, orden) => {
+        await p.waitForTimeout(3000)
+        await orden({ orden: 'seleccionar', capas: [1] })
+      },
+    })
+    await t.pausa(400)
+    await buscar(t, 'marioneta')
+    await t.clic(boton(t, 'Poner puntos'), { espera: 600 })
+    const v = await visor(t)
+    const en = (x, y) => [v.x + x * v.width, v.y + y * v.height]
+    // Dos puntos que sujetan el plato; el gorro y la punta de la bandera se mueven.
+    for (const [x, y] of [[0.24, 0.86], [0.76, 0.86], [0.53, 0.12], [0.93, 0.5]]) await t.clic(en(x, y), { espera: 250 })
+    const punto = async (n, x, y) => t.arrastrar(t.p.getByRole('button', { name: `Punto ${n} de la marioneta` }), en(x, y), 500)
+    for (const [segundo, gorro, bandera] of [[0.9, [0.4, 0.15], [0.93, 0.6]], [1.8, [0.66, 0.15], [0.93, 0.4]], [2.8, [0.46, 0.13], [0.93, 0.56]]]) {
+      await t.p.evaluate((s) => window.primecut.orden({ orden: 'ir', en: s }), segundo)
+      await t.pausa(250)
+      await punto(3, ...gorro)
+      await punto(4, ...bandera)
+    }
+    await t.clic(boton(t, 'Terminar'), { espera: 400 })
+    await reproducir(t, 4000)
+    await t.terminar({ portada: 6 })
+  },
+  async particulas() {
+    const t = await abrir('', [], { proyecto: 'parrilla', distribucion: 'reels', preparar: (p) => p.waitForTimeout(2500) })
+    await t.pausa(400)
+    await t.clic(boton(t, 'Gráficos'), { espera: 1200 })
+    await t.clic(t.p.locator('.module-head input').locator('visible=true').first(), { espera: 200 })
+    await t.escribir('enjambre', 60)
+    await t.pausa(1200)
+    await t.clic(t.p.getByText('Enjambre que forma el texto').locator('visible=true').first(), { espera: 1500 })
+    const texto = t.p.locator('textarea').locator('visible=true').first()
+    await t.clic(texto, { espera: 200 })
+    await texto.evaluate((e) => e.select())
+    await t.escribir('BRASA', 90)
+    await t.p.evaluate(() => document.activeElement.blur())
+    await t.pausa(700)
+    await reproducir(t, 4300)
+    await t.terminar()
+  },
+  async distribuciones() {
+    const t = await abrir('Demo: ventana', ['Vestidor'], {})
+    await t.pausa(600)
+    for (const nombre of ['Reels', 'Visor grande', 'Espejo', 'Módulos a la derecha']) {
+      await t.clic(t.p.getByRole('button', { name: /^Distribución/ }).first(), { espera: 700 })
+      await t.clic(t.p.getByRole('option', { name: nombre }).or(t.p.getByRole('menuitemradio', { name: nombre })).first(), { espera: 1500 })
+    }
+    await t.terminar({ portada: 4 })
+  },
   async contorno() {
     const t = await abrir('', [], {
       proyecto: 'contorno',
@@ -255,5 +369,10 @@ const guiones = {
     await t.terminar({ portada: 6 })
   },
 }
-await guiones[clip]()
+await guiones[clip]().catch(async (e) => {
+  // Si un paso falla, una captura de dónde se quedó.
+  await grabacion?.p.screenshot({ path: path.join(tmpdir(), `${clip}-fallo.png`) })
+  console.error(e.message)
+  process.exit(1)
+})
 rmSync(path.join(SALIDA, `${clip}.json`), { force: true })

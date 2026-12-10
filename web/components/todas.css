@@ -1,0 +1,24 @@
+/* La lista entera de funciones: el tema a la izquierda y sus funciones en dos columnas. */
+
+.todas__grupo {
+  display: grid;
+  grid-template-columns: minmax(200px, 3fr) minmax(0, 9fr);
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(32px, 4vw, 48px) 0;
+  border-top: 1px solid var(--linea);
+}
+.todas__cabeza { position: sticky; top: 112px; align-self: start; }
+.todas__cabeza h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; }
+.todas__cabeza p { margin-top: 10px; color: var(--texto-2); font-size: 15px; line-height: 22px; max-width: 24em; }
+.todas__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(24px, 3vw, 48px); margin: 0; }
+.todas__lista dt { font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.todas__lista dt small { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--linea); border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0; color: var(--texto-2); white-space: nowrap; }
+.todas__lista dd { margin: 4px 0 0; color: var(--texto-2); font-size: 15px; line-height: 22px; max-width: 38em; }
+
+@media (max-width: 900px) {
+  .todas__grupo { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .todas__cabeza { position: static; }
+}
+@media (max-width: 600px) {
+  .todas__lista { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

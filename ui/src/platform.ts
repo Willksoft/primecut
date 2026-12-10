@@ -548,9 +548,9 @@ export const platform = {
   saveText: (name: string, text: string) => call<string | null>('saveText', { name, text }),
   /** Guarda unos bytes (en base64) donde se elija; devuelve el nombre del archivo. */
   saveFile: (name: string, data: string) => call<string | null>('saveFile', { name, data }),
-  /** Transcribe por trozos cortados en las pausas; `speech` son los tramos con voz. */
-  transcribe: (sound: { main: ExportClip[]; extra: ExportClip[] }, language: string, words = false) =>
-    call<{ chunks: (Chunk & { words: string })[]; speech: [number, number][] }>('transcribe', { sound, language, words }),
+  /** Transcribe por trozos cortados en las pausas (y en `cuts`); `speech` son los tramos con voz. */
+  transcribe: (sound: { main: ExportClip[]; extra: ExportClip[] }, language: string, words = false, cuts: number[] = []) =>
+    call<{ chunks: (Chunk & { words: string })[]; speech: [number, number][] }>('transcribe', { sound, language, words, cuts }),
   /** Estado del modelo de voz que necesitan los subtítulos automáticos. */
   speechModel: () =>
     webview ? call<{ ready: boolean; name: string; megabytes: number }>('speechModel') : Promise.resolve({ ready: false, name: '', megabytes: 0 }),

@@ -5,12 +5,15 @@ export const versiones: Version[] = [
   {
     numero: '1.9.0',
     cambios: [
+      'Choose the best take (“Audio” → “Actions”): put several takes in a row and it finds the sentences you repeated, proposes the best of each (complete, with no stumbles or fillers) and assembles the video. Paste your script and it orders them and tells you which are missing. It listens on your computer, offline.',
       '3D models: import a .glb, .gltf, .obj or .stl from “Media” → “3D” (or drag it) and turn, tilt and light an object with real volume, with its textures, reflections and a matte, glossy, metal or chrome finish. It travels inside the project.',
       'Shadow, glow and outline on videos and photos (“More” → “Shadow and outline”): they follow the silhouette, so with the background removed they go around the person, like a sticker.',
       'Animated balance: with “Balance point” the sound moves from one side to the other while it plays.',
       'Keep HDR on export with texts, pieces and layers on top too. Only the sections with filters, effects, motion, blending or glass over the video turn to normal color.',
       'Automatic subtitles on Linux: they no longer depend on each distribution’s FFmpeg.',
-      'For agents: `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.',
+      'Word times are more exact in projects with many clips: subtitles, captions and “Cut by the text” no longer drift.',
+      'Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.',
+      'For agents: the `elegirTomas` action, and `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.',
     ],
   },
   {

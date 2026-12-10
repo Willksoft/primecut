@@ -1,42 +1,21 @@
 /** Cortar por el texto: se escucha el video y lo que se tache desaparece del timeline. */
-import { Mic } from '../icons'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { removeRanges, total } from '../model/silence'
-import { cutRanges, fillerIndexes, pauses, type Word } from '../model/words'
-import { platform } from '../platform'
-import { commit, listen, notify, snap, useStore } from '../store'
+import { cutRanges, fillerIndexes, pauses } from '../model/words'
+import { commit, notify, snap, useStore } from '../store'
 import { timecode } from './format'
+import { Hearing, useHearing } from './Hearing'
 import { Sheet } from './Sheet'
 
 export function WordCutDialog() {
   const clips = useStore((s) => s.clips)
-  const [language, setLanguage] = useState('es')
-  const [ready, setReady] = useState<boolean | null>(null)
-  const [heard, setHeard] = useState<{ words: Word[]; clips: unknown } | null>(null)
-  const [busy, setBusy] = useState(false)
   const [marked, setMarked] = useState<Set<number>>(new Set())
   const [silences, setSilences] = useState(false)
 
-  useEffect(() => {
-    void platform.speechModel().then((m) => setReady(m.ready))
-  }, [])
-
-  // Si el timeline cambió mientras tanto, los instantes ya no valen.
-  const words = heard && heard.clips === clips ? heard.words : null
+  const hearing = useHearing(() => setMarked(new Set()))
+  const { words } = hearing
   const ranges = words ? cutRanges(words, marked, silences ? pauses(words) : []) : []
 
-  const hear = async () => {
-    setBusy(true)
-    try {
-      const found = await listen(language)
-      setHeard({ words: found, clips: useStore.getState().clips })
-      setMarked(new Set())
-    } catch (e) {
-      notify((e as Error).message, { kind: 'error' })
-    } finally {
-      setBusy(false)
-    }
-  }
   const toggle = (i: number) => {
     const next = new Set(marked)
     if (!next.delete(i)) next.add(i)
@@ -56,23 +35,8 @@ export function WordCutDialog() {
         if (done) notify(`Quitados ${ranges.length} trozos (${timecode(total(ranges))}). Ctrl+Z lo deshace.`)
       }}
     >
-      {ready === false && <p className="note">Hace falta el modelo de voz: descárgalo en Texto → Subtítulos.</p>}
       {!words ? (
-        <>
-          <p className="note">Primero se escucha el video, en tu equipo. Tarda cerca del doble de lo que dura.</p>
-          <div className="fields">
-            <label htmlFor="cut-language">Idioma de la voz</label>
-            <select id="cut-language" value={language} onChange={(e) => setLanguage(e.target.value)}>
-              <option value="es">Español</option>
-              <option value="en">Inglés</option>
-              <option value="pt">Portugués</option>
-              <option value="auto">Detectar</option>
-            </select>
-          </div>
-          <button type="button" className="secondary" disabled={!ready || busy || !clips.length} onClick={() => void hear()}>
-            <Mic size={14} /> {busy ? 'Escuchando…' : 'Escuchar el video'}
-          </button>
-        </>
+        <Hearing {...hearing} />
       ) : !words.length ? (
         <p className="note">No se ha oído ninguna palabra.</p>
       ) : (

@@ -26,6 +26,7 @@ export const ACCIONES: Record<string, string> = {
   leerSubtitulos: 'Devuelve los subtítulos puestos.',
   guardarSubtitulos: 'archivo: dónde escribir el .srt.',
   quitarPalabras: 'Corta por el texto: palabras [números que dio transcribir], muletillas true, pausas segundos; idioma.',
+  elegirTomas: 'Tomas repetidas (la misma frase dicha varias veces, en uno o varios clips de la principal): se queda con la mejor de cada una. guion (texto, una frase por línea: se monta en ese orden y se quita lo demás), elegir [[frase, toma]] para cambiar lo propuesto (toma 0 la quita), aplicar false solo las lista; idioma.',
   quitarSilencios: 'nivel dB (-35), minimo s (0.6), margen s (0.15), principales.',
   voces: 'Voces de Windows disponibles.',
   narrar: 'Voz que lee un texto: texto, voz, velocidad (-10 a 10), en.',

@@ -16,12 +16,15 @@ export const versiones: Version[] = [
   {
     numero: '1.9.0',
     cambios: [
+      'Elegir la mejor toma («Audio» → «Acciones»): pon varias tomas seguidas y encuentra las frases que repetiste, propone la mejor de cada una (completa, sin trabarse ni muletillas) y monta el video. Con tu guion pegado, las ordena y te avisa de las que faltan. Se escucha en tu equipo, sin internet.',
       'Modelos 3D: importa un .glb, .gltf, .obj o .stl desde «Medios» → «3D» (o arrástralo) y gira, inclina e ilumina un objeto con volumen de verdad, con sus texturas, reflejos y acabado mate, brillante, metal o cromo. Va dentro del proyecto.',
       'Sombra, resplandor y contorno en videos y fotos («Más» → «Sombra y contorno»): siguen la silueta, así que con el fondo quitado rodean a la persona, como una pegatina.',
       'Balance animado: con «Punto de balance» el sonido pasa de un lado al otro mientras suena.',
       'Conservar el HDR al exportar también con textos, piezas y capas encima. Solo pasan a color normal los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video.',
       'Subtítulos automáticos en Linux: ya no dependen del FFmpeg de cada distribución.',
-      'Para los agentes: `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.',
+      'Los tiempos de cada palabra son más exactos en proyectos con muchos clips: subtítulos, captions y «Cortar por el texto» ya no se van desviando.',
+      'Web: página «Editar por el texto», siete videos nuevos hechos en la aplicación y la lista de todas las funciones por temas.',
+      'Para los agentes: la acción `elegirTomas`, y `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.',
     ],
   },
   {

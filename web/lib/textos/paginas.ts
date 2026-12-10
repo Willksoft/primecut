@@ -38,6 +38,9 @@ const es = {
       'Motion graphics, plantillas, 3D y cámaras, texto animado, transiciones y plugins, subtítulos, agentes de IA y exportación hasta 4K. Todo lo que trae Prime Cut Pro, gratis para Windows.',
     titulo: 'Todo para tus motion graphics, en un programa',
     entrada: 'Una sola aplicación, varias áreas. Elige una para ver los detalles.',
+    todas: 'Todas las funciones',
+    todasTexto: 'Lo que puedes hacer con Prime Cut Pro, por temas.',
+    pronto: (version: string) => `Llega con la ${version}`,
   },
   funcion: {
     pruebalo: 'Pruébalo aquí',
@@ -109,6 +112,9 @@ const en: typeof es = {
       'Motion graphics, templates, 3D and cameras, animated text, transitions and plugins, subtitles, AI agents, and export up to 4K. Everything in Prime Cut Pro, free for Windows.',
     titulo: 'Everything for your motion graphics, in one program',
     entrada: 'One app, several areas. Pick one to see the details.',
+    todas: 'Every feature',
+    todasTexto: 'What you can do with Prime Cut Pro, by topic.',
+    pronto: (version) => `Coming in ${version}`,
   },
   funcion: {
     pruebalo: 'Try it here',

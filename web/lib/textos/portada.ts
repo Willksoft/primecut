@@ -22,8 +22,9 @@ const es = {
     demoTitulo: 'Mueve el cabezal y mira cómo cambia',
     demoTexto:
       'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
-    enAccionTitulo: 'Tapa, sigue y limpia tus videos',
-    enAccionTexto: 'Lo más nuevo, grabado de la aplicación. Elige una función y mira cómo se hace.',
+    todas: 'Ver todas las funciones',
+    enAccionTitulo: 'Míralo en acción',
+    enAccionTexto: 'Grabado de la aplicación. Elige una función y mira cómo se hace.',
     avanzadoTitulo: 'Lo avanzado, en tu equipo',
     avanzadoTexto:
       'Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet y sin suscripción.',
@@ -209,8 +210,9 @@ const en: typeof es = {
     demoTitulo: 'Move the playhead and watch it change',
     demoTexto:
       'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',
-    enAccionTitulo: 'Cover, track and clean up your videos',
-    enAccionTexto: 'The newest features, recorded from the app. Pick one and see how it’s done.',
+    todas: 'See every feature',
+    enAccionTitulo: 'See it in action',
+    enAccionTexto: 'Recorded from the app. Pick a feature and see how it’s done.',
     avanzadoTitulo: 'The advanced stuff, on your computer',
     avanzadoTexto:
       'Background removal, motion tracking, 3D with cameras, masks, and text animators. It all works offline, with no subscription.',

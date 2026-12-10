@@ -22,6 +22,17 @@ import { comun } from '@/lib/textos/comun'
 import { secciones } from '@/lib/textos/secciones'
 import { paginas } from '@/lib/textos/paginas'
 
+/** Los clips grabados de la aplicación que enseña cada función. */
+const EN_ACCION: Record<string, string[]> = {
+  'tapar-y-seguir': ['tapar-zona', 'superficie', 'limpiar-video', 'video-360'],
+  'editar-por-el-texto': ['tomas', 'cortar-texto'],
+  'editor-de-video': ['camara-lenta', 'lineas-de-tiempo', 'prerenderizar', 'balance', 'sonido-51', 'distribuciones'],
+  'motion-graphics': ['modelo-3d', 'marioneta', 'particulas'],
+  'color-y-efectos': ['medidores', 'contorno', 'limpiar-video'],
+}
+/** Estas abren con su propio clip y los de la lista van más abajo. */
+const medioPrimero = new Set(['editor-de-video', 'motion-graphics', 'color-y-efectos'])
+
 type Props = PageProps<'/[lang]/funciones/[slug]'>
 
 /** El slug de la ruta es siempre el español (el proxy traduce el inglés): una página por idioma y función. */
@@ -84,8 +95,8 @@ export default async function PaginaFuncion({ params }: Props) {
         <div className="envoltura">
           {funcion.slug === 'agentes-de-ia' ? (
             <PantallasAgente lang={lang} />
-          ) : funcion.slug === 'tapar-y-seguir' ? (
-            <EnAccion lang={lang} publicada={publicada()} ids={['tapar-zona', 'superficie', 'limpiar-video', 'video-360']} />
+          ) : EN_ACCION[funcion.slug] && !medioPrimero.has(funcion.slug) ? (
+            <EnAccion lang={lang} publicada={publicada()} ids={EN_ACCION[funcion.slug]} />
           ) : (
             <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
               <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} />
@@ -129,10 +140,10 @@ export default async function PaginaFuncion({ params }: Props) {
         </section>
       )}
 
-      {funcion.slug === 'editor-de-video' && (
+      {EN_ACCION[funcion.slug] && medioPrimero.has(funcion.slug) && (
         <section className="seccion seccion--sin-abajo" aria-label={x.asiQueda}>
           <div className="envoltura">
-            <EnAccion lang={lang} publicada={publicada()} ids={['modelo-3d', 'contorno', 'balance', 'lineas-de-tiempo', 'prerenderizar', 'sonido-51']} />
+            <EnAccion lang={lang} publicada={publicada()} ids={EN_ACCION[funcion.slug]} />
           </div>
         </section>
       )}

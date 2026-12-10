@@ -22,6 +22,7 @@ export const medios: Record<string, Medio> = {
   'transiciones-y-plugins': clip('tutoriales/transiciones', 1600, 900),
   'animacion-3d': clip('modulos/camaras', 748, 1146),
   'subtitulos-automaticos': clip('modulos/subtitulos', 748, 1146),
+  'editar-por-el-texto': clip('avanzado/tomas', 1280, 800),
   'color-y-efectos': clip('tutoriales/color-y-luts', 1600, 900),
   'quitar-fondo': clip('avanzado/quitar-fondo', 540, 960),
   'tapar-y-seguir': clip('avanzado/tapar-zona', 1280, 800),

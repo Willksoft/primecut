@@ -17,6 +17,8 @@ import { findSilences, removeRanges } from './model/silence'
 import { duration, place, type Clip } from './model/timeline'
 import { cutRanges, fillerIndexes, pauses } from './model/words'
 import { VOICES } from './model/voice'
+import { FLAWS, repeated } from './model/takes'
+import { applyTakes, listenTakes, takesOf } from './takes'
 import { allCaptionLooks, CAPTION_POSITIONS } from './model/captionlooks'
 import { animKind, captionKindOf, CAPTION_DEFAULTS, isPhraseKind, styleKind, SUBTITLE_STYLES, TEXT_CAPTIONS, type CaptionStyle } from './model/captions'
 import { textCaptionKind, textCaptions } from './model/textcaptions'
@@ -285,6 +287,33 @@ const ACTIONS: Record<string, Action> = {
       const ranges = cutRanges(words, marked, a.pausas ? pauses(words, Number(a.pausas)) : [])
       commit(removeRanges(state().clips, ranges, snap), { selection: [], time: 0 })
       return { trozos: ranges.length }
+    },
+  },
+  elegirTomas: {
+    data: 'idioma, guion (una frase por línea), elegir [[frase, toma]], aplicar',
+    run: async (a) => {
+      const words = await listenTakes(String(a.idioma ?? 'es'))
+      const script = String(a.guion ?? '')
+      const lines = takesOf(words, script)
+      for (const [n, t] of (a.elegir as [number, number][] | undefined) ?? []) {
+        const line = lines[n - 1]
+        if (!line || (t !== 0 && !line.takes[t - 1])) fail('«elegir» es una lista de [frase, toma] con los números que da esta acción (toma 0 la quita).')
+        line.pick = t - 1
+      }
+      const choice = script ? lines : repeated(lines)
+      const left = a.aplicar === false || !choice.some((l) => l.takes.length) ? null : applyTakes(lines, words, script)
+      return {
+        aplicado: left !== null,
+        ...(left === null ? {} : { segundos: round(left) }),
+        repetidas: repeated(lines).length,
+        frases: lines.map((l, i) => ({
+          frase: i + 1,
+          texto: l.text,
+          elegida: l.pick + 1,
+          // Con una sola toma no hay nada que elegir: basta con saber dónde está.
+          tomas: l.takes.map((t, k) => ({ toma: k + 1, de: round(t.from), a: round(t.to), ...(l.takes.length > 1 || script ? { texto: t.text } : {}), ...(t.flaws.length ? { pegas: t.flaws.map((f) => FLAWS[f]) } : {}) })),
+        })),
+      }
     },
   },
   quitarSilencios: {

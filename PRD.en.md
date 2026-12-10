@@ -63,6 +63,7 @@ A local motion graphics app that brings together two things:
 | Track and cover | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
 | Layer style *(1.9.0, unreleased)* | Shadow, glow and outline on videos and photos, following their silhouette |
 | 3D models *(1.9.0, unreleased)* | GLB, glTF, OBJ and STL inside the project, with turn, light, reflections and finish. Without the model’s own animations or Draco compression |
+| Choose the best take *(1.9.0, unreleased)* | Finds sentences repeated across takes, proposes the best one (complete, no fillers) and orders them with a script. It does not judge tone or picture |
 | Animated balance *(1.9.0, unreleased)* | Balance points on each clip: the sound moves from one side to the other |
 | Clean video | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |
 | Timelines and pre-render | Several timelines per project, with tabs; pre-render a heavy section (only while the app is open) |
@@ -254,7 +255,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish 1.9.0 (HDR with layers on top, layer style, 3D models, animated balance and subtitles on Linux), when asked |
+| 2 | Publish 1.9.0 (choose the best take, HDR with layers on top, layer style, 3D models, animated balance and subtitles on Linux), when asked |
 | 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
 | 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
 | 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |

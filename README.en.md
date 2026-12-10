@@ -1,4 +1,4 @@
-<!-- fuente: README.md 59f30fd792e5 -->
+<!-- fuente: README.md 8a24bbedd549 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -24,8 +24,12 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 | ![Remove noise from a dark video](web/public/media/gif/limpiar-video.gif) | ![Several timelines in one project](web/public/media/gif/lineas-de-tiempo.gif) |
 | **3D models over your video** (1.9) | **Outline and shadow of the silhouette** (1.9) |
 | ![3D models over your video](web/public/media/gif/modelo-3d.gif) | ![Outline and shadow of the silhouette](web/public/media/gif/contorno.gif) |
+| **Choose the best take of each sentence** (1.9) | **Cut by crossing out words** |
+| ![Choose the best take of each sentence](web/public/media/gif/tomas.gif) | ![Cut by crossing out words](web/public/media/gif/cortar-texto.gif) |
+| **Bend a picture with points** | **A text made of particles** |
+| ![Bend a picture with points](web/public/media/gif/marioneta.gif) | ![A text made of particles](web/public/media/gif/particulas.gif) |
 
-All the videos, on the [website](https://primecutpro.vercel.app/en#en-accion).
+All the videos, on the [website](https://primecutpro.vercel.app/en#en-accion), and the whole list in [Every feature](https://primecutpro.vercel.app/en/features#todas).
 
 ## Download
 
@@ -192,6 +196,8 @@ The gear (top right, or **Settings** («Ajustes») on the home screen):
 7. **Snap** («Ajuste», `N`) sticks what you drag to the cuts. **Blade** («Cuchilla», `B`), selection (`A`), separate audio (`D`),
    capture frame (`G`).
 8. **Remove silences:** `X`.
+   **Choose the best take** («Elegir la mejor toma», *Audio → Actions*): put several takes in a row; it finds the repeated
+   sentences, proposes the best of each and, if you paste your script, orders them. **Cut by the text** (same menu): cross out words and they disappear.
 9. **Export:** `Ctrl+E`.
 
 ### Image

@@ -34,6 +34,7 @@ const FUNCIONES: Record<string, string> = {
   'transiciones-y-plugins': 'transitions-and-plugins',
   'animacion-3d': '3d-animation',
   'subtitulos-automaticos': 'auto-subtitles',
+  'editar-por-el-texto': 'edit-by-text',
   'color-y-efectos': 'color-and-effects',
   'quitar-fondo': 'background-removal',
   'tapar-y-seguir': 'cover-and-track',

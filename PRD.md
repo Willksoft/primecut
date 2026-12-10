@@ -61,6 +61,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Seguir y tapar | Zonas desenfocadas o pixeladas y máscaras que siguen lo que tienen dentro; imagen pegada a una superficie plana con su perspectiva. Sin reconocer caras |
 | Estilo de capa *(1.9.0, sin publicar)* | Sombra, resplandor y contorno en videos y fotos, siguiendo su silueta |
 | Modelos 3D *(1.9.0, sin publicar)* | GLB, glTF, OBJ y STL dentro del proyecto, con giro, luz, reflejos y acabado. Sin las animaciones del modelo ni compresión Draco |
+| Elegir la mejor toma *(1.9.0, sin publicar)* | Encuentra las frases repetidas entre tomas, propone la mejor (completa, sin muletillas) y las ordena con un guion. No juzga el tono ni la imagen |
 | Balance animado *(1.9.0, sin publicar)* | Puntos de balance en cada clip: el sonido pasa de un lado al otro |
 | Limpiar video | Quitar ruido y parpadeo, enderezar la curva del lente y elegir la vista de un video de 360, en una copia |
 | Líneas de tiempo y prerender | Varias líneas de tiempo por proyecto, con pestañas; prerenderizar un tramo pesado (solo mientras la aplicación está abierta) |
@@ -252,7 +253,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Prioridad | Qué |
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
-| 2 | Publicar la 1.9.0 (HDR con capas encima, estilo de capa, modelos 3D, balance animado y subtítulos en Linux), cuando se pida |
+| 2 | Publicar la 1.9.0 (elegir la mejor toma, HDR con capas encima, estilo de capa, modelos 3D, balance animado y subtítulos en Linux), cuando se pida |
 | 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
 | 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
 | 5 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |

@@ -376,6 +376,12 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['En «Texto» pulsa «Cortar por el texto…».', 'La primera vez hay que descargar el modelo de voz en «Subtítulos».', 'Tacha lo que sobra y se quita del timeline.'],
       },
       {
+        title: 'Elegir la mejor toma',
+        about: 'Grabaste lo mismo varias veces: se queda la mejor de cada frase.',
+        steps: ['Pon todas las tomas en el timeline.', 'En «Audio», abre el menú y pulsa «Elegir la mejor toma…».', 'Si tienes el guion, pégalo: se monta en ese orden y lo demás se quita.', 'Pulsa «Escuchar el video». De cada frase repetida se propone la más completa y limpia.', 'Escucha los intentos, cambia el que quieras y pulsa «Montar con las elegidas».'],
+        tips: ['No se juzga el tono: si una frase suena mejor en otra toma, elígela tú.', 'Hace falta el modelo de voz, que se descarga una vez en «Subtítulos».', 'Al agente: «monta estas tomas con este guion y ponle subtítulos».'],
+      },
+      {
         title: 'Revisar y marcar un trozo antes de añadirlo',
         steps: ['Pulsa el botón de corchetes de un video en la biblioteca.', 'Marca la entrada con I y la salida con O.', 'Añádelo: entra solo ese trozo.'],
       },

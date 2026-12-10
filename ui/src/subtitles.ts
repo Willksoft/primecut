@@ -42,8 +42,8 @@ export async function saveSubtitles(): Promise<void> {
   if (name) notify(`Subtítulos guardados: ${name}`, { kind: 'success' })
 }
 
-/** Escucha el timeline y devuelve cada palabra con su momento. */
-export async function listen(language: string): Promise<Word[]> {
+/** Escucha el timeline y devuelve cada palabra con su momento. `cuts`: dónde cambia la toma, para oír cada una por separado. */
+export async function listen(language: string, cuts: number[] = []): Promise<Word[]> {
   const state = get()
   const { main, extra } = currentSound()
   const duckers = new Set(state.items.filter((i) => i.duck).map((i) => i.mediaId))
@@ -51,6 +51,7 @@ export async function listen(language: string): Promise<Word[]> {
     { main: main.map(exportPiece), extra: extra.filter((p) => !duckers.has(p.mediaId)).map(exportPiece) },
     language,
     true,
+    cuts,
   )
   return assembleWords(heard.chunks)
 }

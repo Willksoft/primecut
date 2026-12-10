@@ -216,12 +216,13 @@ public static class MediaTools
     /// Agrupa la voz en trozos que se cortan solo en las pausas: cortar a mitad de
     /// frase parte palabras y hace que el reconocimiento invente texto.
     /// </summary>
-    public static List<(double From, double To)> SpeechChunks(IReadOnlyList<(double From, double To)> speech)
+    /// <param name="cuts">Dónde cambia el clip: ningún trozo pasa de uno a otro.</param>
+    public static List<(double From, double To)> SpeechChunks(IReadOnlyList<(double From, double To)> speech, IReadOnlyList<double>? cuts = null)
     {
         var chunks = new List<(double From, double To)>();
-        foreach (var (from, to) in speech)
+        foreach (var (from, to) in Split(speech, cuts ?? []))
         {
-            if (chunks.Count > 0 && to - chunks[^1].From <= SpeechChunk)
+            if (chunks.Count > 0 && to - chunks[^1].From <= SpeechChunk && !(cuts ?? []).Any(c => c > chunks[^1].From + 0.001 && c < to - 0.001))
             {
                 chunks[^1] = (chunks[^1].From, to);
                 continue;
@@ -232,6 +233,21 @@ public static class MediaTools
             chunks.Add((start, to));
         }
         return chunks;
+    }
+
+    private static IEnumerable<(double From, double To)> Split(IReadOnlyList<(double From, double To)> speech, IReadOnlyList<double> cuts)
+    {
+        foreach (var (from, to) in speech)
+        {
+            var start = from;
+            foreach (var cut in cuts.Where(c => c > from && c < to).Order())
+            {
+                // Una pizca al borde del clip no es voz: es lo que sobra de la otra toma.
+                if (cut - start > 0.2) yield return (start, cut);
+                start = cut;
+            }
+            if (to - start > 0.2 || start == from) yield return (start, to);
+        }
     }
 
     /// <summary>Pasa la voz de un audio (WAV de 16 kHz) a subtítulos SRT con whisper.cpp: el que trae FFmpeg o, en Linux, whisper-cli.</summary>

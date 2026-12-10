@@ -31,6 +31,7 @@ export const ORDEN = [
   'quitar-fondo',
   'tapar-y-seguir',
   'agentes-de-ia',
+  'editar-por-el-texto',
   'exportar-video',
   'editor-de-video',
 ]
@@ -263,6 +264,46 @@ const lista: Funcion[] = [
       {
         titulo: 'Sonido limpio',
         texto: 'Fundidos, música que baja con la voz, voz en off, narrador, reducción de ruido y ecualizador.',
+      },
+    ],
+  },
+  {
+    slug: 'editar-por-el-texto',
+    nombre: 'Editar por el texto',
+    titulo: 'Graba las tomas que quieras',
+    resumen:
+      'El programa escucha lo que dices, encuentra las frases repetidas y se queda con la mejor de cada una. También quita palabras, muletillas y silencios, todo en tu equipo.',
+    seoTitulo: 'Editar videos por el texto y elegir la mejor toma',
+    seoDescripcion:
+      'Edita hablando a cámara: elige la mejor toma de cada frase, corta tachando palabras y quita muletillas y silencios. Gratis para Windows y sin internet.',
+    claves: ['editar video por texto', 'elegir la mejor toma', 'quitar silencios de un video', 'quitar muletillas', 'cortar video por transcripción', 'editar varias tomas'],
+    alt: 'Tres tomas de una mujer hablando; el programa lista las frases repetidas, propone la mejor y monta el video.',
+    oscura: true,
+    puntos: ['Encuentra las frases que repetiste', 'Corta tachando palabras', 'Se escucha en tu equipo, sin internet'],
+    apartados: [
+      {
+        titulo: 'La mejor toma de cada frase',
+        texto: 'Pon todas las tomas seguidas. De cada frase repetida propone la más completa, sin trabarse y sin muletillas; escuchas los intentos y cambias el que quieras.',
+      },
+      {
+        titulo: 'Con tu guion',
+        texto: 'Pega el guion y el video se monta en ese orden. Lo que no está en el guion se quita, y te avisa de las frases que no dijiste.',
+      },
+      {
+        titulo: 'Cortar por el texto',
+        texto: 'Lo que dices sale escrito. Tachas las palabras que sobran y desaparecen del video.',
+      },
+      {
+        titulo: 'Muletillas y silencios',
+        texto: 'Los «eh», los «o sea» y las pausas largas se marcan de una vez. Ctrl+Z lo deshace todo.',
+      },
+      {
+        titulo: 'O pídeselo al agente',
+        texto: '«Monta estas tomas con este guion, quita los silencios y pon subtítulos.» El agente lo hace en tu proyecto y lo puedes retocar.',
+      },
+      {
+        titulo: 'Lo que no hace',
+        texto: 'No juzga el tono ni la sonrisa: si una frase te gusta más en otra toma, la eliges tú. Con mucho ruido de fondo, la transcripción puede fallar.',
       },
     ],
   },

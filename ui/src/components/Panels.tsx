@@ -1,4 +1,4 @@
-import { Activity, AudioLines, Captions, Ellipsis, FolderOpen, FolderPlus, MessageSquare, Mic, Music, RefreshCw, VolumeX, X } from '../icons'
+import { Activity, AudioLines, Captions, Check, Ellipsis, FolderOpen, FolderPlus, MessageSquare, Mic, Music, RefreshCw, VolumeX, X } from '../icons'
 import { useRef, useState } from 'react'
 import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
@@ -458,6 +458,7 @@ export function AudioActions({ onAddToLibrary, onImportFolder, importingFolder =
     { group: 'Editar el sonido', id: 'voice', label: recording ? 'Parar la grabación' : 'Voz en off', icon: <Mic size={14} aria-hidden />, run: commands.voiceover, disabled: empty, reason: NEED_VIDEO },
     { group: 'Editar el sonido', id: 'silence', label: 'Quitar silencios…', icon: <VolumeX size={14} aria-hidden />, run: commands.showSilence, disabled: empty, reason: NEED_VIDEO },
     { group: 'Editar el sonido', id: 'wordcut', label: 'Cortar por el texto…', icon: <Captions size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'wordcut' }), disabled: empty, reason: NEED_VIDEO },
+    { group: 'Editar el sonido', id: 'takes', label: 'Elegir la mejor toma…', icon: <Check size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'takes' }), disabled: empty, reason: NEED_VIDEO },
     { group: 'Editar el sonido', id: 'speak', label: 'Narrar un texto…', icon: <MessageSquare size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'speak' }) },
     { group: 'Marcar ritmo', id: 'peaks', label: 'Picos (puntos altos)', icon: <Activity size={14} aria-hidden />, run: () => markRhythm('peaks'), disabled: empty, reason: NEED_VIDEO },
     ...[1, 2, 4, 8].map((beats): MenuItem => ({

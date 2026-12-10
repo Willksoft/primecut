@@ -1,5 +1,5 @@
 /** Las herramientas avanzadas de la portada. Todo sale del README de Prime Cut Pro. */
-import { Activity, AudioLines, Blend, Box, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
+import { Activity, AudioLines, Blend, Box, Camera, Captions, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, Shapes, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
 
 export type Destacado = { id: string; titulo: string; texto: string; video: string; poster: string; alt: string }
 
@@ -29,15 +29,22 @@ export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: str
 /** Lo que se enseña en movimiento en la portada y en «Tapar y seguir». */
 export const enAccion: ClipEnAccion[] = [
   { id: 'modelo-3d', desde: '1.9.0', titulo: 'Modelos 3D', texto: 'Importa un objeto 3D sobre tu video y gíralo, inclínalo e ilumínalo. Admite GLB, GLTF, OBJ y STL.', alt: 'Un cohete en 3D se importa sobre una toma de dron, se hace más pequeño, se inclina y gira.', Icono: Box },
+  { id: 'marioneta', titulo: 'Marioneta', texto: 'Clava puntos en una imagen y muévelos: se dobla con ellos y queda animada.', alt: 'Una alpaca dibujada mueve la cabeza y la bandera al arrastrar los puntos de la marioneta.', Icono: Shapes },
+  { id: 'particulas', titulo: 'Texto de partículas', texto: 'Escribe una palabra y un enjambre de puntos la forma.', alt: 'Sobre una hamburguesa a la parrilla, un enjambre de puntos forma la palabra «BRASA».', Icono: Type },
   { id: 'contorno', desde: '1.9.0', titulo: 'Contorno, sombra y resplandor', texto: 'Siguen la silueta: con el fondo quitado, la persona queda recortada como una pegatina.', alt: 'Una mujer sin fondo sobre un cartel naranja que dice «EN VENTA»; le aparece un contorno blanco y una sombra.', Icono: Blend },
-  { id: 'balance', desde: '1.9.0', titulo: 'Sonido de un lado al otro', texto: 'Pon puntos de balance y el sonido cruza de un altavoz al otro mientras suena.', alt: 'Una moto persigue a un avestruz y el balance del sonido pasa de la izquierda a la derecha.', Icono: AudioLines },
   { id: 'tapar-zona', titulo: 'Tapar una cara o una zona', texto: 'Pixela o desenfoca una cara, una matrícula o lo que quieras. Pulsa «Seguir» y va con lo que se mueve.', alt: 'Una cara se pixela en el visor de Prime Cut Pro y el recuadro la sigue mientras la persona se mueve.', Icono: EyeOff },
   { id: 'superficie', titulo: 'Pegar a un cartel o pantalla', texto: 'Coloca cuatro esquinas y tu video queda pegado, con su giro y su perspectiva, aunque se mueva la cámara.', alt: 'Un anuncio de hamburguesa se coloca por sus cuatro esquinas sobre un cartel y se queda pegado al mover la cámara.', Icono: Maximize2 },
+  { id: 'camara-lenta', titulo: 'Cámara lenta fluida', texto: 'Baja la velocidad y calcula los cuadros que faltan, para que no vaya a saltos.', alt: 'Un avestruz salta en el desierto a cámara lenta.', Icono: Activity },
+  { id: 'medidores', titulo: 'Medidores de color', texto: 'Parada RGB, histograma y vectorscopio debajo del visor, mientras corriges.', alt: 'Una familia en su comedor; se ajusta el color y la parada RGB cambia al momento.', Icono: SlidersHorizontal },
+  { id: 'tomas', desde: '1.9.0', titulo: 'Elegir la mejor toma', texto: 'Graba lo mismo varias veces. Encuentra las frases repetidas y se queda con la mejor de cada una.', alt: 'Tres tomas de una mujer hablando; el programa lista las frases repetidas, se elige una de cada y el timeline queda montado.', Icono: Film },
+  { id: 'cortar-texto', titulo: 'Cortar por el texto', texto: 'Lo que dices sale escrito: tacha lo que sobra y desaparece del video.', alt: 'Una mujer habla a cámara; su texto aparece escrito, se tachan varias palabras y se quitan del video.', Icono: Captions },
+  { id: 'balance', desde: '1.9.0', titulo: 'Sonido de un lado al otro', texto: 'Pon puntos de balance y el sonido cruza de un altavoz al otro mientras suena.', alt: 'Una moto persigue a un avestruz y el balance del sonido pasa de la izquierda a la derecha.', Icono: AudioLines },
   { id: 'limpiar-video', titulo: 'Limpiar el ruido', texto: 'Quita el grano de los videos oscuros, el parpadeo de las luces y la curva de una GoPro. El original se conserva.', alt: 'Un video de noche en la selva, con grano, y el mismo video limpio.', Icono: Sparkles },
   { id: 'video-360', titulo: 'Video 360', texto: 'Elige hacia dónde se mira o conviértelo en un planeta pequeño que gira.', alt: 'Una panorámica de un lago se convierte en un planeta pequeño que gira.', Icono: Sphere },
   { id: 'lineas-de-tiempo', titulo: 'Varias líneas de tiempo', texto: 'La versión larga y la corta en un mismo proyecto, con pestañas. Una puede ir dentro de otra.', alt: 'Un proyecto con dos líneas de tiempo en pestañas; una se pone dentro de la otra.', Icono: Layers },
   { id: 'prerenderizar', titulo: 'Prerenderizar', texto: 'El rayo deja fluido el tramo más pesado para verlo sin tirones.', alt: 'Tres clips de aventura se prerenderizan: aparece una línea verde en la regla y se reproducen fluidos.', Icono: Film },
   { id: 'sonido-51', titulo: 'Sonido 5.1', texto: 'Manda cada pista al altavoz que quieras y exporta en 5.1.', alt: 'El mezclador manda la voz al centro y la música detrás, y la exportación se cambia a 5.1.', Icono: Volume2 },
+  { id: 'distribuciones', titulo: 'La ventana, a tu manera', texto: 'Siete distribuciones: para video vertical, con el visor grande, en espejo…', alt: 'La ventana de Prime Cut Pro cambia de distribución cuatro veces.', Icono: Maximize2 },
 ]
 
 export const herramientas: { titulo: string; texto: string; Icono: Icon }[] = [

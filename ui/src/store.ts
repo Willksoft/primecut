@@ -131,7 +131,7 @@ export interface State {
   elementSounds: boolean
   /** Ajuste: lo que se arrastra se pega a los cortes y al cursor. */
   snapping: boolean
-  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'speak' | 'photos' | 'fonts' | null
+  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'takes' | 'speak' | 'photos' | 'fonts' | null
   /** La pieza cuyas fotos se están eligiendo. */
   photoItem: number | null
   screen: 'home' | 'editor'

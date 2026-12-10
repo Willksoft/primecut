@@ -20,6 +20,21 @@ test('cada palabra toma el instante de sus trozos, aunque venga partida', () => 
   assert.ok(Math.abs(words[3].from - 6.89) < 0.001 && Math.abs(words[3].to - 7.56) < 0.001)
 })
 
+test('si las dos lecturas no dicen lo mismo, lo que viene detrás no se desfasa', () => {
+  const words = assembleWords([
+    {
+      from: 0,
+      to: 10,
+      srt: srt([[0, 4, 'Esto va de cocina.'], [4, 8, 'Hoy toca arroz.']]),
+      // La segunda lectura se come «de cocina» y se inventa «pues mira bien».
+      words: srt([[0, 0.4, 'Esto'], [0.4, 0.8, 'va'], [1, 1.4, 'pues'], [1.4, 1.8, 'mira'], [1.8, 2.2, 'bien'], [5, 5.4, 'Hoy'], [5.4, 5.8, 'toca'], [5.8, 6.3, 'arroz']]),
+    },
+  ])
+  assert.deepEqual(words.map((w) => w.text), ['Esto', 'va', 'de', 'cocina.', 'Hoy', 'toca', 'arroz.'])
+  assert.deepEqual(words.slice(4).map((w) => w.from), [5, 5.4, 5.8])
+  assert.ok(words.every((w, i) => w.to > w.from && (!i || w.from >= words[i - 1].from)))
+})
+
 const word = (text: string, from: number, to: number): Word => ({ text, from, to })
 
 test('las tarjetas se cortan en pausas, puntos y al llenarse', () => {

@@ -31,6 +31,9 @@ import { CarruselPlantillas } from '@/components/CarruselPlantillas'
 import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
+/** Los clips de la portada; los demás están en la página de cada función. */
+const EN_ACCION = ['modelo-3d', 'marioneta', 'particulas', 'contorno', 'tapar-zona', 'superficie', 'camara-lenta', 'tomas']
+
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
 
@@ -180,7 +183,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </h2>
             <p className="entrada entrada--centro">{x.enAccionTexto}</p>
           </div>
-          <EnAccion lang={lang} publicada={publicada()} />
+          <EnAccion lang={lang} publicada={publicada()} ids={EN_ACCION} />
         </div>
       </section>
 
@@ -195,6 +198,11 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </p>
           </div>
           <Avanzado lang={lang} />
+          <div className="carrusel-acciones">
+            <Link className="boton boton--borde" href={ruta(lang, '/funciones#todas')}>
+              {x.todas}
+            </Link>
+          </div>
         </div>
       </section>
 

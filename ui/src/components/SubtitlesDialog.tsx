@@ -109,6 +109,9 @@ export function SubtitlesDialog() {
         <button type="button" className="secondary" disabled={!model?.ready} onClick={() => useStore.setState({ dialog: 'wordcut' })}>
           Cortar por el texto…
         </button>
+        <button type="button" className="secondary" disabled={!model?.ready} onClick={() => useStore.setState({ dialog: 'takes' })}>
+          Elegir la mejor toma…
+        </button>
         <button type="button" className="secondary" onClick={() => file.current?.click()}>
           <FileUp size={14} /> Importar .srt
         </button>

@@ -23,8 +23,12 @@ videos animados con piezas y proyectos ya hechos, y un timeline completo para mo
 | ![Quitar el ruido de un video oscuro](web/public/media/gif/limpiar-video.gif) | ![Varias líneas de tiempo en un proyecto](web/public/media/gif/lineas-de-tiempo.gif) |
 | **Modelos 3D sobre el video** (1.9) | **Contorno y sombra de la silueta** (1.9) |
 | ![Modelos 3D sobre el video](web/public/media/gif/modelo-3d.gif) | ![Contorno y sombra de la silueta](web/public/media/gif/contorno.gif) |
+| **Elegir la mejor toma de cada frase** (1.9) | **Cortar tachando palabras** |
+| ![Elegir la mejor toma de cada frase](web/public/media/gif/tomas.gif) | ![Cortar tachando palabras](web/public/media/gif/cortar-texto.gif) |
+| **Doblar una imagen con puntos** | **Un texto hecho de partículas** |
+| ![Doblar una imagen con puntos](web/public/media/gif/marioneta.gif) | ![Un texto hecho de partículas](web/public/media/gif/particulas.gif) |
 
-Todos los videos, en la [web](https://primecutpro.vercel.app/#en-accion).
+Todos los videos, en la [web](https://primecutpro.vercel.app/#en-accion), y la lista entera en [Todas las funciones](https://primecutpro.vercel.app/funciones#todas).
 
 ## Descargar
 
@@ -189,6 +193,8 @@ El engranaje (arriba a la derecha, o **Ajustes** en el inicio). La interfaz est�
 7. **Ajuste** (`N`) pega lo que arrastras a los cortes. **Cuchilla** (`B`), selección (`A`), separar audio (`D`),
    capturar fotograma (`G`).
 8. **Quitar silencios:** `X`.
+   **Elegir la mejor toma** (*Audio → Acciones*): pon varias tomas seguidas; encuentra las frases repetidas, propone la
+   mejor de cada una y, si pegas tu guion, las ordena. **Cortar por el texto** (mismo menú): tacha palabras y desaparecen.
 9. **Exportar:** `Ctrl+E`.
 
 ### Imagen

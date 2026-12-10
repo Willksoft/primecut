@@ -17,6 +17,7 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 |---|---|
 | Saber qué se dice (tú no oyes) | `transcribir` |
 | Subtítulos y captions | `subtitulos`, `ponerSubtitulos` (`lineas`, `srt` o `palabras` con el tiempo de cada una), `estiloSubtitulos`, `plantillasDeSubtitulos`, `leerSubtitulos`, `guardarSubtitulos` |
+| Montar varias tomas | `elegirTomas`: de cada frase repetida se queda la mejor. Primero con `aplicar: false` (lista frases y tomas), luego `elegir: [[frase, toma]]` si no te convence la propuesta. Con `guion` monta en ese orden y quita lo demás |
 | Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
 | Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido` (voz, ecualizador, compresor, `siseos`, `compuerta`, `retumbo` y `volumen`), `bajarMusica`, `separarAudio`, `marcarRitmo`, `marcarEscenas` (marcas en los cambios de plano; `sensibilidad`), `pluginsVst`, `vst` (efectos VST3 instalados, solo Windows) |
 | Imagen | `estabilizar`, `limpiarVideo` (`ruido`, `parpadeo`, `lente`), `video360` (hacia dónde mira un video de 360), `invertir`, `congelar`, `seguirObjeto`, `taparZona` (desenfoca o pixela una cara o una matrícula y la sigue), `seguirMascara`, `seguirSuperficie` (una imagen pegada a una pantalla o un cartel que se mueve: antes colócala encima), `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |

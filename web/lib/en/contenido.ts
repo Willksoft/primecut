@@ -233,6 +233,46 @@ const lista: Funcion[] = [
     ],
   },
   {
+    slug: 'editar-por-el-texto',
+    nombre: 'Edit by the text',
+    titulo: 'Record as many takes as you want',
+    resumen:
+      'The program listens to what you say, finds the sentences you repeated and keeps the best of each. It also removes words, fillers and silences, all on your computer.',
+    seoTitulo: 'Edit videos by their text and pick the best take',
+    seoDescripcion:
+      'Edit talking videos: choose the best take of each sentence, cut by crossing out words, and remove fillers and silences. Free for Windows and offline.',
+    claves: ['edit video by text', 'choose the best take', 'remove silences from video', 'remove filler words', 'cut video by transcript', 'edit several takes'],
+    alt: 'Three takes of a woman talking; the program lists the repeated sentences, proposes the best one and assembles the video.',
+    oscura: true,
+    puntos: ['Finds the sentences you repeated', 'Cut by crossing out words', 'It listens on your computer, offline'],
+    apartados: [
+      {
+        titulo: 'The best take of each sentence',
+        texto: 'Put all the takes in a row. For each repeated sentence it proposes the most complete one, with no stumbles or fillers; you listen to the tries and change any you like.',
+      },
+      {
+        titulo: 'With your script',
+        texto: 'Paste the script and the video is assembled in that order. Whatever is not in the script is removed, and it tells you which sentences you did not say.',
+      },
+      {
+        titulo: 'Cut by the text',
+        texto: 'What you say appears written out. Cross out the words you do not need and they leave the video.',
+      },
+      {
+        titulo: 'Fillers and silences',
+        texto: 'Every “um” and long pause is marked in one go. Ctrl+Z undoes it all.',
+      },
+      {
+        titulo: 'Or ask the agent',
+        texto: '“Assemble these takes with this script, remove the silences and add subtitles.” The agent does it in your project, and you can retouch it.',
+      },
+      {
+        titulo: 'What it does not do',
+        texto: 'It does not judge tone or smile: if you like a sentence better in another take, you choose. With a lot of background noise, the transcript may fail.',
+      },
+    ],
+  },
+  {
     slug: 'color-y-efectos',
     nombre: 'Color and effects',
     titulo: 'Color, effects, and transitions',

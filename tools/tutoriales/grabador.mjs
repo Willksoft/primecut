@@ -175,9 +175,12 @@ export async function empezar(slug, opciones = {}) {
       await navegador.close()
       if (tiempos.length < 2) throw new Error(`[${slug}] la grabación no tiene cuadros`)
       const lista = tiempos.map((ts, i) => {
-        const espera = esperas.find((e) => ts >= e.desde && ts < e.hasta)
-        const veces = espera ? Math.max(1, (espera.hasta - espera.desde) / espera.queda) : 1
-        const dura = ((tiempos[i + 1] ?? fin) - ts) / veces
+        // Una página quieta no manda cuadros: uno solo puede durar la espera entera, y lo que se acorta es el tiempo.
+        const hasta = tiempos[i + 1] ?? fin
+        const dura = esperas.reduce((queda, e) => {
+          const pisa = Math.max(0, Math.min(hasta, e.hasta) - Math.max(ts, e.desde))
+          return queda - pisa * (1 - Math.min(1, e.queda / (e.hasta - e.desde)))
+        }, hasta - ts)
         return `file '${path.join(cuadros, `${String(i).padStart(6, '0')}.jpg`)}'\nduration ${Math.max(0.001, dura).toFixed(4)}`
       })
       lista.push(`file '${path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`)}'`)
