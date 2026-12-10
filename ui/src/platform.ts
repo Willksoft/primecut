@@ -661,6 +661,8 @@ export const platform = {
   /** Abre un .primecut de cualquier carpeta; null si se cancela. */
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),
   /** El proyecto pasado al arrancar, solo la primera vez; null si no hubo. */
+  /** Al volver de una caída de la ventana: el proyecto que estaba abierto y si el motor sigue exportando. */
+  recoverProject: () => call<{ id: string | null; exporting: boolean }>('recoverProject'),
   startupProject: () => call<{ id: string; project: unknown } | null>('startupProject'),
   /** Modo «cuadros»: qué proyecto abrir y de qué segundos sacar imagen. null si el pintor espera otro pedido. */
   stillsJob: () => call<{ id: string; project: unknown; times: number[]; width: number; reusar?: boolean } | null>('stillsJob'),
@@ -690,6 +692,8 @@ export const platform = {
   mouse: (kind: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) => call<null>('mouse', { kind, x, y }),
   /** Solo en la autoprueba: tamaño y densidad de la página, y fotos nítidas de ella. */
   device: (width: number, height: number, scale: number) => call<null>('device', { width, height, scale }),
+  /** Solo en la autoprueba: tira la página o el navegador entero de la ventana. */
+  crash: (what: 'pagina' | 'navegador') => call<null>('crash', { what }),
   snap: (name: string) => call<null>('snap', { name }),
   /** Solo en la autoprueba: foto de la ventana. */
   shot: (name: string) => call<null>('shot', { name }),

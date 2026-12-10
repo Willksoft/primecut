@@ -1370,6 +1370,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'No puedo importar o exportar',
         steps: ['Hace falta FFmpeg instalado en el equipo.', 'Comprueba que hay sitio en el disco de destino.', 'Si «Sin recodificar» no se deja elegir, la ventana dice por qué: usa «Recodificar».'],
+        tips: ['Si la ventana se cae al exportar, vuelve sola con tu proyecto: cierra otros programas o exporta a menos tamaño.'],
       },
       {
         title: 'Una plantilla suena distinto o no suena',

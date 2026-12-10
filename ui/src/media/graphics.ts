@@ -3,6 +3,7 @@ import type { Size } from '../model/compose'
 import { isBackground, typeBox, hasGlass } from '../model/graphics'
 import type { Title } from '../model/title'
 import { drawElement } from './elements'
+import { drop } from './tidy'
 // Añaden sus familias al catálogo de dibujos.
 import './presets'
 import './carousels'
@@ -604,6 +605,8 @@ function frostBehind(g: G, title: Title, size: Size, t: number): void {
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.drawImage(layer, 0, 0)
   g.restore()
+  drop(mask)
+  drop(layer)
 }
 
 nested.draw = (g, title, size, t, duracion) => {
@@ -684,5 +687,6 @@ export function glassShapes(title: Title, size: Size, t: number, moved: Pose | n
   const scratch = new OffscreenCanvas(size.width, size.height).getContext('2d')!
   if (moved) applyPose(scratch, title, size, moved)
   const found = record(() => drawGraphic(scratch, title, size, t))
+  drop(scratch.canvas)
   return moved ? found.map((shape) => ({ ...shape, alpha: shape.alpha * moved.alpha })) : found
 }

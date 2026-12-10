@@ -112,6 +112,7 @@ namespace Microsoft.Web.WebView2.Core
         public CoreWebView2Settings Settings { get; } = new();
         public CoreWebView2Environment Environment { get; } = new();
         public bool ContainsFullScreenElement => false;
+        public uint BrowserProcessId => 0;
 
         public event EventHandler<CoreWebView2NavigationStartingEventArgs>? NavigationStarting;
         public event EventHandler<CoreWebView2NewWindowRequestedEventArgs>? NewWindowRequested;
@@ -148,6 +149,11 @@ namespace Microsoft.Web.WebView2.Wpf
 
         public Task EnsureCoreWebView2Async(CoreWebView2Environment? environment = null) =>
             throw OnlyWindowsView.Error();
+
+        public void Dispose()
+        {
+            // No hay ventana web que soltar.
+        }
     }
 
     internal static class OnlyWindowsView

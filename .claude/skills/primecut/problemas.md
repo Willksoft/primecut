@@ -51,6 +51,7 @@ Los fallos de datos no cambian el archivo: puedes corregir y repetir sin miedo.
 - `primecut_traer` rechaza programas, páginas web y direcciones del propio equipo: busca la dirección directa de la foto, el video o el sonido (termina en .png, .jpg, .mp4…).
 - `primecut_marca` no encuentra una marca: `listar` dice cuáles hay. Los colores son `#rrggbb` y la fuente una del catálogo (`primecut_catalogo`, «fuentes»).
 - Exportar tarda: `primecut_estimar` da el orden de magnitud. Los desenfoques son lo caro; para una prueba, un tramo corto o 720.
+- Si la ventana se cae al exportar («Esta página tiene problemas», casi siempre por falta de memoria), vuelve sola con el proyecto: cierra otros programas o exporta a menos tamaño (1080p en vez de 4K).
 - Exporta solo cuando la persona lo pida.
 
 ## Si nada de esto sirve

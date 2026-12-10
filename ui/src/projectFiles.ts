@@ -6,6 +6,7 @@ import { usePrefs } from './preferences'
 import { parse, restore, serialize, type ProjectFile } from './model/project'
 import { parseTema } from './model/interfaz'
 import { duration, type Clip } from './model/timeline'
+import { exportMark, fallen } from './crash'
 import { hosted, platform, type MediaDto } from './platform'
 import { type Snapshot, appended, askMore, discardVoiceover, dismiss, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
@@ -356,9 +357,25 @@ export async function createProject(name: string): Promise<boolean> {
   return true
 }
 
+/** La ventana se cayó y la aplicación la ha vuelto a abrir: se vuelve a donde se estaba y se dice qué pasó. */
+async function reopenFallen(): Promise<void> {
+  const exporting = exportMark.take()
+  const left = await platform.recoverProject()
+  if (left.id) await openStored(left.id)
+  notify(
+    left.exporting
+      ? 'La ventana se cerró sola y se ha vuelto a abrir. El video se sigue exportando: se avisará al terminar.'
+      : exporting
+        ? 'La ventana se quedó sin memoria al exportar y se ha vuelto a abrir. Cierra otros programas o exporta a menos tamaño.'
+        : 'La ventana se cerró sola y se ha vuelto a abrir con tu proyecto.',
+    { kind: left.exporting ? 'success' : 'error' },
+  )
+}
+
 /** El .primecut con el que se abrió la aplicación (consola, agentes o «Abrir con»). */
 export async function openStartup(): Promise<void> {
   try {
+    if (fallen()) return await reopenFallen()
     const opened = await platform.startupProject()
     if (opened) return await loadProject(opened.project, opened.id, (opened.project as { name?: string }).name ?? null)
     if (usePrefs.getState().startup !== 'last' || get().screen !== 'home') return

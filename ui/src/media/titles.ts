@@ -17,13 +17,16 @@ import { glassShapes } from './graphics'
 import { drawGlassMask } from './kit'
 import { drawShape } from './shapes'
 import { drawMask } from './mask'
+import { drop, tidy } from './tidy'
 import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
 import { familyOf, type Title } from '../model/title'
 import { spacedWords } from '../model/spaces'
 
 const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
+/** Cuántos dibujos se guardan, y cuántos píxeles entre todos (unos 400 MB): en 4K caben menos. */
 const KEPT = 24
+const KEPT_PIXELS = 48 * 1920 * 1080
 const SOFT = 'rgb(0 0 0 / 0.55)'
 
 const cache = new Map<string, ImageBitmap>()
@@ -474,10 +477,12 @@ function cut(title: Title, size: Size, at?: Moment): OffscreenCanvas {
     t.fillRect(0, 0, size.width, size.height)
     g.globalCompositeOperation = cutout!.mode === 'unir' ? 'source-over' : 'xor'
     g.drawImage(tinted, 0, 0)
+    for (const used of [mine, theirs, stencil, tinted]) drop(used)
     return out
   }
   g.globalCompositeOperation = cutout!.invert ? 'destination-out' : 'destination-in'
   g.drawImage(stencil, 0, 0)
+  for (const used of [mine, theirs, stencil]) drop(used)
   return out
 }
 
@@ -505,6 +510,8 @@ function clipped(canvas: OffscreenCanvas, title: Title, at: Moment | undefined):
   g.drawImage(canvas, 0, 0)
   g.globalCompositeOperation = 'destination-in'
   g.drawImage(stencil, 0, 0)
+  drop(stencil)
+  drop(canvas)
   return out
 }
 
@@ -515,10 +522,17 @@ export function drawTitle(title: Title, size: Size, at?: Moment): OffscreenCanva
 function wholeTitle(title: Title, size: Size, at?: Moment): OffscreenCanvas {
   if (title.cutout) return cut(title, size, at)
   const seen = now(title, at)
-  const flat = seen.material
-    ? applyMaterial(drawFlat(silhouette(seen), size, at), { ...seen.material, adapt: adaptFor(seen.material, seen.shape?.kind) }, (at?.time ?? 3) + (seen.fxShift ?? 0))
-    : drawFlat(seen, size, at)
-  return filtered(tilted(blocked(flat, seen, size, at), seen, size), seen.fx)
+  let canvas = drawFlat(seen.material ? silhouette(seen) : seen, size, at)
+  // Cada paso puede dar otro lienzo: el de antes ya no hace falta y, en 4K, son 33 MB cada uno.
+  const step = (next: OffscreenCanvas) => {
+    drop(canvas, next)
+    canvas = next
+  }
+  if (seen.material) step(applyMaterial(canvas, { ...seen.material, adapt: adaptFor(seen.material, seen.shape?.kind) }, (at?.time ?? 3) + (seen.fxShift ?? 0)))
+  step(blocked(canvas, seen, size, at))
+  step(tilted(canvas, seen, size))
+  step(filtered(canvas, seen.fx))
+  return canvas
 }
 
 /**
@@ -752,7 +766,8 @@ export function titleImage(title: Title, size: Size, moment?: Moment): ImageBitm
   }
   const image = drawTitle(title, size, moment).transferToImageBitmap()
   cache.set(key, image)
-  if (cache.size > KEPT) {
+  const room = Math.max(6, Math.min(KEPT, Math.floor(KEPT_PIXELS / (size.width * size.height))))
+  while (cache.size > room) {
     const [oldest, old] = cache.entries().next().value!
     cache.delete(oldest)
     // Quien la pidió en este mismo cuadro todavía la va a pintar: se cierra después.
@@ -815,6 +830,7 @@ export async function titleFrames(
     if (index === undefined) {
       index = frames.push(await keep(await png(draw(title, size, moment)))) - 1
       known.set(key, index)
+      await tidy()
     }
     order.push(index)
   }

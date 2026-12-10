@@ -307,7 +307,8 @@ public partial class MainWindow : Window
         Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
     }
 
-    private async Task StartAsync()
+    /// <param name="recovered">La ventana anterior se cayó: la interfaz vuelve al proyecto que tenía (MainWindow.Recovery.cs).</param>
+    private async Task StartAsync(bool recovered = false)
     {
         if (Served)
         {
@@ -319,9 +320,10 @@ public partial class MainWindow : Window
             ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-selftest")
             : Headless ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-cuadros")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "WebView2");
+        // «--expose-gc»: al exportar, la interfaz suelta la memoria de cada cuadro (ui/src/media/tidy.ts).
         // Fuera de la pantalla, Chromium dejaría de pintar si no se le dice lo contrario.
         var hidden = Headless ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
-        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required" + hidden);
+        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --js-flags=--expose-gc" + hidden);
         await Web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
 
         var web = Web.CoreWebView2;
@@ -339,9 +341,9 @@ public partial class MainWindow : Window
             await HandleAsync(e.WebMessageAsJson, () => [.. e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)]);
         };
         web.ContainsFullScreenElementChanged += (_, _) => FullScreen(web.ContainsFullScreenElement);
-        // Si Chromium se cae (sin memoria, el controlador de la tarjeta gráfica), queda anotado para el diagnóstico.
-        web.ProcessFailed += (_, e) => Registro.Escribir("webview", $"{e.ProcessFailedKind}, {e.Reason}, código {e.ExitCode}");
-        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? "?selftest" : Persistent ? "?cuadros&pintor" : Stills ? "?cuadros" : Job ? "?tarea" : "")}");
+        // Si Chromium se cae (sin memoria, el controlador de la tarjeta gráfica), queda anotado y la ventana vuelve sola.
+        web.ProcessFailed += (_, e) => WebFailed($"{e.ProcessFailedKind}", $"{e.Reason}", e.ExitCode);
+        web.Navigate($"{MediaServer.Origin}/index.html{(Selftest ? recovered ? "?selftest&recuperado" : "?selftest" : Persistent ? "?cuadros&pintor" : Stills ? "?cuadros" : Job ? "?tarea" : recovered ? "?recuperado" : "")}");
     }
 
     private (WindowStyle Style, WindowState State)? beforeFullScreen;
@@ -376,10 +378,12 @@ public partial class MainWindow : Window
             System.Diagnostics.Debug.WriteLine($"Mensaje de la interfaz sin número de petición: {json}");
             return;
         }
+        var page = loadedPage;
+        var kind = "";
         try
         {
             object? result = null;
-            var kind = root.GetProperty("type").GetString()!;
+            kind = root.GetProperty("type").GetString()!;
             if (AiActing && OnlyPeople.Contains(kind))
             {
                 var why = "La IA no puede usar ventanas de Windows ni cambiar su propia conexión. Para añadir archivos, la orden «importar»; para exportar, las acciones.";
@@ -798,6 +802,9 @@ public partial class MainWindow : Window
                 case "importProject":
                     result = ImportProject();
                     break;
+                case "recoverProject":
+                    result = RecoverProject();
+                    break;
                 case "startupProject":
                     result = StartupProject();
                     break;
@@ -885,6 +892,9 @@ public partial class MainWindow : Window
                         mobile = false,
                     }));
                     break;
+                case "crash" when Selftest:
+                    CrashWeb(whole: root.GetProperty("what").GetString() == "navegador");
+                    return;
                 case "snap" when Selftest:
                     var wanted = string.Concat(root.GetProperty("name").GetString()!.Where(c => char.IsAsciiLetterOrDigit(c) || c == '-'));
                     var answer = await Web.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"webp\",\"quality\":82}");
@@ -903,13 +913,15 @@ public partial class MainWindow : Window
                     Close();
                     return;
             }
-            Post(new { type = "reply", id, result });
+            if (page == loadedPage || kind == "recoverProject") Post(new { type = "reply", id, result });
+            else OrphanFinished(kind, result, null);
         }
         catch (Exception error)
         {
             // Solo el tipo y el mensaje: lo que la persona hizo mal (una carpeta que no existe) no es un fallo de la aplicación.
             Registro.Escribir("orden", $"{error.GetType().Name}: {error.Message}");
-            Post(new { type = "reply", id, error = error.Message });
+            if (page == loadedPage) Post(new { type = "reply", id, error = error.Message });
+            else OrphanFinished(kind, null, error.Message);
         }
     }
 

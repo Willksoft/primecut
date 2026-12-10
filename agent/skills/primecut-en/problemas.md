@@ -51,6 +51,7 @@ Data failures do not change the file: you can fix and repeat without fear.
 - `primecut_traer` rejects programs, web pages and addresses of the machine itself: look for the direct address of the photo, video or sound (ending in .png, .jpg, .mp4…).
 - `primecut_marca` does not find a brand: `listar` says which exist. Colors are `#rrggbb` and the font one from the catalog (`primecut_catalogo`, “fuentes”).
 - Exporting takes time: `primecut_estimar` gives the order of magnitude. Blurs are the expensive part; for a test, a short stretch or 720.
+- If the window crashes while exporting (“This page is having a problem”, almost always out of memory), it comes back by itself with the project: close other programs or export at a smaller size (1080p instead of 4K).
 - Export only when the person asks.
 
 ## If none of this helps

@@ -105,6 +105,10 @@ jobs:
       - name: Autoprueba «home»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba home -Media "$env:RUNNER_TEMP/media"
+      # La ventana se cae a mitad de exportar y tiene que volver sola con el proyecto.
+      - name: Autoprueba «caida»
+        shell: pwsh
+        run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba caida -Media "$env:RUNNER_TEMP/media"
       - name: Autoprueba «vst»
         shell: pwsh
         run: |

@@ -11,6 +11,8 @@ const path = require('node:path')
 
 // Los videos suenan sin tener que pulsar antes, como en la ventana de Windows.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+// Al exportar, la interfaz suelta la memoria de cada cuadro (ui/src/media/tidy.ts).
+app.commandLine.appendSwitch('js-flags', '--expose-gc')
 
 /** El programa: dentro del paquete (Resources/host) o, al probar, el que diga PRIMECUT_HOST. */
 function hostPath() {
@@ -106,6 +108,16 @@ async function start() {
       event.preventDefault()
       shell.openExternal(url)
     }
+  })
+  // Si la página se cae (casi siempre, por falta de memoria), se vuelve a abrir con el mismo proyecto; si se repite, se para.
+  let falls = []
+  window.webContents.on('render-process-gone', (event, details) => {
+    if (quitting || details.reason === 'clean-exit') return
+    falls = [...falls.filter((at) => Date.now() - at < 120000), Date.now()]
+    if (falls.length > 3) return dialog.showErrorBox('Prime Cut Pro', 'La ventana se cae una y otra vez. Tu proyecto está guardado: cierra otros programas y vuelve a abrir la aplicación.')
+    const again = new URL(address)
+    again.searchParams.set('recuperado', '')
+    window.loadURL(again.href)
   })
   window.once('ready-to-show', () => window.show())
   window.on('close', (event) => {

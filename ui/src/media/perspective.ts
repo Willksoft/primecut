@@ -3,6 +3,7 @@ import { homography, overhang, type Corners } from '../model/mask'
 import { cornersFor } from '../model/perspective'
 import type { Title } from '../model/title'
 import { warpCorners } from './gl'
+import { drop } from './tidy'
 
 /** El trozo del cuadro que ocupa la pieza, en fracciones: [x, y, ancho, alto]. */
 export type Region = [number, number, number, number]
@@ -59,5 +60,6 @@ export function inPerspective(flat: OffscreenCanvas, title: Title, region: Regio
   const warped = warpCorners(crop, corners, margin)
   const out = new OffscreenCanvas(flat.width, flat.height)
   out.getContext('2d')!.drawImage(warped, x - margin[0] * w, y - margin[1] * h)
+  drop(crop)
   return out
 }

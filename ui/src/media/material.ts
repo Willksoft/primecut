@@ -6,6 +6,7 @@
 import { filled, type Material } from '../model/material'
 import { gradientDesign, orbIndex } from '../model/gradients'
 import { fieldOf } from './shapefield'
+import { drop } from './tidy'
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -490,6 +491,7 @@ function run(name: string, body: string, mask: OffscreenCanvas, material: Materi
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
   })
+  if (!flat) for (const soft of [images[1], images[2]] as OffscreenCanvas[]) drop(soft)
   const at = (uniform: string) => gl.getUniformLocation(used, uniform)
   // La forma inflada, solo para los materiales que la siguen.
   const adapt = m.kind === 'gradient' || m.kind === 'orb' || m.kind === 'iridescent' || m.kind === 'aura' ? (m.adapt ?? 0) : 0

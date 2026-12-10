@@ -11,6 +11,8 @@ import { edgeSteps } from './model/cutout'
 import { everyClip, flatten } from './model/compound'
 import { maskImage } from './media/mask'
 import { Player } from './media/player'
+import { tidy } from './media/tidy'
+import { exportMark } from './crash'
 import { compose, isDefault, type Layer, type Segment, type Size, windows } from './model/compose'
 import { pictureTrack, type Speaker } from './model/connected'
 import { isPlaced } from './model/channels'
@@ -602,6 +604,7 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
       pending.add(saving)
       if (pending.size >= 4) await Promise.race(pending)
       last = signature
+      await tidy()
     }
     order.push(frames.length - 1)
     if (n % 5 === 0) set((s) => (s.progress === null ? s : { progress: (COMPOSING * n) / count }))
@@ -656,6 +659,7 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     // El rato de elegir no cuenta, ni para el aviso ni para lo que falta.
     started = performance.now()
     set({ progressSince: Date.now() })
+    exportMark.set()
     // Uno detrás de otro: los animados son muchos cuadros.
     const images: Parameters<typeof platform.export>[4] = []
     // Para sacar solo el audio no se dibuja nada: vale un punto transparente en su sitio.
@@ -725,6 +729,7 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     notify((e as Error).message, { kind: 'error' })
     return null
   } finally {
+    exportMark.clear()
     set({ progress: null })
   }
 }
