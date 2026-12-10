@@ -1,6 +1,6 @@
 /**
  * Markdown → HTML para la documentación de la web. Cubre lo que usan los documentos del repositorio: títulos, párrafos,
- * listas (también anidadas), tablas, bloques de código, citas, enlaces, código en línea, negrita y cursiva.
+ * listas (también anidadas), tablas, bloques de código, citas, enlaces, imágenes, código en línea, negrita y cursiva.
  * Todo el texto se escapa: el HTML que trae un documento se muestra como texto, no se ejecuta.
  */
 
@@ -88,6 +88,8 @@ export function aHtml(md, { enlace }) {
     }
     // <https://…>
     s = s.replace(/<((?:https?|mailto):[^\s>]+)>/g, (_, url) => guardar(a(url, escapar(url))))
+    // ![texto](imagen)
+    s = s.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, alt, src) => guardar(`<img src="${escapar(enlace(src).href)}" alt="${escapar(alt)}" loading="lazy" />`))
     // [texto](destino "título")
     s = s.replace(/\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, txt, href) => guardar(a(href, enLinea(txt))))
     // Direcciones sueltas.

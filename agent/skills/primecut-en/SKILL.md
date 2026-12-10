@@ -7,7 +7,7 @@ description: Create and edit Prime Cut Pro video projects (.primecut) and recrea
 
 A video editor for Windows. You build the project (`.primecut`), look at the result, fix it and, only when asked, export it; the person polishes it in the app. You work on a **file** or on the **open app**.
 
-**About names.** Tools, parameters and layer properties keep their Spanish names (`primecut_capas`, `proyecto`, `en`, `hasta`, `ancho`, `letra`…): they are the API and stay the same in every language. Start the MCP server with `PRIMECUT_IDIOMA=en` (or the `--idioma=en` argument) and the server instructions, the tool descriptions and the parameter descriptions come in English, and `primecut_guia` returns the English guides when they exist (`guia` and `recrear`; the others are in Spanish).
+**About names.** Tools, parameters and layer properties keep their Spanish names (`primecut_capas`, `proyecto`, `en`, `hasta`, `ancho`, `letra`…): they are the API and stay the same in every language. Start the MCP server with `PRIMECUT_IDIOMA=en` (or the `--idioma=en` argument) and the server instructions, the tool descriptions and the parameter descriptions come in English, and `primecut_guia` returns the English guides when they exist (`guia`, `recrear` and `acciones`; the others are in Spanish).
 
 ## Start here
 
@@ -40,12 +40,13 @@ With other agents: `primecut_estudiar` (the whole video in one call), `primecut_
 
 ## Guide topics
 
-`primecut_guia` with `tema:` returns the short topic. Topic names are Spanish; in English mode `guia` and `recrear` come in English and the rest in Spanish.
+`primecut_guia` with `tema:` returns the short topic. Topic names are Spanish; in English mode `guia`, `recrear` and `acciones` come in English and the rest in Spanish.
 
 - `recrear` — short route and what is forbidden. **Start here.**
 - `recrear-detalle` — faithful to the reference, step by step and what to look at.
 - `rapido` — fewer steps and less context.
 - `lecciones` — master prompt and measuring the reference; `lecciones-tipografia`, `lecciones-texto`, `lecciones-exportar`.
+- `acciones` — everything the app does with `primecut_acciones`: subtitles, cutting, covering and tracking a face, pinning to a moving screen, cleaning, 360, timelines, sound, export.
 - `estandares` — timings, entrances and composition with numbers.
 - `tecnicas` — recipe book (curves, stagger, kinetic titles, transitions, labels, logos).
 - `formato` — what a `.primecut` file looks like.
@@ -53,7 +54,7 @@ With other agents: `primecut_estudiar` (the whole video in one call), `primecut_
 - `piezas` — motion graphics catalog by family (generated).
 - `sonidos` — sounds and music in the library.
 - `capas` — layer types, properties, keyframes and animation; `capas-3d`, `capas-animadores`, `capas-avanzado` (materials, masks, transitions, cut-out VFX).
-- `personas`, `biblioteca`, `plugins`, `grupos`, `montar`, `acciones`, `en-vivo`, `fallos`, `revisar`, `saber`, `limites`, `crear`, `crear-ejemplos`, `interfaces`, `svg`, `lottie`, `internet`, `catalogo`, `animar`, `exportar-y-letras`.
+- `personas`, `biblioteca`, `plugins`, `grupos`, `montar`, `en-vivo`, `fallos`, `revisar`, `saber`, `limites`, `crear`, `crear-ejemplos`, `interfaces`, `svg`, `lottie`, `internet`, `catalogo`, `animar`, `exportar-y-letras`.
 - `ampliar` and `desarrollo` — only with the repository code.
 
 ## Units

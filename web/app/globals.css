@@ -598,6 +598,7 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .prosa th, .prosa td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
 .prosa th { color: var(--texto); font-weight: 600; }
 .prosa .tabla { overflow-x: auto; }
+.prosa img { display: block; max-width: 100%; height: auto; border: 1px solid var(--linea); border-radius: 12px; }
 .version { padding-top: 2em; border-top: 1px solid var(--linea); }
 .prosa .version:first-child { padding-top: 0; border-top: 0; }
 .version__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }

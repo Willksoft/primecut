@@ -36,7 +36,7 @@ aplicación sobre lo que la persona está viendo.
 |---|---|
 | Un anuncio, promo, intro de logo o reel nuevo | MCP o consola (skill [`primecut`](agent/skills/primecut/SKILL.md)); al terminar, `abrir` lo enseña en la app |
 | Recrear un video que ha visto (en capas editables) | MCP: lee primero `primecut_guia` con `tema: "recrear"` y [lecciones](agent/skills/primecut/lecciones.md) |
-| Editar su propio video: cortar, quitar silencios, subtítulos, narrar, estabilizar, exportar | En vivo o la app servida al navegador (`acciones`); sin ventana, `primecut_acciones` sobre el archivo |
+| Editar su propio video: cortar, quitar silencios, subtítulos, narrar, estabilizar, tapar caras, pegar una imagen a una pantalla que se mueve, limpiar el ruido, varias líneas de tiempo, exportar | En vivo o la app servida al navegador (`acciones`); sin ventana, `primecut_acciones` sobre el archivo |
 | Probar el editor sin instalar nada | Demo web |
 | Que la IA lo haga sola sin tener un programa de IA | Pestaña «Agentes» de la app, con su clave |
 | Cambiar o ampliar la aplicación (código) | [`AGENTS.md`](AGENTS.md) y `agent/skills/primecut/desarrollo.md`; para piezas, efectos o plantillas nuevas, [`ampliar.md`](agent/skills/primecut/ampliar.md) |

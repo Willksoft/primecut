@@ -1,4 +1,4 @@
-<!-- fuente: agent/README.md d545fea88d40 -->
+<!-- fuente: agent/README.md bf6e7da3e3fe -->
 # Prime Cut Pro for agents: skill, MCP and console
 
 *[Español](README.md) · English*
@@ -146,7 +146,7 @@ An AI can use Prime Cut Pro in three ways, from most to least convenient:
 
 **In English:** with the `PRIMECUT_IDIOMA=en` variable or the `--idioma=en` argument, the MCP server gives its
 instructions and the description of the `tools/list` commands and of each field in English, and `primecut_guia` returns
-the translated guides available (`guia` and `recrear`, in `agent/skills/primecut-en`); the rest come in Spanish.
+the translated guides available (`guia`, `recrear` and `acciones`, in `agent/skills/primecut-en`); the rest come in Spanish.
 Command and field names do not change: they are the API. The English skill is `primecut-en`. The console stays in
 Spanish.
 

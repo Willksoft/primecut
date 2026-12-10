@@ -10,7 +10,7 @@ const lista: Funcion[] = [
       'Your animated pieces, text and clips live on a layered timeline with up to 64 video and 64 audio tracks and keyboard shortcuts. It is there to put everything together; the animation is what matters.',
     seoTitulo: 'Layered timeline for your motion graphics on Windows',
     seoDescripcion:
-      'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, and export without re-encoding.',
+      'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, several timelines, pre-render, and 5.1 sound.',
     claves: ['layered timeline', 'magnetic timeline', 'video and audio tracks', 'multicam'],
     alt: 'Prime Cut Pro timeline with clips on several tracks and the playhead.',
     oscura: true,
@@ -25,6 +25,16 @@ const lista: Funcion[] = [
         titulo: 'Real editing',
         texto:
           'Markers, groups, compound clips, split screen, and multicam that aligns itself by sound. With two or more cameras, the 1, 2… keys choose which one you see.',
+      },
+      {
+        titulo: 'Several versions, one project',
+        texto:
+          'Several timelines in tabs: the long one and the short one, or each part on its own, and one inside another. The bolt pre-renders a heavy section so it plays smoothly.',
+      },
+      {
+        titulo: 'Mixing and 5.1 sound',
+        texto:
+          'A mixer with volume, balance, bass and treble per track. When exporting in 5.1, each track plays in front, in the center, behind, all around or through the subwoofer.',
       },
       {
         titulo: 'Your originals stay untouched',
@@ -296,6 +306,52 @@ const lista: Funcion[] = [
         titulo: 'What it doesn\'t do',
         texto:
           'It\'s a portrait model, built for people: it hasn\'t been tested with objects, animals, or groups, and it doesn\'t replace a well-shot chroma key.',
+      },
+    ],
+  },
+  {
+    slug: 'tapar-y-seguir',
+    nombre: 'Cover and track',
+    titulo: 'Cover, track and clean up',
+    resumen:
+      'Pixelate a face, pin a video to a moving sign, remove the grain from a dark video or look around inside a 360. All on your computer, without touching the original.',
+    seoTitulo: 'Blur faces and track objects in a video, for free',
+    seoDescripcion:
+      'Pixelate or blur a face or a license plate and make it follow, pin an image to a moving screen, remove video noise and edit 360 footage, free on Windows.',
+    claves: ['blur face in video', 'pixelate face', 'hide license plate', 'planar tracking', 'screen replacement', 'video noise removal', 'remove flicker', 'fix fisheye', 'edit 360 video', 'tiny planet'],
+    alt: 'A pixelated face in the Prime Cut Pro viewer: the box follows it while the person moves.',
+    oscura: true,
+    puntos: ['Pixelate or blur, and follow the motion', 'Pin a video to a sign, with perspective', 'Remove grain, flicker and fisheye'],
+    apartados: [
+      {
+        titulo: 'Cover a face or area',
+        texto:
+          'Under “More”, “Blur” or “Pixelate” adds a box you place over the video, and “Follow” takes it along with whatever moves. It does not recognize anyone: it follows what you mark. Any mask can also follow what is inside it.',
+      },
+      {
+        titulo: 'Pin to a surface',
+        texto:
+          'Place the four “Corners” of a photo or video on a screen or a sign and click “Follow the surface”. The whole plane is tracked, always against the first frame, so it does not drift.',
+      },
+      {
+        titulo: 'Noise, flicker and lens',
+        texto:
+          'Cleans the grain of dark videos, removes light flicker and straightens the curve of a GoPro or a drone. A copy is made; the original is kept and you can go back to it anytime.',
+      },
+      {
+        titulo: '360 video',
+        texto:
+          'For footage from a 360 camera: choose where to look, with a normal camera or “Tiny planet”, and make the view turn while the clip lasts.',
+      },
+      {
+        titulo: 'With AI too',
+        texto:
+          'Agents have the same tools: ask them to cover a face, pin your ad to a screen or clean up a dark video.',
+      },
+      {
+        titulo: 'What it doesn\'t do',
+        texto:
+          'It does not detect faces on its own: you mark the area. If what it follows gets covered or leaves the frame, you have to mark it again from there.',
       },
     ],
   },

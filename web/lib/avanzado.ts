@@ -1,5 +1,5 @@
 /** Las herramientas avanzadas de la portada. Todo sale del README de Prime Cut Pro. */
-import { Activity, AudioLines, Camera, Droplet, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Type, type Icon } from '@/components/glifos'
+import { Activity, AudioLines, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
 
 export type Destacado = { id: string; titulo: string; texto: string; video: string; poster: string; alt: string }
 
@@ -23,6 +23,20 @@ export const destacados: Destacado[] = [
   },
 ]
 
+/** Una función grabada en video: el clip es /media/avanzado/<id>.mp4 (los graba tools/tutoriales/avanzadas.mjs). */
+export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: string; Icono: Icon }
+
+/** Lo que se enseña en movimiento en la portada y en «Tapar y seguir». */
+export const enAccion: ClipEnAccion[] = [
+  { id: 'tapar-zona', titulo: 'Tapar una cara o una zona', texto: 'Pixela o desenfoca una cara, una matrícula o lo que quieras. Pulsa «Seguir» y va con lo que se mueve.', alt: 'Una cara se pixela en el visor de Prime Cut Pro y el recuadro la sigue mientras la persona se mueve.', Icono: EyeOff },
+  { id: 'superficie', titulo: 'Pegar a un cartel o pantalla', texto: 'Coloca cuatro esquinas y tu video queda pegado, con su giro y su perspectiva, aunque se mueva la cámara.', alt: 'Un anuncio de hamburguesa se coloca por sus cuatro esquinas sobre un cartel y se queda pegado al mover la cámara.', Icono: Maximize2 },
+  { id: 'limpiar-video', titulo: 'Limpiar el ruido', texto: 'Quita el grano de los videos oscuros, el parpadeo de las luces y la curva de una GoPro. El original se conserva.', alt: 'Un video de noche en la selva, con grano, y el mismo video limpio.', Icono: Sparkles },
+  { id: 'video-360', titulo: 'Video 360', texto: 'Elige hacia dónde se mira o conviértelo en un planeta pequeño que gira.', alt: 'Una panorámica de un lago se convierte en un planeta pequeño que gira.', Icono: Sphere },
+  { id: 'lineas-de-tiempo', titulo: 'Varias líneas de tiempo', texto: 'La versión larga y la corta en un mismo proyecto, con pestañas. Una puede ir dentro de otra.', alt: 'Un proyecto con dos líneas de tiempo en pestañas; una se pone dentro de la otra.', Icono: Layers },
+  { id: 'prerenderizar', titulo: 'Prerenderizar', texto: 'El rayo deja fluido el tramo más pesado para verlo sin tirones.', alt: 'Tres clips de aventura se prerenderizan: aparece una línea verde en la regla y se reproducen fluidos.', Icono: Film },
+  { id: 'sonido-51', titulo: 'Sonido 5.1', texto: 'Manda cada pista al altavoz que quieras y exporta en 5.1.', alt: 'El mezclador manda la voz al centro y la música detrás, y la exportación se cambia a 5.1.', Icono: Volume2 },
+]
+
 export const herramientas: { titulo: string; texto: string; Icono: Icon }[] = [
   { titulo: '3D y cámaras', texto: 'Cada capa tiene profundidad. Cámaras con lentes de 24 a 135 mm: dolly, órbita, grúa, vértigo y profundidad de campo.', Icono: Camera },
   { titulo: 'Animadores de texto', texto: 'Mueve, gira, espacia, tiñe o desenfoca por letras, palabras o líneas, con sus fotogramas clave.', Icono: Type },
@@ -34,6 +48,6 @@ export const herramientas: { titulo: string; texto: string; Icono: Icon }[] = [
   { titulo: 'Efectos con controles', texto: '48 efectos «Pro» como los de After Effects, con transiciones de «Finalización»: cada uno con sus controles con nombre (longitud, dirección, centro, velocidad…) y una mezcla con el original.', Icono: SlidersHorizontal },
   { titulo: 'Clip compuesto', texto: 'Junta varios clips en uno que se mueve y se anima entero; con doble clic editas lo de dentro.', Icono: Layers },
   { titulo: 'Enlazar capas', texto: 'Una capa sigue a otra (se mueve, crece y gira con ella) o se recorta con su forma.', Icono: Magnet },
-  { titulo: 'Esquinas', texto: 'Pega una imagen en una pantalla o un cartel arrastrando sus cuatro puntos.', Icono: Maximize2 },
+  { titulo: 'Esquinas', texto: 'Pega una imagen en una pantalla o un cartel con sus cuatro puntos, y que los siga si se mueven.', Icono: Maximize2 },
   { titulo: 'Voz y sonido', texto: 'Cambia la voz, ecualiza, reduce el ruido y baja la música cuando alguien habla.', Icono: AudioLines },
 ]

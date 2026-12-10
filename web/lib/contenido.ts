@@ -29,6 +29,7 @@ export const ORDEN = [
   'subtitulos-automaticos',
   'color-y-efectos',
   'quitar-fondo',
+  'tapar-y-seguir',
   'agentes-de-ia',
   'exportar-video',
   'editor-de-video',
@@ -43,7 +44,7 @@ const lista: Funcion[] = [
       'Tus piezas animadas, textos y clips viven en un timeline con capas, hasta 64 pistas de video y 64 de audio, y atajos de teclado. Sirve para juntarlo todo; lo importante son las animaciones.',
     seoTitulo: 'Timeline con capas para tus motion graphics en Windows',
     seoDescripcion:
-      'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara y exportación sin recodificar.',
+      'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara, varias líneas de tiempo, prerender y sonido 5.1.',
     claves: ['timeline con capas', 'timeline magnético', 'pistas de video y audio', 'multicámara'],
     alt: 'Timeline de Prime Cut Pro con clips en varias pistas y el cabezal de reproducción.',
     oscura: true,
@@ -58,6 +59,16 @@ const lista: Funcion[] = [
         titulo: 'Montaje de verdad',
         texto:
           'Marcadores, grupos, clips compuestos, pantalla dividida y multicámara que se alinea sola por el sonido. Con dos cámaras o más, las teclas 1, 2… eligen cuál se ve.',
+      },
+      {
+        titulo: 'Varias versiones, un proyecto',
+        texto:
+          'Varias líneas de tiempo con pestañas: la larga y la corta, o cada parte por separado, y una dentro de otra. El rayo prerenderiza un tramo pesado para verlo fluido.',
+      },
+      {
+        titulo: 'Mezcla y sonido 5.1',
+        texto:
+          'Un mezclador con volumen, balance, graves y agudos por pista. Al exportar en 5.1, cada pista suena delante, en el centro, detrás, alrededor o por el subgrave.',
       },
       {
         titulo: 'Sin tocar tus originales',
@@ -329,6 +340,52 @@ const lista: Funcion[] = [
         titulo: 'Lo que no hace',
         texto:
           'Es un modelo de retrato, pensado para personas: no se ha probado con objetos, animales ni grupos, y no sustituye a un croma bien hecho.',
+      },
+    ],
+  },
+  {
+    slug: 'tapar-y-seguir',
+    nombre: 'Tapar y seguir',
+    titulo: 'Tapa, sigue y limpia',
+    resumen:
+      'Pixela una cara, pega un video a un cartel que se mueve, quita el grano de un video oscuro o mira dentro de un 360. Todo en tu equipo y sin tocar el original.',
+    seoTitulo: 'Pixelar caras y seguir objetos en un video, gratis',
+    seoDescripcion:
+      'Pixela o desenfoca una cara o una matrícula y haz que la siga, pega una imagen a una pantalla en movimiento, quita el ruido de un video y edita 360, gratis en Windows.',
+    claves: ['pixelar cara en un video', 'desenfocar cara', 'tapar matrícula', 'seguimiento plano', 'reemplazar pantalla', 'quitar ruido de un video', 'quitar parpadeo', 'corregir ojo de pez', 'editar video 360', 'planeta pequeño'],
+    alt: 'Una cara pixelada en el visor de Prime Cut Pro: el recuadro la sigue mientras la persona se mueve.',
+    oscura: true,
+    puntos: ['Pixela o desenfoca, y que siga el movimiento', 'Pega un video a un cartel, con su perspectiva', 'Quita grano, parpadeo y ojo de pez'],
+    apartados: [
+      {
+        titulo: 'Tapar cara o zona',
+        texto:
+          'En «Más», «Desenfocar» o «Pixelar» pone un recuadro que colocas sobre el video, y «Seguir» lo lleva con lo que se mueve. No reconoce a nadie: sigue lo que tú marcas. Cualquier máscara puede seguir también lo que tiene dentro.',
+      },
+      {
+        titulo: 'Pegar a una superficie',
+        texto:
+          'Coloca las cuatro «Esquinas» de una foto o un video sobre una pantalla o un cartel y pulsa «Seguir la superficie». Se sigue el plano entero, siempre contra el primer cuadro, así que no se va desviando.',
+      },
+      {
+        titulo: 'Ruido, parpadeo y lente',
+        texto:
+          'Limpia el grano de los videos oscuros, quita el parpadeo de las luces y endereza la curva de una GoPro o un dron. Se hace una copia; el original se conserva y vuelves a él cuando quieras.',
+      },
+      {
+        titulo: 'Video 360',
+        texto:
+          'Para lo grabado con una cámara 360: elige hacia dónde se mira, con cámara normal o «Planeta pequeño», y haz que la vista gire mientras dura el clip.',
+      },
+      {
+        titulo: 'También con la IA',
+        texto:
+          'Los agentes tienen las mismas herramientas: pídeles que tapen una cara, peguen tu anuncio a una pantalla o limpien un video oscuro.',
+      },
+      {
+        titulo: 'Lo que no hace',
+        texto:
+          'No detecta las caras sola: marcas tú la zona. Si lo que sigue queda tapado o sale del cuadro, hay que volver a marcarlo desde ahí.',
       },
     ],
   },

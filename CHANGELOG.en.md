@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 34fa7d762bb1 -->
+<!-- fuente: CHANGELOG.md c95bb6470af4 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -6,7 +6,7 @@
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
 
-## 1.8.0 — in preparation
+## 1.8.0 — 2026-12-10
 
 - Cover a face, a license plate or anything you like: under “More” → “Cover face or area”, “Blur” or “Pixelate” adds a box you place over the video, and “Follow” takes it along with whatever moves. It does not recognize anyone: it follows what you mark. Any mask on a video can also follow what is inside it.
 - Pin a picture or a video to a moving screen or sign: place the four “Corners” and “Follow the surface” keeps it stuck, with its turn and perspective. The whole plane is tracked, always against the first frame, so it does not drift.
@@ -15,7 +15,8 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Several timelines in one project, with tabs: the long version and the short one, or each part on its own. One can be placed inside another as a compound clip.
 - Pre-render: the bolt on the timeline bar computes the marked section or the selected clips and makes them smooth (green line on the ruler) until you change them. It lasts while the app is open.
 - 5.1 sound on export (“Channels”): in the mixer, each track plays in front, in the center, behind, all around or through the subwoofer.
-- For agents: actions `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` and `lineaDeTiempo`; `exportar` accepts `canales: "5.1"` and `mezclar`, `altavoz`.
+- For agents: actions `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` and `lineaDeTiempo`; `exportar` accepts `canales: "5.1"` and `mezclar`, `altavoz`. The whole list of actions is also in English.
+- Website: “See it in action”, with a video of each new function made in the app, and the “Cover and track” page. The English help on the website now comes from the same texts as the app, so it is always up to date.
 
 ## 1.7.1 — 2026-12-10
 

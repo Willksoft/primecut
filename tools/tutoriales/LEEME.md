@@ -9,7 +9,7 @@ Para volver a grabarlos cuando cambie la interfaz:
 
 ```bash
 cd web && npm run build && npx next start -p 3123 &   # la demo en http://localhost:3123/demo
-cd tools/tutoriales && for g in *.mjs; do [ "$g" = grabador.mjs ] || node "$g"; done
+cd tools/tutoriales && for g in *.mjs; do case "$g" in grabador.mjs|avanzadas.mjs) continue;; esac; node "$g"; done
 ```
 
 Necesita Playwright (con su Chromium) y FFmpeg. Los videos y fotos que se importan están en `medios/` (hechos con las
@@ -52,6 +52,11 @@ Además de los tutoriales, la web enseña la aplicación en movimiento (nada de 
   aplicación, a `web/public/media/funciones/`. Usan la aplicación con `npm run dev` en `ui/` (`APP_URL`, por defecto
   `http://localhost:5173/`), no la demo, porque la demo no tiene agente ni exportación completa. Si el navegador no llega a
   cdn.jsdelivr.net, `RUTAS` apunta a un módulo que sirve en local las letras que piden las plantillas.
+- `avanzadas.mjs [clip,clip]`: los clips de «Míralo en acción» (tapar y seguir, pegar a una superficie, limpiar el video,
+  360, líneas de tiempo, prerenderizar y 5.1), a `web/public/media/avanzado/`. Usa la aplicación servida al navegador
+  (`node agent/cli.ts servidor`, con su dirección en `APP_URL`), porque necesita FFmpeg. Las muestras que pide (videos
+  variados, nunca la misma foto quieta) están en la cabecera del guion. Los GIF del README salen de ahí:
+  `ffmpeg -i <clip>.mp4 -vf "setpts=PTS/2.4,fps=12,scale=640:-2,split[x][y];[x]palettegen=max_colors=128:stats_mode=diff[p];[y][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" web/public/media/gif/<clip>.gif`.
 - `recortar.mjs`: deja un clip con solo el trozo de imagen que importa.
 - Las tarjetas de los tutoriales usan `<slug>.vista.mp4` (el tutorial acelerado a ~12 s, 640 px):
   `ffmpeg -i <slug>.mp4 -vf "setpts=PTS*12/<duración>,fps=24,scale=640:-2,format=yuv420p" -c:v libx264 -crf 30 -an <slug>.vista.mp4`.

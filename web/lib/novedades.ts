@@ -12,6 +12,7 @@ export interface Version {
 export const versiones: Version[] = [
   {
     numero: '1.8.0',
+    fecha: '2026-12-10',
     cambios: [
       'Tapar una cara, una matrícula o lo que quieras: en «Más» → «Tapar cara o zona», «Desenfocar» o «Pixelar» pone un recuadro que colocas sobre el video y «Seguir» lo lleva con lo que se mueve. No reconoce a nadie: sigue lo que tú marcas. Cualquier máscara de un video puede seguir también lo que tiene dentro.',
       'Pegar una imagen o un video a una pantalla o un cartel que se mueve: se colocan las cuatro «Esquinas» y «Seguir la superficie» la deja pegada, con su giro y su perspectiva. Se sigue el plano entero y siempre contra el primer cuadro, así que no se va desviando.',
@@ -20,7 +21,8 @@ export const versiones: Version[] = [
       'Varias líneas de tiempo en un mismo proyecto, con pestañas: la versión larga y la corta, o cada parte por separado. Una se puede poner dentro de otra como clip compuesto.',
       'Prerenderizar: el rayo de la barra del timeline calcula el tramo marcado o los clips elegidos y los deja fluidos (línea verde en la regla) hasta que los cambies. Dura mientras la aplicación está abierta.',
       'Sonido 5.1 al exportar («Canales»): en el mezclador, cada pista suena delante, en el centro, detrás, alrededor o por el subgrave.',
-      'Para los agentes: acciones `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` y `lineaDeTiempo`; `exportar` admite `canales: "5.1"` y `mezclar`, `altavoz`.',
+      'Para los agentes: acciones `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` y `lineaDeTiempo`; `exportar` admite `canales: "5.1"` y `mezclar`, `altavoz`. La lista entera de acciones está también en inglés.',
+      'Web: «Míralo en acción», con un video de cada función nueva hecho en la aplicación, y la página «Tapar y seguir». La ayuda en inglés de la web sale ahora de los mismos textos que la aplicación, así que está siempre al día.',
     ],
   },
   {

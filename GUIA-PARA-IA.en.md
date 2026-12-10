@@ -1,4 +1,4 @@
-<!-- fuente: GUIA-PARA-IA.md 8ee9d72fdc12 -->
+<!-- fuente: GUIA-PARA-IA.md 4af5f41827fa -->
 # How to use Prime Cut Pro with an AI
 
 *[Español](GUIA-PARA-IA.md) · English*
@@ -36,7 +36,7 @@ what the person is looking at.
 |---|---|
 | A new ad, promo, logo intro or reel | MCP or console (skill [`primecut`](agent/skills/primecut/SKILL.md)); when done, `abrir` shows it in the app |
 | Recreate a video they have seen (in editable layers) | MCP: first read `primecut_guia` with `tema: "recrear"` and [lessons](agent/skills/primecut/lecciones.md) |
-| Edit their own video: cut, remove silences, subtitles, narrate, stabilize, export | Live or the app served to the browser (`acciones`); with no window, `primecut_acciones` on the file |
+| Edit their own video: cut, remove silences, subtitles, narrate, stabilize, cover faces, pin a picture to a moving screen, clean noise, several timelines, export | Live or the app served to the browser (`acciones`); with no window, `primecut_acciones` on the file |
 | Try the editor without installing anything | Web demo |
 | Have the AI do it on its own without an AI program | Agents tab («Agentes») of the app, with their key |
 | Change or extend the application (code) | [`AGENTS.md`](AGENTS.md) and `agent/skills/primecut/desarrollo.md`; for new parts, effects or templates, [`ampliar.md`](agent/skills/primecut/ampliar.md) |

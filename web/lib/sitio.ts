@@ -24,7 +24,7 @@ function direccion(): string {
 
 const REPOSITORIO = 'https://github.com/Willksoft/primecut'
 const RELEASES = `${REPOSITORIO}/releases`
-const VERSION = '1.7.0'
+const VERSION = '1.8.0'
 /** Un paquete de Mac o Linux del release de esta versión: los arma GitHub Actions y llevan la versión en el nombre. */
 const paquete = (nombre: string) => `${RELEASES}/download/v${VERSION}/PrimeCutPro-${VERSION}-${nombre}`
 

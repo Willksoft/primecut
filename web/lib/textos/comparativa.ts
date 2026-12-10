@@ -72,6 +72,20 @@ const es = {
       notas: [undefined, undefined, undefined, undefined, 'Solo en Studio'],
     },
     {
+      nombre: 'Tapar una cara y que la siga',
+      casillas: ['s', 's', 's', 's', 's'],
+    },
+    {
+      nombre: 'Pegar un video a una pantalla que se mueve',
+      casillas: ['s', 's', 'p', 'n', 's'],
+      notas: [undefined, 'Con Mocha', 'Se hace en After Effects', 'Con complementos', 'Con Fusion'],
+    },
+    {
+      nombre: 'Quitar el ruido de un video oscuro',
+      casillas: ['s', 's', 'n', 's', 'p'],
+      notas: [undefined, undefined, 'Con complementos', undefined, 'Solo en Studio'],
+    },
+    {
       nombre: 'Una IA monta el video por ti (MCP y consola)',
       casillas: ['s', 'n', 'n', 'n', 'n'],
       notas: ['Claude, Codex, Gemini y otras', undefined, undefined, undefined, undefined],
@@ -137,6 +151,20 @@ const en: typeof es = {
       nombre: 'Remove a person’s background without a green screen',
       casillas: ['s', 's', 'p', 's', 'p'],
       notas: [undefined, undefined, undefined, undefined, 'Studio only'],
+    },
+    {
+      nombre: 'Cover a face and have it follow',
+      casillas: ['s', 's', 's', 's', 's'],
+    },
+    {
+      nombre: 'Pin a video to a moving screen',
+      casillas: ['s', 's', 'p', 'n', 's'],
+      notas: [undefined, 'With Mocha', 'Done in After Effects', 'With plug-ins', 'With Fusion'],
+    },
+    {
+      nombre: 'Remove noise from a dark video',
+      casillas: ['s', 's', 'n', 's', 'p'],
+      notas: [undefined, undefined, 'With plug-ins', undefined, 'Studio only'],
     },
     {
       nombre: 'An AI builds the video for you (MCP and console)',

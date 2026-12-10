@@ -74,7 +74,7 @@ test('en inglés, primecut_guia da la guía traducida si existe y la española s
 
 test('la skill en inglés va igual en las tres carpetas y cada guía cabe en 8.000 caracteres', () => {
   const root = (p: string) => readFileSync(join(core.ROOT, p), 'utf8')
-  for (const guia of ['SKILL.md', 'recrear.md']) {
+  for (const guia of ['SKILL.md', 'recrear.md', 'acciones.md']) {
     const texto = root(`agent/skills/primecut-en/${guia}`)
     for (const copia of ['.claude', '.agents']) assert.equal(root(`${copia}/skills/primecut-en/${guia}`), texto, `${copia}/${guia}`)
     assert.ok(texto.replace(/\r/g, '').length < 8000, `${guia} pasa de 8.000 caracteres`)

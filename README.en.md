@@ -1,4 +1,4 @@
-<!-- fuente: README.md f5bb0d521e42 -->
+<!-- fuente: README.md 8889ae7c615f -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -14,6 +14,16 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 **[Website](https://primecutpro.vercel.app)** · **[Download](https://github.com/Willksoft/primecut/releases/latest)** ·
 **[Documentation](https://primecutpro.vercel.app/documentacion)** · **[Packs and plugins](docs/BIBLIOTECA.en.md)** · **[What's new](https://primecutpro.vercel.app/novedades)** · **[Support](https://primecutpro.vercel.app/soporte)** ·
 **[Guide for AI](GUIA-PARA-IA.en.md)** · **[Build with code](docs/PROGRAMAR.en.md)** · **[Changelog](CHANGELOG.en.md)** · **[Contribute](CONTRIBUTING.en.md)** · Open source, [MIT](LICENSE)
+
+## In action
+
+| Cover a face and have the cover follow it | Pin a video to a moving sign |
+|---|---|
+| ![Cover a face and have the cover follow it](web/public/media/gif/tapar-zona.gif) | ![Pin a video to a moving sign](web/public/media/gif/superficie.gif) |
+| **Remove noise from a dark video** | **Several timelines in one project** |
+| ![Remove noise from a dark video](web/public/media/gif/limpiar-video.gif) | ![Several timelines in one project](web/public/media/gif/lineas-de-tiempo.gif) |
+
+All the videos, on the [website](https://primecutpro.vercel.app/en#en-accion).
 
 ## Download
 
@@ -50,7 +60,7 @@ no projects, to send from Support). The installer is not signed, so Windows may 
 | System | **64-bit** Windows 10 or 11 | Windows 11 |
 | Graphics | With WebGL 2 (any Intel, AMD or NVIDIA with up-to-date drivers) | Dedicated graphics card for 4K and many layers |
 | Memory | 8 GB of RAM | 16 GB for 4K, multicam or many layers |
-| Disk | About 350 MB installed (plus FFmpeg in the complete one) and up to 2 GB of preview cache | SSD |
+| Disk | About 800 MB installed, FFmpeg included, and up to 2 GB of preview cache | SSD |
 | Components | WebView2 (comes with Windows 11 and with Edge on Windows 10). FFmpeg, included in the installer | — |
 | Internet | Not needed to edit or export. Only for the catalog fonts and the maps the first time, to download the subtitle model and to notify of new versions | — |
 | AI (optional) | Node.js 24, included in the installer. An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
@@ -108,7 +118,7 @@ over the old one. The normal one needs FFmpeg on the computer.
 
 **Publishing a version:** bump the version in `src/PrimeCut.App/PrimeCut.App.csproj` and `ui/package.json`, add the
 dated entry in `web/lib/novedades.ts`, rebuild the web demo (`npm --prefix ui run build:demo`, which
-leaves it in `web/public/demo`) and create the release with the two installers. The website serves `/version.json` from that
+leaves it in `web/public/demo`) and create the release with the installer. The website serves `/version.json` from that
 entry and the installed application notifies on opening.
 
 ## Home and projects

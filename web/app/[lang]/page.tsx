@@ -5,6 +5,7 @@ import { agentes } from '@/components/LogosAgentes'
 import { PantallasAgente } from '@/components/PantallasAgente'
 import { Animaciones } from '@/components/Animaciones'
 import { Avanzado } from '@/components/Avanzado'
+import { EnAccion } from '@/components/EnAccion'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
@@ -167,6 +168,18 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </a>
             <p>{x.abrirDemoTexto}</p>
           </div>
+        </div>
+      </section>
+
+      <section id="en-accion" className="seccion" aria-labelledby="en-accion-titulo">
+        <div className="envoltura">
+          <div className="seccion__cabeza">
+            <h2 id="en-accion-titulo" className="titulo-seccion titulo-seccion--centro">
+              {x.enAccionTitulo}
+            </h2>
+            <p className="entrada entrada--centro">{x.enAccionTexto}</p>
+          </div>
+          <EnAccion lang={lang} />
         </div>
       </section>
 

@@ -673,7 +673,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_exportar',
-    description: 'Exporta el video del proyecto a un archivo. Hazlo solo cuando la persona lo pida. Nunca sobrescribe: si el nombre existe, lo numera.',
+    description: 'Exporta el video del proyecto a un archivo, solo si la persona lo pide. Nunca sobrescribe: lo numera.',
     properties: {
       proyecto: project,
       carpeta: { ...string('Dónde guardarlo (por defecto, «exportado» junto al proyecto)'), aliases: ['destino', 'salida'] },
@@ -687,8 +687,9 @@ export const TOOLS: Tool[] = [
       desde: number('Segundo inicial, para sacar un tramo'),
       hasta: number('Segundo final del tramo'),
       transparente: boolean('Fondo transparente (ProRes 4444, WebM VP9 o secuencia PNG)'),
-      hdr: boolean('Conservar el HDR de los originales (HEVC 10 bits). Solo montajes de cortes, velocidad y sonido'),
-      sonoridad: number('LUFS del sonido, -30 a -5 (-14 redes, -23 TV)'),
+      hdr: boolean('Conservar el HDR (HEVC 10 bits). Solo montajes de cortes, velocidad y sonido'),
+      sonoridad: number('LUFS, -30 a -5 (-14 redes, -23 TV)'),
+      canales: string('«5.1»'),
       minutos: number('Tiempo máximo (60)'),
     },
     required: ['proyecto'],

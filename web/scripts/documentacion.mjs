@@ -4,10 +4,10 @@
  *
  * - En español se lee siempre el original: README.md, la ayuda de la aplicación (ui/src/model/help.ts), las guías para
  *   IA, CONTRIBUTING.md, los avisos de terceros…
- * - En inglés se usan las traducciones que viven junto a cada original (README.en.md, docs/PROGRAMAR.en.md…; la ayuda,
- *   en contenido/docs/en/guia.json). Cada una guarda la huella del original que se tradujo;
- *   si el original cambia, la página en inglés avisa de que puede ir por detrás. Tras actualizar una traducción,
- *   `node scripts/documentacion.mjs --sellar` guarda las huellas nuevas.
+ * - En inglés se usan las traducciones que viven junto a cada original (README.en.md, docs/PROGRAMAR.en.md…). Cada una
+ *   guarda la huella del original que se tradujo; si el original cambia, la página en inglés avisa de que puede ir por
+ *   detrás. Tras actualizar una traducción, `node scripts/documentacion.mjs --sellar-md` guarda las huellas nuevas.
+ * - La ayuda en inglés sale sola de los textos de la aplicación (ui/src/i18n/en.json): no hay otra copia que traducir.
  * - Lo que no tiene traducción sale en español también en /en/docs, con un aviso.
  */
 import { createHash } from 'node:crypto'
@@ -20,12 +20,11 @@ import { aHtml, textoPlano, titulosDe } from './markdown.mjs'
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RAIZ = path.resolve(WEB, '..')
-const TRADUCCIONES = path.join(WEB, 'contenido/docs/en') // solo guia.json: las de Markdown van junto a su original
 const SALIDA = path.join(WEB, 'contenido/docs/generado')
 const REPOSITORIO = 'https://github.com/Willksoft/primecut'
-const SELLAR = process.argv.includes('--sellar')
-// «--sellar-md» sella solo las traducciones en Markdown, sin dar por traducida la ayuda (guia.json).
-const SELLAR_MD = SELLAR || process.argv.includes('--sellar-md')
+const SELLAR_MD = process.argv.includes('--sellar-md') || process.argv.includes('--sellar')
+/** Direcciones en inglés de los apartados de la ayuda que no coinciden con su título de ahora: no se rompen los enlaces. */
+const DIRECCION_AYUDA_EN = { 'Cortar y montar': 'cutting-and-assembling', 'Imagen y color': 'image-and-color' }
 
 // Sin BOM y con saltos \n: en Windows git deja \r\n y la huella tiene que salir igual que en Vercel.
 const leer = (archivo) => readFileSync(path.join(RAIZ, archivo), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n')
@@ -51,6 +50,23 @@ async function ayudaDeLaApp() {
   } finally {
     rmSync(carpeta, { recursive: true, force: true })
   }
+}
+
+/** La ayuda en inglés, con los mismos textos que la aplicación. Lo que aún no tiene traducción sale en español y se avisa. */
+function ayudaEnIngles(ayuda) {
+  const textos = JSON.parse(leer('ui/src/i18n/en.json'))
+  return ayuda.map((categoria) => {
+    let faltan = 0
+    const en = (texto) => {
+      if (texto in textos) return textos[texto]
+      faltan++
+      return texto
+    }
+    const topics = categoria.topics.map((t) => ({ title: en(t.title), about: t.about && en(t.about), steps: t.steps.map(en), tips: t.tips?.map(en) }))
+    const name = en(categoria.name)
+    if (faltan) console.warn(`Ayuda en inglés: a «${categoria.name}» le faltan ${faltan} textos en ui/src/i18n/en.json.`)
+    return { name, topics, completa: faltan === 0 }
+  })
 }
 
 // ---------- Traducciones ----------
@@ -130,27 +146,17 @@ const recortar = (texto, max = 170) => (texto.length <= max ? texto : `${texto.s
 
 async function generar() {
   const ayuda = await ayudaDeLaApp()
-  const traduccionAyuda = existsSync(path.join(TRADUCCIONES, 'guia.json')) ? JSON.parse(readFileSync(path.join(TRADUCCIONES, 'guia.json'), 'utf8')) : []
+  const ayudaEn = ayudaEnIngles(ayuda)
 
-  if (SELLAR) {
-    // Las traducciones de la ayuda van en el mismo orden que el original: se anota a qué apartado corresponde cada una.
-    traduccionAyuda.forEach((c, n) => {
-      if (!ayuda[n]) return
-      c.es = ayuda[n].name
-      c.fuente = huella(JSON.stringify(ayuda[n]))
-    })
-    writeFileSync(path.join(TRADUCCIONES, 'guia.json'), `${JSON.stringify(traduccionAyuda, null, 2)}\n`)
-    console.log('Huellas de la ayuda actualizadas.')
-  }
   if (SELLAR_MD) {
     for (const d of DOCUMENTOS) if (d.traduccion) sellarMd(d.traduccion, d.fuente)
     console.log('Huellas de las traducciones actualizadas.')
   }
 
   // Las páginas de la ayuda, una por apartado.
-  const paginasAyuda = ayuda.map((categoria) => {
-    const en = traduccionAyuda.find((c) => c.es === categoria.name)
-    return { categoria, en, es: `guia/${slug(categoria.name)}`, enSlug: `guide/${slug(en?.name ?? categoria.name)}` }
+  const paginasAyuda = ayuda.map((categoria, n) => {
+    const en = ayudaEn[n]
+    return { categoria, en, es: `guia/${slug(categoria.name)}`, enSlug: `guide/${DIRECCION_AYUDA_EN[categoria.name] ?? slug(en.name)}` }
   })
 
   const rutas = Object.fromEntries([...paginasAyuda.map((p) => [p.es, p.enSlug]), ...DOCUMENTOS.map((d) => [d.es, d.en])])
@@ -197,6 +203,8 @@ async function generar() {
     destino = destino.replace(/^\.agents\/skills\//, 'agent/skills/').replace(/\/$/, '')
     const doc = porArchivo.get(destino)
     if (doc) return { href: direccion(lang, doc.es, ancla, destino), externo: false }
+    // Las imágenes del README viven en la carpeta pública de la web.
+    if (destino.startsWith('web/public/')) return { href: destino.slice('web/public'.length), externo: false }
     if (destino === 'ui/src/model/help.ts') return { href: '/documentacion', externo: false }
     const completo = path.join(RAIZ, destino)
     const carpeta = existsSync(completo) && statSync(completo).isDirectory()
@@ -209,16 +217,12 @@ async function generar() {
     const temas = (categoria) =>
       categoria.topics.map((t) => ({ id: slug(t.title), titulo: t.title, about: t.about ?? null, pasos: t.steps, consejos: t.tips ?? [] }))
     const resumen = (categoria) => recortar(categoria.topics.map((t) => t.title).join(' · '))
-    const al = p.en && p.en.fuente === huella(JSON.stringify(p.categoria)) ? 'ok' : p.en ? 'desactualizada' : 'sin-traducir'
-    const usar = p.en && p.en.topics.length === p.categoria.topics.length ? p.en : null
     paginas[p.es] = {
       enSlug: p.enSlug,
       grupo: 'uso',
       fuente: 'ui/src/model/help.ts',
       es: { tipo: 'guia', idioma: 'es', estado: 'ok', titulo: p.categoria.name, descripcion: resumen(p.categoria), temas: temas(p.categoria) },
-      en: usar
-        ? { tipo: 'guia', idioma: 'en', estado: al, titulo: usar.name, descripcion: resumen(usar), temas: temas(usar) }
-        : { tipo: 'guia', idioma: 'es', estado: 'sin-traducir', titulo: p.categoria.name, descripcion: resumen(p.categoria), temas: temas(p.categoria) },
+      en: { tipo: 'guia', idioma: 'en', estado: p.en.completa ? 'ok' : 'desactualizada', titulo: p.en.name, descripcion: resumen(p.en), temas: temas(p.en) },
     }
   }
 

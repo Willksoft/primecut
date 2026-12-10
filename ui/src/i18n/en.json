@@ -8692,5 +8692,13 @@
 "Pon el cursor donde se ve lo que quieres seguir.":"Put the playhead where you can see what you want to follow.",
 "Pon el cursor donde se ve la zona tapada.":"Put the playhead where the covered area shows.",
 "Pegar a una superficie es para imágenes y videos puestos encima del principal.":"Pinning to a surface is for pictures and videos placed above the main track.",
-"Siguiendo la superficie…":"Following the surface…"
+"Siguiendo la superficie…":"Following the surface…",
+"Haz las piezas en un proyecto y guárdalas en tu biblioteca, cada una con un nombre que diga de qué pack es («Neón · Título»).":"Make the pieces in a project and save them to your library, each with a name that says which pack it belongs to (“Neon · Title”).",
+"Añadir efectos desde las propiedades":"Add effects from the properties",
+"Como en After Effects: pones, ordenas y apagas los efectos de una capa sin salir del inspector.":"Like in After Effects: add, reorder and turn off a layer’s effects without leaving the inspector.",
+"Elige la capa y abre «Efectos puestos» en el panel derecho (también en textos, formas, piezas y capas de efectos).":"Select the layer and open “Applied effects” in the right panel (also on texts, shapes, pieces and effect layers).",
+"Pulsa «Añadir efecto», escribe el nombre (por ejemplo «viñeta» o «resplandor») o elige un grupo, y pulsa el que quieras.":"Click “Add effect”, type its name (for example “vignette” or “glow”) or choose a group, and click the one you want.",
+"Cada efecto trae su ojo (apagarlo sin perder sus ajustes), flechas para subirlo o bajarlo (el orden cambia lo que se ve) y la X para quitarlo.":"Each effect has an eye (turn it off without losing its settings), arrows to move it up or down (the order changes the result) and an X to remove it.",
+"El panel «Efectos» sigue ahí para arrastrar efectos sobre la imagen; las dos formas ponen lo mismo.":"The “Effects” panel is still there to drag effects onto the picture; both ways do the same.",
+"Los efectos «Pro · …» (desenfoques, distorsiones, glitch, color, luz, partículas…) traen sus propios controles con nombre, como en After Effects: longitud y dirección, segmentos, centro, velocidad… «Mezcla con el original» los funde con la imagen sin efecto, y la flecha de cada uno lo deja como venía.":"The “Pro · …” effects (blurs, distortions, glitch, color, light, particles…) have their own named controls, like in After Effects: length and direction, segments, center, speed… “Mix with the original” blends them with the untouched picture, and the arrow on each one resets it."
 }

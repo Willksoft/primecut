@@ -69,7 +69,7 @@ const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
  */
 export async function empezar(slug, opciones = {}) {
   const { url = DEMO, salida = SALIDA, ancho = ANCHO, alto = ALTO, antes, listo } = opciones
-  const navegador = await chromium.launch()
+  const navegador = await chromium.launch(process.env.CANAL ? { channel: process.env.CANAL } : {})
   const p = await navegador.newPage({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1 })
   p.on('pageerror', (e) => console.error(`[${slug}] error en la página: ${e.message}`))
   await p.addInitScript(CURSOR)
@@ -99,10 +99,13 @@ export async function empezar(slug, opciones = {}) {
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 })
   const inicio = Date.now() / 1000
   const marcas = []
+  /** Las esperas que se acortan al montar: de qué segundo a cuál (reloj del sistema) y en cuánto se quedan. */
+  const esperas = []
 
   const centro = async (destino) => {
     if (Array.isArray(destino)) return { x: destino[0], y: destino[1] }
-    await destino.scrollIntoViewIfNeeded()
+    // Al centro de su panel: pegado al borde puede quedar debajo de un pie o de un botón flotante.
+    await destino.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'nearest' }))
     const caja = await destino.boundingBox()
     if (!caja) throw new Error(`[${slug}] no se ve el elemento al que hay que ir`)
     return { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2 }
@@ -113,6 +116,12 @@ export async function empezar(slug, opciones = {}) {
     /** Un capítulo: el segundo del video en que empieza este paso. */
     async marca(id) {
       marcas.push({ id, t: Math.max(0, Date.now() / 1000 - inicio) })
+    },
+    /** Hace algo que tarda (un análisis, por ejemplo) y lo deja en `queda` segundos del video. */
+    async acortar(hacer, queda = 1.5) {
+      const desde = Date.now() / 1000
+      await hacer()
+      esperas.push({ desde, hasta: Date.now() / 1000, queda })
     },
     pausa: (ms) => p.waitForTimeout(ms),
     /** Lleva el cursor con un movimiento suave (más largo cuanto más lejos). */
@@ -166,7 +175,9 @@ export async function empezar(slug, opciones = {}) {
       await navegador.close()
       if (tiempos.length < 2) throw new Error(`[${slug}] la grabación no tiene cuadros`)
       const lista = tiempos.map((ts, i) => {
-        const dura = (tiempos[i + 1] ?? fin) - ts
+        const espera = esperas.find((e) => ts >= e.desde && ts < e.hasta)
+        const veces = espera ? Math.max(1, (espera.hasta - espera.desde) / espera.queda) : 1
+        const dura = ((tiempos[i + 1] ?? fin) - ts) / veces
         return `file '${path.join(cuadros, `${String(i).padStart(6, '0')}.jpg`)}'\nduration ${Math.max(0.001, dura).toFixed(4)}`
       })
       lista.push(`file '${path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`)}'`)

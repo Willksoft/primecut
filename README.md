@@ -14,6 +14,16 @@ videos animados con piezas y proyectos ya hechos, y un timeline completo para mo
 **[Documentación](https://primecutpro.vercel.app/documentacion)** · **[Packs y plugins](docs/BIBLIOTECA.md)** · **[Novedades](https://primecutpro.vercel.app/novedades)** · **[Soporte](https://primecutpro.vercel.app/soporte)** ·
 **[Guía para IA](GUIA-PARA-IA.md)** · **[Crear con código](docs/PROGRAMAR.md)** · **[Registro de cambios](CHANGELOG.md)** · **[Contribuir](CONTRIBUTING.md)** · Código abierto, [MIT](LICENSE)
 
+## En acción
+
+| Tapar una cara y que la siga | Pegar un video a un cartel que se mueve |
+|---|---|
+| ![Tapar una cara y que la siga](web/public/media/gif/tapar-zona.gif) | ![Pegar un video a un cartel que se mueve](web/public/media/gif/superficie.gif) |
+| **Quitar el ruido de un video oscuro** | **Varias líneas de tiempo en un proyecto** |
+| ![Quitar el ruido de un video oscuro](web/public/media/gif/limpiar-video.gif) | ![Varias líneas de tiempo en un proyecto](web/public/media/gif/lineas-de-tiempo.gif) |
+
+Todos los videos, en la [web](https://primecutpro.vercel.app/#en-accion).
+
 ## Descargar
 
 Gratis, sin cuenta y sin permisos de administrador. Los instaladores están en el
@@ -48,7 +58,7 @@ no firma y sigue igual.
 | Sistema | Windows 10 u 11 de **64 bits** | Windows 11 |
 | Gráfica | Con WebGL 2 (cualquier Intel, AMD o NVIDIA con controladores al día) | Gráfica dedicada para 4K y muchas capas |
 | Memoria | 8 GB de RAM | 16 GB para 4K, multicámara o muchas capas |
-| Disco | Unos 350 MB instalada (más FFmpeg en la completa) y hasta 2 GB de caché de vistas previas | SSD |
+| Disco | Unos 800 MB instalada, con FFmpeg incluido, y hasta 2 GB de caché de vistas previas | SSD |
 | Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador | — |
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
 | IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
@@ -106,7 +116,7 @@ encima. El normal necesita FFmpeg en el equipo.
 
 **Publicar una versión:** sube la versión en `src/PrimeCut.App/PrimeCut.App.csproj` y `ui/package.json`, añade la
 entrada con fecha en `web/lib/novedades.ts`, vuelve a construir la demo web (`npm --prefix ui run build:demo`, que la
-deja en `web/public/demo`) y crea el release con los dos instaladores. La web sirve `/version.json` a partir de esa
+deja en `web/public/demo`) y crea el release con el instalador. La web sirve `/version.json` a partir de esa
 entrada y la aplicación instalada avisa al abrir.
 
 ## Inicio y proyectos

@@ -46,8 +46,9 @@ Además de las órdenes de la tabla de abajo:
 | `biblioteca` | La biblioteca propia: leer, sumar, reemplazar | `{ orden: 'biblioteca', accion: 'leer' }` |
 | `acciones` + `exportar` | Exporta con FFmpeg a una carpeta, sin ventanas | `{ orden: 'acciones', acciones: [{ accion: 'exportar', nombre: 'promo', carpeta: 'C:\\salida' }] }` |
 
-`acciones` también transcribe, pone subtítulos, narra con las voces de Windows, quita silencios, estabiliza o quita el
-fondo: una acción mal escrita responde con todas las que hay. Las ventanas de Windows (elegir archivos, «Guardar
+`acciones` también transcribe, pone subtítulos, narra con las voces de Windows, quita silencios, estabiliza, quita el
+fondo, tapa y sigue una cara (`taparZona`), pega una imagen a una pantalla que se mueve (`seguirSuperficie`), limpia el
+ruido (`limpiarVideo`), gira un video de 360 (`video360`) o lleva varias líneas de tiempo (`lineaDeTiempo`): una acción mal escrita responde con todas las que hay. Las ventanas de Windows (elegir archivos, «Guardar
 como») se abren en el escritorio, donde una IA no llega: usa `importar` y `exportar` con `carpeta`. Lo que se suelta
 o se elige en la pestaña se sube y queda en `Documentos/Prime Cut Pro/Subidos desde el navegador`. Para crear videos
 desde cero en capas o recrear uno de referencia, mejor el servidor MCP `primecut` (`node agent/cli.ts mcp`).
@@ -83,7 +84,7 @@ está cada cosa.
 
 - **Con una plantilla**: pulsa «Plantillas» arriba y una ficha. Luego cambia textos, colores y fotos en el panel de la
   derecha, o lee el proyecto con `estado`, cambia `datos` y devuélvelo con `poner`.
-- **Con los módulos**: Texto, Gráficos (921 piezas animadas), Formas, Transiciones, Efectos, Materiales,
+- **Con los módulos**: Texto, Gráficos (940 piezas animadas), Formas, Transiciones, Efectos, Materiales,
   Animaciones… Se añaden pulsando su ficha, igual que una persona.
 
 El formato del proyecto, las piezas y las técnicas de motion están en la skill del repositorio (público):

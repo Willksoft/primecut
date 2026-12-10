@@ -5,6 +5,7 @@ import { preload } from 'react-dom'
 import { PantallasAgente } from '@/components/PantallasAgente'
 import { Animaciones } from '@/components/Animaciones'
 import { Destacados } from '@/components/Avanzado'
+import { EnAccion } from '@/components/EnAccion'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { Checks, TarjetaFuncion } from '@/components/Bloques'
 import { CarruselPlantillas } from '@/components/CarruselPlantillas'
@@ -82,6 +83,8 @@ export default async function PaginaFuncion({ params }: Props) {
         <div className="envoltura">
           {funcion.slug === 'agentes-de-ia' ? (
             <PantallasAgente lang={lang} />
+          ) : funcion.slug === 'tapar-y-seguir' ? (
+            <EnAccion lang={lang} ids={['tapar-zona', 'superficie', 'limpiar-video', 'video-360']} />
           ) : (
             <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
               <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} />
@@ -121,6 +124,14 @@ export default async function PaginaFuncion({ params }: Props) {
               <p className="entrada">{x.asiQuedaTexto}</p>
             </div>
             <Destacados lang={lang} />
+          </div>
+        </section>
+      )}
+
+      {funcion.slug === 'editor-de-video' && (
+        <section className="seccion seccion--sin-abajo" aria-label={x.asiQueda}>
+          <div className="envoltura">
+            <EnAccion lang={lang} ids={['lineas-de-tiempo', 'prerenderizar', 'sonido-51']} />
           </div>
         </section>
       )}

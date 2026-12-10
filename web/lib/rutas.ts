@@ -36,6 +36,7 @@ const FUNCIONES: Record<string, string> = {
   'subtitulos-automaticos': 'auto-subtitles',
   'color-y-efectos': 'color-and-effects',
   'quitar-fondo': 'background-removal',
+  'tapar-y-seguir': 'cover-and-track',
   'agentes-de-ia': 'ai-agents',
   'exportar-video': 'export-video',
 }

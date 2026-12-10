@@ -27,7 +27,7 @@ interface English {
 export const TOOLS_EN: Record<string, English> = {
   primecut_guia: {
     description:
-      'When starting a motion graphics video read ONLY the topic «recrear»: the exact route (analyze → measure → sampler → layers per scene → track → compare → review), the units, the traps and what is forbidden. The other topics are for reference: «estandares» (timing and composition), «lecciones» (real mistakes, when something looks off), «piezas» and «formato». «herramientas» gives one line per tool, and its detail only with herramienta: name. In English mode «guia» and «recrear» come in English; the rest are Spanish.',
+      'When starting a motion graphics video read ONLY the topic «recrear»: the exact route (analyze → measure → sampler → layers per scene → track → compare → review), the units, the traps and what is forbidden. The other topics are for reference: «estandares» (timing and composition), «lecciones» (real mistakes, when something looks off), «piezas» and «formato». «herramientas» gives one line per tool, and its detail only with herramienta: name. In English mode «guia», «recrear» and «acciones» come in English; the rest are Spanish.',
     props: {
       tema: 'What to read: recrear (start here to recreate), crear (when a piece is missing and must be drawn with a script), guia (general method), estandares, lecciones, piezas (index by family; with «grupo» or «buscar», only that family), formato, problemas, herramientas (short list, or detail with «herramienta»), sonidos and, with the code, ampliar and desarrollo',
       herramienta: 'With tema «herramientas»: the name of the tool whose detail you want (e.g. primecut_capas)',
@@ -174,6 +174,7 @@ export const TOOLS_EN: Record<string, English> = {
       transparente: 'Transparent background (ProRes 4444, WebM VP9 or PNG sequence)',
       hdr: 'Keep the HDR of the originals (10-bit HEVC). Only montages made of cuts, speed and sound',
       sonoridad: 'Sound loudness in LUFS, -30 to -5 (-14 social media, -23 TV)',
+      canales: '"5.1"',
       minutos: 'Time limit (60)',
     },
   },
