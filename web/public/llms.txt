@@ -5,7 +5,7 @@
 ## Páginas
 
 - [Inicio](/): qué es, demo con el timeline, funciones, descarga y preguntas.
-- [Descargar](/descargar): instalador normal (necesita FFmpeg) e instalador completo con FFmpeg (unos 325 MB; es el que descargan los botones de la web). Requisitos.
+- [Descargar](/descargar): el instalador, con FFmpeg dentro (unos 325 MB; es el que descargan los botones de la web). Requisitos.
 - [Funciones](/funciones): las áreas de la aplicación.
 - [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, multicámara, exportar sin recodificar.
 - [Motion graphics](/funciones/motion-graphics): 940 piezas animadas, 59 plantillas, fotogramas clave, materiales, Lottie y SVG, alinear varias capas.

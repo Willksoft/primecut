@@ -39,8 +39,8 @@ export default function Support() {
 
       <h3>I can’t import or export videos</h3>
       <p>
-        FFmpeg is needed to read and write video. If you installed the standard version and don’t have FFmpeg on your
-        computer, download the installer that includes FFmpeg from{' '}
+        FFmpeg is needed to read and write video, and the installer already includes it. If it is missing (for example,
+        because you installed an earlier version without it), download the installer from{' '}
         <Link href={ruta('en', '/descargar')}>Download</Link> and run it over the one you have: your projects are not
         touched.
       </p>
@@ -88,7 +88,7 @@ export default function Support() {
       <ul>
         <li>Windows 10 and 11, 64-bit.</li>
         <li>WebView2 (comes with Windows 11 and almost always with Windows 10).</li>
-        <li>FFmpeg, which is already included in the full installer.</li>
+        <li>FFmpeg, which is already included in the installer.</li>
       </ul>
     </PaginaTexto>
   )

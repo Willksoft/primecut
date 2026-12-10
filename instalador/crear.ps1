@@ -1,12 +1,12 @@
 ﻿# Empaqueta la carpeta app\ en dist\PrimeCutPro-Setup.exe con IExpress, que trae Windows.
-# Con -ConFFmpeg el instalador lleva dentro FFmpeg y funciona en un equipo sin nada instalado.
-param([string]$App, [switch]$ConFFmpeg)
+# El instalador lleva dentro FFmpeg y funciona en un equipo sin nada instalado: no hay otra versión.
+param([string]$App)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $App) { $App = Join-Path $root 'app' }
 $dist = Join-Path $root 'dist'
 $staging = Join-Path $dist 'paquete'
-$setup = Join-Path $dist $(if ($ConFFmpeg) { 'PrimeCutPro-Setup-completo.exe' } else { 'PrimeCutPro-Setup.exe' })
+$setup = Join-Path $dist 'PrimeCutPro-Setup.exe'
 
 if (-not (Test-Path -LiteralPath (Join-Path $app 'Prime Cut Pro.exe'))) { throw 'Primero genera la aplicación con publicar.cmd.' }
 # Con certificado (ver firmar.ps1), la aplicación va firmada dentro del paquete y el instalador también.
@@ -21,20 +21,18 @@ if (Test-Path -LiteralPath $setup) { Remove-Item -LiteralPath $setup -Force }
 $files = 'app.zip', 'instalar.ps1', 'desinstalar.ps1'
 $tools = Join-Path $staging 'ffmpeg.zip'
 if (Test-Path -LiteralPath $tools) { Remove-Item -LiteralPath $tools -Force }
-if ($ConFFmpeg) {
-    $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
-    # winget deja en el PATH un enlace: se copia el archivo de verdad.
-    $link = (Get-Item -LiteralPath $ffmpeg).Target
-    if ($link) { $ffmpeg = @($link)[0] }
-    $bin = Split-Path $ffmpeg
-    $license = Join-Path (Split-Path $bin) 'LICENSE'
-    if (-not (Test-Path -LiteralPath $license)) { throw "No encuentro la licencia de FFmpeg en $license; sin ella no se puede incluir." }
-    $notice = Join-Path $staging 'FFmpeg-LICENSE.txt'
-    Copy-Item -LiteralPath $license -Destination $notice -Force
-    Compress-Archive -Path $ffmpeg, (Join-Path $bin 'ffprobe.exe'), $notice -DestinationPath $tools
-    Remove-Item -LiteralPath $notice -Force
-    $files += 'ffmpeg.zip'
-}
+$ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
+# winget deja en el PATH un enlace: se copia el archivo de verdad.
+$link = (Get-Item -LiteralPath $ffmpeg).Target
+if ($link) { $ffmpeg = @($link)[0] }
+$bin = Split-Path $ffmpeg
+$license = Join-Path (Split-Path $bin) 'LICENSE'
+if (-not (Test-Path -LiteralPath $license)) { throw "No encuentro la licencia de FFmpeg en $license; sin ella no se puede incluir." }
+$notice = Join-Path $staging 'FFmpeg-LICENSE.txt'
+Copy-Item -LiteralPath $license -Destination $notice -Force
+Compress-Archive -Path $ffmpeg, (Join-Path $bin 'ffprobe.exe'), $notice -DestinationPath $tools
+Remove-Item -LiteralPath $notice -Force
+$files += 'ffmpeg.zip'
 $strings = (0..($files.Count - 1) | ForEach-Object { "FILE$_=`"$($files[$_])`"" }) -join "`r`n"
 $entries = (0..($files.Count - 1) | ForEach-Object { "%FILE$_%=" }) -join "`r`n"
 

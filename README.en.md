@@ -1,4 +1,4 @@
-<!-- fuente: README.md bd3838a69d3f -->
+<!-- fuente: README.md 4e42e4ecf2f8 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -20,10 +20,9 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 Free, no account and no administrator permissions. The installers are in the
 [latest release](https://github.com/Willksoft/primecut/releases/latest):
 
-| Installer | Who it is for |
+| Installer | What it includes |
 |---|---|
-| [`PrimeCutPro-Setup-completo.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup-completo.exe) | Most people: it includes FFmpeg and works on a computer with nothing installed |
-| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | If you already have [FFmpeg](https://ffmpeg.org) installed (smaller) |
+| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | Everything: it includes FFmpeg and works on a computer with nothing installed |
 
 It has also been submitted to the **Microsoft Store** (in certification); that copy updates itself from the Store.
 
@@ -52,7 +51,7 @@ no projects, to send from Support). The installer is not signed, so Windows may 
 | Graphics | With WebGL 2 (any Intel, AMD or NVIDIA with up-to-date drivers) | Dedicated graphics card for 4K and many layers |
 | Memory | 8 GB of RAM | 16 GB for 4K, multicam or many layers |
 | Disk | About 350 MB installed (plus FFmpeg in the complete one) and up to 2 GB of preview cache | SSD |
-| Components | WebView2 (comes with Windows 11 and with Edge on Windows 10). FFmpeg, included in the complete installer | — |
+| Components | WebView2 (comes with Windows 11 and with Edge on Windows 10). FFmpeg, included in the installer | — |
 | Internet | Not needed to edit or export. Only for the catalog fonts and the maps the first time, to download the subtitle model and to notify of new versions | — |
 | AI (optional) | Node.js 24, included in the installer. An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
 
@@ -101,9 +100,9 @@ included, and the sounds for the templates.
 .\instalador.cmd
 ```
 
-It creates `dist\PrimeCutPro-Setup.exe`. With `.\instalador.cmd completo` it also creates `dist\PrimeCutPro-Setup-completo.exe`
-(about 325 MB, takes about 10 minutes on this computer), which includes FFmpeg for computers with nothing installed. FFmpeg is
-GPL: for your own use there is nothing to do; if you distribute that installer, you have to comply with its license. It installs for the current user (no administrator permissions), creates shortcuts in the
+It creates `dist\PrimeCutPro-Setup.exe` (about 325 MB, takes about 10 minutes on this computer), which includes FFmpeg for
+computers with nothing installed; there is a single installer. FFmpeg is GPL: for your own use there is nothing to do; if you
+distribute the installer, you have to comply with its license. It installs for the current user (no administrator permissions), creates shortcuts in the
 Start menu and on the desktop, and is removed from Windows *Apps* («Aplicaciones»). To update, you run the new installer
 over the old one. The normal one needs FFmpeg on the computer.
 

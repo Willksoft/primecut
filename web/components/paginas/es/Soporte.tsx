@@ -38,9 +38,9 @@ export default function Soporte() {
 
       <h3>No puedo importar ni exportar videos</h3>
       <p>
-        Para leer y escribir video hace falta FFmpeg. Si instalaste la versión normal y no tienes FFmpeg en el equipo,
-        descarga el instalador con FFmpeg desde <Link href="/descargar">Descargar</Link> y ábrelo encima del que tienes: tus
-        proyectos no se tocan.
+        Para leer y escribir video hace falta FFmpeg, y el instalador ya lo lleva dentro. Si falta (por ejemplo, porque
+        instalaste una versión anterior sin él), descarga el instalador desde <Link href="/descargar">Descargar</Link> y
+        ábrelo encima del que tienes: tus proyectos no se tocan.
       </p>
 
       <h3>Los subtítulos automáticos no empiezan</h3>
@@ -86,7 +86,7 @@ export default function Soporte() {
       <ul>
         <li>{sitio.sistemas}.</li>
         <li>WebView2 (viene con Windows 11 y casi siempre con Windows 10).</li>
-        <li>FFmpeg, que ya viene dentro del instalador completo.</li>
+        <li>FFmpeg, que ya viene dentro del instalador.</li>
       </ul>
     </PaginaTexto>
   )

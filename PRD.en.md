@@ -233,7 +233,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 
 ## 9. Distribution and rights
 
-- Per-user installer, without administrator rights; a variant with FFmpeg inside (GPL: if it is distributed, its license must be honored). The app tells you about new versions and, with «Actualizar» (Update), downloads the installer and installs it on close.
+- Per-user installer, without administrator rights; a single installer, with FFmpeg inside (GPL: if it is distributed, its license must be honored). The app tells you about new versions and, with «Actualizar» (Update), downloads the installer and installs it on close.
 - Public repository on GitHub (Willksoft/primecut), open source under the MIT license since 12/8/2026; third-party material and the brand are left out (`AVISOS-DE-TERCEROS.md`).
 - **Before selling:** the audio in `audios`, `audios-plantillas`, `sonidos-plantillas`, part of `ejemplo/` and several sound packs come from third parties. They are in the repository and in the installers, listed in `AVISOS-DE-TERCEROS.md`; it cannot be sold without the rights.
 - Mac: `.dmg` and `.zip`, unsigned and not notarized (that needs an Apple Developer account). Linux: `.AppImage` and `.deb` (the `.deb` installs FFmpeg and zenity); they can be published on GitHub Releases and, later, on Flathub or the Snap Store. None is published without being asked.
@@ -267,7 +267,7 @@ Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in Engli
 | Modest computers: choppy preview and slow export with pieces | Medium | Measure again; export without videos is already composed by the interface |
 | Too many options for beginners | Medium | Simplify the experience and lean on ready-made projects |
 | Phone videos with variable fps | Medium | The real time of each frame is used; test with more footage |
-| Depending on WebView2 and installed FFmpeg | Low | The installer warns; there is a variant with FFmpeg |
+| Depending on WebView2 and installed FFmpeg | Low | The installer already includes FFmpeg |
 
 ## 12. How we will know it works
 

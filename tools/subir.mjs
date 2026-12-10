@@ -6,7 +6,7 @@
 //   subir.cmd comprobar             npm run check (tipos, linter y todas las pruebas)
 //   subir.cmd cambios               regenera CHANGELOG.md y sella las traducciones de la documentación
 //   subir.cmd web                   compila la web (npm run build en web/)
-//   subir.cmd instaladores          genera dist\PrimeCutPro-Setup.exe y dist\PrimeCutPro-Setup-completo.exe
+//   subir.cmd instaladores          genera dist\PrimeCutPro-Setup.exe (con FFmpeg dentro)
 //
 // Solo existe el remoto `willksoft` (Willksoft/primecut) y se trabaja en `main`.
 import { spawnSync } from 'node:child_process'
@@ -90,7 +90,7 @@ switch (orden) {
     correr('npm', ['run', 'build'], { cwd: path.join(RAIZ, 'web') })
     break
   case 'instaladores':
-    correr('cmd', ['/c', 'instalador.cmd', 'completo'])
+    correr('cmd', ['/c', 'instalador.cmd'])
     break
   default:
     subir([orden, ...resto].join(' '))

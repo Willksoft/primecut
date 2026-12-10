@@ -12,6 +12,11 @@ public partial class App : System.Windows.Application
             // Sale ya, antes de que se cree la ventana de StartupUri.
             Environment.Exit(0);
         }
+        // Una sola Prime Cut Pro abierta: si ya hay una, esta le pide que se ponga delante y se cierra sin abrir ventana.
+        if (SingleInstance.Interactive(e.Args) && !SingleInstance.TryBecomeOnly())
+        {
+            Environment.Exit(0);
+        }
         // Si FFmpeg viene junto al ejecutable, se usa ese; si no, el instalado en el equipo.
         var ffmpeg = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
         var ffprobe = Path.Combine(AppContext.BaseDirectory, "ffprobe.exe");

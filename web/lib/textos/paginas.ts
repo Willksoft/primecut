@@ -7,7 +7,7 @@ const es = {
     titulo: 'Descarga Prime Cut Pro gratis',
     metaTitulo: 'Descargar gratis para Windows',
     metaDescripcion: (nombre: string, version: string) =>
-      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Instalador normal o completo con FFmpeg, sin cuenta y sin permisos de administrador. También para Mac y Linux, en pruebas.`,
+      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Un solo instalador, con FFmpeg dentro, sin cuenta y sin permisos de administrador. También para Mac y Linux, en pruebas.`,
     entrada: (version: string, sistemas: string) => `Versión ${version} para ${sistemas}. También para Mac y Linux, en pruebas.`,
     instaladores: 'Instaladores',
     comoSeInstala: 'Cómo se instala',
@@ -78,7 +78,7 @@ const en: typeof es = {
     titulo: 'Download Prime Cut Pro free',
     metaTitulo: 'Download Prime Cut Pro free for Windows',
     metaDescripcion: (nombre, version) =>
-      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. Standard installer or the full one with FFmpeg included. No account and no administrator permissions. Also for Mac and Linux, in testing.`,
+      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. A single installer with FFmpeg included. No account and no administrator permissions. Also for Mac and Linux, in testing.`,
     entrada: (version, sistemas) => `Version ${version} for ${sistemas}. Also for Mac and Linux, in testing.`,
     instaladores: 'Installers',
     comoSeInstala: 'How to install',

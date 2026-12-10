@@ -18,8 +18,7 @@ npm run lint
 | Variable | Para qué |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Dominio final, p. ej. `https://primecut.app`. Sin ella usa el dominio de producción de Vercel. |
-| `NEXT_PUBLIC_DESCARGA_URL` | Enlace del instalador normal. Mientras falte, los botones llevan a `/descargar`. |
-| `NEXT_PUBLIC_DESCARGA_COMPLETA_URL` | Enlace del instalador completo (con FFmpeg). |
+| `NEXT_PUBLIC_DESCARGA_URL` | Enlace del instalador (lleva FFmpeg dentro). Mientras falte, los botones llevan a `/descargar`. |
 
 Los datos que cambian con cada versión (número de versión, tamaño del instalador, la promo y sus capítulos) están en
 `lib/sitio.ts`. Los textos de funciones y preguntas, en `lib/contenido.ts`.

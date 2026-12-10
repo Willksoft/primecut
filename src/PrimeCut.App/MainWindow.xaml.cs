@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         {
             // Doble clic en un .pcp: esta aplicación los abre, y los que llegan con la ventana abierta van a la interfaz.
             _ = Task.Run(OpenWith.Register);
-            _ = OpenWith.ListenAsync(path => Dispatcher.BeginInvoke(() => PluginOpened(path)), closing.Token);
+            _ = OpenWith.ListenAsync(path => Dispatcher.BeginInvoke(() => PluginOpened(path)), closing.Token, () => Dispatcher.BeginInvoke(BringToFront));
         }
         // En la autoprueba solo ajustes y sonido necesitan biblioteca; las demás esperan una vacía.
         if (!Headless && (!Selftest || arguments[2] is "ajustes" or "sound"))
@@ -102,6 +102,18 @@ public partial class MainWindow : Window
                 Close();
             }
         };
+    }
+
+    /// <summary>Otra Prime Cut Pro quiso abrirse: esta ventana se pone delante, aunque esté minimizada.</summary>
+    private void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
+        // Windows no deja que una aplicación se ponga delante sola: subir y bajar «siempre encima» lo consigue.
+        Topmost = true;
+        Topmost = false;
+        Focus();
     }
 
     /// <summary><c>--selftest guion informe.json video...</c>: la interfaz se prueba sola y se cierra.</summary>

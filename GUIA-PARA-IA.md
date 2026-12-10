@@ -47,7 +47,7 @@ aplicación sobre lo que la persona está viendo.
 |---|---|
 | Todos menos la demo | Windows 10/11 de 64 bits con la app instalada (<https://primecutpro.vercel.app/descargar>) o este repositorio compilado (`run.cmd`) |
 | MCP, consola, servidor, harness | Node.js 24 o posterior (el instalador lo trae, en la carpeta `agent` de la app: `primecut.mjs` en lugar de `agent/cli.ts`) |
-| Exportar | FFmpeg: el instalador «completo» lo trae; con el normal hay que instalarlo |
+| Exportar | FFmpeg: el instalador lo trae; si compilas desde el código hay que instalarlo |
 | Subtítulos automáticos | El modelo de voz: lo descarga la persona en Texto → Subtítulos |
 | Ver lo que haces | Un modelo que vea imágenes (los cuadros que pinta la app); sin imágenes se trabaja a ciegas |
 | La demo | Solo un navegador moderno (Chrome o Edge para exportar en MP4) |

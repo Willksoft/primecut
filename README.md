@@ -19,10 +19,9 @@ videos animados con piezas y proyectos ya hechos, y un timeline completo para mo
 Gratis, sin cuenta y sin permisos de administrador. Los instaladores están en el
 [último release](https://github.com/Willksoft/primecut/releases/latest):
 
-| Instalador | Para quién |
+| Instalador | Qué lleva |
 |---|---|
-| [`PrimeCutPro-Setup-completo.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup-completo.exe) | La mayoría: lleva FFmpeg dentro y funciona en un equipo sin nada instalado |
-| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | Si ya tienes [FFmpeg](https://ffmpeg.org) instalado (más pequeño) |
+| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | Todo: lleva FFmpeg dentro y funciona en un equipo sin nada instalado |
 
 También está enviada a la **Microsoft Store** (en certificación); esa copia se actualiza sola desde la Store.
 
@@ -50,7 +49,7 @@ no firma y sigue igual.
 | Gráfica | Con WebGL 2 (cualquier Intel, AMD o NVIDIA con controladores al día) | Gráfica dedicada para 4K y muchas capas |
 | Memoria | 8 GB de RAM | 16 GB para 4K, multicámara o muchas capas |
 | Disco | Unos 350 MB instalada (más FFmpeg en la completa) y hasta 2 GB de caché de vistas previas | SSD |
-| Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador completo | — |
+| Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador | — |
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
 | IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
 
@@ -99,9 +98,9 @@ incluido, y los sonidos de las plantillas.
 .\instalador.cmd
 ```
 
-Crea `dist\PrimeCutPro-Setup.exe`. Con `.\instalador.cmd completo` crea además `dist\PrimeCutPro-Setup-completo.exe`
-(unos 325 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos sin nada instalado. FFmpeg es
-GPL: para uso propio no hay nada que hacer; si repartes ese instalador, hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
+Crea `dist\PrimeCutPro-Setup.exe` (unos 325 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos
+sin nada instalado; hay un solo instalador. FFmpeg es GPL: para uso propio no hay nada que hacer; si repartes el instalador,
+hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
 menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
 encima. El normal necesita FFmpeg en el equipo.
 

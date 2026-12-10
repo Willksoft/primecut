@@ -685,8 +685,8 @@ export const preguntas = [
   },
   { p: 'Does it work on Mac or on a phone?', r: 'On Mac and Linux, yes, in testing: they are on the download page (Mac with Apple Silicon or Intel; Linux as an AppImage or .deb). Where it is tested is 64-bit Windows 10 and 11. Not on phones.' },
   {
-    p: 'What is FFmpeg and which installer should I choose?',
-    r: 'FFmpeg is the program that reads and writes videos. If you don\'t know whether you have it, choose the installer with FFmpeg: it\'s built in and you don\'t have to install anything else.',
+    p: 'What is FFmpeg and do I have to install it?',
+    r: 'FFmpeg is the program that reads and writes videos. You don\'t have to install it: the Prime Cut Pro installer includes it.',
   },
   {
     p: 'Do I need to know editing or animation?',

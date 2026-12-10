@@ -1,6 +1,6 @@
 /** Piezas de página, casi todas sin JavaScript (el panel de agentes usa el componente animado). */
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Check, Download, PackageOpen, Plus } from '@/components/glifos'
+import { ArrowRight, ArrowUpRight, Check, Download, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
 import { OtrosSistemas } from './OtrosSistemas'
 import { medioDe } from '@/lib/medios'
@@ -95,14 +95,14 @@ export function Preguntas({ lang, lista }: { lang: Idioma; lista?: { p: string; 
   )
 }
 
-/** Las dos maneras de instalar, como tarjetas de plan. */
+/** El instalador, como tarjeta de plan. */
 export function Planes({ lang }: { lang: Idioma }) {
   const x = portada[lang].bloques
   const web = sitioDe(lang)
   return (
     <>
-      <div className="planes">
-        <div className="tarjeta plan">
+      <div className="planes planes--uno">
+        <div className="tarjeta tarjeta--destacada plan">
           <h3>
             <Download aria-hidden="true" /> {x.instalador}
           </h3>
@@ -110,28 +110,10 @@ export function Planes({ lang }: { lang: Idioma }) {
           <p className="plan__precio">
             {x.gratis} <small>{x.paraSiempre}</small>
           </p>
-          <BotonDescarga lang={lang} variante="borde" completa={false} ancho>
-            {x.descargarInstalador}
+          <BotonDescarga lang={lang} variante="holo" ancho>
+            {x.descargarInstalador(web.tamano)}
           </BotonDescarga>
           <p className="plan__letra">{x.version(sitio.version)}</p>
-          <div className="plan__division" />
-          <p className="plan__subtitulo">{x.necesitas}</p>
-          <Checks lista={[x.ffmpegInstalado, web.sistemas, x.webview]} />
-        </div>
-
-        <div className="tarjeta tarjeta--destacada plan">
-          <span className="plan__insignia insignia insignia--solida">{x.recomendado}</span>
-          <h3>
-            <PackageOpen aria-hidden="true" /> {x.completo}
-          </h3>
-          <p className="plan__descripcion">{x.completoTexto}</p>
-          <p className="plan__precio">
-            {x.gratis} <small>{x.paraSiempre}</small>
-          </p>
-          <BotonDescarga lang={lang} variante="holo" completa ancho>
-            {x.descargarCompleto(web.tamanoCompleto)}
-          </BotonDescarga>
-          <p className="plan__letra">{x.versionCompleto(sitio.version)}</p>
           <div className="plan__division" />
           <p className="plan__subtitulo">{x.necesitas}</p>
           <Checks lista={[web.sistemas, x.webview, x.nadaMas]} />

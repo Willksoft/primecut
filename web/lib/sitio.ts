@@ -5,8 +5,7 @@ import type { Idioma } from './i18n'
  *
  * Los enlaces de descarga se ponen con variables de entorno en Vercel (Settings → Environment Variables),
  * sin tocar el código:
- *   NEXT_PUBLIC_DESCARGA_URL           instalador normal (necesita FFmpeg)
- *   NEXT_PUBLIC_DESCARGA_COMPLETA_URL  instalador con FFmpeg dentro (unos 325 MB)
+ *   NEXT_PUBLIC_DESCARGA_URL           el instalador (lleva FFmpeg dentro; unos 325 MB)
  *   NEXT_PUBLIC_SITE_URL               otra dirección pública (si no, https://primecutpro.app en producción)
  */
 
@@ -41,8 +40,7 @@ export const sitio = {
   sistemas: 'Windows 10 y 11 de 64 bits',
   // Sin variable, el instalador del último release de GitHub (el repositorio es público).
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,
-  descargaCompleta: process.env.NEXT_PUBLIC_DESCARGA_COMPLETA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup-completo.exe`,
-  /** La página del último release: los dos instaladores y lo que cambió. */
+  /** La página del último release: el instalador y lo que cambió. */
   releases: `${RELEASES}/latest`,
   /** Mac y Linux (en pruebas): los paquetes de este release. */
   paquetes: {
@@ -56,7 +54,7 @@ export const sitio = {
   /** El código, abierto con licencia MIT (salvo el material de terceros de AVISOS-DE-TERCEROS.md). */
   repositorio: REPOSITORIO,
   avisosTerceros: `${REPOSITORIO}/blob/main/AVISOS-DE-TERCEROS.md`,
-  tamanoCompleto: '325 MB',
+  tamano: '325 MB',
   /** Quien publica Prime Cut Pro y responde de él. */
   titular: 'Willksoft',
   correo: 'willksoft@gmail.com',
@@ -64,18 +62,18 @@ export const sitio = {
 
 /** Lo que cambia con el idioma: `sitioDe('en').lema`. */
 const traducido = {
-  es: { lema: sitio.lema, descripcion: sitio.descripcion, sistemas: sitio.sistemas, tamanoCompleto: sitio.tamanoCompleto },
+  es: { lema: sitio.lema, descripcion: sitio.descripcion, sistemas: sitio.sistemas, tamano: sitio.tamano },
   en: {
     lema: 'Bring your ideas to life',
     descripcion:
       'Free motion graphics for Windows: 940 animated pieces, 59 templates, 3D, plugins, and AI agents. No account, no cloud.',
     sistemas: 'Windows 10 and 11, 64-bit',
-    tamanoCompleto: '325 MB',
+    tamano: '325 MB',
   },
 } as const
 
 export const sitioDe = (lang: Idioma) => ({ ...sitio, ...traducido[lang] })
 
-export const hayDescarga = Boolean(sitio.descarga || sitio.descargaCompleta)
+export const hayDescarga = Boolean(sitio.descarga)
 
 export const absoluta = (ruta: string) => new URL(ruta, sitio.url).toString()

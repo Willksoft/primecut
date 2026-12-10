@@ -37,8 +37,29 @@ public static class OpenWith
         }
     }
 
-    /// <summary>Atiende los archivos que llegan de otros dobles clics mientras esta ventana siga abierta.</summary>
-    public static async Task ListenAsync(Action<string> opened, CancellationToken ct)
+    /// <summary>Lo que manda una segunda Prime Cut Pro a la primera para que se ponga delante (no es una ruta: ninguna lo es).</summary>
+    private const string ActivateSignal = "\u0001activar";
+
+    /// <summary>Pide a la Prime Cut Pro abierta que se ponga delante. False si no contesta (todavía no escucha, o no hay ninguna).</summary>
+    public static bool SendActivate()
+    {
+        try
+        {
+            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            pipe.Connect(300);
+            var bytes = Encoding.UTF8.GetBytes(ActivateSignal);
+            pipe.Write(bytes, 0, bytes.Length);
+            pipe.Flush();
+            return true;
+        }
+        catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Atiende los archivos que llegan de otros dobles clics, y los avisos de una segunda aplicación, mientras esta ventana siga abierta.</summary>
+    public static async Task ListenAsync(Action<string> opened, CancellationToken ct, Action? activate = null)
     {
         while (!ct.IsCancellationRequested)
         {
@@ -48,7 +69,8 @@ public static class OpenWith
                 await pipe.WaitForConnectionAsync(ct);
                 using var reader = new StreamReader(pipe, Encoding.UTF8);
                 var path = (await reader.ReadToEndAsync(ct)).Trim();
-                if (path.Length is > 0 and < 1000 && PluginPackage.IsPackage(path)) opened(path);
+                if (path == ActivateSignal.Trim()) activate?.Invoke();
+                else if (path.Length is > 0 and < 1000 && PluginPackage.IsPackage(path)) opened(path);
             }
             catch (OperationCanceledException)
             {

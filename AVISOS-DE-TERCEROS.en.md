@@ -1,4 +1,4 @@
-<!-- fuente: AVISOS-DE-TERCEROS.md da269674d3bb -->
+<!-- fuente: AVISOS-DE-TERCEROS.md 9e907482bba3 -->
 # Third-party notices
 
 *[Español](AVISOS-DE-TERCEROS.md) · English*
@@ -34,7 +34,7 @@ license.
 | Lucide (starting icons) | The interface | ISC ([`tools/licencias`](tools/licencias/Lucide-ISC-LICENSE.txt)) |
 | Steinberg's VST 3 SDK (the `vst\primecut-vst.exe` component) | Downloaded when building (`src/PrimeCut.Vst`); its notice ships next to the program | MIT |
 | Node.js (ships with the installer) | Installer | MIT and others ([`tools/licencias`](tools/licencias/Node-LICENSE.txt)) |
-| FFmpeg (only in the "complete" installer, not in this repository) | Installer | GPL: whoever distributes that installer has to comply with it (offer its source code) |
+| FFmpeg (only in the installer, not in this repository) | Installer | GPL: whoever distributes that installer has to comply with it (offer its source code) |
 | npm and NuGet packages | Each part's `package.json`, `*.csproj` | Each package's own (MIT, Apache-2.0, BSD…) |
 | The fonts that are downloaded when used | Not in the repository | Those of Google Fonts (OFL or Apache-2.0) |
 
