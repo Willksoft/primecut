@@ -11,6 +11,7 @@ import TUTORIALES from '../contenido/tutoriales/generado/rutas.json'
 /** Primera parte de la dirección: en español (la carpeta) → en inglés. */
 const SECCIONES: Record<string, string> = {
   descargar: 'download',
+  conectar: 'connect',
   funciones: 'features',
   preguntas: 'faq',
   privacidad: 'privacy',

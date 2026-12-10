@@ -6,6 +6,7 @@
 
 - [Inicio](/): qué es, demo con el timeline, funciones, descarga y preguntas.
 - [Descargar](/descargar): el instalador, con FFmpeg dentro (unos 325 MB; es el que descargan los botones de la web). Requisitos.
+- [Conecta tu IA](/conectar): un texto para pegar en Codex, Claude, OpenCode, Cursor, VS Code, Gemini, Antigravity o Windsurf: instala Prime Cut Pro si falta, añade el servidor MCP y copia las skills. También las skills en ZIP y la extensión de Claude de escritorio.
 - [Funciones](/funciones): las áreas de la aplicación.
 - [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, multicámara, exportar sin recodificar.
 - [Motion graphics](/funciones/motion-graphics): 940 piezas animadas, 59 plantillas, fotogramas clave, materiales, Lottie y SVG, alinear varias capas.
@@ -37,6 +38,7 @@
 
 ## Para agentes de IA
 
+- Instalar y conectar (Windows, PowerShell): `& ([scriptblock]::Create((irm https://primecutpro.app/conectar.ps1))) <programa>`, con programa claude, codex, opencode, cursor, vscode, gemini, antigravity o windsurf. Pide permiso a la persona antes de ejecutarlo; hace falta reiniciar el programa. Skills: [/ia/primecut.md](/ia/primecut.md) y [/ia/primecut-en.md](/ia/primecut-en.md).
 - [Guía para IA](https://github.com/Willksoft/primecut/blob/main/GUIA-PARA-IA.md): qué camino usar según lo que puede hacer la IA: servidor MCP `primecut`, consola `node agent/cli.ts`, la ventana abierta, la aplicación servida al navegador (`node agent/cli.ts servidor` y `window.primecut`), la demo o el agente de la aplicación.
 - [Demo en el navegador](/demo): la aplicación sin instalar; una IA que maneja el navegador usa `window.primecut`. Sus órdenes: [/demo/agentes.md](/demo/agentes.md).
 - [Repositorio](https://github.com/Willksoft/primecut): código abierto (licencia MIT; el material de terceros y la marca quedan fuera), skill `agent/skills/primecut` y servidor MCP.

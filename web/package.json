@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "docs": "node scripts/documentacion.mjs && node scripts/tutoriales.mjs",
+    "docs": "node scripts/documentacion.mjs && node scripts/tutoriales.mjs && node scripts/ia.mjs",
     "predev": "npm run docs",
     "dev": "next dev",
     "prebuild": "npm run docs",

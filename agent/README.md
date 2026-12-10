@@ -4,6 +4,9 @@
 
 Pide un video a tu agente («haz un reel de 15 s con mi logo y tres notificaciones»), o pásale un video de referencia («recrea C:\Videos\anuncio.mp4 con mi marca»), y deja el proyecto listo para retocarlo y exportarlo en Prime Cut Pro.
 
+**Conectarla sin saber de consolas:** [primecutpro.app/conectar](https://primecutpro.app/conectar) (el guion es
+[`web/public/conectar.ps1`](../web/public/conectar.ps1); la extensión para el chat de Claude, [`extension-claude/`](extension-claude)).
+
 ## Recrear un video de referencia
 
 El agente hace el mismo recorrido que haría una persona:

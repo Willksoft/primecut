@@ -20,6 +20,7 @@ import { ruta } from '@/lib/rutas'
 import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
 import { comun } from '@/lib/textos/comun'
 import { secciones } from '@/lib/textos/secciones'
+import { conectar } from '@/lib/textos/conectar'
 import { paginas } from '@/lib/textos/paginas'
 
 /** Los clips grabados de la aplicación que enseña cada función. */
@@ -84,9 +85,15 @@ export default async function PaginaFuncion({ params }: Props) {
           <p className="entrada">{funcion.resumen}</p>
           <div className="portada__acciones">
             <BotonDescarga lang={lang} />
-            <a className="boton boton--borde" href="/demo">
-              {x.pruebalo}
-            </a>
+            {funcion.slug === 'agentes-de-ia' ? (
+              <Link className="boton boton--borde" href={ruta(lang, '/conectar')}>
+                {conectar[lang].enlace}
+              </Link>
+            ) : (
+              <a className="boton boton--borde" href="/demo">
+                {x.pruebalo}
+              </a>
+            )}
           </div>
         </div>
       </section>

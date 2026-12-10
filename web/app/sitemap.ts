@@ -24,6 +24,7 @@ type Entrada = {
 const paginas: Entrada[] = [
   { interna: '/', frecuencia: 'weekly', prioridad: 1, imagen: capturas.interfaz.src },
   { interna: '/descargar', frecuencia: 'weekly', prioridad: 0.9 },
+  { interna: '/conectar', frecuencia: 'monthly', prioridad: 0.8 },
   { interna: '/funciones', frecuencia: 'monthly', prioridad: 0.8 },
   ...funciones.map((f) => ({ interna: `/funciones/${f.slug}`, frecuencia: 'monthly' as const, prioridad: 0.7, imagen: medioDe(f.slug).poster })),
   { interna: '/preguntas', frecuencia: 'monthly', prioridad: 0.6 },

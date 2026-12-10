@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       // primecutpro.vercel.app sigue respondiendo (la app busca ahí las versiones nuevas), pero es una copia del
       // sitio: que los buscadores indexen solo primecutpro.app.
       { source: '/:ruta*', has: [{ type: 'host', value: 'primecutpro.vercel.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
+      // Se lee en el navegador y PowerShell lo recibe como texto.
+      { source: '/conectar.ps1', headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] },
       { source: '/media/:archivo*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }] },
     ]
   },

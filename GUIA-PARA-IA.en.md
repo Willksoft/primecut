@@ -1,4 +1,4 @@
-<!-- fuente: GUIA-PARA-IA.md 4af5f41827fa -->
+<!-- fuente: GUIA-PARA-IA.md a240076c5604 -->
 # How to use Prime Cut Pro with an AI
 
 *[Español](GUIA-PARA-IA.md) · English*
@@ -51,6 +51,17 @@ what the person is looking at.
 | Automatic subtitles | The voice model: the person downloads it in Text → Subtitles («Texto → Subtítulos») |
 | Seeing what you do | A model that can see images (the frames the app paints); without images you work blind |
 | The demo | Just a modern browser (Chrome or Edge to export as MP4) |
+
+**Quickest for the person:** <https://primecutpro.app/en/connect>. They pick their program, copy a text and paste it to
+you; the command inside installs the app if it is missing, connects you through MCP and copies the skills. If you run it,
+ask first:
+
+```
+& ([scriptblock]::Create((irm https://primecutpro.app/conectar.ps1))) codex
+```
+
+It takes `claude`, `codex`, `opencode`, `cursor`, `vscode`, `gemini`, `antigravity` and `windsurf`; with no name
+(`irm https://primecutpro.app/conectar.ps1 | iex`), it connects the ones it finds. The program must be restarted afterwards.
 
 With the app installed you don't need this repository: Settings → Agents («Configuración → Agentes») connects the AI
 programs it finds on the computer and shows the MCP configuration to paste by hand.

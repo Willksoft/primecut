@@ -120,7 +120,7 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
 
           <div className="cabecera__derecha">
             <SelectorIdioma lang={lang} />
-            <Link className="pildora-brillo" href={a('/funciones/agentes-de-ia')}>
+            <Link className="pildora-brillo" href={a('/conectar')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z" />
               </svg>
@@ -153,6 +153,7 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
                 {f.nombre}
               </Link>
             ))}
+            <Link href={a('/conectar')}>{t.crearConIa}</Link>
             <a href="/demo">{t.pruebalo}</a>
             <Link href={a('/preguntas')}>{t.preguntas}</Link>
             <Link href={a('/documentacion')}>{t.documentacion}</Link>

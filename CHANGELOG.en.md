@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 6e2f52ad4327 -->
+<!-- fuente: CHANGELOG.md e24a0e5bd049 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -16,6 +16,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Automatic subtitles on Linux: they no longer depend on each distribution’s FFmpeg.
 - Word times are more exact in projects with many clips: subtitles, captions and “Cut by the text” no longer drift.
 - Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.
+- Website: the “Connect your AI” page, with a text to paste into Codex, Claude, OpenCode, Cursor and others: it installs the program, connects it through MCP and copies the skills. Also the skills as ZIP files and an extension for the Claude chat.
 - For agents: the `elegirTomas` action, and `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.
 
 ## 1.8.0 — 2026-12-10

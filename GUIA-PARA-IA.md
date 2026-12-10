@@ -52,6 +52,16 @@ aplicación sobre lo que la persona está viendo.
 | Ver lo que haces | Un modelo que vea imágenes (los cuadros que pinta la app); sin imágenes se trabaja a ciegas |
 | La demo | Solo un navegador moderno (Chrome o Edge para exportar en MP4) |
 
+**Lo más rápido para la persona:** <https://primecutpro.app/conectar>. Elige su programa, copia un texto y te lo pega; la
+orden que lleva instala la app si falta, te conecta por MCP y copia las skills. Si la ejecutas tú, pide permiso antes:
+
+```
+& ([scriptblock]::Create((irm https://primecutpro.app/conectar.ps1))) codex
+```
+
+Vale con `claude`, `codex`, `opencode`, `cursor`, `vscode`, `gemini`, `antigravity` y `windsurf`; sin nombre
+(`irm https://primecutpro.app/conectar.ps1 | iex`), conecta los que encuentre. Después hay que reiniciar el programa.
+
 Con la app instalada no hace falta este repositorio: Configuración → Agentes conecta los programas de IA que encuentra
 en el equipo y enseña la configuración MCP para pegarla a mano.
 

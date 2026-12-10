@@ -899,6 +899,9 @@ la variable de entorno `PRIMECUT_TRACE` (una ruta) apunta cada llamada a ffmpeg 
 
 ### Usarlo con una IA: skill, MCP y consola
 
+**Para empezar en un minuto:** [primecutpro.app/conectar](https://primecutpro.app/conectar). Copias un texto, lo pegas en
+Codex, Claude, OpenCode o la que uses, y ella instala el programa, se conecta y copia las skills.
+
 **¿Por dónde empieza una IA?** [GUIA-PARA-IA.md](GUIA-PARA-IA.md) dice qué camino usar (MCP, consola, la ventana abierta,
 el navegador, la demo o el agente de la aplicación) según lo que puede hacer la IA y lo que quiere la persona.
 

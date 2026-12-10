@@ -24,6 +24,7 @@ export const versiones: Version[] = [
       'Subtítulos automáticos en Linux: ya no dependen del FFmpeg de cada distribución.',
       'Los tiempos de cada palabra son más exactos en proyectos con muchos clips: subtítulos, captions y «Cortar por el texto» ya no se van desviando.',
       'Web: página «Editar por el texto», siete videos nuevos hechos en la aplicación y la lista de todas las funciones por temas.',
+      'Web: página «Conecta tu IA», con un texto para pegar en Codex, Claude, OpenCode, Cursor y otras: instala el programa, lo conecta por MCP y copia las skills. También las skills en ZIP y una extensión para el chat de Claude.',
       'Para los agentes: la acción `elegirTomas`, y `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.',
     ],
   },

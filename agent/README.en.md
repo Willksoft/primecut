@@ -1,4 +1,4 @@
-<!-- fuente: agent/README.md bf6e7da3e3fe -->
+<!-- fuente: agent/README.md e7274390f6e0 -->
 # Prime Cut Pro for agents: skill, MCP and console
 
 *[Español](README.md) · English*
@@ -8,6 +8,9 @@ Ask your agent for a video ("make a 15 s reel with my logo and three notificatio
 
 Command and field names are Spanish (`primecut_capas`, `tema`, `que`…): they are the API and do not change with the
 language. With `PRIMECUT_IDIOMA=en` the MCP server describes everything in English (see «In English» below).
+
+**Connecting it without consoles:** [primecutpro.app/en/connect](https://primecutpro.app/en/connect) (the script is
+[`web/public/conectar.ps1`](../web/public/conectar.ps1); the extension for the Claude chat, [`extension-claude/`](extension-claude)).
 
 ## Recreating a reference video
 

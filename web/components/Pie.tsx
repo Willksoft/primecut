@@ -51,6 +51,9 @@ export function Pie({ lang }: { lang: Idioma }) {
                 <Link href={a('/descargar')}>{t.descargar}</Link>
               </li>
               <li>
+                <Link href={a('/conectar')}>{t.crearConIa}</Link>
+              </li>
+              <li>
                 {/* La demo es la interfaz real servida aparte (public/demo): un enlace normal, no una ruta de Next. */}
                 <a href="/demo">{t.pruebaloNavegador}</a>
               </li>

@@ -1,4 +1,4 @@
-<!-- fuente: README.md 8a24bbedd549 -->
+<!-- fuente: README.md b1ca2a2877c9 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -785,6 +785,9 @@ the environment variable `PRIMECUT_TRACE` (a path) records every call to ffmpeg 
 ## Agents and console
 
 ### Using it with an AI: skill, MCP and console
+
+**To start in a minute:** [primecutpro.app/en/connect](https://primecutpro.app/en/connect). Copy a text, paste it into
+Codex, Claude, OpenCode or the one you use, and it installs the program, connects and copies the skills.
 
 **Where does an AI start?** [GUIA-PARA-IA.md](GUIA-PARA-IA.en.md) says which path to use (MCP, console, the open window, the browser, the demo or the application's agent) depending on what the AI can do and what the person wants.
 

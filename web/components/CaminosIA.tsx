@@ -1,4 +1,7 @@
+import Link from 'next/link'
 import type { Idioma } from '@/lib/i18n'
+import { ruta } from '@/lib/rutas'
+import { conectar } from '@/lib/textos/conectar'
 import { portada } from '@/lib/textos/portada'
 
 /** Las seis formas de manejar Prime Cut Pro con una IA (GUIA-PARA-IA.md), cada una con lo que hay que escribir o pulsar. */
@@ -9,6 +12,9 @@ export function CaminosIA({ lang }: { lang: Idioma }) {
       <div className="caminos__cabeza">
         <h3>{x.titulo}</h3>
         <p>{x.texto}</p>
+        <Link className="boton boton--blanco boton--chico" href={ruta(lang, '/conectar')}>
+          {conectar[lang].enlace}
+        </Link>
       </div>
       <ul className="caminos__lista">
         {x.lista.map((c) => (

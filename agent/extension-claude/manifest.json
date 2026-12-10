@@ -1,0 +1,23 @@
+{
+  "manifest_version": "0.3",
+  "name": "prime-cut-pro",
+  "display_name": "Prime Cut Pro",
+  "version": "1.0.0",
+  "description": "Crea y edita videos por capas con Prime Cut Pro. / Create and edit layered videos with Prime Cut Pro.",
+  "long_description": "Conecta Claude con Prime Cut Pro, el editor de video y motion graphics gratis para Windows: monta anuncios, intros y reels en capas, mira los cuadros, los corrige y los exporta. Necesita la aplicación instalada (https://primecutpro.app/descargar).\n\nConnects Claude to Prime Cut Pro, the free motion graphics and video editor for Windows. The app must be installed (https://primecutpro.app/en/download).",
+  "author": { "name": "Willksoft", "url": "https://primecutpro.app" },
+  "repository": { "type": "git", "url": "https://github.com/Willksoft/primecut" },
+  "homepage": "https://primecutpro.app",
+  "documentation": "https://primecutpro.app/conectar",
+  "support": "https://primecutpro.app/soporte",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
+  },
+  "tools_generated": true,
+  "keywords": ["video", "motion graphics", "editor", "primecut"],
+  "license": "MIT",
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=16.0.0" } }
+}

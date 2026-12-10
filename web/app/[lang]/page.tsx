@@ -238,7 +238,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </div>
             <div className="filas filas--agentes">
               {agentes.map(({ nombre, Logo }) => (
-                <Link key={nombre} className="fila-enlace" href={ruta(lang, '/funciones/agentes-de-ia')}>
+                <Link key={nombre} className="fila-enlace" href={ruta(lang, '/conectar')}>
                   <span className="fila-enlace__marca">
                     <Logo className="logo-agente" aria-hidden="true" />
                     {nombre}

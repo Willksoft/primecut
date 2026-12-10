@@ -13,6 +13,7 @@ export const versiones: Version[] = [
       'Automatic subtitles on Linux: they no longer depend on each distribution’s FFmpeg.',
       'Word times are more exact in projects with many clips: subtitles, captions and “Cut by the text” no longer drift.',
       'Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.',
+      'Website: the “Connect your AI” page, with a text to paste into Codex, Claude, OpenCode, Cursor and others: it installs the program, connects it through MCP and copies the skills. Also the skills as ZIP files and an extension for the Claude chat.',
       'For agents: the `elegirTomas` action, and `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.',
     ],
   },
