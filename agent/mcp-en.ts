@@ -173,7 +173,7 @@ export const TOOLS_EN: Record<string, English> = {
       hasta: 'End second of the stretch',
       transparente: 'Transparent background (ProRes 4444, WebM VP9 or PNG sequence)',
       hdr: 'Keep the HDR of the originals (10-bit HEVC). Only montages made of cuts, speed and sound',
-      sonoridad: 'Target loudness of all the sound in LUFS, from -30 to -5 (-14 social media, -16 podcast, -23 television); without it, the sound is not touched',
+      sonoridad: 'Sound loudness in LUFS, -30 to -5 (-14 social media, -23 TV)',
       minutos: 'Time limit (60)',
     },
   },

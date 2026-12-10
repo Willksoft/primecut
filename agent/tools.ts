@@ -688,7 +688,7 @@ export const TOOLS: Tool[] = [
       hasta: number('Segundo final del tramo'),
       transparente: boolean('Fondo transparente (ProRes 4444, WebM VP9 o secuencia PNG)'),
       hdr: boolean('Conservar el HDR de los originales (HEVC 10 bits). Solo montajes de cortes, velocidad y sonido'),
-      sonoridad: number('Sonoridad objetivo de todo el sonido en LUFS, de -30 a -5 (-14 redes, -16 podcast, -23 televisión); sin ella, no se toca'),
+      sonoridad: number('LUFS del sonido, -30 a -5 (-14 redes, -23 TV)'),
       minutos: number('Tiempo máximo (60)'),
     },
     required: ['proyecto'],
