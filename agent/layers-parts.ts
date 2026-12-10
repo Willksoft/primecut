@@ -11,6 +11,7 @@ import { systemFontProblem } from './systemfonts.ts'
 import { mineCurves } from './biblioteca.ts'
 import { tidyCurves } from '../ui/src/model/tonecurve.ts'
 import { tidyPuppet } from '../ui/src/model/puppet.ts'
+import { tidyStyle, type LayerStyle } from '../ui/src/model/layerstyle.ts'
 import * as core from './core.ts'
 import { color, COLOR_NAMES, fail, MASK_FIELDS, named, number, record, SLOT_NAMES, unknownIn, within, word, type Spec, toKey } from './layers-common.ts'
 
@@ -58,6 +59,40 @@ export function puppetFrom(item: Item, value: unknown): void {
   })
   item.puppet = tidyPuppet({ pins }) ?? fail('Ningún punto de la marioneta era válido.')
 }
+
+/** El estilo de capa como lo escribe un agente → sus campos. */
+const STYLE_PARTS = {
+  sombra: ['shadow', { color: 'color', fuerza: 'strength', suavidad: 'blur', x: 'x', y: 'y' }],
+  resplandor: ['glow', { color: 'color', fuerza: 'strength', tamano: 'size' }],
+  contorno: ['stroke', { color: 'color', grosor: 'size' }],
+} as const
+
+/** Sombra, resplandor y contorno de un video o una foto: {sombra?, resplandor?, contorno?}; vacío o null lo quita. */
+export function styleFrom(item: { layerStyle?: LayerStyle }, value: unknown): void {
+  const made: Record<string, unknown> = {}
+  if (value) {
+    const spec = record(value, 'estiloDeCapa')
+    unknownIn(spec, Object.keys(STYLE_PARTS), 'estiloDeCapa')
+    for (const [name, [part, fields]] of Object.entries(STYLE_PARTS)) {
+      if (!spec[name]) continue
+      const given = spec[name] === true ? {} : record(spec[name], `estiloDeCapa.${name}`)
+      unknownIn(given, Object.keys(fields), `estiloDeCapa.${name}`)
+      made[part] = Object.fromEntries(Object.entries(given).map(([field, v]) => [(fields as Record<string, string>)[field], field === 'color' ? color(v, `estiloDeCapa.${name}.color`) : number(v, `estiloDeCapa.${name}.${field}`)]))
+    }
+  }
+  const style = tidyStyle(made)
+  if (style) item.layerStyle = style
+  else delete item.layerStyle
+}
+
+/** El mismo estilo, contado con las palabras con las que se escribe. */
+export const styleTold = (style: LayerStyle): Spec =>
+  Object.fromEntries(
+    Object.entries(STYLE_PARTS).flatMap(([name, [part, fields]]) => {
+      const value = style[part] as Record<string, unknown> | undefined
+      return value ? [[name, Object.fromEntries(Object.entries(fields).map(([field, key]) => [field, value[key]]))]] : []
+    }),
+  )
 
 /** Una máscara descrita sobre la que ya hubiera; al cambiar de forma entra con lo que esa necesita. */
 function maskFrom(m: Spec, current: Mask | undefined, start: Partial<Mask> = {}): Mask {

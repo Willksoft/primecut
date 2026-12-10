@@ -10,6 +10,13 @@ public static class FFmpeg
     public static string Ffmpeg { get; set; } = "ffmpeg";
     public static string Ffprobe { get; set; } = "ffprobe";
 
+    /// <summary>
+    /// El whisper-cli que acompaña a la versión de Linux (tools/whisper-linux.sh), para los FFmpeg sin el filtro whisper;
+    /// null si no está.
+    /// </summary>
+    public static string? WhisperCli { get; set; } =
+        Path.Combine(AppContext.BaseDirectory, "whisper-cli") is var beside && File.Exists(beside) ? beside : null;
+
     /// <summary>Con la variable PRIMECUT_TRACE (una ruta), cada llamada a ffmpeg deja una línea: milisegundos y qué hizo. Para medir exportaciones lentas.</summary>
     public static void Trace(string what, long milliseconds)
     {
@@ -44,6 +51,10 @@ public static class FFmpeg
         }
         await ExecuteAsync(Ffmpeg, ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-progress", "pipe:1", .. args], ct, Line, true);
     }
+
+    /// <summary>Pasa la voz a texto con <see cref="WhisperCli"/>, de fondo como los demás trabajos largos.</summary>
+    internal static Task WhisperAsync(IEnumerable<string> args, CancellationToken ct) =>
+        ExecuteAsync(WhisperCli!, [.. args], ct, _ => { }, true);
 
     public static Task<string> ProbeAsync(IEnumerable<string> args, CancellationToken ct = default) =>
         ExecuteAsync(Ffprobe, ["-v", "error", .. args], ct);

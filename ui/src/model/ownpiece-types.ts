@@ -224,6 +224,25 @@ export const revisarClave = (clave: string): void => {
 
 export const OPERACIONES_COMPUESTAS: Record<string, string> = { '+=': '+', '-=': '-', '*=': '*', '/=': '/', '%=': '%', '**=': '**', '&=': '&', '|=': '|', '^=': '^', '<<=': '<<', '>>=': '>>', '>>>=': '>>>' }
 
+/** Cómo se ve un modelo 3D: grados de giro, luz y acabado. */
+export interface VistaModelo {
+  giro: number
+  inclinacion: number
+  ladeo: number
+  perspectiva: number
+  luz: number
+  lado: number
+  reflejos: number
+  acabado: string
+  color: string
+}
+
+/** Un modelo ya dibujado y cuánto más ancho que él es su imagen. */
+export interface ModeloVisto {
+  imagen: ImagenFuente
+  margen: number
+}
+
 // ---------- Contexto de ejecución ----------
 
 export interface Contexto {
@@ -234,6 +253,7 @@ export interface Contexto {
   llamadas: number
   fotos: ImagenFuente[]
   obtenerFoto: (indice: number) => ImagenFuente | null
+  obtenerModelo: (indice: number, vista: VistaModelo, pixeles: number) => ModeloVisto | null
   familia: string
   /** Los valores que la persona dejó en el inspector, por nombre. */
   ajustesValores: AjustesGuardados

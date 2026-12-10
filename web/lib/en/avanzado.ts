@@ -1,5 +1,5 @@
 /** English version of the advanced tools on the home page. */
-import { Activity, AudioLines, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
+import { Activity, AudioLines, Blend, Box, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
 import type { ClipEnAccion, Destacado } from '../avanzado'
 
 export const destacados: Destacado[] = [
@@ -22,6 +22,9 @@ export const destacados: Destacado[] = [
 ]
 
 export const enAccion: ClipEnAccion[] = [
+  { id: 'modelo-3d', desde: '1.9.0', titulo: '3D models', texto: 'Import a 3D object over your video, then turn, tilt and light it. Works with GLB, GLTF, OBJ and STL.', alt: 'A 3D rocket is imported over a drone shot, made smaller, tilted and spun.', Icono: Box },
+  { id: 'contorno', desde: '1.9.0', titulo: 'Outline, shadow and glow', texto: 'They follow the silhouette: with the background removed, the person looks like a sticker.', alt: 'A woman with no background over an orange sign that reads “EN VENTA”; a white outline and a shadow appear.', Icono: Blend },
+  { id: 'balance', desde: '1.9.0', titulo: 'Sound from side to side', texto: 'Add balance points and the sound crosses from one speaker to the other as it plays.', alt: 'A motorbike chases an ostrich and the sound balance moves from left to right.', Icono: AudioLines },
   { id: 'tapar-zona', titulo: 'Cover a face or an area', texto: 'Pixelate or blur a face, a license plate or anything else. Click “Follow” and it goes along with whatever moves.', alt: 'A face is pixelated in the Prime Cut Pro viewer and the box follows it while the person moves.', Icono: EyeOff },
   { id: 'superficie', titulo: 'Pin to a sign or screen', texto: 'Place four corners and your video stays put, with its turn and perspective, even when the camera moves.', alt: 'A burger ad is placed by its four corners on a banner and stays stuck as the camera moves.', Icono: Maximize2 },
   { id: 'limpiar-video', titulo: 'Clean up noise', texto: 'Removes the grain of dark videos, light flicker and the curve of a GoPro. Your original is kept.', alt: 'A grainy night video in the jungle, and the same video cleaned up.', Icono: Sparkles },

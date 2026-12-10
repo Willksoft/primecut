@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useId, useRef, useState } from 'react'
 import { useReproducirAlVer } from '@/components/ClipVisible'
@@ -9,9 +9,10 @@ import './en-accion.css'
 
 /**
  * Funciones grabadas de la aplicación: a un lado la lista y al otro el clip de la elegida. Al acabar un clip pasa al
- * siguiente, y solo se descarga el que se está viendo.
+ * siguiente, y solo se descarga el que se está viendo. `publicada` es la última versión que se puede descargar: lo que
+ * estrena una posterior lleva su número al lado.
  */
-export function EnAccion({ lang, ids }: { lang: Idioma; ids?: string[] }) {
+export function EnAccion({ lang, ids, publicada }: { lang: Idioma; ids?: string[]; publicada: string }) {
   const todos = avanzadoDe(lang).enAccion
   const clips = ids ? todos.filter((c) => ids.includes(c.id)) : todos
   const x = portada[lang].enAccion
@@ -31,7 +32,7 @@ export function EnAccion({ lang, ids }: { lang: Idioma; ids?: string[] }) {
   return (
     <div className="en-accion">
       <div className="en-accion__lista" role="tablist" aria-label={x.lista} aria-orientation="vertical">
-        {clips.map(({ id: cual, titulo, texto, Icono }, i) => (
+        {clips.map(({ id: cual, titulo, texto, Icono, desde }, i) => (
           <button
             key={cual}
             ref={(el) => {
@@ -51,7 +52,10 @@ export function EnAccion({ lang, ids }: { lang: Idioma; ids?: string[] }) {
             }}
           >
             <Icono className="glyph-holo" aria-hidden="true" />
-            <span className="en-accion__nombre">{titulo}</span>
+            <span className="en-accion__nombre">
+              {titulo}{' '}
+              {desde && desde.localeCompare(publicada, 'en', { numeric: true }) > 0 && <small>{x.pronto(desde.replace(/\.0$/, ''))}</small>}
+            </span>
             <span className="en-accion__texto">{texto}</span>
           </button>
         ))}

@@ -8,6 +8,9 @@ import { tidyTracks } from './props.ts'
 import { tidyClean, type CleanFx } from './clean.ts'
 import { tidyCorners, tidyMask } from './mask.ts'
 import { tidyPuppet } from './puppet.ts'
+import { tidyPans } from './audio.ts'
+import { adoptModels, modelsOf } from './models.ts'
+import { tidyStyle } from './layerstyle.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
 import { tidySound, type SoundFx } from './voice.ts'
 import { type Color } from './color.ts'
@@ -68,11 +71,13 @@ interface SavedClip {
   corners?: Clip['corners']
   cornerKeys?: Clip['cornerKeys']
   puppet?: Clip['puppet']
+  layerStyle?: Clip['layerStyle']
   keyEase?: Clip['keyEase']
   /** Con media -2: un clip de texto. */
   title?: Title
   group?: number
   points?: [number, number][]
+  pans?: [number, number][]
   color?: Color
   transition?: Transition
   filter?: Applied
@@ -146,6 +151,8 @@ export interface ProjectFile {
   interfaz?: { tema?: unknown }
   /** Letras propias que usa el proyecto, con su archivo, para que viajen a otro equipo. */
   fonts?: { id: string; name: string; weight: number; data: string }[]
+  /** Modelos 3D que usan sus piezas, empaquetados (ver models.ts). */
+  models?: Record<string, string>
 }
 
 /** Marca con nombre en un momento del timeline. */
@@ -181,7 +188,9 @@ export function serialize(
   )
   const known = (id: string) => isSample(id) || ids.includes(id)
   // Los identificadores cambian cada vez que se abre: las imágenes van por su posición.
-  const numbered = (own: NonNullable<Clip['title']>) => {
+  const numbered = (given: NonNullable<Clip['title']>) => {
+    // Los modelos 3D van una vez, en «models», y no en cada pieza.
+    const own = given.graphic?.modelData ? { ...given, graphic: { ...given.graphic, modelData: undefined } } : given
     // El logo va como las fotos, por su posición; si el archivo ya no está, la pieza vuelve a su marca.
     const logo = own.graphic?.logo
     const filled = own.shape?.photo
@@ -246,6 +255,7 @@ export function serialize(
     ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
     ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
     ...(c.pan ? { pan: c.pan } : {}),
+    ...(c.pans?.length ? { pans: c.pans } : {}),
     ...(c.curve ? { curve: c.curve } : speedOf(c) !== 1 ? { speed: c.speed } : {}),
     ...(c.look ? { look: c.look } : {}),
     ...(c.chroma ? { chroma: c.chroma } : {}),
@@ -260,10 +270,13 @@ export function serialize(
     ...(c.corners ? { corners: c.corners } : {}),
     ...(c.cornerKeys?.length ? { cornerKeys: c.cornerKeys } : {}),
     ...(c.puppet ? { puppet: c.puppet } : {}),
+    ...(c.layerStyle ? { layerStyle: c.layerStyle } : {}),
     ...(c.keys?.length ? { keys: c.keys, ...(c.keyEase ? { keyEase: c.keyEase } : {}) } : {}),
   })
+  const models = modelsOf(all.map((c) => c.title))
   return {
     version: 1,
+    ...(models ? { models } : {}),
     media: ids.map((id) => pathOf(id)!),
     clips: clips.filter(kept).map(saved),
     items: items.filter(kept).map(savedItem),
@@ -310,6 +323,7 @@ export function parse(data: unknown): ProjectFile {
     )
   )
     throw new Error('El archivo no es un proyecto de Prime Cut Pro o está dañado.')
+  adoptModels(file.models)
   return file
 }
 
@@ -373,6 +387,7 @@ export function restore(
         ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}),
         ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}),
         ...(tidyPan(c.pan) ? { pan: tidyPan(c.pan) } : {}),
+        ...(tidyPans(c.pans) ? { pans: tidyPans(c.pans) } : {}),
         ...(c.speed && c.speed > 0 ? { speed: c.speed } : {}),
         ...(Array.isArray(c.curve) && c.curve.length > 1 ? { curve: tidyCurve(c.curve) } : {}),
         ...(c.look ? { look: c.look } : {}),
@@ -388,6 +403,7 @@ export function restore(
         ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
         ...(tidyCornerKeys(c.cornerKeys) ? { cornerKeys: tidyCornerKeys(c.cornerKeys) } : {}),
         ...(tidyPuppet(c.puppet) ? { puppet: tidyPuppet(c.puppet) } : {}),
+        ...(tidyStyle(c.layerStyle) ? { layerStyle: tidyStyle(c.layerStyle) } : {}),
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
         ...(c.title ? { title: madeGlass(named(c.title), c.name) } : {}),
         ...(typeof c.name === 'string' && c.name ? { name: c.name } : {}),

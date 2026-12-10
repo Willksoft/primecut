@@ -187,7 +187,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
         {kit?.icon && <IconChoices value={graphic.icon ?? kit.icon} removable={Boolean(sign)} onPick={(icon) => set({ icon })} />}
         {sign && (graphic.icon ?? kit?.icon) !== 'none' &&
           choose('Lado del icono', graphic.iconSide ?? sign[1], [['izquierda', 'Antes del texto'], ['derecha', 'Después del texto']], (side) => set({ iconSide: side as Graphic['iconSide'] }))}
-        {photos && ids.size === 1 && <PiecePhotos key={[...ids][0]} title={title} id={[...ids][0]} set={set} />}
+        {photos && !graphic.models && ids.size === 1 && <PiecePhotos key={[...ids][0]} title={title} id={[...ids][0]} set={set} />}
         {graphic.kind === PIEZA_PROPIA && (
           <details className="fine">
             <summary>Código (avanzado)</summary>

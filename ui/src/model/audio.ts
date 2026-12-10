@@ -67,6 +67,34 @@ export function withPoint(points: Envelope | undefined, at: number, gain: number
   return [...rest, [at, Math.max(0, Math.min(1, gain))] as [number, number]].sort((a, b) => a[0] - b[0])
 }
 
+const side = (pan: number) => Math.max(-1, Math.min(1, pan))
+
+/** Pone un punto de balance, o cambia el que esté a menos de `near` segundos. */
+export const withPan = (points: Envelope | undefined, at: number, pan: number, near = 0.05): Envelope =>
+  [...(points ?? []).filter(([t]) => Math.abs(t - at) > near), [at, side(pan)] as [number, number]].sort((a, b) => a[0] - b[0])
+
+/** Los puntos de balance leídos de un archivo, en orden y dentro de sus límites. */
+export function tidyPans(value: unknown): Envelope | undefined {
+  if (!Array.isArray(value)) return undefined
+  const points = value.flatMap((p: unknown): Envelope =>
+    Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [[p[0] as number, side(p[1] as number)]] : [],
+  )
+  return points.length ? points.sort((a, b) => a[0] - b[0]) : undefined
+}
+
+/**
+ * Curva de balance del trozo [from, to] del original, sumada al balance de su pista. Lleva un punto donde cruza el
+ * centro: cada oído solo cambia de pendiente ahí, así la vista previa y la exportación reparten igual.
+ */
+export function panEnvelope(points: Envelope | undefined, from: number, to: number, place: (source: number) => number, track = 0): Envelope {
+  const curve = pointsEnvelope(points, from, to, place).map(([t, pan]): [number, number] => [t, side(pan + track)])
+  return curve.flatMap((point, n): Envelope => {
+    const last = curve[n - 1]
+    if (!last || last[1] * point[1] >= 0) return [point]
+    return [[last[0] + ((point[0] - last[0]) * last[1]) / (last[1] - point[1]), 0], point]
+  })
+}
+
 /** Un trozo que suena en el timeline y la forma de onda de su archivo. */
 export interface Voice {
   peaks: Uint8Array

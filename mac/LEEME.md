@@ -47,8 +47,8 @@ comprobar que abre.
 - `.deb`: `sudo apt install ./prime-cut-pro_*.deb` instala también FFmpeg, zenity y lo demás.
 - `.AppImage`: `chmod +x Prime*.AppImage` y abrirlo; hacen falta `ffmpeg` y `zenity` (o `kdialog`) instalados.
 - Para la voz, `espeak-ng`.
-- Los subtítulos automáticos necesitan FFmpeg 8 o más nuevo (trae whisper). El de Ubuntu 24.04 y Debian 13 es
-  anterior: la aplicación lo avisa en vez de fallar sin explicación.
+- Los subtítulos automáticos funcionan con cualquier FFmpeg: si el del equipo no trae whisper (llega con FFmpeg 8, y el de
+  Ubuntu y Debian no lo lleva), se usa el `whisper-cli` que viaja con el programa (`tools/whisper-linux.sh`).
 
 Se puede publicar como descarga en GitHub Releases o en la web; más adelante, en Flathub o la Snap Store.
 

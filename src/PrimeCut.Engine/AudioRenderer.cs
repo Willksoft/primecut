@@ -16,9 +16,11 @@ public readonly record struct EnvelopePoint(double Time, double Gain);
 /// <param name="Bass">Graves de la pista (mezclador), en dB; 0 = sin tocar.</param>
 /// <param name="Treble">Agudos de la pista (mezclador), en dB; 0 = sin tocar.</param>
 /// <param name="Speaker">Al exportar en 5.1, por dónde suena: "" (delante), "center", "rear", "all" o "lfe".</param>
+/// <param name="Pans">Balance que cambia con el tiempo (de -1 a 1; entre punto y punto, línea recta); manda sobre <paramref name="Pan"/>.</param>
 public sealed record AudioPiece(
     string Path, double From, double Duration, int Channels, double Volume,
-    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0, double Bass = 0, double Treble = 0, string Speaker = "");
+    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0, double Bass = 0, double Treble = 0, string Speaker = "",
+    IReadOnlyList<EnvelopePoint>? Pans = null);
 
 /// <summary>Audio que suena encima del principal a partir de un instante de la salida.</summary>
 public sealed record AudioOverlay(AudioPiece Piece, double At);
@@ -167,7 +169,7 @@ public static class AudioRenderer
             var label = $"o{i}";
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, label);
             filter.Append(CultureInfo.InvariantCulture,
-                $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece.Pan)},adelay=delays={delay}S:all=1[{label}];");
+                $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece)},adelay=delays={delay}S:all=1[{label}];");
         }
         filter.Append("[0:a:0]");
         for (var i = 0; i < overlays.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[o{i}]");
@@ -194,6 +196,9 @@ public static class AudioRenderer
         return string.Create(CultureInfo.InvariantCulture, $",pan=stereo|c0={left:0.###}*c0|c1={right:0.###}*c1");
     }
 
+    /// <summary>El balance fijo del trozo; el que cambia ya va en su curva (ver ApplyEnvelope).</summary>
+    private static string Balance(AudioPiece piece) => piece.Pans is { Count: > 0 } ? "" : Balance(piece.Pan);
+
     /// <summary>Graves y agudos de la pista del mezclador (±12 dB). Es lineal: da igual aplicarlo a cada trozo que a la pista entera.</summary>
     public static string Tone(AudioPiece piece)
     {
@@ -219,33 +224,45 @@ public static class AudioRenderer
     private static string ApplyEnvelope(
         AudioPiece piece, string file, List<string> args, StringBuilder filter, ref int inputs, string label)
     {
-        if (piece.Envelope is not { Count: > 0 } points) return ",";
+        var points = piece.Envelope is { Count: > 0 } volume ? volume : null;
+        var pans = piece.Pans is { Count: > 0 } moving ? moving : null;
+        if (points is null && pans is null) return ",";
+
+        // Con balance animado la curva es estéreo: cada oído lleva la suya.
+        var ears = pans is null ? 1 : 2;
 
         // Medio segundo de más: la curva nunca debe acabar antes que el audio.
-        var samples = new byte[(int)Math.Ceiling((piece.Duration + 0.5) * EnvelopeRate) * 2];
-        var next = 0;
-        for (var n = 0; n < samples.Length / 2; n++)
+        var count = (int)Math.Ceiling((piece.Duration + 0.5) * EnvelopeRate);
+        var samples = new byte[count * 2 * ears];
+        int next = 0, turn = 0;
+        for (var n = 0; n < count; n++)
         {
             var time = n / (double)EnvelopeRate;
-            while (next < points.Count && points[next].Time < time) next++;
-            double gain;
-            if (next == 0) gain = points[0].Gain;
-            else if (next == points.Count) gain = points[^1].Gain;
-            else
+            var gain = points is null ? 1 : At(points, time, ref next);
+            var pan = pans is null ? 0 : Math.Clamp(At(pans, time, ref turn), -1, 1);
+            for (var ear = 0; ear < ears; ear++)
             {
-                var (a, b) = (points[next - 1], points[next]);
-                gain = b.Time <= a.Time ? b.Gain : a.Gain + (b.Gain - a.Gain) * (time - a.Time) / (b.Time - a.Time);
+                var value = (short)Math.Round(Math.Clamp(gain * Math.Min(1, ear == 0 ? 1 - pan : 1 + pan), 0, 1) * short.MaxValue);
+                samples[(n * ears + ear) * 2] = (byte)value;
+                samples[(n * ears + ear) * 2 + 1] = (byte)(value >> 8);
             }
-            var value = (short)Math.Round(Math.Clamp(gain, 0, 1) * short.MaxValue);
-            samples[n * 2] = (byte)value;
-            samples[n * 2 + 1] = (byte)(value >> 8);
         }
         File.WriteAllBytes(file, samples);
 
-        args.AddRange(["-f", "s16le", "-ar", $"{EnvelopeRate}", "-ch_layout", "mono", "-i", file]);
+        args.AddRange(["-f", "s16le", "-ar", $"{EnvelopeRate}", "-ch_layout", ears == 1 ? "mono" : "stereo", "-i", file]);
         filter.Append(CultureInfo.InvariantCulture,
-            $",aformat=sample_fmts=fltp[s{label}];[{inputs++}:a:0]aresample={SampleRate},pan=stereo|c0=c0|c1=c0,aformat=sample_fmts=fltp[e{label}];[s{label}][e{label}]amultiply,");
+            $",aformat=sample_fmts=fltp[s{label}];[{inputs++}:a:0]aresample={SampleRate},{(ears == 1 ? "pan=stereo|c0=c0|c1=c0," : "")}aformat=sample_fmts=fltp[e{label}];[s{label}][e{label}]amultiply,");
         return "";
+    }
+
+    /// <summary>Lo que vale una curva en ese instante. Se recorre hacia delante: <paramref name="next"/> guarda por dónde va.</summary>
+    private static double At(IReadOnlyList<EnvelopePoint> points, double time, ref int next)
+    {
+        while (next < points.Count && points[next].Time < time) next++;
+        if (next == 0) return points[0].Gain;
+        if (next == points.Count) return points[^1].Gain;
+        var (a, b) = (points[next - 1], points[next]);
+        return b.Time <= a.Time ? b.Gain : a.Gain + (b.Gain - a.Gain) * (time - a.Time) / (b.Time - a.Time);
     }
 
     private static Task RunAsync(IReadOnlyList<AudioPiece> pieces, string script, string[] output, CancellationToken ct, string post = "")
@@ -272,7 +289,7 @@ public static class AudioRenderer
             filter.Append(CultureInfo.InvariantCulture,
                 $"[{input}:a:0]aresample={SampleRate}:async=1:first_pts=0,{stereo},atrim=start={FFmpeg.Seconds(piece.From - seek)},asetpts=PTS-STARTPTS{Tempo(piece.Speed)},apad,atrim=duration={duration}");
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, $"a{i}");
-            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece.Pan)}[a{i}];");
+            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece)}[a{i}];");
         }
         for (var i = 0; i < pieces.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[a{i}]");
         filter.Append(CultureInfo.InvariantCulture, $"concat=n={pieces.Count}:v=0:a=1");

@@ -23,7 +23,7 @@ const es = {
     demoTexto:
       'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
     enAccionTitulo: 'Tapa, sigue y limpia tus videos',
-    enAccionTexto: 'Lo nuevo de la 1.8, grabado de la aplicación. Elige una función y mira cómo se hace.',
+    enAccionTexto: 'Lo más nuevo, grabado de la aplicación. Elige una función y mira cómo se hace.',
     avanzadoTitulo: 'Lo avanzado, en tu equipo',
     avanzadoTexto:
       'Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet y sin suscripción.',
@@ -143,7 +143,7 @@ const es = {
       },
     ],
   },
-  enAccion: { lista: 'Funciones en movimiento', barra: 'Prime Cut Pro' },
+  enAccion: { lista: 'Funciones en movimiento', barra: 'Prime Cut Pro', pronto: (version: string) => `Llega con la ${version}` },
   avanzado: {
     nota: 'Recorte y seguimiento hechos con Prime Cut Pro sobre la misma toma.',
     enlace: 'Cómo funciona quitar el fondo',
@@ -210,7 +210,7 @@ const en: typeof es = {
     demoTexto:
       'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',
     enAccionTitulo: 'Cover, track and clean up your videos',
-    enAccionTexto: 'New in 1.8, recorded from the app. Pick a feature and see how it’s done.',
+    enAccionTexto: 'The newest features, recorded from the app. Pick one and see how it’s done.',
     avanzadoTitulo: 'The advanced stuff, on your computer',
     avanzadoTexto:
       'Background removal, motion tracking, 3D with cameras, masks, and text animators. It all works offline, with no subscription.',
@@ -330,7 +330,7 @@ const en: typeof es = {
       },
     ],
   },
-  enAccion: { lista: 'Features in motion', barra: 'Prime Cut Pro' },
+  enAccion: { lista: 'Features in motion', barra: 'Prime Cut Pro', pronto: (version: string) => `Coming in ${version}` },
   avanzado: {
     nota: 'Cutout and tracking done with Prime Cut Pro on the same shot.',
     enlace: 'How background removal works',

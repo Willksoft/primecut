@@ -31,6 +31,7 @@ import { arrange, railOf, type PanelKey } from './model/layouts'
 import { handleKey, useHint } from './shortcuts'
 import { usePrefs } from './preferences'
 import { notify, player, useStore } from './store'
+import { insertModelFile, isModelFile } from './modelLazy'
 import { insertSvg, insertSvgFile, isSvgFile, svgFromClipboard } from './svgImport'
 import { isBlank } from './model/background'
 import { useAnimationDialog } from './animationTools'
@@ -175,10 +176,12 @@ export function App() {
         const files = Array.from(e.dataTransfer.files)
         const svgs = files.filter(isSvgFile)
         const lotties = files.filter(isLottieFile)
-        const rest = files.filter((file) => !isSvgFile(file) && !isLottieFile(file))
+        const models = files.filter(isModelFile)
+        const rest = files.filter((file) => !isSvgFile(file) && !isLottieFile(file) && !isModelFile(file))
         for (const file of svgs) void insertSvgFile(file, { at: player.time, ask: true })
         void (async () => {
           for (const file of lotties) await insertLottieFile(file, player.time)
+          for (const file of models) await insertModelFile(file, player.time)
         })()
         // Lo demás (videos, fotos, sonidos) sigue el camino de siempre.
         if (rest.length === files.length) platform.drop(e.dataTransfer.files)

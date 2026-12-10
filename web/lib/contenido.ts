@@ -282,7 +282,7 @@ const lista: Funcion[] = [
       {
         titulo: 'Color',
         texto:
-          'Exposición, contraste, saturación y temperatura en el panel de la derecha. Los videos HDR se convierten solos a colores normales.',
+          'Exposición, contraste, saturación y temperatura en el panel de la derecha. Los videos HDR se ven en colores normales y, si quieres, se exportan en HDR.',
       },
       {
         titulo: 'Efectos y transiciones',

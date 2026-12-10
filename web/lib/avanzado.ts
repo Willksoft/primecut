@@ -1,5 +1,5 @@
 /** Las herramientas avanzadas de la portada. Todo sale del README de Prime Cut Pro. */
-import { Activity, AudioLines, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
+import { Activity, AudioLines, Blend, Box, Camera, Droplet, EyeOff, Film, Layers, Magnet, MaskFree, Maximize2, Pencil, Smartphone, SlidersHorizontal, Sparkles, Sphere, Type, Volume2, type Icon } from '@/components/glifos'
 
 export type Destacado = { id: string; titulo: string; texto: string; video: string; poster: string; alt: string }
 
@@ -24,10 +24,13 @@ export const destacados: Destacado[] = [
 ]
 
 /** Una función grabada en video: el clip es /media/avanzado/<id>.mp4 (los graba tools/tutoriales/avanzadas.mjs). */
-export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: string; Icono: Icon }
+export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: string; Icono: Icon; /** La versión que lo estrena: hasta que se publique, lo avisa. */ desde?: string }
 
 /** Lo que se enseña en movimiento en la portada y en «Tapar y seguir». */
 export const enAccion: ClipEnAccion[] = [
+  { id: 'modelo-3d', desde: '1.9.0', titulo: 'Modelos 3D', texto: 'Importa un objeto 3D sobre tu video y gíralo, inclínalo e ilumínalo. Admite GLB, GLTF, OBJ y STL.', alt: 'Un cohete en 3D se importa sobre una toma de dron, se hace más pequeño, se inclina y gira.', Icono: Box },
+  { id: 'contorno', desde: '1.9.0', titulo: 'Contorno, sombra y resplandor', texto: 'Siguen la silueta: con el fondo quitado, la persona queda recortada como una pegatina.', alt: 'Una mujer sin fondo sobre un cartel naranja que dice «EN VENTA»; le aparece un contorno blanco y una sombra.', Icono: Blend },
+  { id: 'balance', desde: '1.9.0', titulo: 'Sonido de un lado al otro', texto: 'Pon puntos de balance y el sonido cruza de un altavoz al otro mientras suena.', alt: 'Una moto persigue a un avestruz y el balance del sonido pasa de la izquierda a la derecha.', Icono: AudioLines },
   { id: 'tapar-zona', titulo: 'Tapar una cara o una zona', texto: 'Pixela o desenfoca una cara, una matrícula o lo que quieras. Pulsa «Seguir» y va con lo que se mueve.', alt: 'Una cara se pixela en el visor de Prime Cut Pro y el recuadro la sigue mientras la persona se mueve.', Icono: EyeOff },
   { id: 'superficie', titulo: 'Pegar a un cartel o pantalla', texto: 'Coloca cuatro esquinas y tu video queda pegado, con su giro y su perspectiva, aunque se mueva la cámara.', alt: 'Un anuncio de hamburguesa se coloca por sus cuatro esquinas sobre un cartel y se queda pegado al mover la cámara.', Icono: Maximize2 },
   { id: 'limpiar-video', titulo: 'Limpiar el ruido', texto: 'Quita el grano de los videos oscuros, el parpadeo de las luces y la curva de una GoPro. El original se conserva.', alt: 'Un video de noche en la selva, con grano, y el mismo video limpio.', Icono: Sparkles },

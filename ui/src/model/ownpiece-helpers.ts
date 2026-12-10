@@ -2,7 +2,7 @@
  * Las ayudas que ve el guion de una pieza propia: matemáticas, color, texto, formas, brillo,
  * sombra, desenfoque y fotos. Se construyen para cada cuadro con su lienzo.
  */
-import { FalloGuion, LIMITE_TEXTO_AJUSTE, cobrar, esAnfitrion, finito, requerirNumero, requerirTexto, type Anfitrion, type Contexto, type Valor } from './ownpiece-types.ts'
+import { FalloGuion, LIMITE_TEXTO_AJUSTE, cobrar, esAnfitrion, esObjeto, finito, nuevoObjeto, requerirNumero, requerirTexto, type Anfitrion, type Contexto, type Valor, type VistaModelo } from './ownpiece-types.ts'
 import { declararAjuste } from './ownpiece-adjust.ts'
 import { LIMITE_DESENFOQUE, familiaDeFuente, limitar, mezclar, suave, entra, sale, rebote, hash, ruido, rgba, mezclarColor, nativa } from './ownpiece-canvas.ts'
 import { CURVAS_TIEMPO, clavesDeTexto, valorEnTiempo } from './ownpiece-tiempo.ts'
@@ -250,9 +250,32 @@ export function ayudas(ctx: Contexto): [string, Valor][] {
       }
       return undefined
     })],
+    ['modelo', nativa('modelo', (args) => {
+      const i = Math.trunc(requerirNumero(args[0], 'modelo índice'))
+      const x = requerirNumero(args[1], 'modelo x')
+      const y = requerirNumero(args[2], 'modelo y')
+      const alto = requerirNumero(args[3], 'modelo tamaño')
+      if (alto <= 0) return undefined
+      const given = args[4] === undefined ? nuevoObjeto() : args[4]
+      if (!esObjeto(given)) throw new FalloGuion('Lo último de «modelo» es un objeto: { giro: 30, inclinacion: 10 }.')
+      const extra = Object.keys(given).find((clave) => !(clave in VISTA))
+      if (extra) throw new FalloGuion(`«modelo» no tiene «${extra}». Son: ${Object.keys(VISTA).join(', ')}.`)
+      const vista: VistaModelo = { ...VISTA }
+      for (const clave of ['acabado', 'color'] as const) if (given[clave] !== undefined) vista[clave] = requerirTexto(given[clave], `modelo ${clave}`)
+      for (const clave of ['giro', 'inclinacion', 'ladeo', 'perspectiva', 'luz', 'lado', 'reflejos'] as const)
+        if (given[clave] !== undefined) vista[clave] = requerirNumero(given[clave], `modelo ${clave}`)
+      const visto = ctx.obtenerModelo(i, vista, alto * ctx.escala)
+      if (!visto) return undefined
+      const lado = alto * visto.margen
+      llamarLienzo('drawImage', [visto.imagen, x - lado / 2, y - lado / 2, lado, lado])
+      return undefined
+    })],
   ]
   return listaAyudas
 }
+
+/** Cómo se ve un modelo si no se dice otra cosa. */
+const VISTA: VistaModelo = { giro: 0, inclinacion: 0, ladeo: 0, perspectiva: 1, luz: 1, lado: -35, reflejos: 1, acabado: '', color: '' }
 
 function requirePeso(v: Valor): number {
   const n = typeof v === 'string' ? Number(v) : v
@@ -264,6 +287,6 @@ function requirePeso(v: Valor): number {
 export const AYUDAS_PIEZA = [
   'ajuste', 'ajusteColor', 'ajusteTexto', 'ajusteSiNo', 'ajusteOpcion', 'ajustePunto',
   'limitar', 'mezclar', 'fase', 'suave', 'entra', 'sale', 'rebote', 'azar', 'ruido', 'rgba', 'mezclarColor', 'enTiempo',
-  'fuente', 'escribir', 'medirTexto', 'partir', 'circulo', 'caja', 'linea', 'brillo', 'sombra', 'desenfoque', 'foto',
+  'fuente', 'escribir', 'medirTexto', 'partir', 'circulo', 'caja', 'linea', 'brillo', 'sombra', 'desenfoque', 'foto', 'modelo',
 ]
 

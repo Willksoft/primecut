@@ -4,6 +4,7 @@
  * API. Una orden que no esté aquí sale con su texto en español; la prueba exige que las del perfil compacto estén.
  */
 import type { Schema, Tool } from './toolkit.ts'
+import { TOOLS_EN_RESTO } from './mcp-en-resto.ts'
 
 export const INSTRUCTIONS_EN =
   'Creates and edits Prime Cut Pro .primecut projects and recreates reference videos as editable layers. Tool, parameter and topic names are Spanish (they are the API); descriptions are in English. If something fails or you do not know where to start, call primecut_diagnostico and read primecut_guia with tema «problemas». To recreate or build a video, read ONLY primecut_guia with tema «recrear»: the route, the units, the traps and what is forbidden. Topics «lecciones» and «estandares» are for reference when needed (Spanish). ' +
@@ -24,7 +25,7 @@ interface English {
   props: Record<string, string>
 }
 
-export const TOOLS_EN: Record<string, English> = {
+const TOOLS_EN_PERFIL: Record<string, English> = {
   primecut_guia: {
     description:
       'When starting a motion graphics video read ONLY the topic «recrear»: the exact route (analyze → measure → sampler → layers per scene → track → compare → review), the units, the traps and what is forbidden. The other topics are for reference: «estandares» (timing and composition), «lecciones» (real mistakes, when something looks off), «piezas» and «formato». «herramientas» gives one line per tool, and its detail only with herramienta: name. In English mode «guia», «recrear» and «acciones» come in English; the rest are Spanish.',
@@ -172,7 +173,7 @@ export const TOOLS_EN: Record<string, English> = {
       desde: 'Start second, to export a stretch',
       hasta: 'End second of the stretch',
       transparente: 'Transparent background (ProRes 4444, WebM VP9 or PNG sequence)',
-      hdr: 'Keep the HDR of the originals (10-bit HEVC). Only montages made of cuts, speed and sound',
+      hdr: 'Keep the HDR of the originals (10-bit HEVC)',
       sonoridad: 'Sound loudness in LUFS, -30 to -5 (-14 social media, -23 TV)',
       canales: '"5.1"',
       minutos: 'Time limit (60)',
@@ -242,6 +243,9 @@ export const TOOLS_EN: Record<string, English> = {
     },
   },
 }
+
+/** Todas las órdenes: las del perfil compacto (arriba) y el resto (en «mcp-en-resto.ts»). */
+export const TOOLS_EN: Record<string, English> = { ...TOOLS_EN_PERFIL, ...TOOLS_EN_RESTO }
 
 /** Un esquema con su descripción en inglés (sin tocar el tipo ni lo demás). */
 function withDescription(schema: Schema, text: string | undefined): Schema {

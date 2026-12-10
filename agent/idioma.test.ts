@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import * as core from './core.ts'
@@ -72,11 +72,42 @@ test('en inglés, primecut_guia da la guía traducida si existe y la española s
   assert.match(recrearEs.recrear, /^# Recrear un video/)
 })
 
-test('la skill en inglés va igual en las tres carpetas y cada guía cabe en 8.000 caracteres', () => {
+test('las guías en inglés son las mismas que en español, van igual en las tres carpetas y caben en 8.000 caracteres', () => {
   const root = (p: string) => readFileSync(join(core.ROOT, p), 'utf8')
-  for (const guia of ['SKILL.md', 'recrear.md', 'acciones.md']) {
+  const guias = (skill: string) => readdirSync(join(core.ROOT, 'agent/skills', skill)).sort()
+  assert.deepEqual(guias('primecut-en'), guias('primecut'), 'cada guía tiene su traducción')
+  const promo = root('agent/skills/promo-primecut-en/SKILL.md')
+  for (const copia of ['.claude', '.agents']) assert.equal(root(`${copia}/skills/promo-primecut-en/SKILL.md`), promo, copia)
+  for (const guia of guias('primecut-en')) {
     const texto = root(`agent/skills/primecut-en/${guia}`)
     for (const copia of ['.claude', '.agents']) assert.equal(root(`${copia}/skills/primecut-en/${guia}`), texto, `${copia}/${guia}`)
     assert.ok(texto.replace(/\r/g, '').length < 8000, `${guia} pasa de 8.000 caracteres`)
   }
+})
+
+test('todas las órdenes y todos sus datos, en cualquier nivel, tienen su texto en inglés', () => {
+  // Una descripción se recorre también dentro de «properties», «items» y «anyOf».
+  const textos = (esquema: Record<string, unknown>, ruta: string): string[] => {
+    const hijos: [string, Record<string, unknown>][] = []
+    const propiedades = esquema.properties as Record<string, Record<string, unknown>> | undefined
+    for (const [nombre, hijo] of Object.entries(propiedades ?? {})) hijos.push([`${ruta}.${nombre}`, hijo])
+    if (esquema.items) hijos.push([`${ruta}[]`, esquema.items as Record<string, unknown>])
+    for (const uno of (esquema.anyOf as Record<string, unknown>[] | undefined) ?? []) hijos.push([`${ruta}|`, uno])
+    return [...(typeof esquema.description === 'string' ? [ruta] : []), ...hijos.flatMap(([r, h]) => textos(h, r))]
+  }
+  const sinTraducir: string[] = []
+  for (const tool of TOOLS) {
+    const en = TOOLS_EN[tool.name]
+    if (!en) {
+      sinTraducir.push(tool.name)
+      continue
+    }
+    for (const [nombre, esquema] of Object.entries(tool.properties)) {
+      if (textos(esquema, nombre).length === 0) continue
+      if (!en.props[nombre]) sinTraducir.push(`${tool.name}.${nombre}`)
+      else if (textos(esquema, nombre).length > 1) sinTraducir.push(`${tool.name}.${nombre} (datos anidados)`)
+    }
+    for (const nombre of Object.keys(en.props)) if (!tool.properties[nombre]) sinTraducir.push(`${tool.name}.${nombre} (sobra)`)
+  }
+  assert.deepEqual(sinTraducir, [], `sin texto en inglés: ${sinTraducir.join(', ')}`)
 })

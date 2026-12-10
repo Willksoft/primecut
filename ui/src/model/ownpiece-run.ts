@@ -24,6 +24,7 @@ export interface OpcionesEjecucion {
   colores?: string[]
   fotos?: ImagenFuente[]
   obtenerFoto?: (indice: number) => ImagenFuente | null
+  obtenerModelo?: Contexto['obtenerModelo']
   ajustes?: AjustesGuardados
 }
 
@@ -37,6 +38,7 @@ export function ejecutarPrograma(programa: Ast, opciones: OpcionesEjecucion, env
     llamadas: 0,
     fotos: opciones.fotos ?? [],
     obtenerFoto: opciones.obtenerFoto ?? (() => null),
+    obtenerModelo: opciones.obtenerModelo ?? (() => null),
     familia: familiaDeFuente('inter'),
     ajustesValores: opciones.ajustes ?? {},
     ajustesDeclarados: [],

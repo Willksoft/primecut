@@ -1,4 +1,5 @@
 import { tidyPuppet } from './model/puppet'
+import { withPart, type LayerStyle, type StylePart } from './model/layerstyle'
 import { findMaterial, projectLibrary } from './model/library'
 import { FX_START } from './model/layerfx'
 import { addStack, type MyEffect } from './model/myeffects'
@@ -11,7 +12,7 @@ import { keyNear, removeKey, SAME, setKey, type Bezier, type Pose } from './mode
 import { byLink, freshLink, placementAt, tidyMatte, wouldLoop, type Matte } from './model/links'
 import { group as groupCompound, ungroup as ungroupCompound } from './model/compound'
 import { maskAt, MASK, MAX_MORE, startOf, tidyCorners, tidyMask, withMask, type Mask, type MaskMode, type MaskShape } from './model/mask'
-import { valueAt, withPoint } from './model/audio'
+import { valueAt, withPan, withPoint } from './model/audio'
 import { isNeutral, type Color } from './model/color'
 import { cellLook, isDefault, windows, type Ratio, type SplitLayout } from './model/compose'
 import { tidyCurve, type Curve } from './model/ramp'
@@ -385,6 +386,14 @@ export function poseNow(clip: edit.Clip): Pose {
   return { x, y, zoom, rotate, opacity }
 }
 
+/** Prepara un cambio en varios clips; lo que devuelve lo apunta en el historial. */
+function adjustSome(ids: Set<number>, change: <T extends edit.Clip>(clip: T) => T): () => void {
+  const { clips, items } = state()
+  const apply = <T extends edit.Clip>(list: T[]) => (list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? change(c) : c)) : list)
+  const next = { clips: apply(clips), items: apply(items) }
+  return () => commit(next.clips, { items: next.items, time: player.time })
+}
+
 /** Cambia campos de un clip sin añadir pasos al historial (ver beginChange). */
 function patch(id: number, change: Partial<edit.Clip>): void {
   const apply = <T extends edit.Clip>(list: T[]) => (list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
@@ -545,6 +554,9 @@ export const commands = {
     if (!color) return notify('No encuentro un fondo verde o azul en los bordes. Elige el color a mano.')
     commands.setChroma(id, { color })
   },
+  /** Sombra, resplandor o contorno de un video o una foto; con null se quita. */
+  setLayerStyle: <P extends StylePart>(ids: Set<number>, part: P, change: Partial<Required<LayerStyle>[P]> | null) =>
+    adjustAll(ids, (c) => ({ ...c, layerStyle: withPart(c.layerStyle, part, change) })),
   toggleChroma: async (id: number) => {
     const clip = findClip(id)
     if (!clip) return
@@ -915,6 +927,19 @@ export const commands = {
       list.some((c) => ids.has(c.id)) ? list.map((c) => (ids.has(c.id) ? { ...c, points: undefined } : c)) : list
     commit(apply(clips), { items: apply(items), time: player.time })
   },
+  /** Punto de balance en el cursor: entre punto y punto, el sonido pasa de un lado al otro. */
+  addPan: (ids: Set<number>) => {
+    let off = true
+    const done = adjustSome(ids, (c) => {
+      const at = keyMoment(c.id)
+      if (at === null) return c
+      off = false
+      return { ...c, pans: withPan(c.pans, at, c.pans?.length ? valueAt(c.pans, at) : (c.pan ?? 0)) }
+    })
+    if (off) notify('Pon el cursor sobre ese clip.')
+    else done()
+  },
+  clearPans: (ids: Set<number>) => adjustSome(ids, (c) => ({ ...c, pans: undefined }))(),
   /** Junta los clips elegidos en uno solo. */
   compound: () => {
     const { clips, items, selection, tracks } = state()
@@ -1164,6 +1189,9 @@ export const commands = {
       list.some((c) => ids.has(c.id))
         ? list.map((c) => {
             if (!ids.has(c.id)) return c
+            const at = c.pans?.length ? keyMoment(c.id) : null
+            // Con puntos de balance, moverlo cambia el del cursor (o pone uno ahí).
+            if (c.pans?.length) return at === null ? c : { ...c, pans: withPan(c.pans, at, value) }
             const { pan: _, ...rest } = c
             return (value ? { ...rest, pan: value } : rest) as T
           })

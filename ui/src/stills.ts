@@ -8,6 +8,7 @@ import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
 import { fontsReady } from './media/titles'
 import { loadFontsIn } from './media/webfonts'
+import { loadModels } from './media/model3d'
 import { platform } from './platform'
 import { currentComposition, loadProject, player, useStore } from './store'
 
@@ -34,7 +35,7 @@ async function draw(job: Job): Promise<void> {
   }, 60_000)
   await fontsReady
   const scene = currentComposition().tracks
-  await Promise.all([loadFontsIn(scene), loadMapsIn(scene), loadPromoIn(scene), loadSamples()])
+  await Promise.all([loadFontsIn(scene), loadMapsIn(scene), loadPromoIn(scene), loadSamples(), loadModels()])
   await nextPaint()
 
   for (const [i, time] of job.times.entries()) {

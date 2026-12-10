@@ -18,6 +18,7 @@ import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
 import { TITLE, type Title } from './title.ts'
 import { PIEZA_PROPIA, validarPieza } from './ownpiece.ts'
+import { adoptModels, modelsOf } from './models.ts'
 import { sanearAjustes } from './ownpiece-adjust.ts'
 import { PLUGINS, tidyPlugin, type PluginDef } from './plugins.ts'
 
@@ -160,6 +161,8 @@ const MOST_ITEMS = 60
 const MOST_KEYS = 24
 const MOST_PROJECT = 3_000_000
 const MOST_IMAGE = 900_000
+/** Lo que puede pesar el modelo 3D de una pieza guardada (empaquetado, unos 6 MB de texto). */
+const MOST_MODEL = 6_000_000
 const MOST_IMAGES = 16
 const MOST_IMAGES_TOTAL = 6_000_000
 const MOST_PARAMS = 24
@@ -235,6 +238,13 @@ export function tidyItem(v: unknown): Item | null {
       // El guion de una pieza propia se revisa al importar: lo que no pase la lista blanca no entra.
       if (graphic.code !== undefined) {
         if (typeof graphic.code !== 'string' || graphic.kind !== PIEZA_PROPIA || validarPieza(graphic.code)) delete graphic.code
+      }
+      // Un modelo 3D viaja con su pieza; sin él (o si es enorme) la capa no vale.
+      if (graphic.models !== undefined) {
+        adoptModels(graphic.modelData)
+        const models = Array.isArray(graphic.models) ? modelsOf([own as unknown as Title]) : undefined
+        if (!models || JSON.stringify(models).length > MOST_MODEL) return null
+        graphic.modelData = models
       }
       if (graphic.kind === PIEZA_PROPIA && graphic.ajustes !== undefined) {
         const ajustes = sanearAjustes(graphic.ajustes)

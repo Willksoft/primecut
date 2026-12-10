@@ -129,7 +129,7 @@ public sealed record RenderMix(string Id, double Duration, double Offset, Render
 /// <param name="AudioKilobits">0 = la habitual del formato.</param>
 /// <param name="CanvasWidth">Forma del cuadro del proyecto; 0 = la de la salida.</param>
 /// <param name="Transparent">Guardar el fondo sin pintar: el cuadro queda con transparencia (alfa).</param>
-/// <param name="Hdr">Conservar el HDR (HEVC de 10 bits). Solo con clips enteros, sin capas.</param>
+/// <param name="Hdr">Conservar el HDR (HEVC de 10 bits); ver Renderer.Hdr.cs.</param>
 public sealed record RenderSettings(
     string Format,
     string VideoCodec = "h264",
@@ -151,7 +151,7 @@ public sealed record RenderResult(TimeSpan Elapsed, string? Encoder, int Frames,
 /// Exportación "Completa": recodifica todo, así acepta cualquier mezcla de videos y cualquier formato.
 /// Cada clip se codifica por separado y se unen sin recodificar; el audio va en una sola pasada.
 /// </summary>
-public static class Renderer
+public static partial class Renderer
 {
     private static readonly Dictionary<string, string[]> VideoCodecs = new()
     {
@@ -237,8 +237,6 @@ public static class Renderer
             var hdr = settings.Hdr ? used.Select(u => u.Source).FirstOrDefault(s => s.IsHdr)?.ColorTransfer : null;
             if (hdr is not null && (png || settings.VideoCodec != "hevc" || format is not ("mp4" or "mov" or "mkv")))
                 throw new NotSupportedException("Conservar el HDR necesita HEVC en .mp4, .mov o .mkv.");
-            if (hdr is not null && clips.Any(c => c.Layers is not null))
-                throw new NotSupportedException("Para conservar el HDR el montaje solo puede llevar cortes, velocidad y sonido.");
             var encoder = gif ? "libx264" : hdr is not null ? await Encoders.PickHdrAsync() : await Encoders.PickAsync(settings.VideoCodec);
             // Cuadros por clip contados sobre el total: el redondeo no se acumula y el audio no se desfasa.
             var counts = new List<int>();
@@ -361,6 +359,11 @@ public static class Renderer
         if (clip.Layers is { } layers)
         {
             var after = framed ? "" : $",{Resize(width, height, settings.Fill, transparent)}";
+            if (hdr is not null)
+            {
+                await WriteHdrAsync(layers, clip.Mix, canvas, after, fps, frames, output, video, hdr, progress, ct);
+                return;
+            }
             var (ready, mix) = await PrepareAsync(layers, clip.Mix, canvas.Width, canvas.Height, fps, frames, output, ct, transparent, scratch);
             await FFmpeg.RunBackgroundAsync(
                 [.. Compose(ready, mix, canvas.Width, canvas.Height, fps, after, transparent: transparent, png: png), .. sequence, "-frames:v", count, .. video, output],
@@ -659,15 +662,6 @@ public static class Renderer
                 (y, h) = (y - h / 2 + h * (y0 + y1) / 2, h * (y1 - y0));
             }
 
-            // Los cuadros que se ven de un video: su velocidad, su curva y lo que se queda quieto al principio y al final.
-            string Timing()
-            {
-                var lead = layer.Lead > 0 ? $"start_mode=clone:start_duration={FFmpeg.Seconds(layer.Lead)}:" : "";
-                var timing = layer.Ramp is { Count: > 1 } ramp ? Retime(ramp) : $"PTS/{FFmpeg.Seconds(layer.Speed)}";
-                // Con curva cada cuadro cae donde cae: se enseña desde su instante, como en la vista previa.
-                return string.Create(CultureInfo.InvariantCulture,
-                    $"setpts={timing},fps={fps.Text}:start_time=0{(layer.Ramp is null ? "" : ":round=up")},tpad={lead}stop_mode=clone:stop_duration={FFmpeg.Seconds(hold)},");
-            }
             string Crop() => string.Create(CultureInfo.InvariantCulture,
                 $"crop=w=iw*{FFmpeg.Seconds(1 - left - right)}:h=ih*{FFmpeg.Seconds(1 - up - down)}:x=iw*{FFmpeg.Seconds(left)}:y=ih*{FFmpeg.Seconds(up)},");
 
@@ -681,14 +675,14 @@ public static class Renderer
             if (layer.Source.IsImage && layer.Rate <= 0) filter.Append(Colors(layer.Path));
             if (layer.Rate > 0)
                 filter.Append(CultureInfo.InvariantCulture, $"fps={fps.Text}:start_time=0,tpad=stop_mode=clone:stop_duration={FFmpeg.Seconds(hold)},");
-            else if (!layer.Source.IsImage) filter.Append(Timing());
+            else if (!layer.Source.IsImage) filter.Append(Timing(layer, fps, hold));
             filter.Append(Crop());
             if (layer.Source.IsHdr) filter.Append(MediaSummary.ToneMap).Append(',');
             filter.Append(CultureInfo.InvariantCulture, $"scale={sw}:{sh},setsar=1,");
             if (layer.Key is { } key) Cut(key, n, sw, sh);
             if (layer.Color is { } color) filter.Append(Grade(color)).Append(',');
             if (layer.Grade is not null || layer.Lut is not null || effects.Count > 0) Fx(layer, effects, n, sw, sh);
-            if (layer.Matte is { } matte) Matted(layer, matte, n, sw, sh, Timing, Crop);
+            if (layer.Matte is { } matte) Matted(layer, matte, n, sw, sh, () => Timing(layer, fps, hold), Crop);
             if (layer.Mask is { } mask)
             {
                 args.AddRange(["-i", mask]);

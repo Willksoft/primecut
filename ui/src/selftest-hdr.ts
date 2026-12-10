@@ -2,7 +2,7 @@
 import { commands } from './commands'
 import { PRESETS } from './model/export'
 import { sleep, state, until } from './selftest-shared'
-import { adopt, appendMedia, createProject, exportVideo, hdrProblem, player, useStore } from './store'
+import { adopt, appendMedia, createProject, exportVideo, hdrProblem, hdrReach, player, useStore } from './store'
 
 export async function hdrKeep(): Promise<object> {
   const checks: Record<string, boolean | string> = {}
@@ -31,10 +31,22 @@ export async function hdrKeep(): Promise<object> {
   const made = await exportVideo(settings)
   checks.exported = Boolean(made) || `aviso: ${state().notice}`
 
-  // Con corrección de color ya hay que dibujar en color normal.
-  useStore.setState((s) => ({ clips: s.clips.map((c, i) => (i ? c : { ...c, color: { exposure: 0.2 } as typeof c.color })) }))
+  // Con un texto, color y una transición encima sigue en HDR.
+  checks.whole = hdrReach(state()) === 'todo' || `alcance: ${hdrReach(state())}`
+  player.seek(0.5)
   await sleep(300)
-  checks.refusesColor = hdrProblem(state()) !== null || 'deja conservar HDR con corrección de color'
+  commands.addTitle()
+  await sleep(300)
+  useStore.setState((s) => ({ clips: s.clips.map((c, i) => (i ? { ...c, transition: { id: 'fade', duration: 0.6 } } : { ...c, color: { ...c.color, exposure: 0.2 } as typeof c.color })) }))
+  await sleep(300)
+  checks.layered = hdrReach(state()) === 'todo' || `con texto, color y transición: ${hdrReach(state())}`
+  const over = await exportVideo({ ...settings, name: 'hdr-capas' })
+  checks.exportedLayers = Boolean(over) || `aviso: ${state().notice}`
+
+  // Con un filtro sobre todos los videos ya no queda nada en HDR.
+  useStore.setState((s) => ({ clips: s.clips.map((c) => ({ ...c, transition: undefined, effects: [{ id: 'blur', amount: 1 }] })) }))
+  await sleep(300)
+  checks.refusesEffects = hdrProblem(state()) !== null || 'deja conservar HDR con efectos en todo'
 
   const failed = Object.entries(checks).filter(([, value]) => value !== true)
   return { checks, detail: made?.detail, file: made?.path, ...(failed.length ? { error: failed.map(([name, value]) => `${name}: ${value}`).join(' | ') } : {}) }

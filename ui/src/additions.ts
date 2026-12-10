@@ -156,7 +156,7 @@ export function addGraphic(title: NonNullable<Clip['title']>, time = player.time
 async function putGraphic(title: NonNullable<Clip['title']>, time: number, lane?: number): Promise<void> {
   if (usePrefs.getState().entrances) title = lively(title)
   // Los que enseñan fotos cogen las de la biblioteca.
-  if (title.graphic && TAKES_PHOTOS.includes(title.graphic.kind) && !title.graphic.images?.length)
+  if (title.graphic && TAKES_PHOTOS.includes(title.graphic.kind) && !title.graphic.images?.length && !title.graphic.models)
     title = { ...title, graphic: { ...title.graphic, images: libraryPhotos(), auto: true } }
   if (!get().clips.length) {
     ensureCanvas()

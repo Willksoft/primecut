@@ -15,6 +15,7 @@ import { medioDe } from '@/lib/medios'
 import { contenido } from '@/lib/datos'
 import { migas } from '@/lib/esquemas'
 import { iconoFuncion } from '@/lib/iconos'
+import { publicada } from '@/lib/novedades'
 import { ruta } from '@/lib/rutas'
 import { idiomaDe, metadatosPagina, parametrosIdioma } from '@/lib/servidor'
 import { comun } from '@/lib/textos/comun'
@@ -84,7 +85,7 @@ export default async function PaginaFuncion({ params }: Props) {
           {funcion.slug === 'agentes-de-ia' ? (
             <PantallasAgente lang={lang} />
           ) : funcion.slug === 'tapar-y-seguir' ? (
-            <EnAccion lang={lang} ids={['tapar-zona', 'superficie', 'limpiar-video', 'video-360']} />
+            <EnAccion lang={lang} publicada={publicada()} ids={['tapar-zona', 'superficie', 'limpiar-video', 'video-360']} />
           ) : (
             <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
               <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} />
@@ -131,7 +132,7 @@ export default async function PaginaFuncion({ params }: Props) {
       {funcion.slug === 'editor-de-video' && (
         <section className="seccion seccion--sin-abajo" aria-label={x.asiQueda}>
           <div className="envoltura">
-            <EnAccion lang={lang} ids={['lineas-de-tiempo', 'prerenderizar', 'sonido-51']} />
+            <EnAccion lang={lang} publicada={publicada()} ids={['modelo-3d', 'contorno', 'balance', 'lineas-de-tiempo', 'prerenderizar', 'sonido-51']} />
           </div>
         </section>
       )}

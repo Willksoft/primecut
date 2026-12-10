@@ -41,6 +41,39 @@ jobs:
       - name: Versión para Mac (compila los mismos archivos sin WPF)
         run: dotnet build src/PrimeCut.Mac -c Release --nologo
 
+  # En Linux el FFmpeg de la distribución no trae whisper: se comprueba que los subtítulos salen con whisper-cli.
+  subtitulos-linux:
+    name: Subtítulos automáticos en Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@v4
+        id: voz
+        with:
+          path: voz
+          key: whisper-linux-${{ hashFiles('tools/whisper-linux.sh') }}
+      - name: whisper-cli y el modelo
+        if: steps.voz.outputs.cache-hit != 'true'
+        run: |
+          bash tools/whisper-linux.sh voz
+          curl -fsSL -o voz/modelo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+      - name: De voz a subtítulos
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng > /dev/null
+          dotnet build src/PrimeCut.Cli -c Release --nologo -v quiet -o cli
+          cp voz/whisper-cli cli/
+          espeak-ng -v es -s 130 -w frase.wav "Hola, esta es una prueba de los subtítulos automáticos."
+          ffmpeg -v error -y -i frase.wav -ar 16000 -ac 1 -c:a pcm_s16le voz16.wav
+          ffmpeg -hide_banner -filters | grep -w whisper && echo "Este FFmpeg ya trae whisper" || true
+          dotnet cli/PrimeCut.Cli.dll transcribe voz16.wav voz/modelo.bin --lang es | tee frase.srt
+          grep -q -- '-->' frase.srt && grep -qi 'prueba' frase.srt
+          dotnet cli/PrimeCut.Cli.dll transcribe voz16.wav voz/modelo.bin --lang es --words | tee palabras.srt
+          [ "$(grep -c -- '-->' palabras.srt)" -gt 4 ]
+
   # La aplicación entera, con su ventana y WebView2: abre un video y prueba la pantalla de inicio
   # (crear, guardar, renombrar, duplicar, abrir y borrar proyectos).
   aplicacion:

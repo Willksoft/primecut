@@ -2,6 +2,7 @@
 import type { Size } from '../model/compose'
 import { dibujarPieza, EJEMPLO_PIEZA, PIEZA_PROPIA, type ContextoLienzo, type ImagenFuente } from '../model/ownpiece'
 import type { Title } from '../model/title'
+import { drawModel, ROOM } from './model3d'
 import { picture } from './samples'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
@@ -44,6 +45,7 @@ export function dibujarPiezaPropia(g: G, title: Title, size: Size, segundos: num
   const factor = typeof graphic.size === 'number' && Number.isFinite(graphic.size) ? graphic.size : 1
   const escala = (size.height / alto) * factor
   const base = g as unknown as ContextoLienzo
+  let falta = false
   g.save()
   try {
     g.translate(size.width / 2 + (title.x - 0.5) * size.width, size.height / 2 + (title.y - 0.5) * size.height)
@@ -63,7 +65,14 @@ export function dibujarPiezaPropia(g: G, title: Title, size: Size, segundos: num
       colores: Array.isArray(graphic.colors) ? graphic.colors.filter((c): c is string => typeof c === 'string') : [],
       ajustes: graphic.ajustes,
       obtenerFoto: (indice) => fotoDe(title, indice) ?? null,
+      obtenerModelo: (indice, vista, pixeles) => {
+        const id = graphic.models?.[indice]
+        const imagen = id ? drawModel(id, vista, pixeles * ROOM) : undefined
+        if (imagen === undefined) falta = true
+        return imagen ? { imagen, margen: ROOM } : null
+      },
     })
+    if (falta) aviso(g, size, 'falta el modelo 3D')
     if (!resultado.ok && resultado.error) aviso(g, size, `${resultado.error.mensaje} (línea ${resultado.error.linea})`)
   } finally {
     g.restore()

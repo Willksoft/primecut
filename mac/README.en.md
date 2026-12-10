@@ -1,4 +1,4 @@
-<!-- fuente: mac/LEEME.md 0f64b7c27d99 -->
+<!-- fuente: mac/LEEME.md 90440ea16d92 -->
 # Prime Cut Pro for Mac and Linux
 
 *[Español](LEEME.md) · English*
@@ -49,8 +49,8 @@ it opens.
 - `.deb`: `sudo apt install ./prime-cut-pro_*.deb` also installs FFmpeg, zenity and the rest.
 - `.AppImage`: `chmod +x Prime*.AppImage` and open it; `ffmpeg` and `zenity` (or `kdialog`) must be installed.
 - For the voice, `espeak-ng`.
-- Automatic subtitles need FFmpeg 8 or newer (it includes whisper). The one in Ubuntu 24.04 and Debian 13 is older:
-  the app says so instead of failing without explanation.
+- Automatic subtitles work with any FFmpeg: if the one on the computer has no whisper (it arrives with FFmpeg 8, and the
+  one in Ubuntu and Debian does not include it), the `whisper-cli` shipped with the program is used (`tools/whisper-linux.sh`).
 
 It can be published as a download on GitHub Releases or on the website; later, on Flathub or the Snap Store.
 

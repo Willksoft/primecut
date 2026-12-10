@@ -1,12 +1,15 @@
 /** La lista corta de órdenes y el detalle de una, escritos a partir de las propias órdenes. */
 import { UsageError } from './core.ts'
+import { idioma } from './idioma.ts'
 import type { Tool } from './tools.ts'
 
 type Schema = Record<string, unknown>
 
 const typeOf = (schema: Schema): string => {
   const items = schema.items as Schema | undefined
-  const base = schema.type === 'array' ? `lista de ${(items?.anyOf as Schema[] | undefined)?.map((a) => a.type).join(' o ') ?? items?.type ?? 'texto'}` : String(schema.type)
+  const en = idioma() === 'en'
+  const of = (items?.anyOf as Schema[] | undefined)?.map((a) => a.type).join(en ? ' or ' : ' o ') ?? items?.type ?? (en ? 'text' : 'texto')
+  const base = schema.type === 'array' ? `${en ? 'list of' : 'lista de'} ${of}` : String(schema.type)
   return schema.enum ? `${base}: ${(schema.enum as string[]).join(' | ')}` : base
 }
 
@@ -17,16 +20,17 @@ const section = (t: Tool): string[] => [
   '',
   ...(Object.keys(t.properties).length
     ? Object.entries(t.properties).map(([key, schema]) => `- \`${key}\`${t.required?.includes(key) ? '*' : ''} (${typeOf(schema)})${schema.description ? `: ${schema.description}` : ''}`)
-    : ['- Sin datos.']),
+    : [idioma() === 'en' ? '- No fields.' : '- Sin datos.']),
   '',
 ]
 
 /** Una línea por orden; el detalle se pide aparte para no llenar el contexto. */
 export function reference(tools: readonly Tool[]): string {
+  const en = idioma() === 'en'
   return [
-    '# Órdenes de Prime Cut Pro (lista corta)',
+    en ? '# Prime Cut Pro tools (short list)' : '# Órdenes de Prime Cut Pro (lista corta)',
     '',
-    `Hay ${tools.length}. Para el detalle de una: primecut_guia con tema «herramientas» y herramienta: su nombre.`,
+    en ? `There are ${tools.length}. For the detail of one: primecut_guia with tema «herramientas» and herramienta: its name.` : `Hay ${tools.length}. Para el detalle de una: primecut_guia con tema «herramientas» y herramienta: su nombre.`,
     '',
     ...tools.map((t) => `## ${t.name} — ${t.description.split(/\n/)[0].split(/(?<=\.)\s/)[0].slice(0, 120)}`),
   ].join('\n')

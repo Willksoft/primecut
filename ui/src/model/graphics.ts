@@ -19,6 +19,10 @@ export interface Graphic {
   code?: string
   /** Pieza propia: los valores que la persona cambió en los controles del inspector. */
   ajustes?: AjustesGuardados
+  /** Pieza propia: los modelos 3D que dibuja con «modelo(…)» (ver models.ts). */
+  models?: string[]
+  /** Solo en la biblioteca: esos modelos, para que viajen con la pieza (en un proyecto van aparte). */
+  modelData?: Record<string, string>
   /** 1 = como viene. */
   size?: number
   speed?: number

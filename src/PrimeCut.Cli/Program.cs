@@ -5,6 +5,7 @@ using PrimeCut.Engine;
 const string Usage = """
     primecut probe  <video>
     primecut matte  <video> <recorte.mp4> [--detail 352] [--max 1280] [--reach 2]
+    primecut transcribe <voz.wav> <modelo.bin> [--lang es] [--words]
     primecut export <salida> --in a.mp4 [--in b.mp4] --cuts 0:1.5-7.2,1:2-5@0.5 [--mode smart|instant]
     primecut verify <salida> --in a.mp4 [--in b.mp4] --cuts ... [--mode ...] [--beeps]
     primecut render <salida.ext> --in a.mp4 [--in b.mkv] --cuts ... [--codec h264] [--size 1080x1920] [--fps 30]
@@ -57,6 +58,14 @@ try
         });
         var made = await Matting.RunAsync(args[1], summary, args[2], new MatteOptions(detail, side, reach), progress);
         Console.WriteLine($"\n{made.Frames} cuadros {made.Width}x{made.Height} (modelo {made.ModelWidth}x{made.ModelHeight}), {made.Elapsed.TotalSeconds:0.0} s, {made.Elapsed.TotalMilliseconds / Math.Max(1, made.Frames):0} ms por cuadro");
+        return 0;
+    }
+
+    if (args[0] == "transcribe")
+    {
+        // Subtítulos automáticos de un WAV de 16 kHz, como los pide la aplicación.
+        var output = Path.Combine(work.FullName, "voz.srt");
+        Console.Write(await MediaTools.TranscribeAsync(args[1], args[2], Options("--lang").FirstOrDefault() ?? "auto", output, words: args.Contains("--words")));
         return 0;
     }
 

@@ -10,6 +10,7 @@ import { call, TOOLS } from './tools.ts'
 import { inputSchemaOf, toolsForList } from './mcp-compact.ts'
 import { idioma } from './idioma.ts'
 import { INSTRUCTIONS_EN, inEnglish } from './mcp-en.ts'
+import { mensajeEnIngles } from './mensajes-en.ts'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -19,6 +20,9 @@ const INSTRUCTIONS =
   'Subtítulos, voz, silencios, estabilizar, invertir y lo demás que hace la aplicación van con primecut_acciones; exporta (primecut_exportar) solo si te lo piden. ' +
   'Con la aplicación abierta y un encargo nuevo, crea primero un proyecto nuevo en la ventana (primecut_en_vivo, orden «nuevo» con nombre) y trabaja sobre «abierto»; nunca sobre el que la persona ya tenía abierto salvo que lo pida. ' +
   'Las capas se numeran como en primecut_ver y la numeración cambia al añadir o quitar. Mira tu trabajo con primecut_ver_cuadros o primecut_comparar; exportar lo hace la persona en la aplicación (primecut_abrir).'
+
+/** Los mensajes que salen hacia la IA: en inglés solo en el modo inglés. */
+const saliente = (texto: string): string => (idioma() === 'en' ? mensajeEnIngles(texto) : texto)
 
 type Message = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
 
@@ -69,7 +73,7 @@ export function handle(message: Message): object | Promise<object> | null {
     case 'tools/call': {
       const done = (result: unknown) => reply({ content: content(result) })
       // El fallo se le cuenta al agente para que lo corrija.
-      const failed = (e: unknown) => reply({ content: [{ type: 'text', text: e instanceof UsageError ? e.message : `Error: ${(e as Error).message}` }], isError: true })
+      const failed = (e: unknown) => reply({ content: [{ type: 'text', text: e instanceof UsageError ? saliente(e.message) : `Error: ${saliente((e as Error).message)}` }], isError: true })
       try {
         const result = call(typeof params?.name === 'string' ? params.name : '', params?.arguments ?? {})
         return result instanceof Promise ? result.then(done, failed) : done(result)
@@ -82,7 +86,7 @@ export function handle(message: Message): object | Promise<object> | null {
     case 'prompts/list':
       return reply({ prompts: [] })
     default:
-      return error(-32601, `Método desconocido: ${method}`)
+      return error(-32601, saliente(`Método desconocido: ${method}`))
   }
 }
 
@@ -96,7 +100,7 @@ export function serve(): void {
     try {
       message = JSON.parse(line)
     } catch {
-      return void send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON no válido' } })
+      return void send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: saliente('JSON no válido') } })
     }
     const answer = handle(message)
     if (answer instanceof Promise) void answer.then(send)

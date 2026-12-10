@@ -234,7 +234,7 @@ public static class MediaTools
         return chunks;
     }
 
-    /// <summary>Pasa la voz de un audio a subtítulos SRT con el modelo de whisper.cpp que trae FFmpeg.</summary>
+    /// <summary>Pasa la voz de un audio (WAV de 16 kHz) a subtítulos SRT con whisper.cpp: el que trae FFmpeg o, en Linux, whisper-cli.</summary>
     /// <param name="language">Código de dos letras o "auto".</param>
     /// <param name="words">Cada trozo por separado con su instante, para los subtítulos palabra por palabra.</param>
     public static async Task<string> TranscribeAsync(
@@ -246,8 +246,16 @@ public static class MediaTools
         static string Quote(string path) => "'" + Path.GetFullPath(path).Replace('\\', '/').Replace(":", "\\:").Replace("'", "'\\\\\\''") + "'";
         File.Delete(output);
         if (!await HasWhisperAsync(ct))
-            throw new InvalidOperationException(
-                "El FFmpeg de este equipo no trae whisper (llega con FFmpeg 8): instala uno más nuevo para los subtítulos automáticos.");
+        {
+            // En Linux viaja whisper-cli, con el mismo modelo. Añade él la terminación .srt a la salida.
+            if (FFmpeg.WhisperCli is null)
+                throw new InvalidOperationException(
+                    "El FFmpeg de este equipo no trae whisper (llega con FFmpeg 8): instala uno más nuevo para los subtítulos automáticos.");
+            await FFmpeg.WhisperAsync(
+                ["-m", Path.GetFullPath(model), "-f", Path.GetFullPath(audio), "-l", language, "-ng", "-np", "-osrt",
+                 "-of", Path.ChangeExtension(Path.GetFullPath(output), null), .. words ? new[] { "-ml", "1" } : []], ct);
+            return File.Exists(output) ? await File.ReadAllTextAsync(output, ct) : "";
+        }
         await FFmpeg.RunBackgroundAsync(
             ["-i", audio, "-af",
              $"whisper=model={Quote(model)}:language={language}:use_gpu=false:queue=30:destination={Quote(output)}:format=srt{(words ? ":max_len=1" : "")}",

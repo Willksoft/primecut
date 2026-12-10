@@ -1,10 +1,19 @@
-<!-- fuente: CHANGELOG.md c95bb6470af4 -->
+<!-- fuente: CHANGELOG.md d298cbe50ca7 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
 
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
+
+## 1.9.0 — in preparation
+
+- 3D models: import a .glb, .gltf, .obj or .stl from “Media” → “3D” (or drag it) and turn, tilt and light an object with real volume, with its textures, reflections and a matte, glossy, metal or chrome finish. It travels inside the project.
+- Shadow, glow and outline on videos and photos (“More” → “Shadow and outline”): they follow the silhouette, so with the background removed they go around the person, like a sticker.
+- Animated balance: with “Balance point” the sound moves from one side to the other while it plays.
+- Keep HDR on export with texts, pieces and layers on top too. Only the sections with filters, effects, motion, blending or glass over the video turn to normal color.
+- Automatic subtitles on Linux: they no longer depend on each distribution’s FFmpeg.
+- For agents: `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.
 
 ## 1.8.0 — 2026-12-10
 

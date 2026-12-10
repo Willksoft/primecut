@@ -73,18 +73,27 @@ function ayudaEnIngles(ayuda) {
 
 const CABECERA = /^<!-- fuente: (\S+) (\w+) -->\n/
 
+/** Las skills no admiten esa primera línea (empiezan por su cabecera y las leen las IA): su huella va en este archivo. */
+const HUELLAS = path.join(WEB, 'contenido/docs/en/huellas.json')
+const huellas = existsSync(HUELLAS) ? JSON.parse(readFileSync(HUELLAS, 'utf8')) : {}
+const esSkill = (archivo) => archivo.startsWith('agent/skills/')
+
 /** Traducción en Markdown (ruta desde la raíz del repositorio): el texto sin la cabecera y la huella del original. */
 function traduccionMd(archivo) {
   const ruta = path.join(RAIZ, archivo)
   if (!existsSync(ruta)) return null
   const texto = readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n')
   const m = texto.match(CABECERA)
-  return { texto: m ? texto.slice(m[0].length) : texto, huella: m?.[2] ?? null, ruta }
+  return { texto: m ? texto.slice(m[0].length) : texto, huella: m?.[2] ?? huellas[archivo] ?? null, ruta }
 }
 
 function sellarMd(archivo, fuente) {
   const t = traduccionMd(archivo)
   if (!t) return
+  if (esSkill(archivo)) {
+    huellas[archivo] = huella(leer(fuente))
+    return
+  }
   writeFileSync(t.ruta, `<!-- fuente: ${fuente} ${huella(leer(fuente))} -->\n${t.texto}`)
 }
 
@@ -95,26 +104,27 @@ const DOCUMENTOS = [
   { es: 'manual', en: 'manual', grupo: 'uso', fuente: 'README.md', traduccion: 'README.en.md', titulo: { es: 'Manual completo', en: 'Full manual' }, descripcion: { es: 'Todo lo que hace la aplicación, apartado por apartado: abrir, proyectos, añadir, efectos, plantillas, exportar, límites y cómo está hecha.', en: 'Everything the app does, section by section: opening, projects, adding, effects, templates, exporting, limits and how it is built.' } },
   { es: 'guia-para-ia', en: 'ai-guide', grupo: 'ia', fuente: 'GUIA-PARA-IA.md', traduccion: 'GUIA-PARA-IA.en.md', titulo: { es: 'Guía para usarla con una IA', en: 'Using it with an AI' } },
   { es: 'ia/mcp-y-consola', en: 'ai/mcp-and-console', grupo: 'ia', fuente: 'agent/README.md', traduccion: 'agent/README.en.md' },
-  { es: 'ia/navegador', en: 'ai/browser', grupo: 'ia', fuente: 'ui/public/agentes.md' },
+  { es: 'ia/navegador', en: 'ai/browser', grupo: 'ia', fuente: 'ui/public/agentes.md', traduccion: 'ui/public/agentes.en.md' },
   { es: 'contribuir', en: 'contributing', grupo: 'desarrollo', fuente: 'CONTRIBUTING.md', traduccion: 'CONTRIBUTING.en.md' },
   { es: 'programar', en: 'coding', grupo: 'desarrollo', fuente: 'docs/PROGRAMAR.md', traduccion: 'docs/PROGRAMAR.en.md', titulo: { es: 'Cómo se crea todo con código', en: 'How everything is built with code' }, descripcion: { es: 'Con ejemplos: videos en capas, textos animados, efectos, entradas, transiciones, piezas, materiales, cámaras y plugins.', en: 'With examples: layered videos, animated text, effects, entrances, transitions, pieces, materials, cameras and plugins.' } },
   { es: 'biblioteca', en: 'library', grupo: 'uso', fuente: 'docs/BIBLIOTECA.md', traduccion: 'docs/BIBLIOTECA.en.md' },
   { es: 'mac-y-linux', en: 'mac-and-linux', grupo: 'uso', fuente: 'mac/LEEME.md', traduccion: 'mac/README.en.md' },
   { es: 'registro-de-cambios', en: 'changelog-file', grupo: 'uso', fuente: 'CHANGELOG.md', traduccion: 'CHANGELOG.en.md', titulo: { es: 'Registro de cambios', en: 'Changelog' } },
-  { es: 'quitar-fondo', en: 'background-removal', grupo: 'desarrollo', fuente: 'docs/QUITAR-FONDO.md' },
+  { es: 'quitar-fondo', en: 'background-removal', grupo: 'desarrollo', fuente: 'docs/QUITAR-FONDO.md', traduccion: 'docs/QUITAR-FONDO.en.md' },
   { es: 'avisos-de-terceros', en: 'third-party-notices', grupo: 'licencias', fuente: 'AVISOS-DE-TERCEROS.md', traduccion: 'AVISOS-DE-TERCEROS.en.md' },
   { es: 'licencia', en: 'license', grupo: 'licencias', fuente: 'LICENSE', texto: 'en', titulo: { es: 'Licencia MIT', en: 'MIT License' }, descripcion: { es: 'El texto de la licencia del código (en inglés, que es el que vale).', en: 'The license text for the code.' } },
 ]
 
-// La referencia para IA: la skill y cada uno de sus temas (en español; las IA la leen en cualquier idioma).
+// La referencia para IA: la skill y cada uno de sus temas, con su traducción en la carpeta de la skill en inglés.
 // «desarrollo.md» es interna (reglas para quien toca el código) y no va a la web.
 const SKILLS = 'agent/skills/primecut'
-DOCUMENTOS.push({ es: 'ia/skill', en: 'ai/skill', grupo: 'referencia', fuente: `${SKILLS}/SKILL.md`, titulo: { es: 'La skill «primecut»', en: 'The “primecut” skill' } })
+const SKILLS_EN = 'agent/skills/primecut-en'
+DOCUMENTOS.push({ es: 'ia/skill', en: 'ai/skill', grupo: 'referencia', fuente: `${SKILLS}/SKILL.md`, traduccion: `${SKILLS_EN}/SKILL.md`, titulo: { es: 'La skill «primecut»', en: 'The “primecut” skill' } })
 for (const archivo of readdirSync(path.join(RAIZ, SKILLS)).filter((a) => a.endsWith('.md') && a !== 'SKILL.md' && a !== 'desarrollo.md').sort()) {
   const base = archivo.replace(/\.md$/, '')
-  DOCUMENTOS.push({ es: `ia/${base}`, en: `ai/${base}`, grupo: 'referencia', fuente: `${SKILLS}/${archivo}` })
+  DOCUMENTOS.push({ es: `ia/${base}`, en: `ai/${base}`, grupo: 'referencia', fuente: `${SKILLS}/${archivo}`, traduccion: `${SKILLS_EN}/${archivo}` })
 }
-DOCUMENTOS.push({ es: 'ia/promo', en: 'ai/promo', grupo: 'referencia', fuente: 'agent/skills/promo-primecut/SKILL.md', titulo: { es: 'La skill «promo-primecut»', en: 'The “promo-primecut” skill' } })
+DOCUMENTOS.push({ es: 'ia/promo', en: 'ai/promo', grupo: 'referencia', fuente: 'agent/skills/promo-primecut/SKILL.md', traduccion: 'agent/skills/promo-primecut-en/SKILL.md', titulo: { es: 'La skill «promo-primecut»', en: 'The “promo-primecut” skill' } })
 
 /** Separa el bloque `---` del principio (las skills lo llevan, con su descripción). */
 function sinCabecera(md) {
@@ -150,6 +160,7 @@ async function generar() {
 
   if (SELLAR_MD) {
     for (const d of DOCUMENTOS) if (d.traduccion) sellarMd(d.traduccion, d.fuente)
+    writeFileSync(HUELLAS, `${JSON.stringify(huellas, null, 2)}\n`)
     console.log('Huellas de las traducciones actualizadas.')
   }
 
@@ -170,7 +181,7 @@ async function generar() {
     if (d.texto) continue
     const es = titulosDe(sinCabecera(leer(d.fuente)).md).map((t) => t.id)
     const t = d.traduccion ? traduccionMd(d.traduccion) : null
-    const en = t ? titulosDe(t.texto).map((x) => x.id) : null
+    const en = t ? titulosDe(sinCabecera(t.texto).md).map((x) => x.id) : null
     titulos.set(d.fuente, { es, en: en && en.length === es.length ? en : null })
   }
 

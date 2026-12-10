@@ -31,7 +31,7 @@ export interface ExportSettings {
   chapters?: boolean
   /** Fondo transparente: el fondo del proyecto no se pinta y el cuadro lleva alfa. */
   transparent?: boolean
-  /** Conservar el HDR del original: HEVC de 10 bits. Solo con montajes de cortes, velocidad y sonido. */
+  /** Conservar el HDR del original: HEVC de 10 bits (ver hdrReach en exporting.ts). */
   hdr?: boolean
   /** Sonoridad objetivo en LUFS (por ejemplo -14 para redes); 0 o sin definir = no se toca. */
   loudness?: number

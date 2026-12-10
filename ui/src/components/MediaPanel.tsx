@@ -1,4 +1,4 @@
-import { ArrowDownUp, Bolt, Brackets, FileJson, FolderInput, Layers, LayoutGrid, List, Music, Plus, Replace, Upload, X } from '../icons'
+import { ArrowDownUp, Bolt, Box, Brackets, FileJson, FolderInput, Layers, LayoutGrid, List, Music, Plus, Replace, Upload, X } from '../icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { commands } from '../commands'
 import { onThumbnail, thumbnails } from '../media/shared'
@@ -15,6 +15,7 @@ import { ListenButton } from './ListenButton'
 import { MEDIA_DRAG } from './Timeline'
 import { pickSvg } from '../svgImport'
 import { pickLottie } from '../lottieLazy'
+import { pickModel } from '../modelLazy'
 
 const codecNames: Record<string, string> = { h264: 'H.264', avc1: 'H.264', hevc: 'HEVC', hvc1: 'HEVC', vp9: 'VP9', av1: 'AV1', mp4a: 'AAC' }
 
@@ -285,6 +286,10 @@ export function MediaPanel() {
       <button className="media-import" onClick={() => void pickLottie(player.time)} title="Importar un Lottie (.json o .lottie) como capas editables" aria-label="Importar Lottie">
         <FileJson size={14} aria-hidden />
         <span>Lottie</span>
+      </button>
+      <button className="media-import" onClick={() => void pickModel(player.time)} title="Importar un modelo 3D (.glb, .gltf, .obj o .stl)" aria-label="Importar modelo 3D">
+        <Box size={14} aria-hidden />
+        <span>3D</span>
       </button>
       <button className="primary media-import" onClick={commands.importVideos} title="Importar videos, audios y fotos" aria-label="Importar">
         <Upload size={14} aria-hidden />

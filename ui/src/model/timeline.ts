@@ -23,6 +23,7 @@ import { type Motion } from './motion.ts'
 import type { Clean } from './clean.ts'
 import type { Fluid } from './fluid.ts'
 import type { Puppet } from './puppet.ts'
+import type { LayerStyle } from './layerstyle.ts'
 import { rampOf, sourceAtTime, subCurve, timeAt, type Curve } from './ramp.ts'
 import { type Title } from './title.ts'
 import type { CornerKeys } from './tracked.ts'
@@ -88,6 +89,8 @@ export interface Clip {
   fadeOut?: number
   /** Balance del sonido de -1 (izquierda) a 1 (derecha); sin definir, centrado. */
   pan?: number
+  /** Balance que cambia con el tiempo: [segundo del original, balance de -1 a 1], en orden. Manda sobre `pan`. */
+  pans?: [source: number, pan: number][]
   /** 2 = el doble de rápido; sin definir, 1. */
   speed?: number
   /** Curva de velocidad (ver ramp.ts); manda sobre `speed`. */
@@ -126,6 +129,8 @@ export interface Clip {
   fluid?: Fluid
   /** Marioneta: puntos que deforman la imagen (ver puppet.ts). */
   puppet?: Puppet
+  /** Sombra, resplandor y contorno de un video o una foto (ver layerstyle.ts). */
+  layerStyle?: LayerStyle
   /** Clip compuesto: lo que lleva dentro (ver compound.ts). */
   inner?: Inner
   /** Forma que se deja ver, y esquinas movidas (ver mask.ts). */

@@ -16,6 +16,7 @@ import { VentanaApp } from '@/components/VentanaApp'
 import { VideoPortada } from '@/components/VideoPortada'
 import { contenido } from '@/lib/datos'
 import { aplicacion, faq } from '@/lib/esquemas'
+import { publicada } from '@/lib/novedades'
 import { ruta } from '@/lib/rutas'
 import { idiomaDe } from '@/lib/servidor'
 import { portada } from '@/lib/textos/portada'
@@ -179,7 +180,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </h2>
             <p className="entrada entrada--centro">{x.enAccionTexto}</p>
           </div>
-          <EnAccion lang={lang} />
+          <EnAccion lang={lang} publicada={publicada()} />
         </div>
       </section>
 

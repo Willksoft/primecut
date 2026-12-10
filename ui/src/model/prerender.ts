@@ -4,7 +4,7 @@ import { length, place, type Clip } from './timeline.ts'
 
 /** Lo que solo cambia el sonido o el nombre no cambia la imagen. */
 function pictured(clip: Clip): Record<string, unknown> {
-  const { volume: _v, muted: _m, pan: _p, points: _q, name: _n, tag: _t, ...rest } = clip
+  const { volume: _v, muted: _m, pan: _p, pans: _ps, points: _q, name: _n, tag: _t, ...rest } = clip
   return rest
 }
 

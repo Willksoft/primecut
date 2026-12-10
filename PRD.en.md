@@ -57,20 +57,23 @@ A local motion graphics app that brings together two things:
 | Timeline | Magnetic main track, 64 video tracks and 64 audio tracks, lock, mute and hide track |
 | Cutting | Split, trim, replace, trim tool, remove silences, cut by the text |
 | Assembly | Markers, groups, multicam synced by sound, compound clips, split screen |
-| Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; smooth slow motion *(unreleased)*; freeze and reverse |
-| Color *(new curves and scopes unreleased)* | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
-| Audio mixing *(unreleased)* | Mixer with meters, mute, solo, volume (0 to 200 %), balance, bass and treble per track and a master volume, loudness on export (LUFS), balance per clip, syncing clips by sound, paste attributes, crossfade, markers on scene changes, de-ess and noise gate, and remove or boost the voice (approximate) in “Voice & EQ” |
-| Track and cover *(unreleased)* | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
-| Clean video *(unreleased)* | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |
-| Timelines and pre-render *(unreleased)* | Several timelines per project, with tabs; pre-render a heavy section (only while the app is open) |
-| 5.1 sound *(unreleased)* | On export, with the speaker of each track in the mixer; the preview plays in stereo |
-| VST3 plugins *(unreleased)* | Installed audio effects in a chain, with their settings or their window; each in a separate process. Windows only, 64-bit VST3 |
-| Header island *(unreleased)* | A plain black pill in the exact centre of the header, only while something is going on (exporting, background removal, slow motion, plugins, opening), always as tall as the icons and changing only its width with a smooth motion: one icon with a ring per task, progress, time left, cancelling an export and «Done»; it swallows the toolbar icons when it appears and releases them with a bounce when it withdraws |
-| Grid plugin *(unreleased)* | Breaks the scene into tiles that grow one after another: 2×2, 3×3, 4×4 and 5×3 with ten orders; a transition between clips, entrance and exit with spacing and corners; identical in the viewer and in the export. No flash, no per-tile sound and no video grid |
-| Proxies *(unreleased)* | Light copies for smooth editing: automatic over 1080p, always or never, and per file; export uses the original |
-| Other editors *(unreleased)* | Export and import Final Cut 7 XML (Premiere, DaVinci) and EDL: cuts, tracks, speed, volume and markers |
+| Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; smooth slow motion; freeze and reverse |
+| Color | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
+| Audio mixing | Mixer with meters, mute, solo, volume (0 to 200 %), balance, bass and treble per track and a master volume, loudness on export (LUFS), balance per clip, syncing clips by sound, paste attributes, crossfade, markers on scene changes, de-ess and noise gate, and remove or boost the voice (approximate) in “Voice & EQ” |
+| Track and cover | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
+| Layer style *(1.9.0, unreleased)* | Shadow, glow and outline on videos and photos, following their silhouette |
+| 3D models *(1.9.0, unreleased)* | GLB, glTF, OBJ and STL inside the project, with turn, light, reflections and finish. Without the model’s own animations or Draco compression |
+| Animated balance *(1.9.0, unreleased)* | Balance points on each clip: the sound moves from one side to the other |
+| Clean video | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |
+| Timelines and pre-render | Several timelines per project, with tabs; pre-render a heavy section (only while the app is open) |
+| 5.1 sound | On export, with the speaker of each track in the mixer; the preview plays in stereo |
+| VST3 plugins | Installed audio effects in a chain, with their settings or their window; each in a separate process. Windows only, 64-bit VST3 |
+| Header island | A plain black pill in the exact centre of the header, only while something is going on (exporting, background removal, slow motion, plugins, opening), always as tall as the icons and changing only its width with a smooth motion: one icon with a ring per task, progress, time left, cancelling an export and «Done»; it swallows the toolbar icons when it appears and releases them with a bounce when it withdraws |
+| Grid plugin | Breaks the scene into tiles that grow one after another: 2×2, 3×3, 4×4 and 5×3 with ten orders; a transition between clips, entrance and exit with spacing and corners; identical in the viewer and in the export. No flash, no per-tile sound and no video grid |
+| Proxies | Light copies for smooth editing: automatic over 1080p, always or never, and per file; export uses the original |
+| Other editors | Export and import Final Cut 7 XML (Premiere, DaVinci) and EDL: cuts, tracks, speed, volume and markers |
 | Effects | Transitions, still and moving effects, LUTs, color, blending, chroma key, masks, perspective, stabilize. On an element it is only its own; in a gap, an adjustment layer. Still, adjustable glow and brightness. In the inspector, “Applied effects” (add with search, eye, order) and 48 “Pro · …” effects with 185 named controls (blurs, distortions, glitch, color, light, particles, transitions with a “Completion” and perspective), as in After Effects |
-| Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos. Puppet (points that bend a layer) and catalog pieces turned into editable layers *(unreleased)* |
+| Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos. Puppet (points that bend a layer) and catalog pieces turned into editable layers |
 | Materials | Metal, glass, liquid glass, iridescent, blurred, light edge and color blobs on text and shapes, animatable |
 | Light and glass | Twelve interface elements with shine and liquid glass, and six backgrounds |
 | Text | 58 styles, animations, thousands of fonts, `.srt` subtitles and automatic ones from speech |
@@ -118,7 +121,7 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
 | Mobile, cloud, online collaboration | No |
 | Cinema RAW (BRAW, R3D) | No: they require each brand's closed software. ProRes RAW opens with the bundled FFmpeg |
-| 3D camera tracking and 3D models with volume | Not for now |
+| 3D camera tracking | Not for now |
 
 ## 4. User experience
 
@@ -140,7 +143,7 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 
 **Visual language:** dark by default (light and system too), a single accent color, Inter, tabular figures, Lucide icons, interface sizes of 75, 85 and 100 %.
 
-**Language:** Spanish and English *(English unreleased)*: it follows the system and can be chosen in Settings. Text inside videos is not translated.
+**Language:** Spanish and English: it follows the system and can be chosen in Settings. Text inside videos is not translated.
 
 **Timeline**: horizontal bar to scroll it.
 
@@ -190,7 +193,7 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 
 - **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF and GIF.
 - **Audio:** MP3, M4A, WAV, FLAC and Opus.
-- HDR *(unreleased)*: kept as 10-bit HEVC in edits made of cuts, speed and sound; the viewer shows normal color.
+- HDR: kept as 10-bit HEVC, with texts, pieces and layers on top; sections with filters, effects, motion, blending or glass over the video come out in normal color, and the viewer shows normal color.
 - Presets, queue, export only a range, chapters from markers. A file is never overwritten.
 - GPU encoders (NVENC, Quick Sync, AMF) checked at startup; if they fail, CPU.
 
@@ -251,15 +254,15 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish 1.8.0 (track and cover, clean video, 360, several timelines, pre-render and 5.1), when asked |
+| 2 | Publish 1.9.0 (HDR with layers on top, layer style, 3D models, animated balance and subtitles on Linux), when asked |
 | 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
 | 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
 | 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
 | 6 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
-| 7 | Real HDR in the viewer, and HDR export with text, effects or color |
+| 7 | Real HDR in the viewer, and HDR export in sections with filters or effects over the video |
 | 8 | Performance: startup under 2 s and less memory with long projects (see §7) |
 | 9 | Try the Mac and Linux packages, already on Releases, on real machines |
-| 10 | Automatic subtitles on Linux: the FFmpeg in Ubuntu and Debian does not include whisper; consider bundling an FFmpeg 8 in the AppImage |
+| 10 | 3D models: play the animations they bring and read compressed ones (Draco) |
 | 11 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
 | Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
 

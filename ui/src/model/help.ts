@@ -748,6 +748,15 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Sombra, resplandor y contorno de un video o una foto',
+        about: 'Como el borde de una pegatina: rodean la silueta, no el rectángulo.',
+        steps: [
+          'Elige el video o la foto y, en «Más», abre «Sombra y contorno».',
+          'Enciende la sombra, el resplandor o el contorno y ajusta su color, su tamaño y su fuerza.',
+        ],
+        tips: ['Con el fondo quitado rodean a la persona; con una máscara, lo que deja ver.', 'Los textos, las formas y las piezas tienen los suyos en «Propiedades».'],
+      },
+      {
         title: 'Quitar ruido, parpadeo y la curva del lente',
         steps: [
           'Elige el video y, en «Más», abre «Ruido, parpadeo y lente».',
@@ -1112,6 +1121,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['La forma de una parte y el recorrido de su animación no se pueden cambiar.'],
       },
       {
+        title: 'Modelos 3D',
+        about: 'Un objeto con volumen de verdad, que gira, se ilumina y refleja.',
+        steps: [
+          'En Medios pulsa «3D», o arrastra un .glb, .gltf, .obj o .stl a la ventana. Entra donde está el cursor.',
+          'En el panel de la derecha cambia el giro, la inclinación, la luz, los reflejos y el acabado (mate, brillante, metal o cromo).',
+          'Para que gire solo, sube «Grados por segundo». Para marcar sus vueltas, escribe en «Giro en el tiempo» cada segundo con sus grados: 0:0 2:180.',
+        ],
+        tips: ['El modelo se guarda dentro del proyecto. Puede pesar hasta 80 MB y tener 400.000 triángulos.', 'Si viene comprimido (Draco), expórtalo sin comprimir. Las animaciones que traiga el modelo no se reproducen.'],
+      },
+      {
         title: 'Mapas',
         steps: ['«Gráficos → Mapas».', 'A la derecha: lugares, colores y estilo del dibujo.', 'Un lugar es un país, una ciudad de la lista o Nombre|18.47, -69.9.'],
         tips: ['Los contornos necesitan internet la primera vez.', 'Los planos de calles son inventados, no tu barrio real.'],
@@ -1185,6 +1204,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Mezclador: volumen, balance, graves y agudos por pista',
         steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista, con su medidor de nivel.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %), el balance y los graves y agudos (±12 dB).', 'Abajo, «Maestro» es el volumen de todo el proyecto, y el botón de la esquina restablece el mezclador.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
         tips: ['Lo que ajustas en el mezclador se suma a lo del clip; lo que oyes es lo que se exporta.', 'Para subir todo a un nivel fijo, usa «Sonoridad» al exportar.'],
+      },
+      {
+        title: 'Pasar el sonido de un lado al otro',
+        steps: [
+          'Elige el clip, pon el cursor donde empieza y, en «Sonido», pulsa «Punto de balance».',
+          'Ve a otro momento y mueve «Balance»: se pone otro punto y el sonido pasa poco a poco del uno al otro.',
+        ],
+        tips: ['«Quitar los de balance» lo deja fijo otra vez.'],
       },
       {
         title: 'Pegar atributos y fundido cruzado',
@@ -1276,7 +1303,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Con videos HDR en el montaje, marca «Conservar HDR» en «Exportar». Sale en HEVC de 10 bits.',
         ],
         tips: [
-          'Solo vale si el montaje lleva cortes, velocidad y sonido; si no, se explica por qué. El visor lo enseña en color normal.',
+          'Los textos, las piezas y las capas van encima sin perder el HDR.',
+          'Los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video salen en color normal. El visor siempre enseña color normal.',
         ],
       },
       {

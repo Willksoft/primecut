@@ -20,6 +20,7 @@
 .en-accion__lista button[aria-selected='true'] { color: var(--texto); background: var(--tarjeta-alta); border-color: var(--linea); }
 .en-accion__lista svg { width: 22px; height: 22px; }
 .en-accion__nombre { font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+.en-accion__nombre small { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--linea); border-radius: 999px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--texto-2); white-space: nowrap; }
 .en-accion__texto { display: none; grid-column: 2; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--texto-2); }
 .en-accion__lista button[aria-selected='true'] .en-accion__texto { display: block; }
 

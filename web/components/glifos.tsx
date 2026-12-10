@@ -63,6 +63,7 @@ export const Sparkles = path('sparkles', 'M10 3.6c.65 4.35 2.55 6.25 6.9 6.9-4.3
 export const Shapes = draw('shapes', all(P('M10.65 3.9c.6-1 2.1-1 2.7 0l2.9 4.9c.62 1.05-.13 2.35-1.35 2.35H9.1c-1.22 0-1.97-1.3-1.35-2.35z'), C(7.4, 17, 3.9), R(13.2, 13.1, 7.8, 7.8, 2.7)))
 export const Sphere = draw('sphere', all(C(12, 12, 8.7), P('M7.3 10.6c.45-1.65 1.65-2.85 3.3-3.3'), <path d="M4.1 14.2c4.5 2.7 11.3 2.7 15.8 0" opacity="0.55" />))
 /** Un círculo que avanza dejando su rastro; se mueve al señalarlo (ver `.motion-icon`). */
+export const Box = path('box', 'M10.6 3.4c.9-.5 1.9-.5 2.8 0l5.2 3c.9.5 1.4 1.4 1.4 2.4v6.4c0 1-.5 1.9-1.4 2.4l-5.2 3c-.9.5-1.9.5-2.8 0l-5.2-3C4.5 17.1 4 16.2 4 15.2V8.8c0-1 .5-1.9 1.4-2.4zM4.6 7.8L12 12l7.4-4.2M12 12v8.8')
 export const Motion = draw(
   'motion',
   <>

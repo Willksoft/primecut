@@ -1,4 +1,5 @@
 import { kindName, nodesOf } from '../ui/src/model/cameras.ts'
+import { tidyPans } from '../ui/src/model/audio.ts'
 import type { Item } from '../ui/src/model/connected.ts'
 import type { ColorKeys, FxKeys } from '../ui/src/model/fxanim.ts'
 import { ADJUSTMENT, FILTERS } from '../ui/src/model/fx.ts'
@@ -11,11 +12,12 @@ import { CAMERA_PROPS, PROPS, propsFor, trackOf, withTrack } from '../ui/src/mod
 import { length, sourceAt, type Look } from '../ui/src/model/timeline.ts'
 import type { Title } from '../ui/src/model/title.ts'
 import * as core from './core.ts'
-import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, fromKey, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
-import { clipParts, puppetFrom, maskWords } from './layers-parts.ts'
+import { ALIGN, ANCHORS_ES, color, COLORS, EASES, fail, find, fromKey, FX_NAMES, KEYS, keysOf, kindOf, MATERIAL_NUMBERS, MATERIALS, merged, number, ownProps, PAINTS, pathKeysOf, plain, propsOf, record, round, START, tagNamed, toKey, TRACKS, tracksOf, word, type Spec } from './layers-common.ts'
+import { clipParts, puppetFrom, maskWords, styleFrom, styleTold } from './layers-parts.ts'
 import { ANIMATOR_FIELDS, ANIMATOR_NUMBERS, CYCLE_FIELDS, CYCLE_SHAPES_ES, CURVES_ES, EASES_ES, ORDERS_ES, SHAPES_ES, UNITS_ES, animatorsOf, textOf, withMotion } from './layers-text.ts'
 import { cameraOf, materialFrom, shapeOf } from './layers-vocabulary.ts'
 import { chosenSize } from '../ui/src/model/graphics.ts'
+import { GUION_MODELO } from '../ui/src/model/models.ts'
 
 /** Los tamaños fijos que, si la capa los tenía animados, quedarían tapados por esa animación. */
 const SIZED = ['ancho', 'alto', 'esquinas', 'letra']
@@ -57,6 +59,18 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
     const pan = Math.round(Math.max(-1, Math.min(1, number(spec.balance, 'balance'))) * 100) / 100
     if (pan) item.pan = pan
     else delete item.pan
+  }
+  if (spec.balanceClaves !== undefined) {
+    const list = Array.isArray(spec.balanceClaves) ? spec.balanceClaves : fail('«balanceClaves» es una lista de [en, balance], de -1 (izquierda) a 1 (derecha).')
+    const pans = tidyPans(
+      list.map((key: unknown) => {
+        if (!Array.isArray(key) || key.length !== 2) fail('Cada punto de «balanceClaves» es [en, balance], con «en» en segundos del video.')
+        const [en, pan] = key as unknown[]
+        return [toKey(item, number(en, 'balanceClaves')), number(pan, 'balanceClaves')]
+      }),
+    )
+    if (pans) item.pans = pans
+    else delete item.pans
   }
   if (spec.efectos !== undefined) item.effects = core.effectsFrom(spec.efectos as unknown[])
   if (spec.filtro !== undefined) {
@@ -155,7 +169,7 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
     // Animar algo que no está puesto lo pone, para que haya qué mover.
     for (const param of Object.keys(added).filter((p) => added[p])) {
       const id = param.split('.')[0] as FxId
-      if (pictureOnly && (id === 'glow' || id === 'shadow')) fail('Los videos, fotos y capas de ajuste no admiten resplandor ni sombra.')
+      if (pictureOnly && (id === 'glow' || id === 'shadow')) fail('Los videos, fotos y capas de ajuste no admiten resplandor ni sombra en «propiedades»: en un video o una foto usa «estiloDeCapa».')
       if (fx?.[id] === undefined) fx = { ...fx, [id]: START[id] }
     }
   }
@@ -208,6 +222,7 @@ export function dress(s: core.Session, item: Item, spec: Spec): string[] {
   if (spec.figuraClaves !== undefined && item.title?.shape) item.title = { ...item.title, pathKeys: spec.figuraClaves ? pathKeysOf(spec.figuraClaves, item) : undefined }
   // Al final: sus claves dependen de dónde empieza la capa y de su velocidad, ya puestos.
   if (spec.marioneta !== undefined) puppetFrom(item, spec.marioneta)
+  if (spec.estiloDeCapa !== undefined) styleFrom(item, spec.estiloDeCapa)
   return notices
 }
 
@@ -249,11 +264,12 @@ export function specOf(s: core.Session, number_: number): Spec {
       espaciadoPalabras: title.wordSpacing, cifras: title.figures, anchoBloque: title.blockWidth, anguloDegradado: title.gradientAngle,
     })
   } else if (title?.graphic) {
-    Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.code ? { codigo: title.graphic.code } : {}), ...(title.graphic.ajustes && Object.keys(title.graphic.ajustes).length ? { controles: title.graphic.ajustes } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
+    Object.assign(out, { pieza: title.graphic.kind, texto: title.text, segundoTexto: title.graphic.second, colores: title.graphic.colors, tamano: title.graphic.size === undefined ? undefined : chosenSize(title.graphic), fuente: title.graphic.font, ...(title.graphic.models ? { modelo3d: title.graphic.models[0] } : {}), ...(title.graphic.code && title.graphic.code !== GUION_MODELO ? { codigo: title.graphic.code } : {}), ...(title.graphic.ajustes && Object.keys(title.graphic.ajustes).length ? { controles: title.graphic.ajustes } : {}), ...(title.graphic.bare ? { fondoDeLaPieza: false } : {}) })
   } else if (item.mediaId !== ADJUSTMENT) {
-    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed, ...(item.pan ? { balance: item.pan } : {}) })
+    Object.assign(out, { archivo: item.mediaId, desde: item.from, volumen: item.volume, velocidad: item.speed, ...(item.pan ? { balance: item.pan } : {}), ...(item.pans ? { balanceClaves: item.pans.map(([at, pan]) => [fromKey(item, at), pan]) } : {}) })
     if (item.look) Object.assign(out, { x: round(0.5 + (item.look.x ?? 0)), y: round(0.5 + (item.look.y ?? 0)), escala: item.look.zoom })
   }
+  if (item.layerStyle) out.estiloDeCapa = styleTold(item.layerStyle)
   if (item.puppet) out.marioneta = { puntos: item.puppet.pins.map((p) => ({ x: p.x, y: p.y, ...(p.keys ? { claves: p.keys.map(([at, x, y]) => [fromKey(item, at), x, y]) } : {}) })) }
   const fx = title ? title.fx : item.fx
   if (fx)

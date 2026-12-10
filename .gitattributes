@@ -1,3 +1,5 @@
 # Los .cmd y .bat de Windows tienen que ir con CRLF: con LF, cmd no entiende bien "%~dp0" ni "call".
 *.cmd text eol=crlf
 *.bat text eol=crlf
+# Y los de Linux, al revés: con CRLF bash no los entiende.
+*.sh text eol=lf

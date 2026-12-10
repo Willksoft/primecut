@@ -14,6 +14,7 @@ import * as mine from './biblioteca.ts'
 import * as plugins from './plugins.ts'
 import * as letras from './tools-letras.ts'
 import { analyze } from './reference.ts'
+import { isModelName } from '../ui/src/model/model3d.ts'
 import { applyLayers, fotosDePieza, materialFrom, specOf, vocabulary, insideOf } from './layers.ts'
 import * as live from './live.ts'
 import type { Item } from '../ui/src/model/connected.ts'
@@ -479,7 +480,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_agregar_medio',
-    description: 'Añade un video, foto o sonido del equipo: a la pista principal, encima o en audio.',
+    description: 'Añade un video, foto, sonido o modelo 3D (.glb, .gltf, .obj, .stl) del equipo: a la pista principal, encima o en audio.',
     properties: {
       proyecto: project,
       archivo: string('Ruta del archivo'),
@@ -490,7 +491,7 @@ export const TOOLS: Tool[] = [
       desde: number('Segundo del archivo desde el que se usa (recorta el principio)'),
     },
     required: ['proyecto', 'archivo'],
-    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => core.addMedia(s, str(a.archivo, 'archivo'), { at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), track: optOneOf(a.donde, ['principal', 'encima', 'audio'] as const, 'donde'), volume: optNum(a.volumen, 'volumen'), from: optNum(a.desde, 'desde') })),
+    run: (a) => edit(str(a.proyecto, 'proyecto'), (s) => isModelName(str(a.archivo, 'archivo')) ? applyLayers(s, [{ modelo3d: a.archivo, ...(a.en !== undefined ? { en: a.en } : {}), ...(a.segundos !== undefined ? { segundos: a.segundos } : {}) }]) : core.addMedia(s, str(a.archivo, 'archivo'), { at: optNum(a.en, 'en'), seconds: optNum(a.segundos, 'segundos'), track: optOneOf(a.donde, ['principal', 'encima', 'audio'] as const, 'donde'), volume: optNum(a.volumen, 'volumen'), from: optNum(a.desde, 'desde') })),
   },
   {
     name: 'primecut_cambiar',
@@ -687,7 +688,7 @@ export const TOOLS: Tool[] = [
       desde: number('Segundo inicial, para sacar un tramo'),
       hasta: number('Segundo final del tramo'),
       transparente: boolean('Fondo transparente (ProRes 4444, WebM VP9 o secuencia PNG)'),
-      hdr: boolean('Conservar el HDR (HEVC 10 bits). Solo montajes de cortes, velocidad y sonido'),
+      hdr: boolean('Conservar el HDR (HEVC 10 bits)'),
       sonoridad: number('LUFS, -30 a -5 (-14 redes, -23 TV)'),
       canales: string('«5.1»'),
       minutos: number('Tiempo máximo (60)'),

@@ -1,4 +1,4 @@
-<!-- fuente: README.md 8889ae7c615f -->
+<!-- fuente: README.md 59f30fd792e5 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -22,6 +22,8 @@ animated videos from ready-made pieces and projects, and a full timeline to asse
 | ![Cover a face and have the cover follow it](web/public/media/gif/tapar-zona.gif) | ![Pin a video to a moving sign](web/public/media/gif/superficie.gif) |
 | **Remove noise from a dark video** | **Several timelines in one project** |
 | ![Remove noise from a dark video](web/public/media/gif/limpiar-video.gif) | ![Several timelines in one project](web/public/media/gif/lineas-de-tiempo.gif) |
+| **3D models over your video** (1.9) | **Outline and shadow of the silhouette** (1.9) |
+| ![3D models over your video](web/public/media/gif/modelo-3d.gif) | ![Outline and shadow of the silhouette](web/public/media/gif/contorno.gif) |
 
 All the videos, on the [website](https://primecutpro.vercel.app/en#en-accion).
 
@@ -205,6 +207,10 @@ The gear (top right, or **Settings** («Ajustes») on the home screen):
   (it takes a little while). What is created this way is saved in `Documentos\Prime Cut Pro\Generados`.
 - **Light copies (proxies):** videos over 1080p are copied at a small size in the background for smooth editing; the bolt button turns it on or off per file, and *Settings → Editing* sets the rule (over 1080p, always or never). Export uses the original.
 - **Smooth slow motion:** with speed below 1×, **Smooth** («Suavizar») creates the missing frames following the motion (slow) and **Blend** («Fundir») mixes each frame with the next (fast). **Remove smoothing** («Quitar fluidez») goes back to the original.
+- **Shadow and outline** (*More → Shadow and outline*): shadow, glow and outline on videos and photos, following their silhouette: the
+  person without a background, a PNG or what the mask shows.
+- **3D models** (*Media → 3D* or by dragging them): `.glb`, `.gltf`, `.obj` and `.stl`, with their turn, light, reflections and finish. They are
+  saved inside the project; animations inside the model are not played.
 - **Puppet** («Marioneta»): **Add points** («Poner puntos») pins points on an image or layer; moving one bends it and the others hold.
 
 If a video in the project is no longer where it was and you do not point to it when opening, its clips are kept in red; press
@@ -251,6 +257,7 @@ In the right panel: exposure, contrast, saturation, temperature, tint, hue, four
   At the bottom, the **Master**: the volume of the whole project (above 100 % a limiter holds back the peaks), and
   “Reset” puts everything back. Each clip also has its own *Balance* in *Sound*. What you set in the mixer adds to the
   clip’s and comes out the same in the export.
+- **Animated balance** (*Sound → Balance point*): add two or more points and the sound moves from one side to the other.
 - **Loudness on export** (*Export → Loudness*): brings all the sound to -14 LUFS (YouTube, Instagram, TikTok), -16
   (podcast, Apple) or -23 (television), with a limiter that prevents clipping. Not available in “Instant” export.
 - **5.1 sound** (*Export → Channels*): in the mixer each track plays in front, in the center, behind, all around or through the subwoofer.
@@ -735,7 +742,7 @@ shows how long its entrance and exit animations last.
 
 A file is never overwritten: if the name exists, a number is added.
 
-**HDR:** with HDR videos in the edit, **Keep HDR** («Conservar HDR») exports 10-bit HEVC. Only edits made of cuts, speed and sound (text, effects and color require normal color); the viewer always shows normal color.
+**HDR:** with HDR videos in the edit, **Keep HDR** («Conservar HDR») exports 10-bit HEVC. Texts, pieces and layers go on top without losing it; sections with filters, effects, motion, blending or glass over the video come out in normal color, and the viewer always shows normal color.
 
 **Other editors:** *Project settings → Other editors* («Otros editores») saves an **XML** (Premiere, DaVinci, Final Cut 7) or an **EDL**, and brings them in too (**Import edit**, «Traer montaje», on the home screen). Cuts, tracks, speed, volume and markers travel; text, pieces, effects and color do not.
 

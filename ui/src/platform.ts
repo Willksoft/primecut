@@ -126,6 +126,8 @@ export interface ExportClip {
   envelope?: [number, number][]
   /** Balance del sonido de -1 (izquierda) a 1 (derecha); sin él, centrado. */
   pan?: number
+  /** Balance que cambia: [segundos desde su inicio, balance]. */
+  pans?: [number, number][]
   /** Graves y agudos de la pista, en dB; sin ellos, sin tocar. */
   bass?: number
   treble?: number

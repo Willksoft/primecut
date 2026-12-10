@@ -21,6 +21,7 @@ const LOOK_KEYS = [
   'chroma',
   'mask',
   'corners',
+  'layerStyle',
 ] as const satisfies readonly (keyof Clip)[]
 
 /** Lo que se oye: volumen, silencio, fundidos y balance. */

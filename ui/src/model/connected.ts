@@ -3,7 +3,7 @@
  * música o efectos por debajo. Viven en un instante del timeline y siguen al clip
  * principal que tienen debajo cuando se edita.
  */
-import { combine, duck, DUCK_LEVEL, fades, pointsEnvelope, valueAt, voiceRanges, type Envelope } from './audio.ts'
+import { combine, duck, DUCK_LEVEL, fades, panEnvelope, pointsEnvelope, valueAt, voiceRanges, type Envelope } from './audio.ts'
 import { ADJUSTMENT } from './fx.ts'
 import { tagId } from './tags.ts'
 import { rampOf, sourceAtTime, steps, timeAt, type Ramp } from './ramp.ts'
@@ -380,6 +380,8 @@ export interface Placed {
   envelope?: Envelope
   /** Balance de -1 (izquierda) a 1 (derecha); solo si no es 0. */
   pan?: number
+  /** Balance que cambia: [segundos desde su inicio, balance]. Manda sobre `pan`. */
+  pans?: Envelope
   /** Pista de la que sale (mezclador); sin ella, la principal. */
   lane?: number
   /** Graves y agudos de su pista, en dB; solo si no son 0. */
@@ -488,7 +490,8 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
   const piece = (c: Clip, at: number, to: number, lane: number): Placed => {
     const where = (source: number) => offsetOf(c, source)
     const envelope = combine(fades(where(to), c.fadeIn, c.fadeOut), pointsEnvelope(c.points, c.from, to, where))
-    const pan = balance(c, lane)
+    const pans = panEnvelope(c.pans, c.from, to, where, tracks[lane]?.pan ?? 0)
+    const pan = pans.length ? 0 : balance(c, lane)
     const made: Placed = {
       mediaId: c.mediaId,
       from: c.from,
@@ -498,6 +501,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
       ...rate(c),
       ...(envelope.length ? { envelope } : {}),
       ...(pan ? { pan } : {}),
+      ...(pans.length ? { pans } : {}),
       ...(lane ? { lane } : {}),
       ...(tracks[lane]?.bass ? { bass: tracks[lane]!.bass } : {}),
       ...(tracks[lane]?.treble ? { treble: tracks[lane]!.treble } : {}),
@@ -520,6 +524,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
         volume: p.volume,
         speed: s.speed,
         ...(p.pan ? { pan: p.pan } : {}),
+        ...(p.pans ? { pans: slice(p.pans, s.at, s.at + length) } : {}),
         ...(p.lane ? { lane: p.lane } : {}),
         ...(p.bass ? { bass: p.bass } : {}),
         ...(p.treble ? { treble: p.treble } : {}),

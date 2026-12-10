@@ -1,6 +1,7 @@
 /** La exportación: preparar las capas, componer los cuadros, mandar el trabajo al motor y la cola. Parte del almacén (store.ts, que lo vuelve a exportar). */
 import { plainDetail } from './model/export-name'
 import { loadFontsIn } from './media/webfonts'
+import { loadModels } from './media/model3d'
 import { loadMapsIn } from './media/geo'
 import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
@@ -48,6 +49,7 @@ export const exportPiece = (c: {
   speed?: number
   envelope?: [number, number][]
   pan?: number
+  pans?: [number, number][]
   bass?: number
   treble?: number
   speaker?: Speaker
@@ -60,6 +62,7 @@ export const exportPiece = (c: {
   speed: c.speed,
   envelope: c.envelope,
   pan: c.pan,
+  pans: c.pans,
   bass: c.bass,
   treble: c.treble,
   speaker: c.speaker,
@@ -84,6 +87,7 @@ export function exportProblem(state: State): string | null {
   if (seen.some((c) => c.fx && !c.title)) return 'Hay clips con propiedades añadidas: hay que recodificar.'
   if (seen.some((c) => c.mediaId === ADJUSTMENT)) return 'Hay capas de efectos: hay que recodificar.'
   if (seen.some((c) => c.mask || c.corners)) return 'Hay máscaras o esquinas movidas: hay que recodificar.'
+  if (seen.some((c) => c.layerStyle)) return 'Hay clips con sombra, resplandor o contorno: hay que recodificar.'
   if (seen.some((c) => c.puppet)) return 'Hay clips con marioneta: hay que recodificar.'
   if (seen.some((c) => c.chroma)) return 'Hay clips con croma: hay que recodificar.'
   if (seen.some((c) => c.cutout?.on)) return 'Hay clips con el fondo quitado: hay que recodificar.'
@@ -115,12 +119,41 @@ export function transparencyProblem(state: State): string | null {
   return null
 }
 
+/** Cuánto desenfoca lo de debajo un texto o una pieza de cristal, en milésimas del alto; 0 = no es de cristal. */
+function frostIn(title: NonNullable<Layer['title']>): number {
+  if (title.graphic && usesGlass(title)) return frostOf(title.graphic)
+  if (seeThrough(title.material)) return Math.round((filled(title.material!).frost ?? 0) * 1000)
+  return Math.round(backdropOf(title) * 1000)
+}
+
+/** Un video HDR que el motor puede dejar en 10 bits: sin nada que lo redibuje (ver Renderer.Hdr.cs). */
+const straightHdr = (l: Layer, media: Record<string, Media>): boolean =>
+  Boolean(media[l.mediaId]?.info.hdr) && !l.title && !l.adjust && !l.keyed && !l.move && !l.solid && !l.effects?.length && !l.filter &&
+  !tableOf(l.color, l.filter) && !l.chroma && !l.cutout && !l.mask && !l.maskMotion && !l.corners && !l.cornerMotion && !l.puppet && !l.layerStyle &&
+  !blendOf(l.blend) && (l.opacity ?? 1) >= 0.999 && !l.group && l.geometry.rotate % 360 === 0
+
+/** El tramo se queda en HDR: un video HDR debajo y, encima, cosas que no mezclan sus colores con los de él. */
+function keepsHdr({ layers, mix }: Segment, media: Record<string, Media>): boolean {
+  const over = mix ? layers : layers.slice(1)
+  const side = (l: Layer | null) => !l || straightHdr(l, media) || (l.plain && !l.title && !media[l.mediaId]?.info.image)
+  const under = mix ? !isOwn(mix.id) && side(mix.a) && side(mix.b) && [mix.a, mix.b].some((l) => l && media[l.mediaId]?.info.hdr) : Boolean(layers[0]) && straightHdr(layers[0], media)
+  return under && over.every((l) => !l.adjust && !blendOf(l.blend) && !(l.title && frostIn(l.title) > 0))
+}
+
+/** Cuánto del montaje se queda en HDR: todo, solo algunos tramos, ninguno, o no hay videos HDR. */
+export function hdrReach(state: State, segments: Segment[] = currentComposition().segments): 'todo' | 'parte' | 'nada' | 'sin' {
+  const shows = (s: Segment) => [...s.layers, s.mix?.a, s.mix?.b].some((l) => l && state.media[l.mediaId]?.info.hdr)
+  const some = segments.filter(shows)
+  if (!some.length) return 'sin'
+  const kept = some.filter((s) => keepsHdr(s, state.media)).length
+  return kept === some.length ? 'todo' : kept ? 'parte' : 'nada'
+}
+
 /** Motivo por el que no se puede conservar el HDR, o null. */
 export function hdrProblem(state: State, segments: Segment[] = currentComposition().segments): string | null {
-  if (!segments.some((s) => s.layers.some((l) => state.media[l.mediaId]?.info.hdr))) return 'Este montaje no tiene videos HDR.'
-  // Lo que el motor copia de un video a otro sin dibujar encima; lo demás se monta en color normal.
-  const straight = segments.every((s) => !s.mix && s.layers.length <= 1 && s.layers.every((l) => l.plain && !l.title))
-  return straight ? null : 'Para conservar el HDR el montaje solo puede llevar cortes, velocidad y sonido: quita textos, capas, efectos, color, encuadres, curvas y transiciones.'
+  const reach = hdrReach(state, segments)
+  if (reach === 'sin') return 'Este montaje no tiene videos HDR.'
+  return reach === 'nada' ? 'Ningún tramo puede quedarse en HDR: los videos HDR llevan filtros, efectos, movimiento, máscaras, fusiones o cristal encima.' : null
 }
 
 /** Hace falta montar la imagen capa a capa (imagen sobre imagen, encuadres, fotos…). */
@@ -284,12 +317,7 @@ function toExport(
     titles.set(key, shot)
     const number = (wanted: string) => String([...titles.keys()].indexOf(wanted))
     // El cristal lleva además su silueta, para desenfocar lo de debajo.
-    const frost =
-      title.graphic && usesGlass(title)
-        ? frostOf(title.graphic)
-        : seeThrough(title.material)
-          ? Math.round((filled(title.material!).frost ?? 0) * 1000)
-          : Math.round(backdropOf(title) * 1000)
+    const frost = frostIn(title)
     const stencil: TitleShot = { ...shot, mask: true }
     if (frost > 0) titles.set(JSON.stringify(stencil), stencil)
     return {
@@ -426,7 +454,7 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const fps = own || wanted || (smooth ? 60 : Math.min(gif ? 15 : 60, firstPicture(state)?.fps || 30))
   const connected = state.items.length > 0
   const composing = needsComposing(segments, state.media)
-  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed || p.pan || p.bass || p.treble)
+  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed || p.pan || p.pans || p.bass || p.treble)
   if (mixing && settings.mode === 'instant') {
     notify('El modo Instantáneo no admite pistas conectadas ni fundidos. Usa "Sin recodificar".')
     return null
@@ -461,7 +489,7 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   // vez de exportar sin ello.
   const visor = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)].some(needsVisor) && !(settings.mode === 'full' && /^(mp3|m4a|wav|flac|opus)$/.test(settings.format))
   if (visor && !composed) {
-    notify('Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie o marionetas: expórtalo recodificando a video (MP4, MOV…), sin fondo transparente y con la forma del proyecto.')
+    notify(settings.hdr ? 'Con zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa no se puede conservar el HDR: desmárcalo para exportar.' : 'Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa: expórtalo recodificando a video (MP4, MOV…), sin fondo transparente y con la forma del proyecto.')
     return null
   }
   return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed, ...(visor ? { visor } : {}) }
@@ -476,15 +504,17 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
 const MANY_GRAPHICS = 3
 
 /**
- * Una capa que el motor no sabe dibujar igual que el visor: marioneta, video o foto con la máscara animada, imagen pegada a
+ * Una capa que el motor no sabe dibujar igual que el visor: marioneta, sombra o contorno de capa, video o foto con la máscara animada, imagen pegada a
  * una superficie, o capa de efectos que solo actúa en una zona.
  */
 const needsVisor = (c: Clip): boolean =>
-  Boolean(c.puppet?.pins.length || c.cornerKeys?.length) || (!c.title && Boolean(c.mask && (c.maskKeys || c.mediaId === ADJUSTMENT)))
+  Boolean(c.puppet?.pins.length || c.cornerKeys?.length || (c.layerStyle && !c.title)) || (!c.title && Boolean(c.mask && (c.maskKeys || c.mediaId === ADJUSTMENT)))
 
 function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
   // Con transparencia manda el motor: él conserva el alfa de los textos y las formas.
   if (settings.transparent) return undefined
+  // El lienzo no guarda HDR: los 10 bits los monta el motor.
+  if (settings.hdr) return undefined
   if (settings.mode !== 'full' || /^(mp3|m4a|wav|flac|opus)$/.test(settings.format) || settings.format === 'gif' || settings.format === 'png') return undefined
   const used = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)]
   const stills = (c: Clip) => isGap(c) || c.title || c.mediaId === ADJUSTMENT || Boolean(state.media[c.mediaId]?.info.image)
@@ -543,7 +573,7 @@ export function cancelExport(): void {
 async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: number): Promise<{ frames: string[]; order: number[]; fps: number } | null> {
   const { width, height, seconds } = composed
   await fontsReady
-  await Promise.all([loadFontsIn(composed.scene), loadMapsIn(composed.scene), loadPromoIn(composed.scene), loadSamples()])
+  await Promise.all([loadFontsIn(composed.scene), loadMapsIn(composed.scene), loadPromoIn(composed.scene), loadSamples(), loadModels()])
   // El visor puede estar leyendo copias ligeras: lo que se exporta sale del video a su tamaño.
   const full = await fullAssets()
   const maker = new Player((id) => full.get(id) ?? get().media[id]?.asset, true)
@@ -664,7 +694,7 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
       return result
     }
     // Una letra que aún no ha llegado saldría con otra en el video.
-    if (!silentPicture) await Promise.all([loadFontsIn(job.titles), loadMapsIn(job.titles), loadPromoIn(job.titles), loadSamples()])
+    if (!silentPicture) await Promise.all([loadFontsIn(job.titles), loadMapsIn(job.titles), loadPromoIn(job.titles), loadSamples(), loadModels()])
     for (const { title, motion, mask } of job.titles)
       images.push(
         silentPicture

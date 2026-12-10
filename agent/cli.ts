@@ -5,6 +5,9 @@ import { UsageError } from './core.ts'
 import { numberOrName } from './lenient.ts'
 import { call, TOOLS, type Tool } from './tools.ts'
 import { serve } from './mcp.ts'
+import { idioma } from './idioma.ts'
+import { inEnglish } from './mcp-en.ts'
+import { mensajeEnIngles } from './mensajes-en.ts'
 import { servidor } from './servidor.ts'
 import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
 
@@ -77,30 +80,64 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
 
-function help(): string {
-  const lines = Object.entries(COMMANDS).map(([command, [name, positional]]) => {
-    const tool = toolOf(name)
-    const options = Object.keys(tool.properties).filter((p) => !positional.includes(p))
-    return `  ${command} ${positional.map((p) => `<${p}>`).join(' ')}\n      ${tool.description}${options.length ? `\n      Opciones: ${options.map((o) => `--${o}`).join(' ')}` : ''}`
-  })
-  return [
-    'Prime Cut Pro desde la consola',
-    '',
-    '  node agent/cli.ts <comando> [datos] [--opciones]',
-    '',
-    ...lines,
-    '  mcp\n      Arranca el servidor MCP (lo usan los editores con agentes).',
-    '  servidor [--puerto N] [--parar]\n      Abre la aplicación entera para un navegador de este equipo y dice su dirección (con clave): una IA que maneja un navegador la usa con window.primecut. Guía: <dirección>/agentes.md.',
-    `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${[...EDITORS, OTHER_EDITOR].join(', ')}.`,
-    '  config <editor> --datos\n      Lo mismo en JSON ({nombre, archivo, formato, bloque, orden, nota}), para copiar y pegar.',
-    `  config --guia <nombre>\n      El texto de una guía en JSON: ${GUIDE_NAMES.join(', ')}.`,
-    '',
-    'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|»; las de números también van en JSON ([604, 619]) y los cuadros, con comas (604,619). En un texto, «\\n» es un salto de línea.',
-    '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
-    '«acciones» recibe un .json con lo que la aplicación tiene que hacer: [{"accion": "quitarSilencios"}].',
-  ].join('\n')
+/** Los textos fijos de la ayuda, en español o en inglés (los nombres de órdenes y de datos no cambian: son la API). */
+const AYUDA = {
+  es: {
+    titulo: 'Prime Cut Pro desde la consola',
+    uso: '  node agent/cli.ts <comando> [datos] [--opciones]',
+    opciones: 'Opciones',
+    mcp: '  mcp\n      Arranca el servidor MCP (lo usan los editores con agentes).',
+    servidor: '  servidor [--puerto N] [--parar]\n      Abre la aplicación entera para un navegador de este equipo y dice su dirección (con clave): una IA que maneja un navegador la usa con window.primecut. Guía: <dirección>/agentes.md.',
+    config: (editores: string) => `  config <editor> [--escribir]\n      Muestra o escribe la configuración MCP del editor: ${editores}.`,
+    configDatos: '  config <editor> --datos\n      Lo mismo en JSON ({nombre, archivo, formato, bloque, orden, nota}), para copiar y pegar.',
+    configGuia: (guias: string) => `  config --guia <nombre>\n      El texto de una guía en JSON: ${guias}.`,
+    notas: [
+      'Las listas (--colores, --fotos, --efectos, --puntos, --segundos) se separan con «|»; las de números también van en JSON ([604, 619]) y los cuadros, con comas (604,619). En un texto, «\\n» es un salto de línea.',
+      '«capas» recibe un archivo .json con la lista de capas (el formato está en «guia»).',
+      '«acciones» recibe un .json con lo que la aplicación tiene que hacer: [{"accion": "quitarSilencios"}].',
+    ],
+  },
+  en: {
+    titulo: 'Prime Cut Pro from the console',
+    uso: '  node agent/cli.ts <command> [data] [--options]',
+    opciones: 'Options',
+    mcp: '  mcp\n      Starts the MCP server (editors with agents use it).',
+    servidor: '  servidor [--puerto N] [--parar]\n      Opens the whole app for a browser on this computer and prints its address (with a key): an AI that drives a browser uses it through window.primecut. Guide: <address>/agentes.md.',
+    config: (editores: string) => `  config <editor> [--escribir]\n      Shows or writes the MCP configuration of the editor: ${editores}.`,
+    configDatos: '  config <editor> --datos\n      The same as JSON ({nombre, archivo, formato, bloque, orden, nota}), to copy and paste.',
+    configGuia: (guias: string) => `  config --guia <nombre>\n      The text of a guide as JSON: ${guias}.`,
+    notas: [
+      'Command names and parameters stay in Spanish: they are the API.',
+      'Lists (--colores, --fotos, --efectos, --puntos, --segundos) are separated with «|»; lists of numbers can also be JSON ([604, 619]) and frames can use commas (604,619). In a text, «\\n» is a line break.',
+      '«capas» takes a .json file with the list of layers (the format is in «guia»).',
+      '«acciones» takes a .json with what the app has to do: [{"accion": "quitarSilencios"}].',
+    ],
+  },
 }
 
+function help(): string {
+  const en = idioma() === 'en'
+  const texto = AYUDA[en ? 'en' : 'es']
+  const lines = Object.entries(COMMANDS).map(([command, [name, positional]]) => {
+    const tool = en ? inEnglish(toolOf(name)) : toolOf(name)
+    const options = Object.keys(tool.properties).filter((p) => !positional.includes(p))
+    return `  ${command} ${positional.map((p) => `<${p}>`).join(' ')}\n      ${tool.description}${options.length ? `\n      ${texto.opciones}: ${options.map((o) => `--${o}`).join(' ')}` : ''}`
+  })
+  return [
+    texto.titulo,
+    '',
+    texto.uso,
+    '',
+    ...lines,
+    texto.mcp,
+    texto.servidor,
+    texto.config([...EDITORS, OTHER_EDITOR].join(', ')),
+    texto.configDatos,
+    texto.configGuia(GUIDE_NAMES.join(', ')),
+    '',
+    ...texto.notas,
+  ].join('\n')
+}
 /** Un objeto o una lista: en un archivo JSON o escrita tal cual. */
 function readJson(raw: string, key: string, what: string): unknown {
   let text = raw
@@ -198,9 +235,17 @@ async function main(argv: string[]): Promise<void> {
   console.log(JSON.stringify(await call(name, read(rest, toolOf(name), positional)), null, 2))
 }
 
+/** Lo que se imprime de un fallo: el mensaje de un error de uso, o la traza; en inglés, con el mensaje traducido. */
+function salida(e: Error): string {
+  const en = idioma() === 'en'
+  if (e instanceof UsageError) return en ? mensajeEnIngles(e.message) : e.message
+  const traza = e.stack ?? e.message
+  return en && e.message ? traza.replace(e.message, mensajeEnIngles(e.message)) : traza
+}
+
 export function run(argv: string[]): void {
   main(argv).catch((e: Error) => {
-    console.error(e instanceof UsageError ? e.message : (e.stack ?? e.message))
+    console.error(salida(e))
     process.exitCode = 1
   })
 }

@@ -1,4 +1,5 @@
 import { pinAt } from '../model/puppet'
+import { dressed } from './layerstyle'
 import { PUPPET_ROOM, puppetWarp } from './puppetwarp'
 import { keenShutter, shutterOf } from '../model/shutter'
 import { filled, materialOf, seeThrough, type Material } from '../model/material'
@@ -45,6 +46,8 @@ interface SoundSpan extends PlacedSpan {
   envelope?: Envelope
   /** Balance de -1 a 1; sin definir, centrado. */
   pan?: number
+  /** Balance que cambia: [segundos desde su inicio, balance]. */
+  pans?: Envelope
   /** Pista del mezclador de la que sale (sin definir, la principal) y los graves y agudos de esa pista, en dB. */
   lane?: number
   bass?: number
@@ -94,6 +97,7 @@ interface LayerSpan extends PlacedSpan {
   mask?: Layer['mask']
   maskMotion?: Layer['maskMotion']
   puppet?: Layer['puppet']
+  layerStyle?: Layer['layerStyle']
   corners?: Layer['corners']
   cornerMotion?: Layer['cornerMotion']
   group?: Layer['group']
@@ -487,6 +491,7 @@ export class Player {
         if (!this.asset(item.mediaId)?.media.audioConfig) continue
         this.sounds[n].volume = item.volume
         this.sounds[n].pan = item.pan
+        this.sounds[n].pans = item.pans
         Object.assign(this.sounds[n], { lane: item.lane, bass: item.bass, treble: item.treble })
         const bus = this.buses.get(item.lane ?? 0)
         if (bus) {
@@ -532,6 +537,7 @@ export class Player {
             span.mask = layer.mask
             span.maskMotion = layer.maskMotion
             span.puppet = layer.puppet
+            span.layerStyle = layer.layerStyle
             span.corners = layer.corners
             span.cornerMotion = layer.cornerMotion
             span.group = layer.group
@@ -831,9 +837,11 @@ export class Player {
    * las dos ganancias a 1. El sonido de un solo canal se copia a los dos antes de repartir.
    */
   private balance(index: number, gain: GainNode, pan: number): void {
+    const span = this.sounds[index]
+    const pans = span.pans?.length ? span.pans : undefined
     let stage = this.stages.get(index)
     if (!stage) {
-      if (!pan) return
+      if (!pan && !pans) return
       const context = this.audioContext
       gain.channelCount = 2
       gain.channelCountMode = 'explicit'
@@ -852,9 +860,17 @@ export class Player {
       stage = { left, right, nodes: [split, merge] }
       this.stages.set(index, stage)
     }
-    const [l, r] = balanceGains(pan)
-    stage.left.gain.value = l
-    stage.right.gain.value = r
+    const now = this.audioContext.currentTime
+    const from = Math.max(span.at, this.time)
+    const start = balanceGains(pans ? valueAt(pans, from - span.at) : pan)
+    ;[stage.left, stage.right].forEach(({ gain: ear }, n) => {
+      ear.cancelScheduledValues(0)
+      ear.setValueAtTime(start[n], now)
+      if (!pans) return
+      ear.setValueAtTime(start[n], Math.max(now, this.clockAt(from)))
+      for (const [time, at] of pans)
+        if (span.at + time > from + 0.001) ear.linearRampToValueAtTime(balanceGains(at)[n], Math.max(now, this.clockAt(span.at + time)))
+    })
   }
 
   private pumpAudio(): void {
@@ -869,6 +885,7 @@ export class Player {
         const envelope = this.audioContext.createGain()
         envelope.connect(this.gain(i))
         this.automate(envelope, span)
+        if (span.pans) this.balance(i, this.gain(i), 0)
         this.envelopes.set(i, envelope)
         reader = new AudioReader(
           span.asset.media,
@@ -1074,6 +1091,7 @@ export class Player {
       if (span.corners) signature += span.corners.join()
       if (span.cornerMotion) signature += `esquinas:${this.viewing.toFixed(3)};`
       if (span.puppet) signature += JSON.stringify(span.puppet) + this.viewing.toFixed(3)
+      if (span.layerStyle) signature += JSON.stringify(span.layerStyle)
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
       if (span.solid) signature += `3d:${this.viewing.toFixed(3)};`
       if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
@@ -1161,7 +1179,7 @@ export class Player {
     } else {
       const first = over[0]
       // El fondo negro solo hace falta si lo de abajo no llena el cuadro.
-      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.cutout || first.span.mask || first.span.corners || first.span.cornerMotion)
+      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.cutout || first.span.mask || first.span.corners || first.span.cornerMotion || first.span.layerStyle)
         this.backdropFill(g, width, height)
       // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
       else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
@@ -1350,6 +1368,14 @@ export class Player {
     const { span, source } = drawn
     const { geometry } = span
     if (!source) return
+    if (span.layerStyle) {
+      // Se pinta aparte, sin estilo, y su silueta da la sombra, el resplandor y el contorno.
+      if (glass) this.veil(g, drawn, canvasWidth, canvasHeight)
+      const alone = this.work('style', canvasWidth, canvasHeight)
+      this.shape(alone, { ...drawn, span: { ...span, layerStyle: undefined } }, canvasWidth, canvasHeight, false)
+      g.drawImage(dressed(alone.canvas, span.layerStyle, canvasWidth, canvasHeight, (name, w, h) => this.work(name, w, h)), 0, 0)
+      return
+    }
     const turn = span.asset.media.rotation
     const frameWidth = 'displayWidth' in source ? source.displayWidth : source.width
     const frameHeight = 'displayHeight' in source ? source.displayHeight : source.height

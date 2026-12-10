@@ -5,6 +5,7 @@ import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { PIEZA_PROPIA } from '../ui/src/model/ownpiece.ts'
+import { modelFrom, withModel } from './modelos.ts'
 import { sanearAjustes } from '../ui/src/model/ownpiece-adjust.ts'
 import { projectLibrary } from '../ui/src/model/library.ts'
 import { byLink, freshLink, placementAt, tidyMatte, wouldLoop } from '../ui/src/model/links.ts'
@@ -282,6 +283,7 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
     try {
       // Un plugin (ver plugins.ts) se convierte en lo que hace: capa nueva, cambios en la capa o la transición.
       if (spec.plugin !== undefined) spec = withPlugin(spec)
+      if (spec.modelo3d !== undefined && spec.editar === undefined) spec = withModel(spec)
       const main = mains[i]
       if (main) {
         editMain(s, main, spec)
@@ -327,7 +329,11 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
         item.to = round(item.from + span)
       }
       if (kindOf(s, item) === 'pieza') {
-        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, codigo, estela, fondoDeLaPieza, controles, ...other } = rest
+        const { texto, segundoTexto, colores, tamano, velocidad, valor, fotos, logo, colorLogo, app, diseno, icono, ladoDelIcono, movimientoDelIcono, cada, fuente, codigo, estela, fondoDeLaPieza, controles, modelo3d, ...other } = rest
+        if (modelo3d !== undefined) {
+          if (item.title!.graphic!.kind !== PIEZA_PROPIA) fail('«modelo3d» va en una pieza propia: crea la capa solo con «modelo3d» y la ruta del modelo.')
+          item.title = { ...item.title!, graphic: { ...item.title!.graphic!, models: [modelFrom(modelo3d)] } }
+        }
         // La letra de todos los textos de la pieza (como en un texto: del catálogo, `web:` de Google Fonts o `sys:`). Vacío = la de la pieza.
         if (fuente !== undefined) {
           const font = word(fuente, 'fuente')

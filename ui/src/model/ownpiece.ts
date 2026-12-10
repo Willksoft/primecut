@@ -8,7 +8,7 @@ import { revisarGuion, type ErrorPieza } from './ownpiece-parse.ts'
 import { envolverLienzo, LienzoFalso } from './ownpiece-canvas.ts'
 import { ejecutarPrograma } from './ownpiece-run.ts'
 import { ajustesAutomaticos, normalizarValor, reescribirLiteral, sanearAjustes } from './ownpiece-adjust.ts'
-import type { AjusteDeclarado, AjustesGuardados, Ast, ContextoLienzo, ImagenFuente } from './ownpiece-types.ts'
+import type { AjusteDeclarado, AjustesGuardados, Ast, Contexto, ContextoLienzo, ImagenFuente } from './ownpiece-types.ts'
 
 export type { ErrorPieza } from './ownpiece-parse.ts'
 export { LIMITE_GUION, NOMBRES_PROHIBIDOS, revisarGuion } from './ownpiece-parse.ts'
@@ -77,6 +77,7 @@ export interface OpcionesPieza {
   colores?: string[]
   fotos?: ImagenFuente[]
   obtenerFoto?: (indice: number) => ImagenFuente | null
+  obtenerModelo?: Contexto['obtenerModelo']
   /** Lo que la persona dejó en los controles del inspector. */
   ajustes?: AjustesGuardados
 }
@@ -154,6 +155,7 @@ export function probarPieza(codigo: string, como: { ancho?: number; alto?: numbe
       codigo, lienzo: new LienzoFalso(), ancho: W, alto: H, segundos: Math.max(0, t), duracion: como.duracion ?? 4, escala: H / 1000,
       texto: como.texto, segundo: como.segundo, valor: como.valor, colores: como.colores, fotos: como.fotos, ajustes: como.ajustes,
       obtenerFoto: (indice) => como.fotos?.[indice] ?? null,
+      obtenerModelo: (_, __, pixeles) => ({ imagen: { width: pixeles, height: pixeles }, margen: 1 }),
     })
     for (const ajuste of uno.ajustes) if (!encontrados.has(ajuste.nombre)) encontrados.set(ajuste.nombre, ajuste)
     if (!uno.ok) return { ...uno, ajustes: [...encontrados.values()], avisos: [...uno.avisos, `Falló en el segundo ${t}.`] }

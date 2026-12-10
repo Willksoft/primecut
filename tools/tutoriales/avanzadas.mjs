@@ -1,13 +1,14 @@
 /**
  * Los clips de lo avanzado (tapar y seguir, pegar a una pantalla, limpiar, 360, varias líneas de tiempo,
- * prerenderizar y sonido 5.1) que enseña la web en «Novedades en acción» y en sus funciones. Usan la aplicación de
+ * prerenderizar, sonido 5.1, contorno, modelos 3D y balance animado) que enseña la web en «Novedades en acción» y en sus funciones. Usan la aplicación de
  * verdad, servida al navegador, porque la demo no tiene FFmpeg:
  *
  *   node agent/cli.ts servidor                      # da la dirección con su clave
  *   APP_URL="http://127.0.0.1:…/?clave=…" MUESTRAS=<carpeta> node tools/tutoriales/avanzadas.mjs tapar-zona
  *
  * MUESTRAS es la carpeta con los videos: Vlog, Cartel, Hamburguesa, Noche en la jungla, Lago 360, Samurai, Superheroe,
- * Poder, Aventura 1 a 3 y DJ (.mp4), y Ambiente.mp3. Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
+ * Poder, Aventura 1 a 3 y DJ (.mp4), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
+ * dron y moto (.primecut) de esa misma carpeta, y el segundo pide además Cohete.glb (lo hace cohete.mjs). Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
  */
 import { rmSync } from 'node:fs'
 import path from 'node:path'
@@ -20,7 +21,7 @@ const MUESTRAS = path.resolve(process.env.MUESTRAS ?? '.').replace(/\\/g, '/')
 const clip = process.argv[2]
 
 /** Abre la aplicación con un proyecto nuevo y estos videos, y espera a que se vaya el aviso de la IA. */
-async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], preparar } = {}) {
+async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], preparar, proyecto } = {}) {
   return empezar(clip, {
     url: process.env.APP_URL,
     salida: SALIDA,
@@ -29,7 +30,8 @@ async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], 
     listo: async (p) => {
       await p.waitForTimeout(9000)
       const orden = (x) => p.evaluate((x) => window.primecut.orden(x), x)
-      await orden({ orden: 'nuevo', nombre })
+      if (proyecto) await orden({ orden: 'abrirArchivo', ruta: `${MUESTRAS}/${proyecto}.primecut` })
+      else await orden({ orden: 'nuevo', nombre })
       if (videos.length) await orden({ orden: 'importar', rutas: videos.map((v) => `${MUESTRAS}/${v}.mp4`) })
       await orden({ orden: 'distribucion', id: distribucion })
       await p.waitForTimeout(2500)
@@ -59,7 +61,72 @@ const visor = (t) =>
     return { x, y, width, height }
   })
 
+/** Arrastra un deslizador hasta una parte de su recorrido (0 a 1), despacio. */
+async function deslizar(t, control, hasta, ms = 900) {
+  await control.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  const caja = await control.boundingBox()
+  const ahora = await control.evaluate((e) => (e.value - e.min) / (e.max - e.min))
+  const en = (parte) => [caja.x + 8 + (caja.width - 16) * parte, caja.y + caja.height / 2]
+  await t.arrastrar(en(ahora), en(hasta), ms)
+}
+
 const guiones = {
+  async contorno() {
+    const t = await abrir('', [], {
+      proyecto: 'contorno',
+      preparar: async (p, orden) => {
+        await p.waitForTimeout(4000)
+        await orden({ orden: 'ir', en: 1 })
+        await orden({ orden: 'seleccionar', capas: [1] })
+      },
+    })
+    await t.pausa(500)
+    await buscar(t, 'contorno')
+    const parte = (nombre) => t.p.locator('label.switch', { hasText: nombre }).locator('visible=true').first()
+    await t.clic(parte('Contorno'), { espera: 700 })
+    await deslizar(t, t.p.locator('#style-stroke-size'), 0.3)
+    await t.pausa(500)
+    await t.clic(parte('Sombra'), { espera: 600 })
+    await deslizar(t, t.p.locator('#style-shadow-y'), 0.56)
+    await t.pausa(500)
+    await reproducir(t, 5200)
+    await t.terminar({ portada: 10 })
+  },
+  async 'modelo-3d'() {
+    const t = await abrir('', [], { proyecto: 'dron', distribucion: 'reels', preparar: (p) => p.waitForTimeout(3000) })
+    await t.pausa(500)
+    const [selector] = await Promise.all([t.p.waitForEvent('filechooser'), t.clic(boton(t, 'Importar modelo 3D'), { espera: 0 })])
+    await selector.setFiles(`${MUESTRAS}/Cohete.glb`)
+    await t.pausa(2600)
+    const ajuste = (nombre) => t.p.getByRole('slider', { name: nombre }).locator('visible=true').first()
+    await t.acortar(() => deslizar(t, ajuste('Tamaño'), 0.2), 1.8)
+    await t.acortar(() => deslizar(t, ajuste('Ladeo'), 0.56, 700), 1.8)
+    await t.acortar(() => deslizar(t, ajuste('Grados por segundo'), 0.66, 700), 1.8)
+    await t.pausa(400)
+    await reproducir(t, 3900)
+    await t.terminar()
+  },
+  async balance() {
+    const t = await abrir('', [], {
+      proyecto: 'moto',
+      distribucion: 'reels',
+      preparar: async (p, orden) => {
+        await p.waitForTimeout(3000)
+        await orden({ orden: 'seleccionar', principal: 1 })
+      },
+    })
+    await t.pausa(400)
+    await buscar(t, 'balance')
+    const balance = t.p.getByRole('slider', { name: 'Balance' }).locator('visible=true').first()
+    await t.clic(boton(t, 'Punto de balance'), { espera: 500 })
+    await deslizar(t, balance, 0)
+    await t.p.evaluate(() => window.primecut.orden({ orden: 'ir', en: 5 }))
+    await t.pausa(600)
+    await deslizar(t, balance, 1)
+    await t.pausa(700)
+    await reproducir(t, 6000)
+    await t.terminar({ portada: 9 })
+  },
   async 'tapar-zona'() {
     const t = await abrir('Demo: tapar', ['Vlog'], { distribucion: 'reels' })
     await t.pausa(400)

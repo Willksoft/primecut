@@ -1,6 +1,6 @@
 # Prime Cut Pro en el navegador: guía para agentes de IA
 
-> English: Prime Cut Pro is a video editor. An AI agent that drives a browser controls it through `window.primecut`
+> English: the full guide is in [agentes.en.md](agentes.en.md). Prime Cut Pro is a video editor. An AI agent that drives a browser controls it through `window.primecut`
 > (same orders as the Windows app's AI channel; orders and messages are in Spanish). Two ways: the **full app** served
 > to the browser on this PC (`node agent/cli.ts servidor`, real projects, FFmpeg export) or the limited **web demo**.
 

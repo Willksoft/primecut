@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ATTACK, combine, duck, fades, pointsEnvelope, RELEASE, shift, valueAt, voiceRanges, withPoint } from './audio.ts'
+import { ATTACK, combine, duck, fades, panEnvelope, pointsEnvelope, RELEASE, shift, tidyPans, valueAt, voiceRanges, withPan, withPoint } from './audio.ts'
 
 const near = (value: number, expected: number, what = '') =>
   assert.ok(Math.abs(value - expected) < 0.02, `${what} ${value} ≠ ${expected}`)
@@ -71,4 +71,13 @@ test('los puntos de volumen siguen al original al recortar y acelerar', () => {
   near(valueAt(piece, 2), 0.2)
   assert.deepEqual(pointsEnvelope([], 0, 4), [])
   assert.equal(withPoint(points, 2.01, 0.5).length, 3)
+})
+
+test('el balance animado lleva un punto en el centro y suma el de su pista', () => {
+  const points = withPan(withPan(undefined, 0, -1), 4, 1)
+  assert.deepEqual(panEnvelope(points, 0, 4, (s) => s), [[0, -1], [2, 0], [4, 1]])
+  assert.deepEqual(panEnvelope(points, 2, 4, (s) => s - 2, 0.5), [[0, 0.5], [2, 1]])
+  assert.deepEqual(panEnvelope(undefined, 0, 4, (s) => s), [])
+  assert.deepEqual(tidyPans([[2, 9], ['x', 0], [1, -0.5]]), [[1, -0.5], [2, 1]])
+  assert.equal(tidyPans([]), undefined)
 })

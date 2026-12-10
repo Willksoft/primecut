@@ -73,7 +73,7 @@ export const PATHS: Record<string, PathShape | 'smooth'> = { recta: 'straight', 
 const COMMON = ['trayecto', 'orientar', 'desenfoqueDeClaves', 'sigue', 'tipo', 'editar', 'principal', 'quitar', 'nombre', 'colorTarjeta', 'en', 'hasta', 'segundos', 'pista', 'encima', 'debajo', 'opacidad', 'x', 'y', 'escala', 'giro', 'claves', 'curva', 'efectos', 'filtro']
 const DRAWN = [...COMMON, 'marioneta', 'detras', 'propiedades', 'propiedadClaves', 'colorClaves', 'color', 'fusion', 'animacion', 'valores', 'animar', 'expresiones']
 /** Lo que admite un video o una foto además de sus propiedades. */
-export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar', 'marioneta']
+export const PICTURE = ['fusion', 'animacion', 'mascara', 'croma', 'sinFondo', 'detras', 'correccion', 'recorte', 'rellenar', 'marioneta', 'estiloDeCapa']
 export const COLOR_NAMES: Record<string, string> = { exposicion: 'exposure', contraste: 'contrast', saturacion: 'saturation', temperatura: 'temperature', tinte: 'tint', tono: 'hue' }
 const MADE = [...DRAWN, 'material', 'materialClaves', 'mascaraDeCapa', 'mascara', 'sinTinte']
 /** Lo que una forma o una pieza hace como un bloque, igual que un texto: entrar, salir, repetirse y animadores. */
@@ -81,10 +81,10 @@ const BLOCK_MOTION = ['entrada', 'salida', 'bucle', 'enfasis', 'enfasisEn', 'enf
 export const KEYS: Record<string, string[]> = {
   forma: [...MADE, ...BLOCK_MOTION, 'tiradores', 'figuraClaves', 'forma', 'ancho', 'alto', 'color2', 'color3', 'relleno', 'angulo', 'esquinas', 'borde', 'grosor', 'vacia', 'puntos', 'contornos', 'huecos', 'suave', 'cerrada', 'foto', 'acercar', 'fotoX', 'fotoY', 'movimiento', 'sombraSuave'],
   texto: [...MADE, ...BLOCK_MOTION, 'izquierda', 'derecha', 'subtitulo', 'texto', 'estilo', 'letra', 'negrita', 'cursiva', 'mayusculas', 'caso', 'peso', 'subrayado', 'tachado', 'espaciadoPalabras', 'cifras', 'anchoBloque', 'anclaje', 'anguloDegradado', 'fuente', 'alineacion', 'espaciado', 'entrelineado', 'contorno', 'grosorContorno', 'degradado', 'caja', 'entrada', 'salida', 'bucle', 'tiempoAnim'],
-  pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente', 'codigo', 'controles', 'estela', 'fondoDeLaPieza'],
+  pieza: [...DRAWN, ...BLOCK_MOTION, 'mascaraDeCapa', 'mascara', 'diseno', 'pieza', 'texto', 'segundoTexto', 'colores', 'tamano', 'velocidad', 'valor', 'fotos', 'modelo3d', 'logo', 'colorLogo', 'app', 'icono', 'ladoDelIcono', 'movimientoDelIcono', 'cada', 'fuente', 'codigo', 'controles', 'estela', 'fondoDeLaPieza'],
   foto: [...COMMON, ...PICTURE, 'archivo', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar', 'expresiones'],
-  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'balance', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar', 'expresiones'],
-  sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'balance', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
+  video: [...COMMON, ...PICTURE, 'archivo', 'desde', 'volumen', 'balance', 'balanceClaves', 'velocidad', 'curvaDeVelocidad', 'fundidoEntrada', 'fundidoSalida', 'propiedades', 'propiedadClaves', 'transicion', 'valores', 'animar', 'expresiones'],
+  sonido: [...COMMON, 'archivo', 'desde', 'volumen', 'balance', 'balanceClaves', 'velocidad', 'fundidoEntrada', 'fundidoSalida'],
   ajuste: [...COMMON, 'propiedades', 'propiedadClaves', 'valores', 'animar', 'expresiones', 'camara', 'nodos', 'lente', 'movimiento', 'campo', 'activa'],
 }
 

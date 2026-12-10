@@ -41,6 +41,8 @@ jobs:
           npm --prefix ui run build
       - name: Programa (la aplicación de Windows sin WPF)
         run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
+      - name: Voz a texto (whisper-cli, para los FFmpeg sin whisper)
+        run: bash tools/whisper-linux.sh mac/host
       - name: Icono
         run: |
           mkdir -p mac/build

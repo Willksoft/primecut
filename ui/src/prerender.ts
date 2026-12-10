@@ -6,6 +6,7 @@
 import { currentComposition, dismiss, get, notify, player, projectCanvas, set } from './store'
 import { fontsReady } from './media/titles'
 import { loadFontsIn } from './media/webfonts'
+import { loadModels } from './media/model3d'
 import { loadMapsIn } from './media/geo'
 import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
@@ -121,7 +122,7 @@ async function draw(from: number, seconds: number, fps: number, report: (part: n
   const flat = flatten(visible.clips, visible.items, state.tracks, canvas)
   const scene = { picture: pictureTrack(flat.clips, flat.items), tracks, windows, partners, sound: [], canvas, duration: duration(state.clips) }
   await fontsReady
-  await Promise.all([loadFontsIn(scene), loadMapsIn(scene), loadPromoIn(scene), loadSamples()])
+  await Promise.all([loadFontsIn(scene), loadMapsIn(scene), loadPromoIn(scene), loadSamples(), loadModels()])
 
   const config = await encoderFor(size, fps)
   const chunks: Uint8Array<ArrayBuffer>[] = []

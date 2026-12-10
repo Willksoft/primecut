@@ -19,7 +19,7 @@ import {
 import { duration, length } from '../model/timeline'
 import { platform } from '../platform'
 import { usePrefs } from '../preferences'
-import { exportProblem, exportVideo, hdrProblem, projectCanvas, queueExport, runQueue, transparencyProblem, unqueue, useStore, wholeTimeline } from '../store'
+import { exportProblem, exportVideo, hdrProblem, hdrReach, projectCanvas, queueExport, runQueue, transparencyProblem, unqueue, useStore, wholeTimeline } from '../store'
 import { clock } from './format'
 import { saveLottie } from '../lottieSave'
 import { Sheet } from './Sheet'
@@ -58,6 +58,7 @@ export function ExportDialog() {
   // La opción de HDR solo sale con videos HDR en el montaje.
   const hasHdr = useStore((s) => [...s.clips, ...s.items].some((c) => s.media[c.mediaId]?.info.hdr))
   const hdrWhy = useStore((s) => (hasHdr ? hdrProblem(s) : null))
+  const hdrPart = useStore((s) => hasHdr && hdrReach(s) === 'parte')
   // La imagen que hay ahora en el visor sirve de portada.
   const [copied, setCopied] = useState(false)
   const [poster] = useState(() => {
@@ -308,7 +309,7 @@ export function ExportDialog() {
               </label>
             )}
             {hasHdr && (hdrWhy || settings.hdr) && (
-              <p className="note">{hdrWhy ?? 'Sale en HEVC de 10 bits. El visor lo enseña en color normal; el archivo conserva el HDR.'}</p>
+              <p className="note">{hdrWhy ?? 'Sale en HEVC de 10 bits. El visor lo enseña en color normal; el archivo conserva el HDR.'}{!hdrWhy && hdrPart && ' Los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video salen en color normal.'}</p>
             )}
             {settings.transparent && (
               <p className="note">

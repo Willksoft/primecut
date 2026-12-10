@@ -55,20 +55,23 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Timeline | Pista principal magnética, 64 pistas de video y 64 de audio, bloquear, silenciar y ocultar pista |
 | Corte | Dividir, recortar, reemplazar, herramienta de ajuste, quitar silencios, cortar por el texto |
 | Montaje | Marcadores, grupos, multicámara sincronizada por sonido, clips compuestos, pantalla dividida |
-| Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; cámara lenta fluida *(sin publicar)*; congelar e invertir |
-| Color *(curvas y medidores nuevos sin publicar)* | Exposición, contraste, saturación, temperatura, tinte, tono, cuatro ruedas, curvas por canal; parada RGB, histograma y vectorscopio |
-| Mezcla de audio *(sin publicar)* | Mezclador con medidores, silenciar, solo, volumen (0 a 200 %), balance, graves y agudos por pista y volumen maestro, sonoridad al exportar (LUFS), balance por clip, sincronizar clips por el sonido, pegar atributos, fundido cruzado, marcas en los cambios de plano, quitar siseos y compuerta de ruido, y quitar o realzar la voz (aproximado) en «Voz y EQ» |
-| Seguir y tapar *(sin publicar)* | Zonas desenfocadas o pixeladas y máscaras que siguen lo que tienen dentro; imagen pegada a una superficie plana con su perspectiva. Sin reconocer caras |
-| Limpiar video *(sin publicar)* | Quitar ruido y parpadeo, enderezar la curva del lente y elegir la vista de un video de 360, en una copia |
-| Líneas de tiempo y prerender *(sin publicar)* | Varias líneas de tiempo por proyecto, con pestañas; prerenderizar un tramo pesado (solo mientras la aplicación está abierta) |
-| Sonido 5.1 *(sin publicar)* | Al exportar, con el altavoz de cada pista en el mezclador; la vista previa suena en estéreo |
-| Plugins VST3 *(sin publicar)* | Efectos de sonido instalados, en cadena, con sus ajustes o su ventana; cada uno en un proceso aparte. Solo Windows, VST3 de 64 bits |
-| Isla de la cabecera *(sin publicar)* | Píldora negra en el centro exacto de la cabecera, solo con actividad (exportar, quitar el fondo, cámara lenta, plugins, abrir), siempre de la altura de los iconos y que solo cambia de ancho con un movimiento suave: un icono con anillo por tarea, avance, tiempo restante, cancelar la exportación y «Terminado»; se traga los iconos de la barra al salir y los suelta con un rebote al retirarse |
-| Plugin Cuadrícula *(sin publicar)* | Rompe la escena en baldosas que crecen una tras otra: 2×2, 3×3, 4×4 y 5×3 con diez órdenes; transición entre clips, entrada y salida con espaciado y esquinas; igual en el visor y al exportar. Sin flash, sin sonido por baldosa ni cuadrícula de videos |
-| Proxies *(sin publicar)* | Copias ligeras para editar fluido: solas por encima de 1080p, siempre o nunca, y por archivo; la exportación usa el original |
-| Otros editores *(sin publicar)* | Sacar y traer XML de Final Cut 7 (Premiere, DaVinci) y EDL: cortes, pistas, velocidad, volumen y marcadores |
+| Imagen | Formato 16:9, 9:16, 1:1 y 4:5; encuadre; velocidad y curvas; cámara lenta fluida; congelar e invertir |
+| Color | Exposición, contraste, saturación, temperatura, tinte, tono, cuatro ruedas, curvas por canal; parada RGB, histograma y vectorscopio |
+| Mezcla de audio | Mezclador con medidores, silenciar, solo, volumen (0 a 200 %), balance, graves y agudos por pista y volumen maestro, sonoridad al exportar (LUFS), balance por clip, sincronizar clips por el sonido, pegar atributos, fundido cruzado, marcas en los cambios de plano, quitar siseos y compuerta de ruido, y quitar o realzar la voz (aproximado) en «Voz y EQ» |
+| Seguir y tapar | Zonas desenfocadas o pixeladas y máscaras que siguen lo que tienen dentro; imagen pegada a una superficie plana con su perspectiva. Sin reconocer caras |
+| Estilo de capa *(1.9.0, sin publicar)* | Sombra, resplandor y contorno en videos y fotos, siguiendo su silueta |
+| Modelos 3D *(1.9.0, sin publicar)* | GLB, glTF, OBJ y STL dentro del proyecto, con giro, luz, reflejos y acabado. Sin las animaciones del modelo ni compresión Draco |
+| Balance animado *(1.9.0, sin publicar)* | Puntos de balance en cada clip: el sonido pasa de un lado al otro |
+| Limpiar video | Quitar ruido y parpadeo, enderezar la curva del lente y elegir la vista de un video de 360, en una copia |
+| Líneas de tiempo y prerender | Varias líneas de tiempo por proyecto, con pestañas; prerenderizar un tramo pesado (solo mientras la aplicación está abierta) |
+| Sonido 5.1 | Al exportar, con el altavoz de cada pista en el mezclador; la vista previa suena en estéreo |
+| Plugins VST3 | Efectos de sonido instalados, en cadena, con sus ajustes o su ventana; cada uno en un proceso aparte. Solo Windows, VST3 de 64 bits |
+| Isla de la cabecera | Píldora negra en el centro exacto de la cabecera, solo con actividad (exportar, quitar el fondo, cámara lenta, plugins, abrir), siempre de la altura de los iconos y que solo cambia de ancho con un movimiento suave: un icono con anillo por tarea, avance, tiempo restante, cancelar la exportación y «Terminado»; se traga los iconos de la barra al salir y los suelta con un rebote al retirarse |
+| Plugin Cuadrícula | Rompe la escena en baldosas que crecen una tras otra: 2×2, 3×3, 4×4 y 5×3 con diez órdenes; transición entre clips, entrada y salida con espaciado y esquinas; igual en el visor y al exportar. Sin flash, sin sonido por baldosa ni cuadrícula de videos |
+| Proxies | Copias ligeras para editar fluido: solas por encima de 1080p, siempre o nunca, y por archivo; la exportación usa el original |
+| Otros editores | Sacar y traer XML de Final Cut 7 (Premiere, DaVinci) y EDL: cortes, pistas, velocidad, volumen y marcadores |
 | Efectos | Transiciones, efectos fijos y en movimiento, LUTs, color, fusión, croma, máscaras, perspectiva, estabilizar. Sobre un elemento es solo suyo; en un hueco, capa de ajuste. Glow y brillo quietos y ajustables. En el inspector, «Efectos puestos» (añadir con buscador, ojo, orden) y 48 efectos «Pro · …» con 185 controles con nombre (desenfoques, distorsiones, glitch, color, luz, partículas, transiciones con «Finalización» y perspectiva), como en After Effects |
-| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos. Marioneta (puntos que doblan una capa) y piezas del catálogo convertidas en capas editables *(sin publicar)* |
+| Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos. Marioneta (puntos que doblan una capa) y piezas del catálogo convertidas en capas editables |
 | Materiales | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
 | Luz y cristal | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
 | Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
@@ -116,7 +119,7 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 | Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
 | Móvil, nube, colaboración en línea | No |
 | RAW de cine (BRAW, R3D) | No: piden los programas cerrados de cada marca. El ProRes RAW se abre con el FFmpeg incluido |
-| Seguimiento de cámara 3D y modelos 3D con volumen | No por ahora |
+| Seguimiento de cámara 3D | No por ahora |
 
 ## 4. Experiencia de uso
 
@@ -138,7 +141,7 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 
 **Lenguaje visual:** oscuro por defecto (claro y según el sistema), un solo color de acento, Inter, números tabulares, iconos Lucide, tamaños de interfaz de 75, 85 y 100 %.
 
-**Idioma:** español e inglés *(inglés sin publicar)*: sigue el del sistema y se elige en Ajustes. Los textos de los videos no se traducen.
+**Idioma:** español e inglés: sigue el del sistema y se elige en Ajustes. Los textos de los videos no se traducen.
 
 **Timeline**: barra horizontal para desplazarlo.
 
@@ -188,7 +191,7 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 
 - **Video:** MP4 (H.264, HEVC, AV1), MOV (H.264, HEVC, ProRes, DNxHR), MKV, WebM (VP9, AV1), AVI, MXF y GIF.
 - **Audio:** MP3, M4A, WAV, FLAC y Opus.
-- HDR *(sin publicar)*: se conserva en HEVC de 10 bits en montajes de cortes, velocidad y sonido; el visor enseña color normal.
+- HDR: se conserva en HEVC de 10 bits, con textos, piezas y capas encima; los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video salen en color normal, y el visor enseña color normal.
 - Preajustes, cola, exportar solo un tramo, capítulos desde marcadores. Nunca se sobrescribe un archivo.
 - Codificadores de GPU (NVENC, Quick Sync, AMF) comprobados al arrancar; si fallan, CPU.
 
@@ -249,15 +252,15 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | Prioridad | Qué |
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
-| 2 | Publicar la 1.8.0 (seguir y tapar, limpiar video, 360, varias líneas de tiempo, prerender y 5.1), cuando se pida |
+| 2 | Publicar la 1.9.0 (HDR con capas encima, estilo de capa, modelos 3D, balance animado y subtítulos en Linux), cuando se pida |
 | 3 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
 | 4 | Microsoft Store: el primer envío espera la certificación de Microsoft |
 | 5 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |
 | 6 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
-| 7 | HDR real en el visor, y HDR al exportar con textos, efectos o color |
+| 7 | HDR real en el visor, y HDR al exportar en los tramos con filtros o efectos sobre el video |
 | 8 | Rendimiento: arranque por debajo de 2 s y menos memoria con proyectos largos (ver §7) |
 | 9 | Probar en equipos reales los paquetes de Mac y Linux, ya subidos a Releases |
-| 10 | Subtítulos automáticos en Linux: el FFmpeg de Ubuntu y Debian no trae whisper; valorar incluir un FFmpeg 8 en el AppImage |
+| 10 | Modelos 3D: reproducir las animaciones que traen y leer los comprimidos (Draco) |
 | 11 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
 | Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
 

@@ -274,6 +274,9 @@ public partial class MainWindow
         /// <summary>Balance del sonido de -1 (izquierda) a 1 (derecha).</summary>
         public double Pan { get; init; }
 
+        /// <summary>Balance que cambia: segundos desde el inicio del trozo y balance.</summary>
+        public List<EnvelopePoint>? Pans { get; init; }
+
         /// <summary>Graves y agudos de la pista (mezclador), en dB.</summary>
         public double Bass { get; init; }
 
@@ -507,6 +510,9 @@ public partial class MainWindow
                 Blend(c))
             {
                 Pan = Number(c, "pan", 0),
+                Pans = Array(c, "pans", out var pans)
+                    ? pans.EnumerateArray().Select(p => new EnvelopePoint(p[0].GetDouble(), p[1].GetDouble())).ToList()
+                    : null,
                 Bass = Number(c, "bass", 0),
                 Treble = Number(c, "treble", 0),
                 Speaker = c.TryGetProperty("speaker", out var speaker) && speaker.ValueKind == JsonValueKind.String ? speaker.GetString()! : "",
@@ -518,7 +524,7 @@ public partial class MainWindow
     {
         AudioPiece Piece(Requested c) => new(
             c.Item?.Path ?? "", c.From + (c.Item?.Summary.VideoStart ?? 0), (c.To - c.From) / c.Speed,
-            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan, c.Bass, c.Treble, c.Speaker);
+            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan, c.Bass, c.Treble, c.Speaker, c.Pans);
 
         return new AudioMix(
             Clips(sound.GetProperty("main")).Select(Piece).ToList(),

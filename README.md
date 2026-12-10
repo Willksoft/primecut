@@ -21,6 +21,8 @@ videos animados con piezas y proyectos ya hechos, y un timeline completo para mo
 | ![Tapar una cara y que la siga](web/public/media/gif/tapar-zona.gif) | ![Pegar un video a un cartel que se mueve](web/public/media/gif/superficie.gif) |
 | **Quitar el ruido de un video oscuro** | **Varias líneas de tiempo en un proyecto** |
 | ![Quitar el ruido de un video oscuro](web/public/media/gif/limpiar-video.gif) | ![Varias líneas de tiempo en un proyecto](web/public/media/gif/lineas-de-tiempo.gif) |
+| **Modelos 3D sobre el video** (1.9) | **Contorno y sombra de la silueta** (1.9) |
+| ![Modelos 3D sobre el video](web/public/media/gif/modelo-3d.gif) | ![Contorno y sombra de la silueta](web/public/media/gif/contorno.gif) |
 
 Todos los videos, en la [web](https://primecutpro.vercel.app/#en-accion).
 
@@ -205,6 +207,10 @@ El engranaje (arriba a la derecha, o **Ajustes** en el inicio). La interfaz est�
   usa el original.
 - **Cámara lenta fluida:** con la velocidad por debajo de 1×, **Suavizar** crea los fotogramas que faltan siguiendo el movimiento
   (tarda) y **Fundir** mezcla uno con el siguiente (rápido). **Quitar fluidez** vuelve al original.
+- **Sombra y contorno** (*Más → Sombra y contorno*): sombra, resplandor y contorno en videos y fotos, siguiendo su silueta: la
+  persona sin fondo, un PNG o lo que deja ver la máscara.
+- **Modelos 3D** (*Medios → 3D* o arrastrándolos): `.glb`, `.gltf`, `.obj` y `.stl`, con su giro, luz, reflejos y acabado. Se guardan
+  dentro del proyecto; las animaciones que traiga el modelo no se reproducen.
 - **Marioneta:** **Poner puntos** clava puntos en una imagen o capa; al mover uno se dobla y los demás sujetan.
 
 Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus clips se conservan en rojo; pulsa
@@ -253,6 +259,7 @@ normal; con **Conservar HDR** el archivo sale en HDR (ver [Exportar](#exportar))
   (±12 dB). Abajo, el **Maestro**: el volumen de todo el proyecto (con más de 100 % un limitador frena los picos) y
   «Restablecer» deja todo como estaba. Cada clip tiene además su propio *Balance* en *Sonido*. Lo que ajustas en el
   mezclador se suma a lo del clip y sale igual en la exportación.
+- **Balance animado** (*Sonido → Punto de balance*): pon dos o más puntos y el sonido pasa de un lado al otro.
 - **Sonoridad al exportar** (*Exportar → Sonoridad*): lleva todo el sonido a -14 LUFS (YouTube, Instagram, TikTok), -16
   (podcast, Apple) o -23 (televisión), con un limitador que evita saturar. No vale en la exportación «Instantánea».
 - **Sonido 5.1** (*Exportar → Canales*): en el mezclador cada pista suena delante, en el centro, detrás, alrededor o por el subgrave.
@@ -841,8 +848,9 @@ dice cuánto duran sus animaciones de entrada y de salida.
 
 Nunca se sobrescribe un archivo: si el nombre existe, se numera.
 
-**HDR:** con videos HDR en el montaje, **Conservar HDR** exporta en HEVC de 10 bits. Solo montajes de cortes, velocidad y
-sonido (textos, efectos y color piden salir en color normal); el visor siempre enseña color normal.
+**HDR:** con videos HDR en el montaje, **Conservar HDR** exporta en HEVC de 10 bits. Los textos, las piezas y las
+capas van encima sin perderlo; los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video salen en color
+normal, y el visor siempre enseña color normal.
 
 **Otros editores:** *Configuración del proyecto → Otros editores* guarda un **XML** (Premiere, DaVinci, Final Cut 7) o una
 **EDL**, y también los trae (**Traer montaje** en el inicio). Viajan cortes, pistas, velocidad, volumen y marcadores; no los

@@ -1,11 +1,12 @@
 /** Las tarjetas del panel derecho para videos, fotos, sonidos, capas de efectos y cámaras. */
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { ChromaSection } from './ChromaSection'
 import { CutoutSection } from './CutoutSection'
 import { CleanSection, SphereSection } from './CleanSection'
 import { CoverSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
 import { CornersSection } from './MaskSection'
+import { StyleSection } from './StyleSection'
 import { Properties } from './Properties'
 import { CameraControls } from './CameraControls'
 import {
@@ -32,7 +33,8 @@ import {
 } from '../icons'
 import { applyFluid } from '../clipTools'
 import { slowestOf } from '../model/fluid'
-import { commands } from '../commands'
+import { commands, keyMoment } from '../commands'
+import { valueAt } from '../model/audio'
 import { showLibrary } from '../layout'
 import { isNeutral, type Color } from '../model/color'
 import { FILTERS, nameOf, TRANSITIONS } from '../model/fx'
@@ -41,7 +43,7 @@ import { removePreset, savePreset } from '../myPresets'
 import { MatchColor } from './MatchColor'
 import { VstSection } from './VstSection'
 import { hosted } from '../platform'
-import { notify, useStore } from '../store'
+import { notify, player, useStore } from '../store'
 import { ColorCurves } from './ColorCurves'
 import { ColorWheels } from './ColorWheels'
 import { CurveEditor } from './CurveEditor'
@@ -162,8 +164,14 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
 /** Volumen, fundidos, voz y arreglos: todo lo del sonido en una sola tarjeta. */
 function SoundCard({ c }: { c: InspectorCtx }) {
   const { chosen, first, ids, muted, volume, music, ducking, level, slider, toggle, fade, toggleDuck, volumeRow, muteButton, hasAudio } = c
+  const { pans, pan: still = 0 } = first as Clip
+  // Con puntos de balance, el deslizador enseña el del cursor según se mueve.
+  const time = useSyncExternalStore(
+    (changed) => player.subscribe(changed),
+    () => (pans?.length ? player.time : 0),
+  )
   if (!hasAudio) return null
-  const pan = Math.round(((first as Clip).pan ?? 0) * 100)
+  const pan = Math.round((pans?.length ? valueAt(pans, keyMoment(first.id, time) ?? first.from) : still) * 100)
   return (
     <Section
       id="sound"
@@ -171,7 +179,7 @@ function SoundCard({ c }: { c: InspectorCtx }) {
       title="Sonido"
       icon={Volume2}
       initially
-      used={muted || volume !== 100 || Boolean(first.fadeIn || first.fadeOut) || pan !== 0}
+      used={muted || volume !== 100 || Boolean(first.fadeIn || first.fadeOut) || pan !== 0 || Boolean(pans?.length)}
       keywords="volumen balance panorama izquierda derecha silenciar fundido voz ecualizador compresor graves agudos mejorar igualar ruido plugin vst efecto reverb"
     >
       <CardTabs
@@ -206,6 +214,14 @@ function SoundCard({ c }: { c: InspectorCtx }) {
                 {chosen.length === 1 && (
                   <button className="toggle" onClick={() => commands.addPoint(first.id)} title="También con Alt+clic sobre la onda del clip">
                     Punto de volumen
+                  </button>
+                )}
+                <button className="toggle" onClick={() => commands.addPan(ids)} title="Pon dos o más y cambia el balance en cada uno: el sonido pasa de un lado al otro">
+                  Punto de balance
+                </button>
+                {chosen.some((c) => (c as Clip).pans?.length) && (
+                  <button className="toggle" onClick={() => commands.clearPans(ids)}>
+                    Quitar los de balance
                   </button>
                 )}
                 {chosen.some((c) => c.points?.length) && (
@@ -483,6 +499,11 @@ export function ClipCards({ c }: { c: InspectorCtx }) {
       <SoundCard c={c} />
       <SpeedCard c={c} />
       {visual && blendSection}
+      {visual && !adjustment && (
+        <Section id="layerstyle" ask="more" title="Sombra y contorno" icon={Layers} used={Boolean(first.layerStyle)} keywords="resplandor borde silueta sticker estilo de capa">
+          <StyleSection clip={first as Clip} ids={c.ids} />
+        </Section>
+      )}
       {visual && single && !first.inner && maskSection}
       {visual && <ColorCard c={c} />}
       {visual && movement}
