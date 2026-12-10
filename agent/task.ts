@@ -39,7 +39,7 @@ export const ACCIONES: Record<string, string> = {
   pluginsVst: 'Efectos VST3 instalados; con nombre, los ajustes de ese plugin (nombre y valor 0 a 1).',
   vst: 'principales o capas con sonido; plugins [{nombre, ajustes {nombre: 0 a 1}}] en orden (solo efectos instalados); [] los quita. Se crea una copia: el original no se toca.',
   igualarVolumen: 'principales o capas.',
-  sonido: 'principales o capas; voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses) y compuerta (calla el ruido bajo), cada uno de 0 a 100.',
+  sonido: 'principales o capas; voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses) y compuerta (calla el ruido bajo), retumbo (corta los graves más bajos) y volumen (sube hasta 12 dB sin saturar), cada uno de 0 a 100.',
   bajarMusica: 'capas de música que bajan cuando hay voz; activar false lo quita.',
   seguirObjeto: 'Pega una capa a algo que se mueve: capa, en, recuadro {x,y,ancho,alto} de 0 a 1.',
   reencuadrarVertical: 'Pasa a 9:16 siguiendo lo importante de cada video.',

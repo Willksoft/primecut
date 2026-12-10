@@ -1,4 +1,4 @@
-<!-- fuente: README.md 12f0481429ad -->
+<!-- fuente: README.md c7761fcf3344 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -234,14 +234,16 @@ In the right panel: exposure, contrast, saturation, temperature, tint, hue, four
 - **VST3 plugins** (Windows): under *Sound → VST* you chain up to eight installed effects, using their sliders or the
   plugin's own window. Each one runs in a separate program (if it fails, the editor keeps going) and the original is kept.
   64-bit VST3 effects only: no instruments and no VST2.
-- **De-ess and noise gate** (also in *Voice & EQ*): the first lowers the “s” sounds of a voice; the second silences the
-  hiss between sentences. They are applied together with the equalizer and compressor, in the same copy.
+- **Clean up a voice** in *Voice & EQ*: *De-ess* (lowers the “s” sounds), *Noise gate* (silences the hiss between
+  sentences), *Cut rumble* (wind, table knocks) and *More volume without clipping* (up to 12 dB with a limiter). They are
+  applied together with the equalizer and compressor, in the same copy.
 - **Mixer** (button on the timeline bar): one row per track with mute, **solo** (only the tracks marked “S” play), the
   volume of the whole track (0 to 200 %) and **balance** from left to right. Each clip also has its own *Balance* in
   *Sound*. A track’s volume and balance add to the clip’s and come out the same in the export.
-- **Sync by sound** two clips already on the timeline (a video with its recorder, or two cameras): choose one and, with
-  `Ctrl`, the other; the one on the upper track moves until they play at once (button in the right panel or right
-  click). An audio replaces the camera’s sound.
+- **Sync by sound** clips already on the timeline (a video with its recorder, several cameras, or one camera with
+  several recorders): choose one and, with `Ctrl`, the others; the one on the main track stays put and the ones on the
+  upper tracks move until they play at once (button in the right panel or right click). An audio replaces the camera’s
+  sound; one that does not match is not moved.
 - **Match volume** of the selected clips, **reduce noise** (creates a clean copy) and **voiceover** with the
   **Voice** button («Voz»). The meter is next to the viewer.
 

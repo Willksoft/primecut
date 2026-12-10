@@ -9,6 +9,12 @@ test('los ajustes de sonido se quedan en sus márgenes', () => {
   assert.deepEqual(tidySound({ voice: 'zzz' as never, bass: 40, compress: -3 }), { ...FLAT_SOUND, bass: 12 })
 })
 
+test('la limpieza de voz también se queda en sus márgenes y cuenta como ajuste', () => {
+  const fx = tidySound({ gate: 250, deess: -5, lowcut: 40, loud: 100 })
+  assert.deepEqual(fx, { ...FLAT_SOUND, gate: 100, lowcut: 40, loud: 100 })
+  for (const key of ['gate', 'deess', 'lowcut', 'loud'] as const) assert.equal(isFlat({ ...FLAT_SOUND, [key]: 10 }), false)
+})
+
 test('el proyecto recuerda el sonido sin tocar para poder volver', () => {
   const sound = { ...FLAT_SOUND, voice: 'robot' as const, dry: 'original' }
   const clip: Clip = { ...newClip('copia', 5), sound }

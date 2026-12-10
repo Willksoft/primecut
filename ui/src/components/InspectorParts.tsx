@@ -166,8 +166,8 @@ export function Montage({ ids }: { ids: Set<number> }) {
   const other = main && active && active !== main.mediaId && media[active]?.info.hasAudio ? media[active].info.name : null
   const angles = [...new Set(items.flatMap((i) => (i.angle ? [i.angle] : [])))].sort((a, b) => a - b)
   // Dos clips ya colocados, uno al menos en una pista conectada, con sonido los dos: se pueden alinear por el sonido.
-  const pair = ids.size === 2 ? [...clips, ...items].filter((c) => ids.has(c.id)) : []
-  const pairable = pair.length === 2 && items.some((i) => ids.has(i.id)) && pair.every((c) => media[c.mediaId]?.info.hasAudio)
+  const pair = ids.size >= 2 ? [...clips, ...items].filter((c) => ids.has(c.id)) : []
+  const pairable = pair.length === ids.size && items.some((i) => ids.has(i.id)) && pair.every((c) => media[c.mediaId]?.info.hasAudio)
 
   if (ids.size < 2 && !grouped && !other && !angles.length) return null
   return (
@@ -186,7 +186,7 @@ export function Montage({ ids }: { ids: Set<number> }) {
         <button
           className="toggle"
           onClick={commands.syncClips}
-          title="Mueve el de la pista de encima hasta que lo mismo suene a la vez en los dos (un video con su grabadora, o dos cámaras)"
+          title="Mueve los de las pistas de encima hasta que lo mismo suene a la vez que en el primero (un video con su grabadora, o varias cámaras)"
         >
           Sincronizar por el sonido
         </button>

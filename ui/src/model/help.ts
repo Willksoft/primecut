@@ -1113,7 +1113,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Sincronizar el audio con el video',
-        steps: ['Pon la grabadora en una pista de audio, elige el video y, con Ctrl, el audio.', 'Pulsa «Sincronizar por el sonido» (en el panel de la derecha o con clic derecho): el de la pista de encima se mueve hasta que suenen a la vez.', 'El audio sustituye al de la cámara, que queda en silencio.'],
+        steps: ['Pon la grabadora en una pista de audio, elige el video y, con Ctrl, el audio (o varios: una cámara y varias grabadoras, o varias cámaras a la vez).', 'Pulsa «Sincronizar por el sonido» (en el panel de la derecha o con clic derecho): el de la principal se queda quieto y los de las pistas de encima se mueven hasta que suenen a la vez; el que no se parezca no se mueve.', 'El audio sustituye al de la cámara, que queda en silencio.'],
         tips: ['Funciona comparando el sonido de los dos: los dos deben haber oído lo mismo (una palmada, una voz). Si la coincidencia es dudosa, te avisa.'],
       },
       {
@@ -1127,7 +1127,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Cambiar la voz y limpiar el sonido',
-        steps: ['«Voz, ecualizador y compresor»: grave, aguda, robot, radio, eco y más. Pulsa «Aplicar».', '«Quitar siseos» baja las eses de una voz y la «Compuerta de ruido» calla el soplido entre frases.', '«Reducir ruido» crea una copia limpia.'],
+        steps: ['«Voz, ecualizador y compresor»: grave, aguda, robot, radio, eco y más. Pulsa «Aplicar».', '«Quitar siseos» baja las eses de una voz, la «Compuerta de ruido» calla el soplido entre frases, «Cortar retumbo» quita el viento y los golpes de mesa, y «Más volumen sin saturar» sube hasta 12 dB con un limitador.', '«Reducir ruido» crea una copia limpia.'],
         tips: ['Se crea una copia: el original no se toca.'],
       },
       {

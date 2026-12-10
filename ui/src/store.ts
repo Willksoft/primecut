@@ -668,10 +668,11 @@ export function syncByAudio(): void {
 }
 
 /**
- * Sincroniza dos clips que ya están en el timeline, por su sonido: elige un clip y, con Ctrl, el otro (un video y la
- * grabadora, o dos cámaras). El que está en una pista conectada se mueve hasta que suene a la vez que el otro; si
- * son los dos conectados, se mueve el de solo audio o, si no, el último elegido. Un audio sustituye al sonido de la
- * cámara (la cámara queda en silencio), como al sincronizar desde la biblioteca.
+ * Sincroniza por el sonido clips que ya están en el timeline: elige uno y, con Ctrl, los demás (un video y su
+ * grabadora, varias cámaras, o una cámara y varias grabadoras). El clip de la pista principal (o, si no hay, el
+ * primer video y, si no, el primero) se queda quieto; los demás, que han de estar en pistas de encima o de audio, se
+ * mueven hasta que suenen a la vez. Con dos clips conectados se mueve el de solo audio o, si no, el último elegido.
+ * Un audio sustituye al sonido de la cámara (la cámara queda en silencio) y de otra cámara solo se usa la imagen.
  */
 export function syncClips(): void {
   const { clips, items, selection, media } = get()
@@ -683,31 +684,55 @@ export function syncClips(): void {
     return item ? [{ clip: item as Clip, at: item.at, connected: true }] : []
   })
   const syncable = chosen.filter((c) => !c.clip.title && !c.clip.inner && media[c.clip.mediaId])
-  const movable = syncable.filter((c) => c.connected)
-  if (syncable.length !== 2 || !movable.length)
-    return notify('Elige dos clips con sonido, al menos uno en una pista de encima o de audio, para sincronizarlos.')
-  const moving = movable.length === 2 ? (movable.find((c) => media[c.clip.mediaId]?.info.audioOnly) ?? movable[1]) : movable[0]
-  const fixed = syncable.find((c) => c !== moving)!
-  const [own, other] = [media[fixed.clip.mediaId], media[moving.clip.mediaId]]
-  if (!own?.peaks || !other?.peaks) return notify('Los dos clips necesitan sonido ya analizado.')
-  if (speedOf(fixed.clip) !== 1 || speedOf(moving.clip) !== 1) return notify('Sincroniza con los clips a velocidad normal.')
-  const side = (c: typeof moving, m: Media) => ({ peaks: m.peaks!, videoStart: m.info.videoStart, at: c.at, from: c.clip.from, to: c.clip.to })
-  const plan = planSync(side(fixed, own), side(moving, other))
-  if (!plan) return notify('No se encontró el mismo sonido en los dos clips.', { kind: 'error' })
+  const audioOnly = (c: (typeof chosen)[number]) => Boolean(media[c.clip.mediaId]?.info.audioOnly)
+  const pair = syncable.length === 2
+  const stay =
+    syncable.find((c) => !c.connected) ??
+    (pair && audioOnly(syncable[0]) === audioOnly(syncable[1]) ? syncable[0] : (syncable.find((c) => !audioOnly(c)) ?? syncable[0]))
+  const moving = syncable.filter((c) => c !== stay)
+  if (!stay || syncable.length < 2 || moving.some((c) => !c.connected))
+    return notify('Elige dos o más clips con sonido, y que todos menos uno estén en una pista de encima o de audio, para sincronizarlos.')
+  const own = media[stay.clip.mediaId]
+  if (!own?.peaks || moving.some((c) => !media[c.clip.mediaId]?.peaks)) return notify('Los clips necesitan sonido ya analizado.')
+  if (speedOf(stay.clip) !== 1 || moving.some((c) => speedOf(c.clip) !== 1)) return notify('Sincroniza con los clips a velocidad normal.')
+  const side = (c: typeof stay, m: Media) => ({ peaks: m.peaks!, videoStart: m.info.videoStart, at: c.at, from: c.clip.from, to: c.clip.to })
 
-  // Un audio sustituye al sonido de la cámara; de una segunda cámara solo se usa la imagen; dos audios suenan los dos.
-  const sound = Boolean(other.info.audioOnly) && !own.info.audioOnly
-  const secondCamera = !other.info.audioOnly && !own.info.audioOnly
-  const moved = items.map((i) =>
-    i.id === moving.clip.id ? { ...i, at: plan.at, from: plan.from, to: plan.to, ...(secondCamera ? { muted: true } : {}) } : i,
-  ) as Item[]
-  const next = sound ? clips.map((c) => (c.id === fixed.clip.id ? { ...c, muted: true } : c)) : clips
-  const nextItems = sound ? moved.map((i) => (i.id === fixed.clip.id ? { ...i, muted: true } : i)) : moved
-  if (!commit(next, { items: nextItems, selection: [moving.clip.id], time: player.time })) return
-  const doubt = plan.score < SYNC_SURE_SCORE ? ' La coincidencia es dudosa: compruébalo.' : ''
-  notify(sound ? `Sonido sincronizado; el de la cámara queda en silencio.${doubt}` : `Clips sincronizados por el sonido.${doubt}`, { kind: 'success' })
+  // Cada uno se compara con el que se queda quieto; el que no se parezca no se mueve.
+  const plans = new Map<number, { at: number; from: number; to: number; score: number; mute: boolean }>()
+  let silenceFixed = false
+  for (const c of moving) {
+    const other = media[c.clip.mediaId]!
+    const plan = planSync(side(stay, own), side(c, other))
+    if (!plan) continue
+    // Un audio sustituye al sonido de la cámara; de una segunda cámara solo se usa la imagen; dos audios suenan los dos.
+    if (other.info.audioOnly && !own.info.audioOnly) silenceFixed = true
+    plans.set(c.clip.id, { ...plan, mute: !other.info.audioOnly && !own.info.audioOnly })
+  }
+  if (!plans.size) return notify('No se encontró el mismo sonido en los clips.', { kind: 'error' })
+  const moved = items.map((i) => {
+    const plan = plans.get(i.id)
+    if (plan) return { ...i, at: plan.at, from: plan.from, to: plan.to, ...(plan.mute ? { muted: true } : {}) }
+    return silenceFixed && i.id === stay.clip.id ? { ...i, muted: true } : i
+  }) as Item[]
+  const next = silenceFixed ? clips.map((c) => (c.id === stay.clip.id ? { ...c, muted: true } : c)) : clips
+  if (!commit(next, { items: moved, selection: [...plans.keys()], time: player.time })) return
+  const lost = moving.length - plans.size
+  const doubt = [...plans.values()].some((p) => p.score < SYNC_SURE_SCORE) ? ' La coincidencia es dudosa: compruébalo.' : ''
+  const missed = lost ? ` ${lost === 1 ? 'Uno no se parecía y no se movió.' : `${lost} no se parecían y no se movieron.`}` : ''
+  const many = plans.size > 1
+  notify(
+    (silenceFixed
+      ? many
+        ? `${plans.size} sonidos sincronizados; el de la cámara queda en silencio.`
+        : 'Sonido sincronizado; el de la cámara queda en silencio.'
+      : many
+        ? `${plans.size} clips sincronizados por el sonido.`
+        : 'Clips sincronizados por el sonido.') +
+      missed +
+      doubt,
+    { kind: 'success' },
+  )
 }
-
 export function selectAngle(angle: number): void {
   const { clips, items } = get()
   if (!items.some((i) => i.angle !== undefined)) return

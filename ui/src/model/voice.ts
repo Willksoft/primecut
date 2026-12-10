@@ -17,9 +17,13 @@ export interface SoundFx {
   gate: number
   /** Quitar siseos, de 0 (nada) a 100: baja las eses y los chasquidos agudos de una voz. */
   deess: number
+  /** Cortar el retumbo, de 0 (nada) a 100: quita los graves más bajos (viento, golpes de mesa, aire acondicionado). */
+  lowcut: number
+  /** Más volumen sin saturar, de 0 (nada) a 100: sube hasta 12 dB y un limitador frena los picos. */
+  loud: number
 }
 
-export const FLAT_SOUND: SoundFx = { voice: 'normal', bass: 0, mid: 0, treble: 0, compress: 0, gate: 0, deess: 0 }
+export const FLAT_SOUND: SoundFx = { voice: 'normal', bass: 0, mid: 0, treble: 0, compress: 0, gate: 0, deess: 0, lowcut: 0, loud: 0 }
 
 export const VOICES: { id: Voice; label: string }[] = [
   { id: 'normal', label: 'La suya' },
@@ -42,7 +46,7 @@ export const EQ_PRESETS: { label: string; values: Pick<SoundFx, 'bass' | 'mid' |
 ]
 
 export function isFlat(fx: SoundFx): boolean {
-  return fx.voice === 'normal' && !fx.bass && !fx.mid && !fx.treble && !fx.compress && !fx.gate && !fx.deess
+  return fx.voice === 'normal' && !fx.bass && !fx.mid && !fx.treble && !fx.compress && !fx.gate && !fx.deess && !fx.lowcut && !fx.loud
 }
 
 export function tidySound(fx: Partial<SoundFx> | undefined): SoundFx {
@@ -55,5 +59,7 @@ export function tidySound(fx: Partial<SoundFx> | undefined): SoundFx {
     compress: within(fx?.compress, 0, 100),
     gate: within(fx?.gate, 0, 100),
     deess: within(fx?.deess, 0, 100),
+    lowcut: within(fx?.lowcut, 0, 100),
+    loud: within(fx?.loud, 0, 100),
   }
 }

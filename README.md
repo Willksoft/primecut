@@ -236,14 +236,16 @@ normal; con **Conservar HDR** el archivo sale en HDR (ver [Exportar](#exportar))
 - **Plugins VST3** (Windows): en *Sonido → VST* se encadenan hasta ocho efectos instalados, con sus deslizadores o con la
   ventana del propio plugin. Cada uno corre en un programa aparte (si falla, el editor sigue) y el original se conserva.
   Solo efectos VST3 de 64 bits: ni instrumentos ni VST2.
-- **Quitar siseos y compuerta de ruido** (también en *Voz y EQ*): el primero baja las eses de una voz; el segundo calla
-  el soplido entre frases. Se aplican junto al ecualizador y el compresor, en la misma copia.
+- **Limpiar la voz** en *Voz y EQ*: *Quitar siseos* (baja las eses), *Compuerta de ruido* (calla el soplido entre frases),
+  *Cortar retumbo* (viento, golpes de mesa) y *Más volumen sin saturar* (hasta 12 dB con limitador). Se aplican junto al
+  ecualizador y el compresor, en la misma copia.
 - **Mezclador** (botón de la barra del timeline): una fila por pista con silenciar, **solo** (solo suenan las pistas con
   «S»), volumen de toda la pista (0 a 200 %) y **balance** de izquierda a derecha. Cada clip tiene además su propio
   *Balance* en *Sonido*. El volumen y el balance de la pista se suman a los del clip y salen igual en la exportación.
-- **Sincronizar por el sonido** dos clips que ya están en el timeline (un video con su grabadora, o dos cámaras): elige
-  uno y, con `Ctrl`, el otro; el de la pista de encima se mueve hasta que suenen a la vez (botón en el panel de la
-  derecha o clic derecho). Un audio sustituye al de la cámara.
+- **Sincronizar por el sonido** clips que ya están en el timeline (un video con su grabadora, varias cámaras, o una
+  cámara con varias grabadoras): elige uno y, con `Ctrl`, los demás; el de la pista principal se queda quieto y los de
+  las pistas de encima se mueven hasta que suenen a la vez (botón en el panel de la derecha o clic derecho). Un audio
+  sustituye al de la cámara; el que no se parezca no se mueve.
 - **Igualar volumen** de los clips elegidos, **reducir ruido** (crea una copia limpia) y **voz en off** con el botón
   **Voz**. El medidor está al lado del visor.
 

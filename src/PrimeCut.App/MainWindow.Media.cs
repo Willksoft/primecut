@@ -122,7 +122,7 @@ public partial class MainWindow
         var (voice, bass, mid, treble, compress) = (request.GetProperty("voice").GetString()!, Number("bass"), Number("mid"), Number("treble"), Number("compress"));
         // Compuerta y siseos son opcionales: un proyecto o un agente de antes no los manda.
         double Optional(string name) => request.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
-        await Task.Run(() => MediaTools.SoundAsync(item.Path, path, video, item.Summary.Duration, voice, bass, mid, treble, compress, closing.Token, Optional("gate"), Optional("deess")));
+        await Task.Run(() => MediaTools.SoundAsync(item.Path, path, video, item.Summary.Duration, voice, bass, mid, treble, compress, closing.Token, Optional("gate"), Optional("deess"), Optional("lowcut"), Optional("loud")));
         return (await library.ImportAsync(path)).ToMessage();
     }
 

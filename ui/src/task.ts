@@ -418,11 +418,11 @@ const ACTIONS: Record<string, Action> = {
     },
   },
   sonido: {
-    data: 'principal(es) o capa(s), voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses) y compuerta (calla el ruido bajo), cada uno de 0 a 100',
+    data: 'principal(es) o capa(s), voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses), compuerta (calla el ruido bajo), retumbo (corta los graves más bajos) y volumen (sube hasta 12 dB sin saturar), cada uno de 0 a 100',
     changes: true,
     run: (a) => {
       select(a)
-      return applySound({ voice: choice(a.voz ?? 'normal', VOICES.map((v) => v.id), 'voz'), bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0), deess: Number(a.siseos ?? 0), gate: Number(a.compuerta ?? 0) })
+      return applySound({ voice: choice(a.voz ?? 'normal', VOICES.map((v) => v.id), 'voz'), bass: Number(a.graves ?? 0), mid: Number(a.medios ?? 0), treble: Number(a.agudos ?? 0), compress: Number(a.comprimir ?? 0), deess: Number(a.siseos ?? 0), gate: Number(a.compuerta ?? 0), lowcut: Number(a.retumbo ?? 0), loud: Number(a.volumen ?? 0) })
     },
   },
   bajarMusica: {

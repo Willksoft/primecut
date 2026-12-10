@@ -78,6 +78,18 @@ export function SoundFxSection({ clip }: { clip: Clip }) {
         </label>
         <Slider id="eq-gate" min={0} max={100} step={5} value={draft.gate} onChange={(e) => set({ gate: Number(e.target.value) })} />
       </div>
+      <div className="volume">
+        <label htmlFor="eq-lowcut" title="Quita los graves más bajos: viento, golpes de mesa, el aire acondicionado">
+          Cortar retumbo <span>{`${draft.lowcut} %`}</span>
+        </label>
+        <Slider id="eq-lowcut" min={0} max={100} step={5} value={draft.lowcut} onChange={(e) => set({ lowcut: Number(e.target.value) })} />
+      </div>
+      <div className="volume">
+        <label htmlFor="eq-loud" title="Sube el volumen hasta 12 dB y un limitador frena los picos para que no sature">
+          Más volumen sin saturar <span>{`${draft.loud} %`}</span>
+        </label>
+        <Slider id="eq-loud" min={0} max={100} step={5} value={draft.loud} onChange={(e) => set({ loud: Number(e.target.value) })} />
+      </div>
       <button className="secondary" disabled={busy || !changed} onClick={() => void apply()}>
         {busy ? 'Aplicando…' : 'Aplicar'}
       </button>

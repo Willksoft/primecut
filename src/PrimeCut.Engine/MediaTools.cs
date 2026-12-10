@@ -299,17 +299,17 @@ public static class MediaTools
     /// Copia con otra voz, ecualizada y comprimida. La imagen no se toca y dura lo mismo que el original.
     /// </summary>
     public static Task SoundAsync(string source, string output, bool video, double seconds, string voice,
-        double bass, double mid, double treble, double compress, CancellationToken ct = default, double gate = 0, double deess = 0)
+        double bass, double mid, double treble, double compress, CancellationToken ct = default, double gate = 0, double deess = 0, double lowcut = 0, double loud = 0)
     {
         string[] picture = video ? ["-map", "0:v:0", "-c:v", "copy"] : ["-vn"];
         // Con eco la cola sobra y con el tono cambiado puede faltar algo: se rellena y se corta a lo que dura.
         string[] length = video ? ["-shortest"] : ["-t", FFmpeg.Seconds(seconds)];
         return FFmpeg.RunBackgroundAsync(
-            ["-i", source, .. picture, "-map", "0:a:0", "-af", SoundChain(voice, bass, mid, treble, compress, gate, deess), .. length,
+            ["-i", source, .. picture, "-map", "0:a:0", "-af", SoundChain(voice, bass, mid, treble, compress, gate, deess, lowcut, loud), .. length,
              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", output], ct: ct);
     }
 
-    private static string SoundChain(string voice, double bass, double mid, double treble, double compress, double gate = 0, double deess = 0)
+    private static string SoundChain(string voice, double bass, double mid, double treble, double compress, double gate = 0, double deess = 0, double lowcut = 0, double loud = 0)
     {
         var chain = new List<string>();
         var changed = voice switch
@@ -338,6 +338,7 @@ public static class MediaTools
             var level = Math.Pow(10, (-60 + 30 * Math.Clamp(gate / 100, 0, 1)) / 20);
             chain.Insert(0, $"agate=threshold={FFmpeg.Seconds(level)}:ratio=3:attack=8:release=220:range=0.1");
         }
+        if (lowcut > 0) chain.Insert(0, $"highpass=f={FFmpeg.Seconds(60 + 140 * Math.Clamp(lowcut / 100, 0, 1))}");
         if (deess > 0) chain.Add($"deesser=i={FFmpeg.Seconds(Math.Clamp(deess / 100, 0, 1))}:m=0.6:f=0.6");
         if (compress > 0)
         {
@@ -345,6 +346,8 @@ public static class MediaTools
             // Cuanto más: antes empieza a actuar, aprieta más y se recupera más volumen.
             chain.Add($"acompressor=threshold={FFmpeg.Seconds(Math.Pow(10, (-10 - 22 * amount) / 20))}:ratio={FFmpeg.Seconds(2 + 6 * amount)}:attack=10:release=180:makeup={FFmpeg.Seconds(Math.Pow(10, (2 + 8 * amount) / 20))}");
         }
+        // Subir sin saturar: hasta 12 dB, y el limitador de abajo frena los picos.
+        if (loud > 0) chain.Add($"volume={FFmpeg.Seconds(12 * Math.Clamp(loud / 100, 0, 1))}dB");
         // Que nada sature.
         chain.Add("alimiter=limit=0.97:level=false");
         chain.Add("apad");
