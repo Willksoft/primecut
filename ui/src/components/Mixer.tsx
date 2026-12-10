@@ -2,7 +2,7 @@
 import { RotateCcw, SlidersHorizontal, Volume2, VolumeX } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { namedTrack, type Item, type Tracks } from '../model/connected'
+import { namedTrack, speakerOf, SPEAKERS, type Item, type Tracks } from '../model/connected'
 import { mixTrack, player, resetMixer, setMaster, toggleTrack, useStore } from '../store'
 import { Slider } from './Slider'
 
@@ -24,7 +24,7 @@ const Meter = ({ lane }: { lane: number | 'master' }) => (
 
 function Row({ lane, tracks }: { lane: number; tracks: Tracks }) {
   const name = namedTrack(tracks, lane)
-  const { muted, solo, volume = 1, pan = 0, bass = 0, treble = 0 } = tracks[lane] ?? {}
+  const { muted, solo, volume = 1, pan = 0, bass = 0, treble = 0, speaker } = tracks[lane] ?? {}
   return (
     <div className="mixer-row" role="group" aria-label={name}>
       <span className="mixer-name" title={name}>
@@ -93,6 +93,13 @@ function Row({ lane, tracks }: { lane: number; tracks: Tracks }) {
         onDoubleClick={() => mixTrack(lane, { treble: 0 })}
       />
       <output className="mixer-value">{toneText(treble)}</output>
+      <select value={speaker ?? 'front'} aria-label={`Altavoz de ${name}`} title="Por dónde suena al exportar en 5.1" onChange={(e) => mixTrack(lane, { speaker: speakerOf(e.target.value) ?? 'front' })}>
+        {SPEAKERS.map(([id, label]) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
@@ -135,7 +142,7 @@ export function Mixer({ disabled }: { disabled: boolean }) {
   const setOpen = (on: boolean) => {
     if (!on) return setPlace(null)
     const at = box.current!.getBoundingClientRect()
-    setPlace({ left: Math.max(8, Math.min(at.left, window.innerWidth - 848)), bottom: window.innerHeight - at.top + 6 })
+    setPlace({ left: Math.max(8, Math.min(at.left, window.innerWidth - 940)), bottom: window.innerHeight - at.top + 6 })
   }
 
   // Un clic fuera o Escape lo cierra.
@@ -180,7 +187,7 @@ export function Mixer({ disabled }: { disabled: boolean }) {
   }, [open])
 
   const lanes = mixerLanes(items, tracks)
-  const touched = master !== 1 || Object.values(tracks).some((t) => t.solo || t.volume !== undefined || t.pan !== undefined || t.bass || t.treble)
+  const touched = master !== 1 || Object.values(tracks).some((t) => t.solo || t.volume !== undefined || t.pan !== undefined || t.bass || t.treble || t.speaker)
   return (
     <span className="mixer" ref={box}>
       <button
@@ -218,6 +225,7 @@ export function Mixer({ disabled }: { disabled: boolean }) {
               <span />
               <span>Agudos</span>
               <span />
+              <span>5.1</span>
             </div>
             {lanes.map((lane) => (
               <Row key={lane} lane={lane} tracks={tracks} />

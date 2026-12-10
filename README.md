@@ -245,6 +245,7 @@ normal; con **Conservar HDR** el archivo sale en HDR (ver [Exportar](#exportar))
   mezclador se suma a lo del clip y sale igual en la exportación.
 - **Sonoridad al exportar** (*Exportar → Sonoridad*): lleva todo el sonido a -14 LUFS (YouTube, Instagram, TikTok), -16
   (podcast, Apple) o -23 (televisión), con un limitador que evita saturar. No vale en la exportación «Instantánea».
+- **Sonido 5.1** (*Exportar → Canales*): en el mezclador cada pista suena delante, en el centro, detrás, alrededor o por el subgrave.
 - **Pegar atributos** (clic derecho → *Pegar aspecto* / *Pegar volumen y sonido*): copia un clip y pasa su color, efectos,
   mezcla y movimiento (o su volumen, fundidos y balance) a los que elijas. **Fundido cruzado del sonido**: con dos
   sonidos de pistas conectadas que se pisan, baja el que acaba y sube el que empieza durante todo el cruce.
@@ -390,6 +391,14 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Estabilizar y obturador:** hace una copia del video; se puede volver al original. Tarda según la duración.
 - **Seguimiento** (pestaña *Animar* de un texto, sticker o imagen): pon el recuadro sobre algo del video y lo sigue.
   Funciona mejor si lo elegido tiene dibujo propio y no queda tapado.
+- **Tapar una cara o una zona** (*Más → Tapar cara o zona*): desenfoca o pixela lo que marques con el recuadro y **Seguir** lo
+  lleva con lo que se mueve. Una **máscara** puesta en un video puede seguir igual lo que tiene dentro. No reconoce a nadie.
+- **Pegar a una superficie** (*Más → Esquinas → Seguir la superficie*): una imagen o un video de una pista de encima se queda
+  pegado a una pantalla o un cartel que se mueve, con su giro y su perspectiva.
+- **Ruido, parpadeo y lente:** limpia el grano, quita el parpadeo de las luces y endereza la curva de una GoPro o un dron, en
+  una copia del video. **Video 360:** elige hacia dónde se mira, o «Planeta pequeño».
+- **Varias líneas de tiempo** en un proyecto, con pestañas (se exporta la que está abierta), y **prerenderizar** el tramo que
+  va a saltos (el rayo de la barra del timeline).
 - **Reencuadre automático:** pasa a 9:16 moviendo el encuadre hacia donde hay movimiento, piel y detalle. No reconoce
   caras: conviene revisar el resultado y retocar las claves.
 - **Clip compuesto:** elige varios clips y, con clic derecho, **Crear clip compuesto**. Se mueve, escala, gira,

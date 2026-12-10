@@ -76,6 +76,8 @@ export interface TimelineScene {
   selection: ReadonlySet<number>
   markIn: number | null
   markOut: number | null
+  /** Tramos prerenderizados. */
+  cached?: [number, number][]
   /** Tamaño del cuadro del proyecto: con él se dibujan los textos y los gráficos. */
   frame: Size
   media: (id: string) => Media | undefined
@@ -640,6 +642,12 @@ export function drawTimeline(
     g.fillStyle = ink.mark
     g.fillRect(a, 0, 2, total)
     g.fillRect(b - 2, 0, 2, total)
+  }
+
+  // Lo prerenderizado, como una raya verde al pie de la regla.
+  for (const [a, b] of scene.cached ?? []) {
+    g.fillStyle = '#30b85a'
+    g.fillRect(view.x(a), RULER - 3, (b - a) * view.scale, 3)
   }
 
   overlays?.(ink)

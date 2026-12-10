@@ -485,6 +485,9 @@ public partial class MainWindow : Window
                 case "steady":
                     result = await SteadyAsync(root);
                     break;
+                case "clean":
+                    result = await CleanAsync(root);
+                    break;
                 case "fluid":
                     result = await FluidAsync(root);
                     break;
@@ -499,6 +502,9 @@ public partial class MainWindow : Window
                     break;
                 case "track":
                     result = await TrackAsync(root);
+                    break;
+                case "plane":
+                    result = await PlaneAsync(root);
                     break;
                 case "subject":
                     result = await SubjectAsync(root);

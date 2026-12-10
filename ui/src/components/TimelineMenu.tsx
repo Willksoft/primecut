@@ -7,6 +7,8 @@ import { TITLE } from '../model/title'
 import { useHint } from '../shortcuts'
 import { notify, player, replaceWith, setTrackColor, useStore, enterCompound, enterGroup, withGroups } from '../store'
 import { fullNote, saveElement, saveMove, savePack } from '../myLibrary'
+import { cachedRanges, clearPrerender, prerender } from '../prerender'
+import { addSequence } from '../sequences'
 import { GESTOS } from '../model/interfaz-gestos'
 import { ponerGesto } from '../interfazUi'
 import { useViewerUi } from '../viewerUi'
@@ -208,6 +210,10 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
           { label: 'Poner marcador aquí', run: there(commands.addMarker) },
           { label: 'Añadir texto aquí', run: there(commands.addTitle) },
           { label: 'Importar archivos…', run: from(commands.importVideos) },
+          { label: 'Prerenderizar lo marcado', run: from(() => void prerender()) },
+          cachedRanges().length ? { label: 'Borrar lo prerenderizado', run: from(clearPrerender) } : null,
+          { label: 'Nueva línea de tiempo', run: from(() => addSequence()) },
+          { label: 'Duplicar esta línea de tiempo', run: from(() => addSequence(true)) },
         ]
 
   // El menú no se sale de la ventana.

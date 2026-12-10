@@ -1004,6 +1004,49 @@ footer {
   padding: 3px 9px;
 }
 
+/* Las líneas de tiempo del proyecto, en pestañas: en una fila que se desplaza si no caben. */
+.sequence-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 12px;
+}
+
+.sequence-bar .sequence {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.sequence-bar .sequence[data-active] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.sequence-bar button {
+  padding: 4px 9px;
+  border: 0;
+  background: none;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.sequence-bar button.icon {
+  display: inline-flex;
+  padding: 4px;
+  opacity: 0.65;
+}
+
+.sequence-bar button:hover {
+  opacity: 1;
+  color: var(--text);
+}
+
 .timeline {
   position: relative;
   max-height: 46vh;

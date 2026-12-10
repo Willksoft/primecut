@@ -257,6 +257,8 @@ export function removeMedia(id: string): void {
   const { clips, items } = get()
   if (everyClip([...clips, ...items].flatMap((c) => (c.inner ? [c] : []))).some((c) => c.mediaId === id))
     return notify('Está dentro de un clip compuesto. Deshazlo primero para quitar este archivo.')
+  const elsewhere = get().sequences.find((s) => s.id !== get().sequence && everyClip([...s.clips, ...s.items]).some((c) => c.mediaId === id))
+  if (elsewhere) return notify(`Se usa en «${elsewhere.name}», otra línea de tiempo del proyecto.`)
   const next = clips.filter((c) => c.mediaId !== id)
   const rest = items.filter((c) => c.mediaId !== id)
   const used = next.length !== clips.length || rest.length !== items.length

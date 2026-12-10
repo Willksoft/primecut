@@ -3,6 +3,19 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.8.0',
+    cambios: [
+      'Cover a face, a license plate or anything you like: under “More” → “Cover face or area”, “Blur” or “Pixelate” adds a box you place over the video, and “Follow” takes it along with whatever moves. It does not recognize anyone: it follows what you mark. Any mask on a video can also follow what is inside it.',
+      'Pin a picture or a video to a moving screen or sign: place the four “Corners” and “Follow the surface” keeps it stuck, with its turn and perspective. The whole plane is tracked, always against the first frame, so it does not drift.',
+      '“Noise, flicker and lens”: cleans the grain of dark videos, removes light flicker and straightens the curve of a GoPro or a drone. A copy is made and the original is kept.',
+      '360-degree video: choose where to look, with a normal camera or “Tiny planet”, and make the view turn while the clip lasts.',
+      'Several timelines in one project, with tabs: the long version and the short one, or each part on its own. One can be placed inside another as a compound clip.',
+      'Pre-render: the bolt on the timeline bar computes the marked section or the selected clips and makes them smooth (green line on the ruler) until you change them. It lasts while the app is open.',
+      '5.1 sound on export (“Channels”): in the mixer, each track plays in front, in the center, behind, all around or through the subwoofer.',
+      'For agents: actions `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` and `lineaDeTiempo`; `exportar` accepts `canales: "5.1"` and `mezclar`, `altavoz`.',
+    ],
+  },
+  {
     numero: '1.7.1',
     fecha: '2026-12-10',
     cambios: [

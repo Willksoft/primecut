@@ -411,6 +411,29 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Al exportar se usa siempre el video original, a su tamaño.', 'Las copias se guardan en la caché; si se borran, se vuelven a hacer.'],
       },
       {
+        title: 'Varias líneas de tiempo en un proyecto',
+        about: 'Por ejemplo, la versión larga y la corta, o cada parte de un video por separado.',
+        steps: [
+          'Pulsa el botón de capas de la barra del timeline, o clic derecho → «Nueva línea de tiempo» o «Duplicar esta línea de tiempo».',
+          'Con dos o más salen pestañas sobre el timeline: un clic abre una y doble clic le cambia el nombre.',
+          'La flecha de una pestaña pone esa línea de tiempo en el cursor de la que estás editando, como un clip compuesto.',
+        ],
+        tips: [
+          'Todas comparten los archivos y la forma del video. Se exporta la que está abierta.',
+        ],
+      },
+      {
+        title: 'Prerenderizar un tramo pesado',
+        about: 'Si un tramo con muchos efectos va a saltos, se calcula una vez y se ve fluido.',
+        steps: [
+          'Marca el tramo con I y O, o elige los clips pesados, y pulsa el rayo de la barra del timeline.',
+          'Cuando termina, sale una línea verde en la regla. Si cambias algo de ese tramo, se vuelve a ver sin prerenderizar.',
+        ],
+        tips: [
+          'Hasta dos minutos cada vez. Dura mientras la aplicación está abierta y no cambia lo que se exporta.',
+        ],
+      },
+      {
         title: 'Clip compuesto',
         steps: [
           'Elige varios clips y, con clic derecho, «Crear clip compuesto».',
@@ -689,6 +712,58 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'En la pestaña «Más»: «Máscara» (círculo, rectángulo, franja, estrella, corazón, texto o libre).',
           '«Esquinas»: arrastra cuatro puntos para pegar una imagen en una pantalla o un cartel.',
           '«Estabilizar y obturador» crea una copia del video; se puede volver al original.',
+        ],
+      },
+      {
+        title: 'Tapar una cara, una matrícula o una zona',
+        about: 'Desenfoca o pixela una parte del video y la sigue mientras se mueve.',
+        steps: [
+          'Pon el cursor donde empieza a verse lo que quieres tapar y elige el video.',
+          'En «Más», abre «Tapar cara o zona» y pulsa «Desenfocar» o «Pixelar».',
+          'Arrastra el recuadro sobre lo que hay que tapar; su esquina le cambia el tamaño.',
+          'Pulsa «Seguir»: la zona va con lo que tiene dentro hasta el final del clip.',
+        ],
+        tips: [
+          'No reconoce caras: sigue lo que tú marcas. Revisa el recorrido entero antes de publicar.',
+          'Deja el recuadro un poco más grande que lo que tapas: los bordes van suavizados.',
+        ],
+      },
+      {
+        title: 'Una máscara que sigue lo que tiene dentro',
+        steps: [
+          'Pon una máscara al video y colócala sobre lo que quieres seguir («Colocar» enseña el recuadro).',
+          'Con el cursor donde empieza, pulsa «Seguir». «Dejarla quieta» quita el recorrido.',
+        ],
+      },
+      {
+        title: 'Pegar una imagen a una pantalla o un cartel que se mueve',
+        about: 'La imagen se queda pegada a la superficie, con su giro y su perspectiva.',
+        steps: [
+          'Pon la imagen o el video en una pista de encima y el cursor donde empieza.',
+          'En «Más» → «Esquinas», coloca las cuatro esquinas justo sobre la pantalla o el cartel.',
+          'Pulsa «Seguir la superficie».',
+        ],
+        tips: [
+          'Necesita algo dibujado en la superficie (letras, bordes, textura): una pantalla apagada y lisa no se puede seguir.',
+        ],
+      },
+      {
+        title: 'Quitar ruido, parpadeo y la curva del lente',
+        steps: [
+          'Elige el video y, en «Más», abre «Ruido, parpadeo y lente».',
+          '«Quitar ruido» limpia el grano de los videos oscuros; «Quitar parpadeo», el de las luces; «Curva del lente» endereza lo abombado de una GoPro o un dron.',
+          'Pulsa «Aplicar»: se crea una copia y el original se conserva. Con todo a cero, vuelve el original.',
+        ],
+      },
+      {
+        title: 'Video de 360 grados',
+        steps: [
+          'Elige el video de 360 y, en «Más», abre «Video 360».',
+          'Elige «Cámara normal» o «Planeta pequeño», y hacia dónde se mira: giro, arriba y abajo y apertura.',
+          'Con «Girar mientras dura», la vista gira de un lado al otro durante el clip.',
+        ],
+        tips: [
+          'Para mirar a varios lados, divide el clip y elige una vista en cada trozo.',
         ],
       },
       {
@@ -1184,6 +1259,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Exportar un tramo o varios videos',
         steps: ['Marca entrada (I) y salida (O) y activa «Solo el tramo marcado».', '«Añadir a la cola» permite exportar varios seguidos; la cola se conserva al cerrar.'],
+      },
+      {
+        title: 'Sonido 5.1',
+        steps: [
+          'En «Exportar», elige «5.1» en «Canales».',
+          'En el mezclador, di por dónde suena cada pista: delante, centro (voces), detrás, alrededor o subgrave.',
+        ],
+        tips: [
+          'En la vista previa se oye en estéreo.',
+        ],
       },
       {
         title: 'Conservar el HDR al exportar',

@@ -29,7 +29,7 @@ import { isBase } from '../ui/src/model/gaps.ts'
 import { freshLink } from '../ui/src/model/links.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { LIBRARY, MUSIC, REAL, type MotionPlan } from '../ui/src/model/motionplans.ts'
-import { parse, restore, serialize, type Marker } from '../ui/src/model/project.ts'
+import { parse, restore, serialize, type Marker, type SequenceContent } from '../ui/src/model/project.ts'
 import { loadReady, READY } from '../ui/src/model/ready.ts'
 import { length, newClip, nextId, type Clip } from '../ui/src/model/timeline.ts'
 import { STYLES, styled, TITLE } from '../ui/src/model/title.ts'
@@ -393,6 +393,9 @@ export interface Session {
   markers: Marker[]
   /** Entrada y salida marcadas en la biblioteca, por archivo. */
   marks?: Record<string, [number, number]>
+  /** Las líneas de tiempo del proyecto, si hay varias, y cuál es la abierta. */
+  sequences?: (SequenceContent & { id: number })[]
+  sequence?: number
   /** Lo demás que traiga el archivo y aquí no se toca. */
   rest?: Record<string, unknown>
 }
@@ -414,17 +417,23 @@ export function load(file: string): Session {
   // Un fondo «Base 16x9.png» de un proyecto antiguo pasa a ser el fondo por defecto, que no es ningún archivo.
   const built = restore(parsed, media)
   const marks = Object.fromEntries(Object.entries(parsed.marks ?? {}).map(([i, v]) => [media[Number(i)], v]))
-  const { version, media: _, clips, items, tracks, format, markers, marks: __, name, duration, ...rest } = data
+  const { version, media: _, clips, items, tracks, format, markers, marks: __, name, duration, sequences: ___, sequence: ____, ...rest } = data
   return { file: full, name: String(name ?? basename(full, '.primecut')), media: media.filter((m) => !isLegacyBase(m)), ...built, marks, rest }
 }
 
 /** Cuánto dura la pista principal: es lo que dura el video. */
 export const seconds = (s: Session) => round(s.clips.reduce((sum, c) => sum + length(c), 0))
 
+/** Las demás líneas de tiempo del proyecto se guardan como estaban; aquí se trabaja con la que se dejó abierta. */
+function otherSequences(s: Session): Parameters<typeof serialize>[9] {
+  const at = s.sequences?.findIndex((q) => q.id === s.sequence) ?? -1
+  return s.sequences && at >= 0 ? { sequences: s.sequences.filter((q) => q.id !== s.sequence), sequence: { name: s.sequences[at].name, at } } : {}
+}
+
 export function save(s: Session): void {
   // Solo los archivos tienen ruta: los textos y los huecos no van en la lista.
   const known = new Set(s.media)
-  const data = serialize(s.media, s.clips, s.items, (id) => (known.has(id) ? id : undefined), s.tracks, s.format, s.markers, (id) => s.marks?.[id])
+  const data = serialize(s.media, s.clips, s.items, (id) => (known.has(id) ? id : undefined), s.tracks, s.format, s.markers, (id) => s.marks?.[id], {}, otherSequences(s))
   mkdirSync(dirname(s.file), { recursive: true })
   // Antes de pisarlo se guarda lo que había (ver snapshots.ts): cualquier cambio de un agente se puede deshacer.
   try {

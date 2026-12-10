@@ -60,6 +60,10 @@ A local motion graphics app that brings together two things:
 | Picture | 16:9, 9:16, 1:1 and 4:5 formats; framing; speed and curves; smooth slow motion *(unreleased)*; freeze and reverse |
 | Color *(new curves and scopes unreleased)* | Exposure, contrast, saturation, temperature, tint, hue, four wheels, per-channel curves; RGB parade, histogram and vectorscope |
 | Audio mixing *(unreleased)* | Mixer with meters, mute, solo, volume (0 to 200 %), balance, bass and treble per track and a master volume, loudness on export (LUFS), balance per clip, syncing clips by sound, paste attributes, crossfade, markers on scene changes, de-ess and noise gate, and remove or boost the voice (approximate) in “Voice & EQ” |
+| Track and cover *(unreleased)* | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
+| Clean video *(unreleased)* | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |
+| Timelines and pre-render *(unreleased)* | Several timelines per project, with tabs; pre-render a heavy section (only while the app is open) |
+| 5.1 sound *(unreleased)* | On export, with the speaker of each track in the mixer; the preview plays in stereo |
 | VST3 plugins *(unreleased)* | Installed audio effects in a chain, with their settings or their window; each in a separate process. Windows only, 64-bit VST3 |
 | Header island *(unreleased)* | A plain black pill in the exact centre of the header, only while something is going on (exporting, background removal, slow motion, plugins, opening), always as tall as the icons and changing only its width with a smooth motion: one icon with a ring per task, progress, time left, cancelling an export and «Done»; it swallows the toolbar icons when it appears and releases them with a bounce when it withdraws |
 | Grid plugin *(unreleased)* | Breaks the scene into tiles that grow one after another: 2×2, 3×3, 4×4 and 5×3 with ten orders; a transition between clips, entrance and exit with spacing and corners; identical in the viewer and in the export. No flash, no per-tile sound and no video grid |
@@ -113,6 +117,8 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
 | Mobile, cloud, online collaboration | No |
+| Cinema RAW (BRAW, R3D) | No: they require each brand's closed software. ProRes RAW opens with the bundled FFmpeg |
+| 3D camera tracking and 3D models with volume | Not for now |
 
 ## 4. User experience
 
@@ -245,7 +251,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Priority | What |
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
-| 2 | Publish 1.7.1 (diagnostic report, home screen with three paths, web SEO), when asked |
+| 2 | Publish 1.8.0 (track and cover, clean video, 360, several timelines, pre-render and 5.1), when asked |
 | 3 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
 | 4 | Microsoft Store: the first submission is waiting for Microsoft's certification |
 | 5 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |

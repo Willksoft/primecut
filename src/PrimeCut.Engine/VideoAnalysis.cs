@@ -9,8 +9,11 @@ namespace PrimeCut.Engine;
 /// </summary>
 public static class VideoAnalysis
 {
-    /// <summary>Posición en un instante, en fracciones del cuadro original. `At`: segundos desde el inicio.</summary>
-    public readonly record struct Point(double At, double X, double Y, double Score);
+    /// <summary>
+    /// Posición en un instante, en fracciones del cuadro original. `At`: segundos desde el inicio; `Size`: cuánto ha crecido
+    /// lo seguido desde que se empezó (1 = igual).
+    /// </summary>
+    public readonly record struct Point(double At, double X, double Y, double Score, double Size = 1);
 
     /// <summary>
     /// Sigue lo que hay dentro de un rectángulo (centro y tamaño en fracciones) desde `from` hasta `to`.
@@ -26,6 +29,7 @@ public static class VideoAnalysis
         var skip = Math.Max(1, (int)Math.Round(Math.Sqrt(box.W * box.H) / 40));
         var (cx, cy) = (x * w, y * h);
         var (vx, vy) = (0.0, 0.0);
+        var size = 1.0;
         float[]? first = null, current = null;
         var n = 0;
         await foreach (var frame in FramesAsync(source, media, from, to, Rate, w, h, "gray", ct))
@@ -48,7 +52,7 @@ public static class VideoAnalysis
                     for (var dy = -radius; dy <= radius; dy += step)
                         for (var dx = -radius; dx <= radius; dx += step)
                         {
-                            var patch = Patch(frame, w, h, ox + dx, oy + dy, box.W, box.H, skip);
+                            var patch = Patch(frame, w, h, ox + dx, oy + dy, box.W, box.H, skip, size);
                             // Se compara con cómo se ve ahora y con cómo era al principio, para no irse a otra cosa.
                             var match = 0.7 * Correlate(patch, current!) + 0.3 * Correlate(patch, first);
                             // Entre dos parecidos, el más cercano a lo esperado.
@@ -57,19 +61,35 @@ public static class VideoAnalysis
                         }
                 }
                 score = best;
+                // Un salto grande solo se cree si se parece mucho: si no, es otra cosa que ha pasado por delante.
+                var leap = Math.Sqrt((bx - px) * (bx - px) + (by - py) * (by - py));
+                if (leap > 14 && best < 0.65) score = best = Math.Min(best, 0.3);
                 if (best > 0.35)
                 {
                     (vx, vy) = (0.5 * vx + 0.5 * (bx - cx), 0.5 * vy + 0.5 * (by - cy));
                     (cx, cy) = (bx, by);
+                    // Si se acerca o se aleja: se prueba un poco mayor y un poco menor, y solo cuenta si se parece claramente más.
+                    if (best > 0.6)
+                    {
+                        double Like(double s)
+                        {
+                            var patch = Patch(frame, w, h, bx, by, box.W, box.H, skip, s);
+                            return 0.4 * Correlate(patch, current!) + 0.6 * Correlate(patch, first);
+                        }
+                        var (kept, now) = (size, Like(size) + 0.004);
+                        foreach (var s in new[] { size * 0.975, size * 1.025 })
+                            if (s is > 0.3 and < 4 && Like(s) is var like && like > now) (kept, now) = (s, like);
+                        size = kept;
+                    }
                     if (best > 0.75)
                     {
-                        var seen = Patch(frame, w, h, bx, by, box.W, box.H, skip);
+                        var seen = Patch(frame, w, h, bx, by, box.W, box.H, skip, size);
                         for (var i = 0; i < seen.Length; i++) current![i] = current[i] * 0.85f + seen[i] * 0.15f;
                     }
                 }
                 else (vx, vy) = (vx * 0.5, vy * 0.5); // se perdió (tapado): se queda donde iba
             }
-            points.Add(new Point(from + n / Rate, cx / w, cy / h, score));
+            points.Add(new Point(from + n / Rate, cx / w, cy / h, score, size));
             n++;
         }
         return points;
@@ -333,16 +353,17 @@ public static class VideoAnalysis
         Plane(w * h + w * h / 4, w / 2, h / 2, skew / 2);
     }
 
-    private static float[] Patch(byte[] image, int w, int h, int cx, int cy, int width, int height, int skip)
+    /// <param name="scale">2 = se mira un trozo el doble de grande, con los mismos puntos.</param>
+    private static float[] Patch(byte[] image, int w, int h, int cx, int cy, int width, int height, int skip, double scale = 1)
     {
         var columns = (width + skip - 1) / skip;
         var rows = (height + skip - 1) / skip;
         var patch = new float[columns * rows];
-        var (left, top) = (cx - width / 2, cy - height / 2);
+        var (left, top) = (-(width / 2), -(height / 2));
         for (var j = 0; j < rows; j++)
         {
-            var y = Math.Clamp(top + j * skip, 0, h - 1);
-            for (var i = 0; i < columns; i++) patch[j * columns + i] = image[y * w + Math.Clamp(left + i * skip, 0, w - 1)];
+            var y = Math.Clamp(cy + (int)Math.Round((top + j * skip) * scale), 0, h - 1);
+            for (var i = 0; i < columns; i++) patch[j * columns + i] = image[y * w + Math.Clamp(cx + (int)Math.Round((left + i * skip) * scale), 0, w - 1)];
         }
         return patch;
     }
@@ -369,11 +390,11 @@ public static class VideoAnalysis
         return sa < 1 || sb < 1 ? 0 : sum / Math.Sqrt(sa * sb);
     }
 
-    private static (int Width, int Height) Size(MediaSummary media, int width) =>
+    internal static (int Width, int Height) Size(MediaSummary media, int width) =>
         (width, Math.Max(32, (int)Math.Round((double)width * media.Height / Math.Max(1, media.Width) / 2) * 2));
 
     /// <summary>Los cuadros de un tramo, a cadencia fija y en el formato pedido.</summary>
-    private static async IAsyncEnumerable<byte[]> FramesAsync(string source, MediaSummary media, double from, double to, double rate,
+    internal static async IAsyncEnumerable<byte[]> FramesAsync(string source, MediaSummary media, double from, double to, double rate,
         int w, int h, string format, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         List<string> args = [];

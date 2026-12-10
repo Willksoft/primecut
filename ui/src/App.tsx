@@ -6,6 +6,7 @@ import { AgentsDialog } from './components/AgentsDialog'
 import { AgentButton, AgentScreen } from './components/AgentScreen'
 import { abrirAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
+import { SequenceBar } from './components/SequenceBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { PluginOpened } from './components/PluginOpened'
 import { Splitter } from './components/Splitter'
@@ -211,6 +212,7 @@ export function App() {
             <Splitter panel="timeline" label="Alto del timeline" />
             <footer>
               <CompoundBar />
+              <SequenceBar />
               <Toolbar />
               <Timeline />
             </footer>

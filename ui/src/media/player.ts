@@ -7,7 +7,8 @@ import { keying } from '../model/chroma'
 import { frostOf, usesGlass } from './graphics'
 import { backdropOf } from '../model/glass'
 import { maskAt, titleAt } from '../model/fxanim'
-import { overhang } from '../model/mask'
+import { overhang, type Mask } from '../model/mask'
+import { cornersAt } from '../model/tracked'
 import { drawMask } from './mask'
 import { valueAt, type Envelope } from '../model/audio'
 import { covers, type Geometry, type Layer, type Size, type Window } from '../model/compose'
@@ -62,6 +63,10 @@ interface Bus {
 /** Ganancia de cada oído para un balance de -1 a 1: el mismo reparto que usa la exportación (ver AudioRenderer.cs). */
 export const balanceGains = (pan: number): [left: number, right: number] => [Math.min(1, 1 - pan), Math.min(1, 1 + pan)]
 
+/** La máscara de una capa tal como está a esos segundos de empezar el clip. */
+const maskOf = (span: LayerSpan, clock: number): Mask | undefined =>
+  span.mask && span.maskMotion ? maskAt(span.mask, span.maskMotion.keys, span.maskMotion.shift + span.maskMotion.rate * clock) : span.mask
+
 interface LayerSpan extends PlacedSpan {
   geometry: Geometry
   title?: Title
@@ -90,6 +95,7 @@ interface LayerSpan extends PlacedSpan {
   maskMotion?: Layer['maskMotion']
   puppet?: Layer['puppet']
   corners?: Layer['corners']
+  cornerMotion?: Layer['cornerMotion']
   group?: Layer['group']
 }
 
@@ -112,6 +118,8 @@ export interface Scene {
   /** Transiciones y lo que se ve del otro clip mientras duran. */
   windows?: Window[]
   partners?: Layer[]
+  /** Tramos ya dibujados en un video (ver prerender.ts): mientras duran se ven ellos y nada más. */
+  cached?: Layer[]
   /** Todo lo que suena; puede solaparse y se mezcla. */
   sound: Placed[]
   /** Forma del cuadro del proyecto. */
@@ -407,16 +415,16 @@ export class Player {
    * entregue el cuadro que toca y llama a `each` con el número y la firma del cuadro (si no cambia, es el de antes).
    * Devuelve false si `cancelled` pidió parar. Va después de setTimeline y attachOffline.
    */
-  async capture(fps: number, count: number, each: (n: number, signature: string) => Promise<void>, cancelled: () => boolean): Promise<boolean> {
+  async capture(fps: number, count: number, each: (n: number, signature: string) => Promise<void>, cancelled: () => boolean, start = 0): Promise<boolean> {
     this.capturing = true
     try {
-      this.time = 0
+      this.time = start
       this.painted = ''
       this.repaint = true
       this.reposition()
       for (let n = 0; n < count; n++) {
         if (cancelled()) return false
-        this.time = n / fps
+        this.time = start + n / fps
         this.ensure()
         for (const end = performance.now() + 30_000; ; ) {
           for (const reader of this.videos.values()) void reader.pump()
@@ -467,6 +475,7 @@ export class Player {
       scene.tracks.length === old.tracks.length &&
       scene.tracks.every((list, t) => same(list as unknown as Placed[], old.tracks[t] as unknown as Placed[])) &&
       same((scene.partners ?? []) as unknown as Placed[], (old.partners ?? []) as unknown as Placed[]) &&
+      same((scene.cached ?? []) as unknown as Placed[], (old.cached ?? []) as unknown as Placed[]) &&
       // Al quitar o poner el fondo hay que abrir (o cerrar) el video del recorte.
       mattes(scene) === mattes(old)
     this.scene = scene
@@ -495,7 +504,7 @@ export class Player {
         if (node && changed) this.automate(node, this.sounds[n])
         n++
       }
-      ;[...scene.tracks, scene.partners ?? []].forEach((list, t) => {
+      ;[...scene.tracks, scene.partners ?? [], scene.cached ?? []].forEach((list, t) => {
         let i = 0
         for (const layer of list) {
           const span = this.tracks[t]?.[i]
@@ -524,6 +533,7 @@ export class Player {
             span.maskMotion = layer.maskMotion
             span.puppet = layer.puppet
             span.corners = layer.corners
+            span.cornerMotion = layer.cornerMotion
             span.group = layer.group
             i++
           }
@@ -543,9 +553,9 @@ export class Player {
     this.closeVideo()
     this.dropGains()
     this.spans = spans(scene.picture).filter((p) => visual(p.asset))
-    // La última pista es la de las transiciones.
+    // Las dos últimas pistas son la de las transiciones y la de los tramos prerenderizados.
     this.partnerTrack = scene.tracks.length
-    this.tracks = [...scene.tracks, scene.partners ?? []].map((list) =>
+    this.tracks = [...scene.tracks, scene.partners ?? [], scene.cached ?? []].map((list) =>
       list.flatMap((p) => {
         const asset = p.title || p.adjust ? TEXT : this.asset(p.mediaId)
         return asset && (p.title || p.adjust || visual(asset)) ? [{ ...p, asset }] : []
@@ -696,9 +706,28 @@ export class Player {
     return Math.min(this.time, this.duration - 0.001)
   }
 
+  /** Hasta cuándo dura el tramo prerenderizado que hay en ese instante; null si no hay ninguno. */
+  private cachedUntil(time: number): number | null {
+    const span = this.tracks[this.partnerTrack + 1]?.find((s) => time >= s.at - 0.002 && time < endOf(s) - 0.002)
+    return span ? endOf(span) : null
+  }
+
+  /** Un tramo empezado a mitad, en ese instante del timeline. */
+  private startedAt(span: LayerSpan, time: number): LayerSpan {
+    const video = playable(span)
+    const skip = Math.min(Math.max(0, time - video.at), lengthOf(video) - 0.001)
+    return { ...video, from: sourceAfter(video, skip), at: video.at + skip }
+  }
+
   /** Las capas que se ven ahora, de abajo arriba. */
   private visible(): { key: string; span: LayerSpan }[] {
     const time = this.viewing
+    // Un tramo prerenderizado ya lleva dibujado todo lo demás.
+    if (this.cachedUntil(time) !== null) {
+      const track = this.partnerTrack + 1
+      const index = this.tracks[track].findIndex((s) => time < endOf(s) - 0.002)
+      return [{ key: `${track}:${index}`, span: this.tracks[track][index] }]
+    }
     return this.tracks.flatMap((list, track) => {
       const index = list.findIndex((s) => time < endOf(s) - 0.0005)
       const span = list[index]
@@ -715,15 +744,22 @@ export class Player {
     const time = this.viewing
     const ahead = PREPARE_AHEAD * (this.rate || 1)
     const wanted = new Map<string, LayerSpan>()
+    const until = this.cachedUntil(time)
     this.tracks.forEach((list, track) => {
-      const index = list.findIndex((s) => time < endOf(s) - 0.0005)
+      const cached = track > this.partnerTrack
+      // Durante un tramo prerenderizado, las demás pistas solo se preparan para cuando acabe.
+      const from = cached || until === null ? time : until
+      if (from - time > ahead) return
+      const index = list.findIndex((s) => from < endOf(s) - 0.0005)
       if (index < 0) return
       // Con cortes muy seguidos hay que preparar hasta tres.
       for (let i = index; i <= index + 2 && i < list.length; i++) {
+        // Lo que empieza dentro de un tramo prerenderizado no hace falta abrirlo hasta que acabe.
+        if (!cached && list[i].at >= from && this.cachedUntil(list[i].at) !== null) continue
         const soon = list[i].at - time < ahead
         // La principal siempre tiene listo el siguiente; las demás, solo cuando se acerca.
         if (!soon && (track > 0 || i > index + 1)) break
-        if (!list[i].asset.image && !list[i].title && !list[i].adjust) wanted.set(`${track}:${i}`, playable(list[i]))
+        if (!list[i].asset.image && !list[i].title && !list[i].adjust) wanted.set(`${track}:${i}`, from > time && list[i].at < from ? this.startedAt(list[i], from) : playable(list[i]))
       }
     })
     for (const [key, reader] of this.videos)
@@ -904,19 +940,21 @@ export class Player {
     this.closeVideo()
     const time = this.viewing
     const backwards = this.playing && this.rate < 0
+    const until = this.cachedUntil(time)
     this.tracks.forEach((list, track) => {
-      const index = list.findIndex((s) => time < endOf(s) - 0.0005)
+      const cached = track > this.partnerTrack
+      const from = cached || until === null ? time : until
+      if (from - time > PREPARE_AHEAD) return
+      const index = list.findIndex((s) => from < endOf(s) - 0.0005)
       const span = list[index]
       if (!span || (track > 0 && span.at > time + PREPARE_AHEAD)) return
       if (!span.asset.image && !span.title && !span.adjust) {
-        const video = playable(span)
-        const skip = Math.min(Math.max(0, time - video.at), lengthOf(video) - 0.001)
-        const started = { ...video, from: sourceAfter(video, skip), at: video.at + skip }
+        const started = this.startedAt(span, from)
         this.videos.set(`${track}:${index}`, this.reader(started))
         this.startMatte(`${track}:${index}`, started)
       }
       const next = list[index + 1]
-      if (next && !next.asset.image && !next.title && !next.adjust && !backwards && (track === 0 || next.at - time < PREPARE_AHEAD)) {
+      if (next && !next.asset.image && !next.title && !next.adjust && !backwards && (cached || this.cachedUntil(next.at) === null) && (track === 0 || next.at - time < PREPARE_AHEAD)) {
         this.videos.set(`${track}:${index + 1}`, this.reader(playable(next)))
         this.startMatte(`${track}:${index + 1}`, playable(next))
       }
@@ -1034,6 +1072,7 @@ export class Player {
       if (span.mask) signature += JSON.stringify(span.mask)
       if (span.maskMotion) signature += `mask:${this.viewing.toFixed(3)};`
       if (span.corners) signature += span.corners.join()
+      if (span.cornerMotion) signature += `esquinas:${this.viewing.toFixed(3)};`
       if (span.puppet) signature += JSON.stringify(span.puppet) + this.viewing.toFixed(3)
       if (span.move) signature += JSON.stringify([span.move, this.viewing.toFixed(3)])
       if (span.solid) signature += `3d:${this.viewing.toFixed(3)};`
@@ -1070,6 +1109,7 @@ export class Player {
   /** La transición que se ve ahora, si hay alguna. */
   private mixing(): (Window & { progress: number }) | null {
     const time = this.viewing
+    if (this.cachedUntil(time) !== null) return null
     const window = this.scene.windows?.find((w) => time >= w.at - 0.002 && time < w.at + w.duration - 0.002)
     return window ? { ...window, progress: Math.max(0, Math.min(1, (time - window.at) / window.duration)) } : null
   }
@@ -1121,7 +1161,7 @@ export class Player {
     } else {
       const first = over[0]
       // El fondo negro solo hace falta si lo de abajo no llena el cuadro.
-      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.cutout || first.span.mask || first.span.corners)
+      if (!first || !covers(first.span.geometry) || first.span.asset.image || first.span.title || first.span.chroma || first.span.cutout || first.span.mask || first.span.corners || first.span.cornerMotion)
         this.backdropFill(g, width, height)
       // Sobre la cuadrícula, lo que ya estaba pintado de un cuadro anterior no puede quedarse detrás.
       else if (this.transparent && this.grid) g.clearRect(0, 0, width, height)
@@ -1276,16 +1316,29 @@ export class Player {
     const basic = span.color && !isBasicNeutral(span.color) ? span.color : undefined
     const board = this.work('adjust', width, height)
     board.drawImage(g.canvas, 0, 0)
-    const done = process(board.canvas, width, height, grade, span.effects ?? [], (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at), lut, basic)
+    const clock = (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at)
+    const done = process(board.canvas, width, height, grade, span.effects ?? [], clock, lut, basic)
     let result = done
+    const mask = maskOf(span, clock)
     if (span.move) {
       // Se copia: cada instante vuelve a usar la tarjeta gráfica sobre la misma imagen.
       const copy = this.work('still', width, height)
       copy.drawImage(done, 0, 0)
       result = this.transformed(copy.canvas, span, width, height)
     }
+    if (mask) {
+      // Con máscara los efectos solo actúan dentro de ella; fuera queda lo de debajo, sin tocar.
+      const stencil = this.work('stencil', width, height)
+      drawMask(stencil, mask, width, height)
+      const masked = this.work('masked', width, height)
+      masked.drawImage(result, 0, 0)
+      masked.globalCompositeOperation = 'destination-in'
+      masked.drawImage(stencil.canvas, 0, 0)
+      masked.globalCompositeOperation = 'source-over'
+      result = masked.canvas
+    }
     // Lo que se aparta o se desvanece deja negro, como al exportar (o nada, si se mira sobre la cuadrícula).
-    if ((span.opacity ?? 1) >= 1) this.backdropFill(g, width, height)
+    if (!mask && (span.opacity ?? 1) >= 1) this.backdropFill(g, width, height)
     g.save()
     g.globalAlpha = span.opacity ?? 1
     g.drawImage(result, 0, 0)
@@ -1318,10 +1371,10 @@ export class Player {
     const key = span.chroma ? keying(span.chroma) : null
     // Cristal: lo que ya está pintado se ve desenfocado a través de sus piezas.
     if (glass) this.veil(g, drawn, canvasWidth, canvasHeight)
-    const { corners } = span
-    // La máscara animada de un video o una foto, con el reloj de la capa (en segundos del original, como sus claves).
+    // La máscara y las esquinas animadas van con el reloj de la capa (en segundos del original, como sus claves).
     const clock = (span.fxAt ?? 0) + Math.max(0, this.viewing - span.at)
-    const mask = span.mask && span.maskMotion ? maskAt(span.mask, span.maskMotion.keys, span.maskMotion.shift + span.maskMotion.rate * clock) : span.mask
+    const corners = span.cornerMotion ? cornersAt(span.cornerMotion.keys, span.cornerMotion.shift + span.cornerMotion.rate * clock) : span.corners
+    const mask = maskOf(span, clock)
     // Con el recorte todavía sin cuadro (o sin abrir) la capa se ve entera, no desaparece.
     const matte = span.cutout && drawn.matte ? drawn.matte : null
     const { puppet } = span

@@ -11,11 +11,11 @@ import { everyClip, flatten } from './model/compound'
 import { maskImage } from './media/mask'
 import { Player } from './media/player'
 import { compose, isDefault, type Layer, type Segment, type Size, windows } from './model/compose'
-import { pictureTrack } from './model/connected'
+import { pictureTrack, type Speaker } from './model/connected'
 import { isPlaced } from './model/channels'
 import { anyHidden, shown } from './model/shown'
 import { isBase, isGap } from './model/gaps'
-import { HDR_FORMATS, keepsAlpha, type ExportSettings } from './model/export'
+import { canSurround, HDR_FORMATS, keepsAlpha, type ExportSettings } from './model/export'
 import { duration, nextId, speedOf, type Clip } from './model/timeline'
 import { drawFrost, drawTitle, titleFrames, titlePng, fontsReady } from './media/titles'
 import { movesBetween } from './model/anim'
@@ -50,6 +50,7 @@ export const exportPiece = (c: {
   pan?: number
   bass?: number
   treble?: number
+  speaker?: Speaker
 }): ExportClip => ({
   media: c.mediaId === TITLE ? '' : c.mediaId,
   from: c.from,
@@ -61,6 +62,7 @@ export const exportPiece = (c: {
   pan: c.pan,
   bass: c.bass,
   treble: c.treble,
+  speaker: c.speaker,
 })
 
 /** Motivo por el que no se puede exportar sin recodificar, o null. */
@@ -444,23 +446,25 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   // El volumen del proyecto y la sonoridad objetivo solo valen si se recodifica el sonido (no en «Instantáneo»).
   const master = settings.mode === 'instant' ? 1 : state.master
   const loudness = settings.mode === 'instant' ? 0 : (settings.loudness ?? 0)
-  const polished = master !== 1 || loudness !== 0
+  const surround = Boolean(settings.surround) && settings.audio && canSurround(settings)
+  const polished = master !== 1 || loudness !== 0 || surround
   const mix =
     mixing || shaped || polished
-      ? { main: sound.main.map(exportPiece), extra: sound.extra.map(exportPiece), ...(master !== 1 ? { master } : {}), ...(loudness ? { loudness } : {}) }
+      ? { main: sound.main.map(exportPiece), extra: sound.extra.map(exportPiece), ...(master !== 1 ? { master } : {}), ...(loudness ? { loudness } : {}), ...(surround ? { surround } : {}) }
       : undefined
   // Los textos se dibujan al tamaño al que se montará la imagen.
   const size = canvas ?? projectCanvas()
   const scale = settings.width && canvas ? Math.max(settings.width, settings.height) / Math.max(size.width, size.height) : 1
   const drawn = { width: Math.round(size.width * scale), height: Math.round(size.height * scale) }
   const composed = composable(state, settings, size, luts.length, composition)
-  // La marioneta solo la sabe dibujar el visor: si la salida no se puede componer aquí, se dice en vez de exportar sin ella.
-  const puppets = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)].some((c) => c.puppet?.pins.length)
-  if (puppets && !composed && !/^(mp3|m4a|wav|flac|opus)$/.test(settings.format)) {
-    notify('La marioneta se exporta recodificando a video (MP4, MOV…), sin fondo transparente, sin LUT en otros videos y con la forma del proyecto.')
+  // Lo que solo sabe dibujar el visor (una cara tapada, por ejemplo): si la salida no se puede componer aquí, se dice en
+  // vez de exportar sin ello.
+  const visor = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)].some(needsVisor) && !(settings.mode === 'full' && /^(mp3|m4a|wav|flac|opus)$/.test(settings.format))
+  if (visor && !composed) {
+    notify('Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie o marionetas: expórtalo recodificando a video (MP4, MOV…), sin fondo transparente y con la forma del proyecto.')
     return null
   }
-  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed }
+  return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed, ...(visor ? { visor } : {}) }
 }
 
 /**
@@ -471,8 +475,12 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
  */
 const MANY_GRAPHICS = 3
 
-/** Una capa que el motor no sabe dibujar igual que el visor: marioneta, o video o foto con la máscara animada. */
-const needsVisor = (c: Clip): boolean => Boolean(c.puppet?.pins.length) || (!c.title && Boolean(c.mask && c.maskKeys))
+/**
+ * Una capa que el motor no sabe dibujar igual que el visor: marioneta, video o foto con la máscara animada, imagen pegada a
+ * una superficie, o capa de efectos que solo actúa en una zona.
+ */
+const needsVisor = (c: Clip): boolean =>
+  Boolean(c.puppet?.pins.length || c.cornerKeys?.length) || (!c.title && Boolean(c.mask && (c.maskKeys || c.mediaId === ADJUSTMENT)))
 
 function composable(state: State, settings: ExportSettings, canvas: Size, luts = 0, composition = currentComposition()): ExportJob['composed'] {
   // Con transparencia manda el motor: él conserva el alfa de los textos y las formas.
@@ -490,7 +498,7 @@ function composable(state: State, settings: ExportSettings, canvas: Size, luts =
   // Sin nada que se componga (una foto sola) no hay ganancia.
   if (!used.every((c) => stills(c) || moving(c)) || (!used.some((c) => c.title) && !visorOnly)) return undefined
   // Con videos solo compensa si hay varias capas de gráficos; y las tablas de color (.cube) las hace el motor.
-  if (video && (luts > 0 || (!visorOnly && state.items.filter((i) => i.title && !i.hidden).length < MANY_GRAPHICS))) return undefined
+  if (video && !visorOnly && (luts > 0 || state.items.filter((i) => i.title && !i.hidden).length < MANY_GRAPHICS)) return undefined
   const width = settings.width || canvas.width
   const height = settings.height || canvas.height
   // Con otra forma habría que encajar o recortar: eso lo hace el motor.
@@ -632,7 +640,7 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
       try {
         sequence = await composeFrames(job.composed, job.fps)
       } catch (e) {
-        if (!job.composed.video) throw e
+        if (!job.composed.video || job.visor) throw e
         fallback = true
         notify(`No se pudieron sacar los cuadros del visor (${(e as Error).message}). Se exporta con el motor, que tarda más.`)
         await platform.clearFrames()
@@ -719,6 +727,8 @@ export async function queueExport(settings: ExportSettings): Promise<void> {
   set({ settings, dialog: null })
   const job = await prepareWhole(settings)
   if (!job) return
+  // La cola se guarda sin los cuadros del visor: sin ellos, una cara tapada saldría destapada.
+  if (job.visor) return notify('Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas o marionetas: expórtalo directamente, sin la cola.')
   const name = `${settings.name}.${settings.mode === 'full' ? settings.format : 'mp4'}`
   const { media } = get()
   const saved = withPaths({ ...job, composed: undefined }, (id) => media[id].info.path)

@@ -52,6 +52,26 @@ public partial class MainWindow
         return (await library.ImportAsync(path)).ToMessage();
     }
 
+    /// <summary>Ruido, parpadeo, lente y vista de 360 (ver VideoClean): una copia del video ya arreglada.</summary>
+    private async Task<object> CleanAsync(JsonElement request)
+    {
+        var item = library[request.GetProperty("media").GetString()!];
+        var settings = request.GetProperty("settings");
+        double Number(JsonElement from, string name, double usual = 0) =>
+            from.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : usual;
+        bool Flag(JsonElement from, string name) => from.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+        int Side(JsonElement from, string name, int usual) => Math.Clamp((int)Number(from, name, usual), 64, 4096) / 2 * 2;
+        SphereView? sphere = null;
+        if (settings.TryGetProperty("sphere", out var s) && s.ValueKind == JsonValueKind.Object)
+            sphere = new SphereView(Number(s, "yaw"), Number(s, "pitch"), Number(s, "fov", 95), Flag(s, "planet"),
+                s.TryGetProperty("yawTo", out var to) && to.ValueKind == JsonValueKind.Number ? to.GetDouble() : null,
+                Number(s, "from"), Number(s, "to", item.Summary.Duration), Side(s, "width", 1920), Side(s, "height", 1080));
+        var options = new CleanOptions(Number(settings, "noise"), Flag(settings, "flicker"), Number(settings, "lens"), sphere);
+        var path = Generated(item.Path, sphere is null ? "arreglado" : "vista 360", item.Summary.IsMp4 ? ".mp4" : ".mkv");
+        await Task.Run(() => VideoClean.RunAsync(item.RenderPath, item.Summary, options, path, closing.Token));
+        return (await library.ImportAsync(path)).ToMessage();
+    }
+
     private async Task<object> FluidAsync(JsonElement request)
     {
         var item = library[request.GetProperty("media").GetString()!];
@@ -110,7 +130,16 @@ public partial class MainWindow
         double Number(string name) => request.GetProperty(name).GetDouble();
         var (from, to, x, y, w, h) = (Number("from"), Number("to"), Number("x"), Number("y"), Number("width"), Number("height"));
         var points = await Task.Run(() => VideoAnalysis.TrackAsync(item.RenderPath, item.Summary, from, to, x, y, w, h, closing.Token));
-        return points.Select(p => new[] { p.At, p.X, p.Y, p.Score }).ToList();
+        return points.Select(p => new[] { p.At, p.X, p.Y, p.Score, p.Size }).ToList();
+    }
+
+    private async Task<object> PlaneAsync(JsonElement request)
+    {
+        var item = library[request.GetProperty("media").GetString()!];
+        var (from, to) = (request.GetProperty("from").GetDouble(), request.GetProperty("to").GetDouble());
+        var corners = request.GetProperty("corners").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        var found = await Task.Run(() => PlaneTracker.TrackAsync(item.RenderPath, item.Summary, from, to, corners, closing.Token));
+        return found.Select(p => new object[] { p.At, p.Corners, p.Score }).ToList();
     }
 
     private async Task<object> SubjectAsync(JsonElement request)

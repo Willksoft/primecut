@@ -279,7 +279,8 @@ function keyframe(k: unknown): Keyframe | null {
 function project(v: unknown): ProjectFile | null {
   try {
     if (!isObject(v) || JSON.stringify(v).length > MOST_PROJECT) return null
-    const file = parse(JSON.parse(JSON.stringify(v)))
+    // Una plantilla lleva la línea de tiempo que se ve, no las demás del proyecto.
+    const { sequences: _s, sequence: _q, ...file } = parse(JSON.parse(JSON.stringify(v)))
     const kept = new Map<number, number>()
     const media: string[] = []
     file.media.forEach((path, i) => {
@@ -297,7 +298,7 @@ function project(v: unknown): ProjectFile | null {
       if (original.media >= 0 && !kept.has(original.media)) return null
       if (original.media === -4 && inside(original)) return null
       // Lo que apunta a archivos de tu equipo (recortes, detrás de una persona, sonido de referencia) no viaja.
-      const { cutout: _a, behind: _b, sound: _c, steady: _d, ...rest } = original
+      const { cutout: _a, behind: _b, sound: _c, steady: _d, clean: _e, ...rest } = original
       const copy: Saved = { ...rest, media: original.media >= 0 ? kept.get(original.media)! : original.media }
       const t = copy.title as Record<string, unknown> | undefined
       if (t) {

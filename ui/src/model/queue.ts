@@ -15,6 +15,8 @@ export interface TitleShot {
 
 /** Todo lo necesario para escribir un archivo, tal como estaba el timeline al pedirlo. */
 export interface ExportJob {
+  /** Lleva algo que solo dibuja el visor: si sus cuadros fallan, no se exporta sin ello. */
+  visor?: boolean
   /**
    * Montaje sin videos: la interfaz compone cada cuadro (como el visor) y el motor solo
    * codifica. No se guarda en la cola: una lista de cuadros no sobrevive a la sesión.

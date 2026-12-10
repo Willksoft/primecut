@@ -4,6 +4,7 @@
  */
 import type { VstParam, VstPlugin, VstSlot } from './model/vst'
 import type { SoundFx } from './model/voice'
+import type { CleanFx, Sphere } from './model/clean'
 import type { ExportSettings } from './model/export'
 import type { ProjectFile } from './model/project'
 import type { Chapter } from './model/chapters'
@@ -128,6 +129,8 @@ export interface ExportClip {
   /** Graves y agudos de la pista, en dB; sin ellos, sin tocar. */
   bass?: number
   treble?: number
+  /** Por dónde suena la pista al exportar en 5.1; sin él, delante. */
+  speaker?: string
   /** Tramo con varias imágenes o con encuadre propio: de abajo arriba. */
   layers?: ExportLayer[]
   /** Transición debajo de las capas. */
@@ -489,7 +492,7 @@ export const platform = {
   export: (
     clips: ExportClip[],
     settings: ExportSettings,
-    sound?: { main: ExportClip[]; extra: ExportClip[]; master?: number; loudness?: number },
+    sound?: { main: ExportClip[]; extra: ExportClip[]; master?: number; loudness?: number; surround?: boolean },
     canvas?: { width: number; height: number },
     /** Textos como PNG (data URL) o, animados, como cuadros; en el orden de sus números. */
     titles: (string | { frames: string[]; order: number[]; fps: number })[] = [],
@@ -572,10 +575,14 @@ export const platform = {
   /** Si el modelo de recorte viene con la aplicación. */
   cutoutModel: () => (webview ? call<{ ready: boolean }>('cutoutModel') : Promise.resolve({ ready: false })),
   steady: (media: string, smoothing: number, shutter: number) => call<MediaDto>('steady', { media, smoothing, shutter }),
+  /** Copia del video sin ruido, sin parpadeo, con el lente derecho o mirando hacia un lado de un 360. */
+  clean: (media: string, settings: Omit<CleanFx, 'sphere'> & { sphere?: Sphere & { from: number; to: number; width: number; height: number } }) => call<MediaDto>('clean', { media, settings }),
   fluid: (media: string, from: number, to: number, fps: number, blend: boolean) => call<MediaDto>('fluid', { media, from, to, fps, blend }),
   /** Los dos devuelven [segundos, x, y, parecido] por instante, en fracciones del cuadro original. */
   track: (media: string, from: number, to: number, box: { x: number; y: number; width: number; height: number }) =>
-    call<[number, number, number, number][]>('track', { media, from, to, ...box }),
+    call<[at: number, x: number, y: number, score: number, size?: number][]>('track', { media, from, to, ...box }),
+  /** Una superficie plana: sus cuatro esquinas (x, y de arriba izquierda, arriba derecha, abajo derecha y abajo izquierda) en cada instante, y el parecido. */
+  plane: (media: string, from: number, to: number, corners: number[]) => call<[at: number, corners: number[], score: number][]>('plane', { media, from, to, corners }),
   subject: (media: string, from: number, to: number, window: number) =>
     call<[number, number, number, number][]>('subject', { media, from, to, window }),
   soundLibrary: () =>

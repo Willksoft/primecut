@@ -5,6 +5,17 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.8.0 — en preparación
+
+- Tapar una cara, una matrícula o lo que quieras: en «Más» → «Tapar cara o zona», «Desenfocar» o «Pixelar» pone un recuadro que colocas sobre el video y «Seguir» lo lleva con lo que se mueve. No reconoce a nadie: sigue lo que tú marcas. Cualquier máscara de un video puede seguir también lo que tiene dentro.
+- Pegar una imagen o un video a una pantalla o un cartel que se mueve: se colocan las cuatro «Esquinas» y «Seguir la superficie» la deja pegada, con su giro y su perspectiva. Se sigue el plano entero y siempre contra el primer cuadro, así que no se va desviando.
+- «Ruido, parpadeo y lente»: limpia el grano de los videos oscuros, quita el parpadeo de las luces y endereza la curva de una GoPro o un dron. Se hace una copia y el original se conserva.
+- Video de 360 grados: elige hacia dónde se mira, con cámara normal o «Planeta pequeño», y haz que la vista gire mientras dura el clip.
+- Varias líneas de tiempo en un mismo proyecto, con pestañas: la versión larga y la corta, o cada parte por separado. Una se puede poner dentro de otra como clip compuesto.
+- Prerenderizar: el rayo de la barra del timeline calcula el tramo marcado o los clips elegidos y los deja fluidos (línea verde en la regla) hasta que los cambies. Dura mientras la aplicación está abierta.
+- Sonido 5.1 al exportar («Canales»): en el mezclador, cada pista suena delante, en el centro, detrás, alrededor o por el subgrave.
+- Para los agentes: acciones `taparZona`, `seguirMascara`, `seguirSuperficie`, `limpiarVideo`, `video360` y `lineaDeTiempo`; `exportar` admite `canales: "5.1"` y `mezclar`, `altavoz`.
+
 ## 1.7.1 — 2026-12-10
 
 - Una sola Prime Cut Pro abierta a la vez: si pulsas el icono con ella ya abierta, la que está abierta se pone delante (aunque esté minimizada) en vez de abrirse otra que pisaría el proyecto y el autoguardado. Un solo instalador: ya no hay «normal» y «completo»; el único lleva FFmpeg dentro, así que funciona en un equipo sin nada instalado.

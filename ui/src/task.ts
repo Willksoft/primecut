@@ -3,10 +3,14 @@
  * las mismas funciones que usan los botones, devuelve el resultado y se cierra.
  */
 import { applyFluid, applyVst } from './clipTools'
+import { applyClean } from './cleanTools'
+import { NO_CLEAN, PLANET_FOV, SPHERE, type Sphere } from './model/clean'
+import { addSequence, insertSequence, openSequence, removeSequence, sequenceList } from './sequences'
+import { boxToMask, coverZone, followMask, followSurface } from './trackTools'
 import { findPlugin, type VstSlot } from './model/vst'
 import { commands } from './commands'
 import { platform } from './platform'
-import { HDR_FORMATS, keepsAlpha, PRESETS, type ExportSettings } from './model/export'
+import { canSurround, HDR_FORMATS, keepsAlpha, PRESETS, type ExportSettings } from './model/export'
 import type { Item } from './model/connected'
 import { tidyCutout, validFor, type Cutout } from './model/cutout'
 import { findSilences, removeRanges } from './model/silence'
@@ -187,6 +191,10 @@ async function render(a: Order): Promise<unknown> {
     if (!Number.isFinite(target) || target < -30 || target > -5) fail('«sonoridad» son LUFS entre -30 y -5 (por ejemplo -14).')
     settings.loudness = target
   }
+  if (a.canales !== undefined) {
+    settings.surround = String(a.canales) === '5.1'
+    if (settings.surround && !canSurround(settings)) fail('Ese formato no admite sonido 5.1: usa MP4, MOV, MKV, WebM, M4A, WAV, FLAC u Opus.')
+  }
   if (a.hdr) {
     settings.hdr = true
     settings.mode = 'full'
@@ -213,7 +221,7 @@ interface Action {
 }
 
 const ACTIONS: Record<string, Action> = {
-  exportar: { data: 'preajuste, formato, codec, ancho, alto, fps, calidad, nombre, carpeta, tramo, llenar, sinAudio', run: render },
+  exportar: { data: 'preajuste, formato, codec, ancho, alto, fps, calidad, nombre, carpeta, tramo, llenar, sinAudio, canales (5.1)', run: render },
   transcribir: { data: 'idioma', run: async (a) => ({ palabras: await hear(a) }) },
   subtitulos: {
     data: 'idioma, estilo, color, colorTexto, altura',
@@ -453,6 +461,78 @@ const ACTIONS: Record<string, Action> = {
       await followTracked()
     },
   },
+  taparZona: {
+    data: 'en, recuadro {x, y, ancho, alto} de 0 a 1 sobre lo que se tapa (centro y tamaño); modo: desenfocar (por defecto) o pixelar; seguir (true por defecto) para que vaya con lo que hay dentro',
+    changes: true,
+    run: async (a) => {
+      const box = object(a.recuadro ?? fail('Falta «recuadro».'), 'recuadro')
+      optionalSeek(a)
+      const before = new Set(state().items.map((i) => i.id))
+      coverZone(choice(a.modo ?? 'desenfocar', ['desenfocar', 'pixelar'] as const, 'modo') === 'pixelar' ? 'pixelate' : 'blur')
+      const made = state().items.find((i) => !before.has(i.id)) ?? fail('Ahí no hay ningún video de la pista principal.')
+      useStore.setState({ trackBox: { id: made.id, x: Number(box.x), y: Number(box.y), width: Number(box.ancho), height: Number(box.alto) } })
+      boxToMask()
+      if (a.seguir !== false) await followMask(made.id)
+      useStore.setState({ trackBox: null })
+    },
+  },
+  seguirMascara: {
+    data: 'principal o capa con máscara, en: desde ese segundo la máscara va con lo que tiene dentro',
+    changes: true,
+    run: async (a) => {
+      optionalSeek(a)
+      await followMask(targets(a, 1)[0])
+    },
+  },
+  seguirSuperficie: {
+    data: 'capa (una imagen o un video de una pista de encima, colocada o con sus esquinas puestas sobre la pantalla o el cartel), en: se queda pegada a esa superficie',
+    changes: true,
+    run: async (a) => {
+      optionalSeek(a)
+      await followSurface(layer(a.capa).id)
+    },
+  },
+  limpiarVideo: {
+    data: 'principal o capa; ruido (0 a 100; 50 normal), parpadeo (true lo quita), lente (-100 a 100: positivo endereza lo abombado de una GoPro o un dron). Con todo a 0 vuelve al original',
+    changes: true,
+    run: async (a) => {
+      select(a, 1)
+      const now = [...state().clips, ...state().items].find((c) => c.id === state().selection[0])?.clean
+      const done = await applyClean({ ...(now ?? NO_CLEAN), noise: Number(a.ruido ?? now?.noise ?? 0), flicker: Boolean(a.parpadeo ?? now?.flicker), lens: Number(a.lente ?? now?.lens ?? 0) })
+      if (!done) fail('No se pudo: el clip tiene que ser un video y hay que pedir algún arreglo.')
+    },
+  },
+  video360: {
+    data: 'principal o capa (un video de 360 grados); girar (-180 a 180), altura (-90 a 90), apertura (40 a 140; 95 normal), girarHasta (grados: gira mientras dura el clip), planeta (true: vista de planeta pequeño); quitar (true) vuelve al video entero',
+    changes: true,
+    run: async (a) => {
+      select(a, 1)
+      const now = [...state().clips, ...state().items].find((c) => c.id === state().selection[0])?.clean ?? NO_CLEAN
+      const sphere: Sphere = {
+        yaw: Number(a.girar ?? 0),
+        pitch: Number(a.altura ?? 0),
+        fov: Number(a.apertura ?? (a.planeta ? PLANET_FOV : SPHERE.fov)),
+        ...(a.planeta ? { planet: true } : {}),
+        ...(a.girarHasta === undefined ? {} : { yawTo: Number(a.girarHasta) }),
+      }
+      if (!(await applyClean({ ...now, sphere: a.quitar ? undefined : sphere }))) fail('No se pudo: el clip tiene que ser un video.')
+    },
+  },
+  lineaDeTiempo: {
+    data: 'nueva (nombre), duplicar (nombre de la copia de la que se ve), abrir (nombre), quitar (nombre) o poner (nombre de otra: la mete en el cursor como un clip compuesto); sin nada, dice las que hay',
+    run: (a) => {
+      const named = (name: unknown) => sequenceList().find((q) => q.name === name)?.id ?? fail(`No hay ninguna línea de tiempo «${String(name)}». Hay: ${sequenceList().map((q) => q.name).join(', ') || 'solo una'}.`)
+      if (a.nueva !== undefined) addSequence(false, String(a.nueva))
+      else if (a.duplicar !== undefined) addSequence(true, String(a.duplicar))
+      else if (a.abrir !== undefined) openSequence(named(a.abrir))
+      else if (a.quitar !== undefined) removeSequence(named(a.quitar))
+      else if (a.poner !== undefined) {
+        optionalSeek(a)
+        if (!insertSequence(named(a.poner))) fail('No se pudo poner: tiene que ser otra línea de tiempo y tener algo dentro.')
+      }
+      return { lineasDeTiempo: sequenceList().map((q) => ({ nombre: q.name, abierta: q.active })) }
+    },
+  },
   reencuadrarVertical: { data: '', changes: true, run: () => reframeVertical() },
   cortar: {
     data: 'en, capa (sin capa corta la principal)',
@@ -570,7 +650,7 @@ const ACTIONS: Record<string, Action> = {
       commands.crossfadeAudio()
     },
   },
-  marcarEscenas: { data: 'sensibilidad (0.05 a 0.95, por defecto 0.3: mÃ¡s baja marca mÃ¡s cambios); actÃºa sobre la capa elegida o el video bajo el cursor', changes: true, run: (a) => markScenes(a.sensibilidad === undefined ? 0.3 : Number(a.sensibilidad)) },
+  marcarEscenas: { data: 'sensibilidad (0.05 a 0.95, por defecto 0.3: más baja marca más cambios); actúa sobre la capa elegida o el video bajo el cursor', changes: true, run: (a) => markScenes(a.sensibilidad === undefined ? 0.3 : Number(a.sensibilidad)) },
   marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada === 'peaks' ? 'peaks' : Number(a.cada ?? 1)) },
   pista: {
     data: 'numero, que (muted, locked, hidden, solo)',
@@ -578,7 +658,7 @@ const ACTIONS: Record<string, Action> = {
     run: (a) => toggleTrack(Number(a.numero), choice(a.que, ['muted', 'locked', 'hidden', 'solo'] as const, 'que')),
   },
   mezclar: {
-    data: 'numero (0 = la principal, negativo = pistas de audio), volumen (0 a 2), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB); maestro (0 a 2, el volumen de todo el proyecto, sin numero); restablecer (true) quita todos los ajustes',
+    data: 'numero (0 = la principal, negativo = pistas de audio), volumen (0 a 2), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB), altavoz (al exportar en 5.1: front, center, rear, all o lfe); maestro (0 a 2, el volumen de todo el proyecto, sin numero); restablecer (true) quita todos los ajustes',
     changes: true,
     run: (a) => {
       if (a.restablecer) return resetMixer()
@@ -586,7 +666,7 @@ const ACTIONS: Record<string, Action> = {
       const [volume, pan, bass, treble, master] = ['volumen', 'balance', 'graves', 'agudos', 'maestro'].map(read)
       if ([volume, pan, bass, treble, master].some((v) => v !== undefined && !Number.isFinite(v))) throw new Error('«volumen», «balance», «graves», «agudos» y «maestro» son números.')
       if (master !== undefined) setMaster(master)
-      if (a.numero !== undefined) mixTrack(Number(a.numero), { volume, pan, bass, treble })
+      if (a.numero !== undefined) mixTrack(Number(a.numero), { volume, pan, bass, treble, ...(a.altavoz === undefined ? {} : { speaker: choice(a.altavoz, ['front', 'center', 'rear', 'all', 'lfe'] as const, 'altavoz') }) })
       else if (master === undefined) throw new Error('Falta «numero» (la pista) o «maestro».')
     },
   },

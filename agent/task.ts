@@ -17,7 +17,7 @@ const fail = (message: string): never => {
 
 /** Nombre → para qué sirve y con qué datos. Los datos van junto a «accion». */
 export const ACCIONES: Record<string, string> = {
-  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente, sonoridad (LUFS objetivo de todo el sonido, de -30 a -5: -14 redes, -16 podcast, -23 televisión), hdr (conserva el HDR: HEVC 10 bits, solo cortes, velocidad y sonido).',
+  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, canales ("5.1"), transparente, sonoridad (LUFS objetivo de todo el sonido, de -30 a -5: -14 redes, -16 podcast, -23 televisión), hdr (conserva el HDR: HEVC 10 bits, solo cortes, velocidad y sonido).',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
   subtitulos: 'Subtítulos o captions automáticos: idioma; con estilo de captions (plantilla de plantillasDeSubtitulos: viral, impacto, karaoke…, «palabra:<id>» de captionsPorPalabras (una palabra cada vez, como en real estate), «texto:<id>» de captionsDeTextosAnimados, con todo el estilo de un texto animado, o «anim:<efecto>» de la biblioteca de textos) van palabra a palabra; con «estilo:<id>» (subtitulosDeFrase) o sin estilo, frases enteras; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
   ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase). Con palabras [{de,a,texto}] (una por palabra, como las da transcribir) y un estilo de captions, cada palabra entra en su momento exacto: es lo mejor para «palabra:<id>».',
@@ -42,6 +42,12 @@ export const ACCIONES: Record<string, string> = {
   sonido: 'principales o capas; voz (cambio de voz), graves, medios, agudos (-12 a 12), comprimir, siseos (quitar eses) y compuerta (calla el ruido bajo), retumbo (corta los graves más bajos) y volumen (sube hasta 12 dB sin saturar), cada uno de 0 a 100.',
   bajarMusica: 'capas de música que bajan cuando hay voz; activar false lo quita.',
   seguirObjeto: 'Pega una capa a algo que se mueve: capa, en, recuadro {x,y,ancho,alto} de 0 a 1.',
+  taparZona: 'Tapa una cara, una matrícula o una zona y la sigue: en, recuadro {x,y,ancho,alto} de 0 a 1, modo desenfocar o pixelar, seguir (true).',
+  seguirMascara: 'La máscara de un principal o capa va con lo que tiene dentro desde «en».',
+  seguirSuperficie: 'Pega una capa (imagen o video encima del principal) a una pantalla o un cartel que se mueve: capa, en.',
+  limpiarVideo: 'principal o capa; ruido 0-100 (50), parpadeo true, lente -100 a 100 (positivo endereza GoPro o dron); todo a 0 vuelve al original.',
+  video360: 'principal o capa de 360 grados: girar, altura, apertura (95), girarHasta, planeta true; quitar true.',
+  lineaDeTiempo: 'Varias líneas de tiempo en el proyecto: nueva, duplicar, abrir, quitar o poner (nombre); sin nada, las lista.',
   reencuadrarVertical: 'Pasa a 9:16 siguiendo lo importante de cada video.',
   cortar: 'en; capa para cortar una capa en vez de la principal.',
   borrarTramo: 'de, a.',
@@ -62,7 +68,7 @@ export const ACCIONES: Record<string, string> = {
   pegarAtributos: 'de (capa) o dePrincipal (número), principales y capas (sobre qué), que (aspecto o sonido): pasa el aspecto (color, efectos, mezcla, movimiento) o el sonido (volumen, fundidos, balance) de un clip a otros.',
   fundidoCruzado: 'capas: dos o más sonidos de pistas conectadas que se pisan; baja el que acaba y sube el que empieza durante el cruce.',
   pista: 'numero, que (muted, locked, hidden, solo).',
-  mezclar: 'numero (0 la principal, negativo las pistas de audio), volumen (0 a 2 de toda la pista), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB); maestro (0 a 2) es el volumen de todo el proyecto, sin numero; restablecer (true) quita todos los ajustes.',
+  mezclar: 'numero (0 la principal, negativo las pistas de audio), volumen (0 a 2 de toda la pista), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB), altavoz en 5.1 (front, center, rear, all, lfe); maestro (0 a 2) es el volumen de todo el proyecto, sin numero; restablecer (true) quita todos los ajustes.',
 }
 
 export interface Order extends Record<string, unknown> {
@@ -101,7 +107,7 @@ export function prepare(orders: Order[], project: { file: string; name: string }
 }
 
 /** Lo que la aplicación no escribe en el proyecto se conserva del archivo anterior. */
-const APP_KEYS = new Set(['version', 'media', 'clips', 'items', 'tracks', 'format', 'markers', 'marks', 'duration', 'fps', 'resolution'])
+const APP_KEYS = new Set(['version', 'media', 'clips', 'items', 'tracks', 'format', 'markers', 'marks', 'duration', 'fps', 'resolution', 'sequences', 'sequence'])
 
 export function merge(before: Record<string, unknown>, after: Record<string, unknown>, seconds: number): Record<string, unknown> {
   const kept = Object.fromEntries(Object.entries(before).filter(([key]) => !APP_KEYS.has(key)))

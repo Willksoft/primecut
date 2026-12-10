@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react'
 import { ChromaSection } from './ChromaSection'
 import { CutoutSection } from './CutoutSection'
-import { ReframeSection, SteadySection } from './MotionTools'
+import { CleanSection, SphereSection } from './CleanSection'
+import { CoverSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
 import { CornersSection } from './MaskSection'
 import { Properties } from './Properties'
@@ -13,6 +14,7 @@ import {
   ArrowDownRight,
   ArrowUpLeft,
   ArrowUpRight,
+  Blend,
   Blocks,
   Brackets,
   Camera,
@@ -22,6 +24,7 @@ import {
   Pipette,
   Scissors,
   Sparkles,
+  Sphere,
   Transition,
   Video,
   Volume2,
@@ -406,6 +409,11 @@ function RepairCards({ c }: { c: InspectorCtx }) {
           )}
         </Section>
       )}
+      {!connected && one && info && !info.image && (
+        <Section id="cover" ask="more" title="Tapar cara o zona" icon={Blend} keywords="difuminar desenfocar pixelar censurar matrícula privacidad seguir">
+          <CoverSection />
+        </Section>
+      )}
       {!connected && !first.inner && (
         <Section id="reframe" ask="more" title="Reencuadre automático" icon={Video}>
           <ReframeSection />
@@ -420,6 +428,16 @@ function RepairCards({ c }: { c: InspectorCtx }) {
         <Section id="steady" ask="more" title="Estabilizar y obturador" icon={Camera}>
           <SteadySection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
         </Section>
+      )}
+      {one && info && !info.image && !info.audioOnly && (
+        <>
+          <Section id="clean" ask="more" title="Ruido, parpadeo y lente" icon={Sparkles} used={Boolean(first.clean)} keywords="grano denoise flicker gopro dron ojo de pez distorsión enderezar">
+            <CleanSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
+          </Section>
+          <Section id="sphere" ask="more" title="Video 360" icon={Sphere} used={Boolean((first as Clip).clean?.sphere)} keywords="360 grados esférico insta360 planeta vr girar">
+            <SphereSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
+          </Section>
+        </>
       )}
     </>
   )
@@ -465,7 +483,7 @@ export function ClipCards({ c }: { c: InspectorCtx }) {
       <SoundCard c={c} />
       <SpeedCard c={c} />
       {visual && blendSection}
-      {visual && !adjustment && single && !first.inner && maskSection}
+      {visual && single && !first.inner && maskSection}
       {visual && <ColorCard c={c} />}
       {visual && movement}
       {visual && !adjustment && <RepairCards c={c} />}

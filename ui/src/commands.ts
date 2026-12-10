@@ -178,7 +178,7 @@ export function dropTarget(kind: FxKind, time: number, lane: number): { clip: ed
 export const LAYER_SECONDS = 3
 
 /** Una capa de efectos sobre todo lo que tenga debajo, en una pista de arriba. */
-export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name' | 'look' | 'channels'>, time = player.time, lane?: number, span?: number): void {
+export function addAdjustment(extra: Pick<edit.Clip, 'effects' | 'filter' | 'fx' | 'cam' | 'name' | 'look' | 'channels' | 'mask'>, time = player.time, lane?: number, span?: number): void {
   // Sin videos se pone antes el lienzo: la capa de efectos también se puede poner.
   const empty = !state().clips.length
   if (empty) ensureCanvas()
@@ -564,7 +564,7 @@ export const commands = {
     // La franja empieza más fina y la mitad en el centro; el resto, como estaba.
     step(id, { mask: mask ? { ...mask, shape } : { ...MASK, shape, ...(shape === 'band' ? { height: 0.4 } : {}) } })
   },
-  clearMask: (id: number) => step(id, { mask: undefined }),
+  clearMask: (id: number) => step(id, { mask: undefined, maskKeys: undefined }),
   setMask: (id: number, change: Partial<Mask> & { mode?: MaskMode }, index = 0) => patch(id, { mask: tidyMask(withMask(findClip(id)?.mask ?? MASK, index, change)) }),
   addMask: (id: number) => {
     const mask = findClip(id)?.mask
@@ -581,7 +581,7 @@ export const commands = {
     const { mode: _, ...first } = next
     step(id, { mask: tidyMask({ ...first, more: rest.length ? rest : undefined }) })
   },
-  setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners) }),
+  setCorners: (id: number, corners: number[]) => patch(id, { corners: tidyCorners(corners), cornerKeys: undefined }),
   setPuppet: (id: number, puppet: edit.Clip['puppet']) => patch(id, { puppet: tidyPuppet(puppet) }),
   setKeyEase: (id: number, keyEase: KeyEase) => step(id, { keyEase }),
   /** La curva propia del tramo que empieza en esa clave. `live`: un paso de un arrastre ya agrupado. */

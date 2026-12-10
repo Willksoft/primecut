@@ -44,6 +44,19 @@ export interface Item extends Clip {
   sfxOf?: number
 }
 
+/** Por dónde suena una pista al exportar en 5.1; sin definir, por los altavoces de delante. */
+export type Speaker = 'center' | 'rear' | 'all' | 'lfe'
+
+export const SPEAKERS: [Speaker | 'front', string][] = [
+  ['front', 'Delante'],
+  ['center', 'Centro'],
+  ['rear', 'Detrás'],
+  ['all', 'Alrededor'],
+  ['lfe', 'Subgrave'],
+]
+
+export const speakerOf = (v: unknown): Speaker | undefined => (v === 'center' || v === 'rear' || v === 'all' || v === 'lfe' ? v : undefined)
+
 /** Estado de una pista entera; la 0 es la principal. */
 export interface Track {
   muted?: boolean
@@ -63,11 +76,13 @@ export interface Track {
   /** Mezclador: graves y agudos de toda la pista, de -12 a 12 dB; sin definir, sin tocar. */
   bass?: number
   treble?: number
+  /** Mezclador: por dónde suena al exportar en 5.1. */
+  speaker?: Speaker
 }
 
 /** Una pista sin nada que guardar no hace falta en el estado. */
 export const isPlainTrack = (t: Track): boolean =>
-  !t.muted && !t.locked && !t.hidden && !t.name && !t.color && !t.solo && (t.volume ?? 1) === 1 && !t.pan && !t.bass && !t.treble
+  !t.muted && !t.locked && !t.hidden && !t.name && !t.color && !t.solo && (t.volume ?? 1) === 1 && !t.pan && !t.bass && !t.treble && !t.speaker
 
 /** Graves o agudos de una pista: de -12 a 12 dB, con un decimal. */
 export const tidyTone = (value: unknown): number =>
@@ -116,6 +131,8 @@ export function tidyTrackState(value: unknown): Tracks {
     const [bass, treble] = [tidyTone(given.bass), tidyTone(given.treble)]
     if (bass) track.bass = bass
     if (treble) track.treble = treble
+    const speaker = speakerOf(given.speaker)
+    if (speaker) track.speaker = speaker
     if (Object.keys(track).length) out[lane] = track
   }
   return out
@@ -368,6 +385,8 @@ export interface Placed {
   /** Graves y agudos de su pista, en dB; solo si no son 0. */
   bass?: number
   treble?: number
+  /** Por dónde suena en 5.1; sin él, delante. */
+  speaker?: Speaker
 }
 
 /** Lo que dura en el timeline. */
@@ -482,6 +501,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
       ...(lane ? { lane } : {}),
       ...(tracks[lane]?.bass ? { bass: tracks[lane]!.bass } : {}),
       ...(tracks[lane]?.treble ? { treble: tracks[lane]!.treble } : {}),
+      ...(tracks[lane]?.speaker ? { speaker: tracks[lane]!.speaker } : {}),
     }
     if (c.curve) curved.set(made, c)
     return made
@@ -503,6 +523,7 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
         ...(p.lane ? { lane: p.lane } : {}),
         ...(p.bass ? { bass: p.bass } : {}),
         ...(p.treble ? { treble: p.treble } : {}),
+        ...(p.speaker ? { speaker: p.speaker } : {}),
         ...(p.envelope ? { envelope: slice(p.envelope, s.at, s.at + length) } : {}),
       }
     })

@@ -1,8 +1,10 @@
 /** Lo que se calcula mirando el video: estabilizar, seguir algo y reencuadrar. */
-import { Crosshair, Smartphone } from '../icons'
+import { Blend, Crosshair, Grid2x2, Smartphone } from '../icons'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { ADJUSTMENT } from '../model/fx'
 import type { Clip } from '../model/timeline'
-import { applySteady, followTracked, player, reframeVertical, startFollow, useStore } from '../store'
+import { applySteady, changeClips, followTracked, player, reframeVertical, startFollow, useStore } from '../store'
+import { boxToMask, canFollowMask, coverZone, followMask, followSurface } from '../trackTools'
 import { Slider } from './Slider'
 
 const STRENGTHS = [
@@ -97,6 +99,84 @@ export function FollowSection({ clip }: { clip: Clip }) {
   )
 }
 
+/** Tapa una cara, una matrícula o lo que se marque, y lo sigue. */
+export function CoverSection() {
+  return (
+    <div className="section-body">
+      <p className="note">Tapa una cara, una matrícula o lo que marques desde el cursor, y lo sigue mientras se mueve.</p>
+      <div className="fx-actions">
+        <button className="secondary" onClick={() => coverZone('blur')}>
+          <Blend size={13} /> Desenfocar
+        </button>
+        <button className="secondary" onClick={() => coverZone('pixelate')}>
+          <Grid2x2 size={13} /> Pixelar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Que la máscara vaya con lo que tiene dentro; en una zona tapada, además, el recuadro para colocarla. */
+export function MaskFollow({ clip }: { clip: Clip }) {
+  const marking = useStore((s) => s.trackBox?.id === clip.id)
+  const [busy, setBusy] = useState(false)
+  if (!canFollowMask(clip)) return null
+  const run = async () => {
+    setBusy(true)
+    try {
+      await followMask(clip.id)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const mask = clip.mask!
+  const place = () => {
+    player.pause()
+    useStore.setState({ trackBox: marking ? null : { id: clip.id, x: mask.x, y: mask.y, width: mask.width, height: mask.height } })
+  }
+  return (
+    <>
+      <div className="fx-actions">
+        {clip.mediaId === ADJUSTMENT && (
+          <button className="secondary" aria-pressed={marking} disabled={busy} onClick={place}>
+            {marking ? 'Listo' : 'Colocar'}
+          </button>
+        )}
+        <button className={clip.mediaId === ADJUSTMENT ? 'primary' : 'secondary'} disabled={busy} onClick={() => void run()}>
+          <Crosshair size={13} /> {busy ? 'Siguiendo…' : 'Seguir'}
+        </button>
+      </div>
+      {clip.maskKeys && (
+        <button className="link" disabled={busy} onClick={() => changeClips(new Set([clip.id]), (c) => ({ ...c, maskKeys: undefined }))}>
+          Dejarla quieta
+        </button>
+      )}
+      <p className="note">Desde el cursor, la máscara va con lo que tiene dentro.</p>
+    </>
+  )
+}
+
+/** La imagen se queda pegada a una pantalla o un cartel aunque se mueva la cámara. */
+export function SurfaceFollow({ clip }: { clip: Clip }) {
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    try {
+      await followSurface(clip.id)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button className="secondary" disabled={busy} onClick={() => void run()}>
+        <Crosshair size={13} /> {busy ? 'Siguiendo…' : 'Seguir la superficie'}
+      </button>
+      <p className="note">Coloca las cuatro esquinas sobre la pantalla o el cartel, con el cursor donde empieza, y se queda pegada.</p>
+    </>
+  )
+}
+
 export function ReframeSection() {
   const [busy, setBusy] = useState(false)
   const run = async () => {
@@ -176,8 +256,11 @@ export function TrackBox() {
       current.x = e.clientX
       current.y = e.clientY
     },
-    onPointerUp() {
+    onPointerUp(e: PointerEvent<HTMLElement>) {
+      e.stopPropagation()
+      if (!drag.current) return
       drag.current = null
+      boxToMask()
     },
   })
 

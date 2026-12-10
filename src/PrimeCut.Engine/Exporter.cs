@@ -56,7 +56,7 @@ public static class Exporter
                 .ToList();
             if (hasAudio)
                 jobs.Add(token => AudioRenderer.RenderAsync(
-                    sound, Path.Combine(work, "audio"), ["-c:a", "aac", "-b:a", $"{(audioKilobits > 0 ? audioKilobits : 192)}k", audioPath], token));
+                    sound, Path.Combine(work, "audio"), ["-c:a", "aac", "-b:a", $"{(audioKilobits > 0 ? audioKilobits : sound.Surround ? 448 : 192)}k", audioPath], token));
 
             await Parallel.ForEachAsync(
                 jobs,

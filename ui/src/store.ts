@@ -10,7 +10,7 @@ import { firstAfter, Player, type Asset } from './media/player'
 import { viewCamera } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, type Composition, type Ratio, type Size } from './model/compose'
-import { AUDIO_LANES, connect, follow, freeLane, isPlainTrack, tidyPan, tidyTone, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
+import { AUDIO_LANES, connect, follow, freeLane, isPlainTrack, tidyPan, tidyTone, speakerOf, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Speaker, type Track, type Tracks, flush } from './model/connected'
 import { tagId } from './model/tags'
 import { shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
@@ -37,7 +37,8 @@ import { watchQueue } from './exporting'
 import { saveNow, scheduleAutosave } from './projectFiles'
 import { ensureCanvas, makeRoom } from './additions'
 import { wholeTimeline } from './compounds'
-import type { Level, Snapshot } from './storeTypes'
+import { cachedAsset, cachedLayers } from './prerender'
+import type { Level, Sequence, Snapshot } from './storeTypes'
 
 export interface Media {
   info: MediaDto
@@ -162,7 +163,7 @@ export interface State {
   /** Proyecto cuyo nombre se está cambiando. */
   renaming: string | null
   /** Lo que se está renombrando con el diálogo: un elemento o una pista. */
-  naming: { kind: 'clip'; id: number } | { kind: 'track'; lane: number } | null
+  naming: { kind: 'clip'; id: number } | { kind: 'sequence'; id: number } | { kind: 'track'; lane: number } | null
   /** Fotogramas por segundo y lado corto del cuadro del proyecto; 0 = automáticos. */
   fps: number
   resolution: number
@@ -176,11 +177,19 @@ export interface State {
   nest: Level[]
   /** Dentro de un compuesto, el visor enseña cómo queda en el video (con lo de fuera). */
   nestContext: boolean
+  /** Las líneas de tiempo del proyecto, en orden (vacío: solo hay una), y cuál se está editando (ver sequences.ts). */
+  sequences: Sequence[]
+  sequence: number
+  /** Cambia cada vez que se prerenderiza un tramo o se borra lo prerenderizado (ver prerender.ts). */
+  prerendered: number
 }
 
 export const emptyTimeline = {
   nest: [],
   nestContext: false,
+  sequences: [],
+  sequence: 0,
+  prerendered: 0,
   // Todo proyecto trae su fondo por defecto: la pista principal nunca está vacía.
   clips: [base()],
   items: [],
@@ -257,7 +266,7 @@ usePrefs.subscribe((now, before) => {
   if (now.proxies !== before.proxies) platform.proxyMode(now.proxies)
 })
 
-export const player = new Player((id) => get().media[id]?.asset)
+export const player = new Player((id) => cachedAsset(id) ?? get().media[id]?.asset)
 
 let mixed: { key: unknown[]; value: ReturnType<typeof soundTracks> } | null = null
 
@@ -375,6 +384,7 @@ export function updatePlayer(): void {
     tracks,
     windows,
     partners,
+    cached: cachedLayers(),
     sound: [...main, ...extra],
     canvas: projectCanvas(),
     duration: duration(clips),
@@ -395,8 +405,8 @@ useStore.subscribe((state, previous) => {
     state.blur !== previous.blur ||
     state.master !== previous.master
   if (state.master !== previous.master) player.masterVolume = state.master
-  if (edited || state.nestContext !== previous.nestContext) updatePlayer()
-  const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media || state.tema !== previous.tema
+  if (edited || state.nestContext !== previous.nestContext || state.prerendered !== previous.prerendered) updatePlayer()
+  const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media || state.tema !== previous.tema || state.sequences !== previous.sequences
   if (edited || kept) scheduleAutosave()
 })
 // El proyecto de partida ya trae su fondo: el reproductor lo monta sin esperar a ningún cambio.
@@ -449,7 +459,7 @@ export function resetMixer(): void {
   const { tracks } = get()
   const next: Tracks = {}
   for (const [lane, track] of Object.entries(tracks)) {
-    const { volume: _v, pan: _p, bass: _b, treble: _t, solo: _s, ...rest } = track
+    const { volume: _v, pan: _p, bass: _b, treble: _t, solo: _s, speaker: _k, ...rest } = track
     if (!isPlainTrack(rest)) next[Number(lane)] = rest
   }
   set({ tracks: next, master: 1 })
@@ -459,9 +469,13 @@ export function resetMixer(): void {
  * Volumen (de 0 a 2), balance (de -1 a 1), graves y agudos (de -12 a 12 dB) de toda una pista, desde el mezclador. Como silenciar, no deja pasos
  * de deshacer: un deslizador arrastrado cambiaría el valor cien veces.
  */
-export function mixTrack(lane: number, mix: { volume?: number; pan?: number; bass?: number; treble?: number }): void {
+export function mixTrack(lane: number, mix: { volume?: number; pan?: number; bass?: number; treble?: number; speaker?: Speaker | 'front' }): void {
   const { tracks } = get()
   const track = { ...tracks[lane] }
+  if (mix.speaker !== undefined) {
+    track.speaker = speakerOf(mix.speaker)
+    if (!track.speaker) delete track.speaker
+  }
   if (mix.volume !== undefined) {
     const volume = Math.round(Math.max(0, Math.min(2, mix.volume)) * 100) / 100
     if (volume === 1) delete track.volume

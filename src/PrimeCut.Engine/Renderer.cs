@@ -227,7 +227,7 @@ public static class Renderer
             var partial = Path.Combine(work, "out." + format);
             if (audioOnly)
             {
-                await AudioRenderer.RenderAsync(sound, Path.Combine(work, "audio"), [.. AudioCodec(format, "", settings.AudioKilobits), partial], ct);
+                await AudioRenderer.RenderAsync(sound, Path.Combine(work, "audio"), [.. AudioCodec(format, "", settings.AudioKilobits, sound.Surround), partial], ct);
                 File.Move(partial, output, overwrite: true);
                 progress?.Report(1);
                 return new RenderResult(watch.Elapsed, null, 0, 0, 0, 0);
@@ -275,7 +275,7 @@ public static class Renderer
             // El audio es rápido y va primero: un error de lectura aparece enseguida.
             var audioPath = Path.Combine(work, format is "webm" ? "audio.webm" : "audio.mka");
             if (hasAudio)
-                await AudioRenderer.RenderAsync(sound, Path.Combine(work, "audio"), [.. AudioCodec(format, settings.VideoCodec, settings.AudioKilobits), audioPath], ct);
+                await AudioRenderer.RenderAsync(sound, Path.Combine(work, "audio"), [.. AudioCodec(format, settings.VideoCodec, settings.AudioKilobits, sound.Surround), audioPath], ct);
 
             var extension = gif || settings.VideoCodec is "h264" or "hevc" ? "ts"
                 : settings.VideoCodec is "prores" or "dnxhr" ? "mov"
@@ -913,9 +913,10 @@ public static class Renderer
         await FFmpeg.RunAsync(args, ct);
     }
 
-    private static string[] AudioCodec(string format, string videoCodec, int kilobits)
+    private static string[] AudioCodec(string format, string videoCodec, int kilobits, bool surround = false)
     {
-        string Rate(int usual) => $"{(kilobits > 0 ? kilobits : usual)}k";
+        // Seis canales necesitan más que dos.
+        string Rate(int usual) => $"{(kilobits > 0 ? kilobits : surround ? 448 : usual)}k";
         return format switch
         {
             "mp3" or "avi" => kilobits > 0 ? ["-c:a", "libmp3lame", "-b:a", Rate(0)] : ["-c:a", "libmp3lame", "-q:a", "2"],

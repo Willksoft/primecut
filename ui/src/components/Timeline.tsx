@@ -14,6 +14,7 @@ import { roll, slip } from '../model/trim'
 import { appendMedia, commit, connectMedia, currentSound, dropLogoOn, dropSound, dropText, enterCompound, enterGroup, makeRoom, notify, player, projectCanvas, snap, snapTime, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
 import { holoPaint, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
+import { cachedRanges } from '../prerender'
 import { drawTimeline, FILM, fitCanvas, layout, MAIN, rowHeight, RULER, WAVE, type TimelineScene } from './timelineDraw'
 import { TimelineScroll } from './TimelineScroll'
 import { EditorTrackButtons } from './TrackButtons'
@@ -156,6 +157,7 @@ export function Timeline() {
         selection: new Set(state.selection),
         markIn: state.markIn,
         markOut: state.markOut,
+        cached: cachedRanges(),
         frame: projectCanvas(),
         media: (id) => state.media[id],
         sound: () => currentSound(list, connected),

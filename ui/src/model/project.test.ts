@@ -95,3 +95,30 @@ test('los ajustes de una pieza viajan con el proyecto y lo que no vale se limpia
   const restored = restore(file, [])
   assert.deepEqual(restored.clips[0].title?.graphic?.ajustes, { Radio: 120, Punto: { x: 0.2, y: 0.8 } })
 })
+
+test('las demás líneas de tiempo se guardan con sus archivos y vuelven en su sitio', () => {
+  const other = (name: string, id: string, at = 0) => ({ name, clips: [newClip(id, 3)], items: [{ ...newClip('m3', 1), at, lane: -1 }], tracks: { 1: { hidden: true } }, markers: [{ id: 7, at: 2, name: 'aquí' }] })
+  const file = roundTrip(
+    serialize(['m1'], [newClip('m1', 4)], [], (id) => paths[id], {}, 'auto', [], undefined, {}, { sequences: [other('Uno', 'm2'), other('Tres', 'm1', 1)], sequence: { name: 'Dos', at: 1 } }),
+  )
+  assert.deepEqual(file.media, ['C:/a.mp4', 'C:/b.mp4', 'C:/c.mp3'])
+  const back = restore(file, ['x', 'y', 'z'])
+  assert.deepEqual(back.sequences.map((s) => s.name), ['Uno', 'Dos', 'Tres'])
+  assert.equal(back.sequence, back.sequences[1].id)
+  assert.equal(back.clips[0].mediaId, 'x')
+  assert.equal(back.sequences[0].clips[0].mediaId, 'y')
+  assert.deepEqual(back.sequences[2].items.map((i) => [i.mediaId, i.at, i.lane]), [['z', 1, -1]])
+  assert.equal(back.sequences[0].markers[0].name, 'aquí')
+  assert.ok(back.sequences[0].tracks[1]?.hidden)
+})
+
+test('con una sola línea de tiempo el proyecto es el de siempre', () => {
+  const file = roundTrip(serialize(['m1'], [newClip('m1', 4)], [], (id) => paths[id]))
+  assert.ok(!('sequences' in file) && !('sequence' in file))
+  assert.deepEqual(restore(file, ['x']).sequences, [])
+})
+
+test('el arreglo de imagen guarda el video sin tocar', () => {
+  const file = roundTrip(serialize(['m2'], [{ ...newClip('m2', 4), clean: { noise: 50, flicker: true, lens: 0, dry: 'm1' } }], [], (id) => paths[id]))
+  assert.deepEqual(restore(file, ['y', 'x']).clips[0].clean, { noise: 50, flicker: true, lens: 0, dry: 'x' })
+})

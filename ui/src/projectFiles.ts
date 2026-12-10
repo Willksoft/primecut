@@ -10,14 +10,17 @@ import { hosted, platform, type MediaDto } from './platform'
 import { type Snapshot, appended, askMore, discardVoiceover, dismiss, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
 export const currentProject = (): ProjectFile => {
-  const { order, media, format, fps, resolution, tema, blur, master } = get()
+  const { order, media, format, fps, resolution, tema, blur, master, sequences, sequence } = get()
   const { clips, items, markers, tracks } = wholeTimeline()
   // El negro que se hace solo para exportar no es del proyecto: no se guarda.
   const own = (id: string) => {
     const path = media[id]?.info.path
     return path && !isLegacyBase(path) ? path : undefined
   }
-  const file = { ...serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution, blur, master }), interfaz: { tema } }
+  // Las otras líneas de tiempo van aparte; la que se edita es la de siempre.
+  const at = sequences.findIndex((s) => s.id === sequence)
+  const more = sequences.length > 1 && at >= 0 ? { sequences: sequences.filter((s) => s.id !== sequence), sequence: { name: sequences[at].name, at } } : {}
+  const file = { ...serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution, blur, master }, more), interfaz: { tema } }
   // Las letras propias usadas viajan dentro del proyecto, para abrirlo en otro equipo.
   const fonts = embeddedFonts(file)
   return fonts.length ? { ...file, fonts } : file
@@ -189,7 +192,9 @@ async function replaceNow(data: unknown): Promise<void> {
     } else set((s) => ({ media: { ...s.media, [ids[i]]: { info: missingMedia(ids[i], path) } }, order: [...s.order, ids[i]] }))
   })
   await loading
-  const next = restore(file, ids)
+  // Quien lo trae puede no saber de las otras líneas de tiempo: entonces se quedan las que había.
+  const { sequences, sequence, ...montage } = restore(file, ids)
+  const next = file.sequences ? { ...montage, sequences, sequence } : montage
   const before = snapshot()
   const time = player.time
   player.pause()
@@ -318,6 +323,7 @@ export async function relocate(id: string): Promise<void> {
         items: swap(s.items),
         past: s.past.map(history),
         future: s.future.map(history),
+        sequences: s.sequences.map((q) => ({ ...q, clips: swap(q.clips), items: swap(q.items), view: q.view && { ...q.view, past: q.view.past.map(history), future: q.view.future.map(history) } })),
         nest: s.nest.map((n) => ({ ...n, clips: swap(n.clips), items: swap(n.items), past: n.past.map(history), future: n.future.map(history) })),
       }
     })

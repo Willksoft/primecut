@@ -1,4 +1,4 @@
-<!-- fuente: README.md 4e42e4ecf2f8 -->
+<!-- fuente: README.md f5bb0d521e42 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -243,6 +243,7 @@ In the right panel: exposure, contrast, saturation, temperature, tint, hue, four
   clip’s and comes out the same in the export.
 - **Loudness on export** (*Export → Loudness*): brings all the sound to -14 LUFS (YouTube, Instagram, TikTok), -16
   (podcast, Apple) or -23 (television), with a limiter that prevents clipping. Not available in “Instant” export.
+- **5.1 sound** (*Export → Channels*): in the mixer each track plays in front, in the center, behind, all around or through the subwoofer.
 - **Paste attributes** (right click → *Paste look* / *Paste volume and sound*): copy a clip and pass its color, effects,
   blending and motion (or its volume, fades and balance) to the ones you choose. **Sound crossfade**: with two sounds on
   connected tracks that overlap, the one that ends fades out and the one that starts fades in over the whole overlap.
@@ -388,6 +389,14 @@ Everything in the right panel, **Settings** tab («Ajustes»); what you see is w
 - **Stabilize and shutter:** makes a copy of the video; you can go back to the original. It takes as long as the duration.
 - **Tracking** («Seguimiento»; *Animate* tab of a text, sticker or image): put the box on something in the video and it follows it.
   It works best if the chosen thing has its own detail and is not covered.
+- **Covering a face or an area** (*More → Cover face or area*): blurs or pixelates what you mark with the box, and **Follow**
+  takes it along with whatever moves. A **mask** on a video can follow what is inside it the same way. It recognizes no one.
+- **Pinning to a surface** (*More → Corners → Follow the surface*): a picture or video on a track above stays stuck to a moving
+  screen or sign, with its turn and perspective.
+- **Noise, flicker and lens:** cleans the grain, removes light flicker and straightens the curve of a GoPro or a drone, in a
+  copy of the video. **360 video:** choose where to look, or “Tiny planet”.
+- **Several timelines** in one project, with tabs (the open one is exported), and **pre-render** for a section that stutters
+  (the bolt on the timeline bar).
 - **Auto reframe:** converts to 9:16 moving the framing toward where there is motion, skin and detail. It does not recognize
   faces: it is worth checking the result and touching up the keys.
 - **Compound clip:** choose several clips and, with a right-click, **Create compound clip** («Crear clip compuesto»). It moves, scales, rotates,

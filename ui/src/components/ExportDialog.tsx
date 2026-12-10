@@ -7,7 +7,7 @@ import {
   estimateBytes,
   FORMATS,
   isAudioOnly,
-  LOUDNESS_TARGETS,
+  LOUDNESS_TARGETS, canSurround,
   HDR_FORMATS, keepsAlpha,
   PRESETS,
   SIZES,
@@ -362,6 +362,18 @@ export function ExportDialog() {
                   {t.label}
                 </option>
               ))}
+            </select>
+            <label htmlFor="achannels" title="En 5.1 cada pista suena por el altavoz que tenga en el mezclador: delante, centro, detrás, alrededor o subgrave.">
+              Canales
+            </label>
+            <select
+              id="achannels"
+              value={settings.surround && canSurround(settings) ? '5.1' : '2'}
+              disabled={gif || (!settings.audio && !audioOnly) || !canSurround(settings)}
+              onChange={(e) => change({ surround: e.target.value === '5.1' })}
+            >
+              <option value="2">Estéreo</option>
+              <option value="5.1">5.1</option>
             </select>
           </div>
         </div>

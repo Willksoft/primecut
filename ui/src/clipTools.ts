@@ -7,12 +7,14 @@ import { isFlat, tidySound, type SoundFx } from './model/voice'
 import { canvasSize } from './model/compose'
 import { duration, length, place, sourceAt, speedOf, type Clip } from './model/timeline'
 import { ADJUSTMENT } from './model/fx'
+import { tidyClean } from './model/clean'
 import { fluidFps, fluidRange } from './model/fluid'
 import { sameChain, tidySlots, type VstSlot } from './model/vst'
 import { platform } from './platform'
 import { adopt } from './projectFiles'
 import { changeClips, connectMedia, currentComposition, dismiss, firstPicture, notify, player, projectCanvas, get, set } from './store'
 import { ensureCanvas } from './additions'
+import { cleaned } from './cleanTools'
 
 const chosenWithSound = () => {
   const { clips, items, selection, media } = get()
@@ -54,8 +56,22 @@ async function withVst(clip: Clip, media: string): Promise<{ id: string; vst: Cl
   return { id: made.id, vst: { chain: clip.vst.chain, dry: media } }
 }
 
+/**
+ * Vuelve a poner sobre `base` (una copia nueva de la imagen) lo que el clip llevaba en el sonido: la voz con su ecualizador
+ * y los plugins. `voiced`: si llevaba voz.
+ */
+export async function overBase(clip: Clip, base: string): Promise<{ id: string; vst: Clip['vst']; voiced: boolean }> {
+  let id = base
+  if (clip.sound) {
+    const made = await platform.soundFx(base, tidySound(clip.sound))
+    await adopt(made)
+    id = made.id
+  }
+  return { ...(await withVst(clip, id)), voiced: Boolean(clip.sound) }
+}
+
 /** Los que parten del mismo archivo y llevan los mismos plugins que el primero: se rehacen juntos. */
-const alike = (chosen: Clip[], from: (c: Clip) => string) =>
+export const alike = (chosen: Clip[], from: (c: Clip) => string) =>
   new Set(chosen.filter((c) => from(c) === from(chosen[0]) && sameChain(c.vst?.chain ?? [], chosen[0].vst?.chain ?? [])).map((c) => c.id))
 
 /** Pone una cadena de plugins VST en el sonido de los clips elegidos; vacía, vuelve al sonido sin ellos. */
@@ -224,7 +240,7 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
   })
   if (!chosen.length) return notify('Elige un clip de video.')
   const [first] = chosen
-  const dryOf = (c: Clip) => c.steady?.dry ?? c.sound?.dry ?? c.vst?.dry ?? c.mediaId
+  const dryOf = (c: Clip) => c.steady?.dry ?? c.clean?.dry ?? c.sound?.dry ?? c.vst?.dry ?? c.mediaId
   const source = dryOf(first)
   if (!get().media[source]) return notify('Falta el video original.', { kind: 'error' })
   const ids = alike(chosen, dryOf)
@@ -238,22 +254,17 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
       await adopt(made)
       id = made.id
     }
-    const base = id
-    // La voz y el ecualizador que tuviera se vuelven a poner sobre la nueva copia.
-    let voiced: string | null = null
-    if (first.sound) {
-      const made = await platform.soundFx(base, tidySound(first.sound))
-      await adopt(made)
-      voiced = made.id
-    }
-    const wet = await withVst(first, voiced ?? base)
+    // El arreglo de imagen que llevara, la voz y los plugins se vuelven a poner sobre la nueva copia.
+    const base = first.clean ? await cleaned(id, tidyClean(first.clean), first) : id
+    const wet = await overBase(first, base)
     dismiss('steady')
     const done = changeClips(ids, (c) => ({
       ...c,
       mediaId: wet.id,
       vst: wet.vst,
       steady: off ? undefined : { smoothing, shutter, dry: source },
-      sound: voiced && c.sound ? { ...c.sound, dry: base } : undefined,
+      clean: first.clean ? { ...tidyClean(first.clean), dry: id } : undefined,
+      sound: wet.voiced && c.sound ? { ...c.sound, dry: base } : undefined,
     }))
     if (!done) return notify('Los clips ya no están en el timeline.')
     notify(off ? 'Vuelve a ser el video original.' : 'Video estabilizado. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
@@ -375,7 +386,7 @@ export async function followTracked(): Promise<void> {
       ? poseAt(item.keys, sourceAt(item, time - item.at), item.keyEase)
       : { x: item.look?.x ?? 0, y: item.look?.y ?? 0, zoom: item.look?.zoom ?? 1, rotate: item.look?.rotate ?? 0, opacity: item.opacity ?? 1 }
     const timeOf = (source: number) => main.start + (source - main.clip.from) / speedOf(main.clip)
-    const where = ([at, px, py]: [number, number, number, number]) => toCanvas(geometryAt(timeOf(at)), canvas, px, py)
+    const where = ([at, px, py]: (typeof points)[number]) => toCanvas(geometryAt(timeOf(at)), canvas, px, py)
     const first = where(points[0])
     const keys = points.map((point) => {
       const [cx, cy] = where(point)

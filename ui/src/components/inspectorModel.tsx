@@ -185,12 +185,12 @@ export function useInspector() {
   const name = (single ? (first.name ?? info?.name) : undefined) || kind
 
   /** La máscara de un texto, una forma o una pieza (las de video y foto van con su croma). */
-  const maskSection = single && !adjustment && (
+  const maskSection = single && (
     <>
-      <Section id="mask" ask="more" title="Máscara" icon={Square} used={Boolean(first.mask)}>
+      <Section id="mask" ask={adjustment ? 'video more' : 'more'} title="Máscara" icon={Square} initially={adjustment && Boolean(first.mask)} used={Boolean(first.mask)}>
         <MaskSection key={first.id} clip={first as Clip} />
       </Section>
-      {!first.inner && (
+      {!first.inner && !adjustment && (
         <Section id="puppet" ask="more" title="Marioneta" icon={Crosshair} used={Boolean(first.puppet)} keywords="puntos doblar deformar animar">
           <PuppetSection key={first.id} clip={first as Clip} />
         </Section>

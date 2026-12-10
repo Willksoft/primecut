@@ -20,10 +20,12 @@ import type { Keyframe, KeyEase } from './keyframes.ts'
 import { type Color } from './color.ts'
 import { type Applied, type Transition } from './fx.ts'
 import { type Motion } from './motion.ts'
+import type { Clean } from './clean.ts'
 import type { Fluid } from './fluid.ts'
 import type { Puppet } from './puppet.ts'
 import { rampOf, sourceAtTime, subCurve, timeAt, type Curve } from './ramp.ts'
 import { type Title } from './title.ts'
+import type { CornerKeys } from './tracked.ts'
 
 /** Cómo se coloca la imagen en el cuadro. Sin nada: entera y centrada. */
 export interface Look {
@@ -96,7 +98,7 @@ export interface Clip {
   keyEase?: KeyEase
   /** Propiedades de colocación con claves y curva propias (ver channels.ts). */
   channels?: Channels
-  /** La máscara animada: solo en textos, formas y piezas. */
+  /** La máscara animada, en segundos del original. */
   maskKeys?: Partial<Record<MaskNumber, FxTrack>>
   /** La capa gira hacia donde se mueve. */
   orient?: boolean
@@ -116,6 +118,8 @@ export interface Clip {
   sound?: SoundFx & { dry: string }
   /** Estabilizado y obturador corregido: igual, con el video sin tocar en `dry`. */
   steady?: { smoothing: number; shutter: number; dry: string }
+  /** Ruido, parpadeo, lente o vista de 360 arreglados: igual, con el video sin tocar en `dry` (ver clean.ts). */
+  clean?: Clean
   /** Plugins VST puestos en el sonido: la cadena y, en `dry`, el archivo sin ellos (ver vst.ts). */
   vst?: { chain: VstSlot[]; dry: string }
   /** Cámara lenta fluida: el clip usa una copia con fotogramas intermedios (ver fluid.ts). */
@@ -127,6 +131,8 @@ export interface Clip {
   /** Forma que se deja ver, y esquinas movidas (ver mask.ts). */
   mask?: Mask
   corners?: Corners
+  /** Esquinas que cambian con el tiempo: la imagen pegada a una superficie (ver tracked.ts). Mandan sobre `corners`. */
+  cornerKeys?: CornerKeys
   /** Clip de texto: no usa ningún archivo. */
   title?: Title
   /** Los clips de un mismo grupo se eligen y mueven juntos. */

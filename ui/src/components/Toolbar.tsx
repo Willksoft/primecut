@@ -3,10 +3,12 @@ import {
   Captions,
   ArrowLeftToLine,
   ArrowRightToLine,
+  Bolt,
   Camera,
   Copy,
   Film,
   Flag,
+  Layers,
   Magnet,
   Mic,
   MousePointer2,
@@ -26,6 +28,8 @@ import {
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { commands } from '../commands'
 import { useHint } from '../shortcuts'
+import { prerender } from '../prerender'
+import { addSequence } from '../sequences'
 import { useStore } from '../store'
 import { timelineView } from '../timelineView'
 import { Slider } from './Slider'
@@ -135,6 +139,8 @@ export function Toolbar() {
           pressed={recording}
         />
         <Tool tip="Subtítulos" icon={<Captions size={15} />} run={commands.showSubtitles} />
+        <Tool tip="Prerenderizar el tramo marcado o los clips elegidos, para verlos fluidos" icon={<Bolt size={15} />} run={() => void prerender()} disabled={empty} />
+        <Tool tip="Nueva línea de tiempo en este proyecto" icon={<Layers size={15} />} run={() => addSequence()} />
       </div>
       <div>
         <ZoomSlider disabled={false} />

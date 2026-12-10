@@ -5,6 +5,7 @@ import { FLAT, MASK, MAX_MORE, maskAt, MODES, REACH, SHAPES, type Mask, type Mas
 import type { Clip } from '../model/timeline'
 import { beginChange, useStore } from '../store'
 import { FontPicker } from './FontPicker'
+import { MaskFollow, SurfaceFollow } from './MotionTools'
 import { Slider } from './Slider'
 import { ResetButton } from './ResetButton'
 
@@ -107,6 +108,7 @@ export function MaskSection({ clip }: { clip: Clip }) {
       </div>
       {mask && (
         <>
+          <MaskFollow clip={clip} />
           {mask.shape === 'text' && (
             <>
               <label className="field">
@@ -181,6 +183,8 @@ const CORNERS = ['Arriba izquierda', 'Arriba derecha', 'Abajo derecha', 'Abajo i
 export function CornersSection({ clip }: { clip: Clip }) {
   const corners = clip.corners ?? FLAT
   const dragging = useStore((s) => s.cornerEdit === clip.id)
+  // Pegarla a algo del video necesita un video debajo: solo en las pistas de arriba.
+  const over = useStore((s) => s.items.some((i) => i.id === clip.id && i.lane > 0))
   const reach = Math.round(REACH * 100)
   return (
     <div className="section-body">
@@ -201,9 +205,10 @@ export function CornersSection({ clip }: { clip: Clip }) {
           />
         )),
       )}
-      <button className="secondary" disabled={!clip.corners} onClick={() => commands.setCorners(clip.id, FLAT)}>
+      <button className="secondary" disabled={!clip.corners && !clip.cornerKeys} onClick={() => commands.setCorners(clip.id, FLAT)}>
         Dejarla recta
       </button>
+      {over && <SurfaceFollow clip={clip} />}
     </div>
   )
 }

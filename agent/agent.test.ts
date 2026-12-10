@@ -992,7 +992,7 @@ test('las acciones de la aplicación se preparan y su resultado conserva lo que 
 
   // Los nombres que anuncia el agente son exactamente los que entiende la aplicación.
   const app = readFileSync(join(core.ROOT, 'ui', 'src', 'task.ts'), 'utf8').split('const ACTIONS')[1]
-  const known = [...app.matchAll(/^ {2}([a-zA-Z]+): \{/gm)].map((m) => m[1])
+  const known = [...app.matchAll(/^ {2}([a-zA-Z]\w*): \{/gm)].map((m) => m[1])
   assert.deepEqual([...known, 'guardarSubtitulos'].sort(), Object.keys(ACCIONES).sort())
 
   const merged = merge({ name: 'Mi video', mio: 1, markers: [1] }, { version: 1, media: [], clips: [], name: 'otro' }, 4)

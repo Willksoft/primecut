@@ -35,7 +35,15 @@ export interface ExportSettings {
   hdr?: boolean
   /** Sonoridad objetivo en LUFS (por ejemplo -14 para redes); 0 o sin definir = no se toca. */
   loudness?: number
+  /** Sonido 5.1: cada pista suena por el altavoz que tenga en el mezclador. */
+  surround?: boolean
 }
+
+/** Formatos que admiten sonido de seis canales. */
+export const SURROUND_FORMATS = ['mp4', 'mov', 'mkv', 'webm', 'm4a', 'wav', 'flac', 'opus']
+
+/** ¿Ese archivo puede salir en 5.1? Sin recodificar siempre se guarda en MP4. */
+export const canSurround = (s: Pick<ExportSettings, 'mode' | 'format'>): boolean => s.mode !== 'instant' && SURROUND_FORMATS.includes(s.mode === 'full' ? s.format : 'mp4')
 
 /** Sonoridades que se ofrecen al exportar. */
 export const LOUDNESS_TARGETS: { value: number; label: string }[] = [

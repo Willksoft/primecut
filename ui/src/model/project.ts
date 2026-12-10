@@ -5,6 +5,7 @@ const MASK_NUMBERS = ['x', 'y', 'width', 'height', 'turn', 'feather', 'round']
 import { madeGlass } from './glass.ts'
 import { sanearAjustes } from './ownpiece-adjust.ts'
 import { tidyTracks } from './props.ts'
+import { tidyClean, type CleanFx } from './clean.ts'
 import { tidyCorners, tidyMask } from './mask.ts'
 import { tidyPuppet } from './puppet.ts'
 import { KEY_EASES, tidyKeys } from './keyframes.ts'
@@ -20,6 +21,7 @@ import { gap, isGap } from './gaps.ts'
 import { nextId, speedOf, type Clip, type Look } from './timeline.ts'
 import { TITLE, type Title } from './title.ts'
 import { tagId } from './tags.ts'
+import { tidyCornerKeys } from './tracked.ts'
 import { tidyMatte } from './links.ts'
 import { tidySlots, type VstSlot } from './vst.ts'
 
@@ -55,6 +57,8 @@ interface SavedClip {
   behind?: Behind
   steady?: { smoothing: number; shutter: number; dry: number }
   /** `dry` va por su posición en `media`. */
+  clean?: CleanFx & { dry: number }
+  /** `dry` va por su posición en `media`. */
   fluid?: { fps: number; blend?: boolean; dry: number }
   /** `dry` va por su posición en `media`. */
   sound?: SoundFx & { dry: number }
@@ -62,6 +66,7 @@ interface SavedClip {
   vst?: { chain: VstSlot[]; dry: number }
   mask?: Clip['mask']
   corners?: Clip['corners']
+  cornerKeys?: Clip['cornerKeys']
   puppet?: Clip['puppet']
   keyEase?: Clip['keyEase']
   /** Con media -2: un clip de texto. */
@@ -78,6 +83,23 @@ interface SavedClip {
   motion?: Clip['motion']
   /** Con media -4: clip compuesto. */
   inner?: { clips: SavedClip[]; items: SavedItem[] }
+}
+
+/** Lo que lleva una línea de tiempo. */
+export interface SequenceContent {
+  name: string
+  clips: Clip[]
+  items: Item[]
+  tracks: Tracks
+  markers: Marker[]
+}
+
+interface SavedSequence {
+  name: string
+  clips: SavedClip[]
+  items: SavedItem[]
+  tracks?: Tracks
+  markers?: { at: number; name: string }[]
 }
 
 type SavedItem = SavedClip & { at: number; lane: number; duck?: boolean; duckLevel?: number; angle?: number; hidden?: boolean; link?: number; sfxOf?: number; follow?: Item['follow']; matte?: Item['matte'] }
@@ -114,6 +136,10 @@ export interface ProjectFile {
   /** Volumen de todo el proyecto (mezclador): 1 = sin tocar. */
   master?: number
   markers?: { at: number; name: string }[]
+  /** Las demás líneas de tiempo del proyecto; la de arriba es la que se estaba editando. */
+  sequences?: SavedSequence[]
+  /** Cómo se llama la que se estaba editando y en qué puesto va. */
+  sequence?: { name: string; at: number }
   /** Entrada y salida marcadas en la biblioteca: número de archivo → [desde, hasta]. */
   marks?: Record<number, [number, number]>
   /** Tema de los componentes de interfaz (ver interfaz.ts). */
@@ -139,15 +165,17 @@ export function serialize(
   markers: Marker[] = [],
   marksOf: (mediaId: string) => [number, number] | undefined = () => undefined,
   quality: { fps?: number; resolution?: number; blur?: number; master?: number } = {},
+  more: { sequences?: SequenceContent[]; sequence?: { name: string; at: number } } = {},
 ): ProjectFile {
+  const others = more.sequences ?? []
   // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
-  const all = everyClip([...clips, ...items])
+  const all = everyClip([...clips, ...items, ...others.flatMap((s) => [...s.clips, ...s.items])])
   const pictures = all.flatMap((c) => [
     ...(c.title?.graphic?.images ?? []),
     ...(c.title?.graphic?.logo ? [c.title.graphic.logo] : []),
     ...(c.title?.shape?.photo && !isSample(c.title.shape.photo) ? [c.title.shape.photo] : []),
   ])
-  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry, c.fluid?.dry, c.vst?.dry, c.cutout?.matte].filter(Boolean) as string[])
+  const dry = all.flatMap((c) => [c.sound?.dry, c.steady?.dry, c.clean?.dry, c.fluid?.dry, c.vst?.dry, c.cutout?.matte].filter(Boolean) as string[])
   const ids = [...new Set([...library, ...all.filter((c) => !c.inner).map((c) => c.mediaId), ...pictures, ...dry])].filter((id) =>
     pathOf(id),
   )
@@ -224,11 +252,13 @@ export function serialize(
     ...(c.cutout && ids.includes(c.cutout.matte) ? { cutout: { ...c.cutout, matte: ids.indexOf(c.cutout.matte), of: ids.indexOf(c.cutout.of) } } : {}),
     ...(c.behind ? { behind: c.behind } : {}),
     ...(c.steady && ids.includes(c.steady.dry) ? { steady: { ...c.steady, dry: ids.indexOf(c.steady.dry) } } : {}),
+    ...(c.clean && ids.includes(c.clean.dry) ? { clean: { ...c.clean, dry: ids.indexOf(c.clean.dry) } } : {}),
     ...(c.fluid && ids.includes(c.fluid.dry) ? { fluid: { ...c.fluid, dry: ids.indexOf(c.fluid.dry) } } : {}),
     ...(c.sound && ids.includes(c.sound.dry) ? { sound: { ...c.sound, dry: ids.indexOf(c.sound.dry) } } : {}),
     ...(c.vst && ids.includes(c.vst.dry) ? { vst: { chain: c.vst.chain, dry: ids.indexOf(c.vst.dry) } } : {}),
     ...(c.mask ? { mask: c.mask } : {}),
     ...(c.corners ? { corners: c.corners } : {}),
+    ...(c.cornerKeys?.length ? { cornerKeys: c.cornerKeys } : {}),
     ...(c.puppet ? { puppet: c.puppet } : {}),
     ...(c.keys?.length ? { keys: c.keys, ...(c.keyEase ? { keyEase: c.keyEase } : {}) } : {}),
   })
@@ -244,6 +274,18 @@ export function serialize(
     ...(quality.blur !== undefined && Math.abs(quality.blur - 1) > 0.001 ? { blur: Math.round(quality.blur * 1000) / 1000 } : {}),
     ...(quality.master !== undefined && Math.abs(quality.master - 1) > 0.001 ? { master: Math.round(quality.master * 100) / 100 } : {}),
     ...(markers.length ? { markers: markers.map(({ at, name }) => ({ at, name })) } : {}),
+    ...(others.length
+      ? {
+          sequences: others.map((s) => ({
+            name: s.name,
+            clips: s.clips.filter(kept).map(saved),
+            items: s.items.filter(kept).map(savedItem),
+            ...(Object.keys(s.tracks).length ? { tracks: s.tracks } : {}),
+            ...(s.markers.length ? { markers: s.markers.map(({ at, name }) => ({ at, name })) } : {}),
+          })),
+          ...(more.sequence ? { sequence: more.sequence } : {}),
+        }
+      : {}),
     ...(ids.some(marksOf) ? { marks: Object.fromEntries(ids.flatMap((id, i) => (marksOf(id) ? [[i, marksOf(id)!]] : []))) } : {}),
   }
 }
@@ -253,6 +295,7 @@ export function parse(data: unknown): ProjectFile {
   const file = data as ProjectFile
   const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
   const clip = (c: SavedClip) => number(c.media) && number(c.from) && number(c.to) && number(c.volume)
+  const item = (c: SavedItem) => clip(c) && number(c.at) && number(c.lane)
   if (
     !file ||
     file.version !== 1 ||
@@ -260,7 +303,11 @@ export function parse(data: unknown): ProjectFile {
     !file.media.every((m) => typeof m === 'string') ||
     !Array.isArray(file.clips) ||
     !file.clips.every(clip) ||
-    !(file.items === undefined || (Array.isArray(file.items) && file.items.every((c) => clip(c) && number(c.at) && number(c.lane))))
+    !(file.items === undefined || (Array.isArray(file.items) && file.items.every(item))) ||
+    !(
+      file.sequences === undefined ||
+      (Array.isArray(file.sequences) && file.sequences.every((s) => Array.isArray(s?.clips) && s.clips.every(clip) && Array.isArray(s.items) && s.items.every(item)))
+    )
   )
     throw new Error('El archivo no es un proyecto de Prime Cut Pro o está dañado.')
   return file
@@ -270,7 +317,20 @@ export function parse(data: unknown): ProjectFile {
 export function restore(
   file: ProjectFile,
   ids: (string | null)[],
-): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number; blur: number; master: number } {
+): {
+  clips: Clip[]
+  items: Item[]
+  tracks: Tracks
+  format: Ratio
+  markers: Marker[]
+  fps: number
+  resolution: number
+  blur: number
+  master: number
+  /** Las líneas de tiempo en su orden (vacío si solo hay una) y cuál es la de arriba. */
+  sequences: (SequenceContent & { id: number })[]
+  sequence: number
+} {
   // Las posiciones guardadas vuelven a ser los identificadores de ahora.
   const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
     const logo = saved.graphic?.logo
@@ -320,11 +380,13 @@ export function restore(
         ...(c.cutout && ids[c.cutout.matte] ? { cutout: tidyCutout({ ...c.cutout, matte: ids[c.cutout.matte]!, of: ids[c.cutout.of] ?? '' }) } : {}),
         ...(c.behind ? { behind: tidyBehind(c.behind) } : {}),
         ...(c.steady && ids[c.steady.dry] ? { steady: { ...c.steady, dry: ids[c.steady.dry]! } } : {}),
+        ...(c.clean && ids[c.clean.dry] ? { clean: { ...tidyClean(c.clean), dry: ids[c.clean.dry]! } } : {}),
         ...(c.fluid && ids[c.fluid.dry] ? { fluid: { ...c.fluid, dry: ids[c.fluid.dry]! } } : {}),
         ...(c.sound && ids[c.sound.dry] ? { sound: { ...tidySound(c.sound), dry: ids[c.sound.dry]! } } : {}),
         ...(c.vst && ids[c.vst.dry] && tidySlots(c.vst.chain).length ? { vst: { chain: tidySlots(c.vst.chain), dry: ids[c.vst.dry]! } } : {}),
         ...(tidyMask(c.mask) ? { mask: tidyMask(c.mask) } : {}),
         ...(tidyCorners(c.corners) ? { corners: tidyCorners(c.corners) } : {}),
+        ...(tidyCornerKeys(c.cornerKeys) ? { cornerKeys: tidyCornerKeys(c.cornerKeys) } : {}),
         ...(tidyPuppet(c.puppet) ? { puppet: tidyPuppet(c.puppet) } : {}),
         ...(tidyKeys(c.keys).length ? { keys: tidyKeys(c.keys), ...(KEY_EASES.some(([id]) => id === c.keyEase) && c.keyEase !== 'smooth' ? { keyEase: c.keyEase } : {}) } : {}),
         ...(c.title ? { title: madeGlass(named(c.title), c.name) } : {}),
@@ -365,11 +427,21 @@ export function restore(
       ...(typeof c.sfxOf === 'number' ? { sfxOf: c.sfxOf } : {}),
     }))
   const items = (file.items ?? []).flatMap(buildItem)
+  const marked = (list: { at: number; name: string }[] | undefined): Marker[] => (list ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) }))
+  const titled = (name: unknown, n: number) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : `Secuencia ${n}`)
+  const sequences = (file.sequences ?? []).map((s, i) => {
+    const own = s.items.flatMap(buildItem)
+    return { id: nextId(), name: titled(s.name, i + 2), clips: withBase(s.clips.flatMap(build), own), items: own, tracks: tidyTrackState(s.tracks), markers: marked(s.markers) }
+  })
+  const main = { id: nextId(), name: titled(file.sequence?.name, 1), clips: [], items: [], tracks: {}, markers: [] }
+  if (sequences.length) sequences.splice(Math.max(0, Math.min(sequences.length, Math.round(Number(file.sequence?.at) || 0))), 0, main)
   return {
+    sequences,
+    sequence: sequences.length ? main.id : 0,
     // La pista principal nunca queda vacía: un proyecto sin videos trae su fondo por defecto.
     clips: withBase(file.clips.flatMap(build), items),
     items,
-    markers: (file.markers ?? []).map((m) => ({ id: nextId(), at: m.at, name: String(m.name) })),
+    markers: marked(file.markers),
     tracks: tidyTrackState(file.tracks),
     format: file.format ?? 'auto',
     fps: Number(file.fps) > 0 ? Number(file.fps) : 0,

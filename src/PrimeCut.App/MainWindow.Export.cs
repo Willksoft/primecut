@@ -278,6 +278,7 @@ public partial class MainWindow
         public double Bass { get; init; }
 
         public double Treble { get; init; }
+        public string Speaker { get; init; } = "";
     }
 
     private sealed record RequestedLayer(
@@ -508,6 +509,7 @@ public partial class MainWindow
                 Pan = Number(c, "pan", 0),
                 Bass = Number(c, "bass", 0),
                 Treble = Number(c, "treble", 0),
+                Speaker = c.TryGetProperty("speaker", out var speaker) && speaker.ValueKind == JsonValueKind.String ? speaker.GetString()! : "",
             })
             .ToList();
     }
@@ -516,7 +518,7 @@ public partial class MainWindow
     {
         AudioPiece Piece(Requested c) => new(
             c.Item?.Path ?? "", c.From + (c.Item?.Summary.VideoStart ?? 0), (c.To - c.From) / c.Speed,
-            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan, c.Bass, c.Treble);
+            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan, c.Bass, c.Treble, c.Speaker);
 
         return new AudioMix(
             Clips(sound.GetProperty("main")).Select(Piece).ToList(),
@@ -526,7 +528,8 @@ public partial class MainWindow
                 .ToList(),
             // Volumen del proyecto y sonoridad objetivo: opcionales, un proyecto o un agente de antes no los manda.
             sound.TryGetProperty("master", out var master) && master.ValueKind == JsonValueKind.Number ? master.GetDouble() : 1,
-            sound.TryGetProperty("loudness", out var lufs) && lufs.ValueKind == JsonValueKind.Number ? lufs.GetDouble() : null);
+            sound.TryGetProperty("loudness", out var lufs) && lufs.ValueKind == JsonValueKind.Number ? lufs.GetDouble() : null,
+            sound.TryGetProperty("surround", out var surround) && surround.ValueKind == JsonValueKind.True);
     }
 
     private string? pickedOutput;

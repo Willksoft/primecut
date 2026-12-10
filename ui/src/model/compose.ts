@@ -25,6 +25,7 @@ import { isGap } from './gaps.ts'
 import { fadeAt } from './compound.ts'
 import { duration, effective, length, place, sourceAt, speedOf, type Clip, type Look, type Placed } from './timeline.ts'
 import { type Title } from './title.ts'
+import type { CornerKeys } from './tracked.ts'
 
 export type Ratio = 'auto' | '16:9' | '9:16' | '1:1' | '4:5'
 
@@ -186,6 +187,8 @@ export interface Layer {
   /** Marioneta; sus claves van en segundos del original (`shift` + `rate` × reloj de la capa). */
   puppet?: Puppet & { shift: number; rate: number }
   corners?: Corners
+  /** Esquinas que cambian con el tiempo, con el mismo reloj que la máscara animada. */
+  cornerMotion?: { keys: CornerKeys; shift: number; rate: number }
   /** Lo que mueven las claves sale desenfocado según su velocidad. */
   smear?: boolean
   /** Cuánto desenfoque llevan esas claves (1 = el de siempre; sin poner, el de siempre). */
@@ -359,6 +362,9 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
     // En un video o una foto la máscara animada la dibuja el visor con el reloj de la capa.
     ...(clip.mask && clip.maskKeys && !clip.title ? { maskMotion: { keys: clip.maskKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start } : {}),
     ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
+    ...(clip.cornerKeys?.length && !clip.title
+      ? { cornerMotion: { keys: clip.cornerKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start, plain: false, seeThrough: true }
+      : {}),
     ...(clip.puppet?.pins.length ? { puppet: { ...clip.puppet, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start, plain: false, seeThrough: true } : {}),
     // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
     ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT

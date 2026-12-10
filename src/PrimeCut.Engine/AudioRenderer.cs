@@ -15,9 +15,10 @@ public readonly record struct EnvelopePoint(double Time, double Gain);
 /// <param name="Pan">Balance de -1 (izquierda) a 1 (derecha); 0 = centrado y sin tocar.</param>
 /// <param name="Bass">Graves de la pista (mezclador), en dB; 0 = sin tocar.</param>
 /// <param name="Treble">Agudos de la pista (mezclador), en dB; 0 = sin tocar.</param>
+/// <param name="Speaker">Al exportar en 5.1, por dónde suena: "" (delante), "center", "rear", "all" o "lfe".</param>
 public sealed record AudioPiece(
     string Path, double From, double Duration, int Channels, double Volume,
-    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0, double Bass = 0, double Treble = 0);
+    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0, double Bass = 0, double Treble = 0, string Speaker = "");
 
 /// <summary>Audio que suena encima del principal a partir de un instante de la salida.</summary>
 public sealed record AudioOverlay(AudioPiece Piece, double At);
@@ -25,9 +26,9 @@ public sealed record AudioOverlay(AudioPiece Piece, double At);
 /// <summary>
 /// La pista principal (trozos seguidos) y lo que se mezcla encima: música, efectos, B-roll.
 /// <paramref name="Master"/> es el volumen de todo el proyecto (1 = sin tocar) y <paramref name="Lufs"/>, la sonoridad
-/// objetivo al exportar (por ejemplo -14 para redes); sin ella no se normaliza.
+/// objetivo al exportar (por ejemplo -14 para redes); sin ella no se normaliza. Con <paramref name="Surround"/> sale en 5.1.
 /// </summary>
-public sealed record AudioMix(IReadOnlyList<AudioPiece> Main, IReadOnlyList<AudioOverlay> Extra, double Master = 1, double? Lufs = null)
+public sealed record AudioMix(IReadOnlyList<AudioPiece> Main, IReadOnlyList<AudioOverlay> Extra, double Master = 1, double? Lufs = null, bool Surround = false)
 {
     public bool Silent => Main.All(p => p.Channels == 0) && Extra.Count == 0;
 }
@@ -82,6 +83,11 @@ public static class AudioRenderer
 
     public static async Task RenderAsync(AudioMix mix, string workFile, string[] encode, CancellationToken ct = default)
     {
+        if (mix.Surround)
+        {
+            await RenderSurroundAsync(mix, workFile, encode, ct);
+            return;
+        }
         if (mix.Extra.Count == 0)
         {
             await RenderAsync(mix.Main, workFile, encode, ct, Post(mix));
@@ -99,6 +105,47 @@ public static class AudioRenderer
             await MixAsync(current, batches[b], $"{workFile}.mix{b}.filter", last, last ? encode : ["-c:a", "pcm_f32le", next], ct, last ? Post(mix) : "");
             current = next;
         }
+    }
+
+    /// <summary>Qué altavoces del 5.1 lleva cada sitio: el izquierdo del estéreo es c0 y el derecho, c1.</summary>
+    private static readonly (string Name, string Filter)[] Speakers =
+    [
+        ("", "pan=5.1|FL=c0|FR=c1|FC=0*c0|LFE=0*c0|BL=0*c0|BR=0*c0"),
+        ("center", "pan=5.1|FL=0*c0|FR=0*c0|FC=0.707*c0+0.707*c1|LFE=0*c0|BL=0*c0|BR=0*c0"),
+        ("rear", "pan=5.1|FL=0*c0|FR=0*c0|FC=0*c0|LFE=0*c0|BL=c0|BR=c1"),
+        ("all", "pan=5.1|FL=c0|FR=c1|FC=0*c0|LFE=0*c0|BL=0.6*c0|BR=0.6*c1"),
+        ("lfe", "lowpass=f=120,pan=5.1|FL=0*c0|FR=0*c0|FC=0*c0|LFE=0.5*c0+0.5*c1|BL=0*c0|BR=0*c0"),
+    ];
+
+    /// <summary>
+    /// En 5.1: lo de cada sitio (delante, centro, detrás…) se mezcla en estéreo como siempre y después se reparte por sus
+    /// altavoces y se junta.
+    /// </summary>
+    private static async Task RenderSurroundAsync(AudioMix mix, string workFile, string[] encode, CancellationToken ct)
+    {
+        string Place(AudioPiece piece) => Speakers.Any(s => s.Name == piece.Speaker) ? piece.Speaker : "";
+        List<string> files = [];
+        List<string> filters = [];
+        foreach (var (name, filter) in Speakers)
+        {
+            // Lo que suena en otro sitio se queda aquí en silencio: cada parte dura lo mismo que el video.
+            var main = mix.Main.Select(p => Place(p) == name ? p : p with { Channels = 0, Envelope = null }).ToList();
+            var extra = mix.Extra.Where(o => Place(o.Piece) == name).ToList();
+            if (extra.Count == 0 && main.All(p => p.Channels == 0) && name.Length > 0) continue;
+            var wav = $"{workFile}.{(name.Length > 0 ? name : "front")}.wav";
+            await RenderAsync(new AudioMix(main, extra), $"{workFile}.{(name.Length > 0 ? name : "front")}", ["-c:a", "pcm_f32le", wav], ct);
+            filters.Add($"[{files.Count}:a:0]aformat=sample_fmts=fltp:channel_layouts=stereo,{filter}[p{files.Count}]");
+            files.Add(wav);
+        }
+        var post = Post(mix);
+        var join = new StringBuilder(string.Join(";", filters)).Append(';');
+        for (var i = 0; i < files.Count; i++) join.Append(CultureInfo.InvariantCulture, $"[p{i}]");
+        join.Append(CultureInfo.InvariantCulture, $"amix=inputs={files.Count}:normalize=0:duration=longest");
+        if (post.Length > 0) join.Append(CultureInfo.InvariantCulture, $",{post}");
+        join.Append(",aformat=channel_layouts=5.1[out]");
+        var script = $"{workFile}.surround.filter";
+        await File.WriteAllTextAsync(script, join.ToString(), ct);
+        await FFmpeg.RunAsync([.. files.SelectMany(f => new[] { "-i", f }), "-/filter_complex", script, "-map", "[out]", .. encode], ct);
     }
 
     private static Task MixAsync(
