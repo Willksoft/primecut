@@ -5,7 +5,7 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
-## 1.7.1 — en preparación
+## 1.7.1 — 2026-12-10
 
 - Una sola Prime Cut Pro abierta a la vez: si pulsas el icono con ella ya abierta, la que está abierta se pone delante (aunque esté minimizada) en vez de abrirse otra que pisaría el proyecto y el autoguardado. Un solo instalador: ya no hay «normal» y «completo»; el único lleva FFmpeg dentro, así que funciona en un equipo sin nada instalado.
 - Más mezcla de audio y herramientas de edición. El «Mezclador» suma medidores de nivel, graves y agudos por pista (±12 dB), un «Maestro» con el volumen de todo el proyecto (con más de 100 % un limitador frena los picos) y «Restablecer». Al exportar, «Sonoridad» lleva todo el sonido a -14 LUFS (redes), -16 (podcast) o -23 (televisión). Clic derecho: «Pegar aspecto» y «Pegar volumen y sonido» pasan el color, los efectos y el movimiento (o el volumen, los fundidos y el balance) de un clip copiado a otros; «Fundido cruzado del sonido» funde dos sonidos que se pisan. «Cambios de plano del video» (menú Audio) marca cada corte de un video en la regla, y «Voz y EQ» suma «Quitar la voz» y «Realzar la voz», aproximadas (trabajan sobre el centro del estéreo; no son una separación con inteligencia artificial). El agente tiene `mezclar` con graves, agudos y maestro, `pegarAtributos`, `fundidoCruzado`, `marcarEscenas` y `sonoridad` al exportar.

@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.7.1',
+    fecha: '2026-12-10',
     cambios: [
       'Only one Prime Cut Pro open at a time: if you launch it while it is already open, the open one comes to the front (even if minimized) instead of a second window opening and clashing over the project and autosave. A single installer: there is no longer a «standard» and a «full» one; the only one includes FFmpeg, so it works on a computer with nothing installed.',
       'More audio mixing and editing tools. The “Mixer” adds level meters, bass and treble per track (±12 dB), a “Master” with the volume of the whole project (above 100 % a limiter holds back the peaks) and “Reset”. On export, “Loudness” brings all the sound to -14 LUFS (social media), -16 (podcast) or -23 (television). Right click: “Paste look” and “Paste volume and sound” pass the color, effects and motion (or the volume, fades and balance) of a copied clip to others; “Sound crossfade” blends two sounds that overlap. “Video scene changes” (Audio menu) marks every cut of a video on the ruler, and “Voice & EQ” adds “Remove the voice” and “Boost the voice”, approximate (they work on the stereo center; they are not an AI separation). The agent gets `mezclar` with bass, treble and master, `pegarAtributos`, `fundidoCruzado`, `marcarEscenas` and `sonoridad` on export.',
