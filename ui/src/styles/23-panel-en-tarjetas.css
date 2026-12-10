@@ -259,10 +259,12 @@
   padding: 3px 8px;
 }
 
-.inspector .section-body select option,
-.inspector .section-body select optgroup {
-  background: var(--card);
-  color: var(--text);
+/* Las opciones llevan el fondo del desplegable (02-controles.css), para que se vea cuál se está señalando. */
+@supports not (appearance: base-select) {
+  .inspector .section-body :is(option, optgroup) {
+    background: var(--card);
+    color: var(--text);
+  }
 }
 
 /* Deslizadores: el nombre a la izquierda, el valor en una pastilla y la barra debajo. */

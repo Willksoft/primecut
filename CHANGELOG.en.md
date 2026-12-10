@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md ed29a66bc62b -->
+<!-- fuente: CHANGELOG.md 811799e621ba -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -18,6 +18,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Website: the “Edit by the text” page, seven new videos recorded in the app and the list of every feature by topic.
 - Website: the “Connect your AI” page, with a text to paste into Codex, Claude, OpenCode, Cursor and others: it installs the program, connects it through MCP and copies the skills. Also the skills as ZIP files and an extension for the Claude chat.
 - The app looks for new versions at primecutpro.app, and the packs and plugins guide in “My library” opens again.
+- A clearer “Add effect” in the properties: the search box and the group each on their own line, the whole list with the name of each group, the ones already applied marked, and arrow keys and Enter to pick. In English it also searches by the English name, and every dropdown in the properties shows which option you are pointing at.
 - For agents: the `elegirTomas` action, and `modelo3d`, `estiloDeCapa` and `balanceClaves` on layers. In English, every guide, tool and error message.
 
 ## 1.8.0 — 2026-12-10

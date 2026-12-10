@@ -27,6 +27,7 @@ export const versiones: Version[] = [
       'Web: página «Editar por el texto», siete videos nuevos hechos en la aplicación y la lista de todas las funciones por temas.',
       'Web: página «Conecta tu IA», con un texto para pegar en Codex, Claude, OpenCode, Cursor y otras: instala el programa, lo conecta por MCP y copia las skills. También las skills en ZIP y una extensión para el chat de Claude.',
       'La aplicación busca las versiones nuevas en primecutpro.app, y la guía de packs y plugins de «Mi biblioteca» vuelve a abrirse.',
+      '«Añadir efecto» en las propiedades, más claro: el buscador y el grupo en su propia línea, la lista completa con el nombre de cada grupo, los ya puestos marcados y manejo con las flechas e Intro. En inglés busca también por el nombre en inglés, y en todos los desplegables de las propiedades se ve cuál se está señalando.',
       'Para los agentes: la acción `elegirTomas`, y `modelo3d`, `estiloDeCapa` y `balanceClaves` en las capas. En inglés, todas las guías, las órdenes y los mensajes de error.',
     ],
   },

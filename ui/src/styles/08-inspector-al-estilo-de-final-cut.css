@@ -65,17 +65,16 @@
   text-decoration: line-through;
 }
 
-.effect-add {
-  align-self: flex-start;
-  margin-top: 8px;
+/* «Añadir efecto»: el buscador, el grupo debajo a todo lo ancho y la lista con los nombres de los grupos. */
+.inspector .section-body .effect-add {
+  width: 100%;
 }
 
-/* «Añadir efecto»: buscador y lista por grupos, dentro de la tarjeta. */
 .effect-picker {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
+  scroll-margin: 12px;
 }
 
 .effect-picker-bar {
@@ -84,48 +83,104 @@
   gap: 4px;
 }
 
-.effect-picker-search {
+.effect-picker-bar .icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.effect-picker .effect-picker-search {
   flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
+  min-width: 0;
+  max-width: none;
+  height: 32px;
+  padding: 0 10px;
   border-radius: 8px;
-  background: var(--field, rgb(255 255 255 / 0.06));
+  background: var(--well);
+}
+
+.effect-picker .effect-picker-search:focus-within {
+  outline: 1px solid var(--muted);
+}
+
+/* La × de al lado ya cierra; con otra dentro no se sabe cuál es cuál. */
+.effect-picker-search input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .effect-picker-search input {
-  flex: 1;
   min-width: 0;
-  border: 0;
-  background: transparent;
+  padding: 0;
+  font-size: 12px;
+}
+
+.inspector .section-body .effect-picker > select {
+  width: 100%;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .effect-picker-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 220px;
+  max-height: min(300px, 30vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 8px;
+  background: var(--well);
 }
 
-.effect-picker-list button {
-  display: flex;
+.effect-picker-list section {
+  padding: 0 4px 4px;
+}
+
+.effect-picker-list section:first-child:not(:has(h4)) {
+  padding-top: 4px;
+}
+
+.effect-picker-list h4 {
+  margin: 0;
+  padding: 10px 8px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.effect-picker-list section > button {
   justify-content: space-between;
-  align-items: baseline;
+  gap: 8px;
   width: 100%;
-  padding: 6px 8px;
+  min-height: 30px;
+  padding: 4px 8px;
   border-radius: 6px;
+  font-size: 12px;
   text-align: left;
 }
 
-.effect-picker-list button:hover {
-  background: rgb(255 255 255 / 0.08);
+.effect-picker-list section > button > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.effect-picker-list small {
-  opacity: 0.55;
-  font-size: 11px;
+.effect-picker-list section > button > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.effect-picker-list section > button:hover:not(:disabled),
+.effect-picker-list section > button:focus-visible {
+  outline: none;
+  background: var(--accent-soft-strong);
+}
+
+.effect-picker-list > :is(.note, .link) {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.effect-picker-list > .link {
+  padding-top: 0;
 }
 
 .palettes {
