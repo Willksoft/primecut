@@ -54,7 +54,7 @@ function subir(mensaje) {
       process.exit(1)
     }
     gitVer('add', '-A')
-    gitVer('commit', '-m', mensaje, '-m', 'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>')
+    gitVer('commit', '-m', mensaje)
   }
   gitVer('fetch', REMOTO)
   const detras = git('rev-list', '--count', `HEAD..${REMOTO}/${RAMA}`)
