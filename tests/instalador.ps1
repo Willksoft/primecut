@@ -79,3 +79,5 @@ finally {
 }
 if ($bad) { Write-Output "$bad comprobaciones mal."; exit 1 }
 Write-Output 'Instalador: todo bien.'
+# Sin esto saldría con el código de la última instalación, que falla a propósito.
+exit 0
