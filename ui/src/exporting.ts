@@ -48,6 +48,8 @@ export const exportPiece = (c: {
   speed?: number
   envelope?: [number, number][]
   pan?: number
+  bass?: number
+  treble?: number
 }): ExportClip => ({
   media: c.mediaId === TITLE ? '' : c.mediaId,
   from: c.from,
@@ -57,6 +59,8 @@ export const exportPiece = (c: {
   speed: c.speed,
   envelope: c.envelope,
   pan: c.pan,
+  bass: c.bass,
+  treble: c.treble,
 })
 
 /** Motivo por el que no se puede exportar sin recodificar, o null. */
@@ -420,7 +424,7 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   const fps = own || wanted || (smooth ? 60 : Math.min(gif ? 15 : 60, firstPicture(state)?.fps || 30))
   const connected = state.items.length > 0
   const composing = needsComposing(segments, state.media)
-  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed || p.pan)
+  const mixing = connected || composing || hidden || sound.main.some((p) => p.envelope || p.speed || p.pan || p.bass || p.treble)
   if (mixing && settings.mode === 'instant') {
     notify('El modo Instantáneo no admite pistas conectadas ni fundidos. Usa "Sin recodificar".')
     return null
@@ -437,7 +441,14 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
     mixing || shaped
       ? segments.map((s) => toExport(s, state.media, titles, luts, fps))
       : state.clips.map((c, i) => exportPiece({ mediaId: c.mediaId, from: c.from, to: c.to, volume: sound.main[i].volume }))
-  const mix = mixing || shaped ? { main: sound.main.map(exportPiece), extra: sound.extra.map(exportPiece) } : undefined
+  // El volumen del proyecto y la sonoridad objetivo solo valen si se recodifica el sonido (no en «Instantáneo»).
+  const master = settings.mode === 'instant' ? 1 : state.master
+  const loudness = settings.mode === 'instant' ? 0 : (settings.loudness ?? 0)
+  const polished = master !== 1 || loudness !== 0
+  const mix =
+    mixing || shaped || polished
+      ? { main: sound.main.map(exportPiece), extra: sound.extra.map(exportPiece), ...(master !== 1 ? { master } : {}), ...(loudness ? { loudness } : {}) }
+      : undefined
   // Los textos se dibujan al tamaño al que se montará la imagen.
   const size = canvas ?? projectCanvas()
   const scale = settings.width && canvas ? Math.max(settings.width, settings.height) / Math.max(size.width, size.height) : 1

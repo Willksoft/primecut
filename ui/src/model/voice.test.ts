@@ -15,6 +15,16 @@ test('la limpieza de voz también se queda en sus márgenes y cuenta como ajuste
   for (const key of ['gate', 'deess', 'lowcut', 'loud'] as const) assert.equal(isFlat({ ...FLAT_SOUND, [key]: 10 }), false)
 })
 
+test('el volumen del proyecto se guarda solo si no es el de siempre y vuelve al abrir', () => {
+  const none = serialize([], [newClip('a', 5)], [], (id) => `C:/${id}.mp4`)
+  assert.equal(none.master, undefined)
+  assert.equal(restore(none, ['m1']).master, 1)
+  const loud = serialize([], [newClip('a', 5)], [], (id) => `C:/${id}.mp4`, {}, 'auto', [], () => undefined, { master: 1.4 })
+  assert.equal(loud.master, 1.4)
+  assert.equal(restore(loud, ['m1']).master, 1.4)
+  assert.equal(restore({ ...loud, master: 9 }, ['m1']).master, 2)
+})
+
 test('el proyecto recuerda el sonido sin tocar para poder volver', () => {
   const sound = { ...FLAT_SOUND, voice: 'robot' as const, dry: 'original' }
   const clip: Clip = { ...newClip('copia', 5), sound }

@@ -22,6 +22,16 @@ public partial class MainWindow
         return new { loudness, peak };
     }
 
+    private async Task<object> ScenesAsync(JsonElement request)
+    {
+        var item = library[request.GetProperty("media").GetString()!];
+        var from = request.GetProperty("from").GetDouble();
+        var duration = request.GetProperty("to").GetDouble() - from;
+        var sensitivity = request.GetProperty("sensitivity").GetDouble();
+        var cuts = await Task.Run(() => MediaTools.ScenesAsync(item.RenderPath, from + item.Summary.VideoStart, duration, sensitivity, closing.Token));
+        return cuts;
+    }
+
     private async Task<object> DenoiseAsync(JsonElement request)
     {
         var item = library[request.GetProperty("media").GetString()!];

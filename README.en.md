@@ -1,4 +1,4 @@
-<!-- fuente: README.md c7761fcf3344 -->
+<!-- fuente: README.md bd3838a69d3f -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -237,9 +237,20 @@ In the right panel: exposure, contrast, saturation, temperature, tint, hue, four
 - **Clean up a voice** in *Voice & EQ*: *De-ess* (lowers the “s” sounds), *Noise gate* (silences the hiss between
   sentences), *Cut rumble* (wind, table knocks) and *More volume without clipping* (up to 12 dB with a limiter). They are
   applied together with the equalizer and compressor, in the same copy.
-- **Mixer** (button on the timeline bar): one row per track with mute, **solo** (only the tracks marked “S” play), the
-  volume of the whole track (0 to 200 %) and **balance** from left to right. Each clip also has its own *Balance* in
-  *Sound*. A track’s volume and balance add to the clip’s and come out the same in the export.
+- **Mixer** (button on the timeline bar): one row per track with a level meter, mute, **solo** (only the tracks marked
+  “S” play), the volume of the whole track (0 to 200 %), **balance** from left to right and **bass and treble** (±12 dB).
+  At the bottom, the **Master**: the volume of the whole project (above 100 % a limiter holds back the peaks), and
+  “Reset” puts everything back. Each clip also has its own *Balance* in *Sound*. What you set in the mixer adds to the
+  clip’s and comes out the same in the export.
+- **Loudness on export** (*Export → Loudness*): brings all the sound to -14 LUFS (YouTube, Instagram, TikTok), -16
+  (podcast, Apple) or -23 (television), with a limiter that prevents clipping. Not available in “Instant” export.
+- **Paste attributes** (right click → *Paste look* / *Paste volume and sound*): copy a clip and pass its color, effects,
+  blending and motion (or its volume, fades and balance) to the ones you choose. **Sound crossfade**: with two sounds on
+  connected tracks that overlap, the one that ends fades out and the one that starts fades in over the whole overlap.
+- **Video scene changes** (*Audio → Mark rhythm* menu): puts a “Escena N” marker on every cut of a video, to trim or
+  align to them. In *Voice & EQ*, **Remove the voice** and **Boost the voice** (approximate): they work on the stereo
+  center, so they also remove whatever else sits in the center and do nothing on a mono sound; they are not an
+  AI separation of voice and music.
 - **Sync by sound** clips already on the timeline (a video with its recorder, several cameras, or one camera with
   several recorders): choose one and, with `Ctrl`, the others; the one on the main track stays put and the ones on the
   upper tracks move until they play at once (button in the right panel or right click). An audio replaces the camera’s

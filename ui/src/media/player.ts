@@ -44,6 +44,19 @@ interface SoundSpan extends PlacedSpan {
   envelope?: Envelope
   /** Balance de -1 a 1; sin definir, centrado. */
   pan?: number
+  /** Pista del mezclador de la que sale (sin definir, la principal) y los graves y agudos de esa pista, en dB. */
+  lane?: number
+  bass?: number
+  treble?: number
+}
+
+/** Lo que pasa el sonido de una pista antes del maestro: sus graves y agudos, y un medidor. */
+interface Bus {
+  input: GainNode
+  low: BiquadFilterNode
+  high: BiquadFilterNode
+  meter: AnalyserNode
+  data: Float32Array<ArrayBuffer>
 }
 
 /** Ganancia de cada oído para un balance de -1 a 1: el mismo reparto que usa la exportación (ver AudioRenderer.cs). */
@@ -152,6 +165,10 @@ export class Player {
   private videos = new Map<string, VideoReader>()
   private audios = new Map<number, AudioReader>()
   private gains = new Map<number, GainNode>()
+  /** Un canal por pista del mezclador, con clave «pista» (0 = la principal). */
+  private buses = new Map<number, Bus>()
+  private masterLevel = 1
+  private limiter: DynamicsCompressorNode | null = null
   /** Desvío del balance de los sonidos que no están centrados (ver `balance`). */
   private stages = new Map<number, { left: GainNode; right: GainNode; nodes: AudioNode[] }>()
   /** Fundidos y música que baja: un nodo por cada cosa que está sonando. */
@@ -228,11 +245,33 @@ export class Player {
     if (!this.master) {
       const context = this.audioContext
       this.master = context.createGain()
-      this.master.gain.value = this.silenced ? 0 : 1
+      this.master.gain.value = this.silenced ? 0 : this.masterLevel
       this.analyser = new AnalyserNode(context, { fftSize: 1024 })
-      this.master.connect(this.analyser).connect(context.destination)
+      this.analyser.connect(context.destination)
+      this.routeMaster()
     }
     return this.master
+  }
+
+  /** Volumen de todo el proyecto (el «Maestro» del mezclador): con más de 1, un limitador frena los picos, como al exportar. */
+  set masterVolume(value: number) {
+    this.masterLevel = value
+    if (this.master && !this.silenced) this.master.gain.value = value
+    this.routeMaster()
+  }
+
+  private routeMaster(): void {
+    if (!this.master || !this.analyser) return
+    this.master.disconnect()
+    // Con volumen normal el sonido pasa tal cual; solo al subirlo entra el limitador.
+    if (this.masterLevel > 1) {
+      this.limiter ??= new DynamicsCompressorNode(this.audioContext, { threshold: -1.5, knee: 0, ratio: 20, attack: 0.003, release: 0.1 })
+      this.master.connect(this.limiter)
+      this.limiter.connect(this.analyser)
+    } else {
+      this.limiter?.disconnect()
+      this.master.connect(this.analyser)
+    }
   }
 
   /**
@@ -256,7 +295,7 @@ export class Player {
   /** Calla los altavoces sin parar (al grabar voz). */
   set muted(value: boolean) {
     this.silenced = value
-    if (this.master) this.master.gain.value = value ? 0 : 1
+    if (this.master) this.master.gain.value = value ? 0 : this.masterLevel
   }
 
   /** La autoprueba intercala aquí su micrófono. */
@@ -269,8 +308,41 @@ export class Player {
   private dropGains(): void {
     for (const gain of this.gains.values()) gain.disconnect()
     for (const { left, right, nodes } of this.stages.values()) for (const node of [left, right, ...nodes]) node.disconnect()
+    for (const { input, low, high, meter } of this.buses.values()) for (const node of [input, low, high, meter]) node.disconnect()
     this.gains.clear()
     this.stages.clear()
+    this.buses.clear()
+  }
+
+  /** El canal de una pista, con sus graves y agudos puestos; se arma la primera vez que suena algo de ella. */
+  private bus(span: SoundSpan): AudioNode {
+    const lane = span.lane ?? 0
+    let bus = this.buses.get(lane)
+    if (!bus) {
+      const context = this.audioContext
+      const input = context.createGain()
+      const low = new BiquadFilterNode(context, { type: 'lowshelf', frequency: 120, gain: span.bass ?? 0 })
+      const high = new BiquadFilterNode(context, { type: 'highshelf', frequency: 5000, gain: span.treble ?? 0 })
+      const meter = new AnalyserNode(context, { fftSize: 512 })
+      input.connect(low).connect(high)
+      high.connect(meter)
+      high.connect(this.sink ?? this.out)
+      bus = { input, low, high, meter, data: new Float32Array(512) }
+      this.buses.set(lane, bus)
+    }
+    return bus.input
+  }
+
+  /** Nivel de cada pista que está sonando, de 0 a 1 (el pico del último momento), para los medidores del mezclador. */
+  laneLevels(): Map<number, number> {
+    const levels = new Map<number, number>()
+    for (const [lane, { meter, data }] of this.buses) {
+      meter.getFloatTimeDomainData(data)
+      let peak = 0
+      for (const value of data) peak = Math.max(peak, Math.abs(value))
+      levels.set(lane, Math.min(1, peak))
+    }
+    return levels
   }
 
   /** Momento del reloj de audio en que se programa un instante del timeline. */
@@ -383,7 +455,7 @@ export class Player {
       a.length === b.length &&
       a.every(
         (p, i) =>
-          p.mediaId === b[i].mediaId && p.from === b[i].from && p.to === b[i].to && p.at === b[i].at && p.speed === b[i].speed &&
+          p.mediaId === b[i].mediaId && p.from === b[i].from && p.to === b[i].to && p.at === b[i].at && p.speed === b[i].speed && (p.lane ?? 0) === (b[i].lane ?? 0) &&
           // Con la misma duración, la curva puede repartirse de otra forma.
           (p.ramp?.time[48] ?? 0) === (b[i].ramp?.time[48] ?? 0),
       )
@@ -406,6 +478,12 @@ export class Player {
         if (!this.asset(item.mediaId)?.media.audioConfig) continue
         this.sounds[n].volume = item.volume
         this.sounds[n].pan = item.pan
+        Object.assign(this.sounds[n], { lane: item.lane, bass: item.bass, treble: item.treble })
+        const bus = this.buses.get(item.lane ?? 0)
+        if (bus) {
+          bus.low.gain.value = item.bass ?? 0
+          bus.high.gain.value = item.treble ?? 0
+        }
         const gain = this.gains.get(n)
         if (gain) {
           gain.gain.value = item.volume
@@ -705,7 +783,7 @@ export class Player {
     if (!gain) {
       gain = this.audioContext.createGain()
       gain.gain.value = this.sounds[index].volume
-      gain.connect(this.sink ?? this.out)
+      gain.connect(this.bus(this.sounds[index]))
       this.gains.set(index, gain)
       this.balance(index, gain, this.sounds[index].pan ?? 0)
     }
@@ -734,7 +812,7 @@ export class Player {
       split.connect(right, 1)
       left.connect(merge, 0, 0)
       right.connect(merge, 0, 1)
-      merge.connect(this.sink ?? this.out)
+      merge.connect(this.bus(this.sounds[index]))
       stage = { left, right, nodes: [split, merge] }
       this.stages.set(index, stage)
     }

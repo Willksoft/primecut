@@ -467,6 +467,9 @@ public partial class MainWindow : Window
                 case "loudness":
                     result = await LoudnessAsync(root);
                     break;
+                case "scenes":
+                    result = await ScenesAsync(root);
+                    break;
                 case "steady":
                     result = await SteadyAsync(root);
                     break;

@@ -29,6 +29,7 @@ import {
   listen,
   loadProject,
   markRhythm,
+  markScenes,
   matchLoudness,
   narrate,
   player,
@@ -41,6 +42,8 @@ import {
   snap,
   subtitles,
   mixTrack,
+  resetMixer,
+  setMaster,
   toggleTrack,
   transcribe,
   useStore,
@@ -178,6 +181,11 @@ async function render(a: Order): Promise<unknown> {
       }
       settings.mode = 'full'
     }
+  }
+  if (a.sonoridad !== undefined) {
+    const target = Number(a.sonoridad)
+    if (!Number.isFinite(target) || target < -30 || target > -5) fail('«sonoridad» son LUFS entre -30 y -5 (por ejemplo -14).')
+    settings.loudness = target
   }
   if (a.hdr) {
     settings.hdr = true
@@ -544,6 +552,25 @@ const ACTIONS: Record<string, Action> = {
     changes: true,
     run: (a) => commands.splitScreen(new Set(targets(a)), choice(a.diseno ?? 'columns', ['columns', 'rows', 'grid'] as const, 'diseno'), Number(a.paso ?? 0)),
   },
+  pegarAtributos: {
+    data: 'de (capa de la que se toman) o dePrincipal (número de clip de la principal); principales y capas: sobre qué se pegan; que ("aspecto" = color, efectos, mezcla y movimiento, o "sonido" = volumen, silencio, fundidos y balance)',
+    changes: true,
+    run: (a) => {
+      const source: Clip = a.dePrincipal !== undefined ? mainClip(Number(a.dePrincipal)) : layer(a.de)
+      const kind = choice(a.que ?? 'aspecto', ['aspecto', 'sonido'] as const, 'que')
+      useStore.setState({ clipboard: { clips: [source], items: [] }, selection: targets(a) })
+      commands.pasteAttributes(kind === 'aspecto' ? 'look' : 'sound')
+    },
+  },
+  fundidoCruzado: {
+    data: 'capas: dos o más sonidos de pistas conectadas que se pisan; los funde donde se cruzan',
+    changes: true,
+    run: (a) => {
+      select(a)
+      commands.crossfadeAudio()
+    },
+  },
+  marcarEscenas: { data: 'sensibilidad (0.05 a 0.95, por defecto 0.3: mÃ¡s baja marca mÃ¡s cambios); actÃºa sobre la capa elegida o el video bajo el cursor', changes: true, run: (a) => markScenes(a.sensibilidad === undefined ? 0.3 : Number(a.sensibilidad)) },
   marcarRitmo: { data: 'cada (número de golpes o "peaks")', changes: true, run: (a) => markRhythm(a.cada === 'peaks' ? 'peaks' : Number(a.cada ?? 1)) },
   pista: {
     data: 'numero, que (muted, locked, hidden, solo)',
@@ -551,13 +578,16 @@ const ACTIONS: Record<string, Action> = {
     run: (a) => toggleTrack(Number(a.numero), choice(a.que, ['muted', 'locked', 'hidden', 'solo'] as const, 'que')),
   },
   mezclar: {
-    data: 'numero (0 = la principal, negativo = pistas de audio), volumen (0 a 2), balance (-1 izquierda a 1 derecha)',
+    data: 'numero (0 = la principal, negativo = pistas de audio), volumen (0 a 2), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB); maestro (0 a 2, el volumen de todo el proyecto, sin numero); restablecer (true) quita todos los ajustes',
     changes: true,
     run: (a) => {
-      const volume = a.volumen === undefined ? undefined : Number(a.volumen)
-      const pan = a.balance === undefined ? undefined : Number(a.balance)
-      if ((volume !== undefined && !Number.isFinite(volume)) || (pan !== undefined && !Number.isFinite(pan))) throw new Error('«volumen» y «balance» son números.')
-      mixTrack(Number(a.numero), { volume, pan })
+      if (a.restablecer) return resetMixer()
+      const read = (name: string) => (a[name] === undefined ? undefined : Number(a[name]))
+      const [volume, pan, bass, treble, master] = ['volumen', 'balance', 'graves', 'agudos', 'maestro'].map(read)
+      if ([volume, pan, bass, treble, master].some((v) => v !== undefined && !Number.isFinite(v))) throw new Error('«volumen», «balance», «graves», «agudos» y «maestro» son números.')
+      if (master !== undefined) setMaster(master)
+      if (a.numero !== undefined) mixTrack(Number(a.numero), { volume, pan, bass, treble })
+      else if (master === undefined) throw new Error('Falta «numero» (la pista) o «maestro».')
     },
   },
   sincronizarClips: {

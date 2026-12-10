@@ -10,7 +10,7 @@ import { firstAfter, Player, type Asset } from './media/player'
 import { viewCamera } from './model/viewcam'
 import { useViewCamera } from './viewCamera'
 import { atResolution, canvasSize, compose, type Composition, type Ratio, type Size } from './model/compose'
-import { AUDIO_LANES, connect, follow, freeLane, isPlainTrack, tidyPan, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
+import { AUDIO_LANES, connect, follow, freeLane, isPlainTrack, tidyPan, tidyTone, VIDEO_LANES, pictureTrack, soundTracks, type Item, type Track, type Tracks, flush } from './model/connected'
 import { tagId } from './model/tags'
 import { shown } from './model/shown'
 import { avoiding, respectLocks } from './model/locks'
@@ -168,6 +168,8 @@ export interface State {
   resolution: number
   /** Desenfoque de movimiento de todo el proyecto: 1 = como ahora (0 a 2). */
   blur: number
+  /** Volumen de todo el proyecto (mezclador, fila «Maestro»): 1 = sin tocar, hasta 2. Con más de 1 un limitador frena los picos. */
+  master: number
   /** Hay cambios sin guardar (solo cuando se pregunta antes de guardar). */
   unsaved: boolean
   /** Compuestos en los que se ha entrado, de fuera adentro: cada uno guarda cómo estaba lo de fuera. */
@@ -188,6 +190,7 @@ export const emptyTimeline = {
   fps: 0,
   resolution: 0,
   blur: 1,
+  master: 1,
   markers: [],
   selection: [],
   openGroup: null,
@@ -389,7 +392,9 @@ useStore.subscribe((state, previous) => {
     state.format !== previous.format ||
     state.resolution !== previous.resolution ||
     state.fps !== previous.fps ||
-    state.blur !== previous.blur
+    state.blur !== previous.blur ||
+    state.master !== previous.master
+  if (state.master !== previous.master) player.masterVolume = state.master
   if (edited || state.nestContext !== previous.nestContext) updatePlayer()
   const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media || state.tema !== previous.tema
   if (edited || kept) scheduleAutosave()
@@ -433,11 +438,28 @@ function editTrack(lane: number, change: (track: Track) => Track): void {
   set((s) => ({ tracks: next, past: [...s.past, before], future: [] }))
 }
 
+/** Volumen de todo el proyecto, de 0 a 2. Es un ajuste del proyecto: no entra en deshacer. */
+export function setMaster(volume: number): void {
+  const value = Math.round(Math.max(0, Math.min(2, Number.isFinite(volume) ? volume : 1)) * 100) / 100
+  if (value !== get().master) set({ master: value })
+}
+
+/** Quita volumen, balance, graves, agudos y solo de todas las pistas y vuelve el maestro a 1. */
+export function resetMixer(): void {
+  const { tracks } = get()
+  const next: Tracks = {}
+  for (const [lane, track] of Object.entries(tracks)) {
+    const { volume: _v, pan: _p, bass: _b, treble: _t, solo: _s, ...rest } = track
+    if (!isPlainTrack(rest)) next[Number(lane)] = rest
+  }
+  set({ tracks: next, master: 1 })
+}
+
 /**
- * Volumen (de 0 a 2) y balance (de -1 a 1) de toda una pista, desde el mezclador. Como silenciar, no deja pasos
+ * Volumen (de 0 a 2), balance (de -1 a 1), graves y agudos (de -12 a 12 dB) de toda una pista, desde el mezclador. Como silenciar, no deja pasos
  * de deshacer: un deslizador arrastrado cambiaría el valor cien veces.
  */
-export function mixTrack(lane: number, mix: { volume?: number; pan?: number }): void {
+export function mixTrack(lane: number, mix: { volume?: number; pan?: number; bass?: number; treble?: number }): void {
   const { tracks } = get()
   const track = { ...tracks[lane] }
   if (mix.volume !== undefined) {
@@ -449,6 +471,12 @@ export function mixTrack(lane: number, mix: { volume?: number; pan?: number }): 
     const pan = tidyPan(mix.pan)
     if (pan) track.pan = pan
     else delete track.pan
+  }
+  for (const key of ['bass', 'treble'] as const) {
+    if (mix[key] === undefined) continue
+    const tone = tidyTone(mix[key])
+    if (tone) track[key] = tone
+    else delete track[key]
   }
   const next = { ...tracks, [lane]: track }
   if (isPlainTrack(track)) delete next[lane]

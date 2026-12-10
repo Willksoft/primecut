@@ -3,7 +3,7 @@
  * reducción de ruido): lo que se oye en el visor es lo mismo que se exporta.
  */
 
-export type Voice = 'normal' | 'grave' | 'aguda' | 'ardilla' | 'monstruo' | 'robot' | 'telefono' | 'radio' | 'eco' | 'sala'
+export type Voice = 'normal' | 'grave' | 'aguda' | 'ardilla' | 'monstruo' | 'robot' | 'telefono' | 'radio' | 'eco' | 'sala' | 'sinvoz' | 'solovoz'
 
 export interface SoundFx {
   voice: Voice
@@ -36,6 +36,9 @@ export const VOICES: { id: Voice; label: string }[] = [
   { id: 'radio', label: 'Radio' },
   { id: 'eco', label: 'Eco' },
   { id: 'sala', label: 'Sala grande' },
+  // Aproximaciones por el canal central; no separan de verdad la voz de la mÃºsica.
+  { id: 'sinvoz', label: 'Quitar la voz (aprox.)' },
+  { id: 'solovoz', label: 'Realzar la voz (aprox.)' },
 ]
 
 export const EQ_PRESETS: { label: string; values: Pick<SoundFx, 'bass' | 'mid' | 'treble' | 'compress'> }[] = [

@@ -7,6 +7,7 @@ import {
   estimateBytes,
   FORMATS,
   isAudioOnly,
+  LOUDNESS_TARGETS,
   HDR_FORMATS, keepsAlpha,
   PRESETS,
   SIZES,
@@ -343,6 +344,22 @@ export function ExportDialog() {
               {[128, 192, 256, 320].map((k) => (
                 <option key={k} value={k}>
                   {k} kbit/s
+                </option>
+              ))}
+            </select>
+            <label htmlFor="aloud" title="Sube o baja todo el sonido hasta esa sonoridad, con un limitador que evita saturar. No vale en «Instantáneo».">
+              Sonoridad
+            </label>
+            <select
+              id="aloud"
+              value={settings.loudness ?? 0}
+              disabled={gif || (!settings.audio && !audioOnly) || settings.mode === 'instant'}
+              onChange={(e) => change({ loudness: Number(e.target.value) })}
+            >
+              <option value={0}>Sin cambiar</option>
+              {LOUDNESS_TARGETS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
                 </option>
               ))}
             </select>

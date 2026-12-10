@@ -83,10 +83,38 @@ export function markRhythm(every: number | 'peaks' = 1): void {
   notify(`${made.length} ${name === 'Pico' ? 'picos' : 'golpes'} marcados en la regla. Lo que muevas o recortes se pega a ellos.`, { kind: 'success' })
 }
 
+/** Pone un marcador en cada cambio de plano del video elegido (o del que estÃ¡ bajo el cursor). `sensitivity` de 0 a 1: mÃ¡s baja, mÃ¡s cambios. */
+export async function markScenes(sensitivity = 0.3): Promise<void> {
+  if (!hosted) return notify('Detectar escenas necesita la aplicaciÃ³n de escritorio.')
+  const { clips, items, media, selection } = get()
+  const starts = clips.reduce<number[]>((list, c, i) => [...list, i ? list[i - 1] + length(clips[i - 1]) : 0], [])
+  const pictures = [...items.map((i) => ({ c: i as Clip, at: i.at })), ...clips.map((c, i) => ({ c, at: starts[i] }))].filter(({ c }) => {
+    const info = media[c.mediaId]?.info
+    return info && !info.image && !info.audioOnly && !c.title
+  })
+  const now = player.time
+  const chosen = pictures.find(({ c }) => selection.includes(c.id)) ?? pictures.find(({ c, at }) => now >= at && now < at + length(c)) ?? pictures[0]
+  if (!chosen) return notify('Hace falta un video en el timeline.', { kind: 'error' })
+  const { c, at } = chosen
+  notify('Buscando los cambios de planoâ€¦', { key: 'scenes' })
+  try {
+    const cuts = await platform.scenes(c.mediaId, c.from, c.to, sensitivity)
+    dismiss('scenes')
+    if (!cuts.length) return notify('No he encontrado cambios de plano: prueba con mÃ¡s sensibilidad.', { kind: 'error' })
+    const made = cuts.map((cut, i) => ({ id: nextId(), at: at + cut / speedOf(c), name: `Escena ${i + 2}` }))
+    const rest = get().markers.filter((m) => !/^Escena /.test(m.name))
+    set((s) => ({ markers: [...rest, ...made].sort((a, b) => a.at - b.at), past: [...s.past, snapshot()], future: [] }))
+    notify(`${made.length} cambios de plano marcados en la regla. Lo que muevas o recortes se pega a ellos.`, { kind: 'success' })
+  } catch (e) {
+    dismiss('scenes')
+    notify((e as Error).message, { kind: 'error' })
+  }
+}
+
 /** Quita las marcas puestas desde el audio; las que pusiste a mano se quedan. */
 export function clearAudioMarks(): void {
   const { markers } = get()
-  const rest = markers.filter((m) => !/^(Golpe|Pico) /.test(m.name))
+  const rest = markers.filter((m) => !/^(Golpe|Pico|Escena) /.test(m.name))
   if (rest.length !== markers.length) set((s) => ({ markers: rest, past: [...s.past, snapshot()], future: [] }))
 }
 

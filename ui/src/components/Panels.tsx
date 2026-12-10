@@ -18,7 +18,7 @@ import { ALL_EFFECTS, defaultAmount, EFFECTS, filterGrade, FILTERS, hasAmount, n
 import { tableOf } from '../model/luts'
 import { search as searchCatalog } from '../model/search'
 import { useMyLibrary } from '../myLibrary'
-import { beginChange, markRhythm, useStore } from '../store'
+import { beginChange, markRhythm, markScenes, useStore } from '../store'
 import { Slider } from './Slider'
 import { FX_DRAG } from './Timeline'
 import { locale, searchable } from '../i18n/lang'
@@ -469,6 +469,7 @@ export function AudioActions({ onAddToLibrary, onImportFolder, importingFolder =
       disabled: empty,
       reason: NEED_VIDEO,
     })),
+    { group: 'Marcar ritmo', id: 'scenes', label: 'Cambios de plano del video', icon: <Activity size={14} aria-hidden />, run: () => void markScenes(), disabled: empty, reason: NEED_VIDEO },
     { group: 'Mi biblioteca', id: 'add-library', label: 'Añadir a mi biblioteca…', icon: <FolderPlus size={14} aria-hidden />, run: onAddToLibrary ?? noop, disabled: !onAddToLibrary, reason: 'Solo desde el módulo Audio' },
     {
       group: 'Mi biblioteca',

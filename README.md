@@ -239,9 +239,20 @@ normal; con **Conservar HDR** el archivo sale en HDR (ver [Exportar](#exportar))
 - **Limpiar la voz** en *Voz y EQ*: *Quitar siseos* (baja las eses), *Compuerta de ruido* (calla el soplido entre frases),
   *Cortar retumbo* (viento, golpes de mesa) y *Más volumen sin saturar* (hasta 12 dB con limitador). Se aplican junto al
   ecualizador y el compresor, en la misma copia.
-- **Mezclador** (botón de la barra del timeline): una fila por pista con silenciar, **solo** (solo suenan las pistas con
-  «S»), volumen de toda la pista (0 a 200 %) y **balance** de izquierda a derecha. Cada clip tiene además su propio
-  *Balance* en *Sonido*. El volumen y el balance de la pista se suman a los del clip y salen igual en la exportación.
+- **Mezclador** (botón de la barra del timeline): una fila por pista con medidor de nivel, silenciar, **solo** (solo suenan
+  las pistas con «S»), volumen de toda la pista (0 a 200 %), **balance** de izquierda a derecha y **graves y agudos**
+  (±12 dB). Abajo, el **Maestro**: el volumen de todo el proyecto (con más de 100 % un limitador frena los picos) y
+  «Restablecer» deja todo como estaba. Cada clip tiene además su propio *Balance* en *Sonido*. Lo que ajustas en el
+  mezclador se suma a lo del clip y sale igual en la exportación.
+- **Sonoridad al exportar** (*Exportar → Sonoridad*): lleva todo el sonido a -14 LUFS (YouTube, Instagram, TikTok), -16
+  (podcast, Apple) o -23 (televisión), con un limitador que evita saturar. No vale en la exportación «Instantánea».
+- **Pegar atributos** (clic derecho → *Pegar aspecto* / *Pegar volumen y sonido*): copia un clip y pasa su color, efectos,
+  mezcla y movimiento (o su volumen, fundidos y balance) a los que elijas. **Fundido cruzado del sonido**: con dos
+  sonidos de pistas conectadas que se pisan, baja el que acaba y sube el que empieza durante todo el cruce.
+- **Cambios de plano del video** (menú *Audio → Marcar ritmo*): pone una marca «Escena N» en cada corte de un video, para
+  recortar o ajustar a ellas. En *Voz y EQ*, **Quitar la voz** y **Realzar la voz** (aproximadas): trabajan sobre el
+  centro del estéreo, así que quitan también lo demás que esté al centro y no hacen nada en un sonido mono; no son una
+  separación de voz y música con inteligencia artificial.
 - **Sincronizar por el sonido** clips que ya están en el timeline (un video con su grabadora, varias cámaras, o una
   cámara con varias grabadoras): elige uno y, con `Ctrl`, los demás; el de la pista principal se queda quieto y los de
   las pistas de encima se mueven hasta que suenen a la vez (botón en el panel de la derecha o clic derecho). Un audio

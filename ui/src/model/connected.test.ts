@@ -102,6 +102,16 @@ test('el estado de las pistas guarda solo lo que se entiende del mezclador', () 
   assert.equal(tidyPan(7), 1)
 })
 
+test('graves y agudos de la pista viajan con cada trozo que sale de ella, con su pista', () => {
+  const clips = [clip('a', 0, 10)]
+  const items = [item(0, 0, 5, -1), item(0, 0, 5, -2)]
+  const { main, extra } = soundTracks(clips, items, { tracks: { 0: { bass: 3 }, [-1]: { bass: -4.5, treble: 2 } } })
+  assert.deepEqual([main[0].bass, main[0].lane], [3, undefined], 'la principal no escribe su pista')
+  assert.deepEqual(extra.map((e) => [e.lane, e.bass, e.treble]), [[-1, -4.5, 2], [-2, undefined, undefined]])
+  assert.deepEqual(tidyTrackState({ [-1]: { bass: 40, treble: -0.04 }, [-2]: { treble: 1.26 } }), { [-1]: { bass: 12 }, [-2]: { treble: 1.3 } })
+  assert.equal(isPlainTrack({ bass: 2 }), false)
+})
+
 test('conectar busca una pista libre', () => {
   const first = connect([], 'm', 5, 0, true)
   const second = connect(first.items, 'm', 5, 2, true)

@@ -13,15 +13,21 @@ public readonly record struct EnvelopePoint(double Time, double Gain);
 /// <param name="Envelope">Fundidos y música que baja: entre punto y punto, línea recta.</param>
 /// <param name="Speed">2 = recorre el doble de original; se conserva el tono.</param>
 /// <param name="Pan">Balance de -1 (izquierda) a 1 (derecha); 0 = centrado y sin tocar.</param>
+/// <param name="Bass">Graves de la pista (mezclador), en dB; 0 = sin tocar.</param>
+/// <param name="Treble">Agudos de la pista (mezclador), en dB; 0 = sin tocar.</param>
 public sealed record AudioPiece(
     string Path, double From, double Duration, int Channels, double Volume,
-    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0);
+    IReadOnlyList<EnvelopePoint>? Envelope = null, double Speed = 1, double Pan = 0, double Bass = 0, double Treble = 0);
 
 /// <summary>Audio que suena encima del principal a partir de un instante de la salida.</summary>
 public sealed record AudioOverlay(AudioPiece Piece, double At);
 
-/// <summary>La pista principal (trozos seguidos) y lo que se mezcla encima: música, efectos, B-roll.</summary>
-public sealed record AudioMix(IReadOnlyList<AudioPiece> Main, IReadOnlyList<AudioOverlay> Extra)
+/// <summary>
+/// La pista principal (trozos seguidos) y lo que se mezcla encima: música, efectos, B-roll.
+/// <paramref name="Master"/> es el volumen de todo el proyecto (1 = sin tocar) y <paramref name="Lufs"/>, la sonoridad
+/// objetivo al exportar (por ejemplo -14 para redes); sin ella no se normaliza.
+/// </summary>
+public sealed record AudioMix(IReadOnlyList<AudioPiece> Main, IReadOnlyList<AudioOverlay> Extra, double Master = 1, double? Lufs = null)
 {
     public bool Silent => Main.All(p => p.Channels == 0) && Extra.Count == 0;
 }
@@ -34,13 +40,27 @@ public static class AudioRenderer
     private const int OverlaysPerBatch = 30;
     private const int EnvelopeRate = 1000;
 
+    /// <summary>
+    /// Lo que se le hace a todo el sonido ya mezclado: volumen del proyecto y sonoridad objetivo. Siempre con un
+    /// limitador detrás, que sube sin saturar. Vacío si no se pide nada.
+    /// </summary>
+    public static string Post(AudioMix mix)
+    {
+        List<string> steps = [];
+        if (Math.Abs(mix.Master - 1) > 0.001) steps.Add($"volume={FFmpeg.Seconds(Math.Clamp(mix.Master, 0, 2))}");
+        if (mix.Lufs is double lufs) steps.Add($"loudnorm=I={FFmpeg.Seconds(Math.Clamp(lufs, -30, -5))}:TP=-1.5:LRA=11,aresample={SampleRate}");
+        if (steps.Count > 0) steps.Add("alimiter=limit=0.98:level=false");
+        return string.Join(",", steps);
+    }
+
     /// <param name="encode">Opciones de salida de FFmpeg, terminadas en la ruta.</param>
+    /// <param name="post">Filtros para todo el resultado (ver <see cref="Post"/>); vacío, ninguno.</param>
     public static async Task RenderAsync(
-        IReadOnlyList<AudioPiece> pieces, string workFile, string[] encode, CancellationToken ct = default)
+        IReadOnlyList<AudioPiece> pieces, string workFile, string[] encode, CancellationToken ct = default, string post = "")
     {
         if (pieces.Count <= PiecesPerBatch)
         {
-            await RunAsync(pieces, workFile + ".filter", encode, ct);
+            await RunAsync(pieces, workFile + ".filter", encode, ct, post);
             return;
         }
 
@@ -56,14 +76,15 @@ public static class AudioRenderer
                 await input.CopyToAsync(all, ct);
             }
         }
-        await FFmpeg.RunAsync(["-f", "s16le", "-ar", $"{SampleRate}", "-ch_layout", "stereo", "-i", pcm, .. encode], ct);
+        string[] after = post.Length > 0 ? ["-af", post] : [];
+        await FFmpeg.RunAsync(["-f", "s16le", "-ar", $"{SampleRate}", "-ch_layout", "stereo", "-i", pcm, .. after, .. encode], ct);
     }
 
     public static async Task RenderAsync(AudioMix mix, string workFile, string[] encode, CancellationToken ct = default)
     {
         if (mix.Extra.Count == 0)
         {
-            await RenderAsync(mix.Main, workFile, encode, ct);
+            await RenderAsync(mix.Main, workFile, encode, ct, Post(mix));
             return;
         }
 
@@ -75,13 +96,13 @@ public static class AudioRenderer
         {
             var last = b == batches.Count - 1;
             var next = $"{workFile}.mix{b}.wav";
-            await MixAsync(current, batches[b], $"{workFile}.mix{b}.filter", last, last ? encode : ["-c:a", "pcm_f32le", next], ct);
+            await MixAsync(current, batches[b], $"{workFile}.mix{b}.filter", last, last ? encode : ["-c:a", "pcm_f32le", next], ct, last ? Post(mix) : "");
             current = next;
         }
     }
 
     private static Task MixAsync(
-        string main, IReadOnlyList<AudioOverlay> overlays, string script, bool limit, string[] output, CancellationToken ct)
+        string main, IReadOnlyList<AudioOverlay> overlays, string script, bool limit, string[] output, CancellationToken ct, string post = "")
     {
         List<string> args = ["-i", main];
         var filter = new StringBuilder();
@@ -99,13 +120,14 @@ public static class AudioRenderer
             var label = $"o{i}";
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, label);
             filter.Append(CultureInfo.InvariantCulture,
-                $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Balance(piece.Pan)},adelay=delays={delay}S:all=1[{label}];");
+                $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece.Pan)},adelay=delays={delay}S:all=1[{label}];");
         }
         filter.Append("[0:a:0]");
         for (var i = 0; i < overlays.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[o{i}]");
         filter.Append(CultureInfo.InvariantCulture, $"amix=inputs={overlays.Count + 1}:normalize=0:duration=first");
         // Al sumar pistas se puede saturar: un limitador evita el chasquido sin tocar lo demás.
         if (limit) filter.Append(",alimiter=limit=0.98:level=false:latency=true");
+        if (post.Length > 0) filter.Append(CultureInfo.InvariantCulture, $",{post}");
         filter.Append("[out]");
 
         File.WriteAllText(script, filter.ToString());
@@ -123,6 +145,15 @@ public static class AudioRenderer
         if (Math.Abs(pan) < 0.001) return "";
         var (left, right) = (Math.Min(1, 1 - pan), Math.Min(1, 1 + pan));
         return string.Create(CultureInfo.InvariantCulture, $",pan=stereo|c0={left:0.###}*c0|c1={right:0.###}*c1");
+    }
+
+    /// <summary>Graves y agudos de la pista del mezclador (±12 dB). Es lineal: da igual aplicarlo a cada trozo que a la pista entera.</summary>
+    public static string Tone(AudioPiece piece)
+    {
+        var steps = new StringBuilder();
+        if (Math.Abs(piece.Bass) > 0.01) steps.Append(CultureInfo.InvariantCulture, $",bass=g={Math.Clamp(piece.Bass, -12, 12):0.##}:f=120");
+        if (Math.Abs(piece.Treble) > 0.01) steps.Append(CultureInfo.InvariantCulture, $",treble=g={Math.Clamp(piece.Treble, -12, 12):0.##}:f=5000");
+        return steps.ToString();
     }
 
     /// <summary>Cambia la velocidad sin cambiar el tono. Cada paso admite como mínimo la mitad.</summary>
@@ -170,7 +201,7 @@ public static class AudioRenderer
         return "";
     }
 
-    private static Task RunAsync(IReadOnlyList<AudioPiece> pieces, string script, string[] output, CancellationToken ct)
+    private static Task RunAsync(IReadOnlyList<AudioPiece> pieces, string script, string[] output, CancellationToken ct, string post = "")
     {
         List<string> args = [];
         var filter = new StringBuilder();
@@ -194,10 +225,11 @@ public static class AudioRenderer
             filter.Append(CultureInfo.InvariantCulture,
                 $"[{input}:a:0]aresample={SampleRate}:async=1:first_pts=0,{stereo},atrim=start={FFmpeg.Seconds(piece.From - seek)},asetpts=PTS-STARTPTS{Tempo(piece.Speed)},apad,atrim=duration={duration}");
             var source = ApplyEnvelope(piece, $"{script}.env{i}", args, filter, ref inputs, $"a{i}");
-            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Balance(piece.Pan)}[a{i}];");
+            filter.Append(CultureInfo.InvariantCulture, $"{source}volume={FFmpeg.Seconds(piece.Volume)}{Tone(piece)}{Balance(piece.Pan)}[a{i}];");
         }
         for (var i = 0; i < pieces.Count; i++) filter.Append(CultureInfo.InvariantCulture, $"[a{i}]");
-        filter.Append(CultureInfo.InvariantCulture, $"concat=n={pieces.Count}:v=0:a=1[out]");
+        filter.Append(CultureInfo.InvariantCulture, $"concat=n={pieces.Count}:v=0:a=1");
+        filter.Append(post.Length > 0 ? $"[all];[all]{post}[out]" : "[out]");
 
         // El filtro va en un archivo para no alargar la línea de órdenes.
         File.WriteAllText(script, filter.ToString());

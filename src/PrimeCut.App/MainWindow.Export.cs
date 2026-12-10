@@ -273,6 +273,11 @@ public partial class MainWindow
     {
         /// <summary>Balance del sonido de -1 (izquierda) a 1 (derecha).</summary>
         public double Pan { get; init; }
+
+        /// <summary>Graves y agudos de la pista (mezclador), en dB.</summary>
+        public double Bass { get; init; }
+
+        public double Treble { get; init; }
     }
 
     private sealed record RequestedLayer(
@@ -501,6 +506,8 @@ public partial class MainWindow
                 Blend(c))
             {
                 Pan = Number(c, "pan", 0),
+                Bass = Number(c, "bass", 0),
+                Treble = Number(c, "treble", 0),
             })
             .ToList();
     }
@@ -509,14 +516,17 @@ public partial class MainWindow
     {
         AudioPiece Piece(Requested c) => new(
             c.Item?.Path ?? "", c.From + (c.Item?.Summary.VideoStart ?? 0), (c.To - c.From) / c.Speed,
-            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan);
+            c.Item?.Summary.AudioChannels ?? 0, c.Volume, c.Envelope, c.Speed, c.Pan, c.Bass, c.Treble);
 
         return new AudioMix(
             Clips(sound.GetProperty("main")).Select(Piece).ToList(),
             Clips(sound.GetProperty("extra"))
                 .Where(c => c.Item?.Summary.AudioChannels > 0)
                 .Select(c => new AudioOverlay(Piece(c), c.At))
-                .ToList());
+                .ToList(),
+            // Volumen del proyecto y sonoridad objetivo: opcionales, un proyecto o un agente de antes no los manda.
+            sound.TryGetProperty("master", out var master) && master.ValueKind == JsonValueKind.Number ? master.GetDouble() : 1,
+            sound.TryGetProperty("loudness", out var lufs) && lufs.ValueKind == JsonValueKind.Number ? lufs.GetDouble() : null);
     }
 
     private string? pickedOutput;

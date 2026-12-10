@@ -125,6 +125,9 @@ export interface ExportClip {
   envelope?: [number, number][]
   /** Balance del sonido de -1 (izquierda) a 1 (derecha); sin él, centrado. */
   pan?: number
+  /** Graves y agudos de la pista, en dB; sin ellos, sin tocar. */
+  bass?: number
+  treble?: number
   /** Tramo con varias imágenes o con encuadre propio: de abajo arriba. */
   layers?: ExportLayer[]
   /** Transición debajo de las capas. */
@@ -486,7 +489,7 @@ export const platform = {
   export: (
     clips: ExportClip[],
     settings: ExportSettings,
-    sound?: { main: ExportClip[]; extra: ExportClip[] },
+    sound?: { main: ExportClip[]; extra: ExportClip[]; master?: number; loudness?: number },
     canvas?: { width: number; height: number },
     /** Textos como PNG (data URL) o, animados, como cuadros; en el orden de sus números. */
     titles: (string | { frames: string[]; order: number[]; fps: number })[] = [],
@@ -549,6 +552,8 @@ export const platform = {
   downloadSpeechModel: () => call<null>('downloadSpeechModel'),
   /** Sonoridad (LUFS) y pico (0..1) de un tramo. */
   loudness: (media: string, from: number, to: number) => call<{ loudness: number; peak: number }>('loudness', { media, from, to }),
+  /** Segundos (desde `from`) en los que la imagen cambia de golpe; `sensitivity` de 0 a 1, mÃ¡s baja cuenta mÃ¡s cambios. */
+  scenes: (media: string, from: number, to: number, sensitivity: number) => call<number[]>('scenes', { media, from, to, sensitivity }),
   /** Los efectos VST3 de este equipo. `again` vuelve a mirar los archivos. */
   vstList: (again = false) => (webview ? call<VstList>('vstList', { again }) : Promise.resolve<VstList>({ available: false, plugins: [], failed: [], folders: [] })),
   /** Añade una carpeta de plugins (pregunta cuál) o quita la que se diga. */

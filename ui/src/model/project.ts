@@ -111,6 +111,8 @@ export interface ProjectFile {
   resolution?: number
   /** Desenfoque de movimiento de todo el proyecto: 1 = como siempre. */
   blur?: number
+  /** Volumen de todo el proyecto (mezclador): 1 = sin tocar. */
+  master?: number
   markers?: { at: number; name: string }[]
   /** Entrada y salida marcadas en la biblioteca: número de archivo → [desde, hasta]. */
   marks?: Record<number, [number, number]>
@@ -136,7 +138,7 @@ export function serialize(
   format: Ratio = 'auto',
   markers: Marker[] = [],
   marksOf: (mediaId: string) => [number, number] | undefined = () => undefined,
-  quality: { fps?: number; resolution?: number; blur?: number } = {},
+  quality: { fps?: number; resolution?: number; blur?: number; master?: number } = {},
 ): ProjectFile {
   // Primero la biblioteca; después, lo que usen los clips aunque ya no esté en ella.
   const all = everyClip([...clips, ...items])
@@ -240,6 +242,7 @@ export function serialize(
     ...(quality.fps ? { fps: quality.fps } : {}),
     ...(quality.resolution ? { resolution: quality.resolution } : {}),
     ...(quality.blur !== undefined && Math.abs(quality.blur - 1) > 0.001 ? { blur: Math.round(quality.blur * 1000) / 1000 } : {}),
+    ...(quality.master !== undefined && Math.abs(quality.master - 1) > 0.001 ? { master: Math.round(quality.master * 100) / 100 } : {}),
     ...(markers.length ? { markers: markers.map(({ at, name }) => ({ at, name })) } : {}),
     ...(ids.some(marksOf) ? { marks: Object.fromEntries(ids.flatMap((id, i) => (marksOf(id) ? [[i, marksOf(id)!]] : []))) } : {}),
   }
@@ -267,7 +270,7 @@ export function parse(data: unknown): ProjectFile {
 export function restore(
   file: ProjectFile,
   ids: (string | null)[],
-): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number; blur: number } {
+): { clips: Clip[]; items: Item[]; tracks: Tracks; format: Ratio; markers: Marker[]; fps: number; resolution: number; blur: number; master: number } {
   // Las posiciones guardadas vuelven a ser los identificadores de ahora.
   const named = (saved: NonNullable<SavedClip['title']>): NonNullable<Clip['title']> => {
     const logo = saved.graphic?.logo
@@ -372,5 +375,6 @@ export function restore(
     fps: Number(file.fps) > 0 ? Number(file.fps) : 0,
     resolution: Number(file.resolution) > 0 ? Number(file.resolution) : 0,
     blur: typeof file.blur === 'number' && Number.isFinite(file.blur) ? Math.max(0, Math.min(2, file.blur)) : 1,
+    master: typeof file.master === 'number' && Number.isFinite(file.master) ? Math.max(0, Math.min(2, file.master)) : 1,
   }
 }

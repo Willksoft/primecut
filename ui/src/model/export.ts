@@ -33,7 +33,16 @@ export interface ExportSettings {
   transparent?: boolean
   /** Conservar el HDR del original: HEVC de 10 bits. Solo con montajes de cortes, velocidad y sonido. */
   hdr?: boolean
+  /** Sonoridad objetivo en LUFS (por ejemplo -14 para redes); 0 o sin definir = no se toca. */
+  loudness?: number
 }
+
+/** Sonoridades que se ofrecen al exportar. */
+export const LOUDNESS_TARGETS: { value: number; label: string }[] = [
+  { value: -14, label: '-14 LUFS · YouTube, Instagram, TikTok' },
+  { value: -16, label: '-16 LUFS · podcast y Apple' },
+  { value: -23, label: '-23 LUFS · televisión' },
+]
 
 /** Formatos donde cabe un video HDR. */
 export const HDR_FORMATS = ['mp4', 'mov', 'mkv']

@@ -60,11 +60,18 @@ export interface Track {
   pan?: number
   /** Mezclador: si alguna pista tiene «solo», solo suenan las que lo tienen. */
   solo?: boolean
+  /** Mezclador: graves y agudos de toda la pista, de -12 a 12 dB; sin definir, sin tocar. */
+  bass?: number
+  treble?: number
 }
 
 /** Una pista sin nada que guardar no hace falta en el estado. */
 export const isPlainTrack = (t: Track): boolean =>
-  !t.muted && !t.locked && !t.hidden && !t.name && !t.color && !t.solo && (t.volume ?? 1) === 1 && !t.pan
+  !t.muted && !t.locked && !t.hidden && !t.name && !t.color && !t.solo && (t.volume ?? 1) === 1 && !t.pan && !t.bass && !t.treble
+
+/** Graves o agudos de una pista: de -12 a 12 dB, con un decimal. */
+export const tidyTone = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(-12, Math.min(12, value)) * 10) / 10 : 0
 
 /** Balance de -1 a 1 con dos decimales. */
 export const tidyPan = (value: unknown): number =>
@@ -106,6 +113,9 @@ export function tidyTrackState(value: unknown): Tracks {
     }
     const pan = tidyPan(given.pan)
     if (pan) track.pan = pan
+    const [bass, treble] = [tidyTone(given.bass), tidyTone(given.treble)]
+    if (bass) track.bass = bass
+    if (treble) track.treble = treble
     if (Object.keys(track).length) out[lane] = track
   }
   return out
@@ -353,6 +363,11 @@ export interface Placed {
   envelope?: Envelope
   /** Balance de -1 (izquierda) a 1 (derecha); solo si no es 0. */
   pan?: number
+  /** Pista de la que sale (mezclador); sin ella, la principal. */
+  lane?: number
+  /** Graves y agudos de su pista, en dB; solo si no son 0. */
+  bass?: number
+  treble?: number
 }
 
 /** Lo que dura en el timeline. */
@@ -464,6 +479,9 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
       ...rate(c),
       ...(envelope.length ? { envelope } : {}),
       ...(pan ? { pan } : {}),
+      ...(lane ? { lane } : {}),
+      ...(tracks[lane]?.bass ? { bass: tracks[lane]!.bass } : {}),
+      ...(tracks[lane]?.treble ? { treble: tracks[lane]!.treble } : {}),
     }
     if (c.curve) curved.set(made, c)
     return made
@@ -482,6 +500,9 @@ export function soundTracks(clips: Clip[], items: Item[], options: SoundOptions 
         volume: p.volume,
         speed: s.speed,
         ...(p.pan ? { pan: p.pan } : {}),
+        ...(p.lane ? { lane: p.lane } : {}),
+        ...(p.bass ? { bass: p.bass } : {}),
+        ...(p.treble ? { treble: p.treble } : {}),
         ...(p.envelope ? { envelope: slice(p.envelope, s.at, s.at + length) } : {}),
       }
     })

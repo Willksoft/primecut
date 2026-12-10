@@ -18,10 +18,10 @@ La aplicación se abre fuera de la pantalla, hace las acciones en orden con las 
 | Saber qué se dice (tú no oyes) | `transcribir` |
 | Subtítulos y captions | `subtitulos`, `ponerSubtitulos` (`lineas`, `srt` o `palabras` con el tiempo de cada una), `estiloSubtitulos`, `plantillasDeSubtitulos`, `leerSubtitulos`, `guardarSubtitulos` |
 | Cortar | `quitarSilencios`, `quitarPalabras` (muletillas, pausas), `cortar`, `recortarInicio`, `recortarFinal`, `borrarTramo`, `borrar`, `duplicar` |
-| Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido` (voz, ecualizador, compresor, `siseos`, `compuerta`, `retumbo` y `volumen`), `bajarMusica`, `separarAudio`, `marcarRitmo`, `pluginsVst`, `vst` (efectos VST3 instalados, solo Windows) |
+| Voz y sonido | `voces`, `narrar`, `quitarRuido`, `igualarVolumen`, `sonido` (voz, ecualizador, compresor, `siseos`, `compuerta`, `retumbo` y `volumen`), `bajarMusica`, `separarAudio`, `marcarRitmo`, `marcarEscenas` (marcas en los cambios de plano; `sensibilidad`), `pluginsVst`, `vst` (efectos VST3 instalados, solo Windows) |
 | Imagen | `estabilizar`, `invertir`, `congelar`, `seguirObjeto`, `reencuadrarVertical`, `pantallaDividida`, `quitarFondo` (mejor con `primecut_quitar_fondo`) |
-| Organizar | `compuesto`, `deshacerCompuesto`, `agrupar`, `sincronizarAudio`, `sincronizarClips` (dos o más clips ya colocados, por el sonido), `camara`, `pista` (`muted`, `locked`, `hidden`, `solo`), `mezclar` (volumen y balance de toda una pista) |
-| Sacar el video | `exportar` (o `primecut_exportar`) |
+| Organizar | `compuesto`, `deshacerCompuesto`, `agrupar`, `sincronizarAudio`, `sincronizarClips` (dos o más clips ya colocados, por el sonido), `camara`, `pista` (`muted`, `locked`, `hidden`, `solo`), `mezclar` (volumen, balance, graves y agudos de toda una pista; `maestro` es el volumen de todo el proyecto; `restablecer`), `pegarAtributos` (`de`, `que`: aspecto o sonido), `fundidoCruzado` |
+| Sacar el video | `exportar` (o `primecut_exportar`; con `sonoridad` lleva el sonido a unos LUFS: -14 redes, -16 podcast, -23 televisión) |
 
 - Los datos de cada una están en la descripción de `primecut_acciones`.
 - Subtítulos y `transcribir` necesitan el modelo de voz: si falta, pide a la persona que lo descargue en Texto → Subtítulos.

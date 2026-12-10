@@ -287,6 +287,28 @@ public static class MediaTools
         return (loudness, peak);
     }
 
+    /// <summary>
+    /// Segundos (desde el inicio del tramo) en los que la imagen cambia de golpe: los cortes de un video. `sensitivity` de 0 a 1;
+    /// cuanto más baja, más cambios cuenta. Se mira a poca resolución para que sea rápido.
+    /// </summary>
+    public static async Task<List<double>> ScenesAsync(string source, double from, double duration, double sensitivity, CancellationToken ct = default)
+    {
+        var threshold = FFmpeg.Seconds(Math.Clamp(sensitivity, 0.05, 0.95));
+        var lines = await FFmpeg.RunAsync(
+            ["-ss", FFmpeg.Seconds(from), "-t", FFmpeg.Seconds(duration), "-i", source, "-map", "0:v:0", "-an", "-sn",
+             "-vf", $"scale=320:-2,select='gt(scene,{threshold})',metadata=mode=print:file=-", "-f", "null", "-"], ct);
+        var cuts = new List<double>();
+        foreach (var line in lines.Split('\n'))
+        {
+            var at = line.IndexOf("pts_time:", StringComparison.Ordinal);
+            if (at < 0) continue;
+            var text = line[(at + 9)..].Trim().Split(' ')[0];
+            if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds > 0.05)
+                cuts.Add(seconds);
+        }
+        return cuts;
+    }
+
     /// <summary>Copia con el ruido de fondo reducido. La imagen no se toca.</summary>
     public static Task DenoiseAsync(string source, string output, bool video, CancellationToken ct = default)
     {
@@ -323,6 +345,10 @@ public static class MediaTools
             "radio" => "highpass=f=220,lowpass=f=4500,equalizer=f=1800:t=o:w=1.5:g=6,acrusher=bits=10:mode=log:mix=0.35",
             "eco" => "aecho=0.8:0.85:220|440:0.45|0.25",
             "sala" => "aecho=0.8:0.8:23|41|67|97:0.35|0.28|0.22|0.16",
+            // Aproximaciones: la voz suele estar al centro, igual en los dos lados. Restar un lado del otro la quita (y con ella lo
+            // demás que esté al centro); sumarlos y quedarse con las frecuencias de la voz la realza. No separa de verdad: en un sonido mono no hace nada útil.
+            "sinvoz" => "aformat=channel_layouts=stereo,pan=stereo|c0=c0-c1|c1=c0-c1,volume=1.6",
+            "solovoz" => "aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1,highpass=f=150,lowpass=f=5000,equalizer=f=2000:t=o:w=2:g=4",
             "normal" => "",
             _ => throw new ArgumentException("Voz desconocida.", nameof(voice)),
         };

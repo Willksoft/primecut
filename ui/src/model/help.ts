@@ -1107,9 +1107,19 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Elige el clip y, en la pestaña «Audio», ajusta volumen y fundidos.', 'Alt+clic sobre la onda pone un punto de volumen; doble clic lo quita.', '«Igualar volumen» hace que varios suenen parecido.'],
       },
       {
-        title: 'Mezclador: volumen, balance y solo por pista',
-        steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %) y el balance, de izquierda a derecha.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
-        tips: ['El volumen y el balance de la pista se suman a los del clip; lo que oyes es lo que se exporta.'],
+        title: 'Mezclador: volumen, balance, graves y agudos por pista',
+        steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista, con su medidor de nivel.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %), el balance y los graves y agudos (±12 dB).', 'Abajo, «Maestro» es el volumen de todo el proyecto, y el botón de la esquina restablece el mezclador.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
+        tips: ['Lo que ajustas en el mezclador se suma a lo del clip; lo que oyes es lo que se exporta.', 'Para subir todo a un nivel fijo, usa «Sonoridad» al exportar.'],
+      },
+      {
+        title: 'Pegar atributos y fundido cruzado',
+        steps: ['Copia un clip (Ctrl+C), elige los que quieras cambiar y, con clic derecho, «Pegar aspecto» (color, efectos, mezcla, movimiento) o «Pegar volumen y sonido».', 'Para fundir dos sonidos que se pisan en pistas conectadas, elígelos y pulsa «Fundido cruzado del sonido» con clic derecho.'],
+        tips: ['Lo que el clip copiado no tiene se quita de los demás: así quedan iguales.'],
+      },
+      {
+        title: 'Cambios de plano y quitar la voz',
+        steps: ['En el menú de Audio, «Cambios de plano del video» pone una marca «Escena N» en cada corte del video elegido (o del que está bajo el cursor).', 'En «Voz y EQ», «Quitar la voz» y «Realzar la voz» trabajan sobre el centro del estéreo.'],
+        tips: ['Quitar la voz es aproximado: quita también lo que esté al centro y no hace nada en un sonido mono. No separa voz y música con inteligencia artificial.'],
       },
       {
         title: 'Sincronizar el audio con el video',

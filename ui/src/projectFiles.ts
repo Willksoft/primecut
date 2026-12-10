@@ -10,14 +10,14 @@ import { hosted, platform, type MediaDto } from './platform'
 import { type Snapshot, appended, askMore, discardVoiceover, dismiss, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
 export const currentProject = (): ProjectFile => {
-  const { order, media, format, fps, resolution, tema, blur } = get()
+  const { order, media, format, fps, resolution, tema, blur, master } = get()
   const { clips, items, markers, tracks } = wholeTimeline()
   // El negro que se hace solo para exportar no es del proyecto: no se guarda.
   const own = (id: string) => {
     const path = media[id]?.info.path
     return path && !isLegacyBase(path) ? path : undefined
   }
-  const file = { ...serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution, blur }), interfaz: { tema } }
+  const file = { ...serialize(order, clips, items, own, tracks, format, markers, (id) => media[id]?.marks, { fps, resolution, blur, master }), interfaz: { tema } }
   // Las letras propias usadas viajan dentro del proyecto, para abrirlo en otro equipo.
   const fonts = embeddedFonts(file)
   return fonts.length ? { ...file, fonts } : file

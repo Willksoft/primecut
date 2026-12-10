@@ -20,6 +20,7 @@ import { type Look } from './myPresets'
 import { hasMotion, type Move, type Slot } from './model/motion'
 import { MOST_LAYER_BLUR } from './model/blur'
 import { restyled, type Title } from './model/title'
+import { ATTRIBUTE_NAMES, crossfade, withAttributes, type AttributeKind } from './model/attributes'
 import { detach, duplicateItems, follow, liftToLane, moveItem, pasteItems, setItemEdge, splitItem, tidyPan, type Item, connect, MAX_LANES } from './model/connected'
 import { fullPose, hasChannels } from './model/channels'
 import type { SpatialPath } from './model/keyframes'
@@ -1096,6 +1097,34 @@ export const commands = {
       ? placed[index + added.length - 1].end
       : Math.max(...pasted.added.map((i) => i.at + edit.length(i)))
     if (commit(next, { items: pasted.items, selection: [...added, ...pasted.added].map((c) => c.id), time })) void makeRoom(items)
+  },
+  /** Le pone a lo elegido el aspecto o el sonido del primer clip copiado (como «Pegar atributos» de Premiere). */
+  pasteAttributes: (kind: AttributeKind) => {
+    const { clips, items, clipboard } = state()
+    const source = clipboard.clips[0] ?? clipboard.items[0]
+    if (!source) return notify('Copia primero un clip del que tomar los atributos.')
+    const ids = targets()
+    const apply = <T extends edit.Clip>(list: T[]) => list.map((c) => (ids.has(c.id) && !c.title ? withAttributes(c, source, kind) : c))
+    const changed = [...clips, ...items].filter((c) => ids.has(c.id) && !c.title).length
+    if (!changed) return notify('Elige los clips a los que pegar los atributos.')
+    if (commit(apply(clips), { items: apply(items), time: player.time })) notify(`Pegado: ${ATTRIBUTE_NAMES[kind]} en ${changed} ${changed === 1 ? 'clip' : 'clips'}.`, { kind: 'success' })
+  },
+  /** Funde en un solo paso los sonidos conectados que se pisan: el que acaba baja y el que empieza sube durante el solape. */
+  crossfadeAudio: () => {
+    const ids = targets()
+    const { clips, items } = state()
+    const chosen = items.filter((i) => ids.has(i.id) && !i.title).sort((a, b) => a.at - b.at)
+    const next = new Map<number, Item>()
+    let made = 0
+    for (let n = 0; n < chosen.length - 1; n++) {
+      const pair = crossfade(next.get(chosen[n].id) ?? chosen[n], chosen[n + 1])
+      if (!pair) continue
+      next.set(pair[0].id, pair[0])
+      next.set(pair[1].id, pair[1])
+      made++
+    }
+    if (!made) return notify('Elige dos sonidos de pistas conectadas que se pisen para fundirlos.')
+    if (commit(clips, { items: items.map((i) => next.get(i.id) ?? i), time: player.time })) notify(`Fundido cruzado en ${made} ${made === 1 ? 'cruce' : 'cruces'}.`, { kind: 'success' })
   },
   addBroll: () => void importAndConnect('broll'),
   addMusic: () => void importAndConnect('music'),

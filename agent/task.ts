@@ -17,7 +17,7 @@ const fail = (message: string): never => {
 
 /** Nombre → para qué sirve y con qué datos. Los datos van junto a «accion». */
 export const ACCIONES: Record<string, string> = {
-  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente, hdr (conserva el HDR: HEVC 10 bits, solo cortes, velocidad y sonido).',
+  exportar: 'Saca el video: preajuste (youtube, reels, cuadrado, audio, sinRecodificar, instantaneo, proresAlfa, webmAlfa, pngAlfa), o formato, codec, ancho, alto, fps, calidad (alta, media, ligera); nombre, carpeta, tramo [desde,hasta], llenar, sinAudio, transparente, sonoridad (LUFS objetivo de todo el sonido, de -30 a -5: -14 redes, -16 podcast, -23 televisión), hdr (conserva el HDR: HEVC 10 bits, solo cortes, velocidad y sonido).',
   transcribir: 'Escucha el video y devuelve cada palabra con su momento: idioma (es, en, pt, auto).',
   subtitulos: 'Subtítulos o captions automáticos: idioma; con estilo de captions (plantilla de plantillasDeSubtitulos: viral, impacto, karaoke…, «palabra:<id>» de captionsPorPalabras (una palabra cada vez, como en real estate), «texto:<id>» de captionsDeTextosAnimados, con todo el estilo de un texto animado, o «anim:<efecto>» de la biblioteca de textos) van palabra a palabra; con «estilo:<id>» (subtitulosDeFrase) o sin estilo, frases enteras; color (realce), colorTexto y altura (arriba, centro, abajo o 0 a 1).',
   ponerSubtitulos: 'lineas [{de,a,texto}], o srt: ruta de un archivo .srt; con estilo (plantilla), color, colorTexto y altura se ponen con esa plantilla (las palabras se reparten por igual en cada frase). Con palabras [{de,a,texto}] (una por palabra, como las da transcribir) y un estilo de captions, cada palabra entra en su momento exacto: es lo mejor para «palabra:<id>».',
@@ -58,8 +58,11 @@ export const ACCIONES: Record<string, string> = {
   camara: 'numero, en: elige cámara en un montaje multicámara.',
   pantallaDividida: 'principales y capas; diseno columns, rows o grid; paso segundos.',
   marcarRitmo: 'cada (golpes o "peaks"): marcadores en la música.',
+  marcarEscenas: 'sensibilidad (0.05 a 0.95, 0.3 por defecto; más baja marca más cambios): marcadores «Escena N» en cada cambio de plano del video elegido o del que está bajo el cursor.',
+  pegarAtributos: 'de (capa) o dePrincipal (número), principales y capas (sobre qué), que (aspecto o sonido): pasa el aspecto (color, efectos, mezcla, movimiento) o el sonido (volumen, fundidos, balance) de un clip a otros.',
+  fundidoCruzado: 'capas: dos o más sonidos de pistas conectadas que se pisan; baja el que acaba y sube el que empieza durante el cruce.',
   pista: 'numero, que (muted, locked, hidden, solo).',
-  mezclar: 'numero (0 la principal, negativo las pistas de audio), volumen (0 a 2 de toda la pista), balance (-1 izquierda a 1 derecha).',
+  mezclar: 'numero (0 la principal, negativo las pistas de audio), volumen (0 a 2 de toda la pista), balance (-1 izquierda a 1 derecha), graves y agudos (-12 a 12 dB); maestro (0 a 2) es el volumen de todo el proyecto, sin numero; restablecer (true) quita todos los ajustes.',
 }
 
 export interface Order extends Record<string, unknown> {
