@@ -28,6 +28,7 @@ import { Comparativa } from '@/components/Comparativa'
 import { comparativa } from '@/lib/textos/comparativa'
 import { CaminosIA } from '@/components/CaminosIA'
 import { CarruselPlantillas } from '@/components/CarruselPlantillas'
+import { PoliticaFirma } from '@/components/PoliticaFirma'
 import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
@@ -272,6 +273,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             <p className="entrada entrada--centro">{x.descargarTexto}</p>
           </div>
           <Planes lang={lang} />
+          <PoliticaFirma lang={lang} id="firma-portada" />
         </div>
       </section>
 
