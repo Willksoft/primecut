@@ -40,7 +40,7 @@
 
     # ---------- 1. El programa ----------
     if (-not ((Test-Path -LiteralPath $node) -and (Test-Path -LiteralPath $consola))) {
-        Write-Paso 'Falta Prime Cut Pro: bajo el instalador oficial (unos 325 MB).' 'Prime Cut Pro is missing: downloading the official installer (about 325 MB).'
+        Write-Paso 'Falta Prime Cut Pro: bajo el instalador oficial (unos 241 MB).' 'Prime Cut Pro is missing: downloading the official installer (about 241 MB).'
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $version = Invoke-RestMethod -Uri 'https://api.github.com/repos/Willksoft/primecut/releases/latest' -Headers @{ 'User-Agent' = 'primecut-conectar' }
         $archivo = $version.assets | Where-Object { $_.name -eq 'PrimeCutPro-Setup.exe' } | Select-Object -First 1

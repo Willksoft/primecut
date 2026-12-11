@@ -5,7 +5,7 @@
 ## Páginas
 
 - [Inicio](/): qué es, demo con el timeline, funciones, descarga y preguntas.
-- [Descargar](/descargar): el instalador, con FFmpeg dentro (unos 325 MB; es el que descargan los botones de la web). Requisitos.
+- [Descargar](/descargar): el instalador, con FFmpeg dentro (unos 241 MB; es el que descargan los botones de la web). Requisitos.
 - [Conecta tu IA](/conectar): un texto para pegar en Codex, Claude, OpenCode, Cursor, VS Code, Gemini, Antigravity o Windsurf: instala Prime Cut Pro si falta, añade el servidor MCP y copia las skills. También las skills en ZIP y la extensión de Claude de escritorio.
 - [Funciones](/funciones): las áreas de la aplicación.
 - [Timeline](/funciones/editor-de-video): timeline con capas y magnético, 64 pistas de video y 64 de audio, multicámara, exportar sin recodificar.

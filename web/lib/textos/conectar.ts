@@ -45,7 +45,7 @@ const es = {
     [
       'Quiero crear videos contigo usando Prime Cut Pro, un editor gratis y de código abierto para Windows (https://github.com/Willksoft/primecut). Prepáralo:',
       '',
-      `1. Ejecuta esto en PowerShell. Instala el programa si falta (unos 325 MB), añade su servidor MCP «primecut» a ${programa} y copia sus skills. Pídeme permiso si necesitas internet o escribir fuera de esta carpeta. Puedes leer antes lo que hace: ${GUION}`,
+      `1. Ejecuta esto en PowerShell. Instala el programa si falta (unos 241 MB), añade su servidor MCP «primecut» a ${programa} y copia sus skills. Pídeme permiso si necesitas internet o escribir fuera de esta carpeta. Puedes leer antes lo que hace: ${GUION}`,
       '',
       `   ${laOrden}`,
       '',
@@ -124,7 +124,7 @@ const en: typeof es = {
     [
       'I want to make videos with you using Prime Cut Pro, a free, open-source editor for Windows (https://github.com/Willksoft/primecut). Set it up:',
       '',
-      `1. Run this in PowerShell. It installs the program if it is missing (about 325 MB), adds its “primecut” MCP server to ${programa} and copies its skills. Ask me for permission if you need the internet or to write outside this folder. You can read what it does first: ${GUION}`,
+      `1. Run this in PowerShell. It installs the program if it is missing (about 241 MB), adds its “primecut” MCP server to ${programa} and copies its skills. Ask me for permission if you need the internet or to write outside this folder. You can read what it does first: ${GUION}`,
       '',
       `   ${laOrden}`,
       '',
