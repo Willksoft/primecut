@@ -1,4 +1,4 @@
-<!-- fuente: README.md 5b92c4a4726a -->
+<!-- fuente: README.md 1edd26fc9c41 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -50,7 +50,7 @@ the AI agent.
 
 **Update:** the application notifies you of new versions by itself (once a day, on opening) with an «Update» button
 («Actualizar»). The application downloads the new version and installs it when it closes («Restart» («Reiniciar») does it
-right away); your projects, sounds, settings and the FFmpeg you already had stay. A built or test copy opens the
+right away); your projects, sounds and settings stay. A built or test copy opens the
 download instead. In **Settings → General** (**«Configuración → General»**) there is «Check now» («Buscar ahora») and
 the switch to turn off the notice and «Save report» («Guardar informe»: your computer, the versions and the latest errors,
 no projects, to send from Support). The installer is not signed, so Windows may warn you the first time («More info»
@@ -116,11 +116,19 @@ included, and the sounds for the templates.
 .\instalador.cmd
 ```
 
-It creates `dist\PrimeCutPro-Setup.exe` (about 325 MB, takes about 10 minutes on this computer), which includes FFmpeg for
-computers with nothing installed; there is a single installer. FFmpeg is GPL: for your own use there is nothing to do; if you
-distribute the installer, you have to comply with its license. It installs for the current user (no administrator permissions), creates shortcuts in the
-Start menu and on the desktop, and is removed from Windows *Apps* («Aplicaciones»). To update, you run the new installer
-over the old one. The normal one needs FFmpeg on the computer.
+It needs [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 or later (`winget install JRSoftware.InnoSetup`) and FFmpeg on
+the computer. It creates `dist\PrimeCutPro-Setup.exe`, which includes FFmpeg for computers with nothing installed; there is
+a single installer. FFmpeg is GPL: for your own use there is nothing to do; if you distribute the installer, you have to
+comply with its license.
+
+It is a wizard in Spanish or English, following Windows: welcome, folder, progress and finish. It installs for the current
+user (no administrator permissions), creates the Start menu shortcut and, if left ticked, the desktop one, and is removed
+from Windows *Apps*. To update, you run the new installer over the old one; if something fails halfway, the version you had
+stays. With another folder, the usual one (`%LOCALAPPDATA%\Programs\Prime Cut Pro`) becomes a link to it, so AIs already
+connected keep finding it. With no questions: `PrimeCutPro-Setup.exe /VERYSILENT /DIR="folder"`.
+
+It is defined in `instalador/instalador.iss` and `instalador/codigo.iss`, and `tests/instalador.ps1` tests it without
+touching the copy you have installed.
 
 **Publishing a version:** bump the version in `src/PrimeCut.App/PrimeCut.App.csproj` and `ui/package.json`, add the
 dated entry in `web/lib/novedades.ts`, rebuild the web demo (`npm --prefix ui run build:demo`, which

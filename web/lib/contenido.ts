@@ -788,7 +788,7 @@ export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
-  { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo. No pide permisos de administrador y crea los accesos en Inicio y en el escritorio.' },
+  { titulo: 'Instala', texto: 'Descarga el instalador, ábrelo y sigue los pasos. No pide permisos de administrador.' },
   { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 59 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]

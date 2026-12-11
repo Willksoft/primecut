@@ -751,7 +751,7 @@ export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
-  { titulo: 'Install', texto: 'Download the installer and open it. It doesn\'t ask for administrator permissions and creates shortcuts in Start and on the desktop.' },
+  { titulo: 'Install', texto: 'Download the installer, open it and follow the steps. No administrator permissions needed.' },
   { titulo: 'Import or pick a template', texto: 'Drag in your videos, photos, and music, open one of the 59 templates and change the text, or ask the agent.' },
   { titulo: 'Export', texto: 'Press Ctrl+E, choose the network, and save the video to your computer.' },
 ]

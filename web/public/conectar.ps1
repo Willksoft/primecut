@@ -56,8 +56,9 @@
                 throw (Get-Texto 'El instalador llegó dañado y lo he borrado. Vuelve a intentarlo.' 'The installer arrived damaged, so I deleted it. Try again.')
             }
         }
-        Write-Paso 'Lo instalo. Tarda un minuto; al acabar sale un aviso: pulsa Aceptar.' 'Installing. It takes a minute; when the message appears, press OK.'
-        Start-Process -FilePath $instalador -Wait
+        Write-Paso 'Se abre el instalador: sigue los pasos de su ventana.' 'The installer is opening: follow the steps in its window.'
+        # Sin -Wait: esperaria tambien a que se cierre la aplicacion que se abre al terminar.
+        (Start-Process -FilePath $instalador -PassThru).WaitForExit()
         Remove-Item -LiteralPath $instalador -Force -ErrorAction SilentlyContinue
         if (-not (Test-Path -LiteralPath $consola)) { throw (Get-Texto 'No terminó de instalarse. Instálalo desde https://primecutpro.app/descargar y repite esta orden.' 'It did not finish installing. Install it from https://primecutpro.app/en/download and run this command again.') }
     }

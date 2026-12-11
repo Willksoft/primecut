@@ -83,10 +83,15 @@ internal static class Updates
     {
         // La de la Store y la de Mac no se instalan solas: siguen el enlace de descarga.
         if (OpenWith.Packaged || !OperatingSystem.IsWindows()) return null;
-        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\PrimeCutPro");
-        if (key?.GetValue("InstallLocation") is not string folder || folder.Length == 0) return null;
         static string Plain(string path) => Path.GetFullPath(path).TrimEnd('\\');
-        return Plain(folder).Equals(Plain(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase) ? Plain(folder) : null;
+        // «_is1» es la de Inno Setup; la otra, la del instalador de las versiones 1.9.0 y anteriores.
+        foreach (var name in new[] { "PrimeCutPro_is1", "PrimeCutPro" })
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{name}");
+            if (key?.GetValue("InstallLocation") is not string folder || folder.Length == 0) continue;
+            if (Plain(folder).Equals(Plain(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase)) return Plain(folder);
+        }
+        return null;
     }
 
     private static string UpdateFolder => Path.Combine(Path.GetTempPath(), "PrimeCutPro-actualizacion");
@@ -95,8 +100,8 @@ internal static class Updates
     private static string ReopenMark => Path.Combine(UpdateFolder, "reabrir");
 
     /// <summary>
-    /// Baja el instalador de la versión nueva, lo desempaqueta y deja un ayudante esperando a que la aplicación se
-    /// cierre para instalarla en silencio (los proyectos no se tocan y el FFmpeg que ya estaba se queda).
+    /// Baja el instalador de la versión nueva y deja un ayudante esperando a que la aplicación se cierre para
+    /// instalarla en silencio, en la misma carpeta (los proyectos no se tocan).
     /// Devuelve false si esta copia no salió del instalador: entonces hay que descargarla a mano.
     /// </summary>
     public static async Task<bool> PrepareAsync(string url, CancellationToken cancel)
@@ -127,32 +132,20 @@ internal static class Updates
                 throw new InvalidOperationException("Lo descargado no es el instalador de Prime Cut Pro.");
         }
 
-        // El instalador es un paquete de IExpress: /C con /T solo desempaqueta, sin instalar nada todavía.
-        var unpacked = Path.Combine(folder, "paquete");
-        Directory.CreateDirectory(unpacked);
-        var extract = new ProcessStartInfo(setup) { UseShellExecute = false, CreateNoWindow = true };
-        extract.Arguments = $"/Q /C /T:{ShortPath(unpacked)}";
-        using (var process = Process.Start(extract) ?? throw new InvalidOperationException("No se pudo abrir el instalador."))
-        {
-            await process.WaitForExitAsync(cancel).WaitAsync(TimeSpan.FromMinutes(5), cancel);
-        }
-        var script = Path.Combine(unpacked, "instalar.ps1");
-        if (!File.Exists(script) || !File.Exists(Path.Combine(unpacked, "app.zip")))
-            throw new InvalidOperationException("No se pudo desempaquetar el instalador.");
-
         // El ayudante espera a que se cierre esta ventana, instala y, si se pidió, la vuelve a abrir.
         static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
+        var where = $"/DIR=\"{target}\"";
         var helper = Path.Combine(folder, "actualizar.ps1");
         File.WriteAllText(helper, $$"""
             # Lo escribió Prime Cut Pro {{Current}}: instala la versión nueva cuando la aplicación se cierra.
             $ErrorActionPreference = 'Stop'
             try { Wait-Process -Id {{Environment.ProcessId}} -ErrorAction Stop } catch { <# ya estaba cerrada #> }
             $log = Join-Path {{Quote(folder)}} 'instalacion.txt'
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{Quote(script)}} -Target {{Quote(target)}} -Silencioso *> $log
-            if ($LASTEXITCODE -ne 0) {
+            $run = Start-Process -FilePath {{Quote(setup)}} -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', {{Quote(where)}}, "/LOG=`"$log`"" -Wait -PassThru
+            if ($run.ExitCode -ne 0) {
+                # Si algo falla, el instalador deja la versión que había.
                 Add-Type -AssemblyName System.Windows.Forms
-                [System.Windows.Forms.MessageBox]::Show("No se pudo actualizar Prime Cut Pro:`n$(Get-Content -LiteralPath $log -Raw)", 'Prime Cut Pro', 'OK', 'Error') | Out-Null
-                exit 1
+                [System.Windows.Forms.MessageBox]::Show("No se pudo actualizar Prime Cut Pro (código $($run.ExitCode)). Sigues con la versión que tenías.`n`nDetalles: $log", 'Prime Cut Pro', 'OK', 'Error') | Out-Null
             }
             if (Test-Path -LiteralPath {{Quote(ReopenMark)}}) { Start-Process -FilePath (Join-Path {{Quote(target)}} 'Prime Cut Pro.exe') }
             """, new System.Text.UTF8Encoding(true));
@@ -170,15 +163,4 @@ internal static class Updates
     {
         if (Directory.Exists(UpdateFolder)) File.WriteAllText(ReopenMark, "");
     }
-
-    /// <summary>IExpress no entiende rutas entre comillas: con espacios se le da el nombre corto de Windows.</summary>
-    private static string ShortPath(string path)
-    {
-        if (!path.Contains(' ')) return path;
-        var buffer = new System.Text.StringBuilder(1024);
-        return GetShortPathName(path, buffer, buffer.Capacity) > 0 ? buffer.ToString() : path;
-    }
-
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, int size);
 }

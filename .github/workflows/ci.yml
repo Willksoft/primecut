@@ -103,6 +103,8 @@ jobs:
       - name: Aplicación
         run: dotnet build src/PrimeCut.App -c Release --nologo -o app
       # Instalar encima con el Node en uso o con un fallo a mitad no puede dejar el programa roto.
+      - name: Inno Setup
+        run: choco upgrade innosetup -y --no-progress
       - name: Instalador
         shell: powershell
         run: ./tests/instalador.ps1

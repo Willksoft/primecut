@@ -48,8 +48,8 @@ Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápi
 el agente de IA.
 
 **Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Actualizar».
-La aplicación baja la versión nueva y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos, ajustes y
-el FFmpeg que ya tenías se quedan. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
+La aplicación baja la versión nueva y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos y ajustes se
+quedan. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
 está «Buscar ahora», el interruptor para apagar el aviso y «Guardar informe» (equipo, versiones y últimos errores, sin proyectos,
 para mandarlo desde Soporte). El instalador no está firmado, así que Windows puede avisar
 la primera vez («Más información» → «Ejecutar de todas formas»). Para firmarlo, `instalador/crear.ps1` llama a
@@ -114,11 +114,18 @@ incluido, y los sonidos de las plantillas.
 .\instalador.cmd
 ```
 
-Crea `dist\PrimeCutPro-Setup.exe` (unos 325 MB, tarda unos 10 minutos en este equipo), que lleva FFmpeg dentro para equipos
-sin nada instalado; hay un solo instalador. FFmpeg es GPL: para uso propio no hay nada que hacer; si repartes el instalador,
-hay que cumplir su licencia. Instala para el usuario actual (sin permisos de administrador), crea accesos en el
-menú Inicio y el escritorio y se quita desde *Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo
-encima. El normal necesita FFmpeg en el equipo.
+Necesita [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 o posterior (`winget install JRSoftware.InnoSetup`) y FFmpeg en
+el equipo. Crea `dist\PrimeCutPro-Setup.exe`, que lleva FFmpeg dentro para equipos sin nada instalado; hay un solo
+instalador. FFmpeg es GPL: para uso propio no hay nada que hacer; si repartes el instalador, hay que cumplir su licencia.
+
+Es un asistente en español o inglés, según Windows: bienvenida, carpeta, progreso y final. Instala para el usuario actual
+(sin permisos de administrador), crea los accesos del menú Inicio y, si se deja marcado, del escritorio, y se quita desde
+*Aplicaciones* de Windows. Para actualizar se ejecuta el instalador nuevo encima; si algo falla a mitad, queda la versión
+que había. Con otra carpeta, la de siempre (`%LOCALAPPDATA%\Programs\Prime Cut Pro`) pasa a ser un enlace a ella, para que
+las IA ya conectadas lo sigan encontrando. Sin preguntas: `PrimeCutPro-Setup.exe /VERYSILENT /DIR="carpeta"`.
+
+Se define en `instalador/instalador.iss` y `instalador/codigo.iss`, y `tests/instalador.ps1` lo prueba sin tocar la copia
+que tengas instalada.
 
 **Publicar una versión:** sube la versión en `src/PrimeCut.App/PrimeCut.App.csproj` y `ui/package.json`, añade la
 entrada con fecha en `web/lib/novedades.ts`, vuelve a construir la demo web (`npm --prefix ui run build:demo`, que la

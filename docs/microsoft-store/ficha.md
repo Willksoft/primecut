@@ -90,7 +90,7 @@ Para leer y exportar video usa FFmpeg, que va dentro del instalador.
 
 ## Lo que falta para poder enviar
 
-1. **El paquete.** La Store acepta un MSIX, o un instalador EXE/MSI alojado en una dirección HTTPS fija para cada versión y que se instale en silencio. El instalador actual es IExpress con PowerShell (`instalador/crear.ps1`) y no tiene dirección pública. Con MSIX, la propia Store firma el paquete; con EXE/MSI hace falta firmarlo con un certificado de firma de código. Hay que confirmar los requisitos vigentes en Partner Center.
+1. **El paquete.** La Store acepta un MSIX, o un instalador EXE/MSI alojado en una dirección HTTPS fija para cada versión y que se instale en silencio. El instalador actual es de Inno Setup (`instalador/crear.ps1`), se instala en silencio con `/VERYSILENT` y está en GitHub Releases. Con MSIX, la propia Store firma el paquete; con EXE/MSI hace falta firmarlo con un certificado de firma de código. Hay que confirmar los requisitos vigentes en Partner Center.
 2. **Sonidos con licencia que no permite redistribuirlos.** El instalador lleva los paquetes SND («no se pueden redistribuir ni vender tal cual») y audios sacados de videos de otras personas (`audios-plantillas/LEEME.md`). La Store pide declarar que tienes los derechos de todo lo que va en la aplicación.
 3. **Avisos de licencia.** Las licencias de MODNet, Inter y Lucide no viajan con la aplicación y no hay pantalla de licencias.
 4. **Control por IA encendido de fábrica** (`ui/src/model/preferences.ts`): mejor apagado antes de publicar.

@@ -5638,7 +5638,6 @@
 "No se pudo descargar Node. Revisa la conexión.":"Could not download Node. Check the connection.",
 "No se pudo descargar.":"Could not download.",
 "No se pudo descargar. Revisa la conexión.":"Could not download. Check the connection.",
-"No se pudo desempaquetar el instalador.":"Could not unpack the installer.",
 "No se pudo dibujar el SVG: ¿está abierta la pestaña?":"Could not draw the SVG: is the tab open?",
 "No se pudo dibujar el SVG.":"The SVG could not be drawn.",
 "No se pudo escribir el recorte: {0}":"Could not write the cutout: {0}",

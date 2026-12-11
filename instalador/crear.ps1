@@ -1,85 +1,45 @@
-﻿# Empaqueta la carpeta app\ en dist\PrimeCutPro-Setup.exe con IExpress, que trae Windows.
-# El instalador lleva dentro FFmpeg y funciona en un equipo sin nada instalado: no hay otra versión.
-param([string]$App)
+﻿# Convierte la carpeta app\ en dist\PrimeCutPro-Setup.exe, un asistente de instalación hecho con Inno Setup.
+# Lleva dentro FFmpeg y funciona en un equipo sin nada instalado: no hay otra versión.
+#
+#   -App      la aplicación, si no es app\
+#   -Salida   dónde dejarlo, si no es dist\
+#   -Prueba   un instalador de pruebas (PrimeCutPro-Prueba.exe): no toca los accesos directos ni la copia de verdad
+#   -SinFFmpeg  solo con -Prueba: más pequeño
+param([string]$App, [string]$Salida, [string]$Version, [switch]$Prueba, [switch]$SinFFmpeg)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $App) { $App = Join-Path $root 'app' }
-$dist = Join-Path $root 'dist'
-$staging = Join-Path $dist 'paquete'
-$setup = Join-Path $dist 'PrimeCutPro-Setup.exe'
+if (-not $Salida) { $Salida = Join-Path $root 'dist' }
+$setup = Join-Path $Salida $(if ($Prueba) { 'PrimeCutPro-Prueba.exe' } else { 'PrimeCutPro-Setup.exe' })
+$exe = Join-Path $App 'Prime Cut Pro.exe'
+if (-not (Test-Path -LiteralPath $exe)) { throw 'Primero genera la aplicación con publicar.cmd.' }
 
-if (-not (Test-Path -LiteralPath (Join-Path $app 'Prime Cut Pro.exe'))) { throw 'Primero genera la aplicación con publicar.cmd.' }
+$folders = "$env:LOCALAPPDATA\Programs\Inno Setup 6", "${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6"
+$iscc = @((Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source) + @($folders | ForEach-Object { Join-Path $_ 'ISCC.exe' }) |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+if (-not $iscc) { throw 'Falta Inno Setup 6.7 o posterior: https://jrsoftware.org/isdl.php (o «winget install JRSoftware.InnoSetup»).' }
+
+if (-not $Version) { $Version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion.Split('+')[0] }
 # Con certificado (ver firmar.ps1), la aplicación va firmada dentro del paquete y el instalador también.
-& (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos (Join-Path $app 'Prime Cut Pro.exe')
-New-Item -ItemType Directory -Force -Path $staging | Out-Null
-$zip = Join-Path $staging 'app.zip'
-if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'instalar.ps1'), (Join-Path $PSScriptRoot 'desinstalar.ps1') -Destination $staging -Force
+if (-not $Prueba) { & (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos $exe }
+
+$pieces = @(Get-ChildItem -LiteralPath $App -Force | ForEach-Object { $_.Name }) -join '|'
+$options = '/Q', "/DApp=$App", "/DVersion=$Version", "/DPiezas=$pieces", "/DSalida=$Salida"
+if ($Prueba) { $options += '/DPrueba' }
+if (-not ($Prueba -and $SinFFmpeg)) {
+    $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
+    # winget deja en el PATH un enlace: se usa el archivo de verdad.
+    $link = (Get-Item -LiteralPath $ffmpeg).Target
+    if ($link) { $ffmpeg = @($link)[0] }
+    $bin = Split-Path $ffmpeg
+    $license = Join-Path (Split-Path $bin) 'LICENSE'
+    if (-not (Test-Path -LiteralPath $license)) { throw "No encuentro la licencia de FFmpeg en $license; sin ella no se puede incluir." }
+    $options += "/DFFmpeg=$bin", "/DLicencia=$license"
+}
+
+New-Item -ItemType Directory -Force -Path $Salida | Out-Null
 if (Test-Path -LiteralPath $setup) { Remove-Item -LiteralPath $setup -Force }
-
-$files = 'app.zip', 'instalar.ps1', 'desinstalar.ps1'
-$tools = Join-Path $staging 'ffmpeg.zip'
-if (Test-Path -LiteralPath $tools) { Remove-Item -LiteralPath $tools -Force }
-$ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
-# winget deja en el PATH un enlace: se copia el archivo de verdad.
-$link = (Get-Item -LiteralPath $ffmpeg).Target
-if ($link) { $ffmpeg = @($link)[0] }
-$bin = Split-Path $ffmpeg
-$license = Join-Path (Split-Path $bin) 'LICENSE'
-if (-not (Test-Path -LiteralPath $license)) { throw "No encuentro la licencia de FFmpeg en $license; sin ella no se puede incluir." }
-$notice = Join-Path $staging 'FFmpeg-LICENSE.txt'
-Copy-Item -LiteralPath $license -Destination $notice -Force
-Compress-Archive -Path $ffmpeg, (Join-Path $bin 'ffprobe.exe'), $notice -DestinationPath $tools
-Remove-Item -LiteralPath $notice -Force
-$files += 'ffmpeg.zip'
-$strings = (0..($files.Count - 1) | ForEach-Object { "FILE$_=`"$($files[$_])`"" }) -join "`r`n"
-$entries = (0..($files.Count - 1) | ForEach-Object { "%FILE$_%=" }) -join "`r`n"
-
-$sed = Join-Path $dist 'paquete.sed'
-@"
-[Version]
-Class=IEXPRESS
-SEDVersion=3
-[Options]
-PackagePurpose=InstallApp
-ShowInstallProgramWindow=1
-HideExtractAnimation=0
-UseLongFileName=1
-InsideCompressed=0
-CAB_FixedSize=0
-CAB_ResvCodeSigning=0
-RebootMode=N
-InstallPrompt=%InstallPrompt%
-DisplayLicense=%DisplayLicense%
-FinishMessage=%FinishMessage%
-TargetName=%TargetName%
-FriendlyName=%FriendlyName%
-AppLaunched=%AppLaunched%
-PostInstallCmd=%PostInstallCmd%
-AdminQuietInstCmd=%AdminQuietInstCmd%
-UserQuietInstCmd=%UserQuietInstCmd%
-SourceFiles=SourceFiles
-[Strings]
-InstallPrompt=
-DisplayLicense=
-FinishMessage=
-TargetName=$setup
-FriendlyName=Prime Cut Pro
-AppLaunched=powershell.exe -NoProfile -ExecutionPolicy Bypass -File instalar.ps1
-PostInstallCmd=<None>
-AdminQuietInstCmd=
-UserQuietInstCmd=
-$strings
-[SourceFiles]
-SourceFiles0=$staging\
-[SourceFiles0]
-$entries
-"@ | Set-Content -LiteralPath $sed -Encoding Default
-
-# IExpress no entiende rutas entre comillas: se le da el nombre desde su carpeta.
-Start-Process -FilePath "$env:SystemRoot\System32\iexpress.exe" -ArgumentList '/N', 'paquete.sed' -WorkingDirectory $dist -Wait
-if (-not (Test-Path -LiteralPath $setup)) { throw 'IExpress no generó el instalador.' }
-Remove-Item -LiteralPath $sed -Force
-& (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos $setup
+& $iscc @options (Join-Path $PSScriptRoot 'instalador.iss')
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup)) { throw 'Inno Setup no generó el instalador.' }
+if (-not $Prueba) { & (Join-Path $PSScriptRoot 'firmar.ps1') -Archivos $setup }
 "Listo: $setup ($([math]::Round((Get-Item -LiteralPath $setup).Length / 1MB)) MB)"

@@ -5,6 +5,10 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.9.1 — en preparación
+
+- Instalador nuevo para Windows: un asistente con bienvenida, elección de carpeta, barra de progreso y «Abrir Prime Cut Pro» al terminar, en español o inglés y con tema claro u oscuro según tu Windows. Se instala encima de la versión que tengas, si algo falla deja la que había y se quita desde «Aplicaciones» como cualquier programa.
+
 ## 1.9.0 — 2026-12-10
 
 - Elegir la mejor toma («Audio» → «Acciones»): pon varias tomas seguidas y encuentra las frases que repetiste, propone la mejor de cada una (completa, sin trabarse ni muletillas) y monta el video. Con tu guion pegado, las ordena y te avisa de las que faltan. Se escucha en tu equipo, sin internet.

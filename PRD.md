@@ -243,7 +243,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 
 ## 9. Distribución y derechos
 
-- Instalador por usuario, sin permisos de administrador; un solo instalador, con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas y, con «Actualizar», baja el instalador y la instala al cerrarse.
+- Instalador por usuario, sin permisos de administrador, hecho con Inno Setup (bienvenida, carpeta, progreso y final); un solo instalador, con FFmpeg dentro (GPL: si se reparte, hay que cumplir su licencia). La aplicación avisa de versiones nuevas y, con «Actualizar», baja el instalador y la instala al cerrarse.
 - Repositorio público en GitHub (Willksoft/primecut), código abierto con licencia MIT desde el 8/12/2026; el material de terceros y la marca quedan fuera (`AVISOS-DE-TERCEROS.md`).
 - **Antes de vender:** el audio de `audios`, `audios-plantillas`, `sonidos-plantillas`, parte de `ejemplo/` y varios paquetes de sonido vienen de terceros. Van en el repositorio y en los instaladores, marcados en `AVISOS-DE-TERCEROS.md`; sin derechos no se puede vender.
 - Mac: `.dmg` y `.zip` sin firmar ni notarizar (hace falta una cuenta de Apple Developer). Linux: `.AppImage` y `.deb` (el `.deb` instala FFmpeg y zenity); se pueden publicar en GitHub Releases y, más adelante, en Flathub o la Snap Store. Ninguno se publica sin pedirlo.

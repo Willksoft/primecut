@@ -3,6 +3,12 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.9.1',
+    cambios: [
+      'New Windows installer: a wizard with a welcome, a choice of folder, a progress bar and “Launch Prime Cut Pro” at the end, in English or Spanish and in light or dark to match your Windows. It installs over the version you have, leaves the old one if anything fails, and is removed from “Apps” like any other program.',
+    ],
+  },
+  {
     numero: '1.9.0',
     fecha: '2026-12-10',
     cambios: [

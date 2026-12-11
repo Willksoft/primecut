@@ -14,6 +14,12 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 
 export const versiones: Version[] = [
   {
+    numero: '1.9.1',
+    cambios: [
+      'Instalador nuevo para Windows: un asistente con bienvenida, elección de carpeta, barra de progreso y «Abrir Prime Cut Pro» al terminar, en español o inglés y con tema claro u oscuro según tu Windows. Se instala encima de la versión que tengas, si algo falla deja la que había y se quita desde «Aplicaciones» como cualquier programa.',
+    ],
+  },
+  {
     numero: '1.9.0',
     fecha: '2026-12-10',
     cambios: [
