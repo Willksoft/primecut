@@ -18,7 +18,7 @@ export const versiones: Version[] = [
     fecha: '2026-12-10',
     cambios: [
       'Instalador nuevo para Windows: un asistente con bienvenida, elección de carpeta, barra de progreso y «Abrir Prime Cut Pro» al terminar, en español o inglés y con tema claro u oscuro según tu Windows. Se instala encima de la versión que tengas, si algo falla deja la que había y se quita desde «Aplicaciones» como cualquier programa.',
-      'Todos los avisos salen en la isla de arriba y en ningún otro sitio: lo que está en marcha, los resultados, los errores y los que llevan un botón. Se acabaron los avisos de la esquina. En el inicio, en el agente o con un diálogo abierto, la isla flota arriba.',
+      'Todos los avisos salen en la isla de arriba y en ningún otro sitio: lo que está en marcha, los resultados, los errores y los que llevan un botón. Se acabaron los avisos de la esquina. En el inicio, en el agente o con un diálogo abierto, la isla flota arriba. Se estira a lo ancho, en una sola línea, sin ganar altura ni tapar los botones.',
     ],
   },
   {

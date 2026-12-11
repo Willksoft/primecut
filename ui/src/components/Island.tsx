@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Notice, Pieces, Segment } from './IslandPieces'
 import { setIslandRoom, setIslandShown, useIslandRoom, useOpenDialog } from '../islandSpace'
+import { floatingSpot, headerSpot, shiftFor } from '../islandSpot'
 import { tr } from '../i18n/lang'
 import { activitiesOf, noticeTime, passing, shortLabel, started, type Activity } from '../model/island'
 import { cancelExport, dismiss, useStore, type Toast } from '../store'
@@ -24,7 +25,8 @@ export function FloatingIsland() {
  * decir. Mientras se ve, se traga los iconos de la barra (la cabecera los esconde hacia el centro, ver Header en App.tsx).
  * - Lo que tarda (exportar, quitar el fondo…): un icono con su anillo por tarea, la primera con su nombre y su cifra; se
  *   ensancha un momento al empezar y, con un toque, enseña todas con su tiempo restante y «Cancelar».
- * - Los avisos (un resultado, un error, algo con un botón): el texto entero; si no cabe en una línea, crece hacia abajo.
+ * - Los avisos (un resultado, un error, algo con un botón): el texto a todo el ancho libre de la cabecera y sin ganar altura;
+ *   si no cabe en una línea, va en dos más pequeñas, y lo que aún no quepa se ve al poner el ratón encima.
  *   Se van solos (los errores y los que llevan botón tardan más) y el último es el que se ve.
  * `floating`: la copia que flota cuando la cabecera no está a la vista; nunca se ven las dos.
  */
@@ -47,8 +49,8 @@ export function Island({ room: wanted, floating = false }: { room: boolean; floa
   const [peek, setPeek] = useState(false)
   const [flash, setFlash] = useState(false)
   const [now, setNow] = useState(() => Date.now())
-  /** Lo que mide la isla como está ahora: crece o encoge hasta ahí. */
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  /** Lo que mide la isla como está ahora y lo que se aparta del centro: crece, encoge y se mueve hasta ahí. */
+  const [size, setSize] = useState<{ width: number; height: number; shift: number; top: number | null } | null>(null)
   const zone = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const previous = useRef<Activity[]>([])
@@ -148,20 +150,6 @@ export function Island({ room: wanted, floating = false }: { room: boolean; floa
     }
   }, [openList, brief])
 
-  // Lo que ocupa el contenido: la isla crece o encoge hasta él con un movimiento suave.
-  useLayoutEffect(() => {
-    const element = content.current
-    if (!element) return
-    const measure = () => {
-      const [width, height] = [element.offsetWidth, element.offsetHeight]
-      if (width) setSize((was) => (was?.width === width && was.height === height ? was : { width, height }))
-    }
-    const watcher = new ResizeObserver(measure)
-    watcher.observe(element)
-    measure()
-    return () => watcher.disconnect()
-  }, [dialog])
-
   // ¿La enseña la cabecera? Si no, sale la que flota.
   useEffect(() => {
     if (floating) return
@@ -172,6 +160,36 @@ export function Island({ room: wanted, floating = false }: { room: boolean; floa
   const state = notice ? 'notice' : flash ? 'done' : recording ? 'recording' : hasActivities ? 'active' : 'rest'
   // Solo se ve mientras hay algo que contar.
   const shown = room && state !== 'rest'
+  // Lo que ocupa el contenido: la isla crece o encoge hasta él con un movimiento suave.
+  useLayoutEffect(() => {
+    const element = content.current
+    const place = zone.current
+    if (!element || !place) return
+    const bar = floating ? null : place.closest('.bar')
+    const measure = () => {
+      // Todo el ancho libre de la fila: lo que no cabe en una línea se aprieta en dos, sin ganar altura.
+      const spot = bar ? headerSpot(bar) : floatingSpot(dialog)
+      if (spot.right > spot.left) place.style.setProperty('--isla-ancho', `${Math.floor(spot.right - spot.left)}px`)
+      const [width, height] = [element.offsetWidth, element.offsetHeight]
+      if (!width) return
+      const center = bar ? place.getBoundingClientRect().left : window.innerWidth / 2
+      const next = { width, height, shift: shiftFor(spot, center, width), top: bar || spot.middle === null ? null : Math.max(6, Math.round(spot.middle - place.offsetHeight / 2)) }
+      setSize((was) => (was && was.width === width && was.height === height && was.shift === next.shift && was.top === next.top ? was : next))
+    }
+    const watcher = new ResizeObserver(measure)
+    watcher.observe(element)
+    if (bar) for (const el of [bar, ...bar.querySelectorAll('.actions')]) watcher.observe(el)
+    window.addEventListener('resize', measure)
+    measure()
+    // La que flota no se entera de que cambia la pantalla de debajo: mientras se ve, lo mira.
+    const timer = floating && shown ? setInterval(measure, 250) : undefined
+    return () => {
+      clearInterval(timer)
+      watcher.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [dialog, floating, wanted, shown])
+
   // La cabecera esconde sus iconos mientras la isla se ve.
   useEffect(() => {
     if (floating) return
@@ -202,7 +220,7 @@ export function Island({ room: wanted, floating = false }: { room: boolean; floa
   const island = (
     <>
       <p ref={live} className="visually-hidden" aria-live="polite" />
-      <div ref={zone} className={floating ? 'isla-zona flotante' : 'isla-zona'} popover={floating ? 'manual' : undefined} data-visible={shown ? 'si' : 'no'}>
+      <div ref={zone} className={floating ? 'isla-zona flotante' : 'isla-zona'} popover={floating ? 'manual' : undefined} data-visible={shown ? 'si' : 'no'} style={floating && size && size.top !== null ? { top: size.top } : undefined}>
         <div
           className="isla"
           role="region"
@@ -210,7 +228,7 @@ export function Island({ room: wanted, floating = false }: { room: boolean; floa
           data-estado={state}
           data-abierta={openList ? 'si' : 'no'}
           data-alta={notice && size && size.height > 40 ? 'si' : undefined}
-          style={size === null ? undefined : { width: size.width, height: notice ? size.height : undefined }}
+          style={size === null ? undefined : { width: size.width, height: notice ? size.height : undefined, translate: `calc(-50% + ${size.shift}px) 0` }}
         >
           <div className="isla-recorte">
             <div ref={content} className="isla-contenido">

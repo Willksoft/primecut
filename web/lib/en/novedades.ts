@@ -7,7 +7,7 @@ export const versiones: Version[] = [
     fecha: '2026-12-10',
     cambios: [
       'New Windows installer: a wizard with a welcome, a choice of folder, a progress bar and “Launch Prime Cut Pro” at the end, in English or Spanish and in light or dark to match your Windows. It installs over the version you have, leaves the old one if anything fails, and is removed from “Apps” like any other program.',
-      'All notices appear in the island at the top and nowhere else: what is running, results, errors and those with a button. No more notices in the corner. On the home screen, in the agent or with a dialog open, the island floats at the top.',
+      'All notices appear in the island at the top and nowhere else: what is running, results, errors and those with a button. No more notices in the corner. On the home screen, in the agent or with a dialog open, the island floats at the top. It stretches sideways, on a single line, without getting taller or covering the buttons.',
     ],
   },
   {

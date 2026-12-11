@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 8ee2ff469db5 -->
+<!-- fuente: CHANGELOG.md 47d72cc3d873 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -9,7 +9,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 ## 1.9.1 — 2026-12-10
 
 - New Windows installer: a wizard with a welcome, a choice of folder, a progress bar and “Launch Prime Cut Pro” at the end, in English or Spanish and in light or dark to match your Windows. It installs over the version you have, leaves the old one if anything fails, and is removed from “Apps” like any other program.
-- All notices appear in the island at the top and nowhere else: what is running, results, errors and those with a button. No more notices in the corner. On the home screen, in the agent or with a dialog open, the island floats at the top.
+- All notices appear in the island at the top and nowhere else: what is running, results, errors and those with a button. No more notices in the corner. On the home screen, in the agent or with a dialog open, the island floats at the top. It stretches sideways, on a single line, without getting taller or covering the buttons.
 
 ## 1.9.0 — 2026-12-10
 

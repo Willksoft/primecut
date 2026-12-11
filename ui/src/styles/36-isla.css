@@ -2,7 +2,7 @@
    El único sitio donde la aplicación dice lo que pasa: una píldora negra en el centro exacto de la barra, solo mientras
    hay algo que decir. Lo que está en marcha va en una fila, a la altura de los iconos de la barra: cada tarea es un icono
    con su anillo de avance, la primera con su nombre y su cifra; con un toque se ensancha y enseña todas. Los avisos
-   enseñan su texto entero: si no cabe en una línea, crece hacia abajo. Todo con un movimiento suave y sin rebote.
+   ocupan todo el ancho libre de la fila, a esa misma altura. Todo con un movimiento suave y sin rebote.
    Mientras se ve, se traga los iconos de la barra (los de archivo y los módulos, que van hacia el centro y desaparecen
    del más cercano al más lejano) y, al retirarse, los suelta con un rebote. Cuando la cabecera no está a la vista, la
    misma isla flota arriba, por encima de todo. */
@@ -124,6 +124,7 @@ html:not(.phone) .bar[data-tragada='si'] :is(.actions.start > button, .centro .s
   transition:
     width 0.55s var(--suave),
     height 0.55s var(--suave),
+    translate 0.55s var(--suave),
     box-shadow 0.4s ease,
     opacity 0.3s ease,
     scale 0.5s var(--suave),
@@ -145,6 +146,7 @@ html:not(.phone) .bar[data-tragada='si'] :is(.actions.start > button, .centro .s
   transition:
     width 0.55s var(--suave),
     height 0.55s var(--suave),
+    translate 0.55s var(--suave),
     box-shadow 0.4s ease,
     opacity 0.3s ease 0.3s,
     scale 0.5s var(--suave) 0.3s,
@@ -175,7 +177,8 @@ html:not(.phone) .bar[data-tragada='si'] :is(.actions.start > button, .centro .s
   display: flex;
   align-items: center;
   width: max-content;
-  max-width: clamp(240px, calc(100vw - 600px), 840px);
+  /* Todo el ancho libre de su fila (lo mide el JS, ver islandSpot.ts). */
+  max-width: var(--isla-ancho, clamp(240px, calc(100vw - 600px), 840px));
   height: var(--isla-alto);
   min-width: 0;
 }
@@ -257,7 +260,7 @@ button.isla-cabeza:focus-visible {
 
 .isla-texto {
   min-width: 0;
-  max-width: 220px;
+  max-width: 420px;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: start;
@@ -278,7 +281,6 @@ button.isla-cabeza:focus-visible {
   align-items: stretch;
   height: auto;
   min-height: var(--isla-alto);
-  max-width: min(620px, clamp(260px, calc(100vw - 600px), 840px));
 }
 
 .isla[data-alta='si'] {
@@ -291,7 +293,7 @@ button.isla-cabeza:focus-visible {
   align-items: center;
   gap: 9px;
   min-width: 0;
-  padding: 5px 7px 5px 9px;
+  padding: 3px 7px 3px 9px;
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.35;
@@ -310,11 +312,32 @@ button.isla-cabeza:focus-visible {
 .isla-aviso-texto {
   flex: 1 1 auto;
   min-width: 0;
-  max-height: 8lh;
-  overflow: hidden auto;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   user-select: text;
+}
+
+/* No cabe a lo ancho: dos líneas más pequeñas, a la misma altura. Con el ratón encima se lee entero. */
+.isla-aviso[data-lineas='2'] .isla-aviso-texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.22;
+}
+
+.isla-aviso[data-lineas='2']:hover .isla-aviso-texto {
+  -webkit-line-clamp: 12;
+}
+
+@media (width < 640px) {
+  .isla-aviso[data-lineas='2'] .isla-aviso-texto {
+    -webkit-line-clamp: 6;
+    font-size: 12px;
+  }
 }
 
 /* Lo que sigue en marcha mientras se lee un aviso: solo sus anillos. */
@@ -387,10 +410,6 @@ button.isla-cabeza:focus-visible {
   overflow: visible;
   border: 0;
   background: none;
-}
-
-.isla-zona.flotante .isla .isla-contenido {
-  max-width: min(440px, calc(100vw - 24px));
 }
 
 /* El anillo de avance, con el icono de la tarea dentro. */

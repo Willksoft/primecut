@@ -1,5 +1,5 @@
 /** Lo de dentro de la isla: las tareas con su anillo, el resultado y los avisos. */
-import { useId, type ComponentType } from 'react'
+import { useId, useLayoutEffect, useRef, type ComponentType } from 'react'
 import { CircleAlert, CircleCheck, Info, Scissors, Sparkles, Upload, X } from '../icons'
 import { locale, tr } from '../i18n/lang'
 import { clockLeft, remainingSeconds, shortLabel, type Activity } from '../model/island'
@@ -111,15 +111,31 @@ export function Pieces({ state, activities, now, open }: { state: string; activi
 
 const NOTICE = { info: Info, success: CircleCheck, error: CircleAlert }
 
-/** Un aviso: su icono, el texto entero (en varias líneas si hace falta), su botón si lo tiene y la equis. */
+/** Un aviso: su icono, el texto (en una línea o, si no cabe, en dos más pequeñas), su botón si lo tiene y la equis. */
 export function Notice({ toast, onHold }: { toast: Toast; onHold: (held: boolean) => void }) {
   const kind = toast.kind === 'busy' ? 'info' : toast.kind
   const Icon = NOTICE[kind]
   const { action } = toast
+  const box = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const [outer, inner] = [box.current, text.current]
+    if (!outer || !inner) return
+    const fit = () => {
+      outer.dataset.lineas = '1'
+      if (inner.scrollWidth > inner.clientWidth + 1) outer.dataset.lineas = '2'
+    }
+    const watcher = new ResizeObserver(fit)
+    watcher.observe(outer)
+    fit()
+    return () => watcher.disconnect()
+  }, [])
+
   return (
-    <div className={`isla-aviso ${kind}`} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)}>
+    <div ref={box} className={`isla-aviso ${kind}`} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)}>
       <Icon size={18} className={kind === 'success' ? 'isla-ok' : kind === 'error' ? 'isla-mal' : 'isla-info'} aria-hidden />
-      <span className="isla-aviso-texto" translate="no">
+      <span ref={text} className="isla-aviso-texto" translate="no">
         {tr(toast.text)}
       </span>
       {action && (
