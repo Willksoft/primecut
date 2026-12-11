@@ -1,4 +1,4 @@
-<!-- fuente: README.md 1edd26fc9c41 -->
+<!-- fuente: README.md f8ddfa20917f -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -171,7 +171,7 @@ toolbar icons and only its width changes, with a smooth, bounce-free motion: eac
 (the first one with its name and figure). When it appears it **swallows the toolbar icons** (the file buttons and the
 modules head for the centre, shrinking, the nearest first) and, when it withdraws, **releases them with a bounce**. It
 widens for a moment when each task starts; one tap shows all of them, with their progress and time left, and **Cancel**
-stops an export, all in a single row. When it finishes it says «Done» (or «Failed»); while you record a voiceover, a red
+stops an export, all in a single row. When it finishes it says the result (or «Done»); errors, and results that are long or have a button, appear in a notice on the right, never in both places. While you record a voiceover, a red
 dot. With nothing going on, the modules sit in two equal halves on either side (if their names do not fit, they keep
 just the icon). In a narrow window there is no island and the notices appear as usual. With «reduce motion» on in the
 system, no animation.

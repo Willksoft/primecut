@@ -1,7 +1,7 @@
 import { newerVersion, parseUpdateInfo, shouldCheck, type UpdateInfo } from './model/updates'
 import { hosted, platform } from './platform'
 import { usePrefs } from './preferences'
-import { notify } from './store'
+import { dismiss, notify } from './store'
 
 const LAST_CHECK = 'primecut.updates.lastCheck'
 
@@ -20,7 +20,7 @@ function download(url: string): void {
  */
 async function install(info: UpdateInfo): Promise<void> {
   if (!info.instalador) return download(info.descarga)
-  notify(`Descargando la versión ${info.version}…`, { kind: 'info', key: 'update' })
+  notify(`Descargando la versión ${info.version}…`, { kind: 'busy', key: 'update' })
   const reply = await platform.installUpdate(info.instalador).catch((e: unknown) => {
     notify(`No se pudo descargar la versión nueva: ${e instanceof Error ? e.message : String(e)}`, {
       kind: 'error',
@@ -30,7 +30,10 @@ async function install(info: UpdateInfo): Promise<void> {
     return null
   })
   if (!reply) return
-  if (!reply.ready) return download(info.descarga)
+  if (!reply.ready) {
+    dismiss('update')
+    return download(info.descarga)
+  }
   notify(`La ${info.version} está lista: se instala al cerrar Prime Cut Pro.`, {
     kind: 'success',
     key: 'update',

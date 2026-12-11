@@ -86,7 +86,7 @@ export async function transcribe(language: string, style = '', color = '#c6f432'
   const { main, extra } = currentSound()
   // La música que se aparta ante la voz no se transcribe: solo estorba.
   const duckers = new Set(state.items.filter((i) => i.duck).map((i) => i.mediaId))
-  notify('Escuchando el video para escribir los subtítulos. Puede tardar varios minutos; puedes seguir editando.', { key: 'transcribe' })
+  notify('Escuchando el video para escribir los subtítulos. Puede tardar varios minutos; puedes seguir editando.', { kind: 'busy', key: 'transcribe' })
   try {
     const heard = await platform.transcribe(
       { main: main.map(exportPiece), extra: extra.filter((p) => !duckers.has(p.mediaId)).map(exportPiece) },

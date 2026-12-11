@@ -566,7 +566,7 @@
 "Al SVG le falta cerrar «{0}».":"The SVG is missing the closing of “{0}”.",
 "Al terminar":"When finished",
 "Al terminar dice «Terminado» (o «Con error») y se aparta. Mientras graba la voz muestra el punto rojo.":"When it finishes it says «Done» (or «Failed») and steps aside. While recording a voiceover it shows the red dot.",
-"Al terminar dice «Terminado» (o «Con error») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.":"When it finishes it says «Done» (or «Failed») and withdraws: the icons come back out with a bounce. While you record a voiceover it shows the red dot.",
+"Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Los errores, y los resultados largos o con un botón, salen en un aviso a la derecha. Mientras graba la voz muestra el punto rojo.":"When it finishes it says the result (or «Done») and withdraws: the icons come back out with a bounce. Errors, and results that are long or have a button, appear in a notice on the right. While you record a voiceover it shows the red dot.",
 "Al terminar dice «Terminado» (o «Con error») y se retira. Mientras graba la voz muestra el punto rojo.":"When it finishes it says «Done» (or «Failed») and withdraws. While you record a voiceover it shows the red dot.",
 "Al trazado le falta un número o está mal escrito: «{0}».":"The path is missing a number or it is badly written: “{0}”.",
 "Alarma":"Alarm",

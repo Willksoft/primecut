@@ -161,7 +161,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un proyecto) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
           'Tiene siempre la altura de los iconos y solo cambia de ancho. Tócala para ver todas las tareas, en una fila, con su tiempo restante. Exportar tiene «Cancelar». Esc o un toque fuera la encogen.',
-          'Al terminar dice «Terminado» (o «Con error») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.',
+          'Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Los errores, y los resultados largos o con un botón, salen en un aviso a la derecha. Mientras graba la voz muestra el punto rojo.',
         ],
         tips: [
           'Sin actividad no hay isla: los módulos se reparten en dos mitades iguales a cada lado. Si no caben con nombre, se quedan con el icono (el nombre sale al pasar el ratón). Mientras los iconos están dentro de la isla no se pueden pulsar. En una ventana estrecha no hay isla y los avisos salen como siempre.',

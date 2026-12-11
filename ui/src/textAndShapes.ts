@@ -64,7 +64,7 @@ export function dropText({ style, animation, animator, shape, blend }: TextDrag,
 /** Un texto leído por una voz de Windows, colocado en el cursor. */
 export async function narrate(text: string, voice: string, rate: number): Promise<void> {
   const at = player.time
-  notify('Creando la voz…', { key: 'narrate' })
+  notify('Creando la voz…', { kind: 'busy', key: 'narrate' })
   try {
     const made = await platform.speak(text, voice, rate)
     await adopt(made)

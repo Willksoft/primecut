@@ -1601,7 +1601,7 @@ export const commands = {
     if (!clip || !info || info.image || info.audioOnly) return notify('Elige un clip de video.')
 
     player.pause()
-    notify('Dando la vuelta al clip. Puedes seguir editando.', { key: 'reverse' })
+    notify('Dando la vuelta al clip. Puedes seguir editando.', { kind: 'busy', key: 'reverse' })
     try {
       const made = await platform.reverse(clip.mediaId, clip.from, clip.to)
       await adopt(made)

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Island } from './Island'
 import { useIslandShown } from '../islandSpace'
 import { platform } from '../platform'
-import { notify, useStore } from '../store'
+import { dismiss, notify, useStore } from '../store'
+import { Toaster } from './Toaster'
 
 let root: Root | null = null
 let host: HTMLElement | null = null
@@ -120,15 +121,71 @@ describe('Island', () => {
     expect(island(element).dataset.estado).toBe('rest')
   })
 
-  test('si lo que acabó dejó un error, lo dice', async () => {
+  test('si lo que acabó dejó un error, lo cuenta su aviso y la isla se retira', async () => {
     const element = await mount()
     await act(async () => useStore.setState({ progress: 0.5, progressSince: Date.now() }))
     await act(async () => {
       notify('No se pudo exportar', { kind: 'error' })
       useStore.setState({ progress: null })
     })
-    expect(island(element).dataset.estado).toBe('failed')
-    expect(island(element).textContent).toContain('Con error')
+    expect(island(element).dataset.estado).toBe('rest')
+    expect(useStore.getState().toasts).toHaveLength(1)
+  })
+
+  test('un resultado corto sale en la isla y no se repite en la esquina', async () => {
+    const element = await mount()
+    await act(async () => notify('Pasando el sonido por los plugins.', { kind: 'busy', key: 'vst' }))
+    await act(async () => {
+      dismiss('vst')
+      notify('Plugins aplicados. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
+    })
+    expect(island(element).dataset.estado).toBe('done')
+    expect(island(element).textContent).toContain('Plugins aplicados. Ctrl+Z vuelve a como estaba')
+    expect(useStore.getState().toasts).toHaveLength(0)
+    await act(async () => void vi.advanceTimersByTime(4100))
+    expect(island(element).dataset.estado).toBe('rest')
+  })
+
+  test('un resultado con botón se queda en su aviso y la isla no lo repite', async () => {
+    const element = await mount()
+    await act(async () => useStore.setState({ progress: 0.9, progressSince: Date.now() }))
+    await act(async () => {
+      notify('«Video» exportado en 12 s', { kind: 'success', action: { label: 'Ver en carpeta', run: () => {} } })
+      useStore.setState({ progress: null })
+    })
+    expect(island(element).dataset.estado).toBe('rest')
+    expect(useStore.getState().toasts).toHaveLength(1)
+  })
+
+  test('lo que está en marcha sale en la isla y no en la esquina', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(async () => root!.render(<><Island room /><Toaster /></>))
+    await act(async () => {
+      useStore.setState({ cutting: { a: 0.2 } })
+      notify('Quitando el fondo de la persona. Tarda unos minutos; puedes seguir editando.', { kind: 'busy', key: 'cutout' })
+    })
+    expect(host.querySelectorAll('.isla .isla-seg')).toHaveLength(1)
+    expect(host.querySelector('.toast')).toBeNull()
+  })
+
+  test('«Cancelar» también para lo que se puede cancelar desde su aviso', async () => {
+    const stop = vi.fn()
+    const element = await mount()
+    await act(async () => notify('Prerenderizando el tramo: 40 %.', { kind: 'busy', key: 'prerender', action: { label: 'Cancelar', run: stop } }))
+    await act(async () => element.querySelector<HTMLButtonElement>('.isla-cancelar')!.click())
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
+  test('muchos avisos seguidos no quitan lo que está en marcha', async () => {
+    const element = await mount()
+    await act(async () => notify('Procesando el sonido.', { kind: 'busy', key: 'sound' }))
+    await act(async () => {
+      for (let i = 0; i < 6; i++) notify(`Aviso ${i}`)
+    })
+    expect(island(element).dataset.estado).toBe('active')
+    expect(useStore.getState().toasts).toHaveLength(5)
   })
 
   test('Esc cierra la lista abierta', async () => {

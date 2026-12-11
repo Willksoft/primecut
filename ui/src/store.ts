@@ -596,8 +596,14 @@ export function notify(
   if (!text) return
   const toast: Toast = { id: ++toastId, kind: options.kind ?? 'info', text, key: options.key, action: options.action }
   set((s) => ({
-    toasts: [...s.toasts.filter((t) => t.text !== text && (!toast.key || t.key !== toast.key)), toast].slice(-4),
+    toasts: latest([...s.toasts.filter((t) => t.text !== text && (!toast.key || t.key !== toast.key)), toast]),
   }))
+}
+
+/** Los cuatro últimos avisos, y todo lo que está en marcha: eso solo lo quita quien lo puso. */
+function latest(toasts: Toast[]): Toast[] {
+  const kept = new Set(toasts.filter((t) => t.kind !== 'busy').slice(-4))
+  return toasts.filter((t) => t.kind === 'busy' || kept.has(t))
 }
 
 export const dismiss = (match: number | string) =>

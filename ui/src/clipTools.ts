@@ -28,7 +28,7 @@ const TARGET_LUFS = -16
 export async function matchLoudness(): Promise<void> {
   const chosen = chosenWithSound()
   if (!chosen.length) return notify('Elige los clips con sonido que quieres igualar.')
-  notify('Midiendo el volumen…', { key: 'loudness' })
+  notify('Midiendo el volumen…', { kind: 'busy', key: 'loudness' })
   try {
     const volumes = new Map<number, number>()
     for (const clip of chosen) {
@@ -120,7 +120,7 @@ export async function reduceNoise(): Promise<void> {
   const dryOf = (c: Clip) => c.vst?.dry ?? c.mediaId
   const source = dryOf(chosen[0])
   const ids = alike(chosen, dryOf)
-  notify('Reduciendo el ruido. Puedes seguir editando.', { key: 'denoise' })
+  notify('Reduciendo el ruido. Puedes seguir editando.', { kind: 'busy', key: 'denoise' })
   try {
     const made = await platform.denoise(source)
     await adopt(made)
@@ -145,7 +145,7 @@ export async function applySound(fx: SoundFx): Promise<void> {
   const source = dryOf(chosen[0])
   if (!get().media[source]) return notify('Falta el sonido original.', { kind: 'error' })
   const ids = alike(chosen, dryOf)
-  notify('Procesando el sonido. Puedes seguir editando.', { key: 'sound' })
+  notify('Procesando el sonido. Puedes seguir editando.', { kind: 'busy', key: 'sound' })
   try {
     const made = await platform.soundFx(source, settings)
     await adopt(made)
@@ -246,7 +246,7 @@ export async function applySteady(smoothing: number, shutter: number): Promise<v
   const ids = alike(chosen, dryOf)
   const off = smoothing <= 0 && shutter <= 0
   if (off && !first.steady) return
-  if (!off) notify('Analizando el video. Puede tardar; puedes seguir editando.', { key: 'steady' })
+  if (!off) notify('Analizando el video. Puede tardar; puedes seguir editando.', { kind: 'busy', key: 'steady' })
   try {
     let id = source
     if (!off) {
@@ -301,7 +301,7 @@ export async function applyCutout(clipId?: number, detail = 352): Promise<boolea
   let matte = known?.cutout?.matte
   if (!matte) {
     set((s) => ({ cutting: { ...s.cutting, [source]: 0 } }))
-    notify('Quitando el fondo de la persona. Tarda unos minutos; puedes seguir editando.', { key: 'cutout' })
+    notify('Quitando el fondo de la persona. Tarda unos minutos; puedes seguir editando.', { kind: 'busy', key: 'cutout' })
     try {
       const made = await platform.cutout(source, detail)
       await adopt(made.matte)
@@ -372,7 +372,7 @@ export async function followTracked(): Promise<void> {
   const [left, top, right, bottom] = g.crop
   const until = Math.min(main.end, item.at + length(item))
   const from = sourceAt(main.clip, time - main.start)
-  notify('Siguiendo el movimiento…', { key: 'track' })
+  notify('Siguiendo el movimiento…', { kind: 'busy', key: 'track' })
   try {
     const points = await platform.track(main.clip.mediaId, from, sourceAt(main.clip, until - main.start), {
       x,
@@ -425,7 +425,7 @@ export async function reframeVertical(): Promise<void> {
   if (!videos.length) return notify('Añade primero videos a la pista principal.')
   const now = projectCanvas()
   const canvas = now.width / now.height > 0.6 ? canvasSize('9:16', firstPicture(get())) : now
-  notify('Buscando lo importante en cada video…', { key: 'reframe' })
+  notify('Buscando lo importante en cada video…', { kind: 'busy', key: 'reframe' })
   try {
     const plans = new Map<number, Partial<Clip>>()
     for (const clip of videos) {

@@ -6,6 +6,7 @@ export const versiones: Version[] = [
     numero: '1.9.1',
     cambios: [
       'New Windows installer: a wizard with a welcome, a choice of folder, a progress bar and “Launch Prime Cut Pro” at the end, in English or Spanish and in light or dark to match your Windows. It installs over the version you have, leaves the old one if anything fails, and is removed from “Apps” like any other program.',
+      'What is running (removing the background, subtitles, stabilizing, reducing noise…) now shows only in the island at the top and is no longer repeated in a notice on the right. When it finishes, the result is said once, and the island\'s cancel button also stops a prerender.',
     ],
   },
   {

@@ -1,13 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
-import { CircleAlert, CircleCheck, Scissors, Sparkles, Upload } from '../icons'
+import { CircleCheck, Scissors, Sparkles, Upload } from '../icons'
 import { setIslandRoom, setIslandShown } from '../islandSpace'
 import { locale, tr } from '../i18n/lang'
-import { activitiesOf, clockLeft, remainingSeconds, shortLabel, started, type Activity } from '../model/island'
-import { cancelExport, useStore } from '../store'
+import { activitiesOf, clockLeft, ending, ENDING, remainingSeconds, shortLabel, started, type Activity } from '../model/island'
+import { cancelExport, dismiss, useStore } from '../store'
 
-/** Lo que dura abierta al empezar algo, y lo que dura el «Terminado». */
+/** Lo que dura abierta al empezar algo, y lo que dura el «Terminado» o, si el resultado cabe, su texto. */
 const PEEK = 2400
 const FLASH = 2000
+const FLASH_TEXT = 4000
+/** Las letras que caben en la isla según el ancho de la ventana (ver .isla-contenido): un resultado nunca sale cortado. */
+const lettersThatFit = () => Math.min(ENDING, Math.floor((window.innerWidth - 660) / 7.4))
 
 /** Un icono para cada clase de tarea. */
 const ICONS: Record<Activity['kind'], ComponentType<{ size?: number; className?: string }>> = {
@@ -79,15 +82,15 @@ function Segment({ activity, now, full, open }: { activity: Activity; now: numbe
 }
 
 /** Lo de dentro de la isla: todo en una sola fila, siempre a la misma altura; cambia el ancho. */
-function Pieces({ state, activities, now, open }: { state: string; activities: readonly Activity[]; now: number; open: boolean }) {
-  if (state === 'done' || state === 'failed') {
+function Pieces({ state, said, activities, now, open }: { state: string; said: string; activities: readonly Activity[]; now: number; open: boolean }) {
+  if (state === 'done') {
     return (
       <span className="isla-seg">
         <span className="isla-anillo-caja" aria-hidden>
-          {state === 'done' ? <CircleCheck size={20} className="isla-ok" /> : <CircleAlert size={20} className="isla-mal" />}
+          <CircleCheck size={20} className="isla-ok" />
         </span>
-        <span className="isla-texto" translate="no">
-          {state === 'done' ? tr('Terminado') : tr('Con error')}
+        <span className="isla-texto" translate="no" title={said}>
+          {said}
         </span>
       </span>
     )
@@ -119,8 +122,9 @@ function Pieces({ state, activities, now, open }: { state: string; activities: r
  * esconde hacia el centro, ver Header en App.tsx) y enseña su avance. Siempre tiene la altura de los iconos y solo cambia
  * de ancho, con un movimiento suave: cada tarea es un icono con su anillo, la primera con su nombre y su cifra; se
  * ensancha un momento al empezar cada tarea y, con un toque, enseña todas con su tiempo restante y el botón de
- * cancelar. Al acabar deja un «Terminado» (o «Con error») y se retira soltando los iconos con un rebote. En una ventana
- * estrecha no hay isla y los avisos salen como siempre.
+ * cancelar. Al acabar dice el resultado si es corto (o «Terminado») y se retira soltando los iconos con un rebote; si lo
+ * cuenta un aviso (un error, un resultado largo o con un botón), se retira sin más. En una ventana estrecha no hay isla y
+ * los avisos salen como siempre.
  */
 export function Island({ room }: { room: boolean }) {
   const progress = useStore((s) => s.progress)
@@ -139,7 +143,7 @@ export function Island({ room }: { room: boolean }) {
 
   const [pinned, setPinned] = useState(false)
   const [peek, setPeek] = useState(false)
-  const [flash, setFlash] = useState<null | 'done' | 'failed'>(null)
+  const [flash, setFlash] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
   /** Lo que mide la isla como está ahora: crece o encoge hasta ahí. */
   const [width, setWidth] = useState<number | null>(null)
@@ -148,6 +152,8 @@ export function Island({ room }: { room: boolean }) {
   const previous = useRef<Activity[]>([])
   const seen = useRef(new Map<string, number>())
   const cancelled = useRef(false)
+  /** El último aviso que ya se había visto: los de después cuentan cómo acabó la tarea. */
+  const noted = useRef(0)
   const live = useRef<HTMLParagraphElement>(null)
 
   // Desde cuándo va cada tarea (las que no lo traen): se anota la primera vez que se ven.
@@ -163,10 +169,13 @@ export function Island({ room }: { room: boolean }) {
 
   const hasActivities = timed.length > 0
 
-  // Al empezar una tarea se abre un momento; al acabar la última, un «Terminado» y reposo.
-  useEffect(() => {
+  // Al empezar una tarea se abre un momento; al acabar la última, su resultado y reposo. Antes de pintar, para que el
+  // aviso que dice lo mismo no llegue a verse en la esquina.
+  useLayoutEffect(() => {
     const before = previous.current
     previous.current = activities
+    const result = toasts.filter((t) => t.kind !== 'busy' && t.id > noted.current).at(-1)
+    noted.current = toasts.reduce((most, t) => Math.max(most, t.id), noted.current)
     const fresh = started(before, activities)
     if (fresh.length > 0) {
       setFlash(null)
@@ -179,12 +188,14 @@ export function Island({ room }: { room: boolean }) {
       for (const gone of before) seen.current.delete(gone.id)
       if (cancelled.current) cancelled.current = false
       else {
-        const failed = useStore.getState().toasts.some((t) => t.kind === 'error')
-        setFlash(failed ? 'failed' : 'done')
-        announce(live.current, failed ? tr('Con error') : tr('Terminado'))
+        const end = ending(result, tr, lettersThatFit())
+        if (!end || (end.instead && !room)) return
+        if (end.instead) dismiss(end.instead.id)
+        setFlash(end.say)
+        announce(live.current, end.say)
       }
     }
-  }, [activities])
+  }, [activities, toasts, room])
 
   useEffect(() => {
     if (!peek) return
@@ -194,7 +205,7 @@ export function Island({ room }: { room: boolean }) {
 
   useEffect(() => {
     if (!flash) return
-    const timer = setTimeout(() => setFlash(null), FLASH)
+    const timer = setTimeout(() => setFlash(null), flash === tr('Terminado') ? FLASH : FLASH_TEXT)
     return () => clearTimeout(timer)
   }, [flash])
 
@@ -244,7 +255,7 @@ export function Island({ room }: { room: boolean }) {
     return () => setIslandRoom(false)
   }, [room])
 
-  const state = flash ?? (recording ? 'recording' : timed.length > 0 ? 'active' : 'rest')
+  const state = flash ? 'done' : (recording ? 'recording' : timed.length > 0 ? 'active' : 'rest')
   // Solo se ve mientras hay algo que contar.
   const shown = room && state !== 'rest'
   // La cabecera esconde sus iconos mientras la isla se ve.
@@ -255,7 +266,8 @@ export function Island({ room }: { room: boolean }) {
   const cancelable = openList && timed.some((a) => a.cancelable)
   const cancelAll = () => {
     cancelled.current = true
-    cancelExport()
+    if (progress !== null) cancelExport()
+    for (const toast of toasts) if (toast.kind === 'busy') toast.action?.run()
   }
   const toggle = () => (openList ? (setPinned(false), setPeek(false)) : setPinned(true))
 
@@ -268,11 +280,11 @@ export function Island({ room }: { room: boolean }) {
             <div ref={content} className="isla-contenido">
               {hasActivities ? (
                 <button className="isla-cabeza" aria-expanded={openList} onClick={toggle}>
-                  <Pieces state={state} activities={timed} now={now} open={openList} />
+                  <Pieces state={state} said={flash ?? ''} activities={timed} now={now} open={openList} />
                 </button>
               ) : (
                 <div className="isla-cabeza">
-                  <Pieces state={state} activities={timed} now={now} open={false} />
+                  <Pieces state={state} said={flash ?? ''} activities={timed} now={now} open={false} />
                 </div>
               )}
               {cancelable && (

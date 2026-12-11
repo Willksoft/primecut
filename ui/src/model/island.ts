@@ -11,7 +11,7 @@ export interface ActivityInput {
   cutting: Record<string, number>
   /** Nombre de cada video por su identificador (para decir de cuál se trata). */
   names: Record<string, string>
-  toasts: readonly { id: number; kind: string; text: string; key?: string }[]
+  toasts: readonly { id: number; kind: string; text: string; key?: string; action?: unknown }[]
 }
 
 export interface Activity {
@@ -47,7 +47,9 @@ export function activitiesOf(input: ActivityInput): Activity[] {
   }
   for (const toast of input.toasts) {
     if (toast.kind !== 'busy') continue
-    out.push({ id: `busy:${toast.key ?? toast.id}`, kind: 'busy', label: toast.text, fraction: null, since: null, cancelable: false })
+    // «Quitar fondo» ya está arriba, con su avance.
+    if (toast.key === 'cutout' && Object.keys(input.cutting).length > 0) continue
+    out.push({ id: `busy:${toast.key ?? toast.id}`, kind: 'busy', label: toast.text, fraction: null, since: null, cancelable: toast.action !== undefined })
   }
   return out
 }
@@ -60,6 +62,19 @@ function clamp(value: number): number {
 export function shortLabel(text: string): string {
   const first = text.split(/(?<=[.!?…])\s+/)[0] ?? text
   return first.replace(/[.\s]+$/, '')
+}
+
+/** Lo que cabe en la isla al acabar; un resultado más largo se lee mejor en su aviso. */
+export const ENDING = 60
+
+/**
+ * Cómo acaba la isla, para que el resultado se diga una sola vez: con su propio texto si es corto (y entonces su aviso
+ * sobra), callada si lo cuenta un aviso (errores, resultados largos o con un botón) o con «Terminado» si nadie dice nada.
+ */
+export function ending<T extends { kind: string; text: string; action?: unknown }>(result: T | undefined, translate: (text: string) => string, most = ENDING): { say: string; instead?: T } | null {
+  if (!result) return { say: translate('Terminado') }
+  const say = translate(result.text).replace(/[.\s]+$/, '')
+  return result.kind === 'success' && !result.action && say.length <= most ? { say, instead: result } : null
 }
 
 /** Segundos que faltan, o null mientras no haya datos para decirlo con sentido. */

@@ -257,6 +257,11 @@ button.isla-cabeza:focus-visible {
   animation: isla-entra 0.45s var(--suave) both;
 }
 
+/* El resultado se lee entero. */
+.isla[data-estado='done'] .isla-texto {
+  max-width: 460px;
+}
+
 .isla-cifra {
   flex: none;
   font-variant-numeric: tabular-nums;

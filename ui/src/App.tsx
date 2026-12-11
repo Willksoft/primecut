@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { commands } from './commands'
 import { AgentsDialog } from './components/AgentsDialog'
 import { AgentButton, AgentScreen } from './components/AgentScreen'
-import { abrirAgente } from './agente'
+import { abrirAgente, useAgente } from './agente'
 import { CompoundBar } from './components/CompoundBar'
 import { SequenceBar } from './components/SequenceBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -446,6 +446,9 @@ function useIconosTragados(barra: RefObject<HTMLElement | null>, tragada: boolea
 function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
+  // En la pantalla de inicio y en la del agente la barra no se ve: lo que esté en marcha sale en sus avisos.
+  const tapada = useStore((s) => s.screen === 'home')
+  const conAgente = useAgente((s) => s.abierta)
   const hint = useHint()
   const { barra, caben, cabeIsla, apretada } = useNombresQueCaben(rail)
   const tragada = useIslandShown()
@@ -462,7 +465,7 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
       {!phone && (
         <div className="centro">
           {!rail && <Sections part={0} />}
-          <Island room={cabeIsla} />
+          <Island room={cabeIsla && !tapada && !conAgente} />
           {!rail && <Sections part={1} />}
         </div>
       )}

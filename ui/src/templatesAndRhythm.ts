@@ -31,7 +31,7 @@ export async function packProject(): Promise<void> {
       action: 'Empaquetar',
     })
     if (!yes) return
-    notify('Empaquetando el proyecto…', { key: 'pack' })
+    notify('Empaquetando el proyecto…', { kind: 'busy', key: 'pack' })
     const done = await platform.pack(project, get().project ?? 'Proyecto')
     dismiss('pack')
     if (!done) return
@@ -83,9 +83,9 @@ export function markRhythm(every: number | 'peaks' = 1): void {
   notify(`${made.length} ${name === 'Pico' ? 'picos' : 'golpes'} marcados en la regla. Lo que muevas o recortes se pega a ellos.`, { kind: 'success' })
 }
 
-/** Pone un marcador en cada cambio de plano del video elegido (o del que estÃ¡ bajo el cursor). `sensitivity` de 0 a 1: mÃ¡s baja, mÃ¡s cambios. */
+/** Pone un marcador en cada cambio de plano del video elegido (o del que está bajo el cursor). `sensitivity` de 0 a 1: más baja, más cambios. */
 export async function markScenes(sensitivity = 0.3): Promise<void> {
-  if (!hosted) return notify('Detectar escenas necesita la aplicaciÃ³n de escritorio.')
+  if (!hosted) return notify('Detectar escenas necesita la aplicación de escritorio.')
   const { clips, items, media, selection } = get()
   const starts = clips.reduce<number[]>((list, c, i) => [...list, i ? list[i - 1] + length(clips[i - 1]) : 0], [])
   const pictures = [...items.map((i) => ({ c: i as Clip, at: i.at })), ...clips.map((c, i) => ({ c, at: starts[i] }))].filter(({ c }) => {
@@ -96,11 +96,11 @@ export async function markScenes(sensitivity = 0.3): Promise<void> {
   const chosen = pictures.find(({ c }) => selection.includes(c.id)) ?? pictures.find(({ c, at }) => now >= at && now < at + length(c)) ?? pictures[0]
   if (!chosen) return notify('Hace falta un video en el timeline.', { kind: 'error' })
   const { c, at } = chosen
-  notify('Buscando los cambios de planoâ€¦', { key: 'scenes' })
+  notify('Buscando los cambios de plano…', { kind: 'busy', key: 'scenes' })
   try {
     const cuts = await platform.scenes(c.mediaId, c.from, c.to, sensitivity)
     dismiss('scenes')
-    if (!cuts.length) return notify('No he encontrado cambios de plano: prueba con mÃ¡s sensibilidad.', { kind: 'error' })
+    if (!cuts.length) return notify('No he encontrado cambios de plano: prueba con más sensibilidad.', { kind: 'error' })
     const made = cuts.map((cut, i) => ({ id: nextId(), at: at + cut / speedOf(c), name: `Escena ${i + 2}` }))
     const rest = get().markers.filter((m) => !/^Escena /.test(m.name))
     set((s) => ({ markers: [...rest, ...made].sort((a, b) => a.at - b.at), past: [...s.past, snapshot()], future: [] }))

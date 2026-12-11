@@ -8,6 +8,7 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 ## 1.9.1 — en preparación
 
 - Instalador nuevo para Windows: un asistente con bienvenida, elección de carpeta, barra de progreso y «Abrir Prime Cut Pro» al terminar, en español o inglés y con tema claro u oscuro según tu Windows. Se instala encima de la versión que tengas, si algo falla deja la que había y se quita desde «Aplicaciones» como cualquier programa.
+- Lo que está en marcha (quitar el fondo, subtítulos, estabilizar, reducir el ruido…) sale solo en la isla de arriba y ya no se repite en un aviso a la derecha. Al acabar, el resultado se dice una sola vez, y «Cancelar» de la isla también para el prerender.
 
 ## 1.9.0 — 2026-12-10
 
