@@ -1,0 +1,154 @@
+name: Instalador para Windows
+
+# Arma el instalador de Windows (dist\PrimeCutPro-Setup.exe) en un Windows de GitHub, sin tocar tu equipo. Solo a mano
+# (pestaña Actions → «Ejecutar»): no se empaqueta nada sin pedirlo. Hace lo mismo que instalador.cmd.
+#
+# Sale SIN firmar. La firma es un paso aparte que solo se activa cuando existe la configuración de SignPath
+# (ver el bloque «Firma» más abajo): sin ella, el instalador sale como siempre y Windows avisará con SmartScreen.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Etiqueta del release al que se sube el instalador (v1.9.1). Vacío: solo como artefacto.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+            agent/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Dependencias
+        run: |
+          npm ci
+          npm --prefix ui ci
+          npm --prefix agent ci
+
+      - name: Interfaz
+        run: npm --prefix ui run build
+
+      # El anfitrión VST es opcional (publicar.cmd también sigue si falla): sin él, solo se pierde esa función.
+      - name: Anfitrión VST (opcional)
+        shell: pwsh
+        continue-on-error: true
+        run: ./src/PrimeCut.Vst/compilar.ps1
+
+      - name: Programa
+        shell: pwsh
+        run: |
+          dotnet publish src/PrimeCut.App -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o app --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló.' }
+          if (-not (Test-Path 'app/Prime Cut Pro.exe')) { throw 'No se generó app/Prime Cut Pro.exe.' }
+
+      - name: Piezas de IA
+        run: node tools/empaquetar-ia.mjs app
+
+      - name: Inno Setup y FFmpeg
+        shell: pwsh
+        run: |
+          choco upgrade innosetup -y --no-progress
+          choco install ffmpeg -y --no-progress
+
+          # crear.ps1 necesita el ffmpeg.exe de verdad (no el acceso directo de Chocolatey) y la licencia en la carpeta
+          # de arriba de «bin». Se deja todo ordenado en una carpeta propia y se falla con un mensaje claro si falta algo.
+          $raiz = Join-Path $env:ChocolateyInstall 'lib\ffmpeg'
+          $real = Get-ChildItem -LiteralPath $raiz -Recurse -Filter ffmpeg.exe -File | Select-Object -First 1
+          if (-not $real) { throw "No encuentro ffmpeg.exe dentro de $raiz." }
+          $bin = $real.Directory.FullName
+          $licencia = $null
+          $carpeta = Split-Path $bin
+          for ($i = 0; $i -lt 3 -and $carpeta -and -not $licencia; $i++) {
+            $licencia = Get-ChildItem -LiteralPath $carpeta -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match '^(LICENSE|COPYING)(\.txt|\.GPLv3)?$' } | Select-Object -First 1
+            $carpeta = Split-Path $carpeta
+          }
+          if (-not $licencia) { throw "No encuentro la licencia de FFmpeg junto a $bin; sin ella no se puede incluir en el instalador." }
+          $destino = Join-Path $env:RUNNER_TEMP 'ffmpeg'
+          New-Item -ItemType Directory -Force -Path (Join-Path $destino 'bin') | Out-Null
+          Copy-Item -Path (Join-Path $bin '*') -Destination (Join-Path $destino 'bin') -Recurse -Force
+          Copy-Item -LiteralPath $licencia.FullName -Destination (Join-Path $destino 'LICENSE') -Force
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $destino 'bin')
+          "FFmpeg: $bin → $destino (licencia: $($licencia.Name))"
+
+      - name: Instalador
+        id: instalador
+        shell: pwsh
+        run: |
+          [xml]$proyecto = Get-Content -LiteralPath src/PrimeCut.App/PrimeCut.App.csproj -Raw
+          $version = @($proyecto.Project.PropertyGroup.Version | Where-Object { $_ })[0]
+          if (-not $version) { throw 'No encuentro <Version> en PrimeCut.App.csproj.' }
+          # Sin PRIMECUT_FIRMA_* en el entorno, firmar.ps1 no firma: este instalador sale sin firmar.
+          ./instalador/crear.ps1 -Version $version
+          if (-not (Test-Path 'dist/PrimeCutPro-Setup.exe')) { throw 'No se generó dist/PrimeCutPro-Setup.exe.' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          $hash = (Get-FileHash 'dist/PrimeCutPro-Setup.exe' -Algorithm SHA256).Hash.ToLower()
+          "SHA-256 del instalador sin firmar: $hash" >> $env:GITHUB_STEP_SUMMARY
+
+      # Este artefacto es el que firma SignPath: tiene que salir de aquí, de un build automático y público.
+      - name: Guardar el instalador sin firmar
+        id: sin_firmar
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-cut-pro-windows-sin-firmar
+          path: dist/PrimeCutPro-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      # Firma: se salta sola mientras SignPath no esté configurado. Cuando lo aprueben, en el repositorio
+      # (Settings → Secrets and variables → Actions) se crean:
+      #   secreto   SIGNPATH_API_TOKEN
+      #   variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG
+      # Los nombres de proyecto y política los da SignPath al aprobar la solicitud; el artefacto debe coincidir con la
+      # configuración de artefactos que se defina allí (un .exe suelto: PrimeCutPro-Setup.exe).
+      - name: Firma (SignPath)
+        id: firma
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.sin_firmar.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist-firmado
+
+      - name: Guardar el instalador firmado
+        if: ${{ steps.firma.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-cut-pro-windows-firmado
+          path: dist-firmado/PrimeCutPro-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Subir al release
+        if: ${{ inputs.release != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ inputs.release }}
+          REPO: ${{ github.repository }}
+          FIRMADO: ${{ steps.firma.outcome == 'success' }}
+        run: |
+          $archivo = if ($env:FIRMADO -eq 'true') { 'dist-firmado/PrimeCutPro-Setup.exe' } else { 'dist/PrimeCutPro-Setup.exe' }
+          gh release upload $env:ETIQUETA $archivo --clobber --repo $env:REPO
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo subir el instalador al release.' }
