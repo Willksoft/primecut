@@ -1,4 +1,4 @@
-<!-- fuente: README.md f8ddfa20917f -->
+<!-- fuente: README.md c544f97eed40 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -171,9 +171,11 @@ toolbar icons and only its width changes, with a smooth, bounce-free motion: eac
 (the first one with its name and figure). When it appears it **swallows the toolbar icons** (the file buttons and the
 modules head for the centre, shrinking, the nearest first) and, when it withdraws, **releases them with a bounce**. It
 widens for a moment when each task starts; one tap shows all of them, with their progress and time left, and **Cancel**
-stops an export, all in a single row. When it finishes it says the result (or «Done»); errors, and results that are long or have a button, appear in a notice on the right, never in both places. While you record a voiceover, a red
-dot. With nothing going on, the modules sit in two equal halves on either side (if their names do not fit, they keep
-just the icon). In a narrow window there is no island and the notices appear as usual. With «reduce motion» on in the
+stops an export, all in a single row. When it finishes it says the result (or «Done»).
+While you record a voiceover, a red dot. **Every notice appears in it too** (results, errors and those with a button,
+such as «Show in folder»), with its full text: there are no notices anywhere else. With nothing going on, the modules sit in two equal halves on either side (if their names do not fit, they keep
+just the icon). On the home screen, on the agent screen, with a
+dialog open or in a narrow window, the island floats at the top. With «reduce motion» on in the
 system, no animation.
 
 ## Settings and help

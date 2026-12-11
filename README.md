@@ -168,9 +168,11 @@ barra y solo cambia de ancho, con un movimiento suave y sin rebote: cada tarea e
 primera, con su nombre y su cifra). Al salir **se traga los iconos de la barra** (los de archivo y los módulos van
 hacia el centro, encogiéndose, el más cercano primero) y, cuando se retira, **los suelta con un rebote**. Se ensancha un
 momento al empezar cada tarea; con un toque muestra todas, con su avance y el tiempo que queda, y **Cancelar** para la
-exportación, todo en una sola fila. Al acabar dice el resultado (o «Terminado»); los errores, y los resultados largos o con un botón, salen en un aviso a la derecha, nunca en los dos sitios. Mientras grabas la voz, un punto rojo.
+exportación, todo en una sola fila. Al acabar dice el resultado (o «Terminado»).
+Mientras grabas la voz, un punto rojo. **Todos los avisos salen también en ella** (resultados, errores y los que llevan
+un botón, como «Ver en carpeta»), con su texto entero: no hay avisos en ningún otro sitio.
 Sin actividad, los módulos van en dos mitades iguales a cada lado (si no caben con nombre, se quedan con el icono). En
-una ventana estrecha no hay isla y los avisos salen como siempre. Con «reducir movimiento» en el sistema, sin animación.
+el inicio, en la pantalla del agente, con un diálogo abierto o en una ventana estrecha, la isla flota arriba. Con «reducir movimiento» en el sistema, sin animación.
 
 ## Ajustes y ayuda
 

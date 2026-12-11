@@ -1,5 +1,5 @@
 /**
- * La isla de la cabecera: qué tareas largas hay en marcha, en qué orden se enseñan y con qué texto.
+ * La isla: qué tareas largas hay en marcha, en qué orden se enseñan y con qué texto, y cuánto se queda cada aviso.
  * Es puro (sin navegador ni almacén): el componente le pasa lo que ve y pinta lo que devuelve.
  */
 
@@ -64,17 +64,16 @@ export function shortLabel(text: string): string {
   return first.replace(/[.\s]+$/, '')
 }
 
-/** Lo que cabe en la isla al acabar; un resultado más largo se lee mejor en su aviso. */
-export const ENDING = 60
+/** ¿Es un aviso de los que solo se leen? Los errores y los que llevan un botón piden más atención. */
+export function passing(notice: { kind: string; action?: unknown }): boolean {
+  return notice.kind !== 'error' && notice.action === undefined
+}
 
-/**
- * Cómo acaba la isla, para que el resultado se diga una sola vez: con su propio texto si es corto (y entonces su aviso
- * sobra), callada si lo cuenta un aviso (errores, resultados largos o con un botón) o con «Terminado» si nadie dice nada.
- */
-export function ending<T extends { kind: string; text: string; action?: unknown }>(result: T | undefined, translate: (text: string) => string, most = ENDING): { say: string; instead?: T } | null {
-  if (!result) return { say: translate('Terminado') }
-  const say = translate(result.text).replace(/[.\s]+$/, '')
-  return result.kind === 'success' && !result.action && say.length <= most ? { say, instead: result } : null
+/** Lo que se queda un aviso en la isla, en milésimas: lo que se tarda en leerlo, y más si es un error o lleva un botón. */
+export function noticeTime(notice: { kind: string; text: string; action?: unknown }): number {
+  const reading = 2400 + notice.text.length * 45
+  if (passing(notice)) return Math.min(8000, reading)
+  return Math.min(20000, reading + (notice.action === undefined ? 6000 : 10000))
 }
 
 /** Segundos que faltan, o null mientras no haya datos para decirlo con sentido. */

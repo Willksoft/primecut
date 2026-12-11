@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md d49e3f9d8f0b -->
+<!-- fuente: CHANGELOG.md 4cba654b62de -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -9,7 +9,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 ## 1.9.1 — in preparation
 
 - New Windows installer: a wizard with a welcome, a choice of folder, a progress bar and “Launch Prime Cut Pro” at the end, in English or Spanish and in light or dark to match your Windows. It installs over the version you have, leaves the old one if anything fails, and is removed from “Apps” like any other program.
-- What is running (removing the background, subtitles, stabilizing, reducing noise…) now shows only in the island at the top and is no longer repeated in a notice on the right. When it finishes, the result is said once, and the island's cancel button also stops a prerender.
+- All notices appear in the island at the top and nowhere else: what is running, results, errors and those with a button. No more notices in the corner. On the home screen, in the agent or with a dialog open, the island floats at the top.
 
 ## 1.9.0 — 2026-12-10
 

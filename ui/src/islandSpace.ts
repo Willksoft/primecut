@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 /**
- * ¿Hay isla a la vista en la cabecera? Mientras la hay, los avisos «en marcha» y el avance de exportar salen en ella;
- * si no cabe (ventana estrecha, teléfono) o no se ve (pantalla de inicio), los enseña el Toaster como siempre.
+ * ¿Puede enseñar la isla la cabecera? Si no (ventana estrecha, teléfono, inicio, agente, un diálogo encima), la enseña
+ * la que flota por encima de todo.
  */
 let room = false
 const listeners = new Set<() => void>()
@@ -44,4 +44,27 @@ export function useIslandShown(): boolean {
     },
     () => shown,
   )
+}
+
+/**
+ * El diálogo modal (o lo que esté a pantalla completa) que tapa la ventana, si lo hay. Abrirse y cerrarse no avisa a
+ * nadie, así que se mira de vez en cuando, y solo mientras la isla tiene algo que enseñar (`watching`).
+ */
+export function useOpenDialog(watching: boolean): Element | null {
+  const [open, setOpen] = useState<Element | null>(null)
+  useEffect(() => {
+    if (!watching) return
+    const look = () => setOpen(covering())
+    look()
+    const timer = setInterval(look, 250)
+    return () => clearInterval(timer)
+  }, [watching])
+  return watching ? open : null
+}
+
+/** El que tiene el foco es el de encima; si ninguno lo tiene, el último. */
+function covering(): Element | null {
+  const dialogs = [...document.querySelectorAll('dialog[open]')]
+  const focused = document.activeElement?.closest('dialog[open]') ?? null
+  return focused ?? dialogs.at(-1) ?? document.fullscreenElement ?? null
 }

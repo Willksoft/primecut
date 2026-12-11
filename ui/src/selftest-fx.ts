@@ -612,7 +612,7 @@ export async function fx() {
   checks['exportar todo junto'] = String(state().notice).includes('exportado') || String(state().notice)
   await platform.shot('aviso')
   checks['el aviso ofrece ver el archivo, sin nombrarlo'] =
-    (document.querySelector('.toast .toast-action')?.textContent === 'Ver en carpeta' && !String(state().notice).includes('.mkv')) ||
+    (document.querySelector('.isla-aviso .isla-accion')?.textContent === 'Ver en carpeta' && !String(state().notice).includes('.mkv')) ||
     String(state().notice)
   return { checks, size: [stage.width, stage.height], cases: seen }
 }

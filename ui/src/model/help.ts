@@ -157,14 +157,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
-        title: 'La isla de la cabecera: lo que tarda y su avance',
+        title: 'La isla: lo que tarda, su avance y los avisos',
         steps: [
           'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un proyecto) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
-          'Tiene siempre la altura de los iconos y solo cambia de ancho. Tócala para ver todas las tareas, en una fila, con su tiempo restante. Exportar tiene «Cancelar». Esc o un toque fuera la encogen.',
-          'Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Los errores, y los resultados largos o con un botón, salen en un aviso a la derecha. Mientras graba la voz muestra el punto rojo.',
+          'Tócala para ver todas las tareas, en una fila, con su tiempo restante y «Cancelar» en lo que se puede parar. Esc o un toque fuera la encogen. Todos los avisos (resultados, errores y los que llevan un botón, como «Ver en carpeta») salen también en ella, y en ningún otro sitio: se van solos, o con la equis; con el ratón encima, esperan.',
+          'Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.',
         ],
         tips: [
-          'Sin actividad no hay isla: los módulos se reparten en dos mitades iguales a cada lado. Si no caben con nombre, se quedan con el icono (el nombre sale al pasar el ratón). Mientras los iconos están dentro de la isla no se pueden pulsar. En una ventana estrecha no hay isla y los avisos salen como siempre.',
+          'Sin actividad no hay isla: los módulos se reparten en dos mitades iguales a cada lado. Si no caben con nombre, se quedan con el icono (el nombre sale al pasar el ratón). Mientras los iconos están dentro de la isla no se pueden pulsar; si lo que tapa es un aviso, un toque en la barra lo quita. En el inicio, en la pantalla del agente, con un diálogo abierto o en una ventana estrecha, la isla flota arriba.',
           'Con «reducir movimiento» activado en el sistema no hay animación: los iconos se esconden y vuelven sin moverse.',
         ],
       },

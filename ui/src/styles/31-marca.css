@@ -150,7 +150,6 @@
 .media-panel .view-button[aria-pressed='true'] .glyph,
 .module-head .dropdown.filter-button.active .glyph,
 .dropdown-list [role='option'][aria-selected='true'] .glyph,
-.toast > svg.glyph,
 .confirm-icon .glyph {
   stroke: url(#holo-trazo);
   filter: drop-shadow(0 0 4px light-dark(rgb(106 75 216 / 0.2), rgb(150 130 255 / 0.45)));
@@ -169,7 +168,6 @@
 .media-panel .view-button[aria-pressed='true'] .glyph [fill='currentColor'],
 .module-head .dropdown.filter-button.active .glyph [fill='currentColor'],
 .dropdown-list [role='option'][aria-selected='true'] .glyph [fill='currentColor'],
-.toast > svg.glyph [fill='currentColor'],
 .confirm-icon .glyph [fill='currentColor'] {
   fill: url(#holo-trazo);
 }

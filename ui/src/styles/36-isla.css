@@ -1,9 +1,11 @@
-/* ---------- La isla de la cabecera ----------
-   Una píldora negra en el centro exacto de la barra, solo mientras hay algo en marcha. Siempre tiene la altura de los
-   iconos de la barra (la de Agente y Exportar) y solo cambia de ancho, con un movimiento suave y sin rebote: cada tarea
-   es un icono con su anillo de avance, la primera con su nombre y su cifra; con un toque se ensancha y enseña todas con
-   su tiempo y «Cancelar». Mientras se ve, se traga los iconos de la barra (los de archivo y los módulos, que van hacia
-   el centro y desaparecen del más cercano al más lejano) y, al retirarse, los suelta con un rebote. */
+/* ---------- La isla ----------
+   El único sitio donde la aplicación dice lo que pasa: una píldora negra en el centro exacto de la barra, solo mientras
+   hay algo que decir. Lo que está en marcha va en una fila, a la altura de los iconos de la barra: cada tarea es un icono
+   con su anillo de avance, la primera con su nombre y su cifra; con un toque se ensancha y enseña todas. Los avisos
+   enseñan su texto entero: si no cabe en una línea, crece hacia abajo. Todo con un movimiento suave y sin rebote.
+   Mientras se ve, se traga los iconos de la barra (los de archivo y los módulos, que van hacia el centro y desaparecen
+   del más cercano al más lejano) y, al retirarse, los suelta con un rebote. Cuando la cabecera no está a la vista, la
+   misma isla flota arriba, por encima de todo. */
 
 /* La barra, en tres zonas: archivo · módulos (dos mitades iguales y, en medio, la isla) · botones de la derecha. Las zonas
    de los lados son iguales, así lo del medio queda en el centro de la ventana. Los módulos se quedan solo con iconos si
@@ -40,7 +42,7 @@ html:not(.phone) .bar {
 }
 
 /* Si ni con solo iconos caben repartidos a los lados (ventana muy estrecha), vuelven a una sola fila junto a los botones
-   de archivo y no hay isla: los avisos salen aparte. */
+   de archivo y la isla flota por encima. */
 html:not(.phone) .bar.apretada {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
@@ -115,12 +117,13 @@ html:not(.phone) .bar[data-tragada='si'] :is(.actions.start > button, .centro .s
   translate: -50% 0;
   height: var(--isla-alto);
   min-width: 0;
-  border-radius: 999px;
+  border-radius: 18px;
   background: #000;
   color: #f4f4f6;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.28);
   transition:
     width 0.55s var(--suave),
+    height 0.55s var(--suave),
     box-shadow 0.4s ease,
     opacity 0.3s ease,
     scale 0.5s var(--suave),
@@ -141,6 +144,7 @@ html:not(.phone) .bar[data-tragada='si'] :is(.actions.start > button, .centro .s
 .isla-zona[data-visible='si'] .isla {
   transition:
     width 0.55s var(--suave),
+    height 0.55s var(--suave),
     box-shadow 0.4s ease,
     opacity 0.3s ease 0.3s,
     scale 0.5s var(--suave) 0.3s,
@@ -229,8 +233,11 @@ button.isla-cabeza:focus-visible {
   animation: isla-entra 0.45s var(--suave) both;
 }
 
-.isla-seg.chip {
+.isla .isla-seg.chip {
   gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .isla[data-abierta='si'] .isla-seg + .isla-seg {
@@ -257,17 +264,133 @@ button.isla-cabeza:focus-visible {
   animation: isla-entra 0.45s var(--suave) both;
 }
 
-/* El resultado se lee entero. */
-.isla[data-estado='done'] .isla-texto {
-  max-width: 460px;
-}
-
 .isla-cifra {
   flex: none;
   font-variant-numeric: tabular-nums;
   color: rgb(244 244 246 / 0.7);
   font-weight: 500;
   animation: isla-entra 0.45s var(--suave) both;
+}
+
+/* ---------- Un aviso ---------- */
+
+.isla[data-estado='notice'] .isla-contenido {
+  align-items: stretch;
+  height: auto;
+  min-height: var(--isla-alto);
+  max-width: min(620px, clamp(260px, calc(100vw - 600px), 840px));
+}
+
+.isla[data-alta='si'] {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.42);
+}
+
+.isla-aviso {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 5px 7px 5px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  animation: isla-entra 0.45s var(--suave) both;
+}
+
+.isla-aviso > svg {
+  flex: none;
+}
+
+.isla .isla-info {
+  color: #9fd8ff;
+}
+
+.isla-aviso-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 8lh;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  user-select: text;
+}
+
+/* Lo que sigue en marcha mientras se lee un aviso: solo sus anillos. */
+.isla .isla-tareas,
+.isla .isla-tareas:hover {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.isla .isla-accion,
+.isla .isla-cerrar {
+  flex: none;
+  height: 23px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  transition: background 0.2s ease;
+}
+
+.isla .isla-accion {
+  padding: 0 12px;
+  background: #f4f4f6;
+  color: #000;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.isla .isla-cerrar {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  padding: 0;
+  background: transparent;
+  color: rgb(244 244 246 / 0.7);
+}
+
+.isla .isla-accion:hover {
+  background: #fff;
+}
+
+.isla .isla-cerrar:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+
+.isla :is(.isla-accion, .isla-cerrar, .isla-tareas):focus-visible {
+  outline: 2px solid rgb(185 166 255 / 0.9);
+  outline-offset: 1px;
+}
+
+/* La que flota (inicio, agente, diálogos, pantalla completa, ventana estrecha): arriba en el centro, sobre todo lo demás. */
+.isla-zona.flotante {
+  position: fixed;
+  inset: 8px auto auto 50%;
+  width: 0;
+  height: var(--isla-alto);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.isla-zona.flotante .isla .isla-contenido {
+  max-width: min(440px, calc(100vw - 24px));
 }
 
 /* El anillo de avance, con el icono de la tarea dentro. */
@@ -382,6 +505,7 @@ button.isla-cabeza:focus-visible {
   .isla-texto,
   .isla-cifra,
   .isla .isla-cancelar,
+  .isla-aviso,
   .isla-anillo.indefinido,
   .isla-rec {
     animation: none;

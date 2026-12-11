@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activitiesOf, clockLeft, overall, remainingSeconds, shortLabel, started } from './island.ts'
+import { activitiesOf, clockLeft, noticeTime, overall, passing, remainingSeconds, shortLabel, started } from './island.ts'
 
 const base = { progress: null, progressSince: 0, cutting: {}, names: {}, toasts: [] }
 
@@ -76,4 +76,14 @@ test('se distingue lo que empieza de lo que ya estaba', () => {
   const now = activitiesOf({ ...base, progress: 0.6, toasts: [{ id: 3, kind: 'busy', text: 'Abriendo', key: 'abriendo' }] })
   assert.deepEqual(started(before, now).map((a) => a.id), ['busy:abriendo'])
   assert.deepEqual(started(now, before), [])
+})
+
+test('los errores y los avisos con botón se quedan más que los que solo se leen', () => {
+  const read = { kind: 'info', text: 'Copiado' }
+  const failed = { kind: 'error', text: 'Copiado' }
+  const button = { kind: 'success', text: 'Copiado', action: {} }
+  assert.deepEqual([passing(read), passing(failed), passing(button)], [true, false, false])
+  assert.ok(noticeTime(read) < noticeTime(failed) && noticeTime(failed) < noticeTime(button))
+  assert.ok(noticeTime({ kind: 'info', text: 'x'.repeat(900) }) <= 8000)
+  assert.ok(noticeTime({ kind: 'error', text: 'x'.repeat(900) }) <= 20000)
 })

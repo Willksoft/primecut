@@ -119,7 +119,7 @@ export interface State {
   progressSince: number
   /** «Quitar fondo» en marcha: cuánto lleva (0 a 1) el análisis de cada video, por su identificador. */
   cutting: Record<string, number>
-  /** Último aviso (también aparece como toast). */
+  /** Último aviso (también sale en la isla). */
   notice: string | null
   toasts: Toast[]
   confirm: Confirm | null

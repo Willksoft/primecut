@@ -282,7 +282,7 @@ export async function tools() {
   await press('g')
   await until(() => state().notice !== null, 'guardar el fotograma', 20_000)
   checks['G guarda el fotograma'] = state().notice!.startsWith('Fotograma guardado') || state().notice!
-  checks['aparece como toast'] = document.querySelector('.toasts:popover-open .toast') !== null
+  checks['aparece en la isla'] = document.querySelector('.isla-aviso') !== null
 
   useStore.setState({ notice: null })
   await exportVideo({ ...state().settings, mode: 'full', format: 'mp4', codec: 'h264', width: 0, height: 0 })

@@ -18,9 +18,8 @@ import { DegradadoHolo } from './components/Logo'
 import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { Timeline } from './components/Timeline'
-import { Island } from './components/Island'
+import { FloatingIsland, Island } from './components/Island'
 import { useIslandShown } from './islandSpace'
-import { Toaster } from './components/Toaster'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
 import { platform } from './platform'
@@ -240,7 +239,7 @@ export function App() {
         </button>
       )}
 
-      <Toaster />
+      <FloatingIsland />
       <ConfirmDialog />
       <PluginOpened />
       {/* Los diálogos grandes llegan al abrirse, no al arrancar. */}
@@ -446,7 +445,7 @@ function useIconosTragados(barra: RefObject<HTMLElement | null>, tragada: boolea
 function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean }) {
   const empty = useStore((s) => isBlank(s.clips, s.items))
   const exporting = useStore((s) => s.progress !== null)
-  // En la pantalla de inicio y en la del agente la barra no se ve: lo que esté en marcha sale en sus avisos.
+  // En la pantalla de inicio y en la del agente la barra no se ve: sale la isla que flota.
   const tapada = useStore((s) => s.screen === 'home')
   const conAgente = useAgente((s) => s.abierta)
   const hint = useHint()

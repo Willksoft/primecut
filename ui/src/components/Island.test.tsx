@@ -2,11 +2,10 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { Island } from './Island'
+import { FloatingIsland, Island } from './Island'
 import { useIslandShown } from '../islandSpace'
 import { platform } from '../platform'
 import { dismiss, notify, useStore } from '../store'
-import { Toaster } from './Toaster'
 
 let root: Root | null = null
 let host: HTMLElement | null = null
@@ -121,53 +120,117 @@ describe('Island', () => {
     expect(island(element).dataset.estado).toBe('rest')
   })
 
-  test('si lo que acabó dejó un error, lo cuenta su aviso y la isla se retira', async () => {
+  test('un error sale en la isla, entero, y la equis lo quita', async () => {
     const element = await mount()
     await act(async () => useStore.setState({ progress: 0.5, progressSince: Date.now() }))
     await act(async () => {
-      notify('No se pudo exportar', { kind: 'error' })
+      notify('No se pudo exportar: el disco está lleno.', { kind: 'error' })
       useStore.setState({ progress: null })
     })
+    expect(island(element).dataset.estado).toBe('notice')
+    expect(element.querySelector('.isla-aviso.error .isla-aviso-texto')!.textContent).toBe('No se pudo exportar: el disco está lleno.')
+    await act(async () => element.querySelector<HTMLButtonElement>('.isla-cerrar')!.click())
     expect(island(element).dataset.estado).toBe('rest')
-    expect(useStore.getState().toasts).toHaveLength(1)
+    expect(useStore.getState().toasts).toHaveLength(0)
   })
 
-  test('un resultado corto sale en la isla y no se repite en la esquina', async () => {
+  test('un resultado se va solo y no deja además un «Terminado»', async () => {
     const element = await mount()
     await act(async () => notify('Pasando el sonido por los plugins.', { kind: 'busy', key: 'vst' }))
     await act(async () => {
       dismiss('vst')
-      notify('Plugins aplicados. Ctrl+Z vuelve a como estaba.', { kind: 'success' })
+      notify('Plugins aplicados.', { kind: 'success' })
     })
-    expect(island(element).dataset.estado).toBe('done')
-    expect(island(element).textContent).toContain('Plugins aplicados. Ctrl+Z vuelve a como estaba')
+    expect(island(element).textContent).toContain('Plugins aplicados.')
+    await act(async () => void vi.advanceTimersByTime(8100))
+    expect(island(element).dataset.estado).toBe('rest')
     expect(useStore.getState().toasts).toHaveLength(0)
-    await act(async () => void vi.advanceTimersByTime(4100))
-    expect(island(element).dataset.estado).toBe('rest')
   })
 
-  test('un resultado con botón se queda en su aviso y la isla no lo repite', async () => {
+  test('con el ratón encima, el aviso espera', async () => {
     const element = await mount()
-    await act(async () => useStore.setState({ progress: 0.9, progressSince: Date.now() }))
-    await act(async () => {
-      notify('«Video» exportado en 12 s', { kind: 'success', action: { label: 'Ver en carpeta', run: () => {} } })
-      useStore.setState({ progress: null })
-    })
+    await act(async () => notify('Copiado'))
+    await act(async () => void element.querySelector('.isla-aviso')!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })))
+    await act(async () => void vi.advanceTimersByTime(20000))
+    expect(island(element).dataset.estado).toBe('notice')
+    await act(async () => void element.querySelector('.isla-aviso')!.dispatchEvent(new MouseEvent('pointerout', { bubbles: true })))
+    await act(async () => void vi.advanceTimersByTime(8100))
     expect(island(element).dataset.estado).toBe('rest')
-    expect(useStore.getState().toasts).toHaveLength(1)
   })
 
-  test('lo que está en marcha sale en la isla y no en la esquina', async () => {
+  test('el botón de un aviso hace lo suyo y lo quita', async () => {
+    const run = vi.fn()
+    const element = await mount()
+    await act(async () => notify('«Video» exportado en 12 s', { kind: 'success', action: { label: 'Ver en carpeta', run } }))
+    await act(async () => element.querySelector<HTMLButtonElement>('.isla-accion')!.click())
+    expect(run).toHaveBeenCalledOnce()
+    expect(island(element).dataset.estado).toBe('rest')
+  })
+
+  test('el último aviso es el que se ve; un error tapado vuelve y uno ya leído no', async () => {
+    const element = await mount()
+    const text = () => element.querySelector('.isla-aviso-texto')?.textContent
+    await act(async () => notify('Falló algo', { kind: 'error' }))
+    await act(async () => void vi.advanceTimersByTime(1500))
+    await act(async () => notify('Copiado'))
+    expect(text()).toBe('Copiado')
+    await act(async () => void vi.advanceTimersByTime(1500))
+    await act(async () => notify('Pegado'))
+    expect(text()).toBe('Pegado')
+    await act(async () => element.querySelector<HTMLButtonElement>('.isla-cerrar')!.click())
+    expect(text()).toBe('Falló algo')
+  })
+
+  test('un aviso deja a la vista el anillo de lo que sigue en marcha', async () => {
+    const element = await mount()
+    await act(async () => useStore.setState({ progress: 0.4, progressSince: Date.now() }))
+    await act(async () => notify('Copiado'))
+    expect(element.querySelectorAll('.isla-tareas .isla-seg')).toHaveLength(1)
+    await act(async () => element.querySelector<HTMLButtonElement>('.isla-tareas')!.click())
+    expect(island(element).dataset.estado).toBe('active')
+    expect(island(element).dataset.abierta).toBe('si')
+  })
+
+  test('un toque en la barra quita un aviso pasajero, pero no un error', async () => {
+    const element = await mount()
+    const press = () => act(async () => void element.querySelector('header')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })))
+    await act(async () => notify('Copiado'))
+    await press()
+    expect(island(element).dataset.estado).toBe('rest')
+    await act(async () => notify('Falló algo', { kind: 'error' }))
+    await press()
+    expect(island(element).dataset.estado).toBe('notice')
+  })
+
+  test('sin sitio en la cabecera, o con un diálogo encima, sale la que flota', async () => {
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    await act(async () => root!.render(<><Island room /><Toaster /></>))
+    const render = (room: boolean) => act(async () => root!.render(<><header className="bar"><Island room={room} /></header><FloatingIsland /></>))
+    const where = () => [...document.querySelectorAll('.isla-zona')].filter((z) => (z as HTMLElement).dataset.visible === 'si').map((z) => (z.closest('dialog') ? 'diálogo' : z.classList.contains('flotante') ? 'flota' : 'cabecera'))
+    await render(true)
+    await act(async () => notify('Falló algo', { kind: 'error' }))
+    expect(where()).toEqual(['cabecera'])
+    await render(false)
+    expect(where()).toEqual(['flota'])
+    await render(true)
+    const dialog = document.createElement('dialog')
+    document.body.append(dialog)
+    dialog.setAttribute('open', '')
+    await act(async () => void vi.advanceTimersByTime(300))
+    expect(where()).toEqual(['diálogo'])
+    dialog.remove()
+    await act(async () => void vi.advanceTimersByTime(300))
+    expect(where()).toEqual(['cabecera'])
+  })
+
+  test('lo que está en marcha sale una sola vez', async () => {
+    const element = await mount()
     await act(async () => {
       useStore.setState({ cutting: { a: 0.2 } })
       notify('Quitando el fondo de la persona. Tarda unos minutos; puedes seguir editando.', { kind: 'busy', key: 'cutout' })
     })
-    expect(host.querySelectorAll('.isla .isla-seg')).toHaveLength(1)
-    expect(host.querySelector('.toast')).toBeNull()
+    expect(element.querySelectorAll('.isla .isla-seg')).toHaveLength(1)
   })
 
   test('«Cancelar» también para lo que se puede cancelar desde su aviso', async () => {
@@ -184,7 +247,7 @@ describe('Island', () => {
     await act(async () => {
       for (let i = 0; i < 6; i++) notify(`Aviso ${i}`)
     })
-    expect(island(element).dataset.estado).toBe('active')
+    expect(element.querySelectorAll('.isla-tareas .isla-seg')).toHaveLength(1)
     expect(useStore.getState().toasts).toHaveLength(5)
   })
 

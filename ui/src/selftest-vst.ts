@@ -68,7 +68,7 @@ export async function vstPlugins(): Promise<object> {
   panel().querySelector<HTMLButtonElement>('.vst-slot button[aria-pressed]')?.click()
   await until(() => panel().querySelector('.vst-params input') !== null, 'los ajustes del plugin', 30_000)
   // Los avisos de antes se cierran para que la captura enseñe el panel.
-  for (const close of document.querySelectorAll<HTMLButtonElement>('.toast button[aria-label], .notice button[aria-label], .notices button')) close.click()
+  for (const close of document.querySelectorAll<HTMLButtonElement>('.isla-aviso button[aria-label], .notice button[aria-label], .notices button')) close.click()
   panel().querySelector('.vst')!.closest('.section')!.scrollIntoView({ block: 'start' })
   await sleep(300)
   const box = panel().getBoundingClientRect()
