@@ -1,0 +1,38 @@
+// Plugins: abrir «Contador», decir hasta qué cifra cuenta, su símbolo y su texto, aplicarlo sobre un clip y reproducir.
+import { empezar } from './grabador.mjs'
+
+const t = await empezar('plugin-contador')
+const { p } = t
+const reproducir = p.getByRole('button', { name: 'Reproducir o pausar' })
+const boton = (nombre) => p.getByRole('button', { name: nombre, exact: true }).first()
+
+await t.pausa(800)
+await t.marca('importar')
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Dron.mp4'])
+await t.pausa(1500)
+await t.marca('abrir')
+await t.clic(boton('Plugins'), { espera: 1500 })
+await t.mover([200, 400], 800)
+await t.pausa(1200)
+await t.clic(p.getByText('Contador', { exact: true }).first(), { espera: 1800 })
+await t.marca('cifra')
+// Cada plugin enseña sus ajustes: aquí, hasta qué número cuenta.
+const cifra = p.locator('aside input[type=number]').first()
+await t.clic(cifra, { espera: 300 })
+await cifra.fill('')
+await t.escribir('2500', 140)
+await t.pausa(1200)
+await t.marca('simbolo')
+await t.clic(p.getByRole('radio', { name: '+', exact: true }).first(), { espera: 1000 })
+await t.clic(p.getByRole('radio', { name: 'Delante', exact: true }).first(), { espera: 1000 })
+await t.marca('texto')
+await t.clic(p.getByPlaceholder('Escribe aquí').first(), { espera: 300 })
+await t.escribir('visitas al mes', 90)
+await t.pausa(1200)
+await t.marca('aplicar')
+await t.clic(boton('Aplicar'), { espera: 2200 })
+await t.marca('reproducir')
+await t.clic([160, 676], { espera: 600 })
+await t.clic(reproducir, { espera: 5500 })
+await t.clic(reproducir, { espera: 800 })
+await t.terminar({ portada: 43 })

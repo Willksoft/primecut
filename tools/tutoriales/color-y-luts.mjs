@@ -6,7 +6,7 @@ const { p } = t
 
 await t.pausa(800)
 await t.marca('importar')
-await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Paisaje.mp4'])
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Dron.mp4'])
 await t.pausa(1500)
 await t.marca('abrir')
 await t.clic(p.getByRole('button', { name: 'LUTs', exact: true }), { espera: 1800 })

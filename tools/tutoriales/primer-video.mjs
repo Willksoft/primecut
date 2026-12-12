@@ -6,7 +6,7 @@ const { p } = t
 
 await t.pausa(800)
 await t.marca('importar')
-await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Entrevista.mp4', 'Cafeteria.mp4', 'Producto.mp4'])
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Villa.mp4', 'Wok.mp4', 'Cocina.mp4'])
 await t.pausa(1200)
 await t.marca('timeline')
 // Recorre los clips de la pista principal para enseñar que entraron en orden.

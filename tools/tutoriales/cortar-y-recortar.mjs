@@ -6,7 +6,7 @@ const { p } = t
 
 await t.pausa(800)
 await t.marca('importar')
-await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Entrevista.mp4', 'Cafeteria.mp4'])
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Familia.mp4', 'Guerrero.mp4'])
 await t.pausa(1200)
 await t.marca('cursor')
 // Lleva el cursor de reproducción a la mitad del primer clip, en la regla de tiempo.

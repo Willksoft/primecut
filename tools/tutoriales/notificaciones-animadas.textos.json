@@ -1,0 +1,16 @@
+{
+  "en": "animated-notifications",
+  "titulo": { "es": "Notificaciones animadas", "en": "Animated notifications" },
+  "descripcion": {
+    "es": "Sobre un vlog, pon un aviso que baja de «Gráficos · Notificaciones», suma unos «me gusta» más tarde y reprodúcelo.",
+    "en": "Over a vlog, add a drop-down alert from Graphics · Notifications («Gráficos · Notificaciones»), add some likes later on and play it."
+  },
+  "ayuda": "guia/piezas-y-animacion#notificaciones-y-mensajes",
+  "pasos": [
+    { "id": "importar", "es": "Importa un video.", "en": "Import a video." },
+    { "id": "abrir", "es": "Abre «Gráficos» y la categoría «Notificaciones»: cada ficha se mueve como quedará.", "en": "Open Graphics («Gráficos») and the Notifications («Notificaciones») category: each tile moves the way it will look." },
+    { "id": "poner", "es": "Haz clic en «Aviso que baja» y reproduce para verlo.", "en": "Click «Aviso que baja» and play to see it." },
+    { "id": "otro", "es": "Lleva el cursor a los 3 s y haz clic en «Me gusta con corazones»: entra donde está el cursor.", "en": "Move the playhead to 3 s and click «Me gusta con corazones»: it goes in where the playhead is." },
+    { "id": "reproducir", "es": "Reproduce desde el principio: primero el aviso y después los corazones.", "en": "Play from the start: first the alert, then the hearts." }
+  ]
+}

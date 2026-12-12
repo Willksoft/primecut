@@ -1,0 +1,17 @@
+{
+  "en": "camera-moves",
+  "titulo": { "es": "Movimientos de cámara", "en": "Camera moves" },
+  "descripcion": {
+    "es": "Añade un dolly de «Cámaras» sobre un video, cambia el lente y compara un plano cerrado con uno abierto.",
+    "en": "Add a dolly from Cameras («Cámaras») over a video, change the lens and compare a tight shot with a wide one."
+  },
+  "ayuda": "guia/imagen-y-color#capas-en-3d-y-camara",
+  "pasos": [
+    { "id": "importar", "es": "Importa un video.", "en": "Import a video." },
+    { "id": "abrir", "es": "Abre «Cámaras»: tipos, lentes, movimientos y profundidad de campo.", "en": "Open Cameras («Cámaras»): types, lenses, moves and depth of field." },
+    { "id": "movimiento", "es": "En «Movimientos», haz clic en «Dolly: acercarse»: la cámara entra en su pista.", "en": "In Moves («Movimientos»), click «Dolly: acercarse»: the camera goes onto its own track." },
+    { "id": "lente", "es": "A la derecha, elige el lente: 85 mm cierra el plano, como un retrato.", "en": "On the right, pick the lens: 85 mm tightens the shot, like a portrait." },
+    { "id": "reproducir", "es": "Reproduce: la cámara se acerca durante el clip.", "en": "Play: the camera moves in during the clip." },
+    { "id": "angular", "es": "Cambia a 24 mm y vuelve a reproducir: el plano se abre y se ve más alrededor.", "en": "Switch to 24 mm and play again: the shot opens up and shows more around her." }
+  ]
+}

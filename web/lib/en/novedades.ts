@@ -3,6 +3,13 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.9.2',
+    cambios: [
+      'Animating a layer you already placed keeps it in place: if you shrink a video and move it to a corner, an entrance such as “Spins in” animates it from there and no longer sends it back to the center at full size.',
+      'Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.',
+    ],
+  },
+  {
     numero: '1.9.1',
     fecha: '2026-12-10',
     cambios: [

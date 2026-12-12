@@ -29,7 +29,7 @@ import { freed, onEveryKey, pathAt, pathKeyIndex, penOf, setPathKey, type Pen } 
 import { blankAnimator, fromPreset, remapAnimatorKeys, withAnimator, type Animator } from './model/animators'
 import { expressLoop, expressMotion } from './model/animexpress'
 import { dressed, undressed, materialLayer } from './model/material-presets'
-import { PATH_PRESETS } from './model/path-presets'
+import { onPose, PATH_PRESETS } from './model/path-presets'
 import { cameraPreset, MOVE_SECONDS, newCamera, still, type CameraPreset } from './model/camera-presets'
 import { clashes, nextCameraName } from './model/cameras'
 import { shapedPath, smoothPaths, withPath, type PathShape } from './model/paths'
@@ -67,6 +67,12 @@ function selectedItem(): Item | undefined {
 }
 
 const mediaDuration = (id: string) => state().media[id]?.asset?.media.duration ?? Infinity
+
+/** Cómo está puesta la capa a mitad de su duración: el sitio, el tamaño y el giro desde los que se anima. */
+function restingPose(c: edit.Clip): Pose {
+  const { x, y, zoom, rotate, opacity } = fullPose(c, (c.from + c.to) / 2)
+  return { x, y, zoom, rotate, opacity }
+}
 
 function trim(edge: 'from' | 'to'): boolean {
   const item = selectedItem()
@@ -636,7 +642,7 @@ export const commands = {
     const found = projectLibrary().moves.find((m) => m.id === move)
     if (!found) return
     const keyed = <T extends edit.Clip>(c: T): T =>
-      ids.has(c.id) ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: found.keys.map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) } : c
+      ids.has(c.id) ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: onPose(found.keys, restingPose(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) } : c
     const { clips, items } = state()
     commit(clips.map(keyed), { items: items.map(keyed), time: player.time })
   },
@@ -646,7 +652,7 @@ export const commands = {
     if (!found) return
     const keyed = <T extends edit.Clip>(c: T): T =>
       ids.has(c.id)
-        ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: found.keys(edit.length(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) }
+        ? { ...c, channels: undefined, keyEase: undefined, motionBlur: true, keys: onPose(found.keys(edit.length(c)), restingPose(c)).map((k) => ({ ...k, at: c.from + k.at * edit.speedOf(c) })) }
         : c
     const { clips, items } = state()
     commit(clips.map(keyed), { items: items.map(keyed), time: player.time })

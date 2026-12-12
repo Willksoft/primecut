@@ -2,7 +2,14 @@
  * Recorridos hechos con fotogramas clave: sirven para cualquier capa (video, foto, texto, forma o
  * pieza) y quedan como claves normales, que luego se retocan.
  */
-import type { Bezier, Keyframe, SpatialPath } from './keyframes.ts'
+import type { Bezier, Keyframe, Pose, SpatialPath } from './keyframes.ts'
+
+/**
+ * Las claves de un recorrido sobre cómo estaba puesta la capa: se mueven desde su sitio, con su tamaño y su giro.
+ * Sin esto, una capa achicada y llevada a una esquina volvía al centro y a pantalla completa al animarla.
+ */
+export const onPose = (keys: Keyframe[], base: Pose): Keyframe[] =>
+  keys.map((k) => ({ ...k, x: base.x + k.x, y: base.y + k.y, zoom: base.zoom * k.zoom, rotate: base.rotate + k.rotate, opacity: base.opacity * k.opacity }))
 
 export interface PathPreset {
   id: string

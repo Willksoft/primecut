@@ -6,7 +6,7 @@ const { p } = t
 
 await t.pausa(800)
 await t.marca('importar')
-await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Entrevista.mp4'])
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Burro.mp4'])
 await t.pausa(1200)
 await t.marca('formato')
 // El menú de formato está encima del visor, ahora en «Original».
@@ -25,4 +25,4 @@ await t.pausa(1800)
 await t.marca('reproducir')
 await t.clic(p.getByRole('button', { name: 'Reproducir o pausar' }), { espera: 4000 })
 await t.clic(p.getByRole('button', { name: 'Reproducir o pausar' }), { espera: 800 })
-await t.terminar({ portada: 14 })
+await t.terminar({ portada: 30 })

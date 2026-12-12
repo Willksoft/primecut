@@ -1,0 +1,29 @@
+{
+  "duracion": 73.83,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.81
+    },
+    {
+      "id": "lenta",
+      "t": 6.13
+    },
+    {
+      "id": "ver-lenta",
+      "t": 12.36
+    },
+    {
+      "id": "rapida",
+      "t": 30.04
+    },
+    {
+      "id": "curva",
+      "t": 37.79
+    },
+    {
+      "id": "todo",
+      "t": 47.5
+    }
+  ]
+}

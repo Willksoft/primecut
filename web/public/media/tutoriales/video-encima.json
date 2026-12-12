@@ -1,0 +1,29 @@
+{
+  "duracion": 56,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "subir",
+      "t": 6.1
+    },
+    {
+      "id": "tamano",
+      "t": 14.76
+    },
+    {
+      "id": "esquina",
+      "t": 24.71
+    },
+    {
+      "id": "animar",
+      "t": 30.62
+    },
+    {
+      "id": "reproducir",
+      "t": 38.19
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "en": "speed-and-slow-motion",
+  "titulo": { "es": "Cámara lenta y velocidad", "en": "Slow motion and speed" },
+  "descripcion": {
+    "es": "Pon un clip a cámara lenta, acelera otro, mira la velocidad por curva y reprodúcelo todo seguido.",
+    "en": "Slow one clip down, speed another up, look at the speed curve and play it all back."
+  },
+  "ayuda": "guia/imagen-y-color#velocidad-congelar-e-invertir",
+  "pasos": [
+    { "id": "importar", "es": "Importa dos videos: el último queda elegido.", "en": "Import two videos: the last one stays selected." },
+    { "id": "lenta", "es": "En «Velocidad», a la derecha, pulsa «0.5×»: el clip va a la mitad y dura el doble.", "en": "In Speed («Velocidad») on the right, click «0.5×»: the clip plays at half speed and lasts twice as long." },
+    { "id": "ver-lenta", "es": "Ajusta el timeline a la ventana, salta al corte y reproduce la cámara lenta.", "en": "Fit the timeline to the window, jump to the cut and play the slow motion." },
+    { "id": "rapida", "es": "Elige el primer clip y pulsa «2×»: va al doble y se acorta.", "en": "Select the first clip and click «2×»: it plays twice as fast and gets shorter." },
+    { "id": "curva", "es": "«Curva» cambia la velocidad dentro del clip, por ejemplo lento al principio y rápido al final.", "en": "Curve («Curva») changes the speed inside the clip, for example slow at the start and fast at the end." },
+    { "id": "todo", "es": "Reprodúcelo desde el principio: primero rápido y después a cámara lenta.", "en": "Play it from the start: fast first, then slow motion." }
+  ]
+}

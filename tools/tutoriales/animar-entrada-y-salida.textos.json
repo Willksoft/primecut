@@ -2,16 +2,16 @@
   "en": "entrance-and-exit-animations",
   "titulo": { "es": "Animar la entrada y la salida", "en": "Entrance and exit animations" },
   "descripcion": {
-    "es": "Pon una foto en la línea de tiempo, elige cómo entra y cómo se va con el módulo Animaciones y míralo en movimiento.",
-    "en": "Put a photo on the timeline, pick how it enters and how it leaves with the Animations module, and watch it in motion."
+    "es": "Pon un clip en la línea de tiempo, elige cómo entra y cómo se va con el módulo Animaciones y míralo en movimiento.",
+    "en": "Put a clip on the timeline, pick how it enters and how it leaves with the Animations module, and watch it in motion."
   },
   "ayuda": "guia/piezas-y-animacion#animar-desde-el-modulo-animaciones",
   "pasos": [
-    { "id": "foto", "es": "Importa una foto: entra en la pista principal y queda seleccionada.", "en": "Import a photo: it goes onto the main track and stays selected." },
+    { "id": "clip", "es": "Importa un video: entra en la pista principal y queda seleccionada.", "en": "Import a video: it goes onto the main track and stays selected." },
     { "id": "animaciones", "es": "Abre «Animaciones» en la barra de módulos.", "en": "Open Animations («Animaciones») in the module bar." },
     { "id": "entrada", "es": "Con «Al entrar» activo, haz clic en la animación que quieras, por ejemplo «Entra girando».", "en": "With Entrance («Al entrar») active, click the animation you want, for example «Entra girando»." },
-    { "id": "ver-entrada", "es": "Pulsa reproducir: la foto entra girando desde el principio.", "en": "Click play: the photo spins in at the start." },
+    { "id": "ver-entrada", "es": "Pulsa reproducir: el clip entra girando desde el principio.", "en": "Click play: the clip spins in at the start." },
     { "id": "salida", "es": "Cambia a «Al salir» y elige cómo se va, por ejemplo «Se va girando».", "en": "Switch to Exit («Al salir») and pick how it leaves, for example «Se va girando»." },
-    { "id": "ver-salida", "es": "Coloca el cursor cerca del final y reproduce: al terminar la foto se va con la animación elegida.", "en": "Place the playhead near the end and play: the photo leaves with the animation you chose." }
+    { "id": "ver-salida", "es": "Coloca el cursor cerca del final y reproduce: al terminar el clip se va con la animación elegida.", "en": "Place the playhead near the end and play: the clip leaves with the animation you chose." }
   ]
 }

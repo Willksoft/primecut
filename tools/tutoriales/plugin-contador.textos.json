@@ -1,0 +1,18 @@
+{
+  "en": "counter-plugin",
+  "titulo": { "es": "Un contador con un plugin", "en": "A counter with a plugin" },
+  "descripcion": {
+    "es": "Abre el plugin «Contador», dile hasta qué cifra cuenta, su símbolo y su texto, y ponlo sobre un video.",
+    "en": "Open the Counter («Contador») plugin, set the number it counts to, its symbol and its text, and put it over a video."
+  },
+  "ayuda": "guia/proyectos#plugins",
+  "pasos": [
+    { "id": "importar", "es": "Importa un video.", "en": "Import a video." },
+    { "id": "abrir", "es": "Abre «Plugins» y haz clic en «Contador»: salen su vista previa y sus ajustes.", "en": "Open Plugins and click Counter («Contador»): its preview and settings show up." },
+    { "id": "cifra", "es": "En «Contar hasta», escribe la cifra: 2500.", "en": "In Count up to («Contar hasta»), type the number: 2500." },
+    { "id": "simbolo", "es": "Elige el símbolo y dónde va: «+» delante.", "en": "Pick the symbol and where it goes: «+» in front («Delante»)." },
+    { "id": "texto", "es": "Escribe el texto que lo acompaña, por ejemplo «visitas al mes».", "en": "Type the text that goes with it, for example «visitas al mes»." },
+    { "id": "aplicar", "es": "Pulsa «Aplicar»: el contador entra encima del video.", "en": "Click Apply («Aplicar»): the counter goes on top of the video." },
+    { "id": "reproducir", "es": "Reproduce: el número rueda hasta la cifra.", "en": "Play: the number rolls up to the total." }
+  ]
+}

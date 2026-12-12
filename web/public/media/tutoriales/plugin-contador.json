@@ -1,0 +1,33 @@
+{
+  "duracion": 51.63,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "abrir",
+      "t": 6.21
+    },
+    {
+      "id": "cifra",
+      "t": 17.51
+    },
+    {
+      "id": "simbolo",
+      "t": 20.87
+    },
+    {
+      "id": "texto",
+      "t": 25.28
+    },
+    {
+      "id": "aplicar",
+      "t": 29.49
+    },
+    {
+      "id": "reproducir",
+      "t": 33.03
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "en": "picture-in-picture",
+  "titulo": { "es": "Un video encima de otro", "en": "One video on top of another" },
+  "descripcion": {
+    "es": "Sube un clip a la pista de encima, hazlo pequeño, llévalo a una esquina y dale una entrada animada.",
+    "en": "Move a clip to the track above, make it smaller, send it to a corner and give it an animated entrance."
+  },
+  "ayuda": "guia/cortar-y-montar#poner-un-video-o-una-foto-encima-de-otro-en-una-pista",
+  "pasos": [
+    { "id": "importar", "es": "Importa dos videos: entran seguidos en la pista principal.", "en": "Import two videos: they go one after the other on the main track." },
+    { "id": "subir", "es": "Arrastra el segundo clip a «Pista 1», al principio: queda encima del primero.", "en": "Drag the second clip to «Pista 1», at the start: it now sits on top of the first one." },
+    { "id": "tamano", "es": "En «Transformar», baja «Escala»: el clip de encima se hace pequeño y se ve el de debajo.", "en": "In Transform («Transformar»), lower Scale («Escala»): the top clip shrinks and the one below shows through." },
+    { "id": "esquina", "es": "Los botones de esquina lo colocan al momento: arriba a la derecha, abajo a la izquierda…", "en": "The corner buttons place it at once: top right, bottom left…" },
+    { "id": "animar", "es": "En «Animaciones», elige una entrada, por ejemplo «Entra girando».", "en": "In Animations («Animaciones»), pick an entrance, for example «Entra girando»." },
+    { "id": "reproducir", "es": "Reproduce desde el principio: los dos videos a la vez.", "en": "Play from the start: both videos at once." }
+  ]
+}

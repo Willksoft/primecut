@@ -1,0 +1,29 @@
+{
+  "duracion": 67.2,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.79
+    },
+    {
+      "id": "abrir",
+      "t": 6.18
+    },
+    {
+      "id": "movimiento",
+      "t": 13.08
+    },
+    {
+      "id": "lente",
+      "t": 19.66
+    },
+    {
+      "id": "reproducir",
+      "t": 25.9
+    },
+    {
+      "id": "angular",
+      "t": 38.97
+    }
+  ]
+}

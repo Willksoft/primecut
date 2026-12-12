@@ -1,0 +1,17 @@
+{
+  "en": "shapes-and-glass",
+  "titulo": { "es": "Formas, cristal y materiales", "en": "Shapes, glass and materials" },
+  "descripcion": {
+    "es": "Pon una forma sobre un video, haz que flote, conviértela en cristal líquido y prueba otro acabado de «Materiales».",
+    "en": "Put a shape over a video, make it float, turn it into liquid glass and try another finish from Materials («Materiales»)."
+  },
+  "ayuda": "guia/imagen-y-color#metal-cristal-y-cristal-liquido",
+  "pasos": [
+    { "id": "importar", "es": "Importa un video.", "en": "Import a video." },
+    { "id": "formas", "es": "Abre «Formas» y haz clic en «Redondeado»: la forma entra encima del video, elegida.", "en": "Open Shapes («Formas») and click «Redondeado»: the shape goes on top of the video, selected." },
+    { "id": "movimiento", "es": "En «Color y borde», elige en «Movimiento» cómo se mueve, por ejemplo «Flota».", "en": "In Color and border («Color y borde»), choose how it moves in Motion («Movimiento»), for example «Flota»." },
+    { "id": "cristal", "es": "En «Material y cristal», elige «Cristal líquido»: desenfoca y refleja lo que tiene detrás.", "en": "In Material and glass («Material y cristal»), choose Liquid glass («Cristal líquido»): it blurs and reflects what's behind it." },
+    { "id": "materiales", "es": "Con la forma elegida, abre «Materiales» y haz clic en «Orbe de luz»: la forma cambia a ese acabado.", "en": "With the shape selected, open Materials («Materiales») and click «Orbe de luz»: the shape takes on that finish." },
+    { "id": "reproducir", "es": "Reproduce desde el principio.", "en": "Play from the start." }
+  ]
+}

@@ -12,8 +12,9 @@ cd web && npm run build && npx next start -p 3123 &   # la demo en http://localh
 cd tools/tutoriales && for g in *.mjs; do case "$g" in grabador.mjs|avanzadas.mjs) continue;; esac; node "$g"; done
 ```
 
-Necesita Playwright (con su Chromium) y FFmpeg. Los videos y fotos que se importan están en `medios/` (hechos con las
-fotos de `biblioteca-mocks`).
+Necesita Playwright (con su Chromium, o `CANAL=chrome` para usar el Chrome instalado) y FFmpeg. Los videos que se importan
+están en `medios/`: cortes de 6 s de videos hechos con IA (personas, animales, vehículos, comida), uno distinto en cada
+tutorial y sin marcas a la vista.
 
 ## Escribir uno
 
@@ -22,7 +23,7 @@ fotos de `biblioteca-mocks`).
 - `clic`, `mover`, `arrastrar`, `escribir`, `tecla`, `importar` y `pausa` hacen los gestos despacio, para que se sigan.
 - Busca los controles por su nombre (`p.getByRole('button', { name: '…' })`): todos lo tienen.
 - No uses `window.primecut`: la demo enseña el aviso «Una IA está usando el editor».
-- Entre 20 y 45 segundos. Una idea por tutorial.
+- Una idea por tutorial, paso a paso: de 30 segundos a un minuto y medio. Sin prisa: que dé tiempo a ver cada clic.
 
 ## `<slug>.textos.json`
 

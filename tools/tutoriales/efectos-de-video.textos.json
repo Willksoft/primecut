@@ -1,0 +1,19 @@
+{
+  "en": "video-effects",
+  "titulo": { "es": "Poner efectos a un video", "en": "Add effects to a video" },
+  "descripcion": {
+    "es": "Elige un clip, ponle dos efectos del módulo Efectos, revísalos en «Efectos puestos» y dale otro distinto al segundo clip.",
+    "en": "Pick a clip, give it two effects from the Effects module, check them in Applied effects («Efectos puestos») and give the second clip a different one."
+  },
+  "ayuda": "guia/imagen-y-color#luts-efectos-y-transiciones",
+  "pasos": [
+    { "id": "importar", "es": "Importa dos videos: entran seguidos en la pista principal.", "en": "Import two videos: they go one after the other on the main track." },
+    { "id": "elegir", "es": "Haz clic en el primer clip: los efectos van siempre al clip elegido.", "en": "Click the first clip: effects always go to the selected clip." },
+    { "id": "abrir", "es": "Abre «Efectos» en la barra de módulos: cada ficha enseña el efecto en movimiento.", "en": "Open Effects («Efectos») in the module bar: each tile shows the effect in motion." },
+    { "id": "luz", "es": "En la categoría «Luz», haz clic en «Discoteca»: se aplica al momento.", "en": "In the Light («Luz») category, click «Discoteca»: it's applied right away." },
+    { "id": "glitch", "es": "Suma otro: en «Glitch», haz clic en «VHS». Los efectos se acumulan.", "en": "Add another: in «Glitch», click «VHS». Effects stack up." },
+    { "id": "puestos", "es": "Abre «Efectos puestos» a la derecha: ahí se ajusta, se apaga o se quita cada uno.", "en": "Open Applied effects («Efectos puestos») on the right: that's where you adjust, turn off or remove each one." },
+    { "id": "reproducir", "es": "Vuelve al principio y reproduce para verlos juntos.", "en": "Go back to the start and play to see them together." },
+    { "id": "segundo", "es": "Elige el segundo clip y ponle «Película antigua» de la categoría «Cine».", "en": "Select the second clip and give it «Película antigua» from the Cinema («Cine») category." }
+  ]
+}

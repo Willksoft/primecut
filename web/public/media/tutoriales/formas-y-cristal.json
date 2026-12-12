@@ -1,0 +1,29 @@
+{
+  "duracion": 57,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "formas",
+      "t": 6.05
+    },
+    {
+      "id": "movimiento",
+      "t": 16.21
+    },
+    {
+      "id": "cristal",
+      "t": 21.25
+    },
+    {
+      "id": "materiales",
+      "t": 28.78
+    },
+    {
+      "id": "reproducir",
+      "t": 39.57
+    }
+  ]
+}

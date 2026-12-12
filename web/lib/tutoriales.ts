@@ -28,7 +28,10 @@ export const tutoriales = datos as Tutorial[]
 export const tutorial = (slug: string) => tutoriales.find((t) => t.slug === slug)
 
 /** «0:27» para mostrar la duración. */
-export const minutos = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+export const minutos = (s: number) => {
+  const total = Math.round(s)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
 
 /** La duración en ISO 8601 (PT27S) para los datos estructurados de video. */
 export const iso = (s: number) => `PT${Math.floor(s / 60) ? `${Math.floor(s / 60)}M` : ''}${Math.round(s % 60)}S`

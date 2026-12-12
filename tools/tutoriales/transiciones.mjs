@@ -6,7 +6,7 @@ const { p } = t
 
 await t.pausa(800)
 await t.marca('importar')
-await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Entrevista.mp4', 'Cafeteria.mp4'])
+await t.importar(p.getByRole('button', { name: 'Importar', exact: true }).first(), ['Wok.mp4', 'Cocina.mp4'])
 await t.pausa(1000)
 // El corte está donde acaba el primer clip y empieza el segundo.
 await t.mover([582, 768], 1000)

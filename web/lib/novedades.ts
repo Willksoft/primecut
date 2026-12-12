@@ -14,6 +14,13 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 
 export const versiones: Version[] = [
   {
+    numero: '1.9.2',
+    cambios: [
+      'Animar una capa ya colocada respeta su sitio: si achicas un video y lo llevas a una esquina, una entrada como «Entra girando» lo anima desde ahí y ya no lo devuelve al centro a pantalla completa.',
+      'Web: ocho tutoriales en video nuevos y más largos, paso a paso (efectos, cámara lenta y velocidad, un video encima de otro, formas y cristal, movimientos de cámara, un contador con un plugin, notificaciones animadas y volumen con fundidos), y los de antes, grabados otra vez con videos variados hechos con IA.',
+    ],
+  },
+  {
     numero: '1.9.1',
     fecha: '2026-12-10',
     cambios: [

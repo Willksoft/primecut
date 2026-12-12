@@ -1,0 +1,25 @@
+{
+  "duracion": 62.83,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "abrir",
+      "t": 6.07
+    },
+    {
+      "id": "poner",
+      "t": 20.06
+    },
+    {
+      "id": "otro",
+      "t": 35.47
+    },
+    {
+      "id": "reproducir",
+      "t": 42.92
+    }
+  ]
+}

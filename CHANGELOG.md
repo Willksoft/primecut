@@ -5,6 +5,11 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.9.2 — en preparación
+
+- Animar una capa ya colocada respeta su sitio: si achicas un video y lo llevas a una esquina, una entrada como «Entra girando» lo anima desde ahí y ya no lo devuelve al centro a pantalla completa.
+- Web: ocho tutoriales en video nuevos y más largos, paso a paso (efectos, cámara lenta y velocidad, un video encima de otro, formas y cristal, movimientos de cámara, un contador con un plugin, notificaciones animadas y volumen con fundidos), y los de antes, grabados otra vez con videos variados hechos con IA.
+
 ## 1.9.1 — 2026-12-10
 
 - Instalador nuevo para Windows: un asistente con bienvenida, elección de carpeta, barra de progreso y «Abrir Prime Cut Pro» al terminar, en español o inglés y con tema claro u oscuro según tu Windows. Se instala encima de la versión que tengas, si algo falla deja la que había y se quita desde «Aplicaciones» como cualquier programa.

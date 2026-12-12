@@ -1,0 +1,37 @@
+{
+  "duracion": 85.87,
+  "marcas": [
+    {
+      "id": "importar",
+      "t": 0.8
+    },
+    {
+      "id": "elegir",
+      "t": 5.77
+    },
+    {
+      "id": "abrir",
+      "t": 9.13
+    },
+    {
+      "id": "luz",
+      "t": 17.91
+    },
+    {
+      "id": "glitch",
+      "t": 25.01
+    },
+    {
+      "id": "puestos",
+      "t": 32.35
+    },
+    {
+      "id": "reproducir",
+      "t": 41.19
+    },
+    {
+      "id": "segundo",
+      "t": 54.41
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "en": "volume-and-fades",
+  "titulo": { "es": "Volumen, fundidos y voz", "en": "Volume, fades and voice" },
+  "descripcion": {
+    "es": "Baja el volumen de un clip, ponle fundido de entrada y de salida, mira «Mejorar» para la voz y separa el audio en su pista.",
+    "en": "Lower a clip's volume, give it a fade in and a fade out, look at Enhance («Mejorar») for the voice and split the audio onto its own track."
+  },
+  "ayuda": "guia/sonido#fundidos-y-volumen",
+  "pasos": [
+    { "id": "importar", "es": "Importa dos videos con sonido.", "en": "Import two videos with sound." },
+    { "id": "elegir", "es": "Elige el primero y ve a la sección «Sonido» de la derecha.", "en": "Select the first one and go to the Sound («Sonido») section on the right." },
+    { "id": "volumen", "es": "Baja «Volumen» al 70 %.", "en": "Lower Volume («Volumen») to 70%." },
+    { "id": "fundidos", "es": "Sube «Fundido entrada» y «Fundido salida»: el sonido entra y se va suave.", "en": "Raise Fade in («Fundido entrada») and Fade out («Fundido salida»): the sound comes in and goes out smoothly." },
+    { "id": "mejorar", "es": "La pestaña «Mejorar» limpia la voz; «Voz y EQ» tiene más ajustes.", "en": "The Enhance («Mejorar») tab cleans up the voice; Voice and EQ («Voz y EQ») has more settings." },
+    { "id": "separar", "es": "Pulsa «Separar audio» (D): el sonido pasa a su propia pista, debajo.", "en": "Click Split audio («Separar audio», D): the sound moves to its own track below." },
+    { "id": "reproducir", "es": "Reproduce desde el principio.", "en": "Play from the start." }
+  ]
+}
