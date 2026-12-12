@@ -12,6 +12,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -47,7 +48,24 @@ const CURSOR = `
     c.id = 'cursor-tutorial'
     c.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5v17.2l4.7-4.4 3 6.7 3.1-1.4-3-6.6h6.4z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'
     document.body.appendChild(c)
-    addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + (e.clientX - 4) + 'px,' + (e.clientY - 2) + 'px)' }, true)
+    const situar = (x, y) => { c.style.transform = 'translate(' + (x - 4) + 'px,' + (y - 2) + 'px)' }
+    // Mientras el grabador lo lleva de un sitio a otro, el cursor se pinta en cada cuadro de la página (liso);
+    // los movimientos de verdad del ratón llegan más espaciados y solo sirven para el hover y los arrastres.
+    let animando = 0
+    const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+    window.__cursorIr = (x0, y0, x1, y1, ms) => {
+      const id = ++animando
+      const t0 = performance.now()
+      const paso = (ahora) => {
+        if (id !== animando) return
+        const k = suave(Math.min(1, (ahora - t0) / ms))
+        situar(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)
+        if (k < 1) requestAnimationFrame(paso)
+        else animando = 0
+      }
+      requestAnimationFrame(paso)
+    }
+    addEventListener('mousemove', (e) => { if (!animando) situar(e.clientX, e.clientY) }, true)
     addEventListener('mousedown', (e) => {
       const o = document.createElement('div')
       o.className = 'clic-tutorial'
@@ -61,6 +79,9 @@ const CURSOR = `
 })()
 `
 
+/** Las esperas entre pasos se alargan esto: da tiempo a ver qué cambió después de cada clic. */
+const RITMO = 1.4
+
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 /**
@@ -69,7 +90,11 @@ const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
  */
 export async function empezar(slug, opciones = {}) {
   const { url = DEMO, salida = SALIDA, ancho = ANCHO, alto = ALTO, antes, listo } = opciones
-  const navegador = await chromium.launch(process.env.CANAL ? { channel: process.env.CANAL } : {})
+  const lanzar = process.env.CANAL ? { channel: process.env.CANAL } : {}
+  // Con ventana de verdad (puesta fuera de la pantalla): sin ventana, Chrome pinta el visor a unos 14 cuadros por
+  // segundo y los videos se ven a tirones; con ella llega a los 24 de los clips. OCULTO=1 graba sin ventana.
+  if (!process.env.OCULTO) Object.assign(lanzar, { headless: false, args: ['--window-position=-2400,0'] })
+  const navegador = await chromium.launch(lanzar)
   const p = await navegador.newPage({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1 })
   p.on('pageerror', (e) => console.error(`[${slug}] error en la página: ${e.message}`))
   await p.addInitScript(CURSOR)
@@ -85,12 +110,18 @@ export async function empezar(slug, opciones = {}) {
   const cuadros = mkdtempSync(path.join(tmpdir(), `tutorial-${slug}-`))
   const tiempos = []
   const cdp = await p.context().newCDPSession(p)
-  cdp.on('Page.screencastFrame', async (f) => {
-    tiempos.push(f.metadata.timestamp)
-    writeFileSync(path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`), Buffer.from(f.data, 'base64'))
-    await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {
+  const escrituras = []
+  let relojes = null
+  cdp.on('Page.screencastFrame', (f) => {
+    // Primero la respuesta: Chrome no manda el cuadro siguiente hasta recibirla, y guardar antes lo frena.
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {
       // La página ya se cerró: el último cuadro no necesita respuesta.
     })
+    // El reloj de los cuadros no es el de Node (el de las marcas y las esperas): se pasa a este con la diferencia
+    // que había al llegar el primero, y se conserva el espaciado exacto entre cuadros.
+    relojes ??= Date.now() / 1000 - f.metadata.timestamp
+    tiempos.push(f.metadata.timestamp + relojes)
+    escrituras.push(writeFile(path.join(cuadros, `${String(tiempos.length - 1).padStart(6, '0')}.jpg`), Buffer.from(f.data, 'base64')))
   })
 
   let x = ancho / 2
@@ -123,26 +154,31 @@ export async function empezar(slug, opciones = {}) {
       await hacer()
       esperas.push({ desde, hasta: Date.now() / 1000, queda })
     },
-    pausa: (ms) => p.waitForTimeout(ms),
+    pausa: (ms) => p.waitForTimeout(ms * RITMO),
     /** Lleva el cursor con un movimiento suave (más largo cuanto más lejos). */
     async mover(destino, ms) {
       const d = await centro(destino)
       const distancia = Math.hypot(d.x - x, d.y - y)
-      const dura = ms ?? Math.min(1100, 350 + distancia * 0.7)
-      const pasos = Math.max(8, Math.round(dura / 16))
-      for (let i = 1; i <= pasos; i++) {
-        const k = suave(i / pasos)
+      // Sin prisa: que se pueda seguir con la vista adónde va.
+      const dura = (ms ?? Math.min(1100, 350 + distancia * 0.7)) * 1.5
+      await p.evaluate(([a, b, c, e, f]) => window.__cursorIr?.(a, b, c, e, f), [x, y, d.x, d.y, dura])
+      // El ratón de verdad sigue la misma curva por el reloj, no por pasos fijos: cada movimiento tarda lo que
+      // tarde la página en contestar, y así no se retrasa respecto al cursor que se ve.
+      const t0 = Date.now()
+      for (;;) {
+        const k = suave(Math.min(1, (Date.now() - t0) / dura))
         await p.mouse.move(x + (d.x - x) * k, y + (d.y - y) * k)
-        await p.waitForTimeout(dura / pasos)
+        if (k >= 1) break
+        await p.waitForTimeout(12)
       }
       x = d.x
       y = d.y
     },
-    async clic(destino, { doble = false, espera = 500 } = {}) {
+    async clic(destino, { doble = false, espera = 800 } = {}) {
       await t.mover(destino)
-      await p.waitForTimeout(150)
+      await p.waitForTimeout(250)
       await p.mouse.click(x, y, { clickCount: doble ? 2 : 1 })
-      await p.waitForTimeout(espera)
+      await p.waitForTimeout(espera * RITMO)
     },
     /** Arrastra de un sitio a otro, despacio, como una persona. */
     async arrastrar(desde, hasta, ms = 900) {
@@ -159,7 +195,7 @@ export async function empezar(slug, opciones = {}) {
     },
     async tecla(nombre, espera = 400) {
       await p.keyboard.press(nombre)
-      await p.waitForTimeout(espera)
+      await p.waitForTimeout(espera * RITMO)
     },
     /** Importa archivos de tools/tutoriales/medios por el botón «Importar», como si se eligieran en la ventana de Windows. */
     async importar(boton, archivos) {
@@ -173,6 +209,7 @@ export async function empezar(slug, opciones = {}) {
       const fin = Date.now() / 1000
       await cdp.send('Page.stopScreencast')
       await navegador.close()
+      await Promise.all(escrituras)
       if (tiempos.length < 2) throw new Error(`[${slug}] la grabación no tiene cuadros`)
       const lista = tiempos.map((ts, i) => {
         // Una página quieta no manda cuadros: uno solo puede durar la espera entera, y lo que se acorta es el tiempo.
@@ -194,7 +231,9 @@ export async function empezar(slug, opciones = {}) {
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(enPortada), '-i', video, '-frames:v', '1', '-q:v', '3', path.join(salida, `${slug}.jpg`)])
       // Los cuadros empiezan un poco después de pedirlos: las marcas se cuentan desde el primero.
       const desfase = tiempos[0] - inicio
-      const capitulos = marcas.map((m) => ({ id: m.id, t: Math.max(0, Number((m.t - desfase).toFixed(2))) }))
+      // Y se les resta lo que se quitó de las esperas acortadas que hubo antes.
+      const quitado = (hasta) => esperas.reduce((suma, e) => suma + Math.max(0, Math.min(hasta, e.hasta) - e.desde) * (1 - Math.min(1, e.queda / (e.hasta - e.desde))), 0)
+      const capitulos = marcas.map((m) => ({ id: m.id, t: Math.max(0, Number((m.t - desfase - quitado(inicio + m.t)).toFixed(2))) }))
       writeFileSync(path.join(salida, `${slug}.json`), `${JSON.stringify({ duracion: Number(duracion.toFixed(2)), marcas: capitulos }, null, 2)}\n`)
       rmSync(cuadros, { recursive: true, force: true })
       console.log(`[${slug}] ${duracion.toFixed(1)} s, ${tiempos.length} cuadros → ${path.relative(RAIZ, video)}`)

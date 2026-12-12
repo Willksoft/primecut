@@ -1,29 +1,29 @@
 {
-  "duracion": 38.8,
+  "duracion": 40.27,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.79
+      "t": 1.11
     },
     {
       "id": "abrir",
-      "t": 6.2
+      "t": 6.44
     },
     {
       "id": "categoria",
-      "t": 11.03
+      "t": 11.65
     },
     {
       "id": "aplicar",
-      "t": 15.6
+      "t": 16.69
     },
     {
       "id": "comparar",
-      "t": 19.23
+      "t": 20.99
     },
     {
       "id": "intensidad",
-      "t": 26.23
+      "t": 29.16
     }
   ]
 }

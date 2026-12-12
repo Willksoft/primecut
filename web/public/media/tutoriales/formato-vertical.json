@@ -1,29 +1,29 @@
 {
-  "duracion": 36.17,
+  "duracion": 37.87,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.8
+      "t": 1.12
     },
     {
       "id": "formato",
-      "t": 5.75
+      "t": 6.06
     },
     {
       "id": "vertical",
-      "t": 9.86
+      "t": 9.98
     },
     {
       "id": "distribucion",
-      "t": 13.3
+      "t": 14.64
     },
     {
       "id": "rellenar",
-      "t": 19.67
+      "t": 22.26
     },
     {
       "id": "reproducir",
-      "t": 23.66
+      "t": 27.26
     }
   ]
 }

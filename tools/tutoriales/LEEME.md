@@ -12,7 +12,10 @@ cd web && npm run build && npx next start -p 3123 &   # la demo en http://localh
 cd tools/tutoriales && for g in *.mjs; do case "$g" in grabador.mjs|avanzadas.mjs) continue;; esac; node "$g"; done
 ```
 
-Necesita Playwright (con su Chromium, o `CANAL=chrome` para usar el Chrome instalado) y FFmpeg. Los videos que se importan
+Necesita Playwright (con su Chromium, o `CANAL=chrome` para usar el Chrome instalado) y FFmpeg. El navegador se abre con
+ventana, puesta fuera de la pantalla: sin ventana, Chrome pinta el visor a unos 14 cuadros por segundo y los videos se ven a
+tirones (`OCULTO=1` graba sin ventana). El cursor que se ve se mueve en cada cuadro de la página, y el ratón de verdad sigue la
+misma curva para el hover y los arrastres. Los videos que se importan
 están en `medios/`: cortes de 6 s de videos hechos con IA (personas, animales, vehículos, comida), uno distinto en cada
 tutorial y sin marcas a la vista.
 

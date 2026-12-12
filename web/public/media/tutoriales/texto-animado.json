@@ -1,25 +1,25 @@
 {
-  "duracion": 36.6,
+  "duracion": 40.07,
   "marcas": [
     {
       "id": "texto",
-      "t": 0.8
+      "t": 1.11
     },
     {
       "id": "animado",
-      "t": 4.06
+      "t": 4.85
     },
     {
       "id": "escribir",
-      "t": 10.48
+      "t": 13.39
     },
     {
       "id": "tamano",
-      "t": 16.61
+      "t": 20.89
     },
     {
       "id": "reproducir",
-      "t": 29.36
+      "t": 31.64
     }
   ]
 }

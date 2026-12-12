@@ -1,29 +1,29 @@
 {
-  "duracion": 32.53,
+  "duracion": 35.2,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.8
+      "t": 1.12
     },
     {
       "id": "cursor",
-      "t": 5.86
+      "t": 6.06
     },
     {
       "id": "dividir",
-      "t": 9.69
+      "t": 10.42
     },
     {
       "id": "seleccionar",
-      "t": 13.74
+      "t": 14.57
     },
     {
       "id": "borrar",
-      "t": 16.69
+      "t": 18.39
     },
     {
       "id": "resultado",
-      "t": 19.57
+      "t": 21.65
     }
   ]
 }

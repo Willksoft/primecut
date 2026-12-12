@@ -1,25 +1,25 @@
 {
-  "duracion": 34.93,
+  "duracion": 38.03,
   "marcas": [
     {
       "id": "abrir",
-      "t": 0.8
+      "t": 1.12
     },
     {
       "id": "categoria",
-      "t": 6.35
+      "t": 6.78
     },
     {
       "id": "anadir",
-      "t": 10.97
+      "t": 12.16
     },
     {
       "id": "texto",
-      "t": 15.76
+      "t": 17.82
     },
     {
       "id": "reproducir",
-      "t": 27.4
+      "t": 30.06
     }
   ]
 }

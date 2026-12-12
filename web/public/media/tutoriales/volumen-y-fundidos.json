@@ -1,33 +1,33 @@
 {
-  "duracion": 67.07,
+  "duracion": 66,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.79
+      "t": 1.12
     },
     {
       "id": "elegir",
-      "t": 6.09
+      "t": 6.45
     },
     {
       "id": "volumen",
-      "t": 12.83
+      "t": 12.99
     },
     {
       "id": "fundidos",
-      "t": 19.5
+      "t": 18.59
     },
     {
       "id": "mejorar",
-      "t": 32.46
+      "t": 29.33
     },
     {
       "id": "separar",
-      "t": 41.7
+      "t": 39.53
     },
     {
       "id": "reproducir",
-      "t": 50.18
+      "t": 48.44
     }
   ]
 }

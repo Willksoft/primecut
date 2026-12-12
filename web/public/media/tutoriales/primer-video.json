@@ -1,21 +1,21 @@
 {
-  "duracion": 33.87,
+  "duracion": 29.13,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.79
+      "t": 1.11
     },
     {
       "id": "timeline",
-      "t": 5.76
+      "t": 6.02
     },
     {
       "id": "reproducir",
-      "t": 15.16
+      "t": 12.19
     },
     {
       "id": "exportar",
-      "t": 25.65
+      "t": 24.82
     }
   ]
 }

@@ -1,29 +1,29 @@
 {
-  "duracion": 67.2,
+  "duracion": 63.97,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.79
+      "t": 1.11
     },
     {
       "id": "abrir",
-      "t": 6.18
+      "t": 6.48
     },
     {
       "id": "movimiento",
-      "t": 13.08
+      "t": 13.32
     },
     {
       "id": "lente",
-      "t": 19.66
+      "t": 20.9
     },
     {
       "id": "reproducir",
-      "t": 25.9
+      "t": 27.42
     },
     {
       "id": "angular",
-      "t": 38.97
+      "t": 41.35
     }
   ]
 }

@@ -1,25 +1,25 @@
 {
-  "duracion": 62.83,
+  "duracion": 59.8,
   "marcas": [
     {
       "id": "importar",
-      "t": 0.8
+      "t": 1.11
     },
     {
       "id": "abrir",
-      "t": 6.07
+      "t": 6.46
     },
     {
       "id": "poner",
-      "t": 20.06
+      "t": 20.49
     },
     {
       "id": "otro",
-      "t": 35.47
+      "t": 36.71
     },
     {
       "id": "reproducir",
-      "t": 42.92
+      "t": 43.9
     }
   ]
 }
