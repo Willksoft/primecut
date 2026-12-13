@@ -21,6 +21,8 @@ import { beginChange } from '../store'
 import { OwnCode } from './OwnCode'
 import { OwnAjustes } from './OwnAjustes'
 import { EJEMPLO_PIEZA, nombresDelGuion, PIEZA_PROPIA } from '../model/ownpiece'
+import { CAPA_HTML } from '../model/htmllayer'
+import { HtmlCode } from './HtmlCode'
 
 type SliderRow = (id: string, label: string, shown: string, min: number, max: number, step: number, value: number, apply: (value: number) => void) => ReactNode
 
@@ -94,7 +96,10 @@ function contentOf(graphic: Graphic) {
   const app = graphic.kind.startsWith('nt-')
   const icon = Boolean(kit?.icon)
   const own = graphic.kind === PIEZA_PROPIA
-  const all = { background, start, kit, motion, text, second, value, photos, app, icon, own }
+  const html = graphic.kind === CAPA_HTML
+  const all = { background, start, kit, motion, text, second, value, photos, app, icon, own, html }
+  // Una capa HTML lleva todo en su código.
+  if (html) return { ...all, text: false, second: undefined, value: undefined, photos: false }
   if (!own) return all
   // Una pieza propia solo pide lo que su guion lee: un campo que no cambia nada confunde.
   const reads = nombresDelGuion(graphic.code?.trim() ? graphic.code : EJEMPLO_PIEZA)
@@ -111,7 +116,7 @@ function contentOf(graphic: Graphic) {
 export function hasContent(graphic: Graphic): boolean {
   const c = contentOf(graphic)
   // La pieza propia siempre tiene contenido: sus ajustes y su código.
-  return c.own || c.text || Boolean(c.second) || Boolean(c.value) || c.photos || c.app || c.icon || TAKES_LOGO.has(graphic.kind)
+  return c.own || c.html || c.text || Boolean(c.second) || Boolean(c.value) || c.photos || c.app || c.icon || TAKES_LOGO.has(graphic.kind)
 }
 
 export type PiecePart = 'content' | 'style' | 'motion' | 'more'
@@ -160,6 +165,7 @@ export function GraphicControls({ title, ids, slider, part }: { title: Title; id
     return (
       <div className="section-body">
         {graphic.kind === PIEZA_PROPIA && <OwnAjustes title={title} ids={ids} slider={slider} />}
+        {graphic.kind === CAPA_HTML && <HtmlCode title={title} ids={ids} />}
         {text && (
           <label className="field">
             <span>{graphic.kind.startsWith('tx-') ? 'Texto (cada línea es un paso)' : kit && kit.text === '' ? 'Título (opcional)' : 'Texto'}</span>

@@ -22,6 +22,7 @@ import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
 import { familyOf, type Title } from '../model/title'
 import { spacedWords } from '../model/spaces'
+import { completo, faltanHtml } from './htmllayer'
 
 const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif'
 /** Cuántos dibujos se guardan, y cuántos píxeles entre todos (unos 400 MB): en 4K caben menos. */
@@ -764,7 +765,10 @@ export function titleImage(title: Title, size: Size, moment?: Moment): ImageBitm
     cache.set(key, known)
     return known
   }
+  const antes = faltanHtml()
   const image = drawTitle(title, size, moment).transferToImageBitmap()
+  // A una capa HTML aún le faltaba su cuadro: este dibujo vale para ahora, pero no se guarda.
+  if (faltanHtml() !== antes) return image
   cache.set(key, image)
   const room = Math.max(6, Math.min(KEPT, Math.floor(KEPT_PIXELS / (size.width * size.height))))
   while (cache.size > room) {
@@ -803,7 +807,7 @@ function wholeFrost(title: Title, size: Size, at?: Moment): OffscreenCanvas {
 
 export async function titlePng(title: Title, size: Size, draw = drawTitle): Promise<string> {
   await fontsReady
-  return png(draw(title, size))
+  return png(await completo(() => draw(title, size)))
 }
 
 /** Los cuadros de un tramo animado: cada dibujo distinto una vez y el orden en que van. */
@@ -828,7 +832,7 @@ export async function titleFrames(
     const key = titleKey(title, size, moment)
     let index = known.get(key)
     if (index === undefined) {
-      index = frames.push(await keep(await png(draw(title, size, moment)))) - 1
+      index = frames.push(await keep(await png(await completo(() => draw(title, size, moment))))) - 1
       known.set(key, index)
       await tidy()
     }

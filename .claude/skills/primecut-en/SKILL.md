@@ -29,7 +29,7 @@ With other agents: `primecut_estudiar` (the whole video in one call), `primecut_
 
 - **Guide and status:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
 - **Reference:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_ajustar`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
-- **Project and editing:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`.
+- **Project and editing:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`, `primecut_codigo`.
 - **Catalog and library:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`.
 - **Internet:** `primecut_web` (search, read pages, free fonts), `primecut_traer`.
 - **What the app does:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`, `primecut_intercambio` (XML/EDL), `primecut_servidor` (the app in a browser).
@@ -54,7 +54,7 @@ With other agents: `primecut_estudiar` (the whole video in one call), `primecut_
 - `piezas` — motion graphics catalog by family (generated).
 - `sonidos` — sounds and music in the library.
 - `capas` — layer types, properties, keyframes and animation; `capas-3d`, `capas-animadores`, `capas-avanzado` (materials, masks, transitions, cut-out VFX).
-- `personas`, `biblioteca`, `plugins`, `grupos`, `montar`, `en-vivo`, `fallos`, `revisar`, `saber`, `limites`, `crear`, `crear-ejemplos`, `interfaces`, `svg`, `lottie`, `internet`, `catalogo`, `animar`, `exportar-y-letras`.
+- `personas`, `biblioteca`, `plugins`, `grupos`, `montar`, `en-vivo`, `fallos`, `revisar`, `saber`, `limites`, `crear`, `crear-ejemplos`, `codigo`, `interfaces`, `svg`, `lottie`, `internet`, `catalogo`, `animar`, `exportar-y-letras`.
 - `ampliar` and `desarrollo` — only with the repository code.
 
 ## Units

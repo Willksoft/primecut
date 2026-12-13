@@ -5,6 +5,8 @@ export const versiones: Version[] = [
   {
     numero: '1.9.2',
     cambios: [
+      'Video with code, with its own free system (no Remotion): write the video in a .mjs file —format, length and layers— and it becomes a project you open and adjust like any other. With a table you get one video per row, and with “--vigilar” it is rebuilt and shown in the window every time you save. If you change the project in the app, the code does not overwrite it.',
+      '“Animated HTML” layer (Elements): HTML and CSS with @keyframes animations inside the video, frame by frame, with the catalog fonts. It looks and exports the same on any computer and runs no code.',
       'Animating a layer you already placed keeps it in place: if you shrink a video and move it to a corner, an entrance such as “Spins in” animates it from there and no longer sends it back to the center at full size.',
       'Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.',
       'Website: the tutorials play smoothly. They were recorded at about 12 frames per second with pauses (the cursor jumped and the viewer skipped frames); now they run at 30, with a smooth cursor and videos at their real speed.',

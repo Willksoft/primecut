@@ -7,6 +7,8 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 
 ## 1.9.2 — en preparación
 
+- Video con código, con un sistema propio y libre (sin Remotion): escribe el video en un archivo .mjs —formato, duración y capas— y se convierte en un proyecto que se abre y retoca como cualquier otro. Con una tabla sale un video por fila, y con «--vigilar» se rehace y se ve en la ventana cada vez que guardas. Si cambias el proyecto en la aplicación, el código no lo pisa.
+- Capa «HTML animado» (Elementos): HTML y CSS con animaciones @keyframes dentro del video, cuadro a cuadro, con las letras del catálogo. Se ve y se exporta igual en cualquier equipo y no ejecuta ningún código.
 - Animar una capa ya colocada respeta su sitio: si achicas un video y lo llevas a una esquina, una entrada como «Entra girando» lo anima desde ahí y ya no lo devuelve al centro a pantalla completa.
 - Web: ocho tutoriales en video nuevos y más largos, paso a paso (efectos, cámara lenta y velocidad, un video encima de otro, formas y cristal, movimientos de cámara, un contador con un plugin, notificaciones animadas y volumen con fundidos), y los de antes, grabados otra vez con videos variados hechos con IA.
 - Web: los tutoriales se ven fluidos. Se grababan a unos 12 cuadros por segundo con parones (el cursor iba a saltos y el visor se saltaba cuadros); ahora van a 30, con el cursor liso y los videos a su velocidad.

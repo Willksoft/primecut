@@ -32,8 +32,15 @@ export function reference(tools: readonly Tool[]): string {
     '',
     en ? `There are ${tools.length}. For the detail of one: primecut_guia with tema «herramientas» and herramienta: its name.` : `Hay ${tools.length}. Para el detalle de una: primecut_guia con tema «herramientas» y herramienta: su nombre.`,
     '',
-    ...tools.map((t) => `## ${t.name} — ${t.description.split(/\n/)[0].split(/(?<=\.)\s/)[0].slice(0, 120)}`),
+    ...tools.map((t) => `## ${t.name} — ${corta(t.description.split(/\n/)[0].split(/(?<=\.)\s/)[0], 110)}`),
   ].join('\n')
+}
+
+/** La frase entera si cabe; si no, hasta la última palabra que cabe y «…» (antes se cortaba a media palabra). */
+function corta(frase: string, cabe: number): string {
+  if (frase.length <= cabe) return frase
+  const hasta = frase.lastIndexOf(' ', cabe - 1)
+  return `${frase.slice(0, hasta > cabe / 2 ? hasta : cabe - 1).replace(/[\s,;:—(]+$/, '')}…`
 }
 
 /** El detalle de una orden, con sus datos y tipos. */

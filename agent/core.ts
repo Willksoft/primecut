@@ -24,6 +24,7 @@ import { layerBlur } from '../ui/src/model/blur.ts'
 import { GRAPHICS, graphicTitle, withSize, isBackground, lively, TAKES_LOGO, TAKES_PHOTOS, USES_IMAGES, type Graphic } from '../ui/src/model/graphics.ts'
 import { pieceColorsFromLogo, type LogoPalette } from '../ui/src/model/logocolors.ts'
 import { PIEZA_PROPIA, validarPieza } from '../ui/src/model/ownpiece.ts'
+import { CAPA_HTML, revisarHtml } from '../ui/src/model/htmllayer.ts'
 import { aliasesOf, closest, search as searchCatalog } from '../ui/src/model/search.ts'
 import { isBase } from '../ui/src/model/gaps.ts'
 import { freshLink } from '../ui/src/model/links.ts'
@@ -675,8 +676,15 @@ function apply(s: Session, item: Item, change: Change): void {
     } else delete graphic.logo
   }
   if (change.logoColor !== undefined) graphic.logoColor = change.logoColor ? color(change.logoColor) : undefined
-  if (change.code !== undefined) {
-    if (graphic.kind !== PIEZA_PROPIA) fail('Solo una pieza propia lleva código: crea una con primecut_crear_pieza o cambia su «pieza» a «propia».')
+  if (change.code !== undefined && graphic.kind === CAPA_HTML) {
+    // El de una capa HTML es HTML y CSS: se pinta como imagen, sin ejecutar nada.
+    if (change.code) {
+      const problema = revisarHtml(change.code)
+      if (problema) fail(problema)
+      graphic.code = change.code
+    } else delete graphic.code
+  } else if (change.code !== undefined) {
+    if (graphic.kind !== PIEZA_PROPIA) fail('Solo una pieza propia o una capa HTML llevan código: crea una con primecut_crear_pieza, o con «html» en primecut_capas.')
     if (change.code) {
       const problema = validarPieza(change.code)
       if (problema) fail(`El guion no vale (línea ${problema.linea}, columna ${problema.columna}): ${problema.mensaje}`)

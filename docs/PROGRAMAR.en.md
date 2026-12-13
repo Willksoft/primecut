@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 90a61ac6e728 -->
+<!-- fuente: docs/PROGRAMAR.md 1e0a1b1a7315 -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -232,6 +232,39 @@ With `guardarComo` it stays in the library for any project. The helpers (`circul
 guide, and there are complete pieces in [crear-ejemplos](../agent/skills/primecut/crear-ejemplos.md).
 
 **An animation the person can change**: `const r = enTiempo(ajusteTexto('Radio en el tiempo', '0:0.07 1.2:0.12'), t) * H`.
+
+### Without touching the app: HTML layer and video in code
+
+An **HTML layer** is HTML and CSS with `@keyframes`. Its graphic is `kind: 'html'`, with the HTML in `code`.
+`ui/src/media/htmllayer.ts` draws it:
+
+1. It opens the HTML once in a frame with no scripts.
+2. It tags each animated element with its delay, and embeds fonts and images.
+3. For each frame, it puts that XHTML inside an SVG, freezes the animations at their second (`estiloEnInstante` in
+   `ui/src/model/htmllayer.ts`) and turns it into an image.
+
+The image arrives a little later. The viewer repaints when it arrives (`alCuadroHtml`), and export waits for it
+(`faltanHtml`, `completo`).
+
+```js
+// intro.video.mjs → node agent/cli.ts codigo intro.video.mjs [--vigilar] [--tabla rows.csv]
+export default ({ datos }) => ({
+  formato: '9:16',
+  segundos: 5,
+  capas: [
+    { texto: datos.titular ?? 'Hello', y: 0.4, en: 0, hasta: 5 },
+    { html: '<h1>Code</h1>', css: 'h1{font:800 110px Inter;animation:a .8s both}@keyframes a{from{opacity:0}}', en: 0.5, hasta: 5 },
+  ],
+})
+```
+
+The **video in code** lives in `agent/codigo.ts`, behind the `primecut_codigo` command:
+
+- It loads the module and checks the composition.
+- It assembles the layers with `applyLayers` in a separate project, and only then saves it.
+- It records each project's fingerprint, so it never overwrites one that was changed afterwards.
+
+The guide for agents: [codigo](../agent/skills/primecut-en/codigo.md).
 
 ### Built in: a catalog piece
 

@@ -3,6 +3,7 @@
  * movimiento donde de verdad se mueve. Lo usan el visor y la exportación, así salen iguales.
  */
 import type { Size } from '../model/compose'
+import { CAPA_HTML } from '../model/htmllayer'
 import { graphicClock, hasGlass } from '../model/graphics'
 import { applyPose, poseAt, REST, type Posing } from '../model/poses'
 import { DRAFT_MOST, DRAFT_SAMPLES, keenShutter, movingSamples, shutterOf, shutterSamples } from '../model/shutter'
@@ -56,6 +57,9 @@ function movement(title: Title, size: Size, clock: number, exposure: number): { 
 function instants(title: Title, size: Size, clock: number, amount: number): number {
   const graphic = title.graphic!
   if (!amount) return 1
+  // Una capa HTML llega como imagen un poco después (ver htmllayer.ts): medirla y repartirla pediría varios cuadros
+  // distintos en cada uno y nunca estarían todos. Se dibuja una vez por cuadro.
+  if (graphic.kind === CAPA_HTML) return 1
   // Reproduciendo no se mide nada: medir cuesta casi tanto como dibujar.
   if (graphic.draft) return DRAFT_SAMPLES
   const moved = movement(title, size, clock, SHUTTER * amount)

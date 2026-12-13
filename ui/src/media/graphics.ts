@@ -74,6 +74,8 @@ import { applyPose, type Pose } from '../model/poses'
 import { drawScene, sceneBackground } from './scenes'
 import { PIEZA_PROPIA } from '../model/ownpiece'
 import { dibujarPiezaPropia } from './ownpiece'
+import { CAPA_HTML } from '../model/htmllayer'
+import { dibujarHtml } from './htmllayer'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
@@ -672,6 +674,12 @@ function paintGraphic(g: G, title: Title, size: Size, t: number, behind: boolean
     // Una pieza propia se dibuja tal cual la escribe su guion: ni movimiento «vivo» ni brillo.
     if (graphic.kind === PIEZA_PROPIA) {
       dibujarPiezaPropia(g, title, size, t, duracion)
+      g.restore()
+      return
+    }
+    // Una capa HTML también: su CSS ya dice cómo se mueve.
+    if (graphic.kind === CAPA_HTML) {
+      dibujarHtml(g, title, size, t)
       g.restore()
       return
     }

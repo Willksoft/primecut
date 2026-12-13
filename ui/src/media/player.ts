@@ -29,6 +29,7 @@ import type { Demuxed } from './demux'
 import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
 import { drawFrost, titleImage, titleKey } from './titles'
+import { alCuadroHtml, faltanHtml } from './htmllayer'
 
 /** Un video abierto y listo para decodificar, o una foto. */
 export interface Asset {
@@ -225,8 +226,16 @@ export class Player {
     return !this.pending && !this.blocked
   }
 
+  /** Deja de escuchar los cuadros de las capas HTML (al cerrar el visor). */
+  private sinHtml: () => void = () => {}
+
   /** `offline`: no se mueve solo; solo compone el cuadro que se le pide (ver renderAt). */
   constructor(private asset: (mediaId: string) => Asset | undefined, offline = false) {
+    // Llega el cuadro de una capa HTML: lo pintado con el anterior se repite.
+    this.sinHtml = alCuadroHtml(() => {
+      this.repaint = true
+      this.pending = true
+    })
     if (offline) return
     this.frameRequest = requestAnimationFrame(this.tick)
     // El audio no puede depender del pintado: si la ventana se atasca o se tapa, sigue sonando.
@@ -693,6 +702,7 @@ export class Player {
   }
 
   dispose(): void {
+    this.sinHtml()
     cancelAnimationFrame(this.frameRequest)
     clearInterval(this.timer)
     this.closeAudio()
@@ -986,6 +996,7 @@ export class Player {
     let signature = ''
     let top: { at: number; duration: number } | null = null
     let starved = false
+    const htmlAntes = faltanHtml()
 
     for (const { key, span } of this.visible()) {
       const track = Number(key.split(':')[0])
@@ -1097,6 +1108,8 @@ export class Player {
       if (span.blend || span.opacity !== undefined) signature += `${span.blend}:${span.opacity};`
     }
 
+    // Al exportar, una capa HTML a la que aún le falta su cuadro espera como un video.
+    if (this.capturing && faltanHtml() !== htmlAntes) waiting = true
     this.blocked = waiting
     if (waiting) {
       // Se deja lo anterior en pantalla hasta que estén todas las capas.

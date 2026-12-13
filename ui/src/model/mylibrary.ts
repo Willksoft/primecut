@@ -18,6 +18,7 @@ import type { MaterialPreset } from './material-presets.ts'
 import { MATERIAL_KINDS, type Material } from './material.ts'
 import { TITLE, type Title } from './title.ts'
 import { PIEZA_PROPIA, validarPieza } from './ownpiece.ts'
+import { CAPA_HTML, revisarHtml } from './htmllayer.ts'
 import { adoptModels, modelsOf } from './models.ts'
 import { sanearAjustes } from './ownpiece-adjust.ts'
 import { PLUGINS, tidyPlugin, type PluginDef } from './plugins.ts'
@@ -237,7 +238,9 @@ export function tidyItem(v: unknown): Item | null {
       if (Array.isArray(graphic.images)) graphic.images = graphic.images.filter(isSample)
       // El guion de una pieza propia se revisa al importar: lo que no pase la lista blanca no entra.
       if (graphic.code !== undefined) {
-        if (typeof graphic.code !== 'string' || graphic.kind !== PIEZA_PROPIA || validarPieza(graphic.code)) delete graphic.code
+        // El de una capa HTML también: se pinta como imagen (sin guiones), pero tiene que ser HTML y de un tamaño razonable.
+        const html = graphic.kind === CAPA_HTML && !revisarHtml(graphic.code)
+        if (!html && (typeof graphic.code !== 'string' || graphic.kind !== PIEZA_PROPIA || validarPieza(graphic.code))) delete graphic.code
       }
       // Un modelo 3D viaja con su pieza; sin él (o si es enorme) la capa no vale.
       if (graphic.models !== undefined) {

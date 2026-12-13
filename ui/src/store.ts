@@ -1,6 +1,7 @@
 import { room } from './model/room'
 import { base, MUSIC_SECONDS, nothingToSee, tail, withBase } from './model/background'
 import { loadFontsIn } from './media/webfonts'
+import { alPrimerCuadroHtml } from './media/htmllayer'
 import { onArrival } from './media/stored'
 import { prepare } from './media/pictures'
 import { usePrefs } from './preferences'
@@ -858,6 +859,8 @@ onArrival(() => {
   forgetThumbnails()
   player.refresh()
 })
+// La primera imagen de una capa HTML: solo las miniaturas, sin rehacer el visor (pararía la reproducción).
+alPrimerCuadroHtml(forgetThumbnails)
 
 // Las fotos abiertas se dejan a mano de los gráficos que las enseñan.
 useStore.subscribe((state, previous) => {

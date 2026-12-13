@@ -91,6 +91,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
 | VFX de recorte | 24 entradas y salidas de reel: warps, brillos, rejillas de píxeles y tirones |
 | Crear con código | Piezas propias con un guion de lienzo, efectos con fórmulas, plugins y todo lo de fábrica: [docs/PROGRAMAR.md](docs/PROGRAMAR.md) |
+| Video con código | Sistema propio (sin Remotion, MIT): un `.mjs` con la composición se convierte en proyecto (`primecut_codigo`, `cli codigo`), un video por fila de una tabla y `--vigilar` para verlo en la ventana al guardar; capa «HTML animado» con `@keyframes` pintada cuadro a cuadro |
 
 ### 3.3 Proyecto, ajustes y ayuda
 
@@ -264,6 +265,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 | 8 | Probar en equipos reales los paquetes de Mac y Linux, ya subidos a Releases |
 | 9 | Modelos 3D: reproducir las animaciones que traen y leer los comprimidos (Draco) |
 | 10 | Sonidos bajo demanda: el sistema funciona pero no hay catálogo publicado; falta decidir dónde alojar los sonidos |
+| 11 | Video con código: exportar sin abrir la aplicación (ahora usa su exportación sin ventana) y un editor del `.mjs` con vista previa dentro de la aplicación |
 | Después | Firmar y notarizar la de Mac (cuenta de Apple Developer) y cambiar el cierre «Para Windows y Mac» de la promo cuando se publique |
 
 Cerrado el 8/12/2026: versiones para Mac y Linux (en pruebas), MCP y skill en inglés, 24 VFX de recorte, registro de cambios (`CHANGELOG.md` y `CHANGELOG.en.md`), guía de programación (`docs/PROGRAMAR.md`), documentos del repositorio en español e inglés, licencia MIT, actualizaciones que se instalan solas, descarga completa (con FFmpeg) por defecto en la web, demo usable en el móvil, botón «Servir» para las IA con navegador (y `primecut_servidor`), recorte por luminosidad, unir/excluir, expresiones, máscara animada en videos y fotos, medición de rendimiento y la aplicación entera probada en cada subida. El rotoscopio se cubre con «Quitar fondo» y la máscara animada.

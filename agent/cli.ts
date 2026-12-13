@@ -9,6 +9,8 @@ import { idioma } from './idioma.ts'
 import { inEnglish } from './mcp-en.ts'
 import { mensajeEnIngles } from './mensajes-en.ts'
 import { servidor } from './servidor.ts'
+import { vigilar } from './codigo.ts'
+import { ask } from './live.ts'
 import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
 
 /** Comando de consola → [herramienta, datos que van sin nombre y en este orden]. */
@@ -76,6 +78,7 @@ const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
   plugins: ['primecut_plugins', ['accion', 'plugin']],
   interfaz: ['primecut_interfaz', ['proyecto']],
   servir: ['primecut_servidor', ['accion']],
+  codigo: ['primecut_codigo', ['archivo']],
 }
 
 const toolOf = (name: string): Tool => TOOLS.find((t) => t.name === name)!
@@ -232,6 +235,11 @@ async function main(argv: string[]): Promise<void> {
   const found = COMMANDS[command]
   if (!found) throw new UsageError(`No conozco «${command}». Escribe: node agent/cli.ts ayuda`)
   const [name, positional] = found
+  // Vigilar no termina: rehace el video cada vez que se guarda el módulo.
+  if (command === 'codigo' && rest.includes('--vigilar')) {
+    const datos = read(rest.filter((w) => w !== '--vigilar'), toolOf(name), positional)
+    return vigilar({ archivo: String(datos.archivo ?? ''), proyecto: typeof datos.proyecto === 'string' ? datos.proyecto : undefined, sobrescribir: datos.sobrescribir === true }, (texto) => console.log(texto), { ask })
+  }
   console.log(JSON.stringify(await call(name, read(rest, toolOf(name), positional)), null, 2))
 }
 

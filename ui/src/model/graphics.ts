@@ -10,6 +10,7 @@ import { BACKGROUND_NAMES, KIT, kitKind, type KitGroup } from './kit.ts'
 import { BACKGROUND2_NAMES } from './background-names.ts'
 import { PIECES, type Preset } from './presets.ts'
 import { EJEMPLO_PIEZA, PIEZA_PROPIA } from './ownpiece.ts'
+import { CAPA_HTML, EJEMPLO_HTML, htmlSeMueve } from './htmllayer.ts'
 import type { AjustesGuardados } from './ownpiece-types.ts'
 import type { Title } from './title.ts'
 
@@ -143,6 +144,7 @@ const lines = (value: string | undefined) => (value ?? '').split('\n').filter((l
 
 const BASE: Kind[] = [
   { kind: PIEZA_PROPIA, name: 'Pieza propia con código', group: 'Nuevos', text: 'Hecho a medida', start: { second: 'Segundo texto' } },
+  { kind: CAPA_HTML, name: 'HTML animado', group: 'Nuevos', text: '' },
   // Los del último video, delante.
   { kind: 'bg-nube', name: 'Nube de color', group: 'Fondos' },
   { kind: 'bg-nubeclara', name: 'Nube sobre claro', group: 'Fondos' },
@@ -219,7 +221,7 @@ const BASE: Kind[] = [
 
 /** Dónde va cada pieza del grupo «Nuevos»: por uso, no por el video del que salió. */
 function useGroupOf(kind: string): UseGroup | 'Redes' | 'Mensajes' | 'Motion' | 'Rótulos' | 'Elementos' | undefined {
-  if (kind === PIEZA_PROPIA) return 'Elementos'
+  if (kind === PIEZA_PROPIA || kind === CAPA_HTML) return 'Elementos'
   if (kind === 'se-bubble') return 'Mensajes'
   if (kind === 'nv-appicon' || /^on-/.test(kind)) return 'Redes'
   if (/^nv-/.test(kind)) return 'Motion'
@@ -364,7 +366,7 @@ export function graphicTitle(kind: string, palette = 'menta'): Title {
     align: 'center',
     x: found.x ?? 0.5,
     y: found.y ?? 0.5,
-    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...(kitKind(kind)?.font ? { font: kitKind(kind)!.font } : {}), ...found.start, ...(kind === PIEZA_PROPIA ? { code: EJEMPLO_PIEZA } : {}) },
+    graphic: { kind, colors, ...(kitKind(kind)?.style ? { style: kitKind(kind)!.style } : {}), ...(kitKind(kind)?.font ? { font: kitKind(kind)!.font } : {}), ...found.start, ...(kind === PIEZA_PROPIA ? { code: EJEMPLO_PIEZA } : {}), ...(kind === CAPA_HTML ? { code: EJEMPLO_HTML } : {}) },
   }
 }
 
@@ -395,6 +397,8 @@ export function graphicClock(title: { text: string; graphic?: Graphic }, time: n
     }
     return Math.round(Math.min(t, from + 0.3) * 1000) / 1000
   }
+  // Un HTML sin animaciones es siempre el mismo cuadro.
+  if (graphic.kind === CAPA_HTML && !htmlSeMueve(graphic.code ?? EJEMPLO_HTML)) return 0
   // Solo se para si se pidió quieto: las demás siguen moviéndose todo lo que duran.
   const still = graphic.loop === 'quieto' || isBackground(graphic.kind)
   const settles = still ? graphicKind(graphic.kind).settles?.(graphic, title.text) : undefined
@@ -406,6 +410,6 @@ export function graphicClock(title: { text: string; graphic?: Graphic }, time: n
 /** Una pieza recién puesta ya entra y sale; los fondos, cortinas, clics, subtítulos y pantallas de aplicación (widgets incluidos) no. */
 export function lively<T extends { graphic?: Graphic }>(title: T): T {
   const graphic = title.graphic
-  if (!graphic || graphic.enter !== undefined || graphic.kind === PIEZA_PROPIA || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on|wg)-/.test(graphic.kind)) return title
+  if (!graphic || graphic.enter !== undefined || graphic.kind === PIEZA_PROPIA || graphic.kind === CAPA_HTML || isBackground(graphic.kind) || /^(ct|cl|sub|map|nt|tf|ms|cal|gw|ag|se|ar|ib|bd|wf|cd|pc|sz|gl|fm|dk|pn|mu|on|wg)-/.test(graphic.kind)) return title
   return { ...title, graphic: { ...graphic, enter: 'golpe', leave: 'alejar' } }
 }

@@ -5,6 +5,7 @@ import { ADJUSTMENT } from '../ui/src/model/fx.ts'
 import { graphicTitle, lively } from '../ui/src/model/graphics.ts'
 import { kitKind } from '../ui/src/model/kit.ts'
 import { PIEZA_PROPIA } from '../ui/src/model/ownpiece.ts'
+import { CAPA_HTML } from '../ui/src/model/htmllayer.ts'
 import { modelFrom, withModel } from './modelos.ts'
 import { sanearAjustes } from '../ui/src/model/ownpiece-adjust.ts'
 import { projectLibrary } from '../ui/src/model/library.ts'
@@ -284,6 +285,7 @@ export function applyLayers(s: core.Session, specs: Spec[], how: { replace?: boo
       // Un plugin (ver plugins.ts) se convierte en lo que hace: capa nueva, cambios en la capa o la transición.
       if (spec.plugin !== undefined) spec = withPlugin(spec)
       if (spec.modelo3d !== undefined && spec.editar === undefined) spec = withModel(spec)
+      if (spec.html !== undefined) spec = withHtml(spec)
       const main = mains[i]
       if (main) {
         editMain(s, main, spec)
@@ -457,6 +459,18 @@ function putCompoundOf(s: core.Session, spec: Spec, order: StackOrder): string[]
 }
 
 /** El estilo de texto de un proyecto como una capa de texto. */
+/**
+ * `{"html": "<div>…</div>", "css": "…"}`: una capa HTML (ver ui/src/model/htmllayer.ts). Con «editar», cambia el HTML
+ * de esa capa. El CSS puede ir aparte o dentro del HTML en un <style>.
+ */
+export function withHtml(spec: Spec): Spec {
+  const { html, css, ...rest } = spec
+  if (typeof html !== 'string') fail('«html» es el HTML de la capa, como texto.')
+  if (css !== undefined && typeof css !== 'string') fail('«css» es el CSS de la capa, como texto.')
+  const codigo = `${css ? `<style>\n${css}\n</style>\n` : ''}${html}`
+  return { ...rest, ...(rest.editar === undefined ? { tipo: 'pieza', pieza: CAPA_HTML } : {}), codigo }
+}
+
 export function withProjectText(spec: Spec): Spec {
   const found = projectLibrary().texts.find((t) => t.id === spec.estiloDeProyecto) ?? mineText(String(spec.estiloDeProyecto)) ?? fail(`No existe el texto «${spec.estiloDeProyecto}». Mira el catálogo «biblioteca».`)
   // Con su modo de fusión, si el texto lo llevaba en su proyecto.

@@ -229,6 +229,30 @@ Se crea con `primecut_crear_pieza { proyecto, nombre, codigo, en, hasta }` (o co
 
 **Animación que la persona puede cambiar**: `const r = enTiempo(ajusteTexto('Radio en el tiempo', '0:0.07 1.2:0.12'), t) * H`.
 
+### Sin tocar la aplicación: capa HTML y video en código
+
+Una **capa HTML** es HTML y CSS con `@keyframes` (graphic `kind: 'html'`, el HTML en `code`). La dibuja
+`ui/src/media/htmllayer.ts`: abre el HTML una vez en un marco sin guiones, marca cada elemento animado con su retraso e
+incrusta letras e imágenes; cada cuadro es ese XHTML dentro de un SVG con las animaciones congeladas en su segundo
+(`estiloEnInstante` de `ui/src/model/htmllayer.ts`), convertido en imagen. La imagen llega un poco después: el visor
+vuelve a pintar al llegar (`alCuadroHtml`) y la exportación espera (`faltanHtml`, `completo`).
+
+```js
+// intro.video.mjs → node agent/cli.ts codigo intro.video.mjs [--vigilar] [--tabla filas.csv]
+export default ({ datos }) => ({
+  formato: '9:16',
+  segundos: 5,
+  capas: [
+    { texto: datos.titular ?? 'Hola', y: 0.4, en: 0, hasta: 5 },
+    { html: '<h1>Código</h1>', css: 'h1{font:800 110px Inter;animation:a .8s both}@keyframes a{from{opacity:0}}', en: 0.5, hasta: 5 },
+  ],
+})
+```
+
+El **video en código** (`agent/codigo.ts`, orden `primecut_codigo`) carga el módulo, comprueba la composición y la
+monta con `applyLayers` en un proyecto aparte antes de guardarlo; apunta la huella de cada proyecto para no pisar el que
+se cambió después. La guía para agentes: [codigo](../agent/skills/primecut/codigo.md).
+
 ### De fábrica: pieza del catálogo
 
 1. La ficha, en un `ui/src/model/kit-*.ts` (`KitKind`): `kind`, nombre, grupo, texto y opciones (`seconds`, `photos`,

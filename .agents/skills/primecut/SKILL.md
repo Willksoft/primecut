@@ -9,12 +9,12 @@ Editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo 
 
 ## Empieza por aquí
 
-- **MCP**: usa las herramientas `primecut_*`. `tools/list` trae el **perfil compacto** (lo imprescindible y `primecut_mas`, la puerta que lista, detalla o ejecuta cualquier otra orden). Llamar a una orden por su nombre funciona aunque no salga en la lista. Con `--todas` (o `PRIMECUT_MCP_TODAS=1`) sale la lista completa.
+- **MCP**: herramientas `primecut_*`. `tools/list` trae el **perfil compacto** (lo imprescindible y `primecut_mas`, que lista, detalla o ejecuta cualquier otra orden); una orden se puede llamar por su nombre aunque no salga. Con `--todas` (o `PRIMECUT_MCP_TODAS=1`), la lista completa.
 - **Consola**: `node agent/cli.ts ayuda` (en la aplicación instalada, `node "%LOCALAPPDATA%\Programs\Prime Cut Pro\agent\primecut.mjs"`). Listas con `|`; `\n` es salto de línea.
-- **Al empezar un video**: lee SOLO `primecut_guia` con `tema: "recrear"`. Para el detalle, `recrear-detalle`; para ir con menos pasos, `rapido`.
+- **Al empezar un video**: lee SOLO `primecut_guia` con `tema: "recrear"`. Detalle: `recrear-detalle`; con menos pasos: `rapido`.
 - **Si algo no responde**: `primecut_diagnostico` y `tema: "problemas"`.
 - **En inglés**: `PRIMECUT_IDIOMA=en` (skill `primecut-en`).
-- **El detalle de cualquier orden** (datos y tipos, siempre al día): `primecut_guia` con `tema: "herramientas"` y, si quieres una sola, `herramienta: "primecut_capas"`.
+- **El detalle de cada orden** (datos y tipos): `primecut_guia` con `tema: "herramientas"` y, para una sola, `herramienta: "primecut_capas"`.
 
 ## Recrear un video: borrador → corregir → revisar
 
@@ -28,7 +28,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 
 - **Guía y estado:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
 - **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_ajustar`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
-- **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`.
+- **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`, `primecut_codigo`.
 - **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`.
 - **Internet:** `primecut_web` (buscar, leer páginas, letras libres), `primecut_traer`.
 - **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`, `primecut_intercambio` (XML/EDL), `primecut_servidor` (la app para un navegador).
@@ -64,6 +64,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `saber` — cosas que conviene saber.
 - `limites` — lo que no se puede desde aquí.
 - `crear` — pieza propia con código; `crear-ejemplos`.
+- `codigo` — video en código (.mjs) y capas HTML.
 - `interfaces` — componentes de interfaz, temas y gestos animados.
 - `svg` — meter SVG (por ejemplo, de Figma) como capas, e iconos.
 - `lottie` — importar y exportar Lottie (.json o .lottie).

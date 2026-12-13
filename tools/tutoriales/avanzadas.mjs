@@ -7,7 +7,7 @@
  *   APP_URL="http://127.0.0.1:…/?clave=…" MUESTRAS=<carpeta> node tools/tutoriales/avanzadas.mjs tapar-zona
  *
  * MUESTRAS es la carpeta con los videos: Vlog, Cartel, Hamburguesa, Noche en la jungla, Lago 360, Samurai, Superheroe,
- * Poder, Aventura 1 a 3, Toma1 a Toma3, Charla, Salto, Muebles, Vestidor y DJ (.mp4), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
+ * Poder, Aventura 1 a 3, Toma1 a Toma3, Charla, Salto, Muebles, Vestidor, DJ y Wok (.mp4; Wok está en tools/tutoriales/medios), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
  * dron, moto, alpaca y parrilla (.primecut) de esa misma carpeta, y el segundo pide además Cohete.glb (lo hace cohete.mjs). Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
  */
 import { rmSync } from 'node:fs'
@@ -337,6 +337,35 @@ const guiones = {
     await t.acortar(() => t.p.waitForTimeout(9000), 2.5)
     await reproducir(t, 5000)
     await t.terminar({ portada: 13 })
+  },
+  async 'capa-html'() {
+    // Clásica: el video de la receta es horizontal y en «Reels» el visor se quedaba pequeño.
+    const t = await abrir('Demo: HTML', ['Wok'])
+    await t.pausa(500)
+    await t.clic(boton(t, 'Gráficos'), { espera: 1000 })
+    await t.clic(t.p.locator('.module-head input').locator('visible=true').first(), { espera: 200 })
+    await t.escribir('HTML', 80)
+    await t.pausa(1000)
+    await t.clic(t.p.getByText('HTML animado').locator('visible=true').first(), { espera: 1500 })
+    await reproducir(t, 2600)
+    await t.tecla('Space', 300)
+    // Otra tarjeta: se escribe el HTML con su CSS y se aplica.
+    const codigo = t.p.getByLabel('Código HTML de la capa').locator('visible=true').first()
+    await t.clic(codigo, { espera: 200 })
+    await codigo.evaluate((e) => e.select())
+    await t.acortar(
+      () =>
+        t.escribir(
+          '<style>.t{position:absolute;left:7%;right:7%;bottom:8%;padding:44px;border-radius:40px;background:#fffffff0;font-family:Inter;color:#141414;animation:s .7s cubic-bezier(.2,.8,.2,1) both}h1{margin:0;font-size:64px;letter-spacing:-2px;animation:s .7s .2s both}p{margin:12px 0 0;font-size:34px;color:#555;animation:s .7s .35s both}@keyframes s{from{opacity:0;transform:translateY(50px)}}</style><div class="t"><h1>Fideos al wok</h1><p>15 minutos · 4 ingredientes</p></div>',
+          12,
+        ),
+      2.5,
+    )
+    await t.pausa(400)
+    await t.clic(boton(t, 'Aplicar HTML'), { espera: 1200 })
+    await reproducir(t, 4500)
+    // La portada, con la tarjeta nueva ya en el visor.
+    await t.terminar({ portada: 33 })
   },
   async 'sonido-51'() {
     const t = await abrir('Demo: sonido', ['DJ'], {

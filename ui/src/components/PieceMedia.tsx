@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appIcon } from '../media/appicons'
 import { icon, type Brush } from '../media/elements'
 import { picture, sample, samplesIn, PHOTOS, FACES } from '../media/samples'
+import { alPrimerCuadroHtml } from '../media/htmllayer'
 import { onArrival } from '../media/stored'
 import { drawTitle } from '../media/titles'
 import { APPS } from '../model/apps'
@@ -22,7 +23,16 @@ import { adopt, beginChange, notify, useStore } from '../store'
 /** Vuelve a pintar cuando llega una foto que faltaba. */
 function useArrivals(): number {
   const [count, setCount] = useState(0)
-  useEffect(() => onArrival(() => setCount((n) => n + 1)), [])
+  useEffect(() => {
+    const otra = () => setCount((n) => n + 1)
+    const sinFotos = onArrival(otra)
+    // La primera imagen de una capa HTML llega aparte (ver htmllayer.ts).
+    const sinHtml = alPrimerCuadroHtml(otra)
+    return () => {
+      sinFotos()
+      sinHtml()
+    }
+  }, [])
   return count
 }
 

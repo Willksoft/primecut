@@ -1328,6 +1328,31 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
         tips: ['Viajan formas, textos, imágenes incrustadas, transformaciones con sus curvas, precomposiciones y máscaras sencillas.', 'No viajan video, audio, efectos, filtros, croma, cristal, piezas por código ni transiciones.'],
       },
+      {
+        title: 'Capa HTML animada',
+        about: 'HTML y CSS con animaciones @keyframes dentro del video, cuadro a cuadro.',
+        steps: [
+          'En Elementos, pon «HTML animado».',
+          'En su pestaña de contenido, escribe el HTML y su <style>, y pulsa «Aplicar HTML».',
+          'Se escribe para 1080 de alto: en 16:9 el lienzo mide 1920 × 1080 y en 9:16, 608 × 1080.',
+        ],
+        tips: [
+          'Cada cuadro congela las animaciones en su segundo: se ve y se exporta igual en cualquier equipo.',
+          'Las letras del catálogo se ponen solas por su nombre en font-family.',
+          'No ejecuta código: se quitan los <script>, los onclick y los marcos.',
+        ],
+      },
+      {
+        title: 'Video escrito en código',
+        about: 'Un archivo .mjs describe el video y se convierte en un proyecto editable.',
+        steps: [
+          'Escribe un .mjs que exporte { formato, segundos, capas: [...] } con las capas de primecut_capas, también capas HTML.',
+          'En una consola: node agent/cli.ts codigo intro.mjs. Sale intro.primecut a su lado.',
+          'Con --vigilar se rehace cada vez que guardas y se ve en la ventana abierta (con Agentes encendido).',
+          'Con --tabla datos.csv sale un video por fila.',
+        ],
+        tips: ['Si cambias el proyecto en la aplicación, el código no lo pisa: pide «sobrescribir» o pasa el cambio al .mjs.', 'La guía completa: primecut_guia, tema «codigo».'],
+      },
     ],
   },
   {

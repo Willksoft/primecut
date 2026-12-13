@@ -55,6 +55,8 @@ const LENS = C(10.8, 10.8, 6.8)
 /* ——— Los módulos de la barra ——— */
 
 export const MediaStack = draw('media', all(P('M7.2 3.9h8.4c3.2 0 5.2 2 5.2 5.2v5.6'), R(3, 7.3, 14.4, 13, 4.6), P('M8.4 11.4c0-.64.64-.98 1.18-.64l3.82 2.4c.49.31.49 1 0 1.31l-3.82 2.4c-.54.34-1.18 0-1.18-.64z')))
+/** Código: dos ángulos y la barra, con las puntas suaves. */
+export const Code = path('code', 'M8.3 7.6 4.6 11.1c-.5.5-.5 1.3 0 1.8l3.7 3.5M15.7 7.6l3.7 3.5c.5.5.5 1.3 0 1.8l-3.7 3.5M13.3 5.6l-2.6 12.8')
 export const AudioLines = path('audio', 'M3.6 10v4M7.8 6.5v11M12 3.5v17M16.2 7.5v9M20.4 10v4')
 export const Type = path('type', 'M5.2 8.4v-.8c0-1.5 1-2.5 2.5-2.5h8.6c1.5 0 2.5 1 2.5 2.5v.8M12 5.2v13.6M9.2 18.9h5.6')
 export const Captions = draw('captions', all(R(3, 4.6, 18, 14.8, 5.4), P('M7.2 12.4h3.2M13.8 12.4h3M7.2 15.8h6.6M17 15.8h-.1')))
