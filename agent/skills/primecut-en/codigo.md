@@ -36,6 +36,10 @@ export default {
 - The project is saved next to the module, under the module's name: `intro.video.mjs` → `intro.primecut`. Pass `proyecto` to choose another path.
 - With `exportar: true` you also get the video. Only do this if the person asks for it.
 
+### In the app: the “Code” module
+
+The person can also write it inside Prime Cut Pro: the “Code” module in the top bar, with a ready example. “View” (Ctrl+Enter) builds it with this same command and shows it in the viewer. The first time it creates a new project and after that it rebuilds that same one (Ctrl+Z goes back), without touching any other open project. “Open” and “Save” work with `.mjs` files; with one open, “View” saves it first and its paths are read from its folder. It needs Node (Settings → Agents). An AI driving the window cannot use this module: it uses `primecut_codigo`.
+
 ### One video per row
 
 ```bash

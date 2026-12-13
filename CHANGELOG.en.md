@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md f3e9c41bad44 -->
+<!-- fuente: CHANGELOG.md 443d453ac3bb -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -9,6 +9,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 ## 1.9.2 — in preparation
 
 - Video with code, with its own free system (no Remotion): write the video in a .mjs file —format, length and layers— and it becomes a project you open and adjust like any other. With a table you get one video per row, and with “--vigilar” it is rebuilt and shown in the window every time you save. If you change the project in the app, the code does not overwrite it.
+- “Code” module in the top bar: write the video in code inside the app, press “View” (Ctrl+Enter) and it is built in the viewer right away. The first time it creates a new project and after that it rebuilds that same one, so it never overwrites another open project and Ctrl+Z goes back. It opens and saves .mjs files, and if the code has an error it says so without changing anything. It needs Node (Settings → Agents).
 - “Animated HTML” layer (Elements): HTML and CSS with @keyframes animations inside the video, frame by frame, with the catalog fonts. It looks and exports the same on any computer and runs no code.
 - Animating a layer you already placed keeps it in place: if you shrink a video and move it to a corner, an entrance such as “Spins in” animates it from there and no longer sends it back to the center at full size.
 - Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.

@@ -1,4 +1,4 @@
-<!-- fuente: README.md 6cfbe56cdfa2 -->
+<!-- fuente: README.md 244418a8663a -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -525,7 +525,8 @@ repository: without it they sound with only the fallback effects.
   the catalog fonts. It looks and exports the same on any computer, and runs no code.
 - **Video written in code**, with Prime Cut Pro's own system (no Remotion). A `.mjs` file sets the format, length and
   layers, and `node agent/cli.ts codigo intro.mjs` turns it into an editable project. With `--tabla` you get one video
-  per row. With `--vigilar` it is rebuilt and shown in the window every time you save. Guide:
+  per row. With `--vigilar` it is rebuilt and shown in the window every time you save. You can also write it inside
+  the app, in the **Code** module: “View” (Ctrl+Enter) builds it and shows it in the viewer. Guide:
   [codigo](agent/skills/primecut-en/codigo.md).
 
 ### Parts of a ready-made piece

@@ -1343,11 +1343,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
+        title: 'Módulo «Código»',
+        about: 'Escribe el video en código dentro de la aplicación y míralo en el visor.',
+        steps: [
+          'Pulsa «Código» en la barra de módulos: trae un ejemplo listo.',
+          'Cambia lo que quieras y pulsa «Ver» (Ctrl+Intro). La primera vez crea un proyecto nuevo con el video; después rehace ese mismo.',
+          '«Abrir» y «Guardar» (Ctrl+S) trabajan con archivos .mjs. Con uno abierto, «Ver» lo guarda antes, y sus fotos y videos se buscan en su carpeta.',
+        ],
+        tips: ['Nunca toca otro proyecto abierto, y Ctrl+Z vuelve a lo de antes.', 'Si el código tiene un error, lo dice debajo sin cambiar nada.', 'Necesita Node: si falta, se descarga en Configuración → Agentes.'],
+      },
+      {
         title: 'Video escrito en código',
         about: 'Un archivo .mjs describe el video y se convierte en un proyecto editable.',
         steps: [
           'Escribe un .mjs que exporte { formato, segundos, capas: [...] } con las capas de primecut_capas, también capas HTML.',
-          'En una consola: node agent/cli.ts codigo intro.mjs. Sale intro.primecut a su lado.',
+          'En la aplicación, con el módulo «Código»; o en una consola: node agent/cli.ts codigo intro.mjs. Sale intro.primecut a su lado.',
           'Con --vigilar se rehace cada vez que guardas y se ve en la ventana abierta (con Agentes encendido).',
           'Con --tabla datos.csv sale un video por fila.',
         ],

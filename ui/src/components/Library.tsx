@@ -24,6 +24,7 @@ const CamerasPanel = lazy(() => import('./CamerasPanel').then((m) => ({ default:
 const SoundGrid = lazy(() => import('./SoundGrid').then((m) => ({ default: m.SoundGrid })))
 const ProjectsPanel = lazy(() => import('./ProjectsPanel').then((m) => ({ default: m.ProjectsPanel })))
 const CaptionsPanel = lazy(() => import('./CaptionsPanel').then((m) => ({ default: m.CaptionsPanel })))
+const CodePanel = lazy(() => import('./CodePanel').then((m) => ({ default: m.CodePanel })))
 
 const SECTION_LOADS: Record<string, () => Promise<unknown>> = {
     text: () => import('./TextPanel'),
@@ -39,6 +40,7 @@ const SECTION_LOADS: Record<string, () => Promise<unknown>> = {
     graphics: () => import('./GraphicsPanel'),
     templates: () => import('./ProjectsPanel'),
     audio: () => import('./SoundGrid'),
+    code: () => import('./CodePanel'),
 }
 
 /** Trae el módulo de una sección (lo usan la interfaz y las pruebas). */
@@ -49,7 +51,7 @@ export function prefetchSection(section: string): void {
   void loadSection(section)?.catch(() => undefined)
 }
 
-const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', plugins: 'Plugins', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Plantillas' }
+const TITLES = { media: 'Medios', audio: 'Audio', text: 'Texto', captions: 'Subtítulos', transitions: 'Transiciones', effects: 'Efectos', shapes: 'Formas', materials: 'Materiales', animations: 'Animaciones', plugins: 'Plugins', cameras: 'Cámaras', graphics: 'Gráficos', filters: 'LUTs', templates: 'Plantillas', code: 'Código' }
 
 /** El panel de la izquierda: los archivos o lo que se pueda añadir. */
 export function Library() {
@@ -185,6 +187,7 @@ export function Library() {
           {section === 'graphics' && <GraphicsPanel filter={filter} onFilter={setFilter} />}
           {section === 'filters' && <LutsPanel filter={filter} onFilter={setFilter} />}
           {section === 'templates' && <ProjectsPanel filter={filter} onFilter={setFilter} />}
+          {section === 'code' && <CodePanel />}
           {audio && <SoundGrid filter={filter} onFilter={setFilter} project={list} projectCount={visible.length} />}
         </Suspense>
         </LoadGuard>

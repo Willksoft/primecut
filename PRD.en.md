@@ -93,7 +93,7 @@ A local motion graphics app that brings together two things:
 | Create without technique | «A mi manera» (My way): scenes, text and rhythm; save base projects and own elements |
 | Cutout VFX | 24 reel entrances and exits: warps, glows, pixel grids and jolts |
 | Create with code | Custom pieces with a canvas script, effects with formulas, plugins and everything built in: [docs/PROGRAMAR.en.md](docs/PROGRAMAR.en.md) |
-| Video with code | Its own system (no Remotion, MIT): a `.mjs` composition becomes a project (`primecut_codigo`, `cli codigo`), one video per table row and `--vigilar` to see it in the window on save; “Animated HTML” layer with `@keyframes` painted frame by frame |
+| Video with code | Its own system (no Remotion, MIT): a `.mjs` composition becomes a project (`primecut_codigo`, `cli codigo`), one video per table row, `--vigilar` to see it in the window on save and the “Code” module to write it in the app and see it in the viewer; “Animated HTML” layer with `@keyframes` painted frame by frame |
 
 ### 3.3 Project, settings and help
 
@@ -267,7 +267,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | 8 | Try the Mac and Linux packages, already on Releases, on real machines |
 | 9 | 3D models: play the animations they bring and read compressed ones (Draco) |
 | 10 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
-| 11 | Video with code: export without opening the app (it now uses its windowless export) and a `.mjs` editor with a preview inside the app |
+| 11 | Video with code: export it without the app installed (today it uses its windowless export, which shows nothing on screen) |
 | Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
 
 Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in English, 24 cutout VFX, changelog (`CHANGELOG.md` and `CHANGELOG.en.md`), programming guide (`docs/PROGRAMAR.md`), repository documents in Spanish and English, MIT license, updates that install themselves, full download (with FFmpeg) by default on the website, a demo usable on mobile, the «Servir» (Serve) button for AIs with a browser (and `primecut_servidor`), luma matte, union/exclude, expressions, animated mask on videos and photos, performance measurement and the whole app tested on every push. Rotoscoping is covered by «Quitar fondo» (Remove background) and the animated mask.

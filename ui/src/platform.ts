@@ -282,6 +282,21 @@ export interface AiGuide {
   texto: string
 }
 
+/** Un .mjs abierto en el módulo «Código». */
+export interface CodigoAbierto {
+  ruta: string
+  codigo: string
+}
+
+/** El video del módulo «Código» ya montado: el proyecto entero (se lee como cualquier .primecut) y su resumen. */
+export interface CodigoMontado {
+  proyecto: unknown
+  nombre: string
+  segundos: number
+  capas: number
+  aviso?: string
+}
+
 /** El modelo del agente: proveedor, modelo y si hay clave (la clave nunca vuelve a la interfaz). */
 export interface AgentSettings {
   /** Si la aplicación trae el agente. */
@@ -439,6 +454,12 @@ export const platform = {
   aiConfig: (editor: string) => call<AiEditorConfig>('aiConfig', { editor }),
   /** El texto de una guía cerrada («instrucciones», «primecut»…). */
   aiGuide: (name: string) => call<AiGuide>('aiGuide', { name }),
+  /** Módulo «Código»: abrir un .mjs (con la ventana de Windows); null si se cancela. */
+  codigoAbrir: () => call<CodigoAbierto | null>('codigoAbrir'),
+  /** Lo guarda en su archivo (solo uno abierto o guardado aquí) o pregunta dónde; devuelve la ruta o null. */
+  codigoGuardar: (codigo: string, ruta: string | null, nombre: string) => call<string | null>('codigoGuardar', { codigo, ruta, nombre }),
+  /** Lo convierte en proyecto con la consola para agentes (la de `cli codigo`); con `ruta`, antes lo guarda en ella. */
+  codigoMontar: (codigo: string, ruta: string | null) => call<CodigoMontado>('codigoMontar', { codigo, ruta }),
   /** Enciende o apaga el canal por el que una IA maneja la aplicación. */
   aiControl: (on: boolean) => webview?.postMessage({ id: 0, type: 'aiControl', on }),
   onAi: (handler: (request: number, order: AiOrder) => void) => {

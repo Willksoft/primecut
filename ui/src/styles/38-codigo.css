@@ -1,0 +1,75 @@
+/* Módulo «Código»: el editor del .mjs ocupa todo el alto del panel; el visor es su vista previa. */
+.library > .code-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.code-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.code-file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-file .button,
+.code-actions .button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.code-editor {
+  flex: 1 1 auto;
+  min-height: 120px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: 12px/1.5 Consolas, 'Cascadia Mono', monospace;
+  tab-size: 2;
+  resize: none;
+  overflow: auto;
+}
+
+.code-editor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.code-status {
+  flex: none;
+  margin: 0;
+  max-height: 6.5em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-actions .hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}

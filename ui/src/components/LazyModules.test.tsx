@@ -35,7 +35,7 @@ async function mount(node: React.ReactNode): Promise<HTMLElement> {
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))))
 
 test('cada módulo de la biblioteca se carga por su cuenta', async () => {
-  for (const section of ['text', 'captions', 'transitions', 'effects', 'shapes', 'materials', 'animations', 'plugins', 'cameras', 'graphics', 'filters', 'templates', 'audio']) {
+  for (const section of ['text', 'captions', 'transitions', 'effects', 'shapes', 'materials', 'animations', 'plugins', 'cameras', 'graphics', 'filters', 'templates', 'audio', 'code']) {
     expect(await loadSection(section), section).toBeTruthy()
   }
 })
@@ -45,6 +45,16 @@ test('un panel diferido se pinta al elegir su módulo', async () => {
   const element = await mount(<Library />)
   await settle()
   expect(element.textContent).toContain('Gráficos')
+})
+
+test('el módulo «Código» trae su editor con el ejemplo y el botón «Ver»', async () => {
+  localStorage.removeItem('codigo-texto')
+  useStore.setState({ section: 'code' })
+  const element = await mount(<Library />)
+  await settle()
+  const editor = element.querySelector<HTMLTextAreaElement>('textarea.code-editor')
+  expect(editor?.value).toContain('export default')
+  expect([...element.querySelectorAll('button')].some((b) => b.textContent === 'Ver')).toBe(true)
 })
 
 test('un diálogo diferido se monta y se ve', async () => {

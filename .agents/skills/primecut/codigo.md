@@ -36,6 +36,10 @@ export default {
 - Sale junto al módulo, con su nombre: `intro.video.mjs` → `intro.primecut`. Con `proyecto` se elige otra ruta.
 - Con `exportar: true` también sale el video (solo si la persona lo pide).
 
+### En la aplicación: módulo «Código»
+
+La persona también lo escribe dentro de Prime Cut Pro: módulo «Código» de la barra de arriba, con un ejemplo listo. «Ver» (Ctrl+Intro) lo monta con esta misma orden y lo pone en el visor. La primera vez crea un proyecto nuevo y después rehace ese mismo (Ctrl+Z vuelve atrás), sin tocar otro proyecto abierto. «Abrir» y «Guardar» trabajan con archivos `.mjs`; con uno abierto, «Ver» lo guarda antes y sus rutas se leen desde su carpeta. Necesita Node (Configuración → Agentes). Una IA que maneja la ventana no puede usar este módulo: usa `primecut_codigo`.
+
 ### Un video por fila
 
 ```bash

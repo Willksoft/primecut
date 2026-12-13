@@ -724,6 +724,15 @@ public partial class MainWindow : Window
                 case "aiGuide":
                     result = await AiGuideAsync(root.GetProperty("name").GetString()!);
                     break;
+                case "codigoAbrir" when !Served:
+                    result = CodeOpen();
+                    break;
+                case "codigoGuardar" when !Served:
+                    result = CodeSave(root.GetProperty("codigo").GetString()!, CodePath(root), root.GetProperty("nombre").GetString() ?? "video.mjs");
+                    break;
+                case "codigoMontar" when !Served:
+                    result = await CodeBuildAsync(root.GetProperty("codigo").GetString()!, CodePath(root));
+                    break;
                 case "agentSettings":
                     result = AgentSettings();
                     break;

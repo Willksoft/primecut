@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 1e0a1b1a7315 -->
+<!-- fuente: docs/PROGRAMAR.md ee1de410640f -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -263,6 +263,10 @@ The **video in code** lives in `agent/codigo.ts`, behind the `primecut_codigo` c
 - It loads the module and checks the composition.
 - It assembles the layers with `applyLayers` in a separate project, and only then saves it.
 - It records each project's fingerprint, so it never overwrites one that was changed afterwards.
+
+The interface's **Code** module (`ui/src/components/CodePanel.tsx`) uses that same command. The app
+(`MainWindow.Codigo.cs`) saves the text to a `.mjs` and runs `codigo … --proyecto <scratch> --sobrescribir` with Node.
+The interface then puts the result, with `replaceProject` (one undo step), into the project it created for the code.
 
 The guide for agents: [codigo](../agent/skills/primecut-en/codigo.md).
 

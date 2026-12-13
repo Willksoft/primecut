@@ -1,5 +1,5 @@
 /** La cabecera de todos los módulos: nombre, filtros y acciones; debajo el buscador y las categorías. */
-import { AudioLines, Blend, Blocks, Captions, Info, MediaStack, Motion, Plug, Search, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Video, X } from '../icons'
+import { AudioLines, Blend, Blocks, Captions, Code, Info, MediaStack, Motion, Plug, Search, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Video, X } from '../icons'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { showLibrary } from '../layout'
@@ -25,6 +25,7 @@ const ICONS: Record<string, typeof Type> = {
   Gráficos: Blocks,
   LUTs: Blend,
   Plantillas: Templates,
+  Código: Code,
 }
 
 /** Nombre del módulo, botón de filtros y acciones; el buscador a todo lo ancho y las categorías en pestañas. */
@@ -46,8 +47,9 @@ export function ModuleHeader({
 }: {
   title: string
   count?: number
-  search: string
-  onSearch: (value: string) => void
+  /** Sin `onSearch` no lleva buscador (el módulo «Código» no tiene nada que buscar). */
+  search?: string
+  onSearch?: (value: string) => void
   searchPlaceholder?: string
   searchLabel?: string
   filterOptions?: Choice[]
@@ -97,10 +99,12 @@ export function ModuleHeader({
           <X size={14} aria-hidden />
         </button>
       </div>
-      <label className="search module-search">
-        <Search size={13} aria-hidden />
-        <input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={searchPlaceholder} aria-label={searchLabel ?? `Buscar en ${title}`} />
-      </label>
+      {onSearch && (
+        <label className="search module-search">
+          <Search size={13} aria-hidden />
+          <input type="search" value={search ?? ''} onChange={(e) => onSearch(e.target.value)} placeholder={searchPlaceholder} aria-label={searchLabel ?? `Buscar en ${title}`} />
+        </label>
+      )}
       {tabs && filterOptions && onFilter && <ModuleTabs label={`Categorías de ${title}`} options={filterOptions} value={filterValue} onPick={onFilter} />}
       {!tabs && chosen && filterValue !== allValue && onFilter && (
         <span className="filter-chip">

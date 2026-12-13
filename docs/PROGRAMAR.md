@@ -251,7 +251,10 @@ export default ({ datos }) => ({
 
 El **video en código** (`agent/codigo.ts`, orden `primecut_codigo`) carga el módulo, comprueba la composición y la
 monta con `applyLayers` en un proyecto aparte antes de guardarlo; apunta la huella de cada proyecto para no pisar el que
-se cambió después. La guía para agentes: [codigo](../agent/skills/primecut/codigo.md).
+se cambió después. El módulo **Código** de la interfaz (`ui/src/components/CodePanel.tsx`) usa esa misma orden: la
+aplicación (`MainWindow.Codigo.cs`) guarda el texto en un `.mjs`, ejecuta `codigo … --proyecto <de paso> --sobrescribir`
+con Node y la interfaz pone el resultado con `replaceProject` (un paso de deshacer) en el proyecto que creó para el
+código. La guía para agentes: [codigo](../agent/skills/primecut/codigo.md).
 
 ### De fábrica: pieza del catálogo
 

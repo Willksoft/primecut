@@ -526,7 +526,8 @@ repositorio: sin ella suenan solo con los efectos de repuesto.
   letras del catálogo. Se ve y se exporta igual en cualquier equipo y no ejecuta código.
 - **Video escrito en código**, con un sistema propio (sin Remotion): un archivo `.mjs` dice el formato, la duración y
   las capas, y `node agent/cli.ts codigo intro.mjs` lo convierte en un proyecto editable. Con `--tabla` sale un video
-  por fila; con `--vigilar` se rehace y se ve en la ventana cada vez que guardas. Guía:
+  por fila; con `--vigilar` se rehace y se ve en la ventana cada vez que guardas. También se escribe dentro de la
+  aplicación, en el módulo **Código**: «Ver» (Ctrl+Intro) lo monta y lo enseña en el visor. Guía:
   [codigo](agent/skills/primecut/codigo.md).
 
 ### Partes de una pieza hecha

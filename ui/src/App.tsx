@@ -1,4 +1,4 @@
-import { AudioLines, Blend, Blocks, Captions, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
+import { AudioLines, Blend, Blocks, Captions, Code, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
@@ -22,7 +22,7 @@ import { FloatingIsland, Island } from './components/Island'
 import { useIslandShown } from './islandSpace'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
-import { platform } from './platform'
+import { hosted, platform, served } from './platform'
 import { insertLottieFile, isLottieFile } from './lottieLazy'
 import { showLibrary, useLayout, useLibraryPanel } from './layout'
 import { arrange, railOf, type PanelKey } from './model/layouts'
@@ -71,6 +71,8 @@ const SECTIONS = [
   ['graphics', 'Gráficos', Blocks],
   ['filters', 'LUTs', Blend],
   ['templates', 'Plantillas', Templates],
+  // Monta el .mjs con la consola de la aplicación: solo en su ventana (ni en la demo web ni servida al navegador).
+  ...(hosted && !served ? ([['code', 'Código', Code]] as const) : []),
 ] as const
 
 export function App() {
