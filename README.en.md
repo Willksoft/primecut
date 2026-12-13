@@ -1,4 +1,4 @@
-<!-- fuente: README.md 244418a8663a -->
+<!-- fuente: README.md f5e13e83fd24 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -521,8 +521,9 @@ repository: without it they sound with only the fallback effects.
   smooth, constant, brake, slow start, overshoot, spring or bounce.
 - **Save as element** (top right, with the layers selected): it ends up in *Graphics → My elements* («Gráficos → Mis elementos») and can
   be saved to a file to move it to another computer.
-- **Animated HTML** (*Elements*): HTML and CSS with `@keyframes` animations inside the video, frame by frame and with
-  the catalog fonts. It looks and exports the same on any computer, and runs no code.
+- **Animated HTML** (*Elements*): HTML, CSS and JavaScript inside the video, frame by frame and with
+  the catalog fonts: `@keyframes`, transitions, GSAP, anime.js or canvases. Scripts run isolated and on the video's
+  clock, so it looks and exports the same on any computer.
 - **Video written in code**, with Prime Cut Pro's own system (no Remotion). A `.mjs` file sets the format, length and
   layers, and `node agent/cli.ts codigo intro.mjs` turns it into an editable project. With `--tabla` you get one video
   per row. With `--vigilar` it is rebuilt and shown in the window every time you save. You can also write it inside

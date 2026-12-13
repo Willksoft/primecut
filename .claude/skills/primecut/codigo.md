@@ -3,7 +3,7 @@
 Prime Cut Pro tiene su propio sistema para hacer video con código, sin Remotion ni HyperFrames y con licencia MIT. Hay dos piezas, y se pueden usar juntas:
 
 1. **Composición en código**: un módulo `.mjs` describe el video y se convierte en un proyecto `.primecut` editable.
-2. **Capa HTML**: HTML y CSS con animaciones `@keyframes`, pintado cuadro a cuadro dentro del video.
+2. **Capa HTML**: HTML, CSS y JavaScript (`@keyframes`, transiciones, GSAP, anime.js, lienzos…), pintado cuadro a cuadro dentro del video con el reloj del video.
 
 El resultado es siempre un proyecto normal: se abre, se retoca en la aplicación y se exporta como cualquier otro.
 
@@ -71,12 +71,25 @@ Cada proyecto hecho desde código queda apuntado con su huella. Si después algu
 - **Animaciones**: `@keyframes` con `animation` (retrasos, curvas, varias a la vez, también en `::before` y `::after`). Cada cuadro congela las animaciones en su segundo, así que **se ve y se exporta igual**, sin depender de la velocidad del equipo. El segundo 0 es el principio de la capa.
 - **Letras**: las del catálogo libre (Inter, DM Sans, Space Grotesk…) se incrustan solas por su nombre en `font-family`. Las instaladas en el equipo también se ven.
 - **Imágenes**: `<img src="…">` se incrusta al prepararla. Mejor fotos grandes en capas de foto.
-- **No ejecuta código**: se quitan `<script>`, `on…=`, iframes, `<link>` y `javascript:`, y se avisa. Tampoco se cargan cosas de fuera (`@import`, `url()` de internet en el CSS). Las transiciones CSS no se animan: usa `@keyframes`.
+- **JavaScript con el reloj del video**: los `<script>` corren en un marco aislado donde `performance.now`, `Date`, `setTimeout`, `setInterval`, `requestAnimationFrame` y `Math.random` (con semilla) van con el segundo de la capa. Los cuadros del guion caen cada 1/60 s; GSAP, las Web Animations (`el.animate`) y las transiciones CSS salen en el instante exacto. Volver atrás reabre el marco y lo avanza desde 0, así que **el mismo segundo sale siempre igual**. Un `<canvas>` pintado por el guion sale como imagen.
+- **Bibliotecas**: `<script src>` solo por https desde `cdn.jsdelivr.net`, `unpkg.com` o `cdnjs.cloudflare.com`. La aplicación las baja una vez, las guarda y las mete dentro; las demás se quitan con aviso. Un `<script type="module">` no puede importar de internet: usa la versión UMD (`gsap.min.js`).
+- **Aislado**: el guion no ve la aplicación, ni archivos, ni internet (sin `fetch`). Se quitan iframes, `<link>` y `javascript:`; `@import` y `url()` de internet en el CSS no cargan nada.
+- **GSAP**: anima con una línea de tiempo normal, sin pausarla; el segundo 0 es el principio de la capa.
+
+```html
+<div class="caja"></div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+  gsap.timeline()
+    .from('.caja', { scale: 0, rotation: -90, duration: 0.8, ease: 'back.out(1.7)' })
+    .to('.caja', { x: 600, duration: 1.2, ease: 'power3.inOut' })
+</script>
+```
 - Hasta 200.000 caracteres.
 
 ## Cuándo usar cada cosa
 
 - **Capas normales** (textos, formas, piezas): lo editable a mano en la aplicación. Es lo primero.
-- **Capa HTML**: maquetación que en HTML es fácil (tarjetas, listas, tablas, gráficos con CSS, rótulos con varias líneas y estilos) y animaciones `@keyframes` ya escritas.
+- **Capa HTML**: maquetación que en HTML es fácil (tarjetas, listas, tablas, gráficos con CSS, rótulos con varias líneas y estilos) y animaciones ya escritas en `@keyframes`, GSAP o anime.js.
 - **Pieza propia** (`primecut_crear_pieza`, tema `crear`): dibujo con código frame a frame en un lienzo (partículas, curvas, cosas que dependen de `t`).
 - **Composición en código**: cuando el video sale de datos o se repite con variantes, o cuando quieres versionarlo en git.

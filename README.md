@@ -522,8 +522,9 @@ repositorio: sin ella suenan solo con los efectos de repuesto.
   suave, constante, frena, arranca despacio, se pasa, muelle o rebota.
 - **Guardar como elemento** (arriba a la derecha, con las capas elegidas): queda en *Gráficos → Mis elementos* y se
   puede guardar en un archivo para pasarlo a otro equipo.
-- **HTML animado** (*Elementos*): HTML y CSS con animaciones `@keyframes` dentro del video, cuadro a cuadro y con las
-  letras del catálogo. Se ve y se exporta igual en cualquier equipo y no ejecuta código.
+- **HTML animado** (*Elementos*): HTML, CSS y JavaScript dentro del video, cuadro a cuadro y con las
+  letras del catálogo: `@keyframes`, transiciones, GSAP, anime.js o lienzos. Los guiones corren aislados y con el reloj
+  del video, así que se ve y se exporta igual en cualquier equipo.
 - **Video escrito en código**, con un sistema propio (sin Remotion): un archivo `.mjs` dice el formato, la duración y
   las capas, y `node agent/cli.ts codigo intro.mjs` lo convierte en un proyecto editable. Con `--tabla` sale un video
   por fila; con `--vigilar` se rehace y se ve en la ventana cada vez que guardas. También se escribe dentro de la

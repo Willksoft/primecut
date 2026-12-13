@@ -28,7 +28,7 @@ export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: str
 
 /** Lo que se enseña en movimiento en la portada y en «Tapar y seguir». */
 export const enAccion: ClipEnAccion[] = [
-  { id: 'capa-html', desde: '1.9.2', titulo: 'HTML animado', texto: 'Escribe HTML y CSS con animaciones @keyframes y se pinta dentro del video, cuadro a cuadro. También se puede escribir el video entero en código, en el módulo «Código».', alt: 'Sobre un video de fideos salteados en un wok, se pone una capa HTML, se escribe una tarjeta de receta y entra animada.', Icono: Code },
+  { id: 'capa-html', desde: '1.9.2', titulo: 'HTML animado', texto: 'Escribe HTML, CSS y JavaScript —@keyframes, GSAP, anime.js— y se pinta dentro del video, cuadro a cuadro y con el reloj del video. También se puede escribir el video entero en código, en el módulo «Código».', alt: 'Sobre un video de fideos salteados en un wok, se pone una capa HTML, se escribe una tarjeta de receta y entra animada.', Icono: Code },
   { id: 'modelo-3d', desde: '1.9.0', titulo: 'Modelos 3D', texto: 'Importa un objeto 3D sobre tu video y gíralo, inclínalo e ilumínalo. Admite GLB, GLTF, OBJ y STL.', alt: 'Un cohete en 3D se importa sobre una toma de dron, se hace más pequeño, se inclina y gira.', Icono: Box },
   { id: 'marioneta', titulo: 'Marioneta', texto: 'Clava puntos en una imagen y muévelos: se dobla con ellos y queda animada.', alt: 'Una alpaca dibujada mueve la cabeza y la bandera al arrastrar los puntos de la marioneta.', Icono: Shapes },
   { id: 'particulas', titulo: 'Texto de partículas', texto: 'Escribe una palabra y un enjambre de puntos la forma.', alt: 'Sobre una hamburguesa a la parrilla, un enjambre de puntos forma la palabra «BRASA».', Icono: Type },

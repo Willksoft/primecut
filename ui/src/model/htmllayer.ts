@@ -1,10 +1,12 @@
 /**
  * Capas HTML: un trozo de HTML y CSS, con animaciones @keyframes, que el visor dibuja cuadro a cuadro. Es la parte
  * de «video con código» de Prime Cut Pro, hecha aquí (sin Remotion ni HyperFrames). Se ve igual en el visor y al
- * exportar porque cada cuadro congela las animaciones en su instante exacto. No se ejecuta ningún guion: el HTML se
- * pinta como imagen SVG, que no corre código ni pide nada a internet. Este archivo no conoce el navegador (lo usan
- * también la consola y las pruebas); el dibujo está en media/htmllayer.ts.
+ * exportar porque cada cuadro congela las animaciones en su instante exacto. Sin guion, el HTML se pinta como imagen
+ * SVG, que no corre código ni pide nada a internet; con `<script>` (GSAP, anime.js…), corre en un marco aislado con el
+ * reloj del video (model/htmlguion.ts). Este archivo no conoce el navegador (lo usan también la consola y las pruebas);
+ * el dibujo está en media/htmllayer.ts.
  */
+import { guionPermitido, ORIGENES_GUION, tieneGuion } from './htmlguion.ts'
 
 /** El tipo de pieza que dibuja HTML. */
 export const CAPA_HTML = 'html'
@@ -42,25 +44,35 @@ export const EJEMPLO_HTML = `<style>
   <div class="linea"></div>
 </div>`
 
-/** Lo que se quita antes de pintar: nada de esto funcionaría dentro de la imagen, y así nadie cree que sí. */
+/** Lo que se quita antes de pintar: nada de esto funcionaría en el cuadro, y así nadie cree que sí. */
 const FUERA: [RegExp, string][] = [
-  [/<script\b[\s\S]*?<\/script\s*>/gi, 'guiones (<script>)'],
-  [/<script\b[^>]*>/gi, 'guiones (<script>)'],
   [/<(iframe|object|embed|frame|frameset)\b[\s\S]*?(<\/\1\s*>|\/>|$)/gi, 'marcos y objetos incrustados'],
   [/<link\b[^>]*>/gi, 'hojas de estilo externas (<link>): pon el CSS en un <style>'],
-  [/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, 'atributos de eventos (onclick…)'],
   [/(href|src|xlink:href)\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, 'enlaces javascript:'],
 ]
 
-/** El HTML sin lo que no se puede pintar, y qué se quitó. */
+/**
+ * El HTML sin lo que no se puede pintar, y qué se quitó. Los guiones se quedan (corren con el reloj del video, ver
+ * model/htmlguion.ts); solo se quitan los `<script src>` que no vienen de un sitio de bibliotecas permitido.
+ */
 export function limpiarHtml(codigo: string): { html: string; avisos: string[] } {
   let html = codigo
   const avisos = new Set<string>()
   for (const [patron, que] of FUERA) {
     const sin = html.replace(patron, '')
-    if (sin !== html) avisos.add(`Se quitaron ${que}: la capa HTML se pinta como imagen y no ejecuta código.`)
+    if (sin !== html) avisos.add(`Se quitaron ${que}: dentro de la capa no cargarían.`)
     html = sin
   }
+  html = html.replace(/<script\b([^>]*)>[\s\S]*?(<\/script\s*>|$)/gi, (todo: string, atributos: string) => {
+    const src = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(atributos)
+    if (!src) return todo
+    const url = (src[1] ?? src[2] ?? src[3] ?? '').trim()
+    if (guionPermitido(url)) return todo
+    avisos.add(`Se quitó el guion ${url}: las bibliotecas se cargan solo por https desde ${ORIGENES_GUION.join(', ')} (se bajan una vez y van dentro).`)
+    return ''
+  })
+  if (/<script\b[^>]*type\s*=\s*["']?module/i.test(html) && /\bimport\b[^;]*["']https?:/i.test(html))
+    avisos.add('Un guion «module» no puede importar de internet: carga la biblioteca con un <script src> normal (la versión UMD o .min.js).')
   if (/@import\b/i.test(html)) avisos.add('@import no carga nada dentro de la capa: las letras del catálogo se ponen solas por su nombre en font-family.')
   return { html, avisos: [...avisos] }
 }
@@ -153,8 +165,8 @@ export function idDeFamilia(familia: string): string {
     .replace(/^-|-$/g, '')
 }
 
-/** ¿Tiene algo que se mueva? Sin animaciones, todos los cuadros son el mismo. */
-export const htmlSeMueve = (codigo: string): boolean => /@keyframes|animation\s*:|animation-name\s*:/i.test(codigo)
+/** ¿Tiene algo que se mueva? Sin animaciones ni guion, todos los cuadros son el mismo. */
+export const htmlSeMueve = (codigo: string): boolean => tieneGuion(codigo) || /@keyframes|animation\s*:|animation-name\s*:/i.test(codigo)
 
 /** ¿Es el tipo de una capa HTML? */
 export const esCapaHtml = (kind: string | undefined): boolean => kind === CAPA_HTML

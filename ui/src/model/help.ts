@@ -1330,7 +1330,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Capa HTML animada',
-        about: 'HTML y CSS con animaciones @keyframes dentro del video, cuadro a cuadro.',
+        about: 'HTML, CSS y JavaScript dentro del video, cuadro a cuadro: @keyframes, transiciones, GSAP, anime.js, lienzos…',
         steps: [
           'En Elementos, pon «HTML animado».',
           'En su pestaña de contenido, escribe el HTML y su <style>, y pulsa «Aplicar HTML».',
@@ -1339,7 +1339,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: [
           'Cada cuadro congela las animaciones en su segundo: se ve y se exporta igual en cualquier equipo.',
           'Las letras del catálogo se ponen solas por su nombre en font-family.',
-          'No ejecuta código: se quitan los <script>, los onclick y los marcos.',
+          'Los <script> corren con el reloj del video: el tiempo, los temporizadores, requestAnimationFrame y Math.random van con el segundo de la capa, así que el mismo segundo sale siempre igual.',
+          'Bibliotecas como GSAP o anime.js, con <script src> desde cdn.jsdelivr.net, unpkg.com o cdnjs.cloudflare.com: se bajan una vez y van dentro.',
+          'El guion corre aislado: no ve la aplicación, ni tus archivos, ni internet. Los marcos (<iframe>) se quitan.',
         ],
       },
       {

@@ -677,7 +677,7 @@ function apply(s: Session, item: Item, change: Change): void {
   }
   if (change.logoColor !== undefined) graphic.logoColor = change.logoColor ? color(change.logoColor) : undefined
   if (change.code !== undefined && graphic.kind === CAPA_HTML) {
-    // El de una capa HTML es HTML y CSS: se pinta como imagen, sin ejecutar nada.
+    // El de una capa HTML es HTML, CSS y, si quiere, JavaScript: corre aislado y con el reloj del video (htmlguion.ts).
     if (change.code) {
       const problema = revisarHtml(change.code)
       if (problema) fail(problema)

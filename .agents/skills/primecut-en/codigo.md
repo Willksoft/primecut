@@ -3,7 +3,7 @@
 Prime Cut Pro has its own system for making video with code. It doesn't use Remotion or HyperFrames, and it's MIT licensed. It has two parts, and you can use them together:
 
 1. **Code composition**: a `.mjs` module describes the video, and it becomes an editable `.primecut` project.
-2. **HTML layer**: HTML and CSS with `@keyframes` animations, painted frame by frame inside the video.
+2. **HTML layer**: HTML, CSS and JavaScript (`@keyframes`, transitions, GSAP, anime.js, canvases…), painted frame by frame inside the video on the video's clock.
 
 The result is always a normal project: you open it, adjust it in the app and export it like any other.
 
@@ -71,12 +71,25 @@ Every project made from code is recorded with its fingerprint. If someone change
 - **Animations**: `@keyframes` with `animation`. You can use delays, easing curves and several animations at once, also on `::before` and `::after`. Each frame freezes the animations at its own second, so **it looks and exports the same**, whatever the computer's speed. Second 0 is the start of the layer.
 - **Fonts**: free catalog fonts (Inter, DM Sans, Space Grotesk…) are embedded automatically from their name in `font-family`. Fonts installed on the computer also show.
 - **Images**: each `<img src="…">` is embedded when the layer is prepared. Put large photos in photo layers instead.
-- **No code runs.** The layer strips `<script>`, `on…=` attributes, iframes, `<link>` and `javascript:` links, and warns about each one. Nothing is loaded from outside either: no `@import`, and no internet `url()` in the CSS. CSS transitions don't animate, so use `@keyframes`.
+- **JavaScript on the video's clock**: `<script>` tags run in an isolated frame where `performance.now`, `Date`, `setTimeout`, `setInterval`, `requestAnimationFrame` and `Math.random` (seeded) follow the layer's second. Script frames land every 1/60 s; GSAP, Web Animations (`el.animate`) and CSS transitions come out at the exact instant. Going back reopens the frame and runs it again from 0, so **the same second always comes out the same**. A `<canvas>` drawn by the script comes out as an image.
+- **Libraries**: `<script src>` only over https from `cdn.jsdelivr.net`, `unpkg.com` or `cdnjs.cloudflare.com`. The app downloads them once, keeps them and puts them inside; any other source is removed with a warning. A `<script type="module">` cannot import from the internet: use the UMD build (`gsap.min.js`).
+- **Isolated**: the script cannot see the app, files or the internet (no `fetch`). Iframes, `<link>` and `javascript:` are removed; `@import` and internet `url()` in the CSS load nothing.
+- **GSAP**: animate with a normal timeline, without pausing it; second 0 is the start of the layer.
+
+```html
+<div class="box"></div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+  gsap.timeline()
+    .from('.box', { scale: 0, rotation: -90, duration: 0.8, ease: 'back.out(1.7)' })
+    .to('.box', { x: 600, duration: 1.2, ease: 'power3.inOut' })
+</script>
+```
 - Up to 200,000 characters.
 
 ## When to use each
 
 - **Normal layers** (text, shapes, pieces) are what you can edit by hand in the app. Start with them.
-- **HTML layer**: layouts that are easy in HTML, such as cards, lists, tables, CSS charts, and titles with several lines and styles. Also for `@keyframes` animations that are already written.
+- **HTML layer**: layouts that are easy in HTML, such as cards, lists, tables, CSS charts, and titles with several lines and styles. Also for animations already written in `@keyframes`, GSAP or anime.js.
 - **Own piece** (`primecut_crear_pieza`, topic `crear`): frame-by-frame drawing on a canvas with code, for particles, curves and anything that depends on `t`.
 - **Code composition**: when the video comes from data, when it repeats with variants, or when you want to version it in git.

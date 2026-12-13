@@ -22,7 +22,7 @@ export const destacados: Destacado[] = [
 ]
 
 export const enAccion: ClipEnAccion[] = [
-  { id: 'capa-html', desde: '1.9.2', titulo: 'Animated HTML', texto: 'Write HTML and CSS with @keyframes animations and it is painted inside the video, frame by frame. You can also write the whole video in code, in the “Code” module.', alt: 'Over a video of noodles stir-fried in a wok, an HTML layer is added, a recipe card is written and slides in animated.', Icono: Code },
+  { id: 'capa-html', desde: '1.9.2', titulo: 'Animated HTML', texto: 'Write HTML, CSS and JavaScript —@keyframes, GSAP, anime.js— and it is painted inside the video, frame by frame and on the video’s clock. You can also write the whole video in code, in the “Code” module.', alt: 'Over a video of noodles stir-fried in a wok, an HTML layer is added, a recipe card is written and slides in animated.', Icono: Code },
   { id: 'modelo-3d', desde: '1.9.0', titulo: '3D models', texto: 'Import a 3D object over your video, then turn, tilt and light it. Works with GLB, GLTF, OBJ and STL.', alt: 'A 3D rocket is imported over a drone shot, made smaller, tilted and spun.', Icono: Box },
   { id: 'marioneta', titulo: 'Puppet', texto: 'Pin points on a picture and move them: it bends with them and stays animated.', alt: 'A drawn alpaca moves its head and flag as the puppet points are dragged.', Icono: Shapes },
   { id: 'particulas', titulo: 'Particle text', texto: 'Type a word and a swarm of dots forms it.', alt: 'Over a burger on the grill, a swarm of dots forms the word “BRASA”.', Icono: Type },

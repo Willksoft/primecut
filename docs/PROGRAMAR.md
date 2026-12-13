@@ -237,6 +237,15 @@ incrusta letras e imágenes; cada cuadro es ese XHTML dentro de un SVG con las a
 (`estiloEnInstante` de `ui/src/model/htmllayer.ts`), convertido en imagen. La imagen llega un poco después: el visor
 vuelve a pintar al llegar (`alCuadroHtml`) y la exportación espera (`faltanHtml`, `completo`).
 
+Si el HTML trae `<script>`, va por otro camino (`ui/src/model/htmlguion.ts` y `ui/src/media/htmlguion.ts`): el
+documento, con sus bibliotecas (`<script src>` de jsDelivr, unpkg o cdnjs, bajadas con `stored`) e imágenes dentro, se
+abre en un marco `sandbox="allow-scripts"` con una CSP sin red. Antes que nada corre `instalarReloj`, que cambia
+`performance.now`, `Date`, los temporizadores, `requestAnimationFrame` y `Math.random` por los del video. Para cada
+cuadro, la aplicación pide «ir» a t: el reloj avanza a pasos de 1/60 s (hacia atrás se reabre el marco), `motorHtml`
+deja cada Web Animation y transición en su instante, escribe sus valores en una copia del documento, congela las
+`@keyframes` con un retraso negativo, cambia los `<canvas>` por su imagen y devuelve el XHTML, que se pinta como el de
+siempre. La autoprueba es `htmlguion`.
+
 ```js
 // intro.video.mjs → node agent/cli.ts codigo intro.video.mjs [--vigilar] [--tabla filas.csv]
 export default ({ datos }) => ({

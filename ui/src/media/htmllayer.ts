@@ -1,5 +1,6 @@
 /**
- * Dibuja las capas HTML (ver model/htmllayer.ts). Una vez por cada HTML: se abre en un marco escondido y sin guiones,
+ * Dibuja las capas HTML (ver model/htmllayer.ts). Las que traen guion van por media/htmlguion.ts, que da el XHTML de
+ * cada cuadro; lo demás es igual. Una vez por cada HTML sin guion: se abre en un marco escondido y sin guiones,
  * se marcan los elementos animados con su retraso, se incrustan sus imágenes y las letras del catálogo, y se guarda
  * como XHTML. Cada cuadro es ese XHTML dentro de un SVG con las animaciones congeladas en su instante, convertido en
  * imagen. Como la imagen llega un poco después, el dibujo usa la última que haya y avisa: al exportar se espera a la
@@ -7,7 +8,9 @@
  */
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
+import { tieneGuion } from '../model/htmlguion'
 import { CAPA_HTML, EJEMPLO_HTML, estiloEnInstante, familiasDeHtml, htmlSeMueve, idDeFamilia, limpiarHtml, marcoHtml, pesosDeHtml, retrasos, type Animado } from '../model/htmllayer'
+import { cuadroConGuion, documentoGuion } from './htmlguion'
 import { stored } from './stored'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
@@ -19,7 +22,12 @@ interface Preparado {
   ancho: number
   alto: number
   mueve: boolean
+  /** Con guion: el documento del marco con reloj (media/htmlguion.ts) y su clave; cada cuadro lo da el marco. */
+  guion?: { documento: string; clave: string }
 }
+
+/** El primer fallo del guion de cada HTML: el cuadro se pinta y el aviso va encima. */
+const fallosGuion = new Map<string, string>()
 
 const MARCA = '/*primecut-instante*/'
 const LETRAS = 'https://cdn.jsdelivr.net/fontsource/fonts'
@@ -126,6 +134,10 @@ function documento(html: string, ancho: number, alto: number): string {
 
 /** Abre el HTML sin guiones, lo mide y lo deja listo para pintar cualquier instante. */
 async function preparar(codigo: string, ancho: number, alto: number): Promise<Preparado> {
+  if (tieneGuion(codigo)) {
+    const documento = await documentoGuion(codigo, ancho, alto, await letrasDe(codigo), comoDatos)
+    return { plantilla: '', animados: [], ancho, alto, mueve: true, guion: { documento, clave: `${ancho}x${alto}|${codigo}` } }
+  }
   const { html } = limpiarHtml(codigo)
   const marco = document.createElement('iframe')
   // Sin «allow-scripts»: aunque quedara algún guion, no se ejecuta.
@@ -219,9 +231,18 @@ function guardar(clave: string, imagen: ImageBitmap): void {
 }
 
 async function pintar(hecho: Preparado, t: number, ancho: number, alto: number): Promise<ImageBitmap> {
+  const guion = hecho.guion
+  const xhtml = guion
+    ? await cuadroConGuion(guion.clave, guion.documento, hecho.ancho, hecho.alto, t, (texto) => {
+        if (fallosGuion.has(guion.clave)) return
+        fallosGuion.set(guion.clave, texto)
+        for (const oyente of oyentes) oyente()
+      })
+    : hecho.plantilla.replace(MARCA, estiloEnInstante(hecho.animados, t))
+  if (!xhtml) throw new Error('el guion no devolvió el cuadro.')
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${hecho.ancho} ${hecho.alto}">` +
-    `<foreignObject x="0" y="0" width="${hecho.ancho}" height="${hecho.alto}">${hecho.plantilla.replace(MARCA, estiloEnInstante(hecho.animados, t))}</foreignObject></svg>`
+    `<foreignObject x="0" y="0" width="${hecho.ancho}" height="${hecho.alto}">${xhtml}</foreignObject></svg>`
   const imagen = new Image(ancho, alto)
   imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   await imagen.decode()
@@ -322,4 +343,6 @@ export function dibujarHtml(g: G, title: Title, size: Size, t: number): void {
   const cx = size.width / 2 + (title.x - 0.5) * size.width
   const cy = size.height / 2 + (title.y - 0.5) * size.height
   g.drawImage(pintada, cx - ancho / 2, cy - alto / 2, ancho, alto)
+  const fallo = fallosGuion.get(base)
+  if (fallo) aviso(g, size, `el guion falló: ${fallo}`)
 }

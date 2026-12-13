@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md ee1de410640f -->
+<!-- fuente: docs/PROGRAMAR.md 4280b94e821d -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -245,6 +245,19 @@ An **HTML layer** is HTML and CSS with `@keyframes`. Its graphic is `kind: 'html
 
 The image arrives a little later. The viewer repaints when it arrives (`alCuadroHtml`), and export waits for it
 (`faltanHtml`, `completo`).
+
+If the HTML has a `<script>`, it takes another path (`ui/src/model/htmlguion.ts` and `ui/src/media/htmlguion.ts`). The
+document, with its libraries (`<script src>` from jsDelivr, unpkg or cdnjs, downloaded with `stored`) and images
+inside, opens in a `sandbox="allow-scripts"` frame with a CSP that allows no network. Before anything else,
+`instalarReloj` replaces `performance.now`, `Date`, the timers, `requestAnimationFrame` and `Math.random` with the
+video's. For each frame, the app asks it to “go” to t:
+
+1. The clock advances in 1/60 s steps (going back reopens the frame).
+2. `motorHtml` sets every Web Animation and transition to its instant and writes their values into a copy of the
+   document. It freezes `@keyframes` with a negative delay and swaps each `<canvas>` for its image.
+3. The XHTML comes back and is painted like any other.
+
+The selftest is `htmlguion`.
 
 ```js
 // intro.video.mjs → node agent/cli.ts codigo intro.video.mjs [--vigilar] [--tabla rows.csv]

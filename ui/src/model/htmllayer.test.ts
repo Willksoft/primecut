@@ -2,16 +2,27 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { estiloEnInstante, familiasDeHtml, htmlSeMueve, idDeFamilia, limpiarHtml, marcoHtml, pesosDeHtml, retrasos, revisarHtml, LIMITE_HTML } from './htmllayer.ts'
 
-test('al limpiar el HTML se quitan guiones, marcos, eventos y enlaces javascript:, y se avisa de cada cosa', () => {
+test('al limpiar el HTML se quitan marcos, enlaces javascript: y <link>, y se avisa de cada cosa; los guiones se quedan', () => {
   const { html, avisos } = limpiarHtml(
-    '<div onclick="alert(1)">Hola</div><script>alert(2)</script><iframe src="x"></iframe><a href="javascript:alert(3)">a</a><link rel="stylesheet" href="a.css"><style>@import url(x.css);</style>',
+    '<div onclick="go()">Hola</div><script>alert(2)</script><iframe src="x"></iframe><a href="javascript:alert(3)">a</a><link rel="stylesheet" href="a.css"><style>@import url(x.css);</style>',
   )
-  assert.doesNotMatch(html, /script|iframe|onclick|javascript:|<link/i)
-  assert.match(html, /<div>Hola<\/div>/)
-  assert.ok(avisos.some((a) => /guiones|<script>/i.test(a)))
+  assert.doesNotMatch(html, /iframe|javascript:|<link/i)
+  assert.match(html, /<div onclick="go\(\)">Hola<\/div><script>alert\(2\)<\/script>/)
+  assert.ok(avisos.some((a) => /marcos/.test(a)))
   assert.ok(avisos.some((a) => /@import/.test(a)))
   // Lo que está bien no se toca ni avisa.
   assert.deepEqual(limpiarHtml('<p class="a">Hola</p>'), { html: '<p class="a">Hola</p>', avisos: [] })
+})
+
+test('las bibliotecas solo se cargan por https de los sitios permitidos; las demás se quitan con aviso', () => {
+  const bueno = '<script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>'
+  assert.deepEqual(limpiarHtml(bueno), { html: bueno, avisos: [] })
+  for (const malo of ['<script src="http://cdn.jsdelivr.net/x.js"></script>', '<script src="https://ejemplo.com/x.js"></script>', "<script src='gsap.js'></script>"]) {
+    const { html, avisos } = limpiarHtml(`<p>a</p>${malo}`)
+    assert.equal(html, '<p>a</p>', malo)
+    assert.match(avisos[0] ?? '', /Se quitó el guion/)
+  }
+  assert.ok(limpiarHtml('<script type="module">import x from "https://esm.sh/x"</script>').avisos.some((a) => /module/.test(a)))
 })
 
 test('revisar el HTML: vacío, demasiado largo o sin etiquetas', () => {
@@ -56,4 +67,6 @@ test('las letras del HTML: familias sin las genéricas, pesos con 400 y 700 y su
 test('se sabe si el HTML se mueve: con animaciones sí, quieto no', () => {
   assert.equal(htmlSeMueve('<style>p{animation:a 1s}</style><p>a</p>'), true)
   assert.equal(htmlSeMueve('<p style="color:red">a</p>'), false)
+  // Con guion puede cambiar en cualquier cuadro.
+  assert.equal(htmlSeMueve('<p>a</p><script>document.body.dataset.x = 1</script>'), true)
 })

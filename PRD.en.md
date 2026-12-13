@@ -93,7 +93,7 @@ A local motion graphics app that brings together two things:
 | Create without technique | «A mi manera» (My way): scenes, text and rhythm; save base projects and own elements |
 | Cutout VFX | 24 reel entrances and exits: warps, glows, pixel grids and jolts |
 | Create with code | Custom pieces with a canvas script, effects with formulas, plugins and everything built in: [docs/PROGRAMAR.en.md](docs/PROGRAMAR.en.md) |
-| Video with code | Its own system (no Remotion, MIT): a `.mjs` composition becomes a project (`primecut_codigo`, `cli codigo`), one video per table row, `--vigilar` to see it in the window on save and the “Code” module to write it in the app and see it in the viewer; “Animated HTML” layer with `@keyframes` painted frame by frame |
+| Video with code | Its own system (no Remotion, MIT): a `.mjs` composition becomes a project (`primecut_codigo`, `cli codigo`), one video per table row, `--vigilar` to see it in the window on save and the “Code” module to write it in the app and see it in the viewer; “Animated HTML” layer with `@keyframes` and JavaScript (GSAP, anime.js, canvases) on the video's clock, isolated and painted frame by frame |
 
 ### 3.3 Project, settings and help
 

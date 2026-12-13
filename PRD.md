@@ -91,7 +91,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Crear sin técnica | «A mi manera»: escenas, textos y ritmo; guardar proyectos base y elementos propios |
 | VFX de recorte | 24 entradas y salidas de reel: warps, brillos, rejillas de píxeles y tirones |
 | Crear con código | Piezas propias con un guion de lienzo, efectos con fórmulas, plugins y todo lo de fábrica: [docs/PROGRAMAR.md](docs/PROGRAMAR.md) |
-| Video con código | Sistema propio (sin Remotion, MIT): un `.mjs` con la composición se convierte en proyecto (`primecut_codigo`, `cli codigo`), un video por fila de una tabla, `--vigilar` para verlo en la ventana al guardar y el módulo «Código» para escribirlo en la aplicación y verlo en el visor; capa «HTML animado» con `@keyframes` pintada cuadro a cuadro |
+| Video con código | Sistema propio (sin Remotion, MIT): un `.mjs` con la composición se convierte en proyecto (`primecut_codigo`, `cli codigo`), un video por fila de una tabla, `--vigilar` para verlo en la ventana al guardar y el módulo «Código» para escribirlo en la aplicación y verlo en el visor; capa «HTML animado» con `@keyframes` y JavaScript (GSAP, anime.js, lienzos) con el reloj del video, aislado y pintado cuadro a cuadro |
 
 ### 3.3 Proyecto, ajustes y ayuda
 

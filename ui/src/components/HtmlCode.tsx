@@ -34,7 +34,7 @@ export function HtmlCode({ title, ids }: { title: Title; ids: Set<number> }) {
   return (
     <div className="section-body">
       <label className="field">
-        <span>HTML y CSS (con animaciones @keyframes)</span>
+        <span>HTML, CSS y JavaScript</span>
         <textarea
           rows={14}
           spellCheck={false}
@@ -64,7 +64,7 @@ export function HtmlCode({ title, ids }: { title: Title; ids: Set<number> }) {
           Aplicar HTML
         </button>
       </div>
-      <p className="hint">Cada cuadro congela las animaciones en su instante: se ve y se exporta igual. La guía: primecut_guia, tema «codigo».</p>
+      <p className="hint">Cada cuadro se pinta en su instante, también lo que mueve un guion de JavaScript (GSAP, anime.js…): se ve y se exporta igual. La guía: primecut_guia, tema «codigo».</p>
     </div>
   )
 }
