@@ -53,19 +53,16 @@ El editor trabaja en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proy
 
 1. 59 plantillas de video editables en capas
 2. 940 piezas animadas listas para usar
-3. 48 efectos con controles con nombre
+3. Video con código y capas HTML animadas
 4. 1.610 animaciones, 94 transiciones y 360 efectos
 5. Textos animados y unas 2.100 letras
-6. Cámaras y capas en 3D
+6. Cámaras, capas y modelos en 3D
 7. Subtítulos automáticos palabra por palabra
-8. Quitar el fondo de una persona
+8. Quitar el fondo de una persona y tapar caras
 9. Corrección de color, LUTs y croma
 10. Exportación hasta 4K y con fondo transparente
 11. Agente de IA con tu propia clave
 12. Sin cuenta, sin nube y sin telemetría
-13. Tapar caras y pegar imágenes a superficies que se mueven
-14. Modelos 3D con luz y acabados
-15. Capas HTML animadas y video con código
 
 ## Palabras clave de búsqueda
 
