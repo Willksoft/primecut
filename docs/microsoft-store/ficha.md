@@ -31,23 +31,30 @@ Abre una de las 59 plantillas, cambia los textos, los colores, las fotos y el lo
 
 Lo que incluye:
 - 48 efectos «Pro» con controles con nombre (desenfoques, distorsiones, glitch, luz, partículas, transiciones con «Finalización»…) y un timeline de capas que no toca tus archivos originales.
-- 289 textos animados, 751 estilos de texto y unas 2.100 letras libres.
-- 1.534 animaciones de entrada, salida y recorrido; 94 transiciones y 360 efectos.
+- 289 textos animados, 794 estilos de texto y unas 2.100 letras libres.
+- 1.610 animaciones de entrada, salida y recorrido; 94 transiciones y 360 efectos.
 - Cámaras y capas en 3D, con lentes, movimientos y profundidad de campo.
 - Subtítulos automáticos palabra por palabra, con 34 estilos. Funcionan sin conexión después de descargar el modelo de voz.
 - Quitar el fondo de una persona y poner textos detrás de ella.
 - Corrección de color, LUTs, croma y máscaras.
+- Tapar una cara o una matrícula y pegar una imagen a una pantalla que se mueve, con seguimiento.
+- Modelos 3D (.glb, .gltf, .obj y .stl) con luz, giro y acabados.
+- Elegir la mejor toma y cortar el video por el texto.
+- Varias líneas de tiempo por proyecto y sonido 5.1.
+- Video con código y capas HTML animadas con CSS, JavaScript y GSAP.
 - Exportación a MP4, MOV, MKV, WebM, GIF y más, de 720p a 4K, con fondo transparente si lo necesitas.
 - Pantalla Agente: describe el video que quieres y una IA lo monta en capas, lo revisa y te lo entrega para seguir en el editor. Usa tu propia clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode.
 
-Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se guardan en Documentos\Prime Cut Pro.
+Contenido generado con IA: la pantalla Agente, que es opcional, usa inteligencia artificial generativa en vivo para crear videos, textos y código a partir de lo que escribes. Lo que crea puede tener errores: revísalo antes de publicarlo. Si crea algo inapropiado, pulsa «Denunciar contenido» debajo de su respuesta.
+
+El editor trabaja en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se guardan en Documentos\Prime Cut Pro.
 
 ## Características (una por línea)
 
-1. 58 plantillas de video editables en capas
+1. 59 plantillas de video editables en capas
 2. 940 piezas animadas listas para usar
 3. 48 efectos con controles con nombre
-4. 1.534 animaciones, 94 transiciones y 360 efectos
+4. 1.610 animaciones, 94 transiciones y 360 efectos
 5. Textos animados y unas 2.100 letras
 6. Cámaras y capas en 3D
 7. Subtítulos automáticos palabra por palabra
@@ -56,20 +63,28 @@ Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se
 10. Exportación hasta 4K y con fondo transparente
 11. Agente de IA con tu propia clave
 12. Sin cuenta, sin nube y sin telemetría
+13. Tapar caras y pegar imágenes a superficies que se mueven
+14. Modelos 3D con luz y acabados
+15. Capas HTML animadas y video con código
 
 ## Palabras clave de búsqueda
 
 editor de video, motion graphics, plantillas de video, subtítulos automáticos, reels, quitar fondo, animación
 
-## Novedades de esta versión (1.4.0)
+## Novedades de esta versión (1.9.2)
 
-Pantalla Agente para montar videos con IA, subtítulos y captions con muchos más estilos, catorce intros de logo nuevas, widgets al estilo de iOS y marca nueva en toda la aplicación.
+Primera versión en la Microsoft Store. Lo más nuevo: video con código y capas HTML animadas con JavaScript y GSAP, modelos 3D, elegir la mejor toma, tapar caras y seguir superficies, varias líneas de tiempo, sonido 5.1, HDR al exportar e interfaz en español e inglés. Además, «Denunciar contenido» en la pantalla Agente.
 
 ## Requisitos que se declaran
 
 - Mínimo: Windows 10 u 11 de 64 bits, con WebView2. La memoria y el procesador no se han medido: se dejan sin declarar.
 - La pantalla Agente necesita conexión a internet y una clave de un proveedor de IA.
 - Los subtítulos automáticos necesitan internet una sola vez, para descargar el modelo de voz (148 MB).
+
+## Declaraciones (Properties → Product declarations)
+
+- **Marcar** «This product incorporates generative AI features…»: la pantalla Agente crea videos, textos y código con IA. Sin esta casilla devuelven el envío (política 11.16; pasó el 2026-12-15).
+- La misma política pide avisarlo en la ficha (está en la descripción) y dar una forma de denunciar lo inapropiado: «Denunciar contenido», debajo de cada respuesta del agente, abre https://primecutpro.app/soporte#denunciar-ia. Las denuncias llegan al correo de soporte y hay que atenderlas.
 
 ## Clasificación por edades (cuestionario IARC)
 
@@ -86,12 +101,15 @@ Respuestas que corresponden a la aplicación:
 
 Prime Cut Pro no tiene cuentas ni inicio de sesión: se prueba entero sin credenciales.
 La pantalla «Agente» es opcional y necesita una clave de API propia de un proveedor de IA; el resto del editor funciona sin ella.
+El contenido creado por la IA se puede denunciar con «Denunciar contenido», debajo de cada respuesta del agente.
 Para leer y exportar video usa FFmpeg, que va dentro del instalador.
 
-## Lo que falta para poder enviar
+## El paquete
 
-1. **El paquete.** La Store acepta un MSIX, o un instalador EXE/MSI alojado en una dirección HTTPS fija para cada versión y que se instale en silencio. El instalador actual es de Inno Setup (`instalador/crear.ps1`), se instala en silencio con `/VERYSILENT` y está en GitHub Releases. Con MSIX, la propia Store firma el paquete; con EXE/MSI hace falta firmarlo con un certificado de firma de código. Hay que confirmar los requisitos vigentes en Partner Center.
-2. **Sonidos con licencia que no permite redistribuirlos.** El instalador lleva los paquetes SND («no se pueden redistribuir ni vender tal cual») y audios sacados de videos de otras personas (`audios-plantillas/LEEME.md`). La Store pide declarar que tienes los derechos de todo lo que va en la aplicación.
-3. **Avisos de licencia.** Las licencias de MODNet, Inter y Lucide no viajan con la aplicación y no hay pantalla de licencias.
-4. **Control por IA encendido de fábrica** (`ui/src/model/preferences.ts`): mejor apagado antes de publicar.
-5. **Versión.** La web anuncia 1.3.0; el código es 1.4.0. Al publicar, poner la fecha en `web/lib/novedades.ts` y la versión en `web/lib/sitio.ts`.
+`instalador/tienda/empaquetar.ps1` compila y deja `dist/microsoft-store/PrimeCutPro_<versión>.0_x64.msix`, con FFmpeg y Node dentro. La versión es la de `PrimeCut.App.csproj` y tiene que ser mayor que la última publicada. Va sin firmar: lo firma la Store. Para probarlo sin firma, con el modo de desarrollador de Windows: `Add-AppxPackage -Register dist\microsoft-store\pkg\AppxManifest.xml`.
+
+Pide dos permisos restringidos, `runFullTrust` y `unvirtualizedResources`, que se justifican en «Submission options».
+
+## Pendiente
+
+- **Sonidos con licencia que no permite redistribuirlos**: los paquetes SND y los audios sacados de videos de otras personas (`audios-plantillas/LEEME.md`). La Store pide declarar que tienes los derechos de todo lo que va en la aplicación.

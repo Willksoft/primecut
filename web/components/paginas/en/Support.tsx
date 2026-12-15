@@ -10,6 +10,7 @@ export const metadatos: Metadata = {
 }
 
 const correo = `mailto:${sitio.correo}?subject=${encodeURIComponent(`${sitio.nombre} support`)}`
+const denuncia = `mailto:${sitio.correo}?subject=${encodeURIComponent(`${sitio.nombre}: AI content report`)}`
 
 export default function Support() {
   return (
@@ -82,6 +83,22 @@ export default function Support() {
       <p>
         Support is free and we handle requests in the order they arrive. What you send us is used only to help you, as
         explained in the <Link href={ruta('en', '/privacidad')}>privacy policy</Link>.
+      </p>
+
+      <h2 id="denunciar-ia">Report content created by the AI</h2>
+      <p>
+        If an AI feature of {sitio.nombre}, such as the Agent screen, creates something offensive, harmful, illegal or
+        inappropriate, let us know at <a href={denuncia}>{sitio.correo}</a>. In the app, the “Report content” button below
+        each agent reply opens this page. Tell us:
+      </p>
+      <ul>
+        <li>What you asked for and what it created (a screenshot helps; don’t send private data).</li>
+        <li>The AI provider and model you were using.</li>
+        <li>Why you find it inappropriate.</li>
+      </ul>
+      <p>
+        We review every report and, depending on the case, change the agent’s instructions, stop offering a model or notify
+        its provider. Nothing is sent by itself: the report goes out from your own email.
       </p>
 
       <h2>Requirements</h2>

@@ -354,10 +354,29 @@
 }
 
 .agente-cuenta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 6px 18px 0 20px;
   color: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.agente-cuenta button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agente-cuenta button:hover,
+.agente-cuenta button:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .agente-decide {

@@ -28,6 +28,7 @@ import {
   verAjustes,
   type Turno,
 } from '../agente'
+import { denunciarIA } from '../denunciar'
 import { Agent, ArrowUp, ChevronDown, Film, Folder, ImagePlus, Music, Plus, X } from '../icons'
 import { frase, reloj, ultimasImagenes, type Linea } from '../model/agente'
 import { hosted, platform } from '../platform'
@@ -162,7 +163,14 @@ function Encargo({ turno, ultimo, trabajando, onVer }: { turno: Turno; ultimo: b
           ))}
         </div>
       )}
-      {r && r.estado !== 'pregunta' && <p className="agente-cuenta">{reloj(r.segundos * 1000)}</p>}
+      {r && (
+        <p className="agente-cuenta">
+          {r.estado !== 'pregunta' && <span>{reloj(r.segundos * 1000)}</span>}
+          <button onClick={denunciarIA} title="Avisar de contenido inapropiado creado por la IA">
+            Denunciar contenido
+          </button>
+        </p>
+      )}
     </article>
   )
 }

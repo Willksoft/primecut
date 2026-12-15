@@ -5,6 +5,7 @@
  * mientras trabaja. Parte de la autoprueba de la aplicación (selftest.ts, que la llama).
  */
 import { startAgente, useAgente, vista } from './agente'
+import { DENUNCIAR_IA } from './denunciar'
 import { platform } from './platform'
 import { setPref } from './preferences'
 import { currentStep, markStep, sleep, state, until } from './selftest-shared'
@@ -121,6 +122,7 @@ export async function agentScreen(): Promise<object> {
     checks['el timeline del agente (el del editor) trae sus capas'] = Number(document.querySelector<HTMLElement>('.agente-tl')?.dataset.capas ?? 0) > 0 || 'vacío'
     checks['el proyecto abierto no se tocó'] = (state().projectId === abiertoAntes && state().items.length === itemsAntes) || 'cambió'
     checks['la conversación sale en la barra lateral'] = [...document.querySelectorAll('.agente-conv span')].some((e) => /cafeter/i.test(e.textContent ?? '')) || 'no sale'
+    checks['lo creado por la IA se puede denunciar'] = (document.querySelectorAll('.agente-cuenta button').length === turnos().length && DENUNCIAR_IA.startsWith('https://primecutpro.app/')) || 'sin «Denunciar contenido»'
     checks['ofrece abrirlo o descartarlo'] = (Boolean(boton('Abrir en el editor')) && Boolean(boton('Descartar'))) || 'faltan botones'
     await platform.snap('agente-nuevo')
 

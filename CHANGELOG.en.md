@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 1767cf11e132 -->
+<!-- fuente: CHANGELOG.md 6dc44a0dcdd6 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -12,6 +12,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - “Code” module in the top bar: write the video in code inside the app, press “View” (Ctrl+Enter) and it is built in the viewer right away. The first time it creates a new project and after that it rebuilds that same one, so it never overwrites another open project and Ctrl+Z goes back. It opens and saves .mjs files, and if the code has an error it says so without changing anything. It needs Node (Settings → Agents).
 - “Animated HTML” layer (Elements): HTML, CSS and JavaScript inside the video, frame by frame, with the catalog fonts: @keyframes, transitions, GSAP, anime.js or canvases. Scripts run isolated (they cannot see the app or the internet) and on the video’s clock —time, timers and randomness follow the layer’s second—, so the same second always comes out the same, in the viewer and on export. Libraries load with <script src> from jsDelivr, unpkg or cdnjs: they are downloaded once and go inside.
 - Animating a layer you already placed keeps it in place: if you shrink a video and move it to a corner, an entrance such as “Spins in” animates it from there and no longer sends it back to the center at full size.
+- Agent screen: “Report content”, below each reply, opens the page to let us know if the AI creates something inappropriate.
 - Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.
 - Website: the tutorials play smoothly. They were recorded at about 12 frames per second with pauses (the cursor jumped and the viewer skipped frames); now they run at 30, with a smooth cursor and videos at their real speed.
 

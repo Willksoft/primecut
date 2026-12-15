@@ -582,6 +582,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.',
           'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.',
           'Busca en internet cuando lo necesita: cómo se hace un efecto, datos de una marca y letras libres de hoy para tus textos. Lo que baja se queda en la carpeta del encargo.',
+          'Si la IA crea algo ofensivo o inapropiado, pulsa «Denunciar contenido» debajo de su respuesta: se abre la página para avisarnos. No se envía nada solo.',
         ],
       },
       {

@@ -259,7 +259,7 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 |---|---|
 | 1 | Simplify the user experience: still to decide what is superfluous or hard (screens, buttons, flows) |
 | 2 | Sign the installer: the script exists (`instalador/firmar.ps1`); a code-signing certificate still has to be bought |
-| 3 | Microsoft Store: the first submission is waiting for Microsoft's certification |
+| 3 | Microsoft Store: Microsoft returned the first submission (1.4.0) because generative AI was not declared; it has to be resubmitted with 1.9.2 |
 | 4 | Try the VST3 plugins with commercial effects (only tested with our own test plugin); instruments and VST2 are out of scope |
 | 5 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
 | 6 | Real HDR in the viewer, and HDR export in sections with filters or effects over the video |

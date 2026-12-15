@@ -9,6 +9,7 @@ export const metadatos: Metadata = {
 }
 
 const correo = `mailto:${sitio.correo}?subject=${encodeURIComponent(`Soporte de ${sitio.nombre}`)}`
+const denuncia = `mailto:${sitio.correo}?subject=${encodeURIComponent(`Denuncia de contenido de IA en ${sitio.nombre}`)}`
 
 export default function Soporte() {
   return (
@@ -80,6 +81,22 @@ export default function Soporte() {
       <p>
         El soporte es gratuito y lo atendemos por orden de llegada. Lo que nos envíes lo
         usamos solo para ayudarte, como explica la <Link href="/privacidad">política de privacidad</Link>.
+      </p>
+
+      <h2 id="denunciar-ia">Denunciar contenido creado por la IA</h2>
+      <p>
+        Si una función con IA de {sitio.nombre}, como la pantalla Agente, crea algo ofensivo, dañino, ilegal o inapropiado,
+        avísanos en <a href={denuncia}>{sitio.correo}</a>. En la aplicación, el botón «Denunciar contenido», debajo de cada
+        respuesta del agente, abre esta página. Cuéntanos:
+      </p>
+      <ul>
+        <li>Qué le pediste y qué creó (una captura ayuda; no mandes datos privados).</li>
+        <li>El proveedor y el modelo de IA que usabas.</li>
+        <li>Por qué te parece inapropiado.</li>
+      </ul>
+      <p>
+        Revisamos cada denuncia y, según el caso, cambiamos las instrucciones del agente, dejamos de ofrecer un modelo o
+        avisamos a su proveedor. No se envía nada solo: la denuncia sale de tu correo.
       </p>
 
       <h2>Requisitos</h2>
