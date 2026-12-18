@@ -41,12 +41,10 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
   SmartScreen junto a los instaladores. La demo se rehízo.
 - **Mac y Linux también en la portada:** `components/OtrosSistemas.tsx` va dentro de `Planes` (portada y `/descargar`), hay un
   enlace bajo los botones de arriba, y en un Mac o un Linux el botón grande (`BotonSistema.tsx`) lleva a sus paquetes.
-- **Política de firma de código** (`components/PoliticaFirma.tsx`, textos en `lib/textos/firma.ts`): sale en la portada y en `/descargar`,
-  como pide SignPath Foundation. Autor, revisor y aprobador: Manuel Cabrera. Mientras la solicitud no esté aprobada dice que el
-  instalador no va firmado; al aprobarla, pon `APROBADA = true` en `lib/textos/firma.ts`. Manuel envió el formulario
-  de SignPath (signpath.org/apply) el 2026-12-11 y está **en revisión**. El flujo `.github/workflows/windows.yml` (a mano desde
-  Actions) arma el instalador en GitHub con el FFmpeg completo y se para si le falta whisper, AV1 u otra pieza; la firma SignPath
-  se activa sola al crear sus secretos y variables.
+- **Firma de código:** SignPath Foundation no aprobó la solicitud (diciembre de 2026), así que se quitó su bloque de la web y su
+  paso del flujo. El instalador va sin firmar; el aviso de SmartScreen está en los textos de `/descargar`. El flujo
+  `.github/workflows/windows.yml` (a mano desde Actions) arma el instalador en GitHub con el FFmpeg completo y se para si le
+  falta whisper, AV1 u otra pieza.
 - **Clips de módulo:** `node tools/tutoriales/modulo.mjs <id> <botón>` (por ahora usado solo para Plugins).
 - **Movimiento en toda la web:** `components/Movimiento.tsx` (en el diseño común) y `movimiento.css`. Para animar algo
   nuevo, se añade su selector a `REGLAS`. Lo que ya se ve al cargar no se esconde, y sin JavaScript o con «reducir

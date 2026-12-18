@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Planes } from '@/components/Bloques'
 import { JsonLd } from '@/components/JsonLd'
-import { PoliticaFirma } from '@/components/PoliticaFirma'
 import { contenido } from '@/lib/datos'
 import { aplicacion, migas } from '@/lib/esquemas'
 import { ruta } from '@/lib/rutas'
@@ -44,7 +43,6 @@ export default async function Descargar({ params }: PageProps<'/[lang]/descargar
       <section className="seccion seccion--sin-abajo" aria-label={x.instaladores}>
         <div className="envoltura">
           <Planes lang={lang} />
-          <PoliticaFirma lang={lang} />
         </div>
       </section>
 

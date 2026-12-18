@@ -3,8 +3,7 @@ name: Instalador para Windows
 # Arma el instalador de Windows (dist\PrimeCutPro-Setup.exe) en un Windows de GitHub, sin tocar tu equipo. Solo a mano
 # (pestaña Actions → «Ejecutar»): no se empaqueta nada sin pedirlo. Hace lo mismo que instalador.cmd.
 #
-# Sale SIN firmar. La firma es un paso aparte que solo se activa cuando existe la configuración de SignPath
-# (ver el bloque «Firma» más abajo): sin ella, el instalador sale como siempre y Windows avisará con SmartScreen.
+# Sale SIN firmar: Windows avisará con SmartScreen.
 on:
   workflow_dispatch:
     inputs:
@@ -110,41 +109,11 @@ jobs:
           $hash = (Get-FileHash 'dist/PrimeCutPro-Setup.exe' -Algorithm SHA256).Hash.ToLower()
           "SHA-256 del instalador sin firmar: $hash" >> $env:GITHUB_STEP_SUMMARY
 
-      # Este artefacto es el que firma SignPath: tiene que salir de aquí, de un build automático y público.
-      - name: Guardar el instalador sin firmar
-        id: sin_firmar
+      - name: Guardar el instalador
         uses: actions/upload-artifact@v4
         with:
-          name: prime-cut-pro-windows-sin-firmar
+          name: prime-cut-pro-windows
           path: dist/PrimeCutPro-Setup.exe
-          if-no-files-found: error
-          retention-days: 14
-
-      # Firma: se salta sola mientras SignPath no esté configurado. Cuando lo aprueben, en el repositorio
-      # (Settings → Secrets and variables → Actions) se crean:
-      #   secreto   SIGNPATH_API_TOKEN
-      #   variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG
-      # Los nombres de proyecto y política los da SignPath al aprobar la solicitud; el artefacto debe coincidir con la
-      # configuración de artefactos que se defina allí (un .exe suelto: PrimeCutPro-Setup.exe).
-      - name: Firma (SignPath)
-        id: firma
-        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
-        uses: signpath/github-action-submit-signing-request@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          github-artifact-id: ${{ steps.sin_firmar.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: dist-firmado
-
-      - name: Guardar el instalador firmado
-        if: ${{ steps.firma.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: prime-cut-pro-windows-firmado
-          path: dist-firmado/PrimeCutPro-Setup.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -155,8 +124,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ETIQUETA: ${{ inputs.release }}
           REPO: ${{ github.repository }}
-          FIRMADO: ${{ steps.firma.outcome == 'success' }}
         run: |
-          $archivo = if ($env:FIRMADO -eq 'true') { 'dist-firmado/PrimeCutPro-Setup.exe' } else { 'dist/PrimeCutPro-Setup.exe' }
-          gh release upload $env:ETIQUETA $archivo --clobber --repo $env:REPO
+          gh release upload $env:ETIQUETA 'dist/PrimeCutPro-Setup.exe' --clobber --repo $env:REPO
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo subir el instalador al release.' }
