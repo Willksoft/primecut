@@ -18,6 +18,7 @@ import { contenido } from '@/lib/datos'
 import { aplicacion, faq } from '@/lib/esquemas'
 import { publicada } from '@/lib/novedades'
 import { ruta } from '@/lib/rutas'
+import { sitio } from '@/lib/sitio'
 import { idiomaDe } from '@/lib/servidor'
 import { portada } from '@/lib/textos/portada'
 import { textosTutoriales } from '@/lib/textos/tutoriales'
@@ -74,6 +75,10 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </a>
           </div>
           <p className="portada__otros">
+            <a href={sitio.tienda} target="_blank" rel="noopener">
+              {portada[lang].botonDescarga.tienda}
+            </a>
+            <span aria-hidden="true"> · </span>
             <a href="#mac-y-linux">{portada[lang].botonDescarga.otros}</a>
           </p>
           <div className="garantias">

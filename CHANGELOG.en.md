@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md f8e21071152f -->
+<!-- fuente: CHANGELOG.md ae3777a42492 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -14,6 +14,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Animating a layer you already placed keeps it in place: if you shrink a video and move it to a corner, an entrance such as “Spins in” animates it from there and no longer sends it back to the center at full size.
 - Agent screen: “Report content”, below each reply, opens the page to let us know if the AI creates something inappropriate.
 - Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.
+- Prime Cut Pro is now on the Microsoft Store, free: Microsoft signs that copy and it updates itself. The website links to it on the home and download pages.
 - Website: the «Code signing policy» block was removed from the home and download pages, because SignPath did not approve the free signing. The installer is still unsigned, and the download page explains how to get past the Windows warning.
 - Website: the tutorials play smoothly. They were recorded at about 12 frames per second with pauses (the cursor jumped and the viewer skipped frames); now they run at 30, with a smooth cursor and videos at their real speed.
 

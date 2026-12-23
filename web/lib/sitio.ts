@@ -40,6 +40,8 @@ export const sitio = {
   sistemas: 'Windows 10 y 11 de 64 bits',
   // Sin variable, el instalador del último release de GitHub (el repositorio es público).
   descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,
+  /** La ficha de la Microsoft Store (pública desde el 2026-12-23): esa copia la firma Microsoft y se actualiza sola. */
+  tienda: 'https://apps.microsoft.com/detail/9MX0FSRC4MQQ',
   /** La página del último release: el instalador y lo que cambió. */
   releases: `${RELEASES}/latest`,
   /** Mac y Linux (en pruebas): los paquetes de este release. */

@@ -14,7 +14,7 @@ const es = {
     actualizar:
       'La aplicación avisa de las versiones nuevas: pulsas «Actualizar» y se instala al cerrarla. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
     sinFirmar:
-      'El instalador aún no está firmado. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas».',
+      'El instalador aún no está firmado. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas», o instálalo desde la Microsoft Store.',
     otros: 'Mac y Linux',
     otrosEntrada:
       'En pruebas: es la misma aplicación en su propia ventana, todavía sin probar en equipos de verdad. Si algo falla, cuéntanoslo en Soporte.',
@@ -88,7 +88,7 @@ const en: typeof es = {
     actualizar:
       'The app tells you about new versions: click "Update" and it installs when you close it. To remove it, go to Apps in Windows Settings.',
     sinFirmar:
-      'The installer is not signed yet. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway".',
+      'The installer is not signed yet. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway", or install it from the Microsoft Store.',
     otros: 'Mac and Linux',
     otrosEntrada:
       'In testing: it is the same app in its own window, not yet tried on real machines. If something fails, tell us through Support.',

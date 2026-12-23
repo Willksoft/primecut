@@ -45,6 +45,7 @@ export const aplicacion = (lang: Idioma): WithContext<SoftwareApplication> => {
     screenshot: absoluta(`${ruta(lang, '/')}/opengraph-image`.replace('//', '/')),
     featureList: contenido(lang).funciones.map((f) => f.titulo),
     ...(s.descarga ? { downloadUrl: s.descarga } : {}),
+    installUrl: s.tienda,
     publisher: { '@id': absoluta('/#organizacion') },
   }
 }
