@@ -51,6 +51,7 @@ alVolverGrafica(() => {
   cuadros.clear()
   ultimos.clear()
   tropiezos.clear()
+  fallosGuion.clear()
   // Lo que falló al pintar pudo ser por la gráfica: se intenta otra vez. Lo que no se pudo preparar sigue igual.
   for (const clave of [...errores.keys()]) if (!preparados.has(clave)) errores.delete(clave)
   avisarPrimero()

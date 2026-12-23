@@ -5,11 +5,13 @@
  */
 import { documentoConGuion, esMensajeGuion } from '../model/htmlguion'
 import { limpiarHtml } from '../model/htmllayer'
-import { alVolverGrafica } from './grafica.ts'
+import { alVolverGrafica, hayWebgl, pudoSerLaGrafica } from './grafica.ts'
 import { stored } from './stored'
 
 /** Lo que espera un marco a arrancar o a dar un cuadro antes de darlo por roto. */
 const ESPERA = 20_000
+/** Cuántas veces se vuelve a abrir un marco cuyo guion falló mientras la gráfica se reiniciaba. */
+const REINTENTOS = 5
 /** Cuántos marcos quedan abiertos a la vez (los menos usados se cierran y se reabren si hacen falta). */
 const ABIERTOS = 6
 
@@ -63,6 +65,9 @@ class Marco {
   private alListo?: () => void
   /** La gráfica se apagó: los lienzos de dentro volvieron vacíos y hay que empezar de nuevo. */
   private caducado = false
+  /** El fallo del guion en el marco abierto ahora. */
+  private fallo = ''
+  private reintentos = 0
   /** Cuántos cuadros tiene encargados: mientras haya alguno no se puede cerrar. */
   encargos = 0
   private readonly pendientes = new Map<number, (xhtml: string) => void>()
@@ -80,7 +85,7 @@ class Marco {
 
   recibir(tipo: string, id: number | undefined, xhtml: string | undefined, texto: string | undefined): void {
     if (tipo === 'listo') this.alListo?.()
-    else if (tipo === 'error') this.alError(texto || 'Falló el guion.')
+    else if (tipo === 'error') this.fallo ||= texto || 'Falló el guion.'
     else if (tipo === 'cuadro' && id !== undefined) this.pendientes.get(id)?.(xhtml ?? '')
   }
 
@@ -91,11 +96,13 @@ class Marco {
 
   caducar(): void {
     this.caducado = true
+    this.reintentos = 0
   }
 
   private abrir(): Promise<void> {
     this.cerrar()
     this.caducado = false
+    this.fallo = ''
     const marco = document.createElement('iframe')
     // Sin «allow-same-origin»: el guion no ve la aplicación, ni sus datos, ni puede abrir ventanas.
     marco.setAttribute('sandbox', 'allow-scripts')
@@ -116,9 +123,25 @@ class Marco {
     return listo
   }
 
+  /** El cuadro, y si el guion falló, por qué: porque la gráfica no estaba (se abre de nuevo) o de verdad (se avisa). */
+  private async irBien(t: number): Promise<string> {
+    for (;;) {
+      const xhtml = await this.irYa(t)
+      if (!this.fallo) return xhtml
+      if (this.reintentos >= REINTENTOS || !pudoSerLaGrafica()) {
+        this.alError(this.fallo)
+        return xhtml
+      }
+      this.reintentos++
+      console.warn(`Capa HTML: «${this.fallo}» con la gráfica reiniciándose; se abre otra vez (${this.reintentos}).`)
+      for (let espera = 0; espera < 15 && (espera === 0 || !hayWebgl()); espera++) await new Promise((r) => setTimeout(r, 1000))
+      this.caducado = true
+    }
+  }
+
   /** El XHTML del cuadro en el segundo `t` de la capa. */
   ir(t: number): Promise<string> {
-    const hecho = this.cola.then(() => this.irYa(t))
+    const hecho = this.cola.then(() => this.irBien(t))
     this.encargos++
     this.cola = hecho.catch(() => undefined).finally(() => this.encargos--)
     return hecho

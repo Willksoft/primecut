@@ -322,8 +322,10 @@ public partial class MainWindow : Window
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "WebView2");
         // «--expose-gc»: al exportar, la interfaz suelta la memoria de cada cuadro (ui/src/media/tidy.ts).
         // Fuera de la pantalla, Chromium dejaría de pintar si no se le dice lo contrario.
-        var hidden = Headless ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows" : "";
-        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --js-flags=--expose-gc" + hidden);
+        var hidden = Headless ? " --disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-gpu-process-crash-limit" : "";
+        // Si la gráfica se reinicia dos veces seguidas, Chromium deja sin WebGL a las capas HTML un buen rato: aquí las páginas son de la aplicación.
+        // Y tras unas pocas caídas renuncia a ella: sin ventana (exportar) se insiste; con ventana se deja, que en un equipo averiado es la salida.
+        var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --js-flags=--expose-gc --disable-domain-blocking-for-3d-apis" + hidden);
         await Web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
 
         var web = Web.CoreWebView2;
