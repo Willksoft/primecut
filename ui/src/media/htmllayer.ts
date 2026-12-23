@@ -243,6 +243,19 @@ function guardar(clave: string, imagen: ImageBitmap): void {
   }
 }
 
+/** Abre la imagen. Si la gráfica se cae mientras tanto puede no contestar nunca: se vuelve a pedir en vez de esperar sin fin. */
+async function abierta(src: string, ancho: number, alto: number): Promise<HTMLImageElement> {
+  for (let intento = 0; intento < 3; intento++) {
+    const imagen = new Image(ancho, alto)
+    imagen.src = src
+    let reloj = 0
+    const tarde = new Promise<false>((resolve) => (reloj = window.setTimeout(() => resolve(false), 8000)))
+    const lista = await Promise.race([imagen.decode().then(() => true), tarde]).finally(() => clearTimeout(reloj))
+    if (lista) return imagen
+  }
+  throw new Error('la imagen del cuadro no se pudo abrir.')
+}
+
 async function pintar(hecho: Preparado, t: number, ancho: number, alto: number): Promise<ImageBitmap> {
   const guion = hecho.guion
   const xhtml = guion
@@ -256,9 +269,7 @@ async function pintar(hecho: Preparado, t: number, ancho: number, alto: number):
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${hecho.ancho} ${hecho.alto}">` +
     `<foreignObject x="0" y="0" width="${hecho.ancho}" height="${hecho.alto}">${xhtml}</foreignObject></svg>`
-  const imagen = new Image(ancho, alto)
-  imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  await imagen.decode()
+  const imagen = await abierta(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, ancho, alto)
   // Por un lienzo propio y no con createImageBitmap: Chrome marca esa como ajena (no se podría exportar ni medir).
   const lienzo = new OffscreenCanvas(ancho, alto)
   lienzo.getContext('2d')!.drawImage(imagen, 0, 0, ancho, alto)

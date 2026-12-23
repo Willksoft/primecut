@@ -5,6 +5,7 @@
  */
 import { filled, type Material } from '../model/material'
 import { gradientDesign, orbIndex } from '../model/gradients'
+import { falloDeDibujo, SinGrafica } from './grafica.ts'
 import { fieldOf } from './shapefield'
 import { drop } from './tidy'
 
@@ -392,7 +393,8 @@ let engine: { canvas: OffscreenCanvas; gl: WebGL2RenderingContext; programs: Map
 function start() {
   if (engine && !engine.gl.isContextLost()) return engine
   const canvas = new OffscreenCanvas(2, 2)
-  const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true })!
+  const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true })
+  if (!gl) throw new SinGrafica()
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
@@ -420,7 +422,7 @@ function program(name: string, body: string): WebGLProgram {
     const shader = gl.createShader(type)!
     gl.shaderSource(shader, code)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`Material ${name}: ${gl.getShaderInfoLog(shader)}`)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw falloDeDibujo(gl, `Material ${name}: ${gl.getShaderInfoLog(shader)}`)
     return shader
   }
   made = gl.createProgram()!
@@ -428,7 +430,7 @@ function program(name: string, body: string): WebGLProgram {
   gl.attachShader(made, compile(gl.FRAGMENT_SHADER, `${HEAD}\nvoid main() {${body}\n}`))
   gl.bindAttribLocation(made, 0, 'p')
   gl.linkProgram(made)
-  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(`Material ${name}: ${gl.getProgramInfoLog(made)}`)
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw falloDeDibujo(gl, `Material ${name}: ${gl.getProgramInfoLog(made)}`)
   programs.set(name, made)
   return made
 }

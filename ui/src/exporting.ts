@@ -20,7 +20,8 @@ import { anyHidden, shown } from './model/shown'
 import { isBase, isGap } from './model/gaps'
 import { canSurround, HDR_FORMATS, keepsAlpha, type ExportSettings } from './model/export'
 import { duration, nextId, speedOf, type Clip } from './model/timeline'
-import { cambiosDeGrafica } from './media/grafica.ts'
+import { cambiosDeGrafica, SinGrafica } from './media/grafica.ts'
+import { ANTES_DEL_AVISO, parpadeos } from './model/dudosos'
 import { drawFrost, drawTitle, titleFrames, titlePng, fontsReady } from './media/titles'
 import { movesBetween } from './model/anim'
 import { CHAPTER_FORMATS, chaptersFor } from './model/chapters'
@@ -591,23 +592,42 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
   // se toma al pedirla. Unos pocos a la vez, para no llenar la memoria.
   const pending = new Set<Promise<void>>()
   /** Los que se guardaban cuando la gráfica se apagó: pueden haber salido negros y se repiten al final. */
-  const dudosos = new Map<number, number>()
+  const dudosos = new Set<number>()
+  /** De cada cuadro guardado, a qué número corresponde y cuánto ocupa. */
+  const numeros: number[] = []
+  const pesos: number[] = []
+  /** Si no se puede leer el lienzo es que la gráfica se acaba de ir, aunque el aviso aún no haya llegado. */
+  const comprimido = async (lienzo: OffscreenCanvas) => {
+    const imagen = await lienzo.convertToBlob({ type: 'image/jpeg', quality: 0.97 }).catch(() => null)
+    if (!imagen) throw new SinGrafica()
+    return dataUrl(imagen)
+  }
   const guardar = async (slot: number) => {
-    const jpeg = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.97 }).then(dataUrl)
+    const jpeg = await comprimido(canvas)
+    pesos[slot] = jpeg.length
     frames[slot] = await platform.picture(jpeg, width, height)
+  }
+  let vistos = cambiosDeGrafica()
+  /** Si la gráfica cambió desde la última vez, lo último que se guardó no es de fiar. */
+  const repasar = () => {
+    if (cambiosDeGrafica() === vistos) return
+    vistos = cambiosDeGrafica()
+    for (let slot = Math.max(0, frames.length - ANTES_DEL_AVISO); slot < frames.length; slot++) dudosos.add(slot)
   }
   /** Guarda el cuadro n si cambió respecto al anterior; si no, repite el de antes. */
   const take = async (n: number, signature: string) => {
     if (signature !== last || !frames.length) {
+      repasar()
       const slot = frames.push('') - 1
+      numeros[slot] = n
       const grafica = cambiosDeGrafica()
       const saving: Promise<void> = guardar(slot)
         .catch((error: unknown) => {
-          if (cambiosDeGrafica() === grafica && !maker.sinGrafica) throw error
-          dudosos.set(slot, n)
+          if (!(error instanceof SinGrafica) && cambiosDeGrafica() === grafica && !maker.sinGrafica) throw error
+          dudosos.add(slot)
         })
         .then(() => {
-          if (cambiosDeGrafica() !== grafica || maker.sinGrafica) dudosos.set(slot, n)
+          if (cambiosDeGrafica() !== grafica || maker.sinGrafica) dudosos.add(slot)
         })
         .finally(() => pending.delete(saving))
       pending.add(saving)
@@ -619,21 +639,31 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
     if (n % 5 === 0) set((s) => (s.progress === null ? s : { progress: (COMPOSING * n) / count }))
   }
   try {
-    if (composed.video) {
-      // Con videos: cuadro a cuadro por la línea de tiempo, esperando a que cada video entregue el suyo.
-      if (!(await maker.capture(fps, count, take, () => cancelled))) return null
-    } else {
-      for (let n = 0; n < count; n++) {
-        for (const fin = performance.now() + 30_000; maker.sinGrafica; await new Promise((r) => setTimeout(r, 50))) {
-          if (cancelled) return null
-          if (performance.now() > fin) throw new Error('La gráfica del equipo no responde. Cierra otros programas y vuelve a exportar.')
-        }
-        if (cancelled) return null
-        await take(n, maker.renderAt(n / fps))
+    // Cuadro a cuadro por la línea de tiempo, haya videos o no: también se espera a las capas HTML y a la gráfica.
+    if (!(await maker.capture(fps, count, take, () => cancelled))) return null
+    await Promise.all(pending)
+    repasar()
+    // Sin la gráfica de por medio: este lienzo se lee siempre, aunque ella acabe de caerse.
+    const vacio = new OffscreenCanvas(width, height)
+    vacio.getContext('2d', { willReadFrequently: true })!.fillRect(0, 0, width, height)
+    for (const slot of parpadeos(pesos, (await comprimido(vacio)).length)) dudosos.add(slot)
+    // En orden, para que las capas con guion avancen sin volver a empezar; si la gráfica se va otra vez, otra vuelta.
+    for (let vuelta = 0; vuelta < 5 && dudosos.size; vuelta++) {
+      for (const slot of [...dudosos].sort((a, b) => a - b)) {
+        const antes = cambiosDeGrafica()
+        let leido = true
+        const repetir = () =>
+          guardar(slot).catch(async (error: unknown) => {
+            if (!(error instanceof SinGrafica)) throw error
+            leido = false
+            await new Promise((r) => setTimeout(r, 1000))
+          })
+        if (!(await maker.capture(fps, 1, repetir, () => cancelled, numeros[slot] / fps))) return null
+        if (leido && cambiosDeGrafica() === antes) dudosos.delete(slot)
       }
     }
-    await Promise.all(pending)
-    for (const [slot, n] of dudosos) if (!(await maker.capture(fps, 1, () => guardar(slot), () => cancelled, n / fps))) return null
+    // Mejor decirlo que entregar un video con cuadros en negro.
+    if (dudosos.size) throw new SinGrafica()
   } finally {
     maker.dispose()
   }

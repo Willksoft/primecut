@@ -1,5 +1,6 @@
 /** Deforma una imagen con la marioneta: una malla fina cuyos vértices se mueven y llevan la imagen consigo. */
 import { warp, type Point } from '../model/puppet'
+import { SinGrafica } from './grafica.ts'
 
 /** Cuánto aire se deja alrededor, en fracción de la imagen: por ahí asoma lo que se sale. */
 export const PUPPET_ROOM = 0.3
@@ -20,7 +21,7 @@ function ready(): Painter {
   if (painter && !painter.gl.isContextLost()) return painter
   const canvas = new OffscreenCanvas(2, 2)
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true })
-  if (!gl) throw new Error('Este equipo no puede deformar la imagen (falta WebGL).')
+  if (!gl) throw new SinGrafica()
   const shader = (type: number, source: string) => {
     const made = gl.createShader(type)!
     gl.shaderSource(made, source)

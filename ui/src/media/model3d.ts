@@ -2,6 +2,7 @@
 import { unpackModel, type Mesh } from '../model/model3d'
 import { onModel, packedModel } from '../model/models'
 import type { VistaModelo } from '../model/ownpiece-types'
+import { darPorApagada, falloDeDibujo } from './grafica.ts'
 import { arrived } from './stored'
 
 const VERTEX = `#version 300 es
@@ -104,11 +105,17 @@ export const loadModels = async (): Promise<void> => {
   await Promise.all(loading.values())
 }
 
+/** El motor llegó a funcionar: si ahora no se puede abrir, es que la gráfica se fue, no que el equipo no pueda. */
+let funciona = false
+
 function start(): Engine | null {
-  if (engine) return engine
+  if (engine && !engine.gl.isContextLost()) return engine
   const canvas = new OffscreenCanvas(2, 2)
   const gl = canvas.getContext('webgl2', { alpha: true, depth: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true })
-  if (!gl) return null
+  if (!gl) {
+    if (funciona) darPorApagada()
+    return null
+  }
   const program = gl.createProgram()!
   const sources: [number, string][] = [
     [gl.VERTEX_SHADER, VERTEX],
@@ -118,17 +125,18 @@ function start(): Engine | null {
     const shader = gl.createShader(type)!
     gl.shaderSource(shader, code)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`Modelo 3D: ${gl.getShaderInfoLog(shader)}`)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw falloDeDibujo(gl, `Modelo 3D: ${gl.getShaderInfoLog(shader)}`)
     gl.attachShader(program, shader)
   }
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`Modelo 3D: ${gl.getProgramInfoLog(program)}`)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw falloDeDibujo(gl, `Modelo 3D: ${gl.getProgramInfoLog(program)}`)
   canvas.addEventListener('webglcontextlost', () => {
     engine = null
     arrived()
   })
   const names = ['u_turn', 'u_far', 'u_zoom', 'u_color', 'u_metal', 'u_rough', 'u_light', 'u_shine', 'u_side', 'u_textured', 'u_map']
   engine = { canvas, gl, program, at: new Map(names.map((name) => [name, gl.getUniformLocation(program, name)])), cards: new Map() }
+  funciona = true
   return engine
 }
 

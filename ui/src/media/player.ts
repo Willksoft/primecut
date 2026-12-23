@@ -30,7 +30,7 @@ import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
 import { drawFrost, titleImage, titleKey } from './titles'
 import { alCuadroHtml, faltanHtml } from './htmllayer'
-import { alVolverGrafica, vigilarGrafica } from './grafica.ts'
+import { alVolverGrafica, darPorApagada, SinGrafica, vigilarGrafica } from './grafica.ts'
 
 /** Un video abierto y listo para decodificar, o una foto. */
 export interface Asset {
@@ -221,6 +221,10 @@ export class Player {
 
   /** Falta algo del cuadro pedido: un video aún sin decodificar. */
   private blocked = false
+  /** Falló un dibujo porque no había gráfica: hasta este momento no se vuelve a intentar. */
+  private esperaGrafica = 0
+  /** Qué le faltaba al último cuadro que no se pudo completar, para decirlo si la exportación se rinde. */
+  private falta = ''
 
   /** Exportando cuadro a cuadro (ver capture): se avanza a mano, sin reloj ni sonido, y cada cuadro tiene que ser el exacto. */
   private capturing = false
@@ -437,7 +441,7 @@ export class Player {
 
   /** La gráfica está apagada: hasta que vuelva no se puede pintar. */
   get sinGrafica(): boolean {
-    return this.surface()?.isContextLost() ?? false
+    return performance.now() < this.esperaGrafica || (this.surface()?.isContextLost() ?? false)
   }
 
   /** Compone ese instante. Devuelve una firma: si no cambia, el cuadro es el de antes. */
@@ -472,7 +476,8 @@ export class Player {
           const failed = [...this.videos.values()].find((r) => r.error)
           if (failed || performance.now() > end) {
             // Si la gráfica se reinició, sus descodificadores mueren con ella: se abren otra vez y se sigue en este cuadro.
-            if (++intentos > REINTENTOS) throw new Error(failed?.error ? `No se pudo leer un video: ${failed.error.message}` : `Un video no entregó el cuadro ${n + 1}.`)
+            if (++intentos > REINTENTOS) throw new Error(failed?.error ? `No se pudo leer un video: ${failed.error.message}` : `El cuadro ${n + 1} no se pudo completar: faltó ${this.falta}.`)
+            console.warn(`Exportar: el cuadro de ${this.time.toFixed(3)} s espera ${failed?.error ? failed.error.message : this.falta}; intento ${intentos}.`)
             await new Promise((resolve) => setTimeout(resolve, 1000 * intentos))
             if (cancelled()) return false
             this.conProcesador = true
@@ -1026,8 +1031,23 @@ export class Player {
   }
 
   private present(): void {
+    try {
+      this.compose()
+    } catch (e) {
+      if (!(e instanceof SinGrafica)) throw e
+      this.falta = 'la gráfica (al dibujar)'
+      // El cuadro quedó a medias: se limpia el lienzo y se repite dentro de un momento.
+      this.esperaGrafica = performance.now() + 500
+      this.blocked = true
+      this.surface()?.reset()
+      darPorApagada()
+    }
+  }
+
+  private compose(): void {
     // Lo pintado ahora se perdería: se espera a que la gráfica vuelva.
     if (this.sinGrafica) {
+      if (this.surface()?.isContextLost()) this.falta = 'la gráfica (el lienzo)'
       this.blocked = true
       return
     }
@@ -1151,7 +1171,11 @@ export class Player {
     }
 
     // Al exportar, una capa HTML a la que aún le falta su cuadro espera como un video.
-    if (this.capturing && faltanHtml() !== htmlAntes) waiting = true
+    if (waiting) this.falta = 'un video'
+    if (this.capturing && faltanHtml() !== htmlAntes) {
+      waiting = true
+      this.falta = 'una capa HTML'
+    }
     this.blocked = waiting
     if (waiting) {
       // Se deja lo anterior en pantalla hasta que estén todas las capas.

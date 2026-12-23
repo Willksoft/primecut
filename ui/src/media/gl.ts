@@ -7,7 +7,7 @@ import { isOwn, sidesAt } from '../model/ktrans'
 import { COUNT, isAnimated, paramsAt } from '../model/animfx'
 import type { Keying } from '../model/chroma'
 import { encendido } from './encendido.ts'
-import { alVolverGrafica } from './grafica.ts'
+import { alVolverGrafica, falloDeDibujo, SinGrafica } from './grafica.ts'
 import { HALO_RADIUS, type EdgeSteps } from '../model/cutout'
 import { homography, invert3, type Corners } from '../model/mask'
 import { LUT_SIZE, saturationMatrix, stages, type Color } from '../model/color'
@@ -312,8 +312,9 @@ class Painter {
   private height = 2
 
   constructor() {
-    this.gl = this.canvas.getContext('webgl2', { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true })!
-    const gl = this.gl
+    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true })
+    if (!gl) throw new SinGrafica()
+    this.gl = gl
     // Cuatro lienzos de trabajo: dos entradas y dos para ir y volver entre pasos.
     for (let i = 0; i < 7; i++) {
       const texture = gl.createTexture()!
@@ -361,14 +362,14 @@ class Painter {
       const shader = gl.createShader(type)!
       gl.shaderSource(shader, code)
       gl.compileShader(shader)
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`${name}: ${gl.getShaderInfoLog(shader)}`)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw falloDeDibujo(gl, `${name}: ${gl.getShaderInfoLog(shader)}`)
       return shader
     }
     program = gl.createProgram()!
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX))
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `${HEAD}\n${head}\nvoid main() {\n${body}\n}`))
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${name}: ${gl.getProgramInfoLog(program)}`)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw falloDeDibujo(gl, `${name}: ${gl.getProgramInfoLog(program)}`)
     this.programs.set(name, program)
     return program
   }

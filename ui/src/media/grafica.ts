@@ -17,6 +17,22 @@ export function alVolverGrafica(olvidar: () => void): () => void {
   }
 }
 
+/** Se quiso pintar y la gráfica no estaba. No es un fallo del dibujo: se espera y se repite. */
+export class SinGrafica extends Error {
+  constructor() {
+    super('La gráfica del equipo no responde. Cierra otros programas y vuelve a intentarlo.')
+  }
+}
+
+/** Lo que falló a medias por quedarse sin gráfica: lo guardado no vale y lo que se estaba haciendo tampoco. */
+export function darPorApagada(): void {
+  cambios++
+  for (const olvidar of olvidos) olvidar()
+}
+
+/** El error que toca cuando un sombreador no se monta: suyo, o de que la gráfica se fue mientras tanto. */
+export const falloDeDibujo = (gl: { isContextLost(): boolean }, mensaje: string): Error => (gl.isContextLost() ? new SinGrafica() : new Error(mensaje))
+
 /** Escucha a la gráfica a través de un lienzo 2D que esté en uso. Devuelve cómo dejar de escuchar. */
 export function vigilarGrafica(lienzo: EventTarget): () => void {
   const seFue = () => {
