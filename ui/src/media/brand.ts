@@ -3,11 +3,13 @@
  * dibuja su marca, va el tuyo. Con `logoColor`, pintado de ese color.
  */
 import type { Graphic } from '../model/graphics'
+import { alVolverGrafica } from './grafica.ts'
 import { pictures, sized } from './pictures'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
 const painted = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => painted.clear())
 
 /** La silueta del logo en un solo color, hecha una vez. */
 function tinted(id: string, image: ImageBitmap, color: string): OffscreenCanvas {

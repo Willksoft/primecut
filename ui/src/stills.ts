@@ -7,6 +7,7 @@ import { loadMapsIn } from './media/geo'
 import { esperarHtml, faltanHtml } from './media/htmllayer'
 import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
+import { quitarMiniaturasHtml } from './media/titleThumbnails'
 import { fontsReady } from './media/titles'
 import { loadFontsIn } from './media/webfonts'
 import { loadModels } from './media/model3d'
@@ -28,6 +29,7 @@ type Job = NonNullable<Awaited<ReturnType<typeof platform.stillsJob>>>
 async function draw(job: Job): Promise<void> {
   // Los cuadros llevan el fondo real del proyecto (negro), nunca la cuadrícula con que alguien mire el visor.
   player.backdrop = 'black'
+  quitarMiniaturasHtml()
   await loadProject(job.project, job.id, (job.project as { name?: string }).name ?? null)
   // Las fotos y los videos del proyecto se abren después: sin ellos saldrían huecos.
   await until(() => {

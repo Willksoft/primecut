@@ -6,6 +6,7 @@ import { box, circle, line, type Space } from './agents'
 import { wide as stage } from './architect'
 import { ownLogo } from './brand'
 import { clamp, DRAW, hash } from './elements'
+import { alVolverGrafica } from './grafica.ts'
 import { face, ground, H, MONOF, SANS, say, W, wide } from './reelkit'
 import { expoIn, expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
@@ -19,6 +20,7 @@ const accent = (p: Space) => p.b.title.graphic?.colors?.[0] ?? ORANGE
 
 /** Texto hecho de cuadros, como una pantalla de pocos puntos. */
 const small = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => small.clear())
 function blocky(p: Space, text: string, x: number, y: number, size: number, color: string, cells = 9): void {
   const { g } = p
   const w = wide(p, text, size, 700)

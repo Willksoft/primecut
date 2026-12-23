@@ -3,9 +3,12 @@
  * parejas. Sumando muchas copias muy tenues, cada una se redondea a 8 bits antes de sumarse:
  * los degradados salían a franjas y los brillos suaves se perdían.
  */
+import { alVolverGrafica } from './grafica.ts'
+
 type G = OffscreenCanvasRenderingContext2D
 
 const spare = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => spare.clear())
 function board(name: string, width: number, height: number): G {
   let canvas = spare.get(name)
   if (!canvas || canvas.width !== width || canvas.height !== height) spare.set(name, (canvas = new OffscreenCanvas(width, height)))

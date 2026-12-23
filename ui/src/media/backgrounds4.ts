@@ -4,12 +4,14 @@
  */
 
 import { GRADIENTS } from '../model/gradients'
+import { alVolverGrafica } from './grafica.ts'
 import { applyMaterial } from './material'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 type Background = (g: G, colors: [string, string, string, string], t: number, W: number, H: number) => void
 
 let white: OffscreenCanvas | undefined
+alVolverGrafica(() => (white = undefined))
 /** Un lienzo blanco del tamaño pedido: la silueta de todo el cuadro (se reutiliza). */
 function solid(width: number, height: number): OffscreenCanvas {
   if (white?.width === width && white.height === height) return white

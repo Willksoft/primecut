@@ -10,6 +10,7 @@ import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
 import { tieneGuion } from '../model/htmlguion'
 import { CAPA_HTML, EJEMPLO_HTML, estiloEnInstante, familiasDeHtml, htmlSeMueve, idDeFamilia, limpiarHtml, marcoHtml, pesosDeHtml, retrasos, type Animado } from '../model/htmllayer'
+import { alVolverGrafica, cambiosDeGrafica } from './grafica.ts'
 import { cuadroConGuion, documentoGuion } from './htmlguion'
 import { stored } from './stored'
 
@@ -45,6 +46,15 @@ const tropiezos = new Map<string, number>()
 const TROPIEZOS = 2
 const oyentes = new Set<() => void>()
 let faltan = 0
+
+alVolverGrafica(() => {
+  cuadros.clear()
+  ultimos.clear()
+  tropiezos.clear()
+  // Lo que falló al pintar pudo ser por la gráfica: se intenta otra vez. Lo que no se pudo preparar sigue igual.
+  for (const clave of [...errores.keys()]) if (!preparados.has(clave)) errores.delete(clave)
+  avisarPrimero()
+})
 
 /** Cuántas veces se pidió un cuadro que aún no estaba: si sube durante un dibujo, ese dibujo está incompleto. */
 export const faltanHtml = (): number => faltan
@@ -255,6 +265,16 @@ async function pintar(hecho: Preparado, t: number, ancho: number, alto: number):
   return lienzo.transferToImageBitmap()
 }
 
+/** Hasta este ancho es una miniatura. */
+const MINIATURA = 320
+let fila: Promise<unknown> = Promise.resolve()
+/** Las miniaturas con guion, de una en una: todas a la vez (cada una avanza su guion entero) llegaban a apagar la gráfica. */
+function enFila<T>(hacer: () => Promise<T>): Promise<T> {
+  const hecho = fila.then(hacer)
+  fila = hecho.catch(() => undefined)
+  return hecho
+}
+
 /** Las capas que tienen un cuadro haciéndose, y el último instante que se pidió mientras tanto. */
 const ocupadas = new Set<string>()
 const siguientes = new Map<string, () => void>()
@@ -276,10 +296,14 @@ function cuadro(capa: string, hecho: Preparado, t: number, ancho: number, alto: 
   }
   const primero = !ultimos.has(capa)
   ocupadas.add(capa)
+  const hacer = () => pintar(hecho, instante, ancho, alto)
+  const grafica = cambiosDeGrafica()
   enCurso.set(
     clave,
-    pintar(hecho, instante, ancho, alto)
+    (hecho.guion && ancho <= MINIATURA ? enFila(hacer) : hacer())
       .then((imagen) => {
+        // La gráfica se apagó mientras se hacía: puede haber salido vacía, se pide otra vez.
+        if (cambiosDeGrafica() !== grafica) return avisarPrimero()
         guardar(clave, imagen)
         tropiezos.delete(capa)
         const anterior = ultimos.get(capa)

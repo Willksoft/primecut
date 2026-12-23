@@ -7,6 +7,7 @@ import { isOwn, sidesAt } from '../model/ktrans'
 import { COUNT, isAnimated, paramsAt } from '../model/animfx'
 import type { Keying } from '../model/chroma'
 import { encendido } from './encendido.ts'
+import { alVolverGrafica } from './grafica.ts'
 import { HALO_RADIUS, type EdgeSteps } from '../model/cutout'
 import { homography, invert3, type Corners } from '../model/mask'
 import { LUT_SIZE, saturationMatrix, stages, type Color } from '../model/color'
@@ -718,6 +719,7 @@ export function move(source: Source, width: number, height: number, values: numb
 }
 
 let board: OffscreenCanvas | null = null
+alVolverGrafica(() => (board = null))
 
 /** Mezcla dos imágenes del mismo tamaño; `progress` va de 0 (solo A) a 1 (solo B). */
 export function transition(a: Source, b: Source, width: number, height: number, id: string, progress: number): OffscreenCanvas {

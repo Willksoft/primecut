@@ -9,6 +9,7 @@ import { MOVE_SLOT_NAMES, moveOf, pieceOf, textAnimationOf } from '../model/plug
 import { resolveActions, type PluginDef, type PluginValues } from '../model/plugins'
 import { styled, type Title } from '../model/title'
 import { move, transition } from './gl'
+import { alVolverGrafica } from './grafica.ts'
 import { picture } from './samples'
 import { drawGraphic } from './graphics'
 import { drawTitle } from './titles'
@@ -67,6 +68,10 @@ export function card(width: number, height: number, which: 0 | 1): OffscreenCanv
 /** Las dos fotos de ejemplo con las que se enseñan las transiciones cuando el proyecto no tiene fotos propias. */
 const SCENES = ['muestra:lago-montana', 'muestra:calle-cafeterias']
 const scenes = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => {
+  cards.clear()
+  scenes.clear()
+})
 
 /**
  * Una foto llenando el cuadro (la del proyecto, o una de ejemplo) para enseñar lo que hace un barrido o una transición

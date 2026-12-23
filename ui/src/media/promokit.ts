@@ -6,6 +6,7 @@ import { graphicClock, graphicTitle, GRAPHICS } from '../model/graphics'
 import type { Title } from '../model/title'
 import { box, circle, flat, measure, soft, write, type Space } from './agents'
 import { clamp } from './elements'
+import { alVolverGrafica } from './grafica.ts'
 import { nested, shot, warm } from './promoassets'
 import { expoIn, expoInOut, expoOut, mixed, phase } from './stage'
 
@@ -159,6 +160,10 @@ export type Rect = [number, number, number, number]
 const slots = new Map<string, OffscreenCanvas>()
 /** Lo que ya está pintado en cada hueco pequeño. */
 const painted = new Map<string, string>()
+alVolverGrafica(() => {
+  slots.clear()
+  painted.clear()
+})
 
 function slot(name: string, width: number, height: number): OffscreenCanvasRenderingContext2D {
   let canvas = slots.get(name)

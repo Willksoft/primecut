@@ -14,6 +14,7 @@ import { box, circle, flat, glow, line, measure, pair, soft, write, type Space }
 import { wide } from './architect'
 import { clamp, DRAW } from './elements'
 import { process, transition } from './gl'
+import { alVolverGrafica } from './grafica.ts'
 import { drawNameplate, nameplate } from './logomotion'
 import { mock, shot, warm } from './promoassets'
 import {
@@ -298,6 +299,7 @@ const LUTS: Look[] = [
 ]
 
 const spare = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => spare.clear())
 
 /** Una foto ya a la medida, en un lienzo propio: es lo que reciben transiciones y efectos. */
 function framed(name: string, image: ImageBitmap | undefined, w: number, h: number, zoom: number): OffscreenCanvas {

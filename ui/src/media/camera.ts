@@ -11,6 +11,7 @@ import type { Title } from '../model/title'
 import { average } from './average'
 import { backdrop } from './backdrop'
 import { drawGraphic } from './graphics'
+import { alVolverGrafica } from './grafica.ts'
 
 type G = OffscreenCanvasRenderingContext2D
 
@@ -18,6 +19,7 @@ type G = OffscreenCanvasRenderingContext2D
 const SHUTTER = 1 / 32
 
 const spare = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => spare.clear())
 function work(name: string, width: number, height: number): G {
   let canvas = spare.get(name)
   if (!canvas || canvas.width !== width || canvas.height !== height) spare.set(name, (canvas = new OffscreenCanvas(width, height)))

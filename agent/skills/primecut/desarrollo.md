@@ -49,6 +49,7 @@
 
 - **Un cuadro exacto:** `-ss` justo en su segundo da a veces el siguiente: busca medio cuadro antes (`seekArgs` en `agent/video.ts`). Pruébalo con `.nut` (tiempos exactos), no `.mkv` (los redondea y lo esconde); en `.nut` la duración no cuenta el último cuadro. Grises de prueba entre 16 y 235: fuera se recortan al pasar por YUV.
 - **El visor quieto no recompone:** `present()` en cada `requestAnimationFrame` gastaba casi dos núcleos con un proyecto grande, también en el pintor sin ventana (FFmpeg iba de 3 a 7 veces más lento). Lo que cambie la imagen sin mover el tiempo marca `repaint` o llama a `refresh()`.
+- **La gráfica se puede apagar a mitad** (carga, controlador reiniciado) y volver con los lienzos y los `ImageBitmap` vacíos. Todo lo que guarde un `OffscreenCanvas` o un `ImageBitmap` hecho a mano se apunta con `alVolverGrafica(() => cache.clear())` (`ui/src/media/grafica.ts`); los pintores WebGL se piden con `encendido()`. Para probarlo, termina el proceso `--type=gpu-process` de tu propia ventana de prueba mientras saca cuadros.
 - **La consola:** un sí o un no tras una opción de sí o no es su valor (`--completo true`), no texto que buscar.
 
 ## Cómo se reparte el código (mapa corto)

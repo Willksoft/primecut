@@ -10,6 +10,7 @@ import { loadModels } from './media/model3d'
 import { loadMapsIn } from './media/geo'
 import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
+import { cambiosDeGrafica } from './media/grafica.ts'
 import { Player, type Asset } from './media/player'
 import { BlockCache } from './media/source'
 import type { MediaSample } from './media/demux'
@@ -149,6 +150,7 @@ async function draw(from: number, seconds: number, fps: number, report: (part: n
   encoder.configure(config)
 
   const maker = new Player((id) => get().media[id]?.asset, true)
+  const grafica = cambiosDeGrafica()
   const board = new OffscreenCanvas(size.width, size.height)
   try {
     maker.setTimeline(scene)
@@ -173,6 +175,7 @@ async function draw(from: number, seconds: number, fps: number, report: (part: n
     if (!done) return null
     await encoder.flush()
     if (failed) throw failed
+    if (cambiosDeGrafica() !== grafica) throw new Error('La gráfica del equipo se reinició a medias. Vuelve a prerenderizar.')
     if (!decoder || !samples.length) throw new Error('No salió ningún cuadro.')
     const blob = new Blob(chunks)
     const times = samples.map((s) => s.time).sort((a, b) => a - b)

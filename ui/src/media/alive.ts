@@ -4,6 +4,7 @@
  */
 import type { Size } from '../model/compose'
 import type { Title } from '../model/title'
+import { alVolverGrafica } from './grafica.ts'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
@@ -20,6 +21,7 @@ const EVERY = 2.8
 const CROSS = 0.9
 
 let scratch: OffscreenCanvas | null = null
+alVolverGrafica(() => (scratch = null))
 
 export function alive(g: G, title: Title, size: Size, t: number, draw: (target: G) => void): void {
   const graphic = title.graphic!

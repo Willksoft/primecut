@@ -3,6 +3,7 @@
  * enseñan teléfonos, bandejas o paneles. Nada de barras ni cuadros de relleno.
  */
 import { FACES, sample } from './samples'
+import { alVolverGrafica } from './grafica.ts'
 
 type G = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
@@ -73,6 +74,7 @@ export function picture(g: G, name: string, x: number, y: number, w: number, h: 
 }
 
 const made = new Map<string, OffscreenCanvas>()
+alVolverGrafica(() => made.clear())
 
 /** Se dibuja una vez; mientras falten fotos se vuelve a dibujar. */
 function once(key: string, width: number, height: number, paint: (g: OffscreenCanvasRenderingContext2D) => boolean): OffscreenCanvas {

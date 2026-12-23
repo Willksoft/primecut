@@ -4,6 +4,7 @@
  */
 import { buttonMove, buttonSign } from '../model/kit-buttons'
 import { clamp, DRAW, hash, icon, rgba, TAU, type Brush } from './elements'
+import { alVolverGrafica } from './grafica.ts'
 import { blob, box, clipped, fill, halo, inner, rim, ring, slope } from './lightui'
 import { unit } from './parts'
 import { burst, expoInOut, expoOut, font, mixed, overshoot, phase, pointer, rows, step, travel } from './stage'
@@ -42,6 +43,7 @@ function appear(b: Brush, draw: () => void): void {
 }
 
 let noise: OffscreenCanvas | undefined
+alVolverGrafica(() => (noise = undefined))
 /** El grano fino de los botones brillantes (siempre el mismo). */
 function grain(b: Brush, path: Path2D, strength: number): void {
   if (!noise) {

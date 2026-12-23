@@ -20,6 +20,7 @@ import { anyHidden, shown } from './model/shown'
 import { isBase, isGap } from './model/gaps'
 import { canSurround, HDR_FORMATS, keepsAlpha, type ExportSettings } from './model/export'
 import { duration, nextId, speedOf, type Clip } from './model/timeline'
+import { cambiosDeGrafica } from './media/grafica.ts'
 import { drawFrost, drawTitle, titleFrames, titlePng, fontsReady } from './media/titles'
 import { movesBetween } from './model/anim'
 import { CHAPTER_FORMATS, chaptersFor } from './model/chapters'
@@ -589,16 +590,24 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
   // Mientras un cuadro se comprime y se guarda ya se pinta el siguiente: la foto del lienzo
   // se toma al pedirla. Unos pocos a la vez, para no llenar la memoria.
   const pending = new Set<Promise<void>>()
+  /** Los que se guardaban cuando la gráfica se apagó: pueden haber salido negros y se repiten al final. */
+  const dudosos = new Map<number, number>()
+  const guardar = async (slot: number) => {
+    const jpeg = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.97 }).then(dataUrl)
+    frames[slot] = await platform.picture(jpeg, width, height)
+  }
   /** Guarda el cuadro n si cambió respecto al anterior; si no, repite el de antes. */
   const take = async (n: number, signature: string) => {
     if (signature !== last || !frames.length) {
       const slot = frames.push('') - 1
-      const saving: Promise<void> = canvas
-        .convertToBlob({ type: 'image/jpeg', quality: 0.97 })
-        .then(dataUrl)
-        .then((jpeg) => platform.picture(jpeg, width, height))
-        .then((id) => {
-          frames[slot] = id
+      const grafica = cambiosDeGrafica()
+      const saving: Promise<void> = guardar(slot)
+        .catch((error: unknown) => {
+          if (cambiosDeGrafica() === grafica && !maker.sinGrafica) throw error
+          dudosos.set(slot, n)
+        })
+        .then(() => {
+          if (cambiosDeGrafica() !== grafica || maker.sinGrafica) dudosos.set(slot, n)
         })
         .finally(() => pending.delete(saving))
       pending.add(saving)
@@ -615,11 +624,16 @@ async function composeFrames(composed: NonNullable<ExportJob['composed']>, fps: 
       if (!(await maker.capture(fps, count, take, () => cancelled))) return null
     } else {
       for (let n = 0; n < count; n++) {
+        for (const fin = performance.now() + 30_000; maker.sinGrafica; await new Promise((r) => setTimeout(r, 50))) {
+          if (cancelled) return null
+          if (performance.now() > fin) throw new Error('La gráfica del equipo no responde. Cierra otros programas y vuelve a exportar.')
+        }
         if (cancelled) return null
         await take(n, maker.renderAt(n / fps))
       }
     }
     await Promise.all(pending)
+    for (const [slot, n] of dudosos) if (!(await maker.capture(fps, 1, () => guardar(slot), () => cancelled, n / fps))) return null
   } finally {
     maker.dispose()
   }

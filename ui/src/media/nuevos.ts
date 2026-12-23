@@ -8,6 +8,7 @@ import { kitKind } from '../model/kit.ts'
 import { circle, glow, measure, piece, write, type Space } from './agents'
 import { appIcon } from './appicons'
 import { clamp, DRAW, hash, rgba, TAU } from './elements'
+import { alVolverGrafica } from './grafica.ts'
 import { unit } from './parts'
 import { ownApp } from './notifications'
 import { expoOut, mixed, overshoot, phase } from './stage'
@@ -266,6 +267,7 @@ const curve = (a: number, b: number, c: number, d: number, f: number) => b + 0.5
 
 const SOFT = 56
 let soft: OffscreenCanvas | undefined
+alVolverGrafica(() => (soft = undefined))
 
 /** La nube medida: las casillas se redondean en un lienzo pequeño y se estiran a todo el cuadro. */
 function cloud(p: Space, side: number, rgb: number[]): void {

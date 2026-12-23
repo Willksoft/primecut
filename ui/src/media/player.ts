@@ -30,6 +30,7 @@ import { AudioReader, VideoReader, type Span } from './readers'
 import type { BlockCache } from './source'
 import { drawFrost, titleImage, titleKey } from './titles'
 import { alCuadroHtml, faltanHtml } from './htmllayer'
+import { alVolverGrafica, vigilarGrafica } from './grafica.ts'
 
 /** Un video abierto y listo para decodificar, o una foto. */
 export interface Asset {
@@ -228,11 +229,21 @@ export class Player {
 
   /** Deja de escuchar los cuadros de las capas HTML (al cerrar el visor). */
   private sinHtml: () => void = () => {}
+  /** Deja de escuchar a la gráfica: el aviso de que volvió y el lienzo por el que se sabe. */
+  private sinAvisoGrafica: () => void = () => {}
+  private sinVigilar: () => void = () => {}
 
   /** `offline`: no se mueve solo; solo compone el cuadro que se le pide (ver renderAt). */
   constructor(private asset: (mediaId: string) => Asset | undefined, offline = false) {
     // Llega el cuadro de una capa HTML: lo pintado con el anterior se repite.
     this.sinHtml = alCuadroHtml(() => {
+      this.repaint = true
+      this.pending = true
+    })
+    // La gráfica se apagó y volvió: el lienzo y los de trabajo están vacíos, se pinta todo de nuevo.
+    this.sinAvisoGrafica = alVolverGrafica(() => {
+      this.scratch.clear()
+      this.painted = ''
       this.repaint = true
       this.pending = true
     })
@@ -382,6 +393,8 @@ export class Player {
   attachOffline(canvas: OffscreenCanvas): void {
     this.canvas = canvas as unknown as HTMLCanvasElement
     this.transparent = false
+    this.sinVigilar()
+    this.sinVigilar = vigilarGrafica(canvas)
   }
 
   /**
@@ -413,6 +426,11 @@ export class Player {
       g.fillStyle = '#000'
       g.fillRect(0, 0, width, height)
     }
+  }
+
+  /** La gráfica está apagada: hasta que vuelva no se puede pintar. */
+  get sinGrafica(): boolean {
+    return this.surface()?.isContextLost() ?? false
   }
 
   /** Compone ese instante. Devuelve una firma: si no cambia, el cuadro es el de antes. */
@@ -460,6 +478,8 @@ export class Player {
   attach(canvas: HTMLCanvasElement | null): void {
     this.canvas = canvas
     this.transparent = Boolean(canvas)
+    this.sinVigilar()
+    this.sinVigilar = canvas ? vigilarGrafica(canvas) : () => {}
     this.resizeCanvas()
     this.seek(this.time)
   }
@@ -703,6 +723,8 @@ export class Player {
 
   dispose(): void {
     this.sinHtml()
+    this.sinAvisoGrafica()
+    this.sinVigilar()
     cancelAnimationFrame(this.frameRequest)
     clearInterval(this.timer)
     this.closeAudio()
@@ -989,6 +1011,11 @@ export class Player {
   }
 
   private present(): void {
+    // Lo pintado ahora se perdería: se espera a que la gráfica vuelva.
+    if (this.sinGrafica) {
+      this.blocked = true
+      return
+    }
     // Al exportar se avanza como al reproducir, pero sin dibujar «ligero» y sin dar por buenos cuadros que aún no llegaron.
     const forward = (this.playing && this.rate > 0) || this.capturing
     const layers: Drawn[] = []

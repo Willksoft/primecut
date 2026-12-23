@@ -49,6 +49,7 @@
 
 - **An exact frame:** `-ss` right at its second sometimes gives the next one: seek half a frame earlier (`seekArgs` in `agent/video.ts`). Test it with `.nut` (exact times), not `.mkv` (it rounds them and hides it); in `.nut` the duration does not count the last frame. Test grays between 16 and 235: outside they are clipped when going through YUV.
 - **The still viewer does not recompose:** `present()` on every `requestAnimationFrame` burned almost two cores with a large project, also in the windowless painter (FFmpeg ran 3 to 7 times slower). Whatever changes the image without moving the time marks `repaint` or calls `refresh()`.
+- **The graphics card can switch off mid-way** (heavy load, a driver restart) and come back with empty canvases and `ImageBitmap`s. Anything that keeps a hand-made `OffscreenCanvas` or `ImageBitmap` signs up with `alVolverGrafica(() => cache.clear())` (`ui/src/media/grafica.ts`); WebGL painters are requested through `encendido()`. To test it, end the `--type=gpu-process` process of your own test window while it renders frames.
 - **The console:** a yes or no after a yes/no option is its value (`--completo true`), not text to look for.
 
 ## How the code is laid out (short map)

@@ -17,6 +17,7 @@ import { glassShapes } from './graphics'
 import { drawGlassMask } from './kit'
 import { drawShape } from './shapes'
 import { drawMask } from './mask'
+import { alVolverGrafica } from './grafica.ts'
 import { drop, tidy } from './tidy'
 import { hasPerspective } from '../model/perspective'
 import { inPerspective, regionOf, type Region } from './perspective'
@@ -31,6 +32,7 @@ const KEPT_PIXELS = 48 * 1920 * 1080
 const SOFT = 'rgb(0 0 0 / 0.55)'
 
 const cache = new Map<string, ImageBitmap>()
+alVolverGrafica(() => cache.clear())
 
 /** Con la letra ya cargada se vuelve a dibujar lo que salió con la de reserva. */
 export const fontsReady = Promise.all([document.fonts.load(`500 40px ${FONT}`), document.fonts.load(`700 40px ${FONT}`)])

@@ -5,6 +5,7 @@
  */
 import { documentoConGuion, esMensajeGuion } from '../model/htmlguion'
 import { limpiarHtml } from '../model/htmllayer'
+import { alVolverGrafica } from './grafica.ts'
 import { stored } from './stored'
 
 /** Lo que espera un marco a arrancar o a dar un cuadro antes de darlo por roto. */
@@ -60,6 +61,8 @@ class Marco {
   private en = 0
   private cola: Promise<unknown> = Promise.resolve()
   private alListo?: () => void
+  /** La gráfica se apagó: los lienzos de dentro volvieron vacíos y hay que empezar de nuevo. */
+  private caducado = false
   /** Cuántos cuadros tiene encargados: mientras haya alguno no se puede cerrar. */
   encargos = 0
   private readonly pendientes = new Map<number, (xhtml: string) => void>()
@@ -86,8 +89,13 @@ class Marco {
     this.marco = undefined
   }
 
+  caducar(): void {
+    this.caducado = true
+  }
+
   private abrir(): Promise<void> {
     this.cerrar()
+    this.caducado = false
     const marco = document.createElement('iframe')
     // Sin «allow-same-origin»: el guion no ve la aplicación, ni sus datos, ni puede abrir ventanas.
     marco.setAttribute('sandbox', 'allow-scripts')
@@ -119,7 +127,7 @@ class Marco {
   private async irYa(t: number): Promise<string> {
     const ms = Math.max(0, t * 1000)
     // El reloj del marco no va hacia atrás: se vuelve a empezar.
-    if (!this.marco || ms < this.en - 0.001) await this.abrir()
+    if (!this.marco || this.caducado || ms < this.en - 0.001) await this.abrir()
     const id = ++contador
     const respuesta = new Promise<string>((resolve, reject) => {
       const reloj = setTimeout(() => {
@@ -141,6 +149,9 @@ class Marco {
 }
 
 const marcos = new Map<string, Marco>()
+alVolverGrafica(() => {
+  for (const marco of marcos.values()) marco.caducar()
+})
 
 addEventListener('message', (e) => {
   const datos: unknown = e.data
