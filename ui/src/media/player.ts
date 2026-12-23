@@ -157,6 +157,9 @@ export interface PlayerStats {
 const PREPARE_AHEAD = 3
 const MAX_RATE = 4
 
+/** Cuántas veces se vuelven a abrir los videos en un mismo cuadro antes de dar la exportación por fallida. */
+const REINTENTOS = 5
+
 /**
  * Reproduce el timeline como si fuera un solo video, aunque venga de varios archivos.
  * El reloj es el de audio.
@@ -221,6 +224,8 @@ export class Player {
 
   /** Exportando cuadro a cuadro (ver capture): se avanza a mano, sin reloj ni sonido, y cada cuadro tiene que ser el exacto. */
   private capturing = false
+  /** Al exportar falló un video con la gráfica: el resto se descodifica con el procesador. */
+  private conProcesador = false
 
   /** El cuadro del cursor ya está pintado entero. */
   get settled(): boolean {
@@ -246,6 +251,8 @@ export class Player {
       this.painted = ''
       this.repaint = true
       this.pending = true
+      // Los descodificadores que usaban la gráfica también se apagaron. En pausa los reabre el siguiente refresco.
+      if (this.playing || this.capturing) this.reposition()
     })
     if (offline) return
     this.frameRequest = requestAnimationFrame(this.tick)
@@ -457,13 +464,21 @@ export class Player {
         if (cancelled()) return false
         this.time = start + n / fps
         this.ensure()
-        for (const end = performance.now() + 30_000; ; ) {
+        let intentos = 0
+        for (let end = performance.now() + 30_000; ; ) {
           for (const reader of this.videos.values()) void reader.pump()
           this.present()
           if (!this.blocked) break
           const failed = [...this.videos.values()].find((r) => r.error)
-          if (failed?.error) throw new Error(`No se pudo leer un video: ${failed.error.message}`)
-          if (performance.now() > end) throw new Error(`Un video no entregó el cuadro ${n + 1}.`)
+          if (failed || performance.now() > end) {
+            // Si la gráfica se reinició, sus descodificadores mueren con ella: se abren otra vez y se sigue en este cuadro.
+            if (++intentos > REINTENTOS) throw new Error(failed?.error ? `No se pudo leer un video: ${failed.error.message}` : `Un video no entregó el cuadro ${n + 1}.`)
+            await new Promise((resolve) => setTimeout(resolve, 1000 * intentos))
+            if (cancelled()) return false
+            this.conProcesador = true
+            this.reposition()
+            end = performance.now() + 30_000
+          }
           await new Promise((resolve) => setTimeout(resolve, 1))
         }
         await each(n, this.painted)
@@ -774,7 +789,7 @@ export class Player {
   }
 
   private reader(span: PlacedSpan): VideoReader {
-    return new VideoReader(span.asset.media, span.asset.cache, span)
+    return new VideoReader(span.asset.media, span.asset.cache, span, this.conProcesador)
   }
 
   /** Mantiene decodificando, en cada pista, el tramo actual y los que empiezan pronto. */

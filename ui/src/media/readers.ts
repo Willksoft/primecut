@@ -54,12 +54,16 @@ export class VideoReader {
     private media: Demuxed,
     private cache: BlockCache,
     readonly span: Span,
+    /** Descodificar con el procesador: más lento, pero no depende de que la gráfica siga encendida. */
+    sinGrafica = false,
   ) {
     this.decoder = new VideoDecoder({
       output: (frame) => this.accept(frame),
       error: (e) => (this.error = e),
     })
-    this.decoder.configure(media.videoConfig!)
+    // HEVC solo se puede con la gráfica.
+    const conProcesador = sinGrafica && !/^h(ev|vc)1/.test(media.videoConfig!.codec)
+    this.decoder.configure(conProcesador ? { ...media.videoConfig!, hardwareAcceleration: 'prefer-software' } : media.videoConfig!)
     this.decoder.addEventListener('dequeue', () => void this.pump())
     this.ready = this.locate()
     void this.pump()
