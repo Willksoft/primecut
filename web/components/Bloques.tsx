@@ -11,7 +11,7 @@ import { contenido } from '@/lib/datos'
 import { iconoFuncion } from '@/lib/iconos'
 import type { Idioma } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
-import { sitio, sitioDe } from '@/lib/sitio'
+import { sitioDe } from '@/lib/sitio'
 import { portada } from '@/lib/textos/portada'
 
 /** `lang` no se usa (no tiene textos propios): se admite para que todas las piezas de la página se llamen igual. */
