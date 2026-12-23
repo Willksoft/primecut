@@ -181,11 +181,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Actualizar a una versión nueva',
         steps: [
-          'Al abrir, una vez al día, la aplicación mira si hay una versión nueva y la avisa abajo con el botón «Actualizar».',
-          '«Actualizar» baja la versión nueva y la instala al cerrar la aplicación; «Reiniciar» la cierra (pregunta si hay algo sin guardar), instala y la vuelve a abrir. Tus proyectos, sonidos, ajustes y FFmpeg se quedan como estaban.',
-          'En Configuración → General, «Buscar ahora» mira en ese momento; «Avisar de versiones nuevas» lo apaga.',
+          'Una vez al día, la aplicación mira si hay una versión nueva, la baja mientras trabajas y la instala al cerrarla. No hay que pulsar nada: un aviso arriba dice cuándo está lista.',
+          'Con «Reiniciar», en ese aviso, se instala ya: cierra (pregunta si hay algo sin guardar), instala y la vuelve a abrir. Tus proyectos, sonidos y ajustes se quedan como estaban.',
+          'En Configuración → General, «Actualizar sola» lo apaga: entonces solo avisa, con el botón «Actualizar». «Avisar de versiones nuevas» apaga también el aviso, y «Buscar ahora» mira en ese momento.',
         ],
-        tips: ['La de la Microsoft Store se actualiza sola desde la Store.'],
+        tips: [
+          'La de la Microsoft Store se actualiza sola desde la Store.',
+          'Con una conexión de uso medido (el móvil compartiendo datos) no baja nada sola: avisa y eliges tú.',
+        ],
       },
       {
         title: 'Usar la aplicación desde el navegador (para IA)',

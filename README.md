@@ -48,10 +48,10 @@ y se usan las plantillas y las piezas. Exportar graba el video mientras se repro
 Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápido, subtítulos automáticos, voz, sonidos y
 el agente de IA.
 
-**Actualizar:** la aplicación avisa sola de las versiones nuevas (una vez al día, al abrir) con un botón «Actualizar».
-La aplicación baja la versión nueva y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos y ajustes se
-quedan. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
-está «Buscar ahora», el interruptor para apagar el aviso y «Guardar informe» (equipo, versiones y últimos errores, sin proyectos,
+**Actualizar:** desde la 1.9.2 se actualiza sola. Una vez al día mira si hay una versión nueva, la baja mientras trabajas
+y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos y ajustes se quedan. Si la descarga se corta,
+sigue donde iba; con una conexión de uso medido solo avisa. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
+están «Actualizar sola», el aviso, «Buscar ahora» y «Guardar informe» (equipo, versiones y últimos errores, sin proyectos,
 para mandarlo desde Soporte). El instalador no está firmado, así que Windows puede avisar
 la primera vez («Más información» → «Ejecutar de todas formas»). Para firmarlo, `instalador/crear.ps1` llama a
 [`instalador/firmar.ps1`](instalador/firmar.ps1), que usa `signtool` si hay certificado: `PRIMECUT_FIRMA_HUELLA` (uno

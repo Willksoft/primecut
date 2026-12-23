@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 4280b94e821d -->
+<!-- fuente: docs/PROGRAMAR.md 48596cc86afe -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -373,7 +373,9 @@ another file run.
 2. The help (`ui/src/model/help.ts`), `README.md`, the [changelog](../CHANGELOG.en.md) (it comes from
    `web/lib/novedades.ts` and `web/lib/en/novedades.ts`, with `npm run cambios`) and, if the scope changes, the
    [PRD](../PRD.en.md).
-3. Check from the root: `npm run check`, `npm --prefix ui run build` and `dotnet build -c Release`.
+3. Check from the root: `npm run check`, `npm --prefix ui run build` and `dotnet build -c Release`. If you touch the
+   installer or the updates, also `tests/instalador.ps1` and `tests/actualizacion.ps1` (a real update, with a test installer
+   and a test website; it needs the published app and no Prime Cut Pro open).
 4. Really look at it, also mid-gesture: `node agent/cli.ts mirar <project> --segundos "0.2|1|2.5"`.
 5. The website documentation (`/documentacion`, `/en/docs`) builds itself from these same files.
 

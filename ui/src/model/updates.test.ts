@@ -37,4 +37,6 @@ test('actualizaciones: pregunta como mucho una vez al día', () => {
   assert.equal(shouldCheck(now - 1000, now), false)
   assert.equal(shouldCheck(now - CHECK_EVERY_MS, now), true)
   assert.equal(shouldCheck(now + 60_000, now), true)
+  // Una descarga que quedó a medias no espera al día siguiente.
+  assert.equal(shouldCheck(now - 1000, now, true), true)
 })

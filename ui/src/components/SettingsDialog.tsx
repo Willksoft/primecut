@@ -11,7 +11,7 @@ import { rebind, resetKey, resetKeys, shortcuts, useKeys } from '../shortcuts'
 import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
 import { saveDiagnostic } from '../diagnostic'
-import { checkForUpdates } from '../updates'
+import { checkForUpdates, setUpdates } from '../updates'
 import { AiSetup } from './AiSetup'
 import { Help } from './Help'
 import { MyLibraryTools } from './MyLibraryTools'
@@ -73,6 +73,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 function General() {
   const startup = usePrefs((s) => s.startup)
   const updates = usePrefs((s) => s.updateChecks)
+  const auto = usePrefs((s) => s.autoUpdate)
   const [looking, setLooking] = useState(false)
   const lookNow = async () => {
     setLooking(true)
@@ -121,8 +122,13 @@ function General() {
         </button>
       </Row>
       <Row title="Avisar de versiones nuevas" hint="Mira una vez al día al abrir. La de la Microsoft Store se actualiza sola desde la Store.">
-        <Switch label="Avisar de versiones nuevas" checked={updates} onChange={(v) => setPref('updateChecks', v)} />
+        <Switch label="Avisar de versiones nuevas" checked={updates} onChange={(v) => setUpdates('updateChecks', v)} />
       </Row>
+      {updates && (
+        <Row title="Actualizar sola" hint="Baja la versión nueva mientras trabajas y la instala al cerrar.">
+          <Switch label="Actualizar sola" checked={auto} onChange={(v) => setUpdates('autoUpdate', v)} />
+        </Row>
+      )}
       <Row title="Actualizaciones" hint={looking ? 'Buscando…' : 'Tus proyectos no se tocan al actualizar.'}>
         <button className="secondary" disabled={!hosted || looking} onClick={() => void lookNow()}>
           <Download size={14} /> Buscar ahora

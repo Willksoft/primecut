@@ -677,7 +677,14 @@ public partial class MainWindow : Window
                     if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
                     break;
                 case "installUpdate" when !Selftest && !Headless && !Served:
-                    result = new { ready = await Updates.PrepareAsync(root.GetProperty("url").GetString() ?? "", closing.Token) };
+                    result = new
+                    {
+                        state = await Updates.PrepareAsync(root.GetProperty("url").GetString() ?? "", root.GetProperty("version").GetString() ?? "",
+                            root.GetProperty("auto").GetBoolean(), closing.Token),
+                    };
+                    break;
+                case "holdUpdate" when !Selftest && !Headless && !Served:
+                    Updates.HoldInstall();
                     break;
                 case "serverStatus":
                     result = RunningServer();

@@ -482,7 +482,7 @@ export function AudioActions({ onAddToLibrary, onImportFolder, importingFolder =
       reason: importingFolder ? 'Ya se está copiando una carpeta' : 'Solo desde el módulo Audio',
     },
     { group: 'Mi biblioteca', id: 'open', label: 'Abrir carpeta', icon: <FolderOpen size={14} aria-hidden />, run: onOpenFolder ?? noop, disabled: !onOpenFolder, reason: 'Solo desde el módulo Audio' },
-    { group: 'Mi biblioteca', id: 'refresh', label: 'Actualizar', icon: <RefreshCw size={14} aria-hidden />, run: onRefresh ?? noop, disabled: !onRefresh, reason: 'Solo desde el módulo Audio' },
+    { group: 'Mi biblioteca', id: 'refresh', label: 'Recargar', icon: <RefreshCw size={14} aria-hidden />, run: onRefresh ?? noop, disabled: !onRefresh, reason: 'Solo desde el módulo Audio' },
   ]
 
   return (

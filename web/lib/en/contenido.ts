@@ -806,6 +806,6 @@ export const preguntas = [
   },
   {
     p: 'How do I update?',
-    r: 'Once a day the app checks for a new version and tells you with an "Update" button: it downloads it and installs it when you close the app. Your projects stay in Documents\\Prime Cut Pro. The Microsoft Store copy is updated by the Store; on Mac and Linux you download the new package.',
+    r: 'From 1.9.2 on, it updates itself: once a day it checks for a new version, downloads it while you work and installs it when you close the app. If you would rather decide, turn off "Update by itself" in Settings → General and it will only tell you, with an "Update" button (which is how earlier versions work). Your projects stay in Documents\\Prime Cut Pro. The Microsoft Store copy is updated by the Store; on Mac and Linux you download the new package.',
   },
 ]

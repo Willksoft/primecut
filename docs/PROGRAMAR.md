@@ -352,7 +352,9 @@ ejecute otro archivo.
    `.claude/skills` y `.agents/skills`).
 2. La ayuda (`ui/src/model/help.ts`), el `README.md`, el [registro de cambios](../CHANGELOG.md) (sale de
    `web/lib/novedades.ts` y `web/lib/en/novedades.ts`, con `npm run cambios`) y, si cambia el alcance, el [PRD](../PRD.md).
-3. Comprobar desde la raíz: `npm run check`, `npm --prefix ui run build` y `dotnet build -c Release`.
+3. Comprobar desde la raíz: `npm run check`, `npm --prefix ui run build` y `dotnet build -c Release`. Si tocas el instalador
+   o las actualizaciones, también `tests/instalador.ps1` y `tests/actualizacion.ps1` (una actualización de verdad, con un
+   instalador y una web de prueba; pide la aplicación publicada y ninguna Prime Cut Pro abierta).
 4. Mirarlo de verdad, también en mitad del gesto: `node agent/cli.ts mirar <proyecto> --segundos "0.2|1|2.5"`.
 5. La documentación de la web (`/documentacion`) se genera sola al construirla desde estos mismos archivos.
 

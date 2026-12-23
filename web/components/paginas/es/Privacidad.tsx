@@ -77,8 +77,9 @@ export default function Privacidad() {
         <li>
           <strong>Aviso de versiones nuevas.</strong> Una vez al día como mucho, la copia descargada de esta web lee
           primecutpro.app/version.json para saber si hay una versión nueva. Solo envía el número de la versión que
-          tienes instalada. Se apaga en Configuración → General, con «Avisar de versiones nuevas», y ahí mismo «Buscar
-          ahora» mira cuando tú quieras. La copia de la Microsoft Store no pregunta: la actualiza la tienda.
+          tienes instalada. Si la hay, la baja de GitHub (github.com), salvo con una conexión de uso medido, y la instala al
+          cerrarse. En Configuración → General, «Actualizar sola» apaga esa descarga y «Avisar de versiones nuevas» apaga
+          también la consulta; ahí mismo «Buscar ahora» mira cuando tú quieras. La copia de la Microsoft Store no pregunta: la actualiza la tienda.
         </li>
         <li>
           <strong>Letras del catálogo.</strong> Al abrir el selector de letras, o al usar o exportar una letra del catálogo,

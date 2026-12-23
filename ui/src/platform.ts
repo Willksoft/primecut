@@ -276,6 +276,12 @@ export interface UpdateCheck {
   problem: string | null
 }
 
+/**
+ * Cómo quedó: lista para instalarse al cerrar, esta copia no salió del instalador (se descarga a mano), la conexión
+ * cobra por lo que se baja o esa versión ya falló al instalarse sola.
+ */
+export type UpdateState = 'ready' | 'manual' | 'metered' | 'failed'
+
 /** Una guía o skill que se le puede pegar a un agente. */
 export interface AiGuide {
   nombre: string
@@ -434,8 +440,10 @@ export const platform = {
   diagnostic: (data: Record<string, string | number>) => call<{ path: string; text: string }>('diagnostic', { data }),
   /** Abre en el navegador el enlace de descarga de una versión nueva. */
   openUpdate: (url: string) => call<void>('openUpdate', { url }),
-  /** Baja e instala la versión nueva al cerrar; `ready: false` si esta copia no salió del instalador. */
-  installUpdate: (url: string) => call<{ ready: boolean }>('installUpdate', { url }),
+  /** Baja la versión nueva y la deja lista para instalarse al cerrar. `auto`: va sola, sin que nadie lo pida. */
+  installUpdate: (url: string, version: string, auto: boolean) => call<{ state: UpdateState } | null>('installUpdate', { url, version, auto }),
+  /** No instalar al cerrar lo que ya estaba listo. */
+  holdUpdate: () => call<void>('holdUpdate'),
   /** Cierra (preguntando si hay cambios sin guardar) para instalar la versión nueva y volver a abrir. */
   restartToUpdate: () => call<void>('restartToUpdate'),
   /** La aplicación servida a un navegador (otra copia con `--servidor`), si está en marcha. */

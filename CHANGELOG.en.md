@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md ae3777a42492 -->
+<!-- fuente: CHANGELOG.md 3b1a93b3cb2b -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -8,6 +8,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 
 ## 1.9.2 — in preparation
 
+- The app updates itself: it downloads the new version while you work and installs it when you close it, with nothing to click. A notice tells you when it is ready and “Restart” installs it right away. If the download is cut off, it carries on where it was; on a metered connection it only notifies you; if you shut down the computer, it waits for next time, and if something fails you keep the version you had. Turn it off in Settings → General, “Update by itself”.
 - Video with code, with its own free system (no Remotion): write the video in a .mjs file —format, length and layers— and it becomes a project you open and adjust like any other. With a table you get one video per row, and with “--vigilar” it is rebuilt and shown in the window every time you save. If you change the project in the app, the code does not overwrite it.
 - “Code” module in the top bar: write the video in code inside the app, press “View” (Ctrl+Enter) and it is built in the viewer right away. The first time it creates a new project and after that it rebuilds that same one, so it never overwrites another open project and Ctrl+Z goes back. It opens and saves .mjs files, and if the code has an error it says so without changing anything. It needs Node (Settings → Agents).
 - “Animated HTML” layer (Elements): HTML, CSS and JavaScript inside the video, frame by frame, with the catalog fonts: @keyframes, transitions, GSAP, anime.js or canvases. Scripts run isolated (they cannot see the app or the internet) and on the video’s clock —time, timers and randomness follow the layer’s second—, so the same second always comes out the same, in the viewer and on export. Libraries load with <script src> from jsDelivr, unpkg or cdnjs: they are downloaded once and go inside.

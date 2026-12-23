@@ -35,7 +35,9 @@ export function compareVersions(a: string, b: string): number {
 const https = (value: unknown): string | null => {
   if (typeof value !== 'string') return null
   try {
-    return new URL(value).protocol === 'https:' ? value : null
+    const url = new URL(value)
+    // La web de prueba de este equipo (tests/actualizacion.ps1) no lleva https; la aplicación solo la acepta en esa prueba.
+    return url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1') ? value : null
   } catch {
     // No es una dirección: se descarta como si no viniera.
     return null
@@ -66,9 +68,12 @@ export function parseUpdateInfo(text: string): UpdateInfo | null {
   }
 }
 
-/** Si toca preguntar ya: nunca se preguntó, pasó un día o el reloj se fue hacia atrás. */
-export function shouldCheck(lastCheck: number | null, now: number): boolean {
-  return lastCheck === null || now - lastCheck >= CHECK_EVERY_MS || now < lastCheck
+/**
+ * Si toca preguntar ya: nunca se preguntó, pasó un día, el reloj se fue hacia atrás o quedó una versión sin instalar
+ * (`pending`), que sigue donde iba.
+ */
+export function shouldCheck(lastCheck: number | null, now: number, pending = false): boolean {
+  return pending || lastCheck === null || now - lastCheck >= CHECK_EVERY_MS || now < lastCheck
 }
 
 /** La versión nueva que hay que avisar, o null si lo instalado ya está al día. */

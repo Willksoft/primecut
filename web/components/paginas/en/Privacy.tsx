@@ -78,9 +78,10 @@ export default function Privacy() {
         <li>
           <strong>New version notice.</strong> At most once a day, the copy downloaded from this website reads
           primecutpro.app/version.json to find out whether there is a new version. It only sends the number of the
-          version you have installed. You can turn it off in Settings → General («Configuración → General») with “Notify me
-          of new versions” («Avisar de versiones nuevas»), and “Check now” («Buscar ahora») in the same place checks
-          whenever you want. The Microsoft Store copy doesn’t check: the store updates it.
+          version you have installed. If there is one, it downloads it from GitHub (github.com), except on a metered
+          connection, and installs it when you close the app. In Settings → General («Configuración → General»), “Update by
+          itself” («Actualizar sola») turns off that download and “Notify me of new versions” («Avisar de versiones
+          nuevas») turns off the check too; “Check now” («Buscar ahora») in the same place checks whenever you want. The Microsoft Store copy doesn’t check: the store updates it.
         </li>
         <li>
           <strong>Catalog fonts.</strong> When you open the font picker, or use or export a catalog font, the fonts are

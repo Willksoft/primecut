@@ -12,6 +12,10 @@ public partial class App : System.Windows.Application
             // Sale ya, antes de que se cree la ventana de StartupUri.
             Environment.Exit(0);
         }
+        // Se está instalando la versión nueva: se abre sola al terminar.
+        if (SingleInstance.Interactive(e.Args) && Updates.WaitForInstall()) Environment.Exit(0);
+        // Si se apaga Windows, la actualización no empieza ahora: se quedaría a medias.
+        SessionEnding += (_, _) => Updates.HoldInstall();
         // Una sola Prime Cut Pro abierta: si ya hay una, esta le pide que se ponga delante y se cierra sin abrir ventana.
         if (SingleInstance.Interactive(e.Args) && !SingleInstance.TryBecomeOnly())
         {

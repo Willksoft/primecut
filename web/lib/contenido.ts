@@ -842,6 +842,6 @@ export const preguntas = [
   },
   {
     p: '¿Cómo actualizo?',
-    r: 'La aplicación mira una vez al día si hay una versión nueva y la avisa con el botón «Actualizar»: la descarga y la instala al cerrarse. Tus proyectos siguen en Documentos\\Prime Cut Pro. La copia de la Microsoft Store la actualiza la tienda; en Mac y Linux se descarga el paquete nuevo.',
+    r: 'Desde la 1.9.2 se actualiza sola: una vez al día mira si hay una versión nueva, la baja mientras trabajas y la instala al cerrarse. Si prefieres decidir tú, apaga «Actualizar sola» en Configuración → General y solo avisará, con el botón «Actualizar» (así funcionan las versiones anteriores). Tus proyectos siguen en Documentos\\Prime Cut Pro. La copia de la Microsoft Store la actualiza la tienda; en Mac y Linux se descarga el paquete nuevo.',
   },
 ]

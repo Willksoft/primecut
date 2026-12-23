@@ -103,7 +103,7 @@ public partial class MainWindow
     /// que cambia sus propios permisos o configuraciones: eso solo lo hace la persona.
     /// </summary>
     private static readonly HashSet<string> OnlyPeople =
-        ["import", "chooseFolder", "saveText", "saveFile","saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect", "importFont", "agentStart", "agentSaveSettings", "agentModels", "agentPick", "agentDrop", "agentThumbs", "agentSay", "agentStop", "agentOpen", "openUpdate", "installUpdate", "restartToUpdate", "serverStart", "serverStop", "serverOpen",
+        ["import", "chooseFolder", "saveText", "saveFile","saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect", "importFont", "agentStart", "agentSaveSettings", "agentModels", "agentPick", "agentDrop", "agentThumbs", "agentSay", "agentStop", "agentOpen", "openUpdate", "installUpdate", "holdUpdate", "restartToUpdate", "serverStart", "serverStop", "serverOpen",
         // El módulo «Código» ejecuta el .mjs con Node: desde la ventana, solo la persona (una IA tiene primecut_codigo).
         "codigoAbrir", "codigoGuardar", "codigoMontar"];
 

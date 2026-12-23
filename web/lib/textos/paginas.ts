@@ -12,7 +12,7 @@ const es = {
     instaladores: 'Instaladores',
     comoSeInstala: 'Cómo se instala',
     actualizar:
-      'La aplicación avisa de las versiones nuevas: pulsas «Actualizar» y se instala al cerrarla. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
+      'Desde la 1.9.2, la aplicación se actualiza sola: baja la versión nueva mientras trabajas y la instala al cerrarla. Se puede apagar en Configuración → General. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
     sinFirmar:
       'El instalador aún no está firmado. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas», o instálalo desde la Microsoft Store.',
     otros: 'Mac y Linux',
@@ -67,7 +67,7 @@ const es = {
     titulo: 'Novedades',
     metaDescripcion: (nombre: string) => `Historial de versiones de ${nombre}: lo nuevo y lo arreglado en cada actualización.`,
     entradaAntes: (nombre: string) =>
-      `Lo que cambia en cada versión de ${nombre}. La aplicación avisa, pulsas «Actualizar» y se instala al cerrarla; también puedes bajar el instalador nuevo desde`,
+      `Lo que cambia en cada versión de ${nombre}. Desde la 1.9.2, la aplicación baja sola la versión nueva y la instala al cerrarla; también puedes bajar el instalador nuevo desde`,
     entradaDespues: ' y abrirlo encima del que tienes: tus proyectos no se tocan.',
     enlace: 'Descargar',
     version: 'Versión',
@@ -86,7 +86,7 @@ const en: typeof es = {
     instaladores: 'Installers',
     comoSeInstala: 'How to install',
     actualizar:
-      'The app tells you about new versions: click "Update" and it installs when you close it. To remove it, go to Apps in Windows Settings.',
+      'From 1.9.2 on, the app updates itself: it downloads the new version while you work and installs it when you close it. You can turn this off in Settings → General. To remove it, go to Apps in Windows Settings.',
     sinFirmar:
       'The installer is not signed yet. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway", or install it from the Microsoft Store.',
     otros: 'Mac and Linux',

@@ -1,4 +1,4 @@
-<!-- fuente: README.md 02341c8627cc -->
+<!-- fuente: README.md b9fe08863e97 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -49,11 +49,10 @@ and you use the templates and the pieces. Export records the video while it play
 What only the application does: save projects, export at 1080p or 4K fast, automatic subtitles, voice, sounds and
 the AI agent.
 
-**Update:** the application notifies you of new versions by itself (once a day, on opening) with an «Update» button
-(«Actualizar»). The application downloads the new version and installs it when it closes («Restart» («Reiniciar») does it
-right away); your projects, sounds and settings stay. A built or test copy opens the
-download instead. In **Settings → General** (**«Configuración → General»**) there is «Check now» («Buscar ahora») and
-the switch to turn off the notice and «Save report» («Guardar informe»: your computer, the versions and the latest errors,
+**Update:** from 1.9.2 on, it updates itself. Once a day it checks for a new version, downloads it while you work and
+installs it when it closes («Restart» («Reiniciar») does it right away); your projects, sounds and settings stay. If the
+download is cut off, it carries on where it was; on a metered connection it only notifies you. A built or test copy opens the
+download instead. In **Settings → General** (**«Configuración → General»**) there are «Update by itself» («Actualizar sola»), the notice, «Check now» («Buscar ahora») and «Save report» («Guardar informe»: your computer, the versions and the latest errors,
 no projects, to send from Support). The installer is not signed, so Windows may warn you the first time («More info»
 («Más información») → «Run anyway» («Ejecutar de todas formas»)). To sign it, `instalador/crear.ps1` calls
 [`instalador/firmar.ps1`](instalador/firmar.ps1), which uses `signtool` if there is a certificate:
