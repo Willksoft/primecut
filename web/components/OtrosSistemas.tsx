@@ -1,5 +1,5 @@
 /** Las descargas de Mac y Linux (en pruebas), con un botón por paquete. Van debajo de los instaladores de Windows. */
-import { Download, Monitor } from '@/components/glifos'
+import { Linux, Mac } from './Logo'
 import type { Idioma } from '@/lib/i18n'
 import { sitio } from '@/lib/sitio'
 import { paginas } from '@/lib/textos/paginas'
@@ -14,7 +14,7 @@ export function OtrosSistemas({ lang }: { lang: Idioma }) {
       </div>
       <div className="planes">
         <Paquetes
-          icono={<Monitor aria-hidden="true" />}
+          icono={<Mac />}
           titulo={x.mac}
           texto={x.macTexto}
           letra={x.macLetra}
@@ -24,7 +24,7 @@ export function OtrosSistemas({ lang }: { lang: Idioma }) {
           ]}
         />
         <Paquetes
-          icono={<Download aria-hidden="true" />}
+          icono={<Linux />}
           titulo={x.linux}
           texto={x.linuxTexto}
           letra={x.linuxLetra}

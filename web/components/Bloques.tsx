@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Download, Plus } from '@/components/glifos'
 import { BotonDescarga } from './BotonDescarga'
-import { Windows } from './Logo'
+import { BotonTienda } from './BotonTienda'
 import { OtrosSistemas } from './OtrosSistemas'
 import { medioDe } from '@/lib/medios'
 import { MedioFuncion } from './MedioFuncion'
@@ -115,9 +115,7 @@ export function Planes({ lang }: { lang: Idioma }) {
             {x.descargarInstalador(web.tamano)}
           </BotonDescarga>
           <p className="plan__letra">{x.version(sitio.version)}</p>
-          <a className="boton boton--fantasma boton--ancho" href={sitio.tienda} target="_blank" rel="noopener">
-            <Windows /> {x.tienda}
-          </a>
+          <BotonTienda lang={lang} ancho />
           <p className="plan__letra">{x.tiendaTexto}</p>
           <div className="plan__division" />
           <p className="plan__subtitulo">{x.necesitas}</p>

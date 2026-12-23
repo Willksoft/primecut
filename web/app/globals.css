@@ -134,6 +134,10 @@ h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
 
 .boton--chico { min-height: 40px; padding: 8px 18px; font-size: 15px; border-radius: 12px; }
 .boton--ancho { width: 100%; }
+.boton-tienda { gap: 12px; padding-block: 7px; }
+.boton-tienda svg { width: 26px; height: 26px; }
+.boton-tienda > span { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.boton-tienda small { font-size: 11.5px; font-weight: 500; opacity: 0.72; }
 
 /* Píldora con borde degradado, como la del asistente. */
 .pildora-brillo {
@@ -396,6 +400,9 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .portada .luz--abajo { height: 85%; }
 .portada__contenido { position: relative; z-index: 1; }
 .portada__etiqueta { margin-bottom: 28px; }
+.portada__nuevo { gap: 6px; padding: 7px 14px; font-size: 14px; }
+.portada__nuevo svg { width: 14px; height: 14px; }
+.portada__nuevo:hover { color: #fff; }
 
 .titular {
   font-size: clamp(3rem, 9vw, 6rem);
@@ -500,8 +507,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 .plan__titulo svg { width: 18px; height: 18px; color: var(--acento); }
 .plan__paquetes { display: grid; gap: 8px; margin-top: 16px; }
 .plan__paquetes .boton { margin-top: 0; }
-.portada__otros { margin-top: 16px; text-align: center; font-size: 14px; color: var(--texto-2); }
-.portada__otros a { text-decoration: underline; text-underline-offset: 3px; }
+.portada__otros { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--texto-2); }
+.portada__otros small { font-size: 13px; }
 .plan__division { margin: 24px 0; height: 1px; background: var(--linea); }
 .plan__subtitulo { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
 .punteado { text-decoration: underline dashed rgb(255 255 255 / 0.4); text-underline-offset: 4px; }

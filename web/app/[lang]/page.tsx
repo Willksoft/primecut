@@ -9,6 +9,9 @@ import { EnAccion } from '@/components/EnAccion'
 import { Modulos } from '@/components/Modulos'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
+import { BotonTienda } from '@/components/BotonTienda'
+import { LoNuevo } from '@/components/LoNuevo'
+import { Linux, Mac } from '@/components/Logo'
 import { Planes, Preguntas } from '@/components/Bloques'
 import { Editor } from '@/components/demo/Editor'
 import { JsonLd } from '@/components/JsonLd'
@@ -53,7 +56,9 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
         <div className="luz luz--abajo" aria-hidden="true" />
         <div className="envoltura portada__contenido">
           <p className="portada__etiqueta">
-            <span className="insignia insignia--holo">{x.insignia}</span>
+            <a className="insignia insignia--holo portada__nuevo" href={sitio.tienda} target="_blank" rel="noopener">
+              {x.insignia} <ArrowRight aria-hidden="true" />
+            </a>
           </p>
           <h1 id="titulo" className="titular">
             {x.titular.map((p, i) => (
@@ -70,17 +75,20 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           </p>
           <div className="portada__acciones">
             <BotonDescarga lang={lang} />
+            <BotonTienda lang={lang} />
             <a className="boton boton--borde" href="/demo">
               {x.probar}
             </a>
           </div>
-          <p className="portada__otros">
-            <a href={sitio.tienda} target="_blank" rel="noopener">
-              {portada[lang].botonDescarga.tienda}
+          <div className="portada__otros">
+            <a className="boton boton--fantasma boton--chico" href="#mac-y-linux">
+              <Mac /> Mac
             </a>
-            <span aria-hidden="true"> · </span>
-            <a href="#mac-y-linux">{portada[lang].botonDescarga.otros}</a>
-          </p>
+            <a className="boton boton--fantasma boton--chico" href="#mac-y-linux">
+              <Linux /> Linux
+            </a>
+            <small>{portada[lang].botonDescarga.otros}</small>
+          </div>
           <div className="garantias">
             <span>
               <UserX className="glyph-holo" /> {x.sinCuenta}
@@ -97,6 +105,8 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
           <VideoPortada lang={lang} />
         </VentanaApp>
       </section>
+
+      <LoNuevo lang={lang} />
 
       <section id="modulos" className="seccion" aria-labelledby="modulos-titulo">
         <div className="luz luz--arriba" aria-hidden="true" />

@@ -1,9 +1,12 @@
 /** Textos sueltos de la portada y de sus componentes (los datos largos viven en lib/datos). */
 import type { Idioma } from '../i18n'
 
+/** Una tarjeta de «Lo nuevo»; con `tienda`, el texto de su enlace a la Microsoft Store. */
+export type Novedad = { cuando: string; titulo: string; texto: string; tienda?: string }
+
 const es = {
   portada: {
-    insignia: 'Gratis para Windows 10 y 11',
+    insignia: 'Nuevo: ya en la Microsoft Store, gratis',
     titular: ['Dale', 'vida', 'a', 'tus', 'ideas'],
     entradaInicio: 'Motion graphics para crear anuncios, intros, texto animado y videos con piezas ya hechas.',
     entradaCifras: '940 piezas y 59 plantillas',
@@ -107,12 +110,21 @@ const es = {
     necesitas: 'Necesitas:',
     webview: 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)',
     nadaMas: 'Nada más',
-    tienda: 'Microsoft Store',
     tiendaTexto: 'La misma aplicación, firmada por Microsoft: se instala sin el aviso de Windows y se actualiza desde la Store.',
     pronto: 'Los enlaces de descarga estarán aquí muy pronto.',
     ffmpegNota: 'FFmpeg es software libre con licencia GPL. Más información en',
   },
-  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', tienda: 'En la Microsoft Store', otros: 'También para Mac y Linux (en pruebas)' },
+  loNuevo: {
+    titulo: 'Lo nuevo',
+    todas: 'Ver todas las novedades',
+    lista: [
+      { cuando: 'Disponible', titulo: 'Ya en la Microsoft Store', texto: 'Gratis y firmada por Microsoft: se instala sin el aviso de Windows y la tienda la mantiene al día.', tienda: 'Abrir en la Store' },
+      { cuando: 'Llega con la 1.9.2', titulo: 'HTML animado', texto: 'Escribe HTML, CSS o JavaScript, con GSAP o lienzos, y sale dentro del video, cuadro a cuadro.' },
+      { cuando: 'Llega con la 1.9.2', titulo: 'Video con código', texto: 'Un módulo para programar el video y verlo al momento. Con una tabla sale un video por fila.' },
+      { cuando: 'Llega con la 1.9.2', titulo: 'Se actualiza sola', texto: 'Baja la versión nueva mientras trabajas y la instala al cerrarla. Se puede apagar.' },
+    ] as Novedad[],
+  },
+  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', tiendaAntes: 'Consíguela en', tienda: 'Microsoft Store', otros: 'En pruebas' },
   modulos: {
     barra: 'Módulos de Prime Cut Pro',
     video: (nombre: string) => `Panel ${nombre} de Prime Cut Pro en movimiento`,
@@ -193,7 +205,7 @@ const es = {
 
 const en: typeof es = {
   portada: {
-    insignia: 'Free for Windows 10 and 11',
+    insignia: 'New: now on the Microsoft Store, free',
     titular: ['Bring', 'your', 'ideas', 'to', 'life'],
     entradaInicio: 'Motion graphics for making ads, intros, animated text, and videos from ready-made pieces.',
     entradaCifras: '940 pieces and 59 templates',
@@ -297,12 +309,21 @@ const en: typeof es = {
     necesitas: 'You need:',
     webview: 'WebView2 (included with Windows 11 and almost always with Windows 10)',
     nadaMas: 'Nothing else',
-    tienda: 'Microsoft Store',
     tiendaTexto: 'The same app, signed by Microsoft: it installs without the Windows warning and updates from the Store.',
     pronto: 'Download links will be here very soon.',
     ffmpegNota: 'FFmpeg is free software under the GPL license. Learn more at',
   },
-  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', tienda: 'On the Microsoft Store', otros: 'Also for Mac and Linux (in testing)' },
+  loNuevo: {
+    titulo: 'What’s new',
+    todas: 'See everything new',
+    lista: [
+      { cuando: 'Available now', titulo: 'Now on the Microsoft Store', texto: 'Free and signed by Microsoft: it installs without the Windows warning, and the Store keeps it up to date.', tienda: 'Open in the Store' },
+      { cuando: 'Coming in 1.9.2', titulo: 'Animated HTML', texto: 'Write HTML, CSS or JavaScript, with GSAP or canvases, and it plays inside the video, frame by frame.' },
+      { cuando: 'Coming in 1.9.2', titulo: 'Video with code', texto: 'A module to program the video and see it right away. With a table you get one video per row.' },
+      { cuando: 'Coming in 1.9.2', titulo: 'Updates itself', texto: 'It downloads the new version while you work and installs it when you close the app. You can turn it off.' },
+    ] as Novedad[],
+  },
+  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', tiendaAntes: 'Get it from', tienda: 'Microsoft Store', otros: 'In testing' },
   modulos: {
     barra: 'Prime Cut Pro modules',
     video: (nombre: string) => `The ${nombre} panel of Prime Cut Pro in motion`,

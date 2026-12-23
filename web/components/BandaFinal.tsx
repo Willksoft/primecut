@@ -1,6 +1,7 @@
 import type { Idioma } from '@/lib/i18n'
 import { secciones } from '@/lib/textos/secciones'
 import { BotonDescarga } from './BotonDescarga'
+import { BotonTienda } from './BotonTienda'
 import { Logo } from './Logo'
 import './secciones.css'
 
@@ -18,6 +19,7 @@ export function BandaFinal({ lang }: { lang: Idioma }) {
         <p>{x.texto}</p>
         <div className="banda-final__acciones">
           <BotonDescarga lang={lang} />
+          <BotonTienda lang={lang} />
           <a className="boton boton--borde" href="/demo">
             {x.probar}
           </a>

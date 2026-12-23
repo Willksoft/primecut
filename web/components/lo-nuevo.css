@@ -1,0 +1,14 @@
+/* «Lo nuevo»: cuatro tarjetas debajo de la portada; en el teléfono, una debajo de otra. */
+.lo-nuevo { padding-block: clamp(56px, 7vw, 96px) 0; }
+.lo-nuevo .seccion__cabeza { margin-bottom: 28px; }
+.lo-nuevo .fila-enlace { width: auto; }
+.lo-nuevo__lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lo-nuevo__tarjeta { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; }
+.lo-nuevo__tarjeta h3 { font-size: 20px; line-height: 1.25; }
+.lo-nuevo__tarjeta p { color: var(--texto-2); font-size: 15px; line-height: 1.5; }
+.lo-nuevo__tarjeta .fila-enlace { margin-top: auto; }
+@media (max-width: 1000px) { .lo-nuevo__lista { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) {
+  .lo-nuevo__lista { grid-template-columns: 1fr; }
+  .lo-nuevo .seccion__cabeza--fila { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
