@@ -23,6 +23,10 @@ public static class Encoders
     public static bool IsHardware(string encoder) =>
         encoder.EndsWith("_nvenc") || encoder.EndsWith("_qsv") || encoder.EndsWith("_amf");
 
+    /// <summary>El mismo códec codificado con el procesador, para cuando la gráfica falla a mitad.</summary>
+    public static string WithProcessor(string encoder) =>
+        Candidates.Values.FirstOrDefault(list => list.Contains(encoder))?[^1] ?? encoder;
+
     public static Task<string> PickAsync(string codec) => Chosen.GetOrAdd(codec, ProbeAsync);
 
     private static async Task<string> ProbeAsync(string codec)

@@ -289,7 +289,20 @@ public static partial class Renderer
                 var inner = new InlineProgress(value => progress?.Report(0.95 * (before + value * frames) / total));
                 var video = Encoders.Arguments(encoder, gif ? Quality.High : settings.Quality, gif ? 0 : settings.VideoMegabits, transparent);
                 if (hdr is not null) video = [.. video, .. Encoders.HdrArguments(encoder, hdr)];
-                await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct, transparent, hdr: hdr);
+                try
+                {
+                    await WriteClipAsync(clips[i], encoder, video, width, height, fps, settings, frames, file, inner, ct, transparent, hdr: hdr);
+                }
+                catch (FFmpegException) when (Encoders.IsHardware(encoder))
+                {
+                    // El codificador de la gráfica se cayó (carga, controlador reiniciado): se repite con el procesador.
+                    // Desde el primer clip, porque todos los trozos se unen sin recodificar y tienen que ser iguales.
+                    encoder = Encoders.WithProcessor(encoder);
+                    files.Clear();
+                    done = 0;
+                    i = -1;
+                    continue;
+                }
                 await Pieces.PadAsync(file, ct);
                 done += frames;
                 files.Add((file, frames / fps.Value));
