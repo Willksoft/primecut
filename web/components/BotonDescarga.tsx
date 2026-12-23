@@ -15,8 +15,7 @@ type Props = {
 }
 
 /**
- * Botón de descarga del instalador (lleva FFmpeg y funciona en cualquier equipo). Con el enlace puesto en Vercel descarga directamente; sin él, lleva a /descargar,
- * donde se explica que llega pronto.
+ * Botón de descarga: baja el instalador que firma Microsoft.
  */
 export function BotonDescarga({ lang, variante = 'holo', chico = false, ancho = false, children }: Props) {
   const url = sitio.descarga

@@ -793,7 +793,7 @@ export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
-  { titulo: 'Instala', texto: 'Descarga el instalador, ábrelo y sigue los pasos, o instálalo desde la Microsoft Store. No pide permisos de administrador.' },
+  { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo: lo firma Microsoft y baja lo demás solo. También puedes instalarla desde la Microsoft Store.' },
   { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 59 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]
@@ -823,7 +823,7 @@ export const preguntas = [
   { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en pruebas: están en la página de descargas (Mac con Apple Silicon o Intel; Linux como AppImage o .deb). Donde está probado es en Windows 10 y 11 de 64 bits. En el móvil no.' },
   {
     p: '¿Qué es FFmpeg y tengo que instalarlo?',
-    r: 'FFmpeg es el programa que lee y escribe los videos. No tienes que instalarlo: el instalador de Prime Cut Pro lo lleva dentro.',
+    r: 'FFmpeg es el programa que lee y escribe los videos. No tienes que instalarlo: Prime Cut Pro lo lleva dentro.',
   },
   {
     p: '¿Necesito saber de edición o de animación?',

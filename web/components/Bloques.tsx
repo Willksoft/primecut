@@ -11,8 +11,7 @@ import { contenido } from '@/lib/datos'
 import { iconoFuncion } from '@/lib/iconos'
 import type { Idioma } from '@/lib/i18n'
 import { ruta } from '@/lib/rutas'
-import { hayDescarga, sitio, sitioDe } from '@/lib/sitio'
-import { paginas } from '@/lib/textos/paginas'
+import { sitio, sitioDe } from '@/lib/sitio'
 import { portada } from '@/lib/textos/portada'
 
 /** `lang` no se usa (no tiene textos propios): se admite para que todas las piezas de la página se llamen igual. */
@@ -112,7 +111,7 @@ export function Planes({ lang }: { lang: Idioma }) {
             {x.gratis} <small>{x.paraSiempre}</small>
           </p>
           <BotonDescarga lang={lang} variante="holo" ancho>
-            {x.descargarInstalador(web.tamano)}
+            {x.descargarInstalador}
           </BotonDescarga>
           <p className="plan__letra">{x.version(sitio.version)}</p>
           <BotonTienda lang={lang} ancho />
@@ -122,15 +121,9 @@ export function Planes({ lang }: { lang: Idioma }) {
           <Checks lista={[web.sistemas, x.webview, x.nadaMas]} />
         </div>
       </div>
-      {!hayDescarga && (
-        <p className="aviso" role="status" style={{ maxWidth: 852, marginInline: 'auto' }}>
-          {x.pronto}
-        </p>
-      )}
       <p className="planes__nota">
         {x.ffmpegNota} <a href="https://ffmpeg.org">ffmpeg.org</a>.
       </p>
-      <p className="planes__nota">{paginas[lang].descargar.sinFirmar}</p>
       <OtrosSistemas lang={lang} />
     </>
   )

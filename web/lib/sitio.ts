@@ -3,10 +3,7 @@ import type { Idioma } from './i18n'
 /**
  * Datos del sitio: dirección, versión y enlaces de descarga.
  *
- * Los enlaces de descarga se ponen con variables de entorno en Vercel (Settings → Environment Variables),
- * sin tocar el código:
- *   NEXT_PUBLIC_DESCARGA_URL           el instalador (lleva FFmpeg dentro; unos 241 MB)
- *   NEXT_PUBLIC_SITE_URL               otra dirección pública (si no, https://primecutpro.app en producción)
+ * NEXT_PUBLIC_SITE_URL (en Vercel): otra dirección pública (si no, https://primecutpro.app en producción)
  */
 
 /** Dominio propio (en Cloudflare, apuntando a Vercel). primecutpro.vercel.app sigue respondiendo: las
@@ -38,8 +35,8 @@ export const sitio = {
   locale: 'es_419',
   version: VERSION,
   sistemas: 'Windows 10 y 11 de 64 bits',
-  // Sin variable, el instalador del último release de GitHub (el repositorio es público).
-  descarga: process.env.NEXT_PUBLIC_DESCARGA_URL || `${RELEASES}/latest/download/PrimeCutPro-Setup.exe`,
+  /** El instalador pequeño que da Microsoft, firmado por ella: baja e instala la copia de la Store sin abrir la tienda. */
+  descarga: 'https://get.microsoft.com/installer/download/9MX0FSRC4MQQ',
   /** La ficha de la Microsoft Store (pública desde el 2026-12-23): esa copia la firma Microsoft y se actualiza sola. */
   tienda: 'https://apps.microsoft.com/detail/9MX0FSRC4MQQ',
   /** La página del último release: el instalador y lo que cambió. */
@@ -75,7 +72,5 @@ const traducido = {
 } as const
 
 export const sitioDe = (lang: Idioma) => ({ ...sitio, ...traducido[lang] })
-
-export const hayDescarga = Boolean(sitio.descarga)
 
 export const absoluta = (ruta: string) => new URL(ruta, sitio.url).toString()

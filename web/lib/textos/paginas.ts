@@ -7,14 +7,12 @@ const es = {
     titulo: 'Descarga Prime Cut Pro gratis',
     metaTitulo: 'Descargar gratis para Windows',
     metaDescripcion: (nombre: string, version: string) =>
-      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Un solo instalador, con FFmpeg dentro, sin cuenta y sin permisos de administrador. También para Mac y Linux, en pruebas.`,
+      `Descarga ${nombre} ${version} gratis para Windows 10 y 11 de 64 bits. Firmada por Microsoft, con FFmpeg dentro y sin cuenta. También para Mac y Linux, en pruebas.`,
     entrada: (version: string, sistemas: string) => `Versión ${version} para ${sistemas}. También para Mac y Linux, en pruebas.`,
     instaladores: 'Instaladores',
     comoSeInstala: 'Cómo se instala',
     actualizar:
-      'Desde la 1.9.2, la aplicación se actualiza sola: baja la versión nueva mientras trabajas y la instala al cerrarla. Se puede apagar en Configuración → General. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
-    sinFirmar:
-      'El instalador aún no está firmado. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas», o instálalo desde la Microsoft Store.',
+      'La Microsoft Store la mantiene al día sola. Para quitarla, ve a Aplicaciones en la configuración de Windows.',
     otros: 'Mac y Linux',
     otrosEntrada:
       'En pruebas: es la misma aplicación en su propia ventana, todavía sin probar en equipos de verdad. Si algo falla, cuéntanoslo en Soporte.',
@@ -22,7 +20,7 @@ const es = {
     macTexto: 'Para Apple Silicon (M1 y posteriores) e Intel. Necesita FFmpeg de Homebrew: brew install ffmpeg.',
     macArm: 'Apple Silicon (.dmg)',
     macIntel: 'Intel (.dmg)',
-    macLetra: 'Sin firmar: la primera vez se abre con clic derecho → Abrir.',
+    macLetra: 'La primera vez se abre con clic derecho → Abrir.',
     linux: 'Linux',
     linuxTexto: 'AppImage para casi cualquier distribución y .deb para Ubuntu, Debian, Mint o Pop!_OS.',
     appImage: 'AppImage x64',
@@ -81,14 +79,12 @@ const en: typeof es = {
     titulo: 'Download Prime Cut Pro free',
     metaTitulo: 'Download Prime Cut Pro free for Windows',
     metaDescripcion: (nombre, version) =>
-      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. A single installer with FFmpeg included. No account and no administrator permissions. Also for Mac and Linux, in testing.`,
+      `Download ${nombre} ${version} free for 64-bit Windows 10 and 11. Signed by Microsoft, with FFmpeg included and no account. Also for Mac and Linux, in testing.`,
     entrada: (version, sistemas) => `Version ${version} for ${sistemas}. Also for Mac and Linux, in testing.`,
     instaladores: 'Installers',
     comoSeInstala: 'How to install',
     actualizar:
-      'From 1.9.2 on, the app updates itself: it downloads the new version while you work and installs it when you close it. You can turn this off in Settings → General. To remove it, go to Apps in Windows Settings.',
-    sinFirmar:
-      'The installer is not signed yet. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway", or install it from the Microsoft Store.',
+      'The Microsoft Store keeps it up to date by itself. To remove it, go to Apps in Windows Settings.',
     otros: 'Mac and Linux',
     otrosEntrada:
       'In testing: it is the same app in its own window, not yet tried on real machines. If something fails, tell us through Support.',
@@ -96,7 +92,7 @@ const en: typeof es = {
     macTexto: 'For Apple Silicon (M1 and later) and Intel. It needs FFmpeg from Homebrew: brew install ffmpeg.',
     macArm: 'Apple Silicon (.dmg)',
     macIntel: 'Intel (.dmg)',
-    macLetra: 'Not signed: the first time, open it with right-click → Open.',
+    macLetra: 'The first time, open it with right-click → Open.',
     linux: 'Linux',
     linuxTexto: 'AppImage for almost any distribution and .deb for Ubuntu, Debian, Mint or Pop!_OS.',
     appImage: 'AppImage x64',

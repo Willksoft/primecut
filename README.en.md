@@ -1,4 +1,4 @@
-<!-- fuente: README.md 35f83835004c -->
+<!-- fuente: README.md 6e1ebf28926c -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -38,10 +38,11 @@ Free, no account and no administrator permissions. The installers are in the
 
 | Installer | What it includes |
 |---|---|
-| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | Everything: it includes FFmpeg and works on a computer with nothing installed |
+| [Download free](https://get.microsoft.com/installer/download/9MX0FSRC4MQQ) | The recommended one: Microsoft signs it, so it installs without the Windows warning. It is under 1 MB and downloads the rest |
+| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | The full one, not signed: it includes FFmpeg and works without internet or without the Microsoft Store |
 
-It is also on the **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**, free: Microsoft signs that copy (no Windows warning when
-installing) and it updates itself from the Store.
+The first one installs the same copy as its page on the **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**, which
+updates itself from the Store.
 
 **Try without installing:** [primecutpro.app/demo](https://primecutpro.app/demo) is the same editor in the
 browser (best on a computer, with Chrome or Edge). You edit videos from your own computer, which are not uploaded anywhere,
