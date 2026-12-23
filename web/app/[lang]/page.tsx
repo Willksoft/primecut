@@ -33,7 +33,7 @@ import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
 /** Los clips de la portada; los demás están en la página de cada función. */
-const EN_ACCION = ['modelo-3d', 'marioneta', 'particulas', 'contorno', 'tapar-zona', 'superficie', 'camara-lenta', 'tomas']
+const EN_ACCION = ['modelo-3d', 'capa-html', 'marioneta', 'particulas', 'contorno', 'tapar-zona', 'superficie', 'camara-lenta']
 
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]

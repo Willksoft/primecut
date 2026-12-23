@@ -27,7 +27,7 @@ export const modulos: Modulo[] = [
     id: 'animaciones',
     nombre: 'Animations',
     icono: Motion,
-    cifra: '1,610 animations',
+    cifra: '1,620 animations',
     titulo: 'Ins, outs, and paths',
     texto:
       'On enter, on exit, and while it lasts: slide, bounce, spin, drop, curved paths, letter by letter, and the “Cutout VFX” you see in reels. Apply one to the selected layer in a click, with its curve and motion blur.',
@@ -37,8 +37,8 @@ export const modulos: Modulo[] = [
     id: 'transiciones',
     nombre: 'Transitions',
     icono: Transition,
-    cifra: '95 transitions',
-    titulo: 'From one cut to the next scene',
+    cifra: '99 transitions',
+    titulo: 'From one scene to the next, in motion',
     texto:
       'Zoom, whip, spins, flashes, shapes, camera, and the classics. They snap to the nearest cut without changing the video\'s length, from 0.2 to 3 seconds, or go on every cut at once.',
     partes: ['Zoom', 'Whip', 'Spin', 'Camera', 'Classics'],
@@ -47,7 +47,7 @@ export const modulos: Modulo[] = [
     id: 'efectos',
     nombre: 'Effects',
     icono: Sparkles,
-    cifra: '360 effects',
+    cifra: '408 effects',
     titulo: 'Still and moving effects',
     texto:
       'Glow, 3D and volume, glitch, VHS, waves, confetti, old film, and more, each with its own intensity. On a clip it affects only that clip; in a gap it creates an adjustment layer for everything below.',
@@ -117,10 +117,10 @@ export const modulos: Modulo[] = [
     id: 'plugins',
     nombre: 'Plugins',
     icono: Plug,
-    cifra: '6 built-in plugins',
+    cifra: '7 built-in plugins',
     titulo: 'Tools that do the work',
     texto:
-      'Pixel wipe, grid, counter, carousel, cursor and click, and animated titles, each with its settings and a preview. Make your own without writing code and install the ones people send you: one .pcp file, double-click.',
+      'Pixel wipe, grid, counter, carousel, cursor and click, text animation, and animated title, each with its settings and a preview. Make your own without writing code and install the ones people send you: one .pcp file, double-click.',
     partes: ['Transitions', 'Text', 'Animate', 'Create', 'Install .pcp'],
   },
 ]

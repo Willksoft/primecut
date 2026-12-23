@@ -16,7 +16,9 @@ export const grupos: Grupo[] = [
       { nombre: 'Capas editables', texto: 'Convierte una pieza del catálogo en capas sueltas.' },
       { nombre: 'Materiales', texto: 'Metal, cristal y cristal líquido en textos y formas.' },
       { nombre: 'Pluma', texto: 'Dibuja sobre el visor y transforma una figura en otra.' },
+      { nombre: 'Repetidor', texto: 'Una forma se copia en fila, en abanico o en espiral.' },
       { nombre: 'Lottie y SVG', texto: 'Entran en capas, y Lottie también sale.' },
+      { nombre: 'HTML animado', texto: 'HTML, CSS y JavaScript dentro del video, cuadro a cuadro.', desde: '1.9.2' },
     ],
   },
   {
@@ -41,6 +43,8 @@ export const grupos: Grupo[] = [
     texto: 'Arreglar, recortar y dar aspecto.',
     funciones: [
       { nombre: 'Corrección de color', texto: 'Ruedas, curvas, temperatura y LUTs, también por zonas.' },
+      { nombre: '178 LUTs', texto: 'Cine, retrato, analógico o blanco y negro, con su intensidad.' },
+      { nombre: '408 efectos', texto: 'Caleidoscopio, glitch, luces, 3D y 48 «Pro» con sus controles.' },
       { nombre: 'Medidores de color', texto: 'Parada RGB, histograma y vectorscopio debajo del visor.' },
       { nombre: 'Igualar y copiar el aspecto', texto: 'El color y los efectos de un clip, en los demás.' },
       { nombre: 'Quitar el fondo', texto: 'Separa a la persona sin pantalla verde, o con croma si la tienes.' },
@@ -59,12 +63,12 @@ export const grupos: Grupo[] = [
     titulo: 'Trabajar con la voz',
     texto: 'El programa escucha lo que se dice, en tu equipo y sin internet.',
     funciones: [
-      { nombre: 'Elegir la mejor toma', texto: 'Encuentra las frases que repetiste y se queda con la mejor de cada una. Con tu guion, las ordena.', desde: '1.9.0' },
-      { nombre: 'Cortar por el texto', texto: 'Tacha palabras y desaparecen del video.' },
-      { nombre: 'Quitar muletillas y silencios', texto: 'Los «eh», los «o sea» y las pausas largas, de una vez.' },
       { nombre: 'Subtítulos automáticos', texto: 'La frase entera, con decenas de estilos, o desde un .srt.' },
       { nombre: 'Captions', texto: 'Palabra por palabra, al ritmo de la voz.' },
       { nombre: 'Voz en off y narrador', texto: 'Graba tu voz o deja que lea el texto una voz de Windows.' },
+      { nombre: 'Elegir la mejor toma', texto: 'Encuentra las frases que repetiste y se queda con la mejor de cada una. Con tu guion, las ordena.', desde: '1.9.0' },
+      { nombre: 'Cortar por el texto', texto: 'Tacha palabras y desaparecen del video.' },
+      { nombre: 'Quitar muletillas y silencios', texto: 'Los «eh», los «o sea» y las pausas largas, de una vez.' },
     ],
   },
   {
@@ -90,6 +94,7 @@ export const grupos: Grupo[] = [
     texto: 'Cortar, ordenar y probar versiones sin tocar tus videos.',
     funciones: [
       { nombre: 'Línea de tiempo en capas', texto: 'Hasta 64 pistas de video y 64 de audio, con imán, marcadores y grupos.' },
+      { nombre: '99 transiciones', texto: 'Zoom, latigazo, giros o la escena rota en baldosas, con sus ajustes.' },
       { nombre: 'Elegir el trozo antes de añadirlo', texto: 'Marca entrada y salida de un video y entra solo esa parte.' },
       { nombre: 'Reemplazar un clip', texto: 'Cambia el archivo y conserva su sitio y su duración.' },
       { nombre: 'Multicámara', texto: 'Las cámaras se alinean por el sonido y cambias de una a otra con las teclas 1, 2, 3…' },
@@ -114,6 +119,7 @@ export const grupos: Grupo[] = [
       { nombre: 'Premiere, DaVinci y Final Cut', texto: 'Saca o trae el montaje en XML o EDL.' },
       { nombre: 'Siete distribuciones', texto: 'Coloca la ventana para video vertical, visor grande o en espejo.' },
       { nombre: 'Versiones', texto: 'Vuelve a cualquier momento anterior del proyecto.' },
+      { nombre: 'Se actualiza sola', texto: 'Baja la versión nueva y la instala al cerrar.', desde: '1.9.2' },
     ],
   },
   {
@@ -123,6 +129,7 @@ export const grupos: Grupo[] = [
     funciones: [
       { nombre: 'Agente', texto: 'Le pides un video y lo monta en el programa, en capas que puedes cambiar.' },
       { nombre: 'Tu propia IA', texto: 'Claude, Codex, Gemini y otras manejan el programa por MCP.' },
+      { nombre: 'Video con código', texto: 'Escríbelo en un archivo y sale un proyecto; con una tabla, uno por fila.', desde: '1.9.2' },
       { nombre: 'Variantes y lotes', texto: 'Un anuncio con otros textos, colores o formatos, muchas veces.' },
       { nombre: 'Hasta 4K', texto: 'MP4, MOV, MKV, WebM y GIF, con preajustes para cada red.' },
       { nombre: 'Fondo transparente', texto: 'ProRes 4444, WebM o imágenes PNG.' },

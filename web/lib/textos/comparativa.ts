@@ -58,7 +58,7 @@ const es = {
     {
       nombre: 'Efectos, transiciones y plantillas incluidos',
       casillas: ['s', 's', 's', 's', 's'],
-      notas: ['48 efectos Pro y 1.610 animaciones de texto', undefined, undefined, undefined, undefined],
+      notas: ['48 efectos Pro y 1.620 animaciones de texto', undefined, undefined, undefined, undefined],
     },
     { nombre: 'Montaje de varios clips en pistas', casillas: ['s', 'n', 's', 's', 's'] },
     {
@@ -139,7 +139,7 @@ const en: typeof es = {
     {
       nombre: 'Effects, transitions and templates included',
       casillas: ['s', 's', 's', 's', 's'],
-      notas: ['48 Pro effects and 1,610 text animations', undefined, undefined, undefined, undefined],
+      notas: ['48 Pro effects and 1,620 text animations', undefined, undefined, undefined, undefined],
     },
     { nombre: 'Editing several clips on tracks', casillas: ['s', 'n', 's', 's', 's'] },
     {

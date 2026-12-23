@@ -160,7 +160,7 @@ const lista: Funcion[] = [
     claves: ['3D animation', '3D camera', 'keyframes', 'text animators', 'After Effects alternative', 'depth of field'],
     alt: 'Prime Cut Pro Cameras module with cards for camera types and lenses, next to the viewer showing a sphere in a bright scene.',
     oscura: true,
-    puntos: ['32 cameras: types, lenses, moves, and focus', 'Depth, tilt, and 3D rotation on every layer', '1,610 animations and text animators'],
+    puntos: ['32 cameras: types, lenses, moves, and focus', 'Depth, tilt, and 3D rotation on every layer', '1,620 animations and text animators'],
     apartados: [
       {
         titulo: 'Real 3D',
@@ -422,7 +422,7 @@ const lista: Funcion[] = [
     ],
     alt: 'Prime Cut Pro Agent screen at work: the log of what it does, the frames it checks, the preview, and the timeline of the video it builds.',
     oscura: true,
-    puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
+    puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Video written in code, with one video per table row (version 1.9.2)', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
     apartados: [
       {
         titulo: 'Your model, your key',
@@ -452,6 +452,11 @@ const lista: Funcion[] = [
         titulo: 'Your project stays safe',
         texto:
           'A new video never touches the one you have open. On your project, the agent works on a copy and its changes come in as a single step when it finishes: "Undo agent changes" or Ctrl+Z.',
+      },
+      {
+        titulo: 'Video from code',
+        texto:
+          'Write the video in an .mjs file (format, length, and layers) and you get a project you can edit like any other. With a table, one video per row. And the “Animated HTML” layer puts HTML, CSS, and JavaScript inside the video, frame by frame. Coming with version 1.9.2.',
       },
       {
         titulo: 'Other programs',

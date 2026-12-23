@@ -345,7 +345,7 @@ izquierda. Las miniaturas enseñan cómo queda cada cosa.
   velocidad…— y se dibujan igual en la vista previa y al exportar.
 - **LUTs** (164): cine, viaje, naturaleza, retrato, ciudad y noche, analógico, moda, tonos y blanco y negro, con
   intensidad.
-- **Texto:** 794 estilos y, en *Animaciones*, **1.610** de entrada, salida y recorrido: 91 efectos (fundido, desenfoque, deslizar,
+- **Texto:** 794 estilos y, en *Animaciones*, **1.620** de entrada, salida y recorrido: 91 efectos (fundido, desenfoque, deslizar,
   rebote, escala, giro, volteo, inclinar, asomar, caída, recorrido, descifrar, caos), cada uno por letra, palabra, línea o todo y
   en varios órdenes. Además 11 en bucle. En el panel de la derecha se personaliza todo (entrelineado, entrecaracteres,
   contorno, resplandor, caja) y se puede **guardar como estilo propio**. En *Letra* están las de la aplicación y todas

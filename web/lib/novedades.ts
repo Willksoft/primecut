@@ -26,6 +26,8 @@ export const versiones: Version[] = [
       'Web: ocho tutoriales en video nuevos y más largos, paso a paso (efectos, cámara lenta y velocidad, un video encima de otro, formas y cristal, movimientos de cámara, un contador con un plugin, notificaciones animadas y volumen con fundidos), y los de antes, grabados otra vez con videos variados hechos con IA.',
       'Prime Cut Pro ya está en la Microsoft Store, gratis: esa copia la firma Microsoft y se actualiza sola. La web la enlaza en la portada y en la página de descarga.',
       'Web: se quitó el bloque «Política de firma de código» de la portada y de la página de descarga, porque SignPath no aprobó la firma gratuita. El instalador sigue sin firmar y la página de descarga explica cómo pasar el aviso de Windows.',
+      'Web: cifras al día (99 transiciones, 408 efectos, 1.620 animaciones y 7 plugins de fábrica) y las funciones que faltaban en la lista completa: HTML animado, video con código, repetidor, LUTs, efectos, transiciones y la actualización automática.',
+      'Web: lo primero es animar. «HTML animado» ocupa en la portada el sitio de «Elegir la mejor toma», y las funciones de cortar pasan al final de la lista.',
       'Web: los tutoriales se ven fluidos. Se grababan a unos 12 cuadros por segundo con parones (el cursor iba a saltos y el visor se saltaba cuadros); ahora van a 30, con el cursor liso y los videos a su velocidad.',
     ],
   },

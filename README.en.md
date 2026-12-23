@@ -1,4 +1,4 @@
-<!-- fuente: README.md b9fe08863e97 -->
+<!-- fuente: README.md 35f83835004c -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -343,7 +343,7 @@ left. The thumbnails show how each thing looks.
   speed…— and are drawn the same in the preview and on export.
 - **LUTs** (164): cinema, travel, nature, portrait, city and night, analog, fashion, tones and black and white, with
   intensity.
-- **Text:** 794 styles and, in *Animations* («Animaciones»), **1,610** in, out and path: 91 effects (fade, blur, slide,
+- **Text:** 794 styles and, in *Animations* («Animaciones»), **1,620** in, out and path: 91 effects (fade, blur, slide,
   bounce, scale, spin, flip, tilt, peek, drop, path, decode, chaos), each by letter, word, line or whole and
   in several orders. Plus 11 looping ones. In the right panel everything is customized (line spacing, letter spacing,
   outline, glow, box) and it can be **saved as your own style**. In *Font* («Letra») are the application's fonts and all

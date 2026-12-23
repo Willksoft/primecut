@@ -15,6 +15,8 @@ export const versiones: Version[] = [
       'Website: eight new, longer step-by-step video tutorials (effects, slow motion and speed, one video on top of another, shapes and glass, camera moves, a counter with a plugin, animated notifications and volume with fades), and the earlier ones recorded again with varied AI-made videos.',
       'Prime Cut Pro is now on the Microsoft Store, free: Microsoft signs that copy and it updates itself. The website links to it on the home and download pages.',
       'Website: the «Code signing policy» block was removed from the home and download pages, because SignPath did not approve the free signing. The installer is still unsigned, and the download page explains how to get past the Windows warning.',
+      'Website: numbers brought up to date (99 transitions, 408 effects, 1,620 animations and 7 built-in plugins) and the features missing from the full list: animated HTML, video from code, repeater, LUTs, effects, transitions and the automatic update.',
+      'Website: animation comes first. “Animated HTML” takes the place of “Choose the best take” on the home page, and the cutting features move to the end of the list.',
       'Website: the tutorials play smoothly. They were recorded at about 12 frames per second with pauses (the cursor jumped and the viewer skipped frames); now they run at 30, with a smooth cursor and videos at their real speed.',
     ],
   },

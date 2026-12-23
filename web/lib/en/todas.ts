@@ -15,7 +15,9 @@ export const grupos: Grupo[] = [
       { nombre: 'Editable layers', texto: 'Turns a catalog piece into separate layers.' },
       { nombre: 'Materials', texto: 'Metal, glass and liquid glass on texts and shapes.' },
       { nombre: 'Pen', texto: 'Draw on the viewer and morph one shape into another.' },
+      { nombre: 'Repeater', texto: 'One shape copied in a row, a fan or a spiral.' },
       { nombre: 'Lottie and SVG', texto: 'They come in as layers, and Lottie goes out too.' },
+      { nombre: 'Animated HTML', texto: 'HTML, CSS and JavaScript inside the video, frame by frame.', desde: '1.9.2' },
     ],
   },
   {
@@ -40,6 +42,8 @@ export const grupos: Grupo[] = [
     texto: 'Fix, cut out and set the look.',
     funciones: [
       { nombre: 'Color correction', texto: 'Wheels, curves, temperature and LUTs, by area too.' },
+      { nombre: '178 LUTs', texto: 'Cinema, portrait, analog or black and white, with their strength.' },
+      { nombre: '408 effects', texto: 'Kaleidoscope, glitch, lights, 3D and 48 “Pro” ones with their controls.' },
       { nombre: 'Color scopes', texto: 'RGB parade, histogram and vectorscope under the viewer.' },
       { nombre: 'Match and copy the look', texto: 'One clip’s color and effects, on the others.' },
       { nombre: 'Remove the background', texto: 'Cuts the person out without a green screen, or with chroma key.' },
@@ -58,12 +62,12 @@ export const grupos: Grupo[] = [
     titulo: 'Work with speech',
     texto: 'The program listens to what is said, on your computer and offline.',
     funciones: [
-      { nombre: 'Choose the best take', texto: 'Finds the sentences you repeated and keeps the best of each. With your script, it orders them.', desde: '1.9.0' },
-      { nombre: 'Cut by the text', texto: 'Cross out words and they leave the video.' },
-      { nombre: 'Remove fillers and silences', texto: 'Every “um” and long pause, in one go.' },
       { nombre: 'Automatic subtitles', texto: 'The whole sentence, in dozens of styles, or from an .srt.' },
       { nombre: 'Captions', texto: 'Word by word, in time with the voice.' },
       { nombre: 'Voice-over and narrator', texto: 'Record your voice or let a Windows voice read the text.' },
+      { nombre: 'Choose the best take', texto: 'Finds the sentences you repeated and keeps the best of each. With your script, it orders them.', desde: '1.9.0' },
+      { nombre: 'Cut by the text', texto: 'Cross out words and they leave the video.' },
+      { nombre: 'Remove fillers and silences', texto: 'Every “um” and long pause, in one go.' },
     ],
   },
   {
@@ -89,6 +93,7 @@ export const grupos: Grupo[] = [
     texto: 'Cut, arrange and try versions without touching your videos.',
     funciones: [
       { nombre: 'Layered timeline', texto: 'Up to 64 video and 64 audio tracks, with snapping, markers and groups.' },
+      { nombre: '99 transitions', texto: 'Zoom, whip, spins or the scene broken into tiles, with their settings.' },
       { nombre: 'Pick a section first', texto: 'Mark in and out on a video and only that part goes in.' },
       { nombre: 'Replace a clip', texto: 'Swap the file and keep its place and length.' },
       { nombre: 'Multicam', texto: 'Cameras align by their sound, and keys 1, 2, 3… switch between them.' },
@@ -113,6 +118,7 @@ export const grupos: Grupo[] = [
       { nombre: 'Premiere, DaVinci and Final Cut', texto: 'Send or bring the edit as XML or EDL.' },
       { nombre: 'Seven layouts', texto: 'Arrange the window for vertical video, a large viewer or mirrored.' },
       { nombre: 'Versions', texto: 'Go back to any earlier moment of the project.' },
+      { nombre: 'Updates itself', texto: 'Downloads the new version and installs it when you close.', desde: '1.9.2' },
     ],
   },
   {
@@ -122,6 +128,7 @@ export const grupos: Grupo[] = [
     funciones: [
       { nombre: 'Agent', texto: 'Ask for a video and it builds it in the program, in layers you can change.' },
       { nombre: 'Your own AI', texto: 'Claude, Codex, Gemini and others run the program through MCP.' },
+      { nombre: 'Video from code', texto: 'Write it in a file and get a project; with a table, one per row.', desde: '1.9.2' },
       { nombre: 'Variants and batches', texto: 'One ad with other texts, colors or formats, many times.' },
       { nombre: 'Up to 4K', texto: 'MP4, MOV, MKV, WebM and GIF, with presets for each network.' },
       { nombre: 'Transparent background', texto: 'ProRes 4444, WebM or PNG images.' },

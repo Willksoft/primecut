@@ -40,7 +40,7 @@ export const modulos: Modulo[] = [
     id: 'animaciones',
     nombre: 'Animaciones',
     icono: Motion,
-    cifra: '1.610 animaciones',
+    cifra: '1.620 animaciones',
     titulo: 'Entradas, salidas y recorridos',
     texto:
       'Al entrar, al salir y mientras dura: deslizar, rebotar, girar, caer, recorridos curvos, letra a letra y los «VFX de recorte» de los reels. Se ponen en la capa elegida con un clic, con su curva y desenfoque de movimiento.',
@@ -50,8 +50,8 @@ export const modulos: Modulo[] = [
     id: 'transiciones',
     nombre: 'Transiciones',
     icono: Transition,
-    cifra: '95 transiciones',
-    titulo: 'Del corte a la siguiente escena',
+    cifra: '99 transiciones',
+    titulo: 'De una escena a otra, con movimiento',
     texto:
       'Zoom, latigazo, giros, destellos, formas, cámara y las clásicas. Entran en el corte más cercano sin cambiar la duración del video, de 0,2 a 3 segundos, o en todos los cortes a la vez.',
     partes: ['Zoom', 'Latigazo', 'Giro', 'Cámara', 'Clásicas'],
@@ -60,7 +60,7 @@ export const modulos: Modulo[] = [
     id: 'efectos',
     nombre: 'Efectos',
     icono: Sparkles,
-    cifra: '360 efectos',
+    cifra: '408 efectos',
     titulo: 'Efectos fijos y en movimiento',
     texto:
       'Glow, 3D y volumen, glitch, VHS, ondas, confeti, película antigua y más, cada uno con su intensidad. Sobre un clip es solo suyo; en un hueco crea una capa de ajuste para todo lo de debajo.',
@@ -130,10 +130,10 @@ export const modulos: Modulo[] = [
     id: 'plugins',
     nombre: 'Plugins',
     icono: Plug,
-    cifra: '6 plugins de fábrica',
+    cifra: '7 plugins de fábrica',
     titulo: 'Herramientas que hacen el trabajo',
     texto:
-      'Barrido de píxeles, cuadrícula, contador, carrusel, cursor y clic, y textos animados, con sus ajustes y vista previa. Haces los tuyos sin escribir código e instalas los que te pasen: un archivo .pcp, con doble clic.',
+      'Barrido de píxeles, cuadrícula, contador, carrusel, cursor y clic, animación de texto y título animado, con sus ajustes y vista previa. Haces los tuyos sin escribir código e instalas los que te pasen: un archivo .pcp, con doble clic.',
     partes: ['Transiciones', 'Texto', 'Animar', 'Crear', 'Instalar .pcp'],
   },
 ]

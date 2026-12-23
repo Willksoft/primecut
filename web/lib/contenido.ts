@@ -31,9 +31,9 @@ export const ORDEN = [
   'quitar-fondo',
   'tapar-y-seguir',
   'agentes-de-ia',
-  'editar-por-el-texto',
   'exportar-video',
   'editor-de-video',
+  'editar-por-el-texto',
 ]
 
 const lista: Funcion[] = [
@@ -195,7 +195,7 @@ const lista: Funcion[] = [
     claves: ['animación 3D', 'cámara 3D', 'fotogramas clave', 'keyframes', 'animadores de texto', 'alternativa a After Effects', 'profundidad de campo'],
     alt: 'Módulo Cámaras de Prime Cut Pro con fichas de tipos de cámara y lentes, junto al visor con una esfera en una escena clara.',
     oscura: true,
-    puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.610 animaciones y animadores de texto'],
+    puntos: ['32 cámaras: tipos, lentes, movimientos y enfoque', 'Profundidad, inclinación y giro en 3D en cada capa', '1.620 animaciones y animadores de texto'],
     apartados: [
       {
         titulo: '3D de verdad',
@@ -457,7 +457,7 @@ const lista: Funcion[] = [
     ],
     alt: 'Pantalla Agente de Prime Cut Pro trabajando: la bitácora con lo que hace, los cuadros que mira, la vista previa y el timeline del video que monta.',
     oscura: true,
-    puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
+    puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Video escrito en código, con un video por fila de una tabla (versión 1.9.2)', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
         titulo: 'Tu modelo, tu clave',
@@ -487,6 +487,11 @@ const lista: Funcion[] = [
         titulo: 'Tu proyecto, a salvo',
         texto:
           'Un video nuevo no toca el que tienes abierto. Sobre tu proyecto, el agente trabaja en una copia y lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+      },
+      {
+        titulo: 'Video con código',
+        texto:
+          'Escribe el video en un archivo .mjs (formato, duración y capas) y sale un proyecto que retocas como cualquier otro. Con una tabla, un video por fila. Y con la capa «HTML animado» metes HTML, CSS y JavaScript dentro del video, cuadro a cuadro. Llega con la versión 1.9.2.',
       },
       {
         titulo: 'Otros programas',
