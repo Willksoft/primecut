@@ -32,16 +32,11 @@ Todos los videos, en la [web](https://primecutpro.app/#en-accion), y la lista en
 
 ## Descargar
 
-Gratis, sin cuenta y sin permisos de administrador. Los instaladores están en el
-[último release](https://github.com/Willksoft/primecut/releases/latest):
+Gratis y sin cuenta, para Windows 10 y 11:
 
-| Instalador | Qué lleva |
-|---|---|
-| [Descargar gratis](https://get.microsoft.com/installer/download/9MX0FSRC4MQQ) | El recomendado: lo firma Microsoft, así que se instala sin el aviso de Windows. Pesa menos de 1 MB y baja lo demás |
-| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | El completo, sin firmar: lleva FFmpeg dentro y sirve sin internet o sin la Microsoft Store |
-
-El primero instala la misma copia que su ficha en la **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**, que se
-actualiza sola desde la Store.
+- **[Descargar gratis](https://get.microsoft.com/installer/download/9MX0FSRC4MQQ)**
+- **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**
+- [Instalador completo](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe), para equipos sin internet
 
 **Probar sin instalar:** [primecutpro.app/demo](https://primecutpro.app/demo) es el mismo editor en el
 navegador (mejor en un ordenador, con Chrome o Edge). Se editan videos del propio equipo, que no se suben a ningún sitio,
@@ -49,15 +44,8 @@ y se usan las plantillas y las piezas. Exportar graba el video mientras se repro
 Lo que solo hace la aplicación: guardar proyectos, exportar en 1080p o 4K rápido, subtítulos automáticos, voz, sonidos y
 el agente de IA.
 
-**Actualizar:** desde la 1.9.2 se actualiza sola. Una vez al día mira si hay una versión nueva, la baja mientras trabajas
-y la instala al cerrarse («Reiniciar» lo hace ya); los proyectos, sonidos y ajustes se quedan. Si la descarga se corta,
-sigue donde iba; con una conexión de uso medido solo avisa. Una copia compilada o de prueba abre la descarga en su lugar. En **Configuración → General**
-están «Actualizar sola», el aviso, «Buscar ahora» y «Guardar informe» (equipo, versiones y últimos errores, sin proyectos,
-para mandarlo desde Soporte). El instalador no está firmado, así que Windows puede avisar
-la primera vez («Más información» → «Ejecutar de todas formas»). Para firmarlo, `instalador/crear.ps1` llama a
-[`instalador/firmar.ps1`](instalador/firmar.ps1), que usa `signtool` si hay certificado: `PRIMECUT_FIRMA_HUELLA` (uno
-instalado en Windows) o `PRIMECUT_FIRMA_PFX` y `PRIMECUT_FIRMA_CLAVE`, con `PRIMECUT_FIRMA_SELLO` opcional. Sin ellas
-no firma y sigue igual.
+**Actualizar:** se actualiza sola, y tus proyectos, sonidos y ajustes se conservan. En **Configuración → General** están
+«Actualizar sola», «Buscar ahora» y «Guardar informe», para mandarlo desde Soporte.
 
 ## Requisitos
 

@@ -10,7 +10,7 @@ const es = {
         id: 'redes',
         titulo: 'Reels, TikTok y Shorts',
         texto:
-          'Pon el proyecto en 9:16, deja que los subtítulos salgan solos de la voz y elige su estilo. Todo se queda en tu equipo: los subtítulos se hacen sin subir nada.',
+          'Pon el proyecto en 9:16, deja que los subtítulos salgan solos de la voz y elige su estilo.',
         video: '/media/modulos/subtitulos.mp4',
         portada: '/media/modulos/subtitulos.jpg',
         vertical: true,
@@ -54,7 +54,7 @@ const es = {
   },
   plantillas: {
     titulo: 'Plantillas para empezar sin partir de cero',
-    texto: 'Cada una es un proyecto de verdad, con sus textos, colores y movimiento en capas sueltas: cámbialos por lo tuyo.',
+    texto: 'Cámbiales los textos, los colores y el movimiento, capa a capa.',
     region: (n: number) => `${n} plantillas de Prime Cut Pro en movimiento`,
     video: (nombre: string) => `Plantilla «${nombre}» en movimiento`,
     piezas: (n: number) => `${n} piezas`,
@@ -77,7 +77,7 @@ const en: typeof es = {
         id: 'redes',
         titulo: 'Reels, TikTok and Shorts',
         texto:
-          'Set the project to 9:16, let the subtitles come straight from the voice and pick their style. It all stays on your computer: subtitles are made without uploading anything.',
+          'Set the project to 9:16, let the subtitles come straight from the voice and pick their style.',
         video: '/media/modulos/subtitulos.mp4',
         portada: '/media/modulos/subtitulos.jpg',
         vertical: true,
@@ -121,7 +121,7 @@ const en: typeof es = {
   },
   plantillas: {
     titulo: 'Templates to start without a blank page',
-    texto: 'Each one is a real project, with its texts, colors and motion in separate layers: swap them for your own.',
+    texto: 'Change the text, colors, and motion, layer by layer.',
     region: (n: number) => `${n} Prime Cut Pro templates in motion`,
     video: (nombre: string) => `Template “${nombre}” in motion`,
     piezas: (n: number) => `${n} pieces`,

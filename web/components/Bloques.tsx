@@ -113,12 +113,10 @@ export function Planes({ lang }: { lang: Idioma }) {
           <BotonDescarga lang={lang} variante="holo" ancho>
             {x.descargarInstalador}
           </BotonDescarga>
-          <p className="plan__letra">{x.version(sitio.version)}</p>
           <BotonTienda lang={lang} ancho />
-          <p className="plan__letra">{x.tiendaTexto}</p>
           <div className="plan__division" />
           <p className="plan__subtitulo">{x.necesitas}</p>
-          <Checks lista={[web.sistemas, x.webview, x.nadaMas]} />
+          <Checks lista={[web.sistemas, x.webview]} />
         </div>
       </div>
       <p className="planes__nota">

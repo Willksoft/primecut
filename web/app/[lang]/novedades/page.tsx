@@ -29,7 +29,6 @@ export default async function Novedades({ params }: PageProps<'/[lang]/novedades
       entrada={
         <>
           {x.entradaAntes(sitio.nombre)} <Link href={ruta(lang, '/descargar')}>{x.enlace}</Link>
-          {x.entradaDespues}
         </>
       }
     >

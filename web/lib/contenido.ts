@@ -42,7 +42,7 @@ const lista: Funcion[] = [
     nombre: 'Timeline',
     titulo: 'Un timeline para ordenar tus piezas',
     resumen:
-      'Tus piezas animadas, textos y clips viven en un timeline con capas, hasta 64 pistas de video y 64 de audio, y atajos de teclado. Sirve para juntarlo todo; lo importante son las animaciones.',
+      'Tus piezas animadas, textos y clips viven en un timeline con capas, hasta 64 pistas de video y 64 de audio, y atajos de teclado.',
     seoTitulo: 'Timeline con capas para tus motion graphics en Windows',
     seoDescripcion:
       'Timeline con capas para ordenar tus motion graphics: 64 pistas de video y 64 de audio, multicámara, varias líneas de tiempo, prerender y sonido 5.1.',
@@ -57,7 +57,7 @@ const lista: Funcion[] = [
           'Piezas animadas, textos, formas y clips son capas: las mueves, las animas con fotogramas clave y las ordenas en el timeline. Cada tecla se puede cambiar en Ajustes.',
       },
       {
-        titulo: 'Montaje de verdad',
+        titulo: 'Montaje completo',
         texto:
           'Marcadores, grupos, clips compuestos, pantalla dividida y multicámara que se alinea sola por el sonido. Con dos cámaras o más, las teclas 1, 2… eligen cuál se ve.',
       },
@@ -255,7 +255,7 @@ const lista: Funcion[] = [
       {
         titulo: 'En tu equipo',
         texto:
-          'El modelo de voz se descarga una vez (148 MB) y después funciona sin internet. Revisa siempre el resultado, sobre todo con ruido o música de fondo.',
+          'El modelo de voz se descarga una vez (148 MB) y después funciona sin internet.',
       },
       {
         titulo: 'Texto con estilo',
@@ -300,10 +300,6 @@ const lista: Funcion[] = [
       {
         titulo: 'O pídeselo al agente',
         texto: '«Monta estas tomas con este guion, quita los silencios y pon subtítulos.» El agente lo hace en tu proyecto y lo puedes retocar.',
-      },
-      {
-        titulo: 'Lo que no hace',
-        texto: 'No juzga el tono ni la sonrisa: si una frase te gusta más en otra toma, la eliges tú. Con mucho ruido de fondo, la transcripción puede fallar.',
       },
     ],
   },
@@ -377,11 +373,6 @@ const lista: Funcion[] = [
         titulo: 'Croma, si lo tienes',
         texto: 'Con fondo verde o azul, el color se detecta solo y ajustas la tolerancia, el borde y el reflejo.',
       },
-      {
-        titulo: 'Lo que no hace',
-        texto:
-          'Es un modelo de retrato, pensado para personas: no se ha probado con objetos, animales ni grupos, y no sustituye a un croma bien hecho.',
-      },
     ],
   },
   {
@@ -422,11 +413,6 @@ const lista: Funcion[] = [
         titulo: 'También con la IA',
         texto:
           'Los agentes tienen las mismas herramientas: pídeles que tapen una cara, peguen tu anuncio a una pantalla o limpien un video oscuro.',
-      },
-      {
-        titulo: 'Lo que no hace',
-        texto:
-          'No detecta las caras sola: marcas tú la zona. Si lo que sigue queda tapado o sale del cuadro, hay que volver a marcarlo desde ahí.',
       },
     ],
   },
@@ -793,16 +779,16 @@ export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
-  { titulo: 'Instala', texto: 'Descarga el instalador y ábrelo: lo firma Microsoft y baja lo demás solo. También puedes instalarla desde la Microsoft Store.' },
+  { titulo: 'Instala', texto: 'Descarga Prime Cut Pro y ábrelo.' },
   { titulo: 'Importa o elige una plantilla', texto: 'Arrastra tus videos, fotos y música, abre una de las 59 plantillas y cambia los textos, o pídeselo al agente.' },
   { titulo: 'Exporta', texto: 'Pulsa Ctrl+E, elige la red y guarda el video en tu equipo.' },
 ]
 
 export const preguntas = [
-  { p: '¿De verdad es gratis?', r: 'Sí. Descargas el instalador y usas todas las funciones, sin cuenta ni suscripción.' },
+  { p: '¿De verdad es gratis?', r: 'Sí. Todas las funciones, sin cuenta ni suscripción.' },
   {
     p: '¿Es una alternativa gratis a After Effects?',
-    r: 'Sirve para el mismo tipo de trabajo: fotogramas clave con curvas, trayectorias, 3D con cámaras, máscaras, animadores de texto, Lottie y SVG, y 940 piezas ya hechas. No abre proyectos de After Effects ni usa sus plugins, y no hace todo lo que hace After Effects, pero para anuncios, intros y gráficos animados no necesitas suscripción.',
+    r: 'Sirve para el mismo tipo de trabajo: fotogramas clave con curvas, trayectorias, 3D con cámaras, máscaras, animadores de texto, Lottie y SVG, y 940 piezas ya hechas. Trabaja con sus propios proyectos (.primecut) y sus propios plugins.',
   },
   {
     p: '¿Puedo crear intros de logo, texto animado y anuncios para Reels, TikTok y Shorts?',
@@ -820,7 +806,7 @@ export const preguntas = [
     p: '¿Mis videos se suben a algún sitio?',
     r: 'No. Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Los proyectos se guardan en Documentos\\Prime Cut Pro.',
   },
-  { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en pruebas: están en la página de descargas (Mac con Apple Silicon o Intel; Linux como AppImage o .deb). Donde está probado es en Windows 10 y 11 de 64 bits. En el móvil no.' },
+  { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en beta. En el móvil, no.' },
   {
     p: '¿Qué es FFmpeg y tengo que instalarlo?',
     r: 'FFmpeg es el programa que lee y escribe los videos. No tienes que instalarlo: Prime Cut Pro lo lleva dentro.',
@@ -847,6 +833,6 @@ export const preguntas = [
   },
   {
     p: '¿Cómo actualizo?',
-    r: 'Desde la 1.9.2 se actualiza sola: una vez al día mira si hay una versión nueva, la baja mientras trabajas y la instala al cerrarse. Si prefieres decidir tú, apaga «Actualizar sola» en Configuración → General y solo avisará, con el botón «Actualizar» (así funcionan las versiones anteriores). Tus proyectos siguen en Documentos\\Prime Cut Pro. La copia de la Microsoft Store la actualiza la tienda; en Mac y Linux se descarga el paquete nuevo.',
+    r: 'En Windows, la Microsoft Store la actualiza sola. En Mac y Linux, descarga el paquete nuevo. Tus proyectos se conservan.',
   },
 ]

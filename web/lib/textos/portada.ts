@@ -13,21 +13,19 @@ const es = {
     entradaFin: 'para personalizar con tus textos, colores y logo.',
     probar: 'Pruébalo aquí',
     abrirDemo: 'Abrir la demo completa',
-    abrirDemoTexto: 'La interfaz de verdad, con tus videos y las plantillas. Sin instalar nada; funciona mejor en un ordenador.',
+    abrirDemoTexto: 'Con tus videos y las plantillas, en tu navegador.',
     sinCuenta: 'Sin cuenta',
     sinNube: 'Sin nube',
     originales: 'Tus originales nunca se tocan',
     modulosTitulo: 'Todo está en la barra de arriba',
-    modulosTexto: 'Cada módulo es un panel con miles de piezas listas para usar. Así se ven, grabados de la aplicación.',
+    modulosTexto: 'Miles de piezas listas para usar, cada una en su panel.',
     animacionesTitulo: 'Ponlas en tu video con un clic',
-    animacionesTexto:
-      'Algunas de las 940 piezas de Gráficos, sacadas cuadro a cuadro del visor. Cambias textos, colores, fotos y logo, y ya son tuyas.',
+    animacionesTexto: 'Cambia textos, colores, fotos y logo, y ya son tuyas.',
     demoTitulo: 'Mueve el cabezal y mira cómo cambia',
-    demoTexto:
-      'Dos plantillas de voz tal como están en la aplicación: cada escena es una pieza animada del catálogo, con sus textos, colores y velocidad. Pulsa una y mira sus ajustes.',
+    demoTexto: 'Cada escena es una pieza animada. Pulsa una y mira sus ajustes.',
     todas: 'Ver todas las funciones',
     enAccionTitulo: 'Míralo en acción',
-    enAccionTexto: 'Grabado de la aplicación. Elige una función y mira cómo se hace.',
+    enAccionTexto: 'Elige una función y mira cómo se hace.',
     avanzadoTitulo: 'Lo avanzado, en tu equipo',
     avanzadoTexto:
       'Quitar el fondo, seguir lo que se mueve, 3D con cámaras, máscaras y animadores de texto. Todo funciona sin internet y sin suscripción.',
@@ -42,15 +40,15 @@ const es = {
       {
         titulo: 'Mira y revisa antes de entregar',
         texto:
-          'Solo lo da por terminado si, después del último cambio, miró los cuadros y pasó la revisión. Con un video de referencia, además lo compara.',
+          'Mira los cuadros, revisa el video y lo compara con tu referencia.',
       },
       {
         titulo: 'Corrígelo mientras trabaja',
-        texto: 'Lo que escribes mientras monta le llega como corrección. Si lo paras, entrega lo que lleva hecho.',
+        texto: 'Escríbele mientras monta y cambia sobre la marcha.',
       },
       {
         titulo: 'Tu proyecto, a salvo',
-        texto: 'Trabaja en su propia carpeta o en una copia de tu proyecto. Lo suyo entra como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+        texto: 'Sus cambios entran en un solo paso y se deshacen con Ctrl+Z.',
       },
     ],
     caminos: {
@@ -81,7 +79,7 @@ const es = {
         },
         {
           nombre: 'Demo web',
-          texto: 'Para probar sin instalar nada: la misma aplicación en el navegador, con window.primecut para que una IA lo maneje. No guarda proyectos ni exporta con FFmpeg.',
+          texto: 'Pruébala en el navegador, sin instalar nada. Una IA la maneja con window.primecut.',
           uso: "window.primecut.orden({ orden: 'estado' })",
         },
         {
@@ -95,35 +93,32 @@ const es = {
     otroAgente: '¿Ya usas otro agente?',
     otroAgenteTexto: 'Se conectan por MCP o por la consola que trae Prime Cut Pro, con las mismas herramientas que la pantalla Agente.',
     descargarTitulo: 'Empieza hoy, gratis',
-    descargarTexto: 'Todas las funciones, sin cuenta y sin suscripción. Con el instalador o desde la Microsoft Store.',
+    descargarTexto: 'Todas las funciones, sin cuenta y sin suscripción.',
     preguntasTitulo: 'Preguntas frecuentes',
     verPreguntas: 'Ver todas las preguntas',
   },
   bloques: {
     masSobre: (nombre: string) => `Más sobre ${nombre}`,
     instalador: 'Instalador',
-    instaladorTexto: 'Firmado por Microsoft: se instala sin el aviso de Windows y se mantiene al día.',
+    instaladorTexto: 'Todas las funciones, siempre al día.',
     gratis: 'Gratis',
     paraSiempre: 'para siempre',
     descargarInstalador: 'Descargar gratis',
-    version: (v: string) => `Versión ${v}. Instala solo para tu usuario, sin permisos de administrador.`,
     necesitas: 'Necesitas:',
-    webview: 'WebView2 (viene con Windows 11 y casi siempre con Windows 10)',
-    nadaMas: 'Nada más',
-    tiendaTexto: 'La misma copia, desde su ficha en la tienda.',
+    webview: 'WebView2, incluido en Windows 11',
     ffmpegNota: 'FFmpeg es software libre con licencia GPL. Más información en',
   },
   loNuevo: {
     titulo: 'Lo nuevo',
     todas: 'Ver todas las novedades',
     lista: [
-      { cuando: 'Disponible', titulo: 'Ya en la Microsoft Store', texto: 'Gratis y firmada por Microsoft: se instala sin el aviso de Windows y la tienda la mantiene al día.', tienda: 'Abrir en la Store' },
+      { cuando: 'Disponible', titulo: 'Ya en la Microsoft Store', texto: 'Gratis, con un clic y siempre al día.', tienda: 'Abrir en la Store' },
       { cuando: 'Llega con la 1.9.2', titulo: 'HTML animado', texto: 'Escribe HTML, CSS o JavaScript, con GSAP o lienzos, y sale dentro del video, cuadro a cuadro.' },
       { cuando: 'Llega con la 1.9.2', titulo: 'Video con código', texto: 'Un módulo para programar el video y verlo al momento. Con una tabla sale un video por fila.' },
-      { cuando: 'Llega con la 1.9.2', titulo: 'Anima sin perder el sitio', texto: 'Encoge un video, llévalo a una esquina y anímalo: la entrada sale desde ahí y no lo devuelve al centro.' },
+      { cuando: 'Llega con la 1.9.2', titulo: 'Anima sin perder el sitio', texto: 'Encoge un video, llévalo a una esquina y anímalo desde ahí.' },
     ] as Novedad[],
   },
-  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', tiendaAntes: 'Consíguela en', tienda: 'Microsoft Store', otros: 'En pruebas' },
+  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', tiendaAntes: 'Consíguela en', tienda: 'Microsoft Store', otros: 'Beta' },
   modulos: {
     barra: 'Módulos de Prime Cut Pro',
     video: (nombre: string) => `Panel ${nombre} de Prime Cut Pro en movimiento`,
@@ -159,7 +154,6 @@ const es = {
   },
   enAccion: { lista: 'Funciones en movimiento', barra: 'Prime Cut Pro', pronto: (version: string) => `Llega con la ${version}` },
   avanzado: {
-    nota: 'Recorte y seguimiento hechos con Prime Cut Pro sobre la misma toma.',
     enlace: 'Cómo funciona quitar el fondo',
   },
   video: {
@@ -211,21 +205,19 @@ const en: typeof es = {
     entradaFin: 'to customize with your own text, colors, and logo.',
     probar: 'Try it here',
     abrirDemo: 'Open the full demo',
-    abrirDemoTexto: 'The real interface, with your own videos and the templates. Nothing to install; works best on a computer.',
+    abrirDemoTexto: 'With your own videos and the templates, in your browser.',
     sinCuenta: 'No account',
     sinNube: 'No cloud',
     originales: 'Your originals are never touched',
     modulosTitulo: 'Everything is in the top bar',
-    modulosTexto: 'Each module is a panel with thousands of ready-to-use pieces. Here they are, recorded from the app.',
+    modulosTexto: 'Thousands of ready-to-use pieces, each in its own panel.',
     animacionesTitulo: 'Drop them into your video with one click',
-    animacionesTexto:
-      'A few of the 940 Graphics pieces, captured frame by frame from the viewer. Change the text, colors, photos, and logo, and they’re yours.',
+    animacionesTexto: 'Change the text, colors, photos, and logo, and they’re yours.',
     demoTitulo: 'Move the playhead and watch it change',
-    demoTexto:
-      'Two voice templates just as they appear in the app: every scene is an animated piece from the catalog, with its own text, colors, and speed. Click one to see its settings.',
+    demoTexto: 'Every scene is an animated piece. Click one to see its settings.',
     todas: 'See every feature',
     enAccionTitulo: 'See it in action',
-    enAccionTexto: 'Recorded from the app. Pick a feature and see how it’s done.',
+    enAccionTexto: 'Pick a feature and see how it’s done.',
     avanzadoTitulo: 'The advanced stuff, on your computer',
     avanzadoTexto:
       'Background removal, motion tracking, 3D with cameras, masks, and text animators. It all works offline, with no subscription.',
@@ -240,15 +232,15 @@ const en: typeof es = {
       {
         titulo: 'It looks and checks before it hands over',
         texto:
-          'It only calls the job done if, after the last change, it looked at the frames and passed the review. With a reference video, it compares against that too.',
+          'It looks at the frames, reviews the video, and compares it with your reference.',
       },
       {
         titulo: 'Correct it while it works',
-        texto: 'Whatever you type while it builds reaches it as a correction. If you stop it, it hands over what it has so far.',
+        texto: 'Write to it while it builds and it adjusts on the go.',
       },
       {
         titulo: 'Your project stays safe',
-        texto: 'It works in its own folder or on a copy of your project. Its changes land as a single step: “Undo agent changes” or Ctrl+Z.',
+        texto: 'Its changes land as a single step you can undo with Ctrl+Z.',
       },
     ],
     caminos: {
@@ -279,7 +271,7 @@ const en: typeof es = {
         },
         {
           nombre: 'Web demo',
-          texto: 'To try it without installing anything: the same app in the browser, with window.primecut so an AI can drive it. It doesn’t save projects or export with FFmpeg.',
+          texto: 'Try it in the browser, with nothing to install. An AI drives it with window.primecut.',
           uso: "window.primecut.orden({ orden: 'estado' })",
         },
         {
@@ -293,35 +285,32 @@ const en: typeof es = {
     otroAgente: 'Already use another agent?',
     otroAgenteTexto: 'They connect through MCP or the console that comes with Prime Cut Pro, with the same tools as the Agent screen.',
     descargarTitulo: 'Start today, for free',
-    descargarTexto: 'Every feature, no account, no subscription. With the installer or from the Microsoft Store.',
+    descargarTexto: 'Every feature, no account, no subscription.',
     preguntasTitulo: 'Frequently asked questions',
     verPreguntas: 'See all questions',
   },
   bloques: {
     masSobre: (nombre: string) => `More about ${nombre}`,
     instalador: 'Installer',
-    instaladorTexto: 'Signed by Microsoft: it installs without the Windows warning and stays up to date.',
+    instaladorTexto: 'Every feature, always up to date.',
     gratis: 'Free',
     paraSiempre: 'forever',
     descargarInstalador: 'Download free',
-    version: (v: string) => `Version ${v}. Installs for your user only, no administrator permissions needed.`,
     necesitas: 'You need:',
-    webview: 'WebView2 (included with Windows 11 and almost always with Windows 10)',
-    nadaMas: 'Nothing else',
-    tiendaTexto: 'The same copy, from its page in the store.',
+    webview: 'WebView2, included with Windows 11',
     ffmpegNota: 'FFmpeg is free software under the GPL license. Learn more at',
   },
   loNuevo: {
     titulo: 'What’s new',
     todas: 'See everything new',
     lista: [
-      { cuando: 'Available now', titulo: 'Now on the Microsoft Store', texto: 'Free and signed by Microsoft: it installs without the Windows warning, and the Store keeps it up to date.', tienda: 'Open in the Store' },
+      { cuando: 'Available now', titulo: 'Now on the Microsoft Store', texto: 'Free, one click, always up to date.', tienda: 'Open in the Store' },
       { cuando: 'Coming in 1.9.2', titulo: 'Animated HTML', texto: 'Write HTML, CSS or JavaScript, with GSAP or canvases, and it plays inside the video, frame by frame.' },
       { cuando: 'Coming in 1.9.2', titulo: 'Video with code', texto: 'A module to program the video and see it right away. With a table you get one video per row.' },
-      { cuando: 'Coming in 1.9.2', titulo: 'Animate in place', texto: 'Shrink a video, move it to a corner and animate it: the entrance starts from there and does not send it back to the center.' },
+      { cuando: 'Coming in 1.9.2', titulo: 'Animate in place', texto: 'Shrink a video, move it to a corner, and animate it from there.' },
     ] as Novedad[],
   },
-  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', tiendaAntes: 'Get it from', tienda: 'Microsoft Store', otros: 'In testing' },
+  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', tiendaAntes: 'Get it from', tienda: 'Microsoft Store', otros: 'Beta' },
   modulos: {
     barra: 'Prime Cut Pro modules',
     video: (nombre: string) => `The ${nombre} panel of Prime Cut Pro in motion`,
@@ -357,7 +346,6 @@ const en: typeof es = {
   },
   enAccion: { lista: 'Features in motion', barra: 'Prime Cut Pro', pronto: (version: string) => `Coming in ${version}` },
   avanzado: {
-    nota: 'Cutout and tracking done with Prime Cut Pro on the same shot.',
     enlace: 'How background removal works',
   },
   video: {

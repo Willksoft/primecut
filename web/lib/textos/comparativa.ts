@@ -37,7 +37,7 @@ const es = {
     },
     {
       nombre: 'Funciona en',
-      textos: ['Windows (Mac y Linux, en pruebas)', 'Windows y Mac', 'Windows y Mac', 'Solo Mac', 'Windows, Mac y Linux'],
+      textos: ['Windows (Mac y Linux, en beta)', 'Windows y Mac', 'Windows y Mac', 'Solo Mac', 'Windows, Mac y Linux'],
     },
     { nombre: 'Sin suscripción ni cuenta', casillas: ['s', 'n', 'n', 's', 's'] },
     {
@@ -93,8 +93,6 @@ const es = {
   ] satisfies FilaComparativa[],
   nota:
     'Precios de lista en EE. UU. (diciembre de 2026); Adobe, en plan anual pagado cada mes. Cámbialos por los de tu país y mira siempre la web de cada programa.',
-  honesto:
-    'Lo que Prime Cut Pro no hace (todavía): no abre proyectos de After Effects (.aep), y el etalonaje de cine y la mezcla de audio profesional de DaVinci Resolve o Premiere van más lejos.',
   descargar: 'Descargar gratis',
 }
 
@@ -118,7 +116,7 @@ const en: typeof es = {
     },
     {
       nombre: 'Runs on',
-      textos: ['Windows (Mac and Linux, in testing)', 'Windows and Mac', 'Windows and Mac', 'Mac only', 'Windows, Mac and Linux'],
+      textos: ['Windows (Mac and Linux, in beta)', 'Windows and Mac', 'Windows and Mac', 'Mac only', 'Windows, Mac and Linux'],
     },
     { nombre: 'No subscription or account', casillas: ['s', 'n', 'n', 's', 's'] },
     {
@@ -174,8 +172,6 @@ const en: typeof es = {
   ] satisfies FilaComparativa[],
   nota:
     'US list prices (December 2026); Adobe on its annual plan paid monthly. Convert them to your country’s prices and always check each program’s own website.',
-  honesto:
-    'What Prime Cut Pro does not do (yet): it does not open After Effects projects (.aep), and the cinema-grade color grading and professional audio mixing of DaVinci Resolve or Premiere go further.',
   descargar: 'Download free',
 }
 

@@ -390,7 +390,7 @@ const REFRACT = `
 let engine: { canvas: OffscreenCanvas; gl: WebGL2RenderingContext; programs: Map<string, WebGLProgram>; textures: WebGLTexture[] } | null = null
 
 function start() {
-  if (engine) return engine
+  if (engine && !engine.gl.isContextLost()) return engine
   const canvas = new OffscreenCanvas(2, 2)
   const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true })!
   const buffer = gl.createBuffer()

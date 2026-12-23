@@ -35,7 +35,6 @@ export function Avanzado({ lang }: { lang: Idioma }) {
     <>
       <Destacados lang={lang} />
       <p className="destacados__nota">
-        {x.nota}{' '}
         <Link href={ruta(lang, '/funciones/quitar-fondo')}>
           {x.enlace} <ArrowRight aria-hidden="true" />
         </Link>

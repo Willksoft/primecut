@@ -54,7 +54,6 @@ export function Comparativa({ lang }: { lang: Idioma }) {
           </tbody>
         </table>
       </div>
-      <p className="comparativa__honesto">{x.honesto}</p>
       <p className="planes__nota">{x.nota}</p>
     </div>
   )

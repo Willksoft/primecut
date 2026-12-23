@@ -7,7 +7,7 @@ const lista: Funcion[] = [
     nombre: 'Timeline',
     titulo: 'A timeline to arrange your pieces',
     resumen:
-      'Your animated pieces, text and clips live on a layered timeline with up to 64 video and 64 audio tracks and keyboard shortcuts. It is there to put everything together; the animation is what matters.',
+      'Your animated pieces, text and clips live on a layered timeline with up to 64 video and 64 audio tracks and keyboard shortcuts.',
     seoTitulo: 'Layered timeline for your motion graphics on Windows',
     seoDescripcion:
       'A layered timeline to arrange your motion graphics: 64 video and 64 audio tracks, multicam, several timelines, pre-render, and 5.1 sound.',
@@ -22,7 +22,7 @@ const lista: Funcion[] = [
           'Animated pieces, text, shapes and clips are layers: you move them, animate them with keyframes and arrange them on the timeline. You can change every key in Settings.',
       },
       {
-        titulo: 'Real editing',
+        titulo: 'Complete editing',
         texto:
           'Markers, groups, compound clips, split screen, and multicam that aligns itself by sound. With two or more cameras, the 1, 2… keys choose which one you see.',
       },
@@ -220,7 +220,7 @@ const lista: Funcion[] = [
       {
         titulo: 'On your computer',
         texto:
-          'The speech model downloads once (148 MB) and then works offline. Always check the result, especially with noise or background music.',
+          'The speech model downloads once (148 MB) and then works offline.',
       },
       {
         titulo: 'Styled text',
@@ -265,10 +265,6 @@ const lista: Funcion[] = [
       {
         titulo: 'Or ask the agent',
         texto: '“Assemble these takes with this script, remove the silences and add subtitles.” The agent does it in your project, and you can retouch it.',
-      },
-      {
-        titulo: 'What it does not do',
-        texto: 'It does not judge tone or smile: if you like a sentence better in another take, you choose. With a lot of background noise, the transcript may fail.',
       },
     ],
   },
@@ -342,11 +338,6 @@ const lista: Funcion[] = [
         titulo: 'Chroma key, if you have one',
         texto: 'With a green or blue background, the color is detected automatically and you adjust tolerance, edge, and spill.',
       },
-      {
-        titulo: 'What it doesn\'t do',
-        texto:
-          'It\'s a portrait model, built for people: it hasn\'t been tested with objects, animals, or groups, and it doesn\'t replace a well-shot chroma key.',
-      },
     ],
   },
   {
@@ -387,11 +378,6 @@ const lista: Funcion[] = [
         titulo: 'With AI too',
         texto:
           'Agents have the same tools: ask them to cover a face, pin your ad to a screen or clean up a dark video.',
-      },
-      {
-        titulo: 'What it doesn\'t do',
-        texto:
-          'It does not detect faces on its own: you mark the area. If what it follows gets covered or leaves the frame, you have to mark it again from there.',
       },
     ],
   },
@@ -756,16 +742,16 @@ export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => 
 export const porSlug = (slug: string) => funciones.find((f) => f.slug === slug)
 
 export const pasos = [
-  { titulo: 'Install', texto: 'Download the installer and open it: Microsoft signs it and it downloads the rest by itself. You can also install it from the Microsoft Store.' },
+  { titulo: 'Install', texto: 'Download Prime Cut Pro and open it.' },
   { titulo: 'Import or pick a template', texto: 'Drag in your videos, photos, and music, open one of the 59 templates and change the text, or ask the agent.' },
   { titulo: 'Export', texto: 'Press Ctrl+E, choose the network, and save the video to your computer.' },
 ]
 
 export const preguntas = [
-  { p: 'Is it really free?', r: 'Yes. Download the installer and use every feature, with no account or subscription.' },
+  { p: 'Is it really free?', r: 'Yes. Every feature, with no account or subscription.' },
   {
     p: 'Is it a free After Effects alternative?',
-    r: 'It is made for the same kind of work: keyframes with curves, motion paths, 3D with cameras, masks, text animators, Lottie and SVG, and 940 ready-made pieces. It does not open After Effects projects or use its plugins, and it does not do everything After Effects does, but for ads, intros, and animated graphics you do not need a subscription.',
+    r: 'It is made for the same kind of work: keyframes with curves, motion paths, 3D with cameras, masks, text animators, Lottie and SVG, and 940 ready-made pieces. It works with its own projects (.primecut) and its own plugins.',
   },
   {
     p: 'Can I make logo intros, animated text, and ads for Reels, TikTok, and Shorts?',
@@ -779,12 +765,12 @@ export const preguntas = [
     p: 'Is it open source?',
     r: 'Yes, under the MIT license. The code is at github.com/Willksoft/primecut; third-party material, such as some sounds, is marked in AVISOS-DE-TERCEROS.md.',
   },
-  { p: 'Is the app in English?', r: 'Not yet. Prime Cut Pro’s interface is in Spanish for now. This website is in English and Spanish.' },
+  { p: 'Is the app in English?', r: 'The app is in Spanish. This website is in English and Spanish.' },
   {
     p: 'Are my videos uploaded anywhere?',
     r: 'No. Everything happens on your computer: no account, no cloud, and no telemetry. Projects are saved in Documents\\Prime Cut Pro.',
   },
-  { p: 'Does it work on Mac or on a phone?', r: 'On Mac and Linux, yes, in testing: they are on the download page (Mac with Apple Silicon or Intel; Linux as an AppImage or .deb). Where it is tested is 64-bit Windows 10 and 11. Not on phones.' },
+  { p: 'Does it work on Mac or on a phone?', r: 'On Mac and Linux, yes, in beta. Not on phones.' },
   {
     p: 'What is FFmpeg and do I have to install it?',
     r: 'FFmpeg is the program that reads and writes videos. You don\'t have to install it: Prime Cut Pro includes it.',
@@ -811,6 +797,6 @@ export const preguntas = [
   },
   {
     p: 'How do I update?',
-    r: 'From 1.9.2 on, it updates itself: once a day it checks for a new version, downloads it while you work and installs it when you close the app. If you would rather decide, turn off "Update by itself" in Settings → General and it will only tell you, with an "Update" button (which is how earlier versions work). Your projects stay in Documents\\Prime Cut Pro. The Microsoft Store copy is updated by the Store; on Mac and Linux you download the new package.',
+    r: 'On Windows, the Microsoft Store updates it by itself. On Mac and Linux, download the new package. Your projects are kept.',
   },
 ]

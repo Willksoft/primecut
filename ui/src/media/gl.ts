@@ -6,6 +6,7 @@
 import { isOwn, sidesAt } from '../model/ktrans'
 import { COUNT, isAnimated, paramsAt } from '../model/animfx'
 import type { Keying } from '../model/chroma'
+import { encendido } from './encendido.ts'
 import { HALO_RADIUS, type EdgeSteps } from '../model/cutout'
 import { homography, invert3, type Corners } from '../model/mask'
 import { LUT_SIZE, saturationMatrix, stages, type Color } from '../model/color'
@@ -303,7 +304,7 @@ interface Target {
 
 class Painter {
   readonly canvas = new OffscreenCanvas(2, 2)
-  private gl: WebGL2RenderingContext
+  readonly gl: WebGL2RenderingContext
   private programs = new Map<string, WebGLProgram>()
   private targets: Target[] = []
   private width = 2
@@ -533,7 +534,10 @@ color = vec4(mix(under.rgb, mixed, layer.a * u_opacity), 1.0);`
 
 const painters: Partial<Record<'large' | 'small', Painter>> = {}
 /** Las miniaturas de los paneles usan otro: así no se rehacen los lienzos de la vista previa. */
-const gl = (width: number) => (painters[width <= 256 ? 'small' : 'large'] ??= new Painter())
+const gl = (width: number) => {
+  const cual = width <= 256 ? 'small' : 'large'
+  return (painters[cual] = encendido(painters[cual], () => new Painter()))
+}
 
 /** Los mismos números que usa Effects.cs, relativos al tamaño de la imagen. */
 function steps({ id, amount }: Applied, width: number, height: number, time: number): [string, Values][] {

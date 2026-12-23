@@ -1,4 +1,4 @@
-<!-- fuente: README.md 6e1ebf28926c -->
+<!-- fuente: README.md e78b869567bd -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -33,16 +33,11 @@ All the videos, on the [website](https://primecutpro.app/en#en-accion), and the 
 
 ## Download
 
-Free, no account and no administrator permissions. The installers are in the
-[latest release](https://github.com/Willksoft/primecut/releases/latest):
+Free, no account, for Windows 10 and 11:
 
-| Installer | What it includes |
-|---|---|
-| [Download free](https://get.microsoft.com/installer/download/9MX0FSRC4MQQ) | The recommended one: Microsoft signs it, so it installs without the Windows warning. It is under 1 MB and downloads the rest |
-| [`PrimeCutPro-Setup.exe`](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe) | The full one, not signed: it includes FFmpeg and works without internet or without the Microsoft Store |
-
-The first one installs the same copy as its page on the **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**, which
-updates itself from the Store.
+- **[Download free](https://get.microsoft.com/installer/download/9MX0FSRC4MQQ)**
+- **[Microsoft Store](https://apps.microsoft.com/detail/9MX0FSRC4MQQ)**
+- [Full installer](https://github.com/Willksoft/primecut/releases/latest/download/PrimeCutPro-Setup.exe), for computers without internet
 
 **Try without installing:** [primecutpro.app/demo](https://primecutpro.app/demo) is the same editor in the
 browser (best on a computer, with Chrome or Edge). You edit videos from your own computer, which are not uploaded anywhere,
@@ -50,15 +45,9 @@ and you use the templates and the pieces. Export records the video while it play
 What only the application does: save projects, export at 1080p or 4K fast, automatic subtitles, voice, sounds and
 the AI agent.
 
-**Update:** from 1.9.2 on, it updates itself. Once a day it checks for a new version, downloads it while you work and
-installs it when it closes («Restart» («Reiniciar») does it right away); your projects, sounds and settings stay. If the
-download is cut off, it carries on where it was; on a metered connection it only notifies you. A built or test copy opens the
-download instead. In **Settings → General** (**«Configuración → General»**) there are «Update by itself» («Actualizar sola»), the notice, «Check now» («Buscar ahora») and «Save report» («Guardar informe»: your computer, the versions and the latest errors,
-no projects, to send from Support). The installer is not signed, so Windows may warn you the first time («More info»
-(«Más información») → «Run anyway» («Ejecutar de todas formas»)). To sign it, `instalador/crear.ps1` calls
-[`instalador/firmar.ps1`](instalador/firmar.ps1), which uses `signtool` if there is a certificate:
-`PRIMECUT_FIRMA_HUELLA` (one installed in Windows) or `PRIMECUT_FIRMA_PFX` and `PRIMECUT_FIRMA_CLAVE`, with
-`PRIMECUT_FIRMA_SELLO` optional. Without them it does not sign and carries on.
+**Update:** it updates itself, and your projects, sounds and settings are kept. In **Settings → General**
+(**«Configuración → General»**) there are «Update by itself» («Actualizar sola»), «Check now» («Buscar ahora») and
+«Save report» («Guardar informe»), to send from Support.
 
 ## Requirements
 

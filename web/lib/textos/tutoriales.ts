@@ -7,7 +7,7 @@ const es = {
   metaDescripcion:
     'Tutoriales en video de Prime Cut Pro: importar, plantillas, texto animado, piezas, transiciones, animaciones, efectos, cámara lenta, video encima, formas y cristal, cámaras, plugins, notificaciones, sonido, color y formato vertical.',
   entrada:
-    'Cada uno enseña una cosa paso a paso, con la interfaz de verdad. Pulsa un paso para saltar a ese momento.',
+    'Paso a paso. Pulsa uno para saltar a ese momento.',
   pasos: 'Pasos',
   masDetalle: 'Más detalle en la documentación',
   probarDemo: 'Pruébalo en el navegador',
@@ -26,7 +26,7 @@ const en: typeof es = {
   metaDescripcion:
     'Prime Cut Pro video tutorials: importing, templates, animated text, animated graphics, transitions, animations, effects, slow motion, picture in picture, shapes and glass, cameras, plugins, notifications, sound, color and vertical format.',
   entrada:
-    'Each one shows one thing step by step, with the real interface (which is in Spanish). Click a step to jump to that moment.',
+    'Step by step, with the app in Spanish. Click a step to jump to that moment.',
   pasos: 'Steps',
   masDetalle: 'More detail in the docs',
   probarDemo: 'Try it in your browser',
