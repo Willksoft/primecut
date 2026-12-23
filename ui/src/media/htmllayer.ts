@@ -40,6 +40,9 @@ const cuadros = new Map<string, ImageBitmap>()
 const ultimos = new Map<string, ImageBitmap>()
 const enCurso = new Map<string, Promise<void>>()
 const errores = new Map<string, string>()
+/** Cuántas veces seguidas falló el cuadro de una capa: una espera larga en un equipo ocupado se repite, no se da por rota. */
+const tropiezos = new Map<string, number>()
+const TROPIEZOS = 2
 const oyentes = new Set<() => void>()
 let faltan = 0
 
@@ -278,6 +281,7 @@ function cuadro(capa: string, hecho: Preparado, t: number, ancho: number, alto: 
     pintar(hecho, instante, ancho, alto)
       .then((imagen) => {
         guardar(clave, imagen)
+        tropiezos.delete(capa)
         const anterior = ultimos.get(capa)
         ultimos.set(capa, imagen)
         if (anterior && anterior !== imagen && ![...cuadros.values()].includes(anterior)) setTimeout(() => anterior.close())
@@ -286,7 +290,10 @@ function cuadro(capa: string, hecho: Preparado, t: number, ancho: number, alto: 
         else for (const oyente of oyentes) oyente()
       })
       .catch((error: unknown) => {
-        errores.set(capa, error instanceof Error ? error.message : String(error))
+        const veces = (tropiezos.get(capa) ?? 0) + 1
+        tropiezos.set(capa, veces)
+        if (veces >= TROPIEZOS) errores.set(capa, error instanceof Error ? error.message : String(error))
+        // Con error o sin él, se vuelve a dibujar: si aún le queda un intento, se pide otra vez.
         avisarPrimero()
       })
       .finally(() => {

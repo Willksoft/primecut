@@ -46,12 +46,14 @@ async function draw(job: Job): Promise<void> {
     await nextPaint()
     await until(() => player.settled, 15_000)
     // Una capa HTML llega después y en dos pasos (se prepara y se pinta): se espera hasta que no pida nada más.
-    for (let vuelta = 0; vuelta < 40; vuelta++) {
+    // Dos vueltas seguidas sin novedad: con un equipo ocupado, el visor puede tardar en repintar lo que acaba de llegar.
+    const limite = performance.now() + 120_000
+    for (let quietas = 0; quietas < 2 && performance.now() < limite; ) {
       const antes = faltanHtml()
       await esperarHtml()
       await nextPaint()
-      await until(() => player.settled, 15_000)
-      if (faltanHtml() === antes) break
+      const pintado = await until(() => player.settled, 15_000)
+      quietas = pintado && faltanHtml() === antes ? quietas + 1 : 0
     }
     const stage = document.querySelector<HTMLCanvasElement>('.stage canvas')
     if (!stage) throw new Error('No encuentro el visor.')

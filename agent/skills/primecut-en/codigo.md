@@ -75,6 +75,7 @@ Every project made from code is recorded with its fingerprint. If someone change
 - **Libraries**: `<script src>` only over https from `cdn.jsdelivr.net`, `unpkg.com` or `cdnjs.cloudflare.com`. The app downloads them once, keeps them and puts them inside; any other source is removed with a warning. A `<script type="module">` cannot import from the internet: use the UMD build (`gsap.min.js`).
 - **Isolated**: the script cannot see the app, files or the internet (no `fetch`). Iframes, `<link>` and `javascript:` are removed; `@import` and internet `url()` in the CSS load nothing.
 - **GSAP**: animate with a normal timeline, without pausing it; second 0 is the start of the layer.
+- **Looping canvases**: if the drawing calls itself with `requestAnimationFrame(f)`, do not reuse `f` inside it (a point, a curve): you hide it and the drawing stays on the first frame or fails. Look at two moments of the layer, not one. To compute motion use `performance.now()`, not a counter.
 
 ```html
 <div class="box"></div>

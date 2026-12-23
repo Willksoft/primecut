@@ -60,6 +60,8 @@ class Marco {
   private en = 0
   private cola: Promise<unknown> = Promise.resolve()
   private alListo?: () => void
+  /** Cuántos cuadros tiene encargados: mientras haya alguno no se puede cerrar. */
+  encargos = 0
   private readonly pendientes = new Map<number, (xhtml: string) => void>()
 
   constructor(
@@ -109,7 +111,8 @@ class Marco {
   /** El XHTML del cuadro en el segundo `t` de la capa. */
   ir(t: number): Promise<string> {
     const hecho = this.cola.then(() => this.irYa(t))
-    this.cola = hecho.catch(() => undefined)
+    this.encargos++
+    this.cola = hecho.catch(() => undefined).finally(() => this.encargos--)
     return hecho
   }
 
@@ -156,10 +159,13 @@ export function cuadroConGuion(clave: string, documento: string, ancho: number, 
   else marco = new Marco(documento, ancho, alto, alError)
   // El último usado, al final: se cierran primero los que llevan más tiempo sin usarse.
   marcos.set(clave, marco)
-  while (marcos.size > ABIERTOS) {
-    const [vieja, sobra] = marcos.entries().next().value!
+  const cuadro = marco.ir(t)
+  // Uno que está pintando no se cierra: su cuadro no llegaría nunca y la capa se quedaría esperando.
+  for (const [vieja, sobra] of marcos) {
+    if (marcos.size <= ABIERTOS) break
+    if (sobra.encargos) continue
     marcos.delete(vieja)
     sobra.cerrar()
   }
-  return marco.ir(t)
+  return cuadro
 }
