@@ -4,6 +4,7 @@
  * Con «pintor», una sola aplicación atiende varios pedidos seguidos (sin arrancar cada vez).
  */
 import { loadMapsIn } from './media/geo'
+import { esperarHtml, faltanHtml } from './media/htmllayer'
 import { loadPromoIn } from './media/promoassets'
 import { loadSamples } from './media/samples'
 import { fontsReady } from './media/titles'
@@ -44,6 +45,14 @@ async function draw(job: Job): Promise<void> {
     // Que el cuadro recién pintado llegue al lienzo y, si una imagen acaba de entrar, que se repinte.
     await nextPaint()
     await until(() => player.settled, 15_000)
+    // Una capa HTML llega después y en dos pasos (se prepara y se pinta): se espera hasta que no pida nada más.
+    for (let vuelta = 0; vuelta < 40; vuelta++) {
+      const antes = faltanHtml()
+      await esperarHtml()
+      await nextPaint()
+      await until(() => player.settled, 15_000)
+      if (faltanHtml() === antes) break
+    }
     const stage = document.querySelector<HTMLCanvasElement>('.stage canvas')
     if (!stage) throw new Error('No encuentro el visor.')
     const width = Math.min(job.width || stage.width, stage.width)
