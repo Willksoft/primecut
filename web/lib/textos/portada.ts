@@ -118,7 +118,7 @@ const es = {
       { cuando: 'Llega con la 1.9.2', titulo: 'Anima sin perder el sitio', texto: 'Encoge un video, llévalo a una esquina y anímalo desde ahí.' },
     ] as Novedad[],
   },
-  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', tiendaAntes: 'Consíguela en', tienda: 'Microsoft Store', otros: 'Beta' },
+  botonDescarga: { descargarGratis: 'Descargar gratis', paraMac: 'Descargar para Mac', paraLinux: 'Descargar para Linux', enviar: 'Enviar a mi PC', copiado: 'Enlace copiado', tiendaAntes: 'Consíguela en', tienda: 'Microsoft Store', otros: 'Beta' },
   modulos: {
     barra: 'Módulos de Prime Cut Pro',
     video: (nombre: string) => `Panel ${nombre} de Prime Cut Pro en movimiento`,
@@ -310,7 +310,7 @@ const en: typeof es = {
       { cuando: 'Coming in 1.9.2', titulo: 'Animate in place', texto: 'Shrink a video, move it to a corner, and animate it from there.' },
     ] as Novedad[],
   },
-  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', tiendaAntes: 'Get it from', tienda: 'Microsoft Store', otros: 'Beta' },
+  botonDescarga: { descargarGratis: 'Download free', paraMac: 'Download for Mac', paraLinux: 'Download for Linux', enviar: 'Send to my PC', copiado: 'Link copied', tiendaAntes: 'Get it from', tienda: 'Microsoft Store', otros: 'Beta' },
   modulos: {
     barra: 'Prime Cut Pro modules',
     video: (nombre: string) => `The ${nombre} panel of Prime Cut Pro in motion`,
