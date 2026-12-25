@@ -141,7 +141,7 @@ export interface State {
   /** Pestaña abierta del módulo «Texto»: así se puede llegar directo a las animaciones. */
   textTab: TextTab
   /** Pestaña elegida en el panel derecho. */
-  inspectorTab: 'text' | 'style' | 'video' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
+  inspectorTab: 'text' | 'style' | 'video' | 'cutout' | 'motion' | 'speed' | 'color' | 'audio' | 'more' | 'info'
   /** Los efectos fijos se ponen en movimiento. */
   liveFx: boolean
   /** El clip cuyas esquinas se están arrastrando en el visor. */
@@ -572,16 +572,18 @@ export function beginChange(): () => void {
 }
 
 export function undo(): void {
-  const previous = get().past.at(-1)
-  if (!previous) return
-  const current = snapshot()
+  const last = get().past.at(-1)
+  if (!last) return
+  const { only, ...previous } = last
+  const current = { ...snapshot(), ...(only ? { only } : {}) }
   set((s) => ({ ...previous, past: s.past.slice(0, -1), future: [...s.future, current] }))
 }
 
 export function redo(): void {
-  const next = get().future.at(-1)
-  if (!next) return
-  const current = snapshot()
+  const last = get().future.at(-1)
+  if (!last) return
+  const { only, ...next } = last
+  const current = { ...snapshot(), ...(only ? { only } : {}) }
   set((s) => ({ ...next, future: s.future.slice(0, -1), past: [...s.past, current] }))
 }
 

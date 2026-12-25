@@ -1,14 +1,30 @@
 /** Moverse por el panel derecho: bajar hasta la tarjeta que se pide, saber en cuál se está y buscar un ajuste. */
-import { useEffect, useLayoutEffect, useState, type RefObject, type SyntheticEvent } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useState, type RefObject, type SyntheticEvent } from 'react'
 import { useStore } from '../store'
 import type { Tab } from './InspectorParts'
 
 /** El último tema atendido: al volver a montarse el panel no se repite lo ya hecho. */
-let handled: Tab = 'video'
+let handled: Tab | null = 'video'
+/** Vuelve a mirar qué tarjeta se pide, con el panel ya abierto. */
+let look: (() => void) | null = null
+
+/** Pide una tarjeta desde un menú: se abre y se baja hasta ella aunque sea la misma que la última vez. */
+export function askCard(inspectorTab: Tab): void {
+  handled = null
+  useStore.setState({ inspectorTab })
+  look?.()
+}
 
 /** Cuando se pide un tema desde fuera (un menú, un comando), se abre su primera tarjeta y se baja hasta ella. */
 export function useAskedCard(body: RefObject<HTMLElement | null>): void {
   const wanted = useStore((s) => s.inspectorTab)
+  const [, again] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    look = again
+    return () => {
+      look = null
+    }
+  }, [])
   useEffect(() => {
     if (wanted === handled) return
     const host = body.current

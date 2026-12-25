@@ -75,6 +75,7 @@ Cada proyecto hecho desde código queda apuntado con su huella. Si después algu
 - **Bibliotecas**: `<script src>` solo por https desde `cdn.jsdelivr.net`, `unpkg.com` o `cdnjs.cloudflare.com`. La aplicación las baja una vez, las guarda y las mete dentro; las demás se quitan con aviso. Un `<script type="module">` no puede importar de internet: usa la versión UMD (`gsap.min.js`).
 - **Aislado**: el guion no ve la aplicación, ni archivos, ni internet (sin `fetch`). Se quitan iframes, `<link>` y `javascript:`; `@import` y `url()` de internet en el CSS no cargan nada.
 - **GSAP**: anima con una línea de tiempo normal, sin pausarla; el segundo 0 es el principio de la capa.
+- **Lienzos que se repiten**: si el dibujo se llama a sí mismo con `requestAnimationFrame(f)`, no uses `f` para otra cosa dentro (un punto, una curva): la tapas y el dibujo se queda en el primer cuadro o falla. Mira dos instantes de la capa, no uno. Para calcular el movimiento usa `performance.now()`, no un contador.
 
 ```html
 <div class="caja"></div>

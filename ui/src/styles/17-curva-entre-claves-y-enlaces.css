@@ -413,9 +413,12 @@
   outline-offset: 5px;
 }
 
+/* Azul translúcido, el mismo que en el timeline (SELECT_BLUE en theme.ts). */
 .multi-marquee {
-  border: 1px solid var(--accent);
-  background: var(--accent-soft-strong);
+  --select-blue: 47 140 255;
+
+  border: 1px solid rgb(var(--select-blue));
+  background: rgb(var(--select-blue) / 25%);
 }
 
 .sel-box {

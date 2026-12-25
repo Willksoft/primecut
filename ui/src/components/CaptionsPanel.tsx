@@ -22,6 +22,7 @@ import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { ModuleHeader } from './ModuleHeader'
 import { Dock } from './Dock'
 import { Tile } from './Tile'
+import { TranslateRow } from './TranslateRow'
 import { searchable } from '../i18n/lang'
 
 const LANGUAGES: [string, string][] = [
@@ -196,6 +197,7 @@ export function CaptionsPanel({ filter = '', onFilter }: { filter?: string; onFi
       )}
 
       <div className="fields caption-fields">
+        {count > 0 && <TranslateRow />}
         <label htmlFor="caption-language">Idioma de la voz</label>
         <select id="caption-language" value={choice.language} onChange={(e) => setCaptions({ language: e.target.value })}>
           {LANGUAGES.map(([id, name]) => (

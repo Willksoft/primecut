@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 7873fbde9e25 -->
+<!-- fuente: CHANGELOG.md e1b8a721a083 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -14,6 +14,10 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - “Code” module: write the video in code, press “View” (Ctrl+Enter) and it is built in the viewer right away. It opens and saves .mjs files.
 - Video with code: a .mjs file with format, length and layers becomes a project you adjust like any other. With a table you get one video per row, and with “--vigilar” it is rebuilt every time you save.
 - Animations start from where you placed the layer: shrink a video, move it to a corner and animate it there.
+- “Remove background” in plain sight: right-click the clip or open its properties, for people or with chroma key. In “Put behind” you choose the photo or video for the new background.
+- Translate subtitles: turn the ones you have into another language with the AI you connect, with the same style and timing.
+- Undo in a single clip (Ctrl+Alt+Z or right-click): take back its latest changes and leave the rest as it is.
+- Select several clips with a blue box, also by dragging from the space below the tracks.
 - Steadier effects and materials in projects with many layers, in the viewer and on export.
 - Agents see “Animated HTML” layers when they look at the project frames.
 - Agent screen: “Report content”, below each reply.

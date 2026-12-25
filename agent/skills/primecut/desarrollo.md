@@ -1,6 +1,6 @@
 # Desarrollo: trabajar en el código de Prime Cut Pro
 
-**Interno: no viaja con la aplicación instalada.** Es para quien tiene el repositorio y modifica la interfaz, el motor, la aplicación de escritorio o el agente. Para hacer videos, la guía es `lecciones` (con la skill y los estándares). Para añadir efectos, transiciones, piezas o materiales: `ampliar`.
+**Interno: no viaja con la aplicación instalada.** Es para quien cambia el código. Para hacer videos: `lecciones`. Para añadir efectos, transiciones, piezas o materiales: `ampliar`.
 
 ## Reglas de quien manda en el proyecto
 
@@ -9,7 +9,7 @@
 - **No leas ni muestres `.env`.** No empaquetes instaladores salvo que lo pidan.
 - Los textos de la interfaz y los comentarios van en **español**. Cada texto nuevo lleva su inglés en `ui/src/i18n/en.json` (hay prueba); en C#, `Idioma.T`.
 - **No cierres la aplicación abierta de la persona** para compilar: compila a otra carpeta (`dotnet build src/PrimeCut.App -c Release -o <carpeta>`) y úsala con `PRIMECUT_APP`.
-- **Calidad del código** (`npm run check` en la raíz: tipos de `ui/` y de `agent/`, linter y pruebas; lo corre también `.github/workflows/ci.yml`): sin `any` (lo que llega de fuera es `unknown` y se estrecha con un lector o una interfaz: ver `str`/`num`/`optNum` en `agent/tools.ts` y `Probe` en `agent/video.ts`); sin `catch` vacío (hace algo o explica en un comentario por qué se ignora); sin código sin usar; un archivo que pasa de unas 800 líneas se parte por temas (como `ui/src/styles/` y los parciales de `MainWindow`). El agente se escribe en TypeScript que Node ejecuta sin comprobar tipos: `tsc -p agent` es quien los comprueba.
+- **Calidad del código** (`npm run check` en la raíz: tipos de `ui/` y de `agent/`, linter y pruebas; lo corre también `.github/workflows/ci.yml`): sin `any` (lo que llega de fuera es `unknown` y se estrecha con un lector o una interfaz: ver `str`/`num`/`optNum` en `agent/tools.ts` y `Probe` en `agent/video.ts`); sin `catch` vacío (hace algo o explica en un comentario por qué se ignora); sin código sin usar; un archivo que pasa de unas 800 líneas se parte por temas (como `ui/src/styles/` y los parciales de `MainWindow`). Node ejecuta el TypeScript del agente sin comprobar tipos: los comprueba `tsc -p agent`.
 - Convenciones de la interfaz: paneles y barra de módulos salen de las distribuciones (`ui/src/model/layouts.ts`), no de CSS suelto; cada categoría abre en «Todas» con un desplegable (`Dropdown.tsx`), no con fichas; cada diseño sale **una vez** (color, fondo y acabado van en ajustes); el control por IA va encendido de fábrica; lo animado lleva desenfoque de movimiento y los cambios de pantalla, transición.
 - **Todo lo de cada proyecto listo va a la biblioteca** (elementos, fondos, textos, materiales, animaciones y movimientos reutilizables): cada proyecto en capas sueltas con nombre «Grupo: parte» entra solo.
 - Todo lo nuevo de la aplicación va también al agente (`agent/`), a la ayuda y a la skill, para que cualquier IA haga lo mismo que una persona. Las tres copias de la skill (`agent/skills`, `.claude/skills`, `.agents/skills`) tienen que ser idénticas (una prueba lo exige).
@@ -24,8 +24,8 @@
 
 ## Git y fusiones (varias ramas a la vez)
 
-- **`git checkout --theirs <archivo>` sustituye el archivo entero**, no solo el trozo en conflicto: se perdieron los cambios del otro lado. Resuelve **trozo a trozo** (quita el lado que no quieres entre las marcas `<<<<<<<` / `=======` / `>>>>>>>`) o con una fusión de tres vías (`git merge-file`). Después ejecuta pruebas.
-- Dos agentes arreglaron lo mismo de dos maneras (aceptar fuentes `web:`): tras fusionar, deja **una sola** validación.
+- **`git checkout --theirs <archivo>` sustituye el archivo entero**, no solo el trozo en conflicto. Resuelve **trozo a trozo** o con una fusión de tres vías (`git merge-file`). Después ejecuta pruebas.
+- Si dos agentes arreglaron lo mismo de dos maneras, deja **una sola** al fusionar.
 - Antes de `git worktree remove`, quita los **enlaces** (`rmdir` de la unión a `node_modules`): si no, se lleva el destino.
 - No hagas `git add -A` sobre una carpeta que puede tener gigas (los restos de una exportación cortada): primero mira qué hay. Si `git add` queda a medias, borra `.git/index.lock` (comprueba que no hay otro `git` en marcha).
 - Los agentes en paralelo van cada uno en su rama; **comprueba** lo que entregan (se les escapan copias de la skill y rutas absolutas).
@@ -34,14 +34,14 @@
 ## Pruebas de la aplicación (`--selftest`)
 
 - El timeline vacío ya trae un clip de fondo (`-1`): usa `isBase`/`isBlank`.
-- Para `edit` hacen falta **dos videos distintos** (el mismo dos veces se junta) y 40 s de material. `tracks`, `extras`, `frame`, `montage`, `text` y `more` piden material que no siempre se tiene: antes de culpar a un cambio, ejecútalas en la versión anterior.
-- Una ficha de la biblioteca que «tarda en salir» quizá no ha llegado (cargan al bajar): búscala. Lo cargado aparte va en `LoadGuard`.
+- Para `edit` hacen falta **dos videos distintos** (el mismo dos veces se junta) y 40 s de material. `tracks`, `extras`, `frame`, `montage`, `text` y `more` piden material propio: antes de culpar a un cambio, ejecútalas en la versión anterior.
+- Las fichas de la biblioteca cargan al bajar: búscalas. Lo cargado aparte va en `LoadGuard`.
 
 ## Windows y la consola
 
 - Cada llamada de Bash empieza sin `DOTNET_ROOT`: expórtalo (`export DOTNET_ROOT="C:\\Program Files\\dotnet"`) en la misma orden que lance la aplicación.
 - `PRIMECUT_APP` apunta al `.exe` compilado que se usa para ver cuadros y exportar; tras cambiar la interfaz o el motor, recompila **a otra carpeta**.
-- Un script largo pegado en un `<<'E'` se cortó a medias y colapsa las barras invertidas: guárdalo en un archivo y ejecútalo.
+- Un script largo pegado en un `<<'E'` se corta: guárdalo en un archivo.
 - Python no ve `/tmp` de Git Bash: usa rutas de Windows o `cygpath -w`.
 - Antes de borrar para liberar espacio: **solo lo tuyo** (carpeta de trabajo, cachés que se regeneran). No toques datos de la persona.
 

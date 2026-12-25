@@ -2,14 +2,14 @@
  * «agente»: la pantalla «Agente» de punta a punta con el harness de verdad y el guion simulado (sin
  * red ni clave): un video nuevo, otro encargo sobre él, abrirlo en el editor, un cambio sobre el
  * proyecto abierto que entra solo, «Deshacer lo del agente» y qué pasa si la persona toca el proyecto
- * mientras trabaja. Parte de la autoprueba de la aplicación (selftest.ts, que la llama).
+ * mientras trabaja; y traducir los subtítulos con ese mismo modelo. Parte de la autoprueba de la aplicación (selftest.ts, que la llama).
  */
 import { startAgente, useAgente, vista } from './agente'
 import { DENUNCIAR_IA } from './denunciar'
 import { platform } from './platform'
 import { setPref } from './preferences'
 import { currentStep, markStep, sleep, state, until } from './selftest-shared'
-import { useStore } from './store'
+import { setSubtitles, useStore } from './store'
 import { TITLE } from './model/title'
 
 const boton = (texto: string) =>
@@ -226,6 +226,22 @@ export async function agentScreen(): Promise<object> {
     boton('Volver al editor')!.click()
     await sleep(200)
     checks['«Volver al editor» cierra la pantalla'] = !document.querySelector('.agente') || 'sigue abierta'
+
+    markStep('traducir los subtítulos')
+    setSubtitles([
+      { from: 0.2, to: 1.2, text: 'Welcome home.' },
+      { from: 1.4, to: 2.4, text: 'Come in.' },
+    ])
+    useStore.setState({ section: 'captions', selection: [] })
+    const traducir = () => document.querySelector<HTMLButtonElement>('.library .caption-translate')
+    await until(() => Boolean(traducir()), 'que salga «Traducir»')
+    const pasos = state().past.length
+    traducir()!.click()
+    await until(() => textos().includes('Traducido: Come in.'), 'que lleguen los subtítulos traducidos', 60_000)
+    checks['los subtítulos salen traducidos, cada uno en su sitio'] =
+      state().items.some((i) => i.title?.text === 'Traducido: Welcome home.' && Math.abs(i.at - 0.2) < 0.05) || textos().join(' | ')
+    checks['y se deshacen de una vez'] = state().past.length === pasos + 1 || `${pasos} → ${state().past.length}`
+    await platform.snap('subtitulos-traducidos')
     return { checks }
   } catch (e) {
     return { checks, error: (e as Error).message, paso: currentStep() }

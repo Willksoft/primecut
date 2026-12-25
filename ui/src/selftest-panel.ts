@@ -66,10 +66,10 @@ export async function rightPanel(): Promise<object> {
   useStore.setState({ selection: [state().clips[0].id], inspectorTab: 'video' })
   await sleep(600)
   const closed = (card: string) => Boolean(panel().querySelector(`.section[data-card="${card}"] .section-title[aria-expanded="false"]`))
-  checks['video: lo común a la vista'] = (seen('Transformar') && seen('Sonido') && seen('Velocidad') && closed('chroma')) || cardTitles().join()
+  checks['video: lo común a la vista'] = (seen('Transformar') && seen('Sonido') && seen('Velocidad') && closed('background')) || cardTitles().join()
   await walk('video', ['Transformar', 'Sonido', 'Velocidad', 'Máscara', 'Color', 'Animar', 'Información'])
   await openCards('Curva')
-  checks['video: lo avanzado en sus tarjetas'] = (seen('Croma') && seen('Máscara') && Boolean(panel().querySelector('.curve'))) || cardTitles().join()
+  checks['video: lo avanzado en sus tarjetas'] = (seen('Quitar fondo') && seen('Máscara') && Boolean(panel().querySelector('.curve'))) || cardTitles().join()
   // «Velocidad…» del menú del timeline baja hasta su tarjeta.
   panel().querySelector('.inspector-body')!.scrollTop = 0
   useStore.setState({ inspectorTab: 'speed' })

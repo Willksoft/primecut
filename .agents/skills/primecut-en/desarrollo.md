@@ -1,6 +1,6 @@
 # Development: working on the Prime Cut Pro code
 
-**Internal: it does not ship with the installed app.** It is for whoever has the repository and modifies the interface, the engine, the desktop app or the agent. To make videos, the guide is `lecciones` (with the skill and the standards). To add effects, transitions, pieces or materials: `ampliar`.
+**Internal: it does not ship with the installed app.** For whoever changes the code. To make videos: `lecciones`. To add effects, transitions, pieces or materials: `ampliar`.
 
 ## Rules from whoever runs the project
 
@@ -9,7 +9,7 @@
 - **Do not read or show `.env`.** Do not package installers unless asked.
 - Interface texts and comments are in **Spanish**. Every new text carries its English in `ui/src/i18n/en.json` (there is a test); in C#, `Idioma.T`.
 - **Do not close the person's open app** to build: build to another folder (`dotnet build src/PrimeCut.App -c Release -o <carpeta>`) and use it with `PRIMECUT_APP`.
-- **Code quality** (`npm run check` at the root: types for `ui/` and `agent/`, linter and tests; `.github/workflows/ci.yml` runs it too): no `any` (what comes from outside is `unknown` and is narrowed with a reader or an interface: see `str`/`num`/`optNum` in `agent/tools.ts` and `Probe` in `agent/video.ts`); no empty `catch` (do something or explain in a comment why it is ignored); no unused code; a file over about 800 lines is split by topic (like `ui/src/styles/` and the `MainWindow` partials). The agent is written in TypeScript that Node runs without type checking: `tsc -p agent` is what checks them.
+- **Code quality** (`npm run check` at the root: types for `ui/` and `agent/`, linter and tests; `.github/workflows/ci.yml` runs it too): no `any` (what comes from outside is `unknown` and is narrowed with a reader or an interface: see `str`/`num`/`optNum` in `agent/tools.ts` and `Probe` in `agent/video.ts`); no empty `catch` (do something or explain in a comment why it is ignored); no unused code; a file over about 800 lines is split by topic (like `ui/src/styles/` and the `MainWindow` partials). Node runs the agent's TypeScript without type checking: `tsc -p agent` checks it.
 - Interface conventions: panels and the module bar come from the layouts (`ui/src/model/layouts.ts`), not loose CSS; each category opens on “All” with a dropdown (`Dropdown.tsx`), not with cards; each design appears **once** (color, background and finish go in settings); AI control is on by default; whatever is animated carries motion blur and screen changes, a transition.
 - **Everything in each ready-made project goes to the library** (elements, backgrounds, texts, materials, animations and reusable movements): each project as loose layers named “Group: part” enters on its own.
 - Everything new in the app also goes to the agent (`agent/`), the help and the skill, so any AI can do the same as a person. The three copies of the skill (`agent/skills`, `.claude/skills`, `.agents/skills`) must be identical (a test requires it).
@@ -24,8 +24,8 @@
 
 ## Git and merges (several branches at once)
 
-- **`git checkout --theirs <archivo>` replaces the whole file**, not just the conflicting chunk: the other side's changes were lost. Resolve **chunk by chunk** (remove the side you do not want between the `<<<<<<<` / `=======` / `>>>>>>>` markers) or with a three-way merge (`git merge-file`). Then run tests.
-- Two agents fixed the same thing in two ways (accepting `web:` fonts): after merging, leave **a single** validation.
+- **`git checkout --theirs <archivo>` replaces the whole file**, not just the conflicting chunk. Resolve **chunk by chunk** (remove the side you do not want between the `<<<<<<<` / `=======` / `>>>>>>>` markers) or with a three-way merge (`git merge-file`). Then run tests.
+- If two agents fixed the same thing in two ways, leave **a single** one after merging.
 - Before `git worktree remove`, remove the **links** (`rmdir` of the junction to `node_modules`): otherwise it takes the target with it.
 - Do not `git add -A` on a folder that may hold gigabytes (leftovers of a cut-off export): look at what is there first. If `git add` stops halfway, delete `.git/index.lock` (check that no other `git` is running).
 - Parallel agents each go on their own branch; **check** what they deliver (skill copies and absolute paths slip past them).
@@ -34,14 +34,14 @@
 ## App tests (`--selftest`)
 
 - The empty timeline already brings a background clip (`-1`): use `isBase`/`isBlank`.
-- `edit` needs **two different videos** (the same one twice gets merged) and 40 s of material. `tracks`, `extras`, `frame`, `montage`, `text` and `more` ask for material you do not always have: before blaming a change, run them on the previous version.
-- A library card that “takes long to show up” may not have arrived (they load on scroll): look for it. What is loaded separately goes in `LoadGuard`.
+- `edit` needs **two different videos** (the same one twice gets merged) and 40 s of material. `tracks`, `extras`, `frame`, `montage`, `text` and `more` need specific material: before blaming a change, run them on the previous version.
+- Library cards load on scroll: look for them. What is loaded separately goes in `LoadGuard`.
 
 ## Windows and the console
 
 - Each Bash call starts without `DOTNET_ROOT`: export it (`export DOTNET_ROOT="C:\\Program Files\\dotnet"`) in the same command that launches the app.
 - `PRIMECUT_APP` points to the built `.exe` used to take frames and export; after changing the interface or the engine, rebuild **to another folder**.
-- A long script pasted into a `<<'E'` got cut off halfway and collapses backslashes: save it to a file and run that.
+- A long script pasted into a `<<'E'` gets cut off: save it to a file and run that.
 - Python does not see Git Bash's `/tmp`: use Windows paths or `cygpath -w`.
 - Before deleting to free space: **only your own things** (work folder, caches that regenerate). Do not touch the person's data.
 
@@ -49,6 +49,7 @@
 
 - **An exact frame:** `-ss` right at its second sometimes gives the next one: seek half a frame earlier (`seekArgs` in `agent/video.ts`). Test it with `.nut` (exact times), not `.mkv` (it rounds them and hides it); in `.nut` the duration does not count the last frame. Test grays between 16 and 235: outside they are clipped when going through YUV.
 - **The still viewer does not recompose:** `present()` on every `requestAnimationFrame` burned almost two cores with a large project, also in the windowless painter (FFmpeg ran 3 to 7 times slower). Whatever changes the image without moving the time marks `repaint` or calls `refresh()`.
+- **The graphics card can switch off mid-way** (heavy load, a driver restart) and come back with empty canvases and `ImageBitmap`s. Anything that keeps a hand-made `OffscreenCanvas` or `ImageBitmap` signs up with `alVolverGrafica(() => cache.clear())` (`ui/src/media/grafica.ts`); WebGL painters are requested through `encendido()`. To test it, end the `--type=gpu-process` process of your own test window while it renders frames.
 - **The console:** a yes or no after a yes/no option is its value (`--completo true`), not text to look for.
 
 ## How the code is laid out (short map)

@@ -120,13 +120,16 @@ export type CanvasInk = ReturnType<typeof canvasColors>
  */
 export const LETRA_INTERFAZ = '"Google Sans Flex Variable", "Inter Variable", Inter, "Segoe UI", sans-serif'
 
+/** El azul del recuadro de elegir (en la hoja de estilos, --select-blue): se reconoce igual sobre cualquier clip. */
+export const SELECT_BLUE = '47 140 255'
+
 /** Los tonos del degradado de la marca (--holo en 00-base.css); con tema claro, los hondos de --holo-line. */
 const HOLO = ['#c9b8ff', '#9fd8ff', '#b8ffe4', '#ffe9b0', '#ffc2ea', '#b9a6ff']
 const HOLO_DEEP = ['#8f74ff', '#35a9ea', '#2cc196', '#e2a832', '#e66bb2', '#8467ff']
 
 /**
  * El degradado de la marca entre dos puntos de un canvas, para lo que en la hoja de estilos va con el degradado
- * (la pista principal, el recuadro de elegir arrastrando). `alpha` lo aclara para rellenos.
+ * (la pista principal). `alpha` lo aclara para rellenos.
  */
 export function holoPaint(g: CanvasRenderingContext2D, dark: boolean, x0: number, y0: number, x1: number, y1: number, alpha = 1): CanvasGradient {
   const paint = g.createLinearGradient(x0, y0, x1, y1)

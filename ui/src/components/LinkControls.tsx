@@ -93,7 +93,7 @@ export function LinkControls({ id }: { id: number }) {
             <select
               value={behind}
               disabled={!anyCutout}
-              title={anyCutout ? undefined : 'Primero quita el fondo a la persona: en su video, pestaña «Más», «Quitar fondo».'}
+              title={anyCutout ? undefined : 'Primero quita el fondo a la persona: clic derecho sobre su video, «Quitar fondo…».'}
               onChange={(e) => commands.setBehind(id, e.target.value === '' ? null : e.target.value === 'all' ? 'all' : Number(e.target.value))}
             >
               <option value="">Nada</option>
@@ -105,7 +105,7 @@ export function LinkControls({ id }: { id: number }) {
               ))}
             </select>
           </label>
-          {!anyCutout && <p className="note">Para pasar por detrás de una persona, primero quítale el fondo a su video (pestaña «Más»).</p>}
+          {!anyCutout && <p className="note">Para pasar por detrás de una persona, primero quítale el fondo a su video (clic derecho, «Quitar fondo…»).</p>}
           {item.behind && <p className="note">Esta capa se ve por detrás de la persona recortada: el texto pasa detrás de ella.</p>}
         </>
       )}

@@ -439,6 +439,10 @@
 }
 
 /* Las cuatro alturas del subtítulo, en una línea a todo lo ancho. */
+.caption-translate {
+  grid-column: 1 / -1;
+}
+
 .library .caption-fields > .segmented {
   grid-column: 1 / -1;
   flex-wrap: nowrap;

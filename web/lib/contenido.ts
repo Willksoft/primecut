@@ -262,6 +262,10 @@ const lista: Funcion[] = [
         texto: '34 estilos de subtítulos, 617 captions palabra por palabra y miles de letras. Los subtítulos se guardan y se importan como .srt.',
       },
       {
+        titulo: 'En otro idioma',
+        texto: 'Tradúcelos con la IA que conectes: conservan su estilo y sus tiempos.',
+      },
+      {
         titulo: 'Sonido limpio',
         texto: 'Fundidos, música que baja con la voz, voz en off, narrador, reducción de ruido y ecualizador.',
       },
@@ -372,6 +376,10 @@ const lista: Funcion[] = [
       {
         titulo: 'Croma, si lo tienes',
         texto: 'Con fondo verde o azul, el color se detecta solo y ajustas la tolerancia, el borde y el reflejo.',
+      },
+      {
+        titulo: 'Otro fondo detrás',
+        texto: 'Elige una foto o un video en «Poner detrás» y ocupa el sitio del fondo, con la misma duración.',
       },
     ],
   },

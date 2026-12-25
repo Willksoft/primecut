@@ -17,6 +17,7 @@ The app opens off screen, runs the actions in order with the same functions as i
 - `subtitulos` — automatic subtitles or captions: `idioma`; `estilo` (an id from `plantillasDeSubtitulos`: `viral`, `palabra:<id>` one word at a time, `texto:<id>`, `anim:<id>` go word by word; `estilo:<id>` or none, whole sentences); `color`, `colorTexto`, `altura` (arriba, centro, abajo or 0 to 1).
 - `ponerSubtitulos` — yours: `lineas [{de,a,texto}]`, `srt` (path) or `palabras [{de,a,texto}]` (one per word: each enters at its exact moment); plus the style fields above.
 - `estiloSubtitulos` (new style, same text and times), `plantillasDeSubtitulos` (lists the styles), `leerSubtitulos`, `guardarSubtitulos` (`archivo` .srt).
+- `traducirSubtitulos` — puts the subtitles in another language keeping style and times: `textos` [your translation of each of the `frases` returned by `leerSubtitulos`, in order].
 - `elegirTomas` — several takes of the same thing on the main track: keeps the best take of each sentence. `guion` (the script, one sentence per line: assembled in that order, the rest removed); `aplicar` false only lists sentences and takes; `elegir [[sentence, take]]` changes the proposal (take 0 removes it); `idioma`.
 - `quitarSilencios` — `nivel` dB (-35), `minimo` s (0.6), `margen` s (0.15), `principales`.
 - `quitarPalabras` — cut by the text: `palabras` [numbers given by transcribir], `muletillas` true (filler words), `pausas` seconds; `idioma`.
@@ -24,6 +25,8 @@ The app opens off screen, runs the actions in order with the same functions as i
 
 ## Picture
 
+- `fondoDetras` — another background for a main-track clip whose own was removed: `principal`, `medio` (name of a photo or video in the project).
+- `deshacerClip` — `principal` or `capa`: undoes only that clip's last change (open app only).
 - `estabilizar` — `principal` or `capa`; `suavizado` 0-60 (30), `obturador` 0-100; both 0 goes back to the original.
 - `camaraLenta` — `velocidad` 0.1 to 1; `modo` movimiento (computes the in-between frames, takes minutes), fundido (fast) or no.
 - `taparZona` — covers a face, a license plate or an area and follows it: `en`, `recuadro {x,y,ancho,alto}` 0 to 1, `modo` desenfocar (blur) or pixelar, `seguir` (true).

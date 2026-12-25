@@ -227,6 +227,10 @@ const lista: Funcion[] = [
         texto: '34 subtitle styles, 617 word-by-word captions and thousands of fonts. Subtitles save and import as .srt.',
       },
       {
+        titulo: 'In another language',
+        texto: 'Translate them with the AI you connect: they keep their style and timing.',
+      },
+      {
         titulo: 'Clean sound',
         texto: 'Fades, music that ducks under the voice, voiceover, narrator, noise reduction, and equalizer.',
       },
@@ -337,6 +341,10 @@ const lista: Funcion[] = [
       {
         titulo: 'Chroma key, if you have one',
         texto: 'With a green or blue background, the color is detected automatically and you adjust tolerance, edge, and spill.',
+      },
+      {
+        titulo: 'Another background behind',
+        texto: 'Choose a photo or a video in “Put behind” and it takes the place of the background, with the same length.',
       },
     ],
   },

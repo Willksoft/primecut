@@ -59,7 +59,7 @@ export function ChromaSection({ clip }: { clip: Clip }) {
           ))}
         </>
       ) : (
-        <p className="note">Para videos grabados sobre fondo verde o azul. Pon debajo (en la principal) lo que quieras ver detrás.</p>
+        <p className="note">Para videos grabados sobre fondo verde o azul.</p>
       )}
       <ResetButton label="Restablecer el croma" hidden={!chroma} onClick={() => commands.setChroma(clip.id, CHROMA)} />
     </div>

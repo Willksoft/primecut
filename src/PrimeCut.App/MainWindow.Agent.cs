@@ -145,9 +145,56 @@ public partial class MainWindow
         var found = AgentChoices.FirstOrDefault(p => p.Id == provider);
         if (found.Id is null) throw new ArgumentException("Proveedor no válido.");
         var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
-        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
         var pasted = root.TryGetProperty("clave", out var given) && given.ValueKind == JsonValueKind.String ? given.GetString()!.Trim() : "";
         var key = pasted.Length > 0 ? pasted : found.Variable.Length > 0 ? AgentKey(AgentSettingsRead(), found.Variable) : null;
+        return await AgentOnceAsync([script, "--modelos", "--proveedor", provider], found.Variable, key, TimeSpan.FromSeconds(30),
+            "El proveedor tardó demasiado en dar sus modelos.", "No se pudo leer la lista de modelos.");
+    }
+
+    /// <summary>
+    /// Traduce las frases de los subtítulos con el modelo elegido en Agentes (<c>--traducir</c>): el proveedor recibe
+    /// esas frases y nada más del proyecto.
+    /// </summary>
+    private async Task<JsonNode?> AgentTranslateAsync(JsonElement root)
+    {
+        var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
+        var (provider, model, variable, key) = AgentChosen();
+        var request = JsonSerializer.Serialize(new
+        {
+            idioma = root.GetProperty("idioma").GetString() ?? "",
+            lineas = root.GetProperty("lineas").EnumerateArray().Select(l => l.GetString() ?? "").ToArray(),
+        });
+        var file = AgentTemporary(".json", request);
+        try
+        {
+            return await AgentOnceAsync([script, "--traducir", file, "--proveedor", provider, "--modelo", model], variable, key, TimeSpan.FromMinutes(15),
+                "La IA tardó demasiado en traducir. Vuelve a probar.", "No se pudieron traducir los subtítulos.");
+        }
+        finally
+        {
+            File.Delete(file);
+            agentTemporary.Remove(file);
+        }
+    }
+
+    /// <summary>El modelo elegido y su clave; si falta la clave, dice cómo ponerla.</summary>
+    private (string Provider, string Model, string Variable, string? Key) AgentChosen()
+    {
+        var settings = AgentSettingsRead();
+        var provider = settings["proveedor"]?.GetValue<string>() ?? AgentDefaultProvider;
+        var model = settings["modelo"]?.GetValue<string>() ?? AgentDefaultModel;
+        var chosen = AgentChoices.FirstOrDefault(p => p.Id == provider);
+        if (chosen.Id is null) throw new InvalidOperationException("Elige el modelo del agente.");
+        var key = chosen.Variable.Length > 0 ? AgentKey(settings, chosen.Variable) : null;
+        if (key is null && chosen.Variable.Length > 0 && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(chosen.Variable)))
+            throw new InvalidOperationException($"Falta la clave de {chosen.Name}: pulsa el modelo, abajo, y pégala.");
+        return (provider, model, chosen.Variable, key);
+    }
+
+    /// <summary>Lanza el harness para una sola cosa y lee la línea JSON que escribe. La clave solo viaja en su variable.</summary>
+    private static async Task<JsonNode?> AgentOnceAsync(string[] words, string variable, string? key, TimeSpan most, string late, string failed)
+    {
+        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
         var start = new ProcessStartInfo(node.path)
         {
             UseShellExecute = false,
@@ -157,12 +204,12 @@ public partial class MainWindow
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        foreach (var word in new[] { script, "--modelos", "--proveedor", provider }) start.ArgumentList.Add(word);
-        if (key is not null) start.Environment[found.Variable] = key;
+        foreach (var word in words) start.ArgumentList.Add(word);
+        if (key is not null) start.Environment[variable] = key;
         using var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo lanzar el agente.");
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var limit = new CancellationTokenSource(most);
         try
         {
             await process.WaitForExitAsync(limit.Token);
@@ -170,10 +217,10 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
-            throw new InvalidOperationException("El proveedor tardó demasiado en dar sus modelos.");
+            throw new InvalidOperationException(late);
         }
         var line = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim();
-        if (process.ExitCode != 0 || line is null) throw new InvalidOperationException((await errors).Trim() is { Length: > 0 } why ? why : "No se pudo leer la lista de modelos.");
+        if (process.ExitCode != 0 || line is null) throw new InvalidOperationException((await errors).Trim() is { Length: > 0 } why ? why : failed);
         return JsonNode.Parse(line);
     }
 
@@ -263,14 +310,7 @@ public partial class MainWindow
         if (request.Length == 0) throw new InvalidOperationException("Escribe qué video quieres.");
         var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
         var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
-        var settings = AgentSettingsRead();
-        var provider = settings["proveedor"]?.GetValue<string>() ?? AgentDefaultProvider;
-        var model = settings["modelo"]?.GetValue<string>() ?? AgentDefaultModel;
-        var chosen = AgentChoices.FirstOrDefault(p => p.Id == provider);
-        if (chosen.Id is null) throw new InvalidOperationException("Elige el modelo del agente.");
-        var key = chosen.Variable.Length > 0 ? AgentKey(settings, chosen.Variable) : null;
-        if (key is null && chosen.Variable.Length > 0 && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(chosen.Variable)))
-            throw new InvalidOperationException($"Falta la clave de {chosen.Name}: pulsa el modelo, abajo, y pégala.");
+        var (provider, model, variable, key) = AgentChosen();
 
         // Una carpeta nueva por encargo, que el harness usa tal cual.
         var work = Path.Combine(AgentFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Slug(request)}");
@@ -311,7 +351,7 @@ public partial class MainWindow
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var word in words) start.ArgumentList.Add(word);
-        if (key is not null) start.Environment[chosen.Variable] = key;
+        if (key is not null) start.Environment[variable] = key;
         // Los cuadros los pinta esta misma aplicación.
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PRIMECUT_APP")) && Environment.ProcessPath is { } self) start.Environment["PRIMECUT_APP"] = self;
         var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo lanzar el agente.");
@@ -323,7 +363,7 @@ public partial class MainWindow
         };
         process.BeginErrorReadLine();
         _ = Task.Run(() => AgentReadAsync(process, errors));
-        return new { carpeta = work, proveedor = chosen.Name, modelo = model };
+        return new { carpeta = work, proveedor = AgentChoices.First(p => p.Id == provider).Name, modelo = model };
     }
 
     /// <summary>Cada línea es un evento del harness: se le añade lo que la interfaz no puede leer sola y se le pasa.</summary>

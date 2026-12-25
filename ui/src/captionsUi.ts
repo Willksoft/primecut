@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { CAPTION_POSITIONS } from './model/captionlooks.ts'
 import { CAPTION_DEFAULTS, isSubtitleKind, type CaptionStyle } from './model/captions.ts'
+import { TRANSLATIONS } from './model/translate.ts'
 
 const KEY = 'captions'
 
@@ -14,9 +15,11 @@ export interface CaptionsChoice {
   text: string
   place: Place
   language: string
+  /** El idioma al que se traducen los que ya están puestos. */
+  to: string
 }
 
-const DEFAULT: CaptionsChoice = { kind: 'sub-karaoke', accent: CAPTION_DEFAULTS.accent, text: CAPTION_DEFAULTS.text, place: 'auto', language: 'es' }
+const DEFAULT: CaptionsChoice = { kind: 'sub-karaoke', accent: CAPTION_DEFAULTS.accent, text: CAPTION_DEFAULTS.text, place: 'auto', language: 'es', to: 'es' }
 
 const hex = (value: unknown, usual: string) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : usual)
 
@@ -34,6 +37,7 @@ export function readChoice(raw: string | null): CaptionsChoice {
     text: hex(data.text, DEFAULT.text),
     place: data.place === 'auto' || CAPTION_POSITIONS.some(([id]) => id === data.place) ? (data.place as Place) : DEFAULT.place,
     language: typeof data.language === 'string' && /^[a-z]{2,4}$/.test(data.language) ? data.language : DEFAULT.language,
+    to: TRANSLATIONS.some(([id]) => id === data.to) ? data.to! : DEFAULT.to,
   }
 }
 
@@ -41,8 +45,8 @@ export const useCaptions = create<CaptionsChoice>()(() => readChoice(localStorag
 
 export function setCaptions(patch: Partial<CaptionsChoice>): void {
   useCaptions.setState(patch)
-  const { kind, accent, text, place, language } = useCaptions.getState()
-  localStorage.setItem(KEY, JSON.stringify({ kind, accent, text, place, language }))
+  const { kind, accent, text, place, language, to } = useCaptions.getState()
+  localStorage.setItem(KEY, JSON.stringify({ kind, accent, text, place, language, to }))
 }
 
 /** Lo elegido como estilo para poner o cambiar subtítulos. */

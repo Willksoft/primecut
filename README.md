@@ -227,10 +227,11 @@ Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus 
 - **Subtítulos:** importar y guardar `.srt`, o **escribirlos solos** a partir de la voz. Lo segundo pide descargar una
   vez el modelo de voz (148 MB, queda en `%LOCALAPPDATA%\Prime Cut Pro\Models`); después funciona sin internet.
   En un equipo modesto tarda cerca de lo que dura el video. Revisa siempre el resultado, sobre todo con ruido o música
-  de fondo.
+  de fondo. **Traducir a** los pasa a otro idioma con la IA que tengas en *Agentes*, sin perder el estilo ni los tiempos.
 
 ### Montaje
 
+- **Deshacer en un clip** (`Ctrl+Alt+Z` o clic derecho): vuelve atrás lo último que cambió en él sin tocar el resto.
 - **Revisar antes de añadir:** el botón de corchetes en la biblioteca; `I` y `O` marcan el trozo que se añade.
 - **Reemplazar** (`R`): pone el archivo elegido en la biblioteca donde estaba el clip seleccionado.
 - **Herramienta de ajuste** (`T`): arrastra un corte para moverlo, o el centro de un clip para cambiar qué parte se ve.
@@ -397,7 +398,8 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
 - **Recortar trazos y repetidor** (formas): el trazo se dibuja solo o da vueltas; copias en fila, abanico o espiral.
 - **Enlazar capas** (pestaña *Más*): **Seguir a** otra capa (se mueve, crece y gira con ella) y **Recortar con** una
   forma o un texto, por dentro o por fuera.
-- **Quitar fondo (personas):** separa a una persona del fondo **sin pantalla verde, sin internet y sin GPU**, con el
+- **Quitar fondo** (clic derecho sobre el clip → *Quitar fondo…*), con **Poner detrás** para elegir la foto o el video
+  que se ve de fondo. **Persona:** separa a una persona del fondo **sin pantalla verde, sin internet y sin GPU**, con el
   pelo, las manos y las telas finas con transparencia suave y estable de un cuadro al siguiente (modelo MODNet,
   Apache-2.0, en la CPU con onnxruntime; ver `docs/QUITAR-FONDO.md`). Se analiza una vez (en segundo plano; unos
   minutos en un video de 40 s) y se puede quitar y volver a poner el fondo al instante, ajustar el borde (contraer o
@@ -405,7 +407,7 @@ Todo en el panel de la derecha, pestaña **Ajustes**; lo que se ve es lo que se 
   texto, forma, pieza, foto o video puede ir **«Detrás de» la persona** (*Más → Información*): el texto pasa por detrás
   de ella, también con varias capas y con el movimiento y las claves del video. Los agentes lo hacen con
   `primecut_quitar_fondo` y `"detras": true` en `primecut_capas`.
-- **Croma:** quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
+- **Croma** (en la misma tarjeta): quita el fondo verde o azul; el color se detecta solo y se ajustan tolerancia, borde y reflejo.
 - **Máscara:** círculo, rectángulo, mitad, franja, estrella, corazón, **texto** (la imagen dentro de las letras) o
   **libre** (puntos dibujados sobre el visor), con giro, difuminado e invertir. Hasta ocho a la vez, que suman, restan
   o dejan lo común.
@@ -553,7 +555,7 @@ eliminar). Debajo, las pestañas que le valen:
 |---|---|
 | Pieza o texto | **Contenido** (textos, fotos, logo) · **Estilo** (colores, letra, tamaño, posición) · **Animar** (entrada, salida, sonido, claves) · **Más** |
 | Forma | **Estilo** · **Animar** · **Más** |
-| Video o foto | **Básico** (posición, velocidad, volumen) · **Color** · **Audio** · **Animar** · **Más** (quitar fondo, croma, máscara, estabilizar, recortar, curva) |
+| Video o foto | **Básico** (posición, quitar fondo, velocidad, volumen) · **Color** · **Audio** · **Animar** · **Más** (máscara, estabilizar, recortar, curva) |
 
 En **Más → Información** se le puede poner **nombre a una capa**: es el que enseña el timeline.
 
@@ -815,7 +817,7 @@ esquinas para arrastrar**, medidas sobre el tamaño de la pieza. Solo deforma el
 
 **Fondo de la pieza** (a la derecha) quita la tarjeta, o el mar y las calles de un mapa, y la deja sobre el video.
 
-**Timeline:** arrastrando en un hueco de las pistas se traza un **recuadro** que elige todo lo que toca (con Ctrl o Mayús,
+**Timeline:** arrastrando en un hueco de las pistas o debajo de ellas se traza un **recuadro** que elige todo lo que toca (con Ctrl o Mayús,
 además de lo ya elegido). Al mover, soltar o estirar, las piezas se pegan **al ras** de sus vecinas sin pisarlas.
 
 ## Voz, texto y ritmo

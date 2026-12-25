@@ -75,7 +75,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Animación | Entradas, salidas, mientras dura, fotogramas clave, seguimiento, reencuadre automático. Capas que siguen a otra, recorte con otra capa y curvas por tramo. Cualquier propiedad con sus claves y su curva, anclaje, estirado, inclinación, recortar trazos y repetidor. Trayectorias curvas, orientación, desenfoque de movimiento en claves y cristal en formas y cajas. Pluma con transformación de figuras, deformadores, máscara animada en textos y formas y fuerza animada de efectos. Animadores de letras con selector y módulos Materiales y Animaciones. Recorte con otra capa por luminosidad, unir y excluir (formas combinadas), expresiones por propiedad (`wiggle`, `loopOut`, `time`…) y máscara animada en videos y fotos. Marioneta (puntos que doblan una capa) y piezas del catálogo convertidas en capas editables |
 | Materiales | Metal, cristal, cristal líquido, iridiscente, desenfocado, borde de luz y manchas de color en textos y formas, animables |
 | Luz y cristal | Doce elementos de interfaz con brillo y liquid glass, y seis fondos |
-| Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz |
+| Texto | 58 estilos, animaciones, miles de letras, subtítulos `.srt` y automáticos desde la voz, que se traducen con la IA conectada |
 | Audio | Biblioteca propia, fundidos, música que baja con la voz, voz en off, narrador, ruido, ecualizador |
 
 ### 3.2 Motion graphics
@@ -121,7 +121,9 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 | Versión para Mac | Hecha, sin probar en un Mac (ver §10 y `mac/LEEME.md`) |
 | Versión para Linux | Hecha, sin probar en un Linux: AppImage y .deb (ver §10) |
 | Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
-| Móvil, nube, colaboración en línea | No |
+| Móvil, nube | No |
+| Colaboración | En estudio: proyecto compartido por Google Drive |
+| Grabadora de acciones (macros) | Pendiente, después de la 1.9.2 |
 | RAW de cine (BRAW, R3D) | No: piden los programas cerrados de cada marca. El ProRes RAW se abre con el FFmpeg incluido |
 | Seguimiento de cámara 3D | No por ahora |
 

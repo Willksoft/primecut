@@ -1,7 +1,6 @@
 /** Las tarjetas del panel derecho para videos, fotos, sonidos, capas de efectos y cámaras. */
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { ChromaSection } from './ChromaSection'
-import { CutoutSection } from './CutoutSection'
+import { BackgroundSection } from './BackgroundSection'
 import { CleanSection, SphereSection } from './CleanSection'
 import { CoverSection, ReframeSection, SteadySection } from './MotionTools'
 import { SoundFxSection } from './SoundFxSection'
@@ -155,6 +154,18 @@ function PlaceCards({ c }: { c: InspectorCtx }) {
               Rellenar
             </button>
           </div>
+        </Section>
+      )}
+      {!adjustment && !camera && c.chosen.length === 1 && !first.inner && (
+        <Section
+          id="background"
+          ask="cutout"
+          title="Quitar fondo"
+          icon={Scissors}
+          used={Boolean((first as Clip).cutout?.on || (first as Clip).chroma)}
+          keywords="croma chroma key pantalla verde azul fondo persona recortar green screen poner otro fondo detrás"
+        >
+          <BackgroundSection clip={first as Clip} />
         </Section>
       )}
     </>
@@ -392,22 +403,12 @@ function ColorCard({ c }: { c: InspectorCtx }) {
   )
 }
 
-/** Quitar el fondo, croma, recorte, reencuadre, esquinas y estabilizar: lo que se usa de vez en cuando. */
+/** Recorte, reencuadre, esquinas y estabilizar: lo que se usa de vez en cuando. */
 function RepairCards({ c }: { c: InspectorCtx }) {
   const { chosen, first, ids, connected, info, crop, on, framing, cropped } = c
   const one = chosen.length === 1 && !first.inner
   return (
     <>
-      {one && (
-        <>
-          <Section id="cutout" ask="more" title="Quitar fondo (personas)" icon={Scissors}>
-            <CutoutSection key={`${first.id}-${(first as Clip).mediaId}`} clip={first as Clip} />
-          </Section>
-          <Section id="chroma" ask="more" title="Croma (pantalla verde)" icon={Pipette}>
-            <ChromaSection key={first.id} clip={first as Clip} />
-          </Section>
-        </>
-      )}
       {!first.inner && (
         <Section
           id="crop"

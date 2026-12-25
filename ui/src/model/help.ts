@@ -88,6 +88,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Abre «Subtítulos»: arriba, «Escribir subtítulos solos» escucha la voz del video y pone cada frase en tarjetas cortas animadas al ritmo de las palabras.',
           'Arriba hay dos pestañas, que no son lo mismo: «Captions» (palabras que se animan al ritmo de la voz: primero «Por palabras», una palabra cada vez como en los videos de inmobiliarias, con las que mandan grandes en otra letra; luego los textos animados de la biblioteca como plantillas completas —con un clic cada caption sale con su letra, degradado, resplandor, sombras y modo de fusión—, luego más de 60 plantillas propias y todas las animaciones por palabra de Textos) y «Subtítulos» (la frase entera, quieta, con los más de 30 estilos del grupo «Subtítulos» de Textos). Elige una, el color de realce, el del texto y la altura.',
           'Si ya hay subtítulos en el timeline, al pulsar otra plantilla se cambian todos a la vez, con los mismos textos y tiempos. Ctrl+Z lo deshace.',
+          '«Traducir a» pasa a otro idioma los que ya están puestos, con el mismo estilo y los mismos tiempos. Lo hace la IA que tengas en «Agentes».',
           '«Importar .srt» trae subtítulos de un archivo (las palabras se reparten por igual en cada frase) y «Guardar .srt» los guarda.',
           'La primera vez hay que descargar el modelo de voz (148 MB); después funciona sin conexión. Elige el idioma de la voz.',
         ],
@@ -393,6 +394,11 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Elige el archivo nuevo en la biblioteca.', 'Elige el clip del timeline y pulsa R. Conserva su sitio y su duración.'],
       },
       {
+        title: 'Deshacer solo en un clip',
+        steps: ['Clic derecho sobre el clip → «Deshacer en este clip», o elígelo y pulsa Ctrl+Alt+Z.', 'Repítelo para ir más atrás: el resto del timeline se queda como está.'],
+        tips: ['Vuelve atrás lo que cambiaste en el clip: color, efectos, texto, velocidad, animación. Moverlo, recortarlo o borrarlo se deshace con Ctrl+Z.'],
+      },
+      {
         title: 'Marcadores y grupos',
         steps: ['Ctrl+M pone un marcador; doble clic le cambia el nombre.', 'Ctrl+G agrupa lo elegido y Ctrl+Mayús+G lo desagrupa.', 'Doble clic en una capa de un grupo (en el timeline o en el visor) entra en el grupo para editarla sola; haz clic fuera para salir.', 'Clic derecho sobre un grupo → «Desagrupar» o «Crear clip compuesto» (la precomposición).'],
         tips: ['Los marcadores se exportan como capítulos en MP4, MOV, MKV, WebM y M4A.'],
@@ -400,7 +406,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Elegir varias capas y alinearlas',
         steps: [
-          'En el visor, Mayús o Ctrl + clic suma o quita una capa, y arrastrar desde un sitio vacío (o con Mayús) dibuja un recuadro que elige las que toca. En el timeline vale igual, y Ctrl+A elige todo.',
+          'En el visor, Mayús o Ctrl + clic suma o quita una capa, y arrastrar desde un sitio vacío (o con Mayús) dibuja un recuadro que elige las que toca. En el timeline vale igual: arrastra desde un hueco de las pistas o desde el espacio de debajo. Ctrl+A elige todo.',
           'Arrastra cualquiera de las elegidas sobre el video para moverlas juntas.',
           'A la derecha, «Alinear y repartir»: alinear por un borde o por el centro, repartir con huecos iguales y ordenar en fila, columna o cuadrícula. «Entre sí» usa las capas; «Con el cuadro» (o Alt al pulsar), el video.',
         ],
@@ -678,9 +684,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Quitar el fondo de una persona',
         about: 'Separa a una persona del fondo sin pantalla verde, con el pelo y las manos suaves. Sin internet ni GPU.',
         steps: [
-          'Elige el video o la foto y, en «Más», abre «Quitar fondo (personas)».',
+          'Clic derecho sobre el video o la foto → «Quitar fondo…», o abre la tarjeta «Quitar fondo» en sus propiedades y elige «Persona».',
           'Pulsa «Quitar fondo». Se analiza una sola vez, en segundo plano (un video de 40 s tarda unos minutos en un portátil normal); puedes seguir editando y hay un botón para cancelar.',
-          'Cuando termine, la persona se ve sola y lo que pongas debajo (en la principal) se ve detrás. «Fondo quitado» lo apaga y lo enciende al instante, sin repetir el análisis.',
+          'Cuando termine, la persona se ve sola. En «Poner detrás» elige la foto o el video que quieres de fondo: el clip sube a una pista y el fondo ocupa su sitio.',
+          '«Fondo quitado» lo apaga y lo enciende al instante, sin repetir el análisis.',
           'Ajusta el borde: «Contraer / expandir», «Suavizar», «Plumado» y «Quitar halo de color» (limpia el color del fondo que se cuela en el pelo).',
         ],
         tips: [
@@ -703,8 +710,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Quitar un fondo verde (croma)',
-        steps: ['Elige el clip y, en «Más», abre «Croma (pantalla verde)».', 'El color se detecta solo; ajusta tolerancia, borde y reflejo.'],
-        tips: ['Sin pantalla verde o azul no se puede quitar el fondo.'],
+        steps: ['Clic derecho sobre el clip → «Quitar fondo…» → «Croma».', 'El color se detecta solo; ajusta tolerancia, borde y reflejo.', 'En «Poner detrás» elige la foto o el video que quieres de fondo.'],
+        tips: ['¿Sin pantalla verde o azul? Usa «Persona», al lado de «Croma».'],
       },
       {
         title: 'Máscara con letras, a mano o varias a la vez',
@@ -1174,7 +1181,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Efectos VFX para una persona recortada',
         about: 'Como los paquetes de presets de Premiere y After Effects: la persona (u objeto) recortada salta encima del plano con un golpe visual.',
         steps: [
-          'Pon el video o la foto en una pista de arriba y quítale el fondo (en «Más», «Quitar fondo (personas)»).',
+          'Pon el video o la foto en una pista de arriba y quítale el fondo (clic derecho, «Quitar fondo…»).',
           'Abre «Animar» → «Entrada» (o «Salida») y elige el grupo «VFX de recorte».',
           'Prueba Warp desde abajo, Warp brillante, Warp lateral, Tirones, Tornado, Persianas, Partículas, Crece líquido, Burbuja psicodélica, Pegatina con destello, Viaje en el tiempo, Glitch de datos, Fantasma, Clones o Brillo que se apaga.',
           'Ajusta la intensidad y la duración: entre 0,3 y 0,5 s se siente como en los reels.',

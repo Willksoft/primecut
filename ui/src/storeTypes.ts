@@ -10,6 +10,8 @@ export interface Snapshot {
   tracks: Tracks
   markers: Marker[]
   selection: number[]
+  /** El paso que vino después deshizo solo estos clips (ver model/cliphistory.ts). */
+  only?: number[]
 }
 
 /** Una línea de tiempo del proyecto (ver sequences.ts). La que se edita vive en el almacén: lo de aquí es lo último que se dejó. */

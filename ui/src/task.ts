@@ -9,6 +9,8 @@ import { addSequence, insertSequence, openSequence, removeSequence, sequenceList
 import { boxToMask, coverZone, followMask, followSurface } from './trackTools'
 import { findPlugin, type VstSlot } from './model/vst'
 import { commands } from './commands'
+import { undoClips } from './clipUndo'
+import { putBehind } from './backdropTools'
 import { platform } from './platform'
 import { canSurround, HDR_FORMATS, keepsAlpha, PRESETS, type ExportSettings } from './model/export'
 import type { Item } from './model/connected'
@@ -47,6 +49,8 @@ import {
   setWordCaptions,
   snap,
   subtitles,
+  subtitlePhrases,
+  putTranslation,
   mixTrack,
   resetMixer,
   setMaster,
@@ -131,6 +135,7 @@ function seek(a: Order, key = 'en'): number {
 const optionalSeek = (a: Order) => (a.en === undefined ? player.time : seek(a))
 
 const round = (n: number) => Math.round(n * 100) / 100
+const cue = (c: { from: number; to: number; text: string }) => ({ de: round(c.from), a: round(c.to), texto: c.text })
 
 /** Los textos animados de los proyectos listos (plantillas «texto:text-…») llegan aparte: antes de usarlos, se cargan. */
 const library = () =>
@@ -276,7 +281,22 @@ const ACTIONS: Record<string, Action> = {
       }
     },
   },
-  leerSubtitulos: { data: '', run: () => ({ lineas: subtitles().map((c) => ({ de: round(c.from), a: round(c.to), texto: c.text })) }) },
+  leerSubtitulos: { data: '', run: () => ({ lineas: subtitles().map(cue), frases: subtitlePhrases().map(cue) }) },
+  traducirSubtitulos: {
+    data: 'textos [una traducción por cada una de las «frases» de leerSubtitulos, en su orden]',
+    changes: true,
+    run: (a) => (Array.isArray(a.textos) ? { traducidas: putTranslation(a.textos.map(String), captionOptions(a)) } : fail('Falta «textos»: la traducción de cada una de las «frases» de leerSubtitulos.')),
+  },
+  fondoDetras: {
+    data: 'principal, medio (nombre o id de una foto o un video del proyecto)',
+    changes: true,
+    run: (a) => {
+      const { media, order } = state()
+      const found = order.find((id) => id === a.medio || media[id].info.name === a.medio) ?? fail(`No hay ningún archivo «${String(a.medio)}» en el proyecto: ${order.map((id) => media[id].info.name).join(', ')}.`)
+      if (!putBehind(targets(a, 1)[0], found)) fail('No se pudo: el clip tiene que estar en la pista principal y el fondo ser una foto o un video.')
+    },
+  },
+  deshacerClip: { data: 'principal(es) o capa(s)', changes: true, run: (a) => ({ cambiados: undoClips(targets(a)) }) },
   quitarPalabras: {
     data: 'idioma, palabras [números de transcribir], muletillas, pausas (segundos)',
     changes: true,

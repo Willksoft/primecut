@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { undoClips } from './clipUndo'
 import { commands } from './commands'
 import { assign, combo, keyName, keysOf, lookup, parseOverrides, reset, type Overrides } from './model/keys'
 import { useStore } from './store'
@@ -65,6 +66,7 @@ export const shortcuts: Shortcut[] = [
   { keys: ['x'], label: 'Quitar silencios…', group: 'Cortar', run: commands.showSilence },
   { keys: ['ctrl+z'], label: 'Deshacer', group: 'Organizar', run: commands.undo },
   { keys: ['ctrl+shift+z', 'ctrl+y'], label: 'Rehacer', group: 'Organizar', run: commands.redo },
+  { keys: ['ctrl+alt+z'], label: 'Deshacer en el clip elegido', group: 'Organizar', run: () => void undoClips() },
 
   { keys: ['f'], label: 'Pantalla completa', group: 'Reproducir', run: commands.fullScreen },
   { keys: ['shift+z'], label: 'Ajustar timeline a la ventana', group: 'Vista y archivo', run: () => timelineView.fit() },

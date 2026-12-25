@@ -10,6 +10,7 @@ import type { Item } from './model/connected'
 import { platform } from './platform'
 import { commit, currentSound, dismiss, exportPiece, get, laneAbove, notify, player, projectCanvas, set, textClip } from './store'
 import { styled } from './model/title'
+import { phrasesOf, withTranslation } from './model/translate'
 
 /** Los subtítulos actuales, de cualquier pista. */
 export function subtitles(): Cue[] {
@@ -75,6 +76,44 @@ export function restyleSubtitles(kind: string, look: Partial<CaptionStyle> = {})
   const done = restyleCaptions(items, kind, { ...CAPTION_DEFAULTS, ...look }, width < height)
   if (done.changed) commit(clips, { items: done.items, selection: [], time: player.time })
   return done.changed
+}
+
+/** Las frases de los subtítulos puestos, enteras: así se traducen. */
+export const subtitlePhrases = (): Cue[] => phrasesOf(get().items).map(({ from, to, text }) => ({ from, to, text }))
+
+/** Pone las frases ya traducidas (una por cada `subtitlePhrases`) en las mismas tarjetas, con su estilo y sus tiempos. */
+export function putTranslation(texts: string[], look: Partial<CaptionStyle> = {}): number {
+  const { clips, items } = get()
+  const { width, height } = projectCanvas()
+  const next = withTranslation(items, texts, { ...CAPTION_DEFAULTS, ...look }, width < height)
+  return commit(clips, { items: next, selection: [], time: player.time }) ? texts.length : 0
+}
+
+/** Pasa los subtítulos puestos a otro idioma con la IA que la persona tiene en «Agentes». */
+export async function translateSubtitles(language: string, look: Partial<CaptionStyle> = {}): Promise<void> {
+  const phrases = subtitlePhrases()
+  if (!phrases.length) return notify('No hay subtítulos que traducir.')
+  const settings = await platform.agentSettings().catch(() => null)
+  if (!settings) return notify('Traducir funciona en la aplicación de Windows. Aquí puedes guardar el .srt e importarlo traducido.')
+  const chosen = settings.proveedores.find((p) => p.id === settings.proveedor)
+  if (!settings.available || !chosen || !(chosen.guardada || chosen.entorno))
+    return notify('Para traducir, conecta una IA: elige el modelo y pega su clave.', {
+      kind: 'error',
+      action: { label: 'Conectar', run: () => void import('./agente').then((a) => (a.abrirAgente(), a.verAjustes(true))) },
+    })
+  notify('Traduciendo los subtítulos. Puedes seguir editando.', { kind: 'busy', key: 'translate' })
+  try {
+    const made = await platform.agentTranslate(language, phrases.map((p) => p.text))
+    const lines = typeof made === 'object' && made !== null ? (made as Record<string, unknown>).lineas : undefined
+    if (!Array.isArray(lines) || lines.length !== phrases.length || !lines.every((l): l is string => typeof l === 'string')) throw new Error('La IA no devolvió todas las frases. Vuelve a probar.')
+    const now = subtitlePhrases()
+    if (now.length !== phrases.length || now.some((p, i) => p.text !== phrases[i].text)) throw new Error('Los subtítulos cambiaron mientras se traducían. Vuelve a probar.')
+    dismiss('translate')
+    if (putTranslation(lines, look)) notify('Subtítulos traducidos. Revísalos: pueden tener errores. Ctrl+Z vuelve a los de antes.', { kind: 'success' })
+  } catch (e) {
+    dismiss('translate')
+    notify((e as Error).message, { kind: 'error' })
+  }
 }
 
 /** El motor escucha el timeline y devuelve las frases. */

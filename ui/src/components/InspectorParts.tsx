@@ -24,7 +24,7 @@ export const COLORS: [key: 'exposure' | 'contrast' | 'saturation' | 'temperature
 ]
 
 /** Los temas del panel. Con `inspectorTab` se pide uno desde fuera y el panel baja hasta su tarjeta. */
-export type Tab = 'text' | 'style' | 'video' | 'color' | 'audio' | 'motion' | 'more' | 'speed' | 'info'
+export type Tab = 'text' | 'style' | 'video' | 'cutout' | 'color' | 'audio' | 'motion' | 'more' | 'speed' | 'info'
 
 /** Lo escrito en «Buscar un ajuste…»: mientras haya algo, todas las tarjetas se abren para poder mirar dentro. */
 export const InspectorSearch = createContext('')

@@ -5,6 +5,7 @@ import { parseSrt } from '../model/srt'
 import { hosted, platform } from '../platform'
 import { notify, saveSubtitles, setSubtitles, subtitles, transcribe, useStore } from '../store'
 import { Sheet } from './Sheet'
+import { TranslateRow } from './TranslateRow'
 
 /** Subtítulos: escribirlos solos, traerlos de un .srt o guardarlos. */
 export function SubtitlesDialog() {
@@ -85,6 +86,7 @@ export function SubtitlesDialog() {
             </div>
           </>
         )}
+        {count > 0 && <TranslateRow />}
       </div>
       {!hosted && <p className="summary">Escribirlos solos usa el reconocimiento de voz de la aplicación de Windows. Aquí, en el navegador, puedes traerlos de un .srt.</p>}
       {hosted && model && !model.ready && (

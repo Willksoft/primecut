@@ -751,6 +751,9 @@ public partial class MainWindow : Window
                 case "agentModels":
                     result = await AgentModelsAsync(root);
                     break;
+                case "agentTranslate":
+                    result = await AgentTranslateAsync(root);
+                    break;
                 case "agentPick":
                     result = AgentPick(root);
                     break;

@@ -1,4 +1,4 @@
-<!-- fuente: README.md e78b869567bd -->
+<!-- fuente: README.md 4a915e42de87 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -228,10 +228,11 @@ If a video in the project is no longer where it was and you do not point to it w
 - **Subtitles:** import and save `.srt`, or **have them written automatically** from the voice. The latter requires downloading the voice model
   once (148 MB, it stays in `%LOCALAPPDATA%\Prime Cut Pro\Models`); after that it works without internet.
   On a modest computer it takes about as long as the video lasts. Always check the result, especially with noise or background
-  music.
+  music. **Translate to** turns them into another language with the AI you have in *Agents*, keeping the style and the timing.
 
 ### Editing
 
+- **Undo in one clip** (`Ctrl+Alt+Z` or right-click): takes back the last thing that changed in it without touching the rest.
 - **Preview before adding:** the brackets button in the library; `I` and `O` mark the part that gets added.
 - **Replace** (`R`): puts the chosen file from the library where the selected clip was.
 - **Slip tool** (`T`): drag a cut to move it, or the center of a clip to change which part is shown.
@@ -396,7 +397,8 @@ Everything in the right panel, **Settings** tab («Ajustes»); what you see is w
 - **Trim paths and repeater** (shapes): the stroke draws itself or spins; copies in a row, fan or spiral.
 - **Link layers** (*More* tab, «Más»): **Follow** another layer («Seguir a»; it moves, grows and rotates with it) and **Clip with** («Recortar con») a
   shape or a text, inside or outside.
-- **Remove background (people):** separates a person from the background **without a green screen, without internet and without a GPU**, with
+- **Remove background** (right-click the clip → *Remove background…*), with **Put behind** to choose the photo or video
+  shown as the background. **Person:** separates a person from the background **without a green screen, without internet and without a GPU**, with
   hair, hands and thin fabrics with soft transparency that is stable from one frame to the next (MODNet model,
   Apache-2.0, on the CPU with onnxruntime; see `docs/QUITAR-FONDO.md`). It is analyzed once (in the background; a few
   minutes on a 40 s video) and the background can be removed and put back instantly, the edge adjusted (shrink or
@@ -404,7 +406,7 @@ Everything in the right panel, **Settings** tab («Ajustes»); what you see is w
   text, shape, piece, photo or video can go **«Behind» the person** (*More → Information*, «Más → Información»): the text passes behind
   them, also with several layers and with the motion and keys of the video. The agents do it with
   `primecut_quitar_fondo` and `"detras": true` in `primecut_capas`.
-- **Chroma key:** removes the green or blue background; the color is detected by itself and you adjust tolerance, edge and spill.
+- **Chroma key** (in the same card): removes the green or blue background; the color is detected by itself and you adjust tolerance, edge and spill.
 - **Mask:** circle, rectangle, half, strip, star, heart, **text** (the image inside the letters) or
   **freehand** (points drawn on the viewer), with rotation, feathering and invert. Up to eight at a time, which add, subtract
   or keep what they share.
@@ -552,7 +554,7 @@ delete). Below, the tabs that apply to it:
 |---|---|
 | Piece or text | **Content** («Contenido»; texts, photos, logo) · **Style** («Estilo»; colors, font, size, position) · **Animate** («Animar»; in, out, sound, keys) · **More** («Más») |
 | Shape | **Style** («Estilo») · **Animate** («Animar») · **More** («Más») |
-| Video or photo | **Basic** («Básico»; position, speed, volume) · **Color** · **Audio** · **Animate** («Animar») · **More** («Más»; remove background, chroma key, mask, stabilize, crop, curve) |
+| Video or photo | **Basic** («Básico»; position, remove background, speed, volume) · **Color** · **Audio** · **Animate** («Animar») · **More** («Más»; mask, stabilize, crop, curve) |
 
 In **More → Information** («Más → Información») you can **name a layer**: that is the name the timeline shows.
 
@@ -716,7 +718,7 @@ What you place or lengthen on top of the video **is not trimmed**: if it goes pa
 
 **Piece background** («Fondo de la pieza») (on the right) removes the card, or the sea and streets of a map, and leaves it over the video.
 
-**Timeline:** dragging in a gap between tracks draws a **box** that selects everything it touches (with Ctrl or Shift, in addition to what is already selected). When moving, dropping or stretching, pieces snap **flush** against their neighbors without overlapping them.
+**Timeline:** dragging in a gap between tracks or below them draws a **box** that selects everything it touches (with Ctrl or Shift, in addition to what is already selected). When moving, dropping or stretching, pieces snap **flush** against their neighbors without overlapping them.
 
 ## Voice, text and rhythm
 

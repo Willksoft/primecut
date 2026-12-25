@@ -12,7 +12,7 @@ import { avoiding } from '../model/locks'
 import * as edit from '../model/timeline'
 import { roll, slip } from '../model/trim'
 import { appendMedia, commit, connectMedia, currentSound, dropLogoOn, dropSound, dropText, enterCompound, enterGroup, makeRoom, notify, player, projectCanvas, snap, snapTime, type SoundDrag, type TextDrag, useStore, withGroups } from '../store'
-import { holoPaint, useTheme } from '../theme'
+import { SELECT_BLUE, useTheme } from '../theme'
 import { GUTTER, timelineView as view } from '../timelineView'
 import { cachedRanges } from '../prerender'
 import { drawTimeline, FILM, fitCanvas, layout, MAIN, rowHeight, RULER, WAVE, type TimelineScene } from './timelineDraw'
@@ -214,9 +214,9 @@ export function Timeline() {
           const top = Math.min(drag.y, drag.toY)
           const [w, h] = [Math.abs(drag.toX - drag.x), Math.abs(drag.toY - drag.y)]
           g.save()
-          // El recuadro de elegir, con el degradado de la marca.
-          g.fillStyle = holoPaint(g, dark, left, top, left + w, top + h, 0.16)
-          g.strokeStyle = holoPaint(g, dark, left, top, left + w, top + h)
+          // El recuadro de elegir: azul translúcido, como en el Explorador y en otros editores.
+          g.fillStyle = `rgb(${SELECT_BLUE} / 0.25)`
+          g.strokeStyle = `rgb(${SELECT_BLUE})`
           g.lineWidth = 1
           g.fillRect(left, top, w, h)
           g.strokeRect(left + 0.5, top + 0.5, w, h)
@@ -325,7 +325,7 @@ export function Timeline() {
     const contextMenu = (e: MouseEvent) => {
       e.preventDefault()
       // Sobre la columna de la izquierda se abre el menú de la pista.
-      if (e.offsetX < GUTTER) {
+      if (e.offsetX < GUTTER && e.offsetY < grid().height) {
         const lane = grid().laneAt(e.offsetY)
         setMenu({ x: e.clientX, y: e.clientY, time: player.time, clipId: null, lane })
         return
@@ -639,12 +639,15 @@ export function Timeline() {
     }
 
     // Arrastrar desde la biblioteca: encima = una pista, en medio = principal, debajo = audio.
+    // En el hueco de debajo no hay pista: lo soltado ahí lo recoge la ventana, como en cualquier otro sitio.
+    const belowRows = (e: DragEvent) => e.offsetY >= grid().height
     const dragOver = (e: DragEvent) => {
       const types = e.dataTransfer?.types ?? []
       // Un material se enseña como un texto: sobre la capa que vestirá o donde creará una.
       const text = types.includes(TEXT_DRAG) || types.includes(MATERIAL_DRAG)
       const fx = fxKind(types)
       if (!text && !fx && !types.includes(MEDIA_DRAG) && !types.includes(SOUND_DRAG)) return
+      if (belowRows(e)) return dragLeave()
       e.preventDefault()
       drop = { x: e.offsetX, y: e.offsetY, text, fx }
       redraw()
@@ -654,6 +657,7 @@ export function Timeline() {
       redraw()
     }
     const dropped = (e: DragEvent) => {
+      if (belowRows(e)) return
       const kind = fxKind(e.dataTransfer?.types ?? [])
       if (kind) {
         e.preventDefault()

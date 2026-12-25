@@ -483,6 +483,8 @@ export const platform = {
     call<AgentSettings>('agentSaveSettings', { proveedor, modelo, ...(clave !== undefined ? { clave } : {}), ...(nombre ? { nombre } : {}) }),
   /** Los modelos del proveedor para la clave pegada (o la guardada); llega de fuera: se lee con leerListaModelos. */
   agentModels: (proveedor: string, clave?: string) => call<unknown>('agentModels', { proveedor, ...(clave ? { clave } : {}) }),
+  /** Traduce unas frases con el modelo elegido en «Agentes»; llega de fuera: `{ lineas }`, por leer. */
+  agentTranslate: (idioma: string, lineas: string[]) => call<unknown>('agentTranslate', { idioma, lineas }),
   agentPick: (kind: 'referencia' | 'material') => (webview ? call<string[]>('agentPick', { kind }) : Promise.resolve<string[]>([])),
   /** Las rutas de los archivos soltados sobre la pantalla «Agente» (no se importan al editor). */
   agentDrop: (files: ArrayLike<File>) => (webview ? callWithFiles<string[]>('agentDrop', files) : Promise.resolve<string[]>([])),

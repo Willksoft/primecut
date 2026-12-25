@@ -77,7 +77,7 @@ A local motion graphics app that brings together two things:
 | Animation | Entrances, exits, while it lasts, keyframes, tracking, auto reframe. Layers that follow another, matte with another layer and per-segment curves. Any property with its keys and curve, anchor, stretch, skew, trim paths and repeater. Curved paths, orientation, motion blur on keys and glass on shapes and boxes. Pen with shape morphing, deformers, animated mask on text and shapes and animated effect strength. Letter animators with a selector and the Materials and Animations modules. Luma matte with another layer, union and exclude (combined shapes), per-property expressions (`wiggle`, `loopOut`, `time`…) and animated mask on videos and photos. Puppet (points that bend a layer) and catalog pieces turned into editable layers |
 | Materials | Metal, glass, liquid glass, iridescent, blurred, light edge and color blobs on text and shapes, animatable |
 | Light and glass | Twelve interface elements with shine and liquid glass, and six backgrounds |
-| Text | 58 styles, animations, thousands of fonts, `.srt` subtitles and automatic ones from speech |
+| Text | 58 styles, animations, thousands of fonts, `.srt` subtitles and automatic ones from speech, translated with the connected AI |
 | Audio | Own library, fades, music that ducks under the voice, voice-over, narrator, noise, equalizer |
 
 ### 3.2 Motion graphics
@@ -123,7 +123,9 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | Mac version | Done, not tried on a Mac (see §10 and `mac/LEEME.md`) |
 | Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
-| Mobile, cloud, online collaboration | No |
+| Mobile, cloud | No |
+| Collaboration | Under study: a project shared through Google Drive |
+| Action recorder (macros) | Pending, after 1.9.2 |
 | Cinema RAW (BRAW, R3D) | No: they require each brand's closed software. ProRes RAW opens with the bundled FFmpeg |
 | 3D camera tracking | Not for now |
 

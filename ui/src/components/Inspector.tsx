@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Search, X } from '../icons'
 import { saveElement, notify } from '../store'
+import { undoClips } from '../clipUndo'
 import { commands } from '../commands'
 import { length, type Clip } from '../model/timeline'
 import { savePreset } from '../myPresets'
@@ -48,6 +49,7 @@ export function Inspector() {
               ...(chosen.every((c) => c.title || c.inner) ? [{ label: 'Guardar como elemento', run: () => saveElement() }] : []),
               ...(text && !shape && !graphic ? [{ label: 'Guardar como mi estilo', run: () => notify(`Guardado como «${saveStyle(text, (first as Clip).blend)}» en el panel Texto.`) }] : []),
               ...(visual && !text && !adjustment ? [{ label: 'Guardar preajuste', run: () => notify(`Guardado como «${savePreset(first as Clip)}».`) }] : []),
+              { label: 'Deshacer en este clip', run: () => undoClips([...ids]) },
               { label: 'Duplicar', run: commands.duplicate },
               { label: 'Eliminar', run: commands.deleteSelection },
             ]}

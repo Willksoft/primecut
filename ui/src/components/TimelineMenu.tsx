@@ -14,6 +14,9 @@ import { ponerGesto } from '../interfazUi'
 import { useViewerUi } from '../viewerUi'
 import { useAnimationDialog } from '../animationTools'
 import { saveLottie } from '../lottieLazy'
+import { canUndoClip, undoClips } from '../clipUndo'
+import { askCard } from './inspectorNav'
+import type { Tab } from './InspectorParts'
 
 /** Dónde se hizo el clic derecho: en la ventana, en el tiempo y sobre qué. */
 export interface MenuAt {
@@ -62,7 +65,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
       player.seek(at.time)
       work()
     })
-  const open = (inspectorTab: 'motion' | 'color' | 'speed' | 'video' | 'style') => from(() => useStore.setState({ inspectorTab }))
+  const open = (tab: Tab) => from(() => askCard(tab))
   const hide = () =>
     useStore.setState({ items: items.map((i) => (selection.includes(i.id) ? { ...i, hidden: !item!.hidden } : i)) })
   const camera = Boolean(item?.cam)
@@ -170,6 +173,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         },
         // El color de la tarjeta se elige de un toque; más abajo «Color…» es el color de la imagen.
         'colores',
+        { label: 'Deshacer en este clip', disabled: !canUndoClip(clip.id), run: from(() => undoClips([clip.id])) },
         { label: 'Cortar aquí', run: from(() => commands.splitAt(at.time, item?.id)) },
         info ? { label: 'Reemplazar con…', run: () => setReplacing(true) } : null,
         { label: 'Duplicar', hint: hint('Duplicar'), run: from(commands.duplicate) },
@@ -191,6 +195,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         item && item.lane > 0 && !camera ? { label: item.hidden ? 'Mostrar' : 'Ocultar', run: from(hide) } : null,
         visual && !camera ? { label: 'Gesto de interfaz…', run: () => setGesturing(true) } : null,
         visual && !camera ? { label: 'Animar…', run: open('motion') } : null,
+        visual && !title && !camera && !layer && !clip.inner && selection.length <= 1 ? { label: 'Quitar fondo…', run: open('cutout') } : null,
         visual && !title && !camera ? { label: 'Color…', run: open('color') } : null,
         video ? { label: 'Velocidad…', run: open('speed') } : null,
         // En un texto, una forma o una pieza la posición y el tamaño están en «Estilo»; en un video, en «Básico».

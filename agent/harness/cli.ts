@@ -13,6 +13,8 @@ import { listarModelos } from './lista-modelos.ts'
 import { ejecutarEncargo } from './motor.ts'
 import { crearProveedor, esProveedor, MODELO_ANTHROPIC, NOMBRES, type NombreProveedor } from './modelos.ts'
 import { ocultar } from './secretos.ts'
+import { proveedorSimulado } from './simulado.ts'
+import { guionTraductor, leerEncargo, traducir } from './traducir.ts'
 import type { Evento, Resumen, TurnoAnterior } from './tipos.ts'
 
 export const AYUDA = `Harness de Prime Cut Pro: un encargo de video en lenguaje natural → un proyecto .primecut revisado.
@@ -63,6 +65,8 @@ Salida:
   --json                 cada evento como una línea JSON (para otros programas)
   --modelos              solo escribe (en JSON) los modelos de --proveedor: los que da para la clave o,
                          si no contesta, los del catálogo
+  --traducir ARCHIVO     solo traduce: del JSON {"idioma": "es", "lineas": ["…"]} escribe {"lineas": ["…"]}
+                         con --proveedor y --modelo
   --escuchar             lee de la entrada una línea JSON por mensaje: {"tipo":"correccion","texto":"…"}
                          le llega al modelo entre ronda y ronda; {"tipo":"cancelar"} cancela
   --ayuda                esta ayuda
@@ -77,7 +81,7 @@ interface Opciones {
   banderas: Set<string>
 }
 
-const CON_VALOR = new Set(['proveedor', 'modelo', 'url', 'clave-env', 'esfuerzo', 'param-tokens', 'referencia', 'salida', 'nombre', 'base', 'historial', 'pasos', 'minutos', 'tokens', 'max-salida', 'contexto', 'reintentos', 'archivo'])
+const CON_VALOR = new Set(['proveedor', 'modelo', 'url', 'clave-env', 'esfuerzo', 'param-tokens', 'referencia', 'salida', 'nombre', 'base', 'historial', 'pasos', 'minutos', 'tokens', 'max-salida', 'contexto', 'reintentos', 'archivo', 'traducir'])
 const BANDERAS = new Set(['sin-imagenes', 'exportar', 'ventana', 'todas', 'json', 'escuchar', 'modelos', 'ayuda', 'help', 'h'])
 
 export class ErrorDeUso extends Error {}
@@ -229,6 +233,20 @@ export async function principal(argumentos: readonly string[]): Promise<number> 
     const lista = await listarModelos(pedido, { url: o.valores.get('url') })
     process.stdout.write(`${ocultar(JSON.stringify(lista))}\n`)
     return 0
+  }
+  // Solo traducir unas frases (los subtítulos del proyecto): una línea JSON.
+  const frases = o.valores.get('traducir')
+  if (frases !== undefined) {
+    try {
+      const encargo = leerEncargo(JSON.parse(readFileSync(frases, 'utf8').replace(/^\uFEFF/, '')))
+      const nombre = proveedorPorDefecto(o)
+      const proveedor = nombre === 'simulado' ? proveedorSimulado(guionTraductor) : crearProveedor({ proveedor: nombre, modelo: o.valores.get('modelo'), url: o.valores.get('url'), claveEnv: o.valores.get('clave-env'), esfuerzo: o.valores.get('esfuerzo') })
+      process.stdout.write(`${JSON.stringify({ lineas: await traducir(proveedor, encargo) })}\n`)
+      return 0
+    } catch (e) {
+      process.stderr.write(`${ocultar((e as Error).message)}\n`)
+      return e instanceof ErrorDeUso ? 2 : 1
+    }
   }
   if (o.banderas.has('ayuda') || o.banderas.has('help') || o.banderas.has('h') || !o.encargo) {
     process.stdout.write(`${AYUDA}\n`)

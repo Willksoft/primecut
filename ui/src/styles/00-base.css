@@ -1053,9 +1053,11 @@ footer {
   overflow: hidden auto;
 }
 
+/* Con pocas pistas llega hasta abajo: el recuadro de elegir se puede empezar en cualquier hueco. */
 .timeline canvas {
   display: block;
   width: 100%;
+  min-height: 100%;
   touch-action: none;
 }
 
@@ -1064,6 +1066,7 @@ footer {
   top: 0;
   left: -1px;
   width: 2px;
+  min-height: 100%;
   background: #ff453a;
   pointer-events: none;
   will-change: transform;
