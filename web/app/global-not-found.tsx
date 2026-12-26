@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { NoEncontrada } from '@/components/NoEncontrada'
+import { letras } from '@/vistas/letras'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 /** Direcciones que no existen, en los dos idiomas. Al publicar la web es 404.html. */
 export default function GlobalNotFound() {
   return (
-    <html lang="es">
+    <html lang="es" className={letras}>
       <body>
         <main id="contenido">
           <NoEncontrada lang="es" />

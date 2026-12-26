@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     "public/**",
   ]),
   {
-    // La raíz de la web es app/[lang], así que para esta regla cualquier dirección de un segmento (como /demo, que es
+    // Para esta regla, cualquier dirección de un segmento (como /demo, que es
     // public/demo/index.html) parece una página de Next y pide <Link>. La demo se abre con un <a> normal a propósito.
     rules: { "@next/next/no-html-link-for-pages": "off" },
   },

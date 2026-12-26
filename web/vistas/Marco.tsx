@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
 import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
 import { JsonLd } from '@/components/JsonLd'
@@ -11,27 +10,10 @@ import { locales, type Idioma } from '@/lib/i18n'
 import { metadatosPagina } from '@/lib/servidor'
 import { sitio, sitioDe } from '@/lib/sitio'
 import { comun } from '@/lib/textos/comun'
+import { letras } from '@/vistas/letras'
 import '@/app/globals.css'
 import '@/app/glifos.css'
 import '@/components/comparativa.css'
-
-const dmSans = localFont({
-  src: [
-    { path: '../fuentes/dm-sans-latin-wght-normal.woff2', weight: '100 1000', style: 'normal' },
-    { path: '../fuentes/dm-sans-latin-ext-wght-normal.woff2', weight: '100 1000', style: 'normal' },
-  ],
-  variable: '--letra',
-  display: 'swap',
-  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
-})
-
-// Letra de la marca (PrimeCut): Inter, más gruesa y compacta que la del resto de la web.
-const inter = localFont({
-  src: [{ path: '../fuentes/inter-latin-wght-normal.woff2', weight: '100 900', style: 'normal' }],
-  variable: '--letra-marca',
-  display: 'swap',
-  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
-})
 
 /** Las palabras de búsqueda del sitio entero (las de cada función van en su página). */
 const PALABRAS = {
@@ -124,7 +106,8 @@ export function Marco({ lang, children }: { lang: Idioma; children: React.ReactN
     .funciones.filter((f) => !f.tema)
     .map(({ slug, nombre, seoTitulo }) => ({ slug, nombre, seoTitulo }))
   return (
-    <html lang={locales[lang].html} className={`${dmSans.variable} ${inter.variable}`}>
+    // data-scroll-behavior: al cambiar de página se abre arriba del todo, sin el desplazamiento suave de globals.css.
+    <html lang={locales[lang].html} className={letras} data-scroll-behavior="smooth">
       <body>
         <DegradadoHolo />
         <a className="saltar" href="#contenido">
