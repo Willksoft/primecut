@@ -6,8 +6,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { buscar, cerrarAgente, elegirConversacion, irA, puedeIr, useAgente, verAjustes } from '../agente'
 import { ArrowLeft, ArrowRight, Ellipsis, LayoutPanelLeft, Search, Undo2, X } from '../icons'
-import { useMascotaActiva } from '../mascota.ts'
-import { Personaje } from './Personaje'
 
 /** La hora, cada segundo mientras `activo` (para los relojes de lo que está trabajando). */
 export function useAhora(activo: boolean): number {
@@ -65,7 +63,6 @@ function Menu({ onOtros }: { onOtros: () => void }) {
 }
 
 export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: () => void; onOtros: () => void }) {
-  const activa = useMascotaActiva()
   const atras = useAgente((s) => puedeIr(s, 'atras'))
   const adelante = useAgente((s) => puedeIr(s, 'adelante'))
   const busqueda = useAgente((s) => s.busqueda)
@@ -122,7 +119,6 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
       <div className="agente-arriba-fin">
         {enMarcha && (
           <button className="agente-trabajando" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
-            {activa && <Personaje animo="trabaja" lado={17} />}
             <span className="agente-vivo">Trabajando</span>
           </button>
         )}

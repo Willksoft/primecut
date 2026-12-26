@@ -17,10 +17,10 @@
 
 .saludo-cuerpo {
   position: absolute;
-  top: calc(var(--y, 0px) - 42px);
-  left: calc(var(--x, 0px) - 42px);
-  width: 84px;
-  height: 84px;
+  top: calc(var(--y, 0px) - 26px);
+  left: calc(var(--x, 0px) - 26px);
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   pointer-events: auto;
   cursor: pointer;
@@ -30,15 +30,10 @@
   display: block;
 }
 
-/* Está en el aire: sin la sombra del suelo. */
-.saludo .personaje-sombra {
-  display: none;
-}
-
 .saludo-globo {
   position: absolute;
-  top: calc(var(--y, 0px) - 34px);
-  right: calc(100vw - var(--x, 0px) + 66px);
+  top: calc(var(--y, 0px) - 26px);
+  right: calc(100vw - var(--x, 0px) + 42px);
   display: flex;
   flex-direction: column;
   gap: 3px;

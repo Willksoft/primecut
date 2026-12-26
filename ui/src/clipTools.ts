@@ -416,16 +416,16 @@ export async function followTracked(): Promise<void> {
   }
 }
 
-/** Proyecto en vertical, con el encuadre de cada video siguiendo lo importante. */
-export async function reframeVertical(): Promise<void> {
+/** Proyecto en vertical, con el encuadre de cada video siguiendo lo importante. `quiet`: como paso de otra cosa, sin avisos propios (si falla, lo dice con un error). */
+export async function reframeVertical(quiet = false): Promise<void> {
   const videos = get().clips.filter((c) => {
     const info = get().media[c.mediaId]?.info
     return info && !c.title && !info.audioOnly
   })
-  if (!videos.length) return notify('Añade primero videos a la pista principal.')
+  if (!videos.length) return quiet ? undefined : notify('Añade primero videos a la pista principal.')
   const now = projectCanvas()
   const canvas = now.width / now.height > 0.6 ? canvasSize('9:16', firstPicture(get())) : now
-  notify('Buscando lo importante en cada video…', { kind: 'busy', key: 'reframe' })
+  if (!quiet) notify('Buscando lo importante en cada video…', { kind: 'busy', key: 'reframe' })
   try {
     const plans = new Map<number, Partial<Clip>>()
     for (const clip of videos) {
@@ -444,9 +444,10 @@ export async function reframeVertical(): Promise<void> {
     dismiss('reframe')
     if (now.width / now.height > 0.6) set({ format: '9:16' })
     changeClips(new Set(plans.keys()), (c) => ({ ...c, ...plans.get(c.id) }))
-    notify('Reencuadrado a vertical. Revisa el resultado; Ctrl+Z quita los encuadres.', { kind: 'success' })
+    if (!quiet) notify('Reencuadrado a vertical. Revisa el resultado; Ctrl+Z quita los encuadres.', { kind: 'success' })
   } catch (e) {
     dismiss('reframe')
+    if (quiet) throw e
     notify((e as Error).message, { kind: 'error' })
   }
 }

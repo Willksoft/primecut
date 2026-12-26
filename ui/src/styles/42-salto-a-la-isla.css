@@ -1,13 +1,9 @@
 /* ---------- El personaje en la isla y su salto al exportar (components/SaltoALaIsla.tsx) ---------- */
 
-/* En la isla: dentro del anillo de avance, sin sombra y con botes cortos */
+/* En la isla: dentro del anillo de avance y con botes cortos */
 
 .isla .personaje {
   --salto: calc(var(--lado) * -0.16);
-}
-
-.isla .personaje-sombra {
-  display: none;
 }
 
 /* Mientras viene saltando desde el medio de la ventana (SaltoALaIsla.tsx), su sitio está vacío; al llegar, encaja. */
@@ -44,16 +40,12 @@
   display: block;
 }
 
-.salto-isla .personaje-sombra {
-  display: none;
-}
-
 /* La estela de la salida: del medio de la ventana hacia la isla. */
 .salto-isla-estela {
   position: absolute;
   bottom: 50%;
-  left: calc(50% - 46px);
-  width: 92px;
+  left: calc(50% - 25px);
+  width: 50px;
   border-radius: 99px;
   background: linear-gradient(to top, transparent, rgb(143 123 255 / 0.5) 25%, rgb(159 216 255 / 0.7) 60%, rgb(255 194 234 / 0.85));
   filter: blur(9px);
@@ -98,10 +90,10 @@
 .paseo-cuerpo,
 .paseo-onda {
   position: absolute;
-  top: -32px;
-  left: -32px;
-  width: 64px;
-  height: 64px;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
 }
 
 .paseo-cuerpo {
@@ -114,10 +106,6 @@
   border-radius: 50%;
   pointer-events: auto;
   cursor: pointer;
-}
-
-.paseo .personaje-sombra {
-  display: none;
 }
 
 /* La onda de cada golpe contra el borde de la ventana. */

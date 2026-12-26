@@ -28,6 +28,8 @@ export const ACCIONES: Record<string, string> = {
   guardarSubtitulos: 'archivo: dónde escribir el .srt.',
   quitarPalabras: 'Corta por el texto: palabras [números que dio transcribir], muletillas true, pausas segundos; idioma.',
   elegirTomas: 'Tomas repetidas (la misma frase dicha varias veces, en uno o varios clips de la principal): se queda con la mejor de cada una. guion (texto, una frase por línea: se monta en ese orden y se quita lo demás), elegir [[frase, toma]] para cambiar lo propuesto (toma 0 la quita), aplicar false solo las lista; idioma.',
+  clipsCortos: 'Saca clips cortos de un video hablado largo: escucha, elige los mejores momentos (los que empiezan con una pregunta, un dato o una promesa y cierran la idea) y pone cada uno en su línea de tiempo, en vertical y con captions. cuantos (5), segundos (30), idioma, vertical (true), captions (true), estilo y color de los captions, aplicar false (solo propone), momentos [números] para quedarse con algunos. Sobre un archivo, el montaje de siempre se conserva en su línea de tiempo, pero el cuadro pasa a 9:16 para todas: trabaja en una copia si hace falta el horizontal. Con un video abierto en la ventana, crea uno nuevo.',
+  videoAlRitmo: 'Monta los videos y las fotos del proyecto cambiando de plano en los golpes de una canción, más deprisa donde sube: cancion (nombre), medios [nombres], ritmo (tranquilo, normal, rapido), segundos (30; 0 = entera; si no, la mejor parte), movimiento (true). Si ya había algo montado, va en otra línea de tiempo.',
   quitarSilencios: 'nivel dB (-35), minimo s (0.6), margen s (0.15), principales.',
   voces: 'Voces de Windows disponibles.',
   narrar: 'Voz que lee un texto: texto, voz, velocidad (-10 a 10), en.',

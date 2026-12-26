@@ -63,6 +63,8 @@ A local motion graphics app that brings together two things:
 | Track and cover | Blurred or pixelated areas and masks that follow what is inside them; a picture pinned to a flat surface with its perspective. No face recognition |
 | Layer style | Shadow, glow and outline on videos and photos, following their silhouette |
 | 3D models | GLB, glTF, OBJ and STL inside the project, with turn, light, reflections and finish. Without the model’s own animations or Draco compression |
+| Short clips | From a long talking video, proposes the best moments (how they start, whether they close the idea, how much energy they carry) and creates a clip for each, vertical and with captions, in a separate video |
+| Video to the beat | Edits videos and photos with the changes on the beats of a song, faster where it rises; uses its best part when a shorter length is asked for |
 | Choose the best take | Finds sentences repeated across takes, proposes the best one (complete, no fillers) and orders them with a script. It does not judge tone or picture |
 | Animated balance | Balance points on each clip: the sound moves from one side to the other |
 | Clean video | Remove noise and flicker, straighten the lens curve and choose the view of a 360 video, in a copy |

@@ -1,6 +1,6 @@
 # Prime Cut Pro en la Microsoft Store: datos para Partner Center
 
-Todo lo que pide la ficha, listo para copiar. Las capturas están en `capturas/` (PNG de 1920×1080, en este orden).
+Todo lo que pide la ficha, listo para copiar, en español e inglés. Las capturas están en `capturas/`, en su orden.
 
 ## Datos generales
 
@@ -10,67 +10,226 @@ Todo lo que pide la ficha, listo para copiar. Las capturas están en `capturas/`
 | Editor (publisher) | Willksoft |
 | Categoría | Foto y video (subcategoría: edición de video, si la ofrece) |
 | Precio | Gratis |
-| Idioma de la ficha | Español |
+| Idiomas de la ficha | Español e inglés |
 | Sistema | Windows 10 y 11 de 64 bits (x64) |
 | Correo de soporte | willksoft@gmail.com |
 | Web | https://primecutpro.app |
 | Política de privacidad | https://primecutpro.app/privacidad |
 | Soporte | https://primecutpro.app/soporte |
 | Términos de uso | https://primecutpro.app/terminos |
+| Título corto | Prime Cut Pro |
+| Desarrollado por | Willksoft |
 | Copyright | © 2026 Willksoft |
 
-## Descripción corta
+## Español
 
-Motion graphics gratis para Windows: 940 piezas animadas y 59 plantillas en capas. Sin cuenta y sin nube.
+### Descripción corta
 
-## Descripción
+```text
+Editor de video y de motion graphics para principiantes y para agentes de IA. Anuncios, intros, reels y textos que se mueven, con 940 piezas animadas y 59 plantillas listas. Gratis y sin cuenta.
+```
 
-Prime Cut Pro es una aplicación de motion graphics para Windows: crea anuncios, intros, texto animado y videos con piezas ya hechas.
+### Descripción
 
-Abre una de las 59 plantillas, cambia los textos, los colores, las fotos y el logo, y exporta. O parte de cero con 940 piezas animadas: notificaciones, mensajes, carruseles, mapas, datos, botones, rótulos y pantallas de aplicación, todas editables en capas.
+```text
+Haz videos que parecen de estudio, aunque sea tu primer video.
 
-Lo que incluye:
-- 48 efectos «Pro» con controles con nombre (desenfoques, distorsiones, glitch, luz, partículas, transiciones con «Finalización»…) y un timeline de capas que no toca tus archivos originales.
-- 289 textos animados, 794 estilos de texto y unas 2.100 letras libres.
-- 1.610 animaciones de entrada, salida y recorrido; 94 transiciones y 360 efectos.
-- Cámaras y capas en 3D, con lentes, movimientos y profundidad de campo.
-- Subtítulos automáticos palabra por palabra, con 34 estilos. Funcionan sin conexión después de descargar el modelo de voz.
-- Quitar el fondo de una persona y poner textos detrás de ella.
-- Corrección de color, LUTs, croma y máscaras.
-- Tapar una cara o una matrícula y pegar una imagen a una pantalla que se mueve, con seguimiento.
-- Modelos 3D (.glb, .gltf, .obj y .stl) con luz, giro y acabados.
-- Elegir la mejor toma y cortar el video por el texto.
-- Varias líneas de tiempo por proyecto y sonido 5.1.
-- Video con código y capas HTML animadas con CSS, JavaScript y GSAP.
-- Exportación a MP4, MOV, MKV, WebM, GIF y más, de 720p a 4K, con fondo transparente si lo necesitas.
-- Pantalla Agente: describe el video que quieres y una IA lo monta en capas, lo revisa y te lo entrega para seguir en el editor. Usa tu propia clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode.
+Prime Cut Pro es un editor de video y de motion graphics para principiantes y para agentes de IA. Eliges una plantilla, cambias los textos, los colores y las fotos, y tienes un anuncio, una intro o un reel con movimiento de verdad. Gratis, sin cuenta y sin marca de agua.
+
+EMPIEZA CON ALGO YA HECHO
+• 59 plantillas en capas: cambia lo que quieras, nada va pegado.
+• 940 piezas animadas: notificaciones, chats, carruseles, mapas, gráficos, botones y pantallas de aplicación.
+• 289 textos animados, 794 estilos y unas 2.100 letras.
+
+DE UN TOQUE
+• Clips cortos: de un video largo salen sus mejores momentos, en vertical y con captions, listos para Reels, TikTok y Shorts.
+• Video al ritmo: elige una canción y tus videos y fotos cambian de plano en cada golpe.
+• Subtítulos y captions automáticos, palabra por palabra, y traducidos a otro idioma.
+• Macros: graba lo que haces una vez y repítelo en todos tus clips.
+
+MOTION GRAPHICS SIN COMPLICARTE
+• 1.610 animaciones, 94 transiciones y 360 efectos, con desenfoque de movimiento.
+• Cámaras y capas en 3D, y modelos .glb, .gltf, .obj y .stl.
+• Quita el fondo de una persona y pasa los textos por detrás.
+• Croma, máscaras, seguimiento, corrección de color y LUTs.
+• ¿Sabes código? Escribe HTML, CSS, JavaScript o GSAP y sale animado dentro del video.
+
+UN AGENTE QUE EDITA CONTIGO
+• Cuéntale el video que imaginas: lo monta en capas, lo revisa y te lo deja listo para retocar.
+• Usa tu clave de Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI u OpenCode.
+• También funciona con Claude Code, Codex y Gemini, por MCP o desde la consola.
+• Y tiene cara: elige entre 98 mascotas o mezcla la tuya, y ponle nombre.
+
+SOLO, EN EQUIPO O CON TU CLIENTE
+• Ordena tus videos en proyectos y carpetas, con su estado, su cliente y su fecha.
+• Comparte por tu Google Drive y editen por turnos.
+• Tu cliente ve el video, lo comenta y lo aprueba desde su navegador.
+
+EXPORTA COMO LO NECESITES
+• MP4, MOV, MKV, WebM y GIF, de 720p a 4K, en vertical, horizontal o cuadrado.
+• Fondo transparente, HDR y sonido 5.1.
+
+Trabaja en tu equipo: tus videos se quedan contigo.
 
 Contenido generado con IA: la pantalla Agente, que es opcional, usa inteligencia artificial generativa en vivo para crear videos, textos y código a partir de lo que escribes. Lo que crea puede tener errores: revísalo antes de publicarlo. Si crea algo inapropiado, pulsa «Denunciar contenido» debajo de su respuesta.
+```
 
-El editor trabaja en tu equipo: sin cuenta, sin nube y sin telemetría. Tus proyectos se guardan en Documentos\Prime Cut Pro.
+### Novedades de esta versión (1.10.0)
 
-## Características (una por línea)
+```text
+La versión más grande hasta hoy.
 
-1. 59 plantillas de video editables en capas
-2. 940 piezas animadas listas para usar
-3. Video con código y capas HTML animadas
-4. 1.610 animaciones, 94 transiciones y 360 efectos
-5. Textos animados y unas 2.100 letras
-6. Cámaras, capas y modelos en 3D
-7. Subtítulos automáticos palabra por palabra
-8. Quitar el fondo de una persona y tapar caras
-9. Corrección de color, LUTs y croma
-10. Exportación hasta 4K y con fondo transparente
-11. Agente de IA con tu propia clave
-12. Sin cuenta, sin nube y sin telemetría
+• Clips cortos: los mejores momentos de un video largo, en vertical y con captions.
+• Video al ritmo: tus videos y fotos cambian de plano en cada golpe de la canción.
+• Macros: graba lo que haces en un clip y repítelo en los demás.
+• Espacios: tus videos en proyectos y carpetas, solo o en equipo por Google Drive.
+• Envía el video a tu cliente: lo comenta y lo aprueba en su navegador.
+• Traduce tus subtítulos sin perder el estilo ni los tiempos.
+• Tu agente ahora tiene cara: 98 mascotas para elegir o mezclar.
+• Deshacer en un solo clip, selección con recuadro y casi la mitad de memoria al abrir.
+```
 
-## Palabras clave de búsqueda
+### Características (una por línea)
 
-editor de video, motion graphics, plantillas de video, subtítulos automáticos, reels, quitar fondo, animación
+```text
+Editor de video y motion graphics para principiantes
+59 plantillas en capas: cambia textos, colores y fotos
+940 piezas animadas listas para usar
+Clips cortos de un video largo, en vertical y con captions
+Video al ritmo de tu canción, con los cambios en cada golpe
+Subtítulos y captions automáticos, palabra por palabra
+Traducir subtítulos a otro idioma
+Agente de IA que monta el video en capas, con tu propia clave
+Conexión con Claude Code, Codex y Gemini por MCP
+1.610 animaciones, 94 transiciones y 360 efectos
+Textos animados y unas 2.100 letras
+Quitar el fondo y pasar textos por detrás de la persona
+Croma, máscaras, seguimiento, color y LUTs
+Cámaras, capas y modelos en 3D
+Macros: graba una vez y repite en todos tus clips
+Animaciones con HTML, CSS, JavaScript y GSAP
+Proyectos en equipo por tu Google Drive
+Tu cliente ve, comenta y aprueba en su navegador
+Exporta hasta 4K, en vertical u horizontal y con fondo transparente
+Gratis, sin cuenta y sin marca de agua
+```
 
-## Novedades de esta versión (1.9.2)
+### Palabras clave
 
-Primera versión en la Microsoft Store. Lo más nuevo: video con código y capas HTML animadas con JavaScript y GSAP, modelos 3D, elegir la mejor toma, tapar caras y seguir superficies, varias líneas de tiempo, sonido 5.1, HDR al exportar e interfaz en español e inglés. Además, «Denunciar contenido» en la pantalla Agente.
+```text
+editor de video
+motion graphics
+reels y shorts
+captions automáticos
+plantillas de video
+quitar fondo video
+editor video IA
+```
+
+## Inglés
+
+### Descripción corta
+
+```text
+Video and motion graphics editor for beginners and AI agents. Ads, intros, reels and text that moves, with 940 animated pieces and 59 ready-made templates. Free, no account.
+```
+
+### Descripción
+
+```text
+Make videos that look studio-made, even if it is your first one.
+
+Prime Cut Pro is a video and motion graphics editor for beginners and for AI agents. Pick a template, change the text, colors and photos, and you have an ad, an intro or a reel with real motion. Free, no account and no watermark.
+
+START FROM SOMETHING READY
+• 59 layered templates: change anything, nothing is baked in.
+• 940 animated pieces: notifications, chats, carousels, maps, charts, buttons and app screens.
+• 289 animated texts, 794 styles and about 2,100 fonts.
+
+IN ONE TOUCH
+• Short clips: the best moments of a long video, vertical and captioned, ready for Reels, TikTok and Shorts.
+• Video to the beat: choose a song and your videos and photos change shot on every beat.
+• Automatic subtitles and word-by-word captions, translated into another language.
+• Macros: record what you do once and repeat it on all your clips.
+
+MOTION GRAPHICS MADE EASY
+• 1,610 animations, 94 transitions and 360 effects, with motion blur.
+• 3D cameras and layers, and .glb, .gltf, .obj and .stl models.
+• Remove a person's background and slide text behind them.
+• Chroma key, masks, tracking, color correction and LUTs.
+• Know code? Write HTML, CSS, JavaScript or GSAP and it plays inside the video.
+
+AN AGENT THAT EDITS WITH YOU
+• Describe the video you imagine: it builds it in layers, checks it and leaves it ready for you to adjust.
+• Use your key from Anthropic, OpenAI, Google, DeepSeek, OpenRouter, Groq, Mistral, xAI or OpenCode.
+• It also works with Claude Code, Codex and Gemini, through MCP or the console.
+• And it has a face: choose from 98 mascots or mix your own, and give it a name.
+
+ALONE, AS A TEAM OR WITH YOUR CLIENT
+• Sort your videos into projects and folders, with their state, client and date.
+• Share through your Google Drive and edit in turns.
+• Your client watches the video, comments on it and approves it in their browser.
+
+EXPORT THE WAY YOU NEED
+• MP4, MOV, MKV, WebM and GIF, from 720p to 4K, vertical, horizontal or square.
+• Transparent background, HDR and 5.1 sound.
+
+It works on your computer: your videos stay with you.
+
+AI-generated content: the Agent screen, which is optional, uses live generative artificial intelligence to create videos, text and code from what you write. What it creates may contain mistakes: review it before publishing. If it creates something inappropriate, press “Report content” below its reply.
+```
+
+### Novedades de esta versión (1.10.0)
+
+```text
+Our biggest version yet.
+
+• Short clips: the best moments of a long video, vertical and with captions.
+• Video to the beat: your videos and photos change shot on every beat of the song.
+• Macros: record what you do on a clip and repeat it on the rest.
+• Spaces: your videos in projects and folders, alone or as a team through Google Drive.
+• Send the video to your client: they comment on it and approve it in their browser.
+• Translate your subtitles and keep their style and timing.
+• Your agent now has a face: 98 mascots to choose from or mix.
+• Undo in a single clip, box selection and nearly half the memory when it opens.
+```
+
+### Características (una por línea)
+
+```text
+Video and motion graphics editor for beginners
+59 layered templates: change text, colors and photos
+940 animated pieces ready to use
+Short clips from a long video, vertical and with captions
+Video to the beat of your song, with a change on every beat
+Automatic subtitles and word-by-word captions
+Translate subtitles into another language
+AI agent that builds the video in layers, with your own key
+Works with Claude Code, Codex and Gemini through MCP
+1,610 animations, 94 transitions and 360 effects
+Animated text and about 2,100 fonts
+Remove the background and slide text behind the person
+Chroma key, masks, tracking, color and LUTs
+3D cameras, layers and models
+Macros: record once and repeat on all your clips
+Animations with HTML, CSS, JavaScript and GSAP
+Team projects through your Google Drive
+Your client watches, comments and approves in the browser
+Export up to 4K, vertical or horizontal, with transparency
+Free, no account and no watermark
+```
+
+### Palabras clave
+
+```text
+video editor
+motion graphics
+reels and shorts
+auto captions
+video templates
+background remover
+AI video editor
+```
 
 ## Requisitos que se declaran
 
@@ -88,7 +247,7 @@ Primera versión en la Microsoft Store. Lo más nuevo: video con código y capas
 Respuestas que corresponden a la aplicación:
 - Tipo: aplicación (no juego), utilidad / productividad creativa.
 - Violencia, sexo, lenguaje, drogas, juego con dinero: no.
-- Interacción entre usuarios o compartir contenido con otros dentro de la app: no.
+- Interacción entre usuarios o compartir contenido con otros dentro de la app: sí, opcional. Se comparten proyectos por el Google Drive de la persona y su cliente puede comentar un video desde un enlace. No hay perfiles públicos, buscador de personas ni chat.
 - Comparte la ubicación: no.
 - Compras dentro de la aplicación: no.
 - Acceso libre a internet o a un navegador: no.
@@ -96,7 +255,8 @@ Respuestas que corresponden a la aplicación:
 
 ## Notas para certificación
 
-Prime Cut Pro no tiene cuentas ni inicio de sesión: se prueba entero sin credenciales.
+Prime Cut Pro no tiene cuentas propias: se prueba entero sin credenciales.
+Entrar con Google es opcional y solo sirve para compartir proyectos por el Drive de la persona; el permiso (drive.file) solo alcanza los archivos que crea la aplicación.
 La pantalla «Agente» es opcional y necesita una clave de API propia de un proveedor de IA; el resto del editor funciona sin ella.
 El contenido creado por la IA se puede denunciar con «Denunciar contenido», debajo de cada respuesta del agente.
 Para leer y exportar video usa FFmpeg, que va dentro del instalador.

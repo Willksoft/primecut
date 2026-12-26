@@ -93,7 +93,7 @@ export default function Terminos() {
 
       <h2>Actualizaciones</h2>
       <p>
-        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. Desde la 1.9.2, la copia descargada de
+        Podemos publicar versiones nuevas que añadan, cambien o quiten funciones. Desde la 1.10.0, la copia descargada de
         esta web baja sola la versión nueva y la instala al cerrarse; si apagas «Actualizar sola» en Configuración →
         General, solo te avisa y la instala cuando pulsas «Actualizar», como hacen las versiones anteriores. En la Microsoft Store, las actualizaciones siguen los ajustes de la
         tienda. Los cambios de cada versión están en <Link href="/novedades">Novedades</Link>.

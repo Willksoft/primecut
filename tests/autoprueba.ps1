@@ -15,6 +15,16 @@ if (-not (Test-Path $video)) {
     -c:v libx264 -preset veryfast -g 60 -pix_fmt yuv420p -c:a aac -shortest $video
   if ($LASTEXITCODE -ne 0) { throw 'FFmpeg no pudo crear el video de prueba.' }
 }
+# «crear» monta al ritmo: su canción da un golpe cada medio segundo, más fuerte desde el segundo 20.
+$archivos = @($video)
+if ($Prueba -eq 'crear') {
+  $cancion = Join-Path $Media 'cancion.wav'
+  if (-not (Test-Path $cancion)) {
+    & ffmpeg -v error -nostdin -y -f lavfi -i 'aevalsrc=sin(2*PI*90*t)*exp(-22*mod(t\,0.5))*if(lt(t\,20)\,0.3\,0.95):s=44100:d=40' $cancion
+    if ($LASTEXITCODE -ne 0) { throw 'FFmpeg no pudo crear la canción de prueba.' }
+  }
+  $archivos += $cancion
+}
 $report = Join-Path $Media "$Prueba.json"
 Remove-Item -ErrorAction SilentlyContinue $report
 # «nube» no habla con Google de verdad: lo hace con uno simulado en este mismo equipo.
@@ -25,7 +35,7 @@ if ($Prueba -eq 'nube') {
   $google = Start-Process node -ArgumentList @("`"$(Join-Path $PSScriptRoot 'google-simulado.mjs')`"", '8791') -PassThru -WindowStyle Hidden
 }
 $started = Get-Date
-$process = Start-Process -FilePath (Resolve-Path $App) -ArgumentList @('--selftest', $Prueba, "`"$report`"", "`"$video`"") -PassThru
+$process = Start-Process -FilePath (Resolve-Path $App) -ArgumentList (@('--selftest', $Prueba, "`"$report`"") + @($archivos | ForEach-Object { "`"$_`"" })) -PassThru
 if (-not $process.WaitForExit($Minutos * 60 * 1000)) {
   $process.Kill()
   if ($google) { Stop-Process -Id $google.Id }

@@ -15,6 +15,8 @@ import { Logo, Marca } from './Logo'
 import { MenuButton, type MenuItem } from './ModuleHeader'
 import { ProjectGallery } from './ProjectGallery'
 import { locale } from '../i18n/lang'
+import { useMascotaActiva } from '../mascota'
+import { Personaje } from './Personaje'
 
 const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -35,6 +37,7 @@ function BotonEspacios() {
 
 /** Portada: el último proyecto para seguir, o la presentación si aún no hay ninguno. */
 function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefined; onTemplates: () => void; onHelp: () => void }) {
+  const mascota = useMascotaActiva()
   return (
     <section className="hero">
       {latest?.thumbnail ? (
@@ -45,6 +48,11 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
         </>
       ) : (
         <div className="hero-art" aria-hidden />
+      )}
+      {mascota && (
+        <span className="hero-mascota">
+          <Personaje lado={latest ? 44 : 60} juega entra="contento" />
+        </span>
       )}
       <div className="hero-text">
         {latest ? (

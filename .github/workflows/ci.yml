@@ -147,6 +147,10 @@ jobs:
       - name: Autoprueba «ajustes»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba ajustes -Media "$env:RUNNER_TEMP/media"
+      # Clips cortos y video al ritmo: de un toque, sin tocar el video original y con los cambios en los golpes.
+      - name: Autoprueba «crear»
+        shell: pwsh
+        run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba crear -Media "$env:RUNNER_TEMP/media"
       # El agente con el harness de verdad y un modelo simulado: monta, revisa y entrega sin red.
       - name: Autoprueba «agente»
         shell: pwsh

@@ -56,6 +56,8 @@ const MotionBuilder = lazy(() => import('./components/MotionBuilder').then((m) =
 const WordCutDialog = lazy(() => import('./components/WordCutDialog').then((m) => ({ default: m.WordCutDialog })))
 const TakesDialog = lazy(() => import('./components/TakesDialog').then((m) => ({ default: m.TakesDialog })))
 const SpeakDialog = lazy(() => import('./components/SpeakDialog').then((m) => ({ default: m.SpeakDialog })))
+const ClipsDialog = lazy(() => import('./components/ClipsDialog').then((m) => ({ default: m.ClipsDialog })))
+const RitmoDialog = lazy(() => import('./components/RitmoDialog').then((m) => ({ default: m.RitmoDialog })))
 const MascotaDialog = lazy(() => import('./components/MascotaDialog').then((m) => ({ default: m.MascotaDialog })))
 const PhotoEditor = lazy(() => import('./components/Photos').then((m) => ({ default: m.PhotoEditor })))
 const SilenceDialog = lazy(() => import('./components/SilenceDialog').then((m) => ({ default: m.SilenceDialog })))
@@ -290,6 +292,8 @@ export function App() {
         {dialog === 'takes' && <TakesDialog />}
         {dialog === 'speak' && <SpeakDialog />}
         {dialog === 'mascota' && <MascotaDialog />}
+            {dialog === 'clips' && <ClipsDialog />}
+            {dialog === 'ritmo' && <RitmoDialog />}
         {dialog === 'photos' && <PhotoEditor />}
         {dialog === 'silence' && <SilenceDialog />}
         {dialog === 'subtitles' && <SubtitlesDialog />}

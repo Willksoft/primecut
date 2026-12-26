@@ -447,6 +447,18 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['No se juzga el tono: si una frase suena mejor en otra toma, elígela tú.', 'Hace falta el modelo de voz, que se descarga una vez en «Subtítulos».', 'Al agente: «monta estas tomas con este guion y ponle subtítulos».'],
       },
       {
+        title: 'Clips cortos de un video largo',
+        about: 'De una entrevista, un directo o un pódcast, los mejores momentos listos para Reels, TikTok o Shorts.',
+        steps: ['Pon el video en el timeline y en «Medios» pulsa «Clips».', 'Elige cuántos, cuánto duran y si los quieres en vertical y con captions.', 'Pulsa «Escuchar el video». Salen los momentos que mejor se entienden solos: escúchalos y quita los que no quieras.', 'Pulsa «Crear». Cada clip queda en su pestaña, encima de las pistas, para retocarlo y exportarlo.'],
+        tips: ['Se hacen en un video aparte: el tuyo se queda como está.', 'Hace falta el modelo de voz, que se descarga una vez en «Subtítulos».', 'Al agente: «saca tres clips de 30 segundos de este video».'],
+      },
+      {
+        title: 'Un video al ritmo de la música',
+        about: 'Tus videos y fotos cambian de plano en los golpes de una canción.',
+        steps: ['Añade tus videos, tus fotos y la canción en «Medios».', 'Pulsa «Ritmo», elige la canción y marca lo que quieres que salga.', 'Elige los cambios —tranquilo, normal o rápido— y cuánto dura. Si es más corto que la canción, se usa su mejor parte.', 'Pulsa «Montar».'],
+        tips: ['Donde la canción sube, los planos cambian más deprisa.', 'Si ya tenías algo montado, sale en otra pestaña.', 'Todo queda en el timeline: cambia un plano con «Reemplazar» (R).'],
+      },
+      {
         title: 'Revisar y marcar un trozo antes de añadirlo',
         steps: ['Pulsa el botón de corchetes de un video en la biblioteca.', 'Marca la entrada con I y la salida con O.', 'Añádelo: entra solo ese trozo.'],
       },

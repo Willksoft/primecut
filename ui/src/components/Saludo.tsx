@@ -14,7 +14,7 @@ import { get, useStore } from '../store'
 import type { Gesto } from '../model/mascotas.ts'
 import { Personaje } from './Personaje'
 
-const LADO = 84
+const LADO = 52
 /** Lo que espera una respuesta y lo que se queda después de contestar, en milisegundos. */
 const ESPERA = 9000
 const DESPEDIDA = 2300
@@ -52,7 +52,12 @@ export function Saludo() {
     return () => clearInterval(reloj)
   }, [projectId])
 
-  return dicho && <Globo dicho={dicho} onFin={() => setDicho(null)} />
+  // Si sale del video a medio saludo, se acaba: en el inicio ya hay otra y solo puede verse una.
+  useEffect(() => {
+    if (!projectId) setDicho(null)
+  }, [projectId])
+
+  return dicho && projectId && <Globo dicho={dicho} onFin={() => setDicho(null)} />
 }
 
 function Globo({ dicho, onFin }: { dicho: Dicho; onFin: () => void }) {

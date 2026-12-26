@@ -5,6 +5,7 @@
 import { applyFluid, applyVst } from './clipTools'
 import { applyClean } from './cleanTools'
 import { NO_CLEAN, PLANET_FOV, SPHERE, type Sphere } from './model/clean'
+import { crearClips, materialDelRitmo, momentosDe, montarAlRitmo } from './creaciones'
 import { addSequence, insertSequence, openSequence, removeSequence, sequenceList } from './sequences'
 import { boxToMask, coverZone, followMask, followSurface } from './trackTools'
 import { findPlugin, type VstSlot } from './model/vst'
@@ -583,6 +584,38 @@ const ACTIONS: Record<string, Action> = {
         if (!insertSequence(named(a.poner))) fail('No se pudo poner: tiene que ser otra línea de tiempo y tener algo dentro.')
       }
       return { lineasDeTiempo: sequenceList().map((q) => ({ nombre: q.name, abierta: q.active })) }
+    },
+  },
+  clipsCortos: {
+    data: 'cuantos (5), segundos (30: lo que dura cada uno, más o menos), idioma, vertical (true), captions (true), estilo (plantilla de captions), color; aplicar (false: solo dice los momentos); momentos [números de los propuestos] para quedarse con esos',
+    changes: true,
+    run: async (a) => {
+      const words = await listen(String(a.idioma ?? 'es'))
+      if (!words.length) fail('No se ha oído ninguna palabra: los clips salen de lo que se dice.')
+      const todos = momentosDe(words, Math.max(1, Math.min(20, Number(a.cuantos ?? 5))), Math.max(5, Math.min(180, Number(a.segundos ?? 30))))
+      const lista = todos.map((m, i) => ({ momento: i + 1, titulo: m.titulo, de: round(m.from), a: round(m.to) }))
+      if (a.aplicar === false) return { momentos: lista }
+      const quiere = Array.isArray(a.momentos) ? new Set(a.momentos.map(Number)) : null
+      const elegidos = quiere ? todos.filter((_, i) => quiere.has(i + 1)) : todos
+      if (!elegidos.length) fail(`«momentos» son números del 1 al ${todos.length}.`)
+      const estilo = a.estilo === undefined ? undefined : String(a.estilo)
+      const hechos = await crearClips(elegidos, words, { vertical: a.vertical !== false, captions: a.captions !== false, estilo, color: a.color === undefined ? undefined : String(a.color) })
+      if (!hechos) fail(useStore.getState().toasts.at(-1)?.text ?? 'No se pudieron crear los clips.')
+      return { clips: hechos, momentos: lista, lineasDeTiempo: sequenceList().map((q) => ({ nombre: q.name, abierta: q.active })) }
+    },
+  },
+  videoAlRitmo: {
+    data: 'cancion (nombre de un audio del proyecto; sin nada, el primero), medios [nombres de videos y fotos; sin nada, todos], ritmo (tranquilo, normal o rapido), segundos (30; 0 = la canción entera, si no, su mejor parte), movimiento (true: golpe de cámara en cada cambio)',
+    changes: true,
+    run: async (a) => {
+      const { media } = state()
+      const hay = materialDelRitmo()
+      const nombre = (id: string) => media[id].info.name
+      const con = (ids: string[], name: unknown) => ids.find((id) => nombre(id) === name || nombre(id).replace(/\.[^.]+$/, '') === name) ?? fail(`No hay «${String(name)}». Hay: ${ids.map(nombre).join(', ') || 'nada'}.`)
+      const cancion = a.cancion === undefined ? (hay.canciones[0] ?? fail('Hace falta una canción en el proyecto.')) : con(hay.canciones, a.cancion)
+      const planos = Array.isArray(a.medios) ? a.medios.map((m) => con(hay.planos, m)) : hay.planos
+      await until(() => Boolean(state().media[cancion]?.peaks), 60_000)
+      return { planos: montarAlRitmo({ cancion, planos, ritmo: choice(a.ritmo ?? 'normal', ['tranquilo', 'normal', 'rapido'] as const, 'ritmo'), segundos: Number(a.segundos ?? 30), movimiento: a.movimiento !== false }), dura: round(duration(state().clips)) }
     },
   },
   reencuadrarVertical: { data: '', changes: true, run: () => reframeVertical() },

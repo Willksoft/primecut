@@ -14,7 +14,7 @@ import type { Gesto } from '../model/mascotas.ts'
 import { Personaje } from './Personaje'
 
 /** Lo que mide paseando. */
-const LADO = 64
+const LADO = 44
 /** Segundos en la isla antes del primer paseo y, después, entre uno y otro. */
 const PRIMERO = 8
 const DESPUES = 50
@@ -62,7 +62,7 @@ function encimaDe(el: HTMLElement): Punto {
 /** Al lado del ratón, del lado en que hay sitio: nunca encima. */
 function juntoAl(raton: Punto): Punto {
   const lado = raton.x > innerWidth / 2 ? -1 : 1
-  return { x: raton.x + lado * 74, y: Math.min(innerHeight - LADO, Math.max(LADO + 40, raton.y - 6)) }
+  return { x: raton.x + lado * 56, y: Math.min(innerHeight - LADO, Math.max(LADO + 40, raton.y - 6)) }
 }
 
 export function Paseo() {

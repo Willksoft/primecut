@@ -59,10 +59,6 @@
   background: conic-gradient(from 210deg, var(--piel-a), var(--luz-2), var(--piel-b), var(--luz-1), var(--piel-a));
 }
 
-.personaje[data-color] .personaje-sombra {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--piel-a) 60%, transparent), transparent);
-}
-
 /* La forma recorta el color; el volumen va dentro del recorte. La bola sobra por los lados: puede girar sin enseñar esquinas. */
 .personaje[data-forma] .personaje-bola {
   inset: -22%;

@@ -22,15 +22,6 @@
   display: block;
 }
 
-.personaje .personaje-sombra {
-  left: 8%;
-  right: 8%;
-  bottom: -9%;
-  height: 20%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, light-dark(rgb(94 70 190 / 0.5), rgb(178 160 255 / 0.6)), transparent);
-}
-
 .personaje-cuerpo {
   inset: 0;
   transform-origin: 50% 100%;
@@ -235,10 +226,6 @@
   animation: personaje-bota 0.92s infinite;
 }
 
-.personaje[data-animo='trabaja'] .personaje-sombra {
-  animation: personaje-bota-sombra 0.92s infinite;
-}
-
 .personaje[data-animo='trabaja'] .personaje-bola {
   animation: personaje-gira 5s linear infinite;
 }
@@ -377,11 +364,6 @@
   animation: personaje-salta 2.2s;
 }
 
-.personaje:is([data-gesto='salta'], [data-gesto='celebra']) .personaje-sombra,
-.agente-boton:hover .personaje[data-animo='quieto'] .personaje-sombra {
-  animation: personaje-salta-sombra 2.2s;
-}
-
 /* Contento se mece; al guiñar, ladea la cabeza; sorprendido pega un respingo; enamorado, le late el cuerpo. */
 .personaje[data-gesto='contento'] .personaje-cuerpo {
   animation: personaje-mece 2s ease-in-out;
@@ -460,21 +442,6 @@
   87% {
     transform: scale(0.94, 1.08);
     animation-timing-function: ease-in;
-  }
-}
-
-@keyframes personaje-bota-sombra {
-  0%,
-  14%,
-  87%,
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-
-  50% {
-    transform: scale(0.66);
-    opacity: 0.45;
   }
 }
 
@@ -626,33 +593,6 @@
   86% {
     transform: scale(1.04, 0.95);
     animation-timing-function: ease-out;
-  }
-}
-
-@keyframes personaje-salta-sombra {
-  0%,
-  7%,
-  38%,
-  64%,
-  86%,
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-
-  22% {
-    transform: scale(0.58);
-    opacity: 0.35;
-  }
-
-  51% {
-    transform: scale(0.74);
-    opacity: 0.6;
-  }
-
-  75% {
-    transform: scale(0.88);
-    opacity: 0.8;
   }
 }
 

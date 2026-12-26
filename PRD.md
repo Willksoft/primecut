@@ -61,6 +61,8 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Seguir y tapar | Zonas desenfocadas o pixeladas y máscaras que siguen lo que tienen dentro; imagen pegada a una superficie plana con su perspectiva. Sin reconocer caras |
 | Estilo de capa | Sombra, resplandor y contorno en videos y fotos, siguiendo su silueta |
 | Modelos 3D | GLB, glTF, OBJ y STL dentro del proyecto, con giro, luz, reflejos y acabado. Sin las animaciones del modelo ni compresión Draco |
+| Clips cortos | De un video hablado largo propone los mejores momentos (cómo empiezan, si cierran la idea, con qué energía se dicen) y crea un clip por cada uno, en vertical y con captions, en un video aparte |
+| Video al ritmo | Monta videos y fotos con los cambios en los golpes de una canción, más deprisa donde sube; usa su mejor parte si se pide más corto |
 | Elegir la mejor toma | Encuentra las frases repetidas entre tomas, propone la mejor (completa, sin muletillas) y las ordena con un guion. No juzga el tono ni la imagen |
 | Balance animado | Puntos de balance en cada clip: el sonido pasa de un lado al otro |
 | Limpiar video | Quitar ruido y parpadeo, enderezar la curva del lente y elegir la vista de un video de 360, en una copia |

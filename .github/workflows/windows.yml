@@ -11,6 +11,11 @@ on:
         description: 'Etiqueta del release al que se sube el instalador (v1.9.1). Vacío: solo como artefacto.'
         required: false
         default: ''
+      tienda:
+        description: 'Armar también el paquete MSIX de la Microsoft Store (queda como artefacto).'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -94,6 +99,25 @@ jobs:
           path: dist/PrimeCutPro-Setup.exe
           if-no-files-found: error
           retention-days: 14
+
+      # El paquete de la Store va sin firmar: lo firma Microsoft. Se descarga del artefacto y se sube en Partner Center.
+      - name: Paquete de la Microsoft Store
+        if: ${{ inputs.tienda }}
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalador/tienda/empaquetar.ps1 -SinInterfaz
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo armar el paquete de la Store.' }
+
+      - name: Guardar el paquete de la Store
+        if: ${{ inputs.tienda }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-cut-pro-tienda
+          path: dist/microsoft-store/*.msix
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Subir al release
         if: ${{ inputs.release != '' }}

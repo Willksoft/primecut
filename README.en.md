@@ -1,4 +1,4 @@
-<!-- fuente: README.md e9168a85892f -->
+<!-- fuente: README.md e817f394c2c0 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -227,6 +227,8 @@ The gear next to Home, or **Settings** («Configuración») on the home screen:
 8. **Remove silences:** `X`.
    **Choose the best take** («Elegir la mejor toma», *Audio → Actions*): put several takes in a row; it finds the repeated
    sentences, proposes the best of each and, if you paste your script, orders them. **Cut by the text** (same menu): cross out words and they disappear.
+   **Short clips** («Clips», *Media → Clips*): takes the best moments of a long video, vertical and with captions, each in
+   its own tab. **Video to the beat** («Ritmo», *Media → Rhythm*): your videos and photos change shot on the beats of a song.
 9. **Export:** `Ctrl+E`.
 
 ### Image

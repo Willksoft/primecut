@@ -94,7 +94,7 @@ export default function Terms() {
 
       <h2>Updates</h2>
       <p>
-        We may release new versions that add, change or remove features. From 1.9.2 on, the copy downloaded from this
+        We may release new versions that add, change or remove features. From 1.10.0 on, the copy downloaded from this
         website downloads the new version by itself and installs it when you close the app; if you turn off “Update by
         itself” («Actualizar sola») in Settings → General, it only tells you and installs it when you click “Update”
         («Actualizar»), as earlier versions do. In the Microsoft Store, updates follow the store’s settings. The

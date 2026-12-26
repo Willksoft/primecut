@@ -5,15 +5,15 @@
   left: 0;
   top: 0;
   z-index: 25;
-  width: 72px;
-  height: 72px;
+  width: 50px;
+  height: 50px;
   will-change: transform;
 }
 
 .guia__cara {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: 50px;
+  height: 50px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -22,9 +22,6 @@
   animation: guia-flota 4.2s ease-in-out infinite;
 }
 .guia__cara:focus-visible { outline: 2px solid var(--acento); outline-offset: 8px; border-radius: 50%; }
-
-/* En la web va en el aire: la sombra del suelo sobra. */
-.guia .personaje-sombra { display: none; }
 
 @keyframes guia-flota {
   50% { transform: translateY(-9px); }
@@ -75,8 +72,8 @@
 
 /* En el teléfono, más pequeño y en su esquina. */
 @media (max-width: 700px) {
-  .guia, .guia__cara { width: 54px; height: 54px; }
-  .guia .personaje { --lado: 54px !important; }
+  .guia, .guia__cara { width: 42px; height: 42px; }
+  .guia .personaje { --lado: 42px !important; }
   .guia__globo { bottom: 6px; font-size: 0.875rem; }
 }
 

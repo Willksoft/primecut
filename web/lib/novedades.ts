@@ -14,8 +14,10 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 
 export const versiones: Version[] = [
   {
-    numero: '1.9.2',
+    numero: '1.10.0',
     cambios: [
+      'Clips cortos: de un video largo salen sus mejores momentos, en vertical y con captions, listos para Reels, TikTok y Shorts.',
+      'Video al ritmo: elige una canción y tus videos y fotos cambian de plano en cada golpe.',
       'Prime Cut Pro ya está en la Microsoft Store, gratis.',
       'Se actualiza sola: baja la versión nueva mientras trabajas y la instala al cerrarla. Se elige en Configuración → General, «Actualizar sola».',
       'Capa «HTML animado» (Elementos): escribe HTML, CSS y JavaScript y sale dentro del video, cuadro a cuadro, con @keyframes, GSAP, anime.js o lienzos y las letras del catálogo.',

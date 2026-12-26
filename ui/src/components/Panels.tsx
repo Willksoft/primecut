@@ -1,4 +1,4 @@
-import { Activity, AudioLines, Captions, Check, Ellipsis, FolderOpen, FolderPlus, MessageSquare, Mic, Music, RefreshCw, VolumeX, X } from '../icons'
+import { Activity, AudioLines, Captions, Check, Ellipsis, FolderOpen, FolderPlus, MessageSquare, Mic, Music, RefreshCw, Scissors, VolumeX, X } from '../icons'
 import { useRef, useState } from 'react'
 import { addAdjustment, applyEffect, commands, effectTargets, layerOfEffect, SHINE, transitionTarget, visualTargets, applyMyEffect } from '../commands'
 import { process, transition } from '../media/gl'
@@ -452,6 +452,8 @@ export function AudioActions({ onAddToLibrary, onImportFolder, importingFolder =
       reason: NEED_VIDEO,
     })),
     { group: 'Marcar ritmo', id: 'scenes', label: 'Cambios de plano del video', icon: <Activity size={14} aria-hidden />, run: () => void markScenes(), disabled: empty, reason: NEED_VIDEO },
+    { group: 'Crear de un toque', id: 'clips', label: 'Clips cortos…', icon: <Scissors size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'clips' }), disabled: empty, reason: NEED_VIDEO },
+    { group: 'Crear de un toque', id: 'ritmo', label: 'Video al ritmo…', icon: <Activity size={14} aria-hidden />, run: () => useStore.setState({ dialog: 'ritmo' }) },
     { group: 'Mi biblioteca', id: 'add-library', label: 'Añadir a mi biblioteca…', icon: <FolderPlus size={14} aria-hidden />, run: onAddToLibrary ?? noop, disabled: !onAddToLibrary, reason: 'Solo desde el módulo Audio' },
     {
       group: 'Mi biblioteca',

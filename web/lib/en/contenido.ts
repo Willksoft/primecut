@@ -416,7 +416,7 @@ const lista: Funcion[] = [
     ],
     alt: 'Prime Cut Pro Agent screen at work: the log of what it does, the frames it checks, the preview, and the timeline of the video it builds.',
     oscura: true,
-    puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Video written in code, with one video per table row (version 1.9.2)', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
+    puntos: ['Agent screen with your own key', 'Recreate a reference video in layers', 'Video written in code, with one video per table row (version 1.10.0)', 'Works with Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, and OpenCode', 'Everything undoes with Ctrl+Z'],
     apartados: [
       {
         titulo: 'Your model, your key',
@@ -450,7 +450,7 @@ const lista: Funcion[] = [
       {
         titulo: 'Video from code',
         texto:
-          'Write the video in an .mjs file (format, length, and layers) and you get a project you can edit like any other. With a table, one video per row. And the “Animated HTML” layer puts HTML, CSS, and JavaScript inside the video, frame by frame. Coming with version 1.9.2.',
+          'Write the video in an .mjs file (format, length, and layers) and you get a project you can edit like any other. With a table, one video per row. And the “Animated HTML” layer puts HTML, CSS, and JavaScript inside the video, frame by frame. Coming with version 1.10.0.',
       },
       {
         titulo: 'Other programs',

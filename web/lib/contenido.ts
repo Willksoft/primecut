@@ -451,7 +451,7 @@ const lista: Funcion[] = [
     ],
     alt: 'Pantalla Agente de Prime Cut Pro trabajando: la bitácora con lo que hace, los cuadros que mira, la vista previa y el timeline del video que monta.',
     oscura: true,
-    puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Video escrito en código, con un video por fila de una tabla (versión 1.9.2)', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
+    puntos: ['Pantalla Agente con tu propia clave', 'Recrea un video de referencia en capas', 'Video escrito en código, con un video por fila de una tabla (versión 1.10.0)', 'Funciona con Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity y OpenCode', 'Todo se deshace con Ctrl+Z'],
     apartados: [
       {
         titulo: 'Tu modelo, tu clave',
@@ -485,7 +485,7 @@ const lista: Funcion[] = [
       {
         titulo: 'Video con código',
         texto:
-          'Escribe el video en un archivo .mjs (formato, duración y capas) y sale un proyecto que retocas como cualquier otro. Con una tabla, un video por fila. Y con la capa «HTML animado» metes HTML, CSS y JavaScript dentro del video, cuadro a cuadro. Llega con la versión 1.9.2.',
+          'Escribe el video en un archivo .mjs (formato, duración y capas) y sale un proyecto que retocas como cualquier otro. Con una tabla, un video por fila. Y con la capa «HTML animado» metes HTML, CSS y JavaScript dentro del video, cuadro a cuadro. Llega con la versión 1.10.0.',
       },
       {
         titulo: 'Otros programas',

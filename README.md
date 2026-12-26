@@ -223,6 +223,8 @@ La rueda dentada, junto a Inicio, o **Configuración** en la pantalla de inicio.
 8. **Quitar silencios:** `X`.
    **Elegir la mejor toma** (*Audio → Acciones*): pon varias tomas seguidas; encuentra las frases repetidas, propone la
    mejor de cada una y, si pegas tu guion, las ordena. **Cortar por el texto** (mismo menú): tacha palabras y desaparecen.
+   **Clips cortos** (*Medios → Clips*): de un video largo saca los mejores momentos, en vertical y con captions, cada uno en
+   su pestaña. **Video al ritmo** (*Medios → Ritmo*): tus videos y fotos cambian de plano en los golpes de una canción.
 9. **Exportar:** `Ctrl+E`.
 
 ### Imagen

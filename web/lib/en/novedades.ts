@@ -3,8 +3,10 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
-    numero: '1.9.2',
+    numero: '1.10.0',
     cambios: [
+      'Short clips: the best moments of a long video, vertical and with captions, ready for Reels, TikTok and Shorts.',
+      'Video to the beat: choose a song and your videos and photos change shot on every beat.',
       'Prime Cut Pro is now on the Microsoft Store, free.',
       'It updates itself: it downloads the new version while you work and installs it when you close the app. Choose it in Settings → General, “Update by itself”.',
       '“Animated HTML” layer (Elements): write HTML, CSS and JavaScript and it plays inside the video, frame by frame, with @keyframes, GSAP, anime.js or canvases and the catalog fonts.',

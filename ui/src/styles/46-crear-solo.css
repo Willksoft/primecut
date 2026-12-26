@@ -1,0 +1,141 @@
+/* Lo que se crea de un toque (clips cortos y video al ritmo) y la mascota en la portada. */
+.crear-solo {
+  display: flex;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+
+.crear-solo button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 160ms, transform 160ms;
+}
+
+.crear-solo button:hover:not(:disabled) {
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.crear-solo button:disabled {
+  opacity: 0.45;
+}
+
+.crear-solo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet .fields > input[role='switch'] {
+  justify-self: end;
+}
+
+.clips-momentos {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.clips-momentos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.clips-momentos label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.clips-titulo {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clips-momentos small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ritmo-planos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  max-height: 260px;
+  margin: 14px 0 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ritmo-planos label {
+  position: relative;
+  display: grid;
+  gap: 5px;
+}
+
+.ritmo-planos .poster {
+  overflow: hidden;
+  border-radius: 10px;
+  transition: opacity 160ms;
+}
+
+.ritmo-planos input {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  left: 7px;
+  margin: 0;
+}
+
+.ritmo-planos input:not(:checked) ~ * {
+  opacity: 0.4;
+}
+
+.ritmo-nombre {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La mascota, en la portada de inicio. */
+.hero-mascota {
+  position: absolute;
+  z-index: 2;
+  right: 34px;
+  bottom: 26px;
+  display: grid;
+}
+
+@media (max-width: 760px) {
+  .hero-mascota {
+    display: none;
+  }
+}

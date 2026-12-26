@@ -197,7 +197,7 @@ export function Guia({ lang }: { lang: Idioma }) {
       onBlur={() => setEncima(false)}
     >
       <button className="guia__cara" onClick={() => setHabla(true)} aria-label={x.boton} aria-expanded={habla}>
-        <Personaje lado={72} juega animo={(animo ?? 'quieto') satisfies Animo} orden={orden} />
+        <Personaje lado={50} juega animo={(animo ?? 'quieto') satisfies Animo} orden={orden} />
       </button>
       <div className="guia__globo" data-habla={habla || undefined} inert={!habla}>
         <p>{texto}</p>

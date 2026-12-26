@@ -16,6 +16,7 @@ import { MEDIA_DRAG } from './Timeline'
 import { pickSvg } from '../svgImport'
 import { pickLottie } from '../lottieLazy'
 import { pickModel } from '../modelLazy'
+import { CrearSolo } from './CrearSolo'
 
 const codecNames: Record<string, string> = { h264: 'H.264', avc1: 'H.264', hevc: 'HEVC', hvc1: 'HEVC', vp9: 'VP9', av1: 'AV1', mp4a: 'AAC' }
 
@@ -296,6 +297,8 @@ export function MediaPanel() {
         <span>Importar</span>
       </button>
       </Dock>
+
+      <CrearSolo />
 
       <div className="media-toolbar">
         <Dropdown

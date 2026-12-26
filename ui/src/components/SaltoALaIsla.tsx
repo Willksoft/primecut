@@ -13,7 +13,7 @@ import type { Gesto } from '../model/mascotas.ts'
 import { Personaje } from './Personaje'
 
 /** Lo que mide en grande. */
-const LADO = 150
+const LADO = 80
 
 const raiz = () => document.documentElement
 

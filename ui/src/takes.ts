@@ -46,7 +46,7 @@ export function applyTakes(lines: Line[], words: Word[], script = ''): number | 
 }
 
 /** Pone en el visor un intento, desde que empieza hasta que acaba. */
-export function playTake(take: Take): void {
+export function playTake(take: Pick<Take, 'from' | 'to'>): void {
   player.seek(Math.max(0, take.from - 0.1))
   void player.play().then(() => {
     const stop = player.subscribe(() => {

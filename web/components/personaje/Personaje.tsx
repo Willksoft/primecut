@@ -224,7 +224,6 @@ export function Personaje({ animo = 'quieto', lado = 16, juega = false, entra = 
           <i />
         </span>
       )}
-      <i className="personaje-sombra" />
       <span className="personaje-cuerpo">
         <Cosa dibujo={espalda?.detras} sitio="detras" />
         {partes?.map((parte, i) => (
