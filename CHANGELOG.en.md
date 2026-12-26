@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 5b7ff0bcf702 -->
+<!-- fuente: CHANGELOG.md 5724fbd99537 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -29,7 +29,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Select several clips with a blue box, also by dragging from the space below the tracks.
 - Steadier effects and materials in projects with many layers, in the viewer and on export.
 - Agents see “Animated HTML” layers when they look at the project frames.
-- Agent screen: “Report content”, below each reply.
+- Agent screen: “Report content” below each reply, and a new request as soon as the last one ends.
 - Eight new video tutorials: effects, speed, one video on top of another, shapes and glass, camera, counter, notifications and volume.
 
 ## 1.9.1 — 2026-12-10

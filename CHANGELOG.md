@@ -28,7 +28,7 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - Elegir varios clips con un recuadro azul, también arrastrando desde el espacio de debajo de las pistas.
 - Efectos y materiales más estables en proyectos con muchas capas, en el visor y al exportar.
 - Los agentes ven las capas «HTML animado» al mirar los cuadros del proyecto.
-- Pantalla Agente: «Denunciar contenido», debajo de cada respuesta.
+- Pantalla Agente: «Denunciar contenido», debajo de cada respuesta, y otro encargo en cuanto termina el anterior.
 - Ocho tutoriales en video nuevos: efectos, velocidad, un video encima de otro, formas y cristal, cámara, contador, notificaciones y volumen.
 
 ## 1.9.1 — 2026-12-10

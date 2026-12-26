@@ -18,6 +18,10 @@ namespace PrimeCut.App;
 public partial class MainWindow
 {
     private Process? agentRun;
+    /// <summary>Lee lo que cuenta el encargo en marcha; al acabar, el proceso está cerrado y sus archivos temporales borrados.</summary>
+    private Task agentReading = Task.CompletedTask;
+    /// <summary>El encargo ya entregó: a su proceso solo le falta cerrarse.</summary>
+    private bool agentEnded;
     private readonly List<string> agentTemporary = [];
 
     /// <summary>Los proveedores que se ofrecen y la variable donde cada uno espera su clave (como agent/harness/modelos.ts).</summary>
@@ -173,7 +177,6 @@ public partial class MainWindow
         finally
         {
             File.Delete(file);
-            agentTemporary.Remove(file);
         }
     }
 
@@ -287,13 +290,23 @@ public partial class MainWindow
         return new { id, project = projects.Open(id) };
     }
 
-    private string AgentTemporary(string extension, string text)
+    private static string AgentTemporary(string extension, string text)
     {
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "PrimeCutPro-agente")).FullName;
         var file = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
         File.WriteAllText(file, text);
-        agentTemporary.Add(file);
         return file;
+    }
+
+    /// <summary>Un encargo cada vez. El que ya entregó puede tardar un momento en cerrarse: se le espera, no se rechaza el siguiente.</summary>
+    private async Task AgentFreeAsync()
+    {
+        if (agentRun is not { } last) return;
+        if (!agentEnded && !last.HasExited) throw new InvalidOperationException("El agente ya está trabajando: espera a que termine o páralo.");
+        await Task.WhenAny(agentReading, Task.Delay(TimeSpan.FromSeconds(10), closing.Token));
+        if (agentRun != last) return;
+        AgentClose();
+        await Task.WhenAny(agentReading, Task.Delay(TimeSpan.FromSeconds(5), closing.Token));
     }
 
     private static string Slug(string text)
@@ -305,18 +318,24 @@ public partial class MainWindow
 
     private async Task<object> AgentStartAsync(JsonElement root)
     {
-        if (agentRun is { HasExited: false }) throw new InvalidOperationException("El agente ya está trabajando: espera a que termine o páralo.");
+        await AgentFreeAsync();
         var request = (root.GetProperty("encargo").GetString() ?? "").Trim();
         if (request.Length == 0) throw new InvalidOperationException("Escribe qué video quieres.");
         var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
         var (provider, model, variable, key) = AgentChosen();
         var node = await NodeRuntime.EnsureAsync(closing.Token);
-        if (agentRun is { HasExited: false }) throw new InvalidOperationException("El agente ya está trabajando: espera a que termine o páralo.");
+        await AgentFreeAsync();
 
         // Una carpeta nueva por encargo, que el harness usa tal cual.
         var work = Path.Combine(AgentFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Slug(request)}");
         for (var n = 2; Directory.Exists(work); n++) work = Path.Combine(AgentFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Slug(request)}-{n}");
         // Un encargo que empieza por «-» se leería como una opción.
+        string Temporary(string extension, string text)
+        {
+            var file = AgentTemporary(extension, text);
+            agentTemporary.Add(file);
+            return file;
+        }
         List<string> words = [script, request.StartsWith('-') ? " " + request : request, "--json", "--escuchar", "--proveedor", provider, "--modelo", model, "--salida", work];
         if (root.TryGetProperty("baseRuta", out var basePath) && basePath.GetString() is { Length: > 0 } previous)
         {
@@ -324,10 +343,10 @@ public partial class MainWindow
             words.AddRange(["--base", previous]);
         }
         else if (root.TryGetProperty("base", out var open) && open.ValueKind == JsonValueKind.Object)
-            words.AddRange(["--base", AgentTemporary(".primecut", open.GetRawText())]);
+            words.AddRange(["--base", Temporary(".primecut", open.GetRawText())]);
         if (root.TryGetProperty("nombre", out var name) && name.GetString() is { Length: > 0 } called) words.AddRange(["--nombre", called]);
         if (root.TryGetProperty("historial", out var history) && history.ValueKind == JsonValueKind.Array && history.GetArrayLength() > 0)
-            words.AddRange(["--historial", AgentTemporary(".json", history.GetRawText())]);
+            words.AddRange(["--historial", Temporary(".json", history.GetRawText())]);
         if (root.TryGetProperty("referencia", out var reference) && reference.GetString() is { Length: > 0 } video)
         {
             if (!File.Exists(video)) throw new InvalidOperationException($"No existe {video}.");
@@ -357,13 +376,14 @@ public partial class MainWindow
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PRIMECUT_APP")) && Environment.ProcessPath is { } self) start.Environment["PRIMECUT_APP"] = self;
         var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo lanzar el agente.");
         agentRun = process;
+        agentEnded = false;
         var errors = new StringBuilder();
         process.ErrorDataReceived += (_, e) =>
         {
             if (e.Data is not null && errors.Length < 8000) errors.AppendLine(e.Data);
         };
         process.BeginErrorReadLine();
-        _ = Task.Run(() => AgentReadAsync(process, errors));
+        agentReading = Task.Run(() => AgentReadAsync(process, errors));
         return new { carpeta = work, proveedor = AgentChoices.First(p => p.Id == provider).Name, modelo = model };
     }
 
@@ -403,6 +423,7 @@ public partial class MainWindow
                         // A medio escribir o ilegible: el siguiente cambio lo traerá.
                     }
                 }
+                agentEnded = ended;
                 Post(new { type = "agent", evento = item });
             });
         }
