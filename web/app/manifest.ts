@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { sitio } from '@/lib/sitio'
 
+export const dynamic = 'force-static'
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: sitio.nombre,

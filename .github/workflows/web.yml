@@ -1,28 +1,35 @@
-name: Web en Vercel
+name: Web
 
-# Vercel despliega solo al subir a main. Este flujo es un respaldo: con un Deploy
-# Hook del proyecto guardado como secreto VERCEL_DEPLOY_HOOK en GitHub, pide además
-# el despliegue; sin él, solo lo avisa y no falla.
+# La web la publica Cloudflare Pages al subir a main (proyecto «primecutpro», carpeta web/). Aquí se comprueba lo mismo que
+# construye Cloudflare: tipos, linter y que salgan todas las páginas.
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'web/**']
     paths:
       - 'web/**'
       - '.github/workflows/web.yml'
   workflow_dispatch:
 
 jobs:
-  desplegar:
+  comprobar:
+    name: Tipos, linter y páginas
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Pedir despliegue a Vercel
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Páginas
+        run: npm run pages
+        working-directory: web
         env:
-          GANCHO: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$GANCHO" ]; then
-            echo "::notice::Sin el secreto VERCEL_DEPLOY_HOOK: Vercel despliega solo desde main."
-            exit 0
-          fi
-          curl --fail --silent --show-error -X POST "$GANCHO" > /dev/null
-          echo "Despliegue pedido a Vercel."
+          CF_PAGES: 1
+      - name: Linter
+        run: npm run lint
+        working-directory: web

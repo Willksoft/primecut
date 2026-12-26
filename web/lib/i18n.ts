@@ -1,6 +1,5 @@
 /**
- * Los idiomas de la web. El español va sin prefijo (/descargar) y el inglés con /en (/en/download); el proxy traduce
- * las direcciones en inglés a las carpetas de app/[lang], que se llaman en español.
+ * Los idiomas de la web. El español va sin prefijo (/descargar) y el inglés con /en (/en/download).
  */
 export const idiomas = ['es', 'en'] as const
 export type Idioma = (typeof idiomas)[number]

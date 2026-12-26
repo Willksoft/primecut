@@ -1,6 +1,6 @@
 /**
- * Direcciones de la web en cada idioma. Por dentro todo vive en app/[lang]/<carpeta en español>; fuera, el inglés usa
- * sus propias palabras. Lo usa el proxy (sin dependencias, porque corre antes de renderizar) y lo usan los enlaces.
+ * Direcciones de la web en cada idioma: el español en la raíz (/descargar, en app/(es)) y el inglés con /en y sus propias
+ * palabras (/en/download, en app/(en)). Lo usan los enlaces, las páginas y lo que decide el idioma de quien llega.
  */
 import { idiomaPorDefecto, type Idioma } from './i18n'
 // Las páginas de la documentación (en español → en inglés), que salen de scripts/documentacion.mjs.
@@ -74,23 +74,11 @@ export function ruta(lang: Idioma, interna: string): string {
   return `/${lang}${partes.length ? `/${partes.join('/')}` : ''}${resto}` || '/'
 }
 
-/** Si una ruta interna de función (/funciones/<slug>) es de una función que existe. */
-export function funcionExiste(interna: string): boolean {
-  const partes = interna.split('/').filter(Boolean)
-  return partes[0] !== 'funciones' || partes.length < 2 || (partes.length === 2 && partes[1] in FUNCIONES) || (partes.length === 3 && partes[1] in FUNCIONES && partes[2].startsWith('opengraph-image'))
-}
+/** El final de una dirección con slug, en inglés: `slugEnIngles('funciones', 'plantillas')` → `templates`. */
+export const slugEnIngles = (seccion: string, slug: string) => ruta('en', `/${seccion}/${slug}`).split('/').slice(3).join('/')
 
-/** Si una ruta interna de la documentación (/documentacion/…) es de una página que existe. */
-export function documentoExiste(interna: string): boolean {
-  const partes = interna.split('/').filter(Boolean)
-  return partes[0] !== 'documentacion' || partes.length < 2 || partes.slice(1).join('/') in DOCUMENTACION_ES
-}
-
-/** Si una ruta interna de tutorial (/tutoriales/<slug>) es de uno que existe. */
-export function tutorialExiste(interna: string): boolean {
-  const partes = interna.split('/').filter(Boolean)
-  return partes[0] !== 'tutoriales' || partes.length < 2 || (partes.length === 2 && partes[1] in TUTORIALES_ES)
-}
+/** Y al revés: `slugEnEspanol('features', 'templates')` → `plantillas`. */
+export const slugEnEspanol = (seccion: string, slug: string) => internaDesdeIngles(`/${seccion}/${slug}`).split('/').slice(2).join('/')
 
 /** Al revés: de una dirección pública en inglés (sin el /en) a la ruta interna en español. */
 export function internaDesdeIngles(camino: string): string {

@@ -45,6 +45,8 @@ const paginas: Entrada[] = [
   })),
 ]
 
+export const dynamic = 'force-static'
+
 /** Cada página en los idiomas en que de verdad existe, y cada una dice cuál es su versión en el otro. */
 export default function sitemap(): MetadataRoute.Sitemap {
   return paginas.flatMap((p) => {

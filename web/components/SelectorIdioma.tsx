@@ -10,9 +10,7 @@ import { comun } from '@/lib/textos/comun'
 export function SelectorIdioma({ lang, className }: { lang: Idioma; className?: string }) {
   const camino = usePathname()
   const otro: Idioma = lang === 'es' ? 'en' : 'es'
-  // Al generar la página en el servidor, la ruta llega con la carpeta del idioma (/es/descargar); en el navegador, sin ella.
-  const sinIdioma = camino.replace(/^\/(es|en)(?=\/|$)/, '') || '/'
-  const interna = lang === 'en' ? internaDesdeIngles(sinIdioma) : sinIdioma
+  const interna = lang === 'en' ? internaDesdeIngles(camino.replace(/^\/en(?=\/|$)/, '')) : camino
   const destino = ruta(otro, interna)
   const t = comun[lang]
   return (

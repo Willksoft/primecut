@@ -3,17 +3,17 @@ import type { Idioma } from './i18n'
 /**
  * Datos del sitio: dirección, versión y enlaces de descarga.
  *
- * NEXT_PUBLIC_SITE_URL (en Vercel): otra dirección pública (si no, https://primecutpro.app en producción)
+ * NEXT_PUBLIC_SITE_URL: otra dirección pública (si no, https://primecutpro.app al publicar)
  */
 
-/** Dominio propio (en Cloudflare, apuntando a Vercel). primecutpro.vercel.app sigue respondiendo: las
- *  copias anteriores a la 1.9.0 buscan ahí las versiones nuevas, así que no se redirige. */
+/** Dominio propio, servido por Cloudflare Pages. primecutpro.vercel.app sigue respondiendo con una copia: las
+ *  versiones anteriores a la 1.9.0 buscan ahí las nuevas, así que no se redirige. */
 const DOMINIO = 'https://primecutpro.app'
 
 function direccion(): string {
   const propia = process.env.NEXT_PUBLIC_SITE_URL
   if (propia) return propia.replace(/\/$/, '')
-  if (process.env.VERCEL_ENV === 'production') return DOMINIO
+  if (process.env.CF_PAGES || process.env.VERCEL_ENV === 'production') return DOMINIO
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
   if (vercel) return `https://${vercel}`
   return 'http://localhost:3000'

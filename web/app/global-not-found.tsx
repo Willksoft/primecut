@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'Página no encontrada · Page not found',
 }
 
-/** Direcciones que no existen en ningún idioma: no pasan por app/[lang], así que llevan su propio html. */
+/** Direcciones que no existen, en los dos idiomas. Al publicar la web es 404.html. */
 export default function GlobalNotFound() {
   return (
     <html lang="es">

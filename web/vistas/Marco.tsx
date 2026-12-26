@@ -1,0 +1,141 @@
+import type { Metadata } from 'next'
+import localFont from 'next/font/local'
+import { Cabecera } from '@/components/Cabecera'
+import { Pie } from '@/components/Pie'
+import { JsonLd } from '@/components/JsonLd'
+import { Movimiento } from '@/components/Movimiento'
+import { organizacion, sitioWeb } from '@/lib/esquemas'
+import { DegradadoHolo } from '@/components/DegradadoHolo'
+import { contenido } from '@/lib/datos'
+import { locales, type Idioma } from '@/lib/i18n'
+import { metadatosPagina } from '@/lib/servidor'
+import { sitio, sitioDe } from '@/lib/sitio'
+import { comun } from '@/lib/textos/comun'
+import '@/app/globals.css'
+import '@/app/glifos.css'
+import '@/components/comparativa.css'
+
+const dmSans = localFont({
+  src: [
+    { path: '../fuentes/dm-sans-latin-wght-normal.woff2', weight: '100 1000', style: 'normal' },
+    { path: '../fuentes/dm-sans-latin-ext-wght-normal.woff2', weight: '100 1000', style: 'normal' },
+  ],
+  variable: '--letra',
+  display: 'swap',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+})
+
+// Letra de la marca (PrimeCut): Inter, más gruesa y compacta que la del resto de la web.
+const inter = localFont({
+  src: [{ path: '../fuentes/inter-latin-wght-normal.woff2', weight: '100 900', style: 'normal' }],
+  variable: '--letra-marca',
+  display: 'swap',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+})
+
+/** Las palabras de búsqueda del sitio entero (las de cada función van en su página). */
+const PALABRAS = {
+  es: [
+    'motion graphics',
+    'programa de motion graphics gratis',
+    'alternativa a After Effects',
+    'alternativa gratis a After Effects',
+    'animación de gráficos para video',
+    'plantillas de motion graphics',
+    'plantillas de video animadas',
+    'crear anuncios animados',
+    'anuncios para Reels y TikTok',
+    'intro de logo animada',
+    'animar logo gratis',
+    'texto animado',
+    'tipografía cinética',
+    'transiciones de video',
+    'plugins para editar video',
+    'animación 3D y cámaras',
+    'fotogramas clave',
+    'Lottie y SVG',
+    'subtítulos automáticos',
+    'captions palabra por palabra',
+    'crear video con IA',
+    'motion graphics con IA',
+    'servidor MCP para video',
+    'Claude Code motion graphics',
+    'motion graphics para Windows',
+    'motion graphics de código abierto',
+    'motion graphics sin cuenta ni nube',
+  ],
+  en: [
+    'motion graphics',
+    'free motion graphics software',
+    'After Effects alternative',
+    'free After Effects alternative',
+    'motion graphics for video',
+    'motion graphics templates',
+    'animated video templates',
+    'make animated ads',
+    'ads for Reels and TikTok',
+    'animated logo intro',
+    'animate logo free',
+    'animated text',
+    'kinetic typography',
+    'video transitions',
+    'video editing plugins',
+    '3D animation and cameras',
+    'keyframes',
+    'Lottie and SVG',
+    'automatic subtitles',
+    'word by word captions',
+    'make video with AI',
+    'AI motion graphics',
+    'MCP server for video',
+    'Claude Code motion graphics',
+    'motion graphics for Windows',
+    'open source motion graphics',
+    'motion graphics with no account or cloud',
+  ],
+}
+
+export function metadatosSitio(lang: Idioma): Metadata {
+  const s = sitioDe(lang)
+  const titulo = lang === 'en' ? `${s.nombre}: free motion graphics for Windows` : `${s.nombre}: motion graphics gratis para Windows`
+  return metadatosPagina(lang, '/', {
+    metadataBase: new URL(sitio.url),
+    title: { default: titulo, template: `%s | ${s.nombre}` },
+    description: s.descripcion,
+    applicationName: s.nombre,
+    keywords: PALABRAS[lang],
+    category: 'software',
+    openGraph: {
+      type: 'website',
+      siteName: s.nombre,
+      title: `${s.nombre}: ${s.lema.toLowerCase()}`,
+      description: s.descripcion,
+    },
+    twitter: { card: 'summary_large_image' },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-video-preview': -1, 'max-snippet': -1 } },
+    formatDetection: { telephone: false, email: false, address: false },
+  })
+}
+
+/** El documento entero de una página: cabecera, contenido y pie, en su idioma. */
+export function Marco({ lang, children }: { lang: Idioma; children: React.ReactNode }) {
+  const t = comun[lang]
+  const menu = contenido(lang)
+    .funciones.filter((f) => !f.tema)
+    .map(({ slug, nombre, seoTitulo }) => ({ slug, nombre, seoTitulo }))
+  return (
+    <html lang={locales[lang].html} className={`${dmSans.variable} ${inter.variable}`}>
+      <body>
+        <DegradadoHolo />
+        <a className="saltar" href="#contenido">
+          {t.saltar}
+        </a>
+        <Cabecera lang={lang} funciones={menu} />
+        <main id="contenido">{children}</main>
+        <Pie lang={lang} />
+        <Movimiento />
+        <JsonLd datos={[organizacion, sitioWeb(lang)]} />
+      </body>
+    </html>
+  )
+}

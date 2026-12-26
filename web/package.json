@@ -9,12 +9,11 @@
     "dev": "next dev",
     "prebuild": "npm run docs",
     "build": "next build",
+    "pages": "npm run build && node scripts/pages.mjs",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.1.1",
     "motion": "^15.0.1",
     "next": "16.5.1",
     "react": "19.3.1",

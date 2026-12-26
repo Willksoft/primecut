@@ -6,6 +6,8 @@ import { absoluta, sitio } from '@/lib/sitio'
  * Sale de la última versión publicada de «Novedades»: no hay que tocar nada más al sacar un instalador.
  * Sin datos dinámicos, así que se genera al construir la web y se sirve como archivo.
  */
+export const dynamic = 'force-static'
+
 export function GET() {
   const ultima = versiones.find((v) => v.fecha) ?? versiones[0]
   return Response.json({
