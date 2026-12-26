@@ -1,7 +1,8 @@
 name: Versión para Mac
 
 # Arma Prime Cut Pro para Mac (Apple Silicon e Intel) en un Mac de GitHub. Solo a mano (pestaña Actions → «Ejecutar»):
-# no se empaqueta nada sin pedirlo. Sale sin firmar: la primera vez se abre con clic derecho → Abrir.
+# no se empaqueta nada sin pedirlo. Lleva FFmpeg y whisper-cli dentro. Va con firma local (ad hoc), sin notarizar: la
+# primera vez macOS pide permiso en Ajustes → Privacidad y seguridad. Antes de subir nada se instala y se abre aquí.
 on:
   workflow_dispatch:
     inputs:
@@ -16,14 +17,17 @@ permissions:
 jobs:
   mac:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: arm64
             runtime: osx-arm64
+            runner: macos-15
           - arch: x64
             runtime: osx-x64
-    runs-on: macos-latest
-    timeout-minutes: 45
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +39,7 @@ jobs:
       - name: Interfaz
         run: |
           npm --prefix ui ci
+          npm --prefix agent ci
           npm --prefix ui run build
       - name: Acceso a Google (si está el secreto)
         env:
@@ -45,18 +50,38 @@ jobs:
           echo "PRIMECUT_GOOGLE=$RUNNER_TEMP/google-cliente.json" >> "$GITHUB_ENV"
       - name: Programa (la aplicación de Windows sin WPF)
         run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
+      - name: Piezas de IA (consola, MCP y agente)
+        run: node tools/empaquetar-ia.mjs mac/host
+      - name: FFmpeg y voz a texto (dentro del paquete)
+        run: |
+          bash tools/ffmpeg-mac.sh ${{ matrix.arch }} mac/host
+          bash tools/whisper-cli.sh mac/host
       - name: Icono
         run: |
           mkdir -p mac/build
           sips -z 1024 1024 assets/icono.png --out mac/build/icon.png
       - name: Ventana (Electron)
         working-directory: mac
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder --mac --${{ matrix.arch }} --publish never
+          # A veces macOS no suelta la imagen del .dmg («Resource busy»): se arma otra vez.
+          for vez in 1 2 3; do
+            npx electron-builder --mac --${{ matrix.arch }} --publish never && exit 0
+            hdiutil info | awk '/^\/dev\/disk[0-9]+[[:space:]]/ {print $1}' | xargs -n1 hdiutil detach -force || true
+            rm -rf dist; sleep 15
+          done
+          exit 1
+      - name: Instalarla, abrirla y usarla
+        run: bash mac/comprobar.sh mac/dist/*.dmg capturas
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-mac-${{ matrix.arch }}
+          path: capturas
+          retention-days: 14
+      # También si la prueba falla: así se puede repetir sin volver a hacerlo.
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: prime-cut-pro-mac-${{ matrix.arch }}
           path: |

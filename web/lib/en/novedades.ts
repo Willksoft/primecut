@@ -4,7 +4,10 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.10.1',
-    cambios: ['Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.'],
+    cambios: [
+      'Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.',
+      'If the connection drops, the automatic subtitles download picks up where it left off.',
+    ],
   },
   {
     numero: '1.10.0',
@@ -41,6 +44,12 @@ export const versiones: Version[] = [
       'Cleaner text across the app, without quotes around every button.',
       'Eight new video tutorials: effects, speed, one video on top of another, shapes and glass, camera, counter, notifications and volume.',
       'Web: pages for Short clips and Spaces, and the agent’s pets to try right there.',
+      'On Mac it opens without the warning that it is damaged.',
+      'On Mac there is nothing else to install: importing, exporting and automatic subtitles come ready.',
+      'Spaces, sharing and the «Código» module, on Mac and Linux too.',
+      'On Mac it updates itself, just like on Windows.',
+      'Stabilizing a video and changing the voice, on Mac too.',
+      'On Linux it exports with any version of FFmpeg.',
     ],
   },
   {

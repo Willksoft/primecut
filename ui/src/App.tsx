@@ -27,7 +27,7 @@ import { SaltoALaIsla } from './components/SaltoALaIsla'
 import { useIslandShown } from './islandSpace'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
-import { hosted, platform, served } from './platform'
+import { hosted, inTab, platform } from './platform'
 import { insertLottieFile, isLottieFile } from './lottieLazy'
 import { showLibrary, useLayout, useLibraryPanel } from './layout'
 import { arrange, railOf, type PanelKey } from './model/layouts'
@@ -85,7 +85,7 @@ const SECTIONS = [
   ['filters', 'LUTs', Blend],
   ['templates', 'Plantillas', Templates],
   // Monta el .mjs con la consola de la aplicación: solo en su ventana (ni en la demo web ni servida al navegador).
-  ...(hosted && !served ? ([['code', 'Código', Code]] as const) : []),
+  ...(hosted && !inTab ? ([['code', 'Código', Code]] as const) : []),
 ] as const
 
 export function App() {
@@ -222,7 +222,7 @@ export function App() {
         {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
         <div className="shell">
         <Header onSettings={() => openSettings('project')} rail={rail !== null} />
-        {hosted && !served && (
+        {hosted && !inTab && (
           <Suspense fallback={null}>
             <FranjaCompartido />
           </Suspense>
@@ -378,7 +378,7 @@ function FileButtons({ onSettings, rail = false }: { onSettings: () => void; rai
         <Save size={17} />
       </button>
       {!phone && <span className="separator" />}
-      {(hosted || import.meta.env.DEV) && !served && !phone && (
+      {(hosted || import.meta.env.DEV) && !inTab && !phone && (
         <Suspense fallback={null}>
           <BotonesEquipo tip={tip} />
         </Suspense>

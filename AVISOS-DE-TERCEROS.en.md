@@ -1,4 +1,4 @@
-<!-- fuente: AVISOS-DE-TERCEROS.md 9e907482bba3 -->
+<!-- fuente: AVISOS-DE-TERCEROS.md 23fa93ddc3b3 -->
 # Third-party notices
 
 *[Español](AVISOS-DE-TERCEROS.md) · English*
@@ -33,8 +33,9 @@ license.
 | DM Sans and Google Sans Flex | The interface and the website | SIL Open Font License 1.1 |
 | Lucide (starting icons) | The interface | ISC ([`tools/licencias`](tools/licencias/Lucide-ISC-LICENSE.txt)) |
 | Steinberg's VST 3 SDK (the `vst\primecut-vst.exe` component) | Downloaded when building (`src/PrimeCut.Vst`); its notice ships next to the program | MIT |
-| Node.js (ships with the installer) | Installer | MIT and others ([`tools/licencias`](tools/licencias/Node-LICENSE.txt)) |
-| FFmpeg (only in the installer, not in this repository) | Installer | GPL: whoever distributes that installer has to comply with it (offer its source code) |
+| Node.js (downloaded when needed, from nodejs.org) | Not shipped with the app | MIT and others ([`tools/licencias`](tools/licencias/Node-LICENSE.txt)) |
+| FFmpeg (only in the Windows and Mac installers, not in this repository) | Installers | GPL: whoever distributes that installer has to comply with it (offer its source code) |
+| whisper.cpp (`whisper-cli`, for automatic subtitles on Mac and Linux) | It is built when packaging | MIT |
 | npm and NuGet packages | Each part's `package.json`, `*.csproj` | Each package's own (MIT, Apache-2.0, BSD…) |
 | The fonts that are downloaded when used | Not in the repository | Those of Google Fonts (OFL or Apache-2.0) |
 

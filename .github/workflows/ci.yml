@@ -82,11 +82,11 @@ jobs:
         id: voz
         with:
           path: voz
-          key: whisper-linux-${{ hashFiles('tools/whisper-linux.sh') }}
+          key: whisper-cli-${{ hashFiles('tools/whisper-cli.sh') }}
       - name: whisper-cli y el modelo
         if: steps.voz.outputs.cache-hit != 'true'
         run: |
-          bash tools/whisper-linux.sh voz
+          bash tools/whisper-cli.sh voz
           curl -fsSL -o voz/modelo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
       - name: De voz a subtítulos
         run: |

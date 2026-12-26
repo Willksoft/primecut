@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 4e9110c2ae5f -->
+<!-- fuente: CHANGELOG.md 47de0dc72ad1 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -9,6 +9,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 ## 1.10.1 — in preparation
 
 - Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.
+- If the connection drops, the automatic subtitles download picks up where it left off.
 
 ## 1.10.0 — 2026-12-26
 
@@ -43,6 +44,12 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Cleaner text across the app, without quotes around every button.
 - Eight new video tutorials: effects, speed, one video on top of another, shapes and glass, camera, counter, notifications and volume.
 - Web: pages for Short clips and Spaces, and the agent’s pets to try right there.
+- On Mac it opens without the warning that it is damaged.
+- On Mac there is nothing else to install: importing, exporting and automatic subtitles come ready.
+- Spaces, sharing and the «Código» module, on Mac and Linux too.
+- On Mac it updates itself, just like on Windows.
+- Stabilizing a video and changing the voice, on Mac too.
+- On Linux it exports with any version of FFmpeg.
 
 ## 1.9.1 — 2026-12-10
 

@@ -92,6 +92,13 @@ public static class MacSystem
         else if (IsLinux) Run("xdg-open", [target], null);
     }
 
+    /// <summary>La aplicación abierta pasa delante (al volver del navegador, por ejemplo). En Linux lo decide el escritorio.</summary>
+    public static void BringToFront()
+    {
+        var bundle = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+        if (IsMac && bundle.TrimEnd('/').EndsWith(".app", StringComparison.Ordinal)) Run("open", [bundle], null);
+    }
+
     // ---- Linux: zenity o kdialog ----
 
     /// <summary>La carpeta (y el nombre) donde empieza un diálogo; la casa si la carpeta no existe.</summary>

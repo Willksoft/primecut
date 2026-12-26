@@ -7,7 +7,7 @@ namespace PrimeCut.Engine;
 /// Lo que hay que mirar cuadro a cuadro: cuánto se mueve la cámara (obturador), por dónde va
 /// algo que se quiere seguir y dónde está lo importante (reencuadre).
 /// </summary>
-public static class VideoAnalysis
+public static partial class VideoAnalysis
 {
     /// <summary>
     /// Posición en un instante, en fracciones del cuadro original. `At`: segundos desde el inicio; `Size`: cuánto ha crecido
@@ -244,9 +244,16 @@ public static class VideoAnalysis
     /// <summary>Desplazamiento general entre dos cuadros: la mediana de lo que se mueven varios trozos.</summary>
     public static (double X, double Y) Motion(byte[] before, byte[] after, int w, int h)
     {
+        var blocks = Blocks(before, after, w, h);
+        if (blocks.Count < 3) return (0, 0);
+        return (blocks.Select(b => b.Dx).Order().ElementAt(blocks.Count / 2), blocks.Select(b => b.Dy).Order().ElementAt(blocks.Count / 2));
+    }
+
+    /// <summary>Lo que se mueve cada trozo con algo que mirar, y dónde está su centro.</summary>
+    private static List<(double X, double Y, double Dx, double Dy)> Blocks(byte[] before, byte[] after, int w, int h)
+    {
         const int Block = 16, Reach = 20;
-        var across = new List<double>();
-        var down = new List<double>();
+        var found = new List<(double X, double Y, double Dx, double Dy)>();
         for (var gy = 0; gy < 5; gy++)
             for (var gx = 0; gx < 7; gx++)
             {
@@ -269,13 +276,12 @@ public static class VideoAnalysis
                     }
                 // Menos de un píxel: con la forma del mínimo.
                 double Sub(long left, long mid, long right) => left + right - 2 * mid > 0 ? Math.Clamp((left - right) / (2.0 * (left + right - 2 * mid)), -0.5, 0.5) : 0;
-                across.Add(bx + (Math.Abs(bx) < Reach ? Sub(Difference(before, after, w, x, y, bx - 1, by, Block), Difference(before, after, w, x, y, bx, by, Block), Difference(before, after, w, x, y, bx + 1, by, Block)) : 0));
-                down.Add(by);
+                var here = Difference(before, after, w, x, y, bx, by, Block);
+                var dxs = Math.Abs(bx) < Reach ? Sub(Difference(before, after, w, x, y, bx - 1, by, Block), here, Difference(before, after, w, x, y, bx + 1, by, Block)) : 0;
+                var dys = Math.Abs(by) < Reach ? Sub(Difference(before, after, w, x, y, bx, by - 1, Block), here, Difference(before, after, w, x, y, bx, by + 1, Block)) : 0;
+                found.Add((x + Block / 2.0, y + Block / 2.0, bx + dxs, by + dys));
             }
-        if (across.Count < 3) return (0, 0);
-        across.Sort();
-        down.Sort();
-        return (across[across.Count / 2], down[down.Count / 2]);
+        return found;
     }
 
     private static bool Flat(byte[] image, int w, int x, int y, int block)

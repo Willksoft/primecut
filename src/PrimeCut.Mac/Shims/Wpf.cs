@@ -93,15 +93,23 @@ namespace System.Windows
         public event EventHandler? Closed;
 
         private bool closed;
+        private bool shown;
 
-        /// <summary>Arranca: como WPF al enseñar la ventana.</summary>
+        /// <summary>Arranca: como WPF, solo la primera vez que se enseña (volver de Google la enseña otra vez).</summary>
         public void Show()
         {
+            if (shown) return;
+            shown = true;
             SourceInitialized?.Invoke(this, EventArgs.Empty);
             Loaded?.Invoke(this, new RoutedEventArgs());
         }
 
-        public bool Activate() => true;
+        /// <summary>Pone delante la ventana de mac/, que es la que se ve.</summary>
+        public bool Activate()
+        {
+            MacSystem.BringToFront();
+            return true;
+        }
 
         public void Close()
         {

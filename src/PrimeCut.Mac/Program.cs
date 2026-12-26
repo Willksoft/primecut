@@ -19,6 +19,7 @@ public static class Program
             return 2;
         }
         FindFfmpeg();
+        Registro.Enganchar();
 
         var dispatcher = Dispatcher.Main;
         MainWindow? window = null;

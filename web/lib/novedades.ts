@@ -15,7 +15,10 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 export const versiones: Version[] = [
   {
     numero: '1.10.1',
-    cambios: ['Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.'],
+    cambios: [
+      'Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.',
+      'Si se corta la conexión, la descarga de los subtítulos automáticos sigue sola donde iba.',
+    ],
   },
   {
     numero: '1.10.0',
@@ -52,6 +55,12 @@ export const versiones: Version[] = [
       'Textos más limpios en toda la aplicación, sin comillas alrededor de cada botón.',
       'Ocho tutoriales en video nuevos: efectos, velocidad, un video encima de otro, formas y cristal, cámara, contador, notificaciones y volumen.',
       'Web: páginas de «Clips cortos» y «Espacios», y las mascotas del agente para probarlas ahí mismo.',
+      'En Mac se abre sin el aviso de que está dañada.',
+      'En Mac ya no hay que instalar nada más: importar, exportar y los subtítulos automáticos vienen listos.',
+      'Espacios, compartir y el módulo «Código», también en Mac y Linux.',
+      'En Mac se actualiza sola, igual que en Windows.',
+      'Estabilizar un video y cambiar la voz, también en Mac.',
+      'En Linux exporta con cualquier versión de FFmpeg.',
     ],
   },
   {

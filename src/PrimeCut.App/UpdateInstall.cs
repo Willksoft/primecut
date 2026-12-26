@@ -27,7 +27,7 @@ internal static partial class Updates
     /// <summary>Qué proceso es el ayudante y cuándo empezó: puede seguir esperando desde la vez anterior que se abrió.</summary>
     private static string HelperMark => Path.Combine(UpdateFolder, "ayudante");
 
-    private static string SetupFile(string version) => Path.Combine(UpdateFolder, $"PrimeCutPro-Setup-{version}.exe");
+    private static string SetupFile(string version) => Path.Combine(UpdateFolder, OperatingSystem.IsMacOS() ? $"PrimeCutPro-{version}.zip" : $"PrimeCutPro-Setup-{version}.exe");
     private static string FailedMark(string version) => Path.Combine(UpdateFolder, $"fallo-{version}.txt");
 
     /// <summary>Si la descarga lleva este tiempo sin recibir nada, se da por cortada.</summary>
@@ -56,6 +56,7 @@ internal static partial class Updates
         // Abrir un enlace es una cosa; instalar, solo lo publicado en el repositorio de Prime Cut Pro.
         if (!uri.IsLoopback && !(uri.Host == "github.com" && uri.AbsolutePath.StartsWith("/Willksoft/primecut/releases/download/", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Ese instalador no es de Prime Cut Pro.");
+        if (OperatingSystem.IsMacOS()) uri = MacPackage(uri, version);
         await Turn.WaitAsync(cancel);
         try
         {
@@ -75,7 +76,8 @@ internal static partial class Updates
                 await DownloadAsync(uri, setup, version, cancel);
             }
             if (!auto) File.Delete(FailedMark(version));
-            StartHelper(target, setup, version, auto);
+            // En Mac desempaqueta y comprueba la firma: fuera del hilo de la ventana.
+            await Task.Run(() => StartHelper(target, setup, version, auto), cancel);
             prepared = version;
             return "ready";
         }
@@ -159,6 +161,8 @@ internal static partial class Updates
     /// </summary>
     private static bool IsSetup(string file, string version)
     {
+        // El .zip de Mac se mira por dentro al desempaquetarlo (UpdateInstall.Mac.cs).
+        if (OperatingSystem.IsMacOS()) return IsZip(file);
         using (var head = File.OpenRead(file))
         {
             if (head.Length < 1_000_000 || head.ReadByte() != 'M' || head.ReadByte() != 'Z') return false;
@@ -171,6 +175,12 @@ internal static partial class Updates
     /// <summary>El ayudante espera a que se cierre la aplicación, instala y, si se pidió, la vuelve a abrir.</summary>
     private static void StartHelper(string target, string setup, string version, bool auto)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            using var helper = StartMacHelper(target, setup, version, auto);
+            File.WriteAllText(HelperMark, $"{helper.Id} {helper.StartTime.ToFileTimeUtc()}");
+            return;
+        }
         static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
         var script = Path.Combine(UpdateFolder, "actualizar.ps1");
         File.WriteAllText(script, $$"""

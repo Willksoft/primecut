@@ -1,9 +1,9 @@
-<!-- fuente: README.md e817f394c2c0 -->
+<!-- fuente: README.md 6a01c979d001 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
 
-**Bring your ideas to life.** Motion graphics and video editor for Windows (and Mac and Linux, in testing): ads, intros, animated text, 3D and cameras, transitions, plugins, effects and LUTs,
+**Bring your ideas to life.** Motion graphics and video editor for Windows (and Mac and Linux, in beta): ads, intros, animated text, 3D and cameras, transitions, plugins, effects and LUTs,
 animated videos from ready-made pieces and projects, and a full timeline to assemble and export them. Everything on your computer, no account or cloud.
 
 - 940 animated pieces and 59 ready-made templates to customize with your own text, colors, photos and logo.
@@ -56,15 +56,15 @@ the AI agent.
 | System | **64-bit** Windows 10 or 11 | Windows 11 |
 | Graphics | With WebGL 2 (any Intel, AMD or NVIDIA with up-to-date drivers) | Dedicated graphics card for 4K and many layers |
 | Memory | 8 GB of RAM | 16 GB for 4K, multicam or many layers |
-| Disk | About 800 MB installed, FFmpeg included, and up to 2 GB of preview cache | SSD |
+| Disk | About 500 MB installed, FFmpeg included, and up to 2 GB of preview cache | SSD |
 | Components | WebView2 (comes with Windows 11 and with Edge on Windows 10). FFmpeg, included in the installer | — |
 | Internet | Not needed to edit or export. Only for the catalog fonts and the maps the first time, to download the subtitle model and to notify of new versions | — |
 | AI (optional) | Node.js 24: the app sets it up by itself the first time it is needed (92 MB). An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
 
-**Mac and Linux (not tried yet):** the same application in its own window. Mac for Apple Silicon and Intel, with
-FFmpeg from Homebrew (`brew install ffmpeg`); Linux as `.AppImage` and `.deb` (x64 and ARM64), with the system's FFmpeg
-and zenity. They are built on GitHub (Actions → «Versión para Mac» / «Versión para Linux»); how they are made and what
-they still lack, in [mac/README.en.md](mac/README.en.md). In the browser there is also a
+**Mac and Linux (in beta):** the same application in its own window. Mac for Apple Silicon and Intel, with FFmpeg
+included; the first time, macOS asks for permission in System Settings → Privacy & Security. Linux as `.AppImage` and
+`.deb` (x64 and ARM64), with the system's FFmpeg and zenity. They are built on GitHub (Actions → «Versión para Mac» /
+«Versión para Linux»); how they are made and what they still lack, in [mac/README.en.md](mac/README.en.md). In the browser there is also a
 [demo](https://primecutpro.app/demo) with the editor.
 
 ## Contents
@@ -502,7 +502,7 @@ open already has something in it, a new project is created; nothing is overwritt
 - **Listening together** (12 s, 8 pieces) and **Showcase** (19 s, 7): two more reference videos, widescreen and with generic
   brands. The first one comes from a recording of a monitor, so it goes without the room.
 - **Promo: bring your ideas to life** (2:44): the script in thirteen moments, on white, with scenes from the other projects, the real interface, the animated logo and the
-  closing «For Windows and Mac» (today the application is Windows only: change that text before publishing). It uses the
+  closing «For Windows and Mac» (the Mac version is in beta: change that text if you would rather name only Windows). It uses the
   song with a repeated section and comes with effects in separate layers, which you can delete.
 - **One single desktop** (18 s, 9 pieces), **No running in circles** (10 s, 8), **Endless questions** (16 s, 12) and **Good
   morning** (12 s, 8): four recreated reference videos, widescreen and with generic brands. «One single desktop» comes

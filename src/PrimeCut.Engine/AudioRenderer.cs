@@ -147,10 +147,10 @@ public static class AudioRenderer
         join.Append(",aformat=channel_layouts=5.1[out]");
         var script = $"{workFile}.surround.filter";
         await File.WriteAllTextAsync(script, join.ToString(), ct);
-        await FFmpeg.RunAsync([.. files.SelectMany(f => new[] { "-i", f }), "-/filter_complex", script, "-map", "[out]", .. encode], ct);
+        await FFmpeg.RunAsync([.. files.SelectMany(f => new[] { "-i", f }), await FFmpeg.FilterFileAsync(ct), script, "-map", "[out]", .. encode], ct);
     }
 
-    private static Task MixAsync(
+    private static async Task MixAsync(
         string main, IReadOnlyList<AudioOverlay> overlays, string script, bool limit, string[] output, CancellationToken ct, string post = "")
     {
         List<string> args = ["-i", main];
@@ -180,8 +180,8 @@ public static class AudioRenderer
         filter.Append("[out]");
 
         File.WriteAllText(script, filter.ToString());
-        args.AddRange(["-/filter_complex", script, "-map", "[out]", .. output]);
-        return FFmpeg.RunAsync(args, ct);
+        args.AddRange([await FFmpeg.FilterFileAsync(ct), script, "-map", "[out]", .. output]);
+        await FFmpeg.RunAsync(args, ct);
     }
 
     /// <summary>
@@ -265,7 +265,7 @@ public static class AudioRenderer
         return b.Time <= a.Time ? b.Gain : a.Gain + (b.Gain - a.Gain) * (time - a.Time) / (b.Time - a.Time);
     }
 
-    private static Task RunAsync(IReadOnlyList<AudioPiece> pieces, string script, string[] output, CancellationToken ct, string post = "")
+    private static async Task RunAsync(IReadOnlyList<AudioPiece> pieces, string script, string[] output, CancellationToken ct, string post = "")
     {
         List<string> args = [];
         var filter = new StringBuilder();
@@ -297,7 +297,7 @@ public static class AudioRenderer
 
         // El filtro va en un archivo para no alargar la línea de órdenes.
         File.WriteAllText(script, filter.ToString());
-        args.AddRange(["-/filter_complex", script, "-map", "[out]", .. output]);
-        return FFmpeg.RunAsync(args, ct);
+        args.AddRange([await FFmpeg.FilterFileAsync(ct), script, "-map", "[out]", .. output]);
+        await FFmpeg.RunAsync(args, ct);
     }
 }

@@ -9,7 +9,7 @@ import type { ExportSettings } from './model/export'
 import type { ProjectFile } from './model/project'
 import type { Chapter } from './model/chapters'
 import type { Chunk } from './model/srt'
-import { served, servedView } from './servedChannel'
+import { inTab, ownWindow, served, servedView } from './servedChannel'
 
 /** Un sonido guardado en la biblioteca propia. */
 export interface LibrarySound {
@@ -349,7 +349,7 @@ export interface VstList {
   /** Carpetas añadidas por la persona, además de las de siempre. */
   folders: string[]
 }
-export { served }
+export { inTab, served }
 
 let events: Events = { imported: () => {}, updated: () => {}, progress: () => {}, work: () => {}, notice: () => {}, confirmClose: () => {} }
 const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
@@ -556,7 +556,8 @@ export const platform = {
   saveFont: (name: string, data: string) => call<OwnFont>('saveFont', { name, data }),
   /** Tamaño de toda la interfaz: 1 = el normal de Windows. */
   zoom: (factor: number) => {
-    if (webview) void call<null>('zoom', { factor })
+    if (ownWindow) ownWindow.zoom(factor)
+    else if (webview) void call<null>('zoom', { factor })
   },
   /** Para que la barra de título y el fondo de la ventana sigan el tema. */
   theme: (dark: boolean) => {

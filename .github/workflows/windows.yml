@@ -119,6 +119,17 @@ jobs:
           retention-days: 14
           compression-level: 0
 
+      - name: Instalarlo, abrirlo y usarlo
+        shell: pwsh
+        run: ./tests/comprobar-windows.ps1 -Paquete dist/PrimeCutPro-Setup.exe -Capturas capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-windows
+          path: capturas
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Subir al release
         if: ${{ inputs.release != '' }}
         shell: pwsh

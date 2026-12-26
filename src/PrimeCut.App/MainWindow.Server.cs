@@ -20,6 +20,22 @@ public partial class MainWindow
 
     private bool Served => arguments.Length is 3 or 4 && arguments[1] == "--servidor";
 
+    /// <summary>
+    /// La interfaz está en una ventana propia: en Windows, la de WebView2; en Mac y Linux, la de mac/ (Electron), que lo dice
+    /// con PRIMECUT_VENTANA. Servida a una pestaña del navegador, no: ahí no van ni actualizar ni el módulo «Código».
+    /// </summary>
+    private bool OwnWindow => !Served || InWindow;
+
+    private static readonly bool InWindow = TakeWindowMark();
+
+    /// <summary>Se quita al leerla: lo que arranque la aplicación («Servir al navegador») no tiene esa ventana.</summary>
+    private static bool TakeWindowMark()
+    {
+        var marked = Environment.GetEnvironmentVariable("PRIMECUT_VENTANA") == "1";
+        Environment.SetEnvironmentVariable("PRIMECUT_VENTANA", null);
+        return marked;
+    }
+
     /// <summary>Dónde dejar la dirección para quien lo arrancó (la consola de agent/ la espera ahí).</summary>
     private string ServedNotice => Path.GetFullPath(arguments[2]);
 

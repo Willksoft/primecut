@@ -2,7 +2,7 @@
 
 *Español · [English](README.en.md)*
 
-**Dale vida a tus ideas.** Motion graphics y editor de video para Windows (y Mac y Linux, en pruebas): anuncios, intros, texto animado, 3D y cámaras, transiciones, plugins, efectos y LUTs,
+**Dale vida a tus ideas.** Motion graphics y editor de video para Windows (y Mac y Linux, en beta): anuncios, intros, texto animado, 3D y cámaras, transiciones, plugins, efectos y LUTs,
 videos animados con piezas y proyectos ya hechos, y un timeline completo para montarlos y exportar. Todo en tu equipo, sin cuenta ni nube.
 
 - 940 piezas animadas y 59 plantillas listas para personalizar con tus textos, colores, fotos y logo.
@@ -54,15 +54,15 @@ el agente de IA.
 | Sistema | Windows 10 u 11 de **64 bits** | Windows 11 |
 | Gráfica | Con WebGL 2 (cualquier Intel, AMD o NVIDIA con controladores al día) | Gráfica dedicada para 4K y muchas capas |
 | Memoria | 8 GB de RAM | 16 GB para 4K, multicámara o muchas capas |
-| Disco | Unos 800 MB instalada, con FFmpeg incluido, y hasta 2 GB de caché de vistas previas | SSD |
+| Disco | Unos 500 MB instalada, con FFmpeg incluido, y hasta 2 GB de caché de vistas previas | SSD |
 | Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador | — |
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
 | IA (opcional) | Node.js 24: la aplicación lo prepara sola la primera vez que hace falta (92 MB). Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
 
-**Mac y Linux (sin probar todavía):** la misma aplicación en una ventana propia. Mac para Apple Silicon e Intel, con
-FFmpeg de Homebrew (`brew install ffmpeg`); Linux como `.AppImage` y `.deb` (x64 y ARM64), con FFmpeg y zenity del
-sistema. Se arman en GitHub (Actions → «Versión para Mac» / «Versión para Linux»); cómo están hechas y lo que aún
-no tienen, en [mac/LEEME.md](mac/LEEME.md). En el navegador hay además una [demo](https://primecutpro.app/demo)
+**Mac y Linux (en beta):** la misma aplicación en una ventana propia. Mac para Apple Silicon e Intel, con FFmpeg
+incluido; la primera vez macOS pide permiso en Ajustes del Sistema → Privacidad y seguridad. Linux como `.AppImage` y
+`.deb` (x64 y ARM64), con FFmpeg y zenity del sistema. Se arman en GitHub (Actions → «Versión para Mac» / «Versión
+para Linux»); cómo están hechas y lo que aún no tienen, en [mac/LEEME.md](mac/LEEME.md). En el navegador hay además una [demo](https://primecutpro.app/demo)
 con el editor.
 
 ## Índice
@@ -503,7 +503,7 @@ abierto ya tiene algo, se crea un proyecto nuevo; no se pisa nada.
 - **Escuchando juntos** (12 s, 8 piezas) y **Muestrario** (19 s, 7): dos videos de referencia más, apaisados y con
   marcas genéricas. El primero sale de una grabación de un monitor, así que va sin la habitación.
 - **Promo: dale vida a tus ideas** (2:44): el guion en trece momentos, sobre blanco, con escenas de los otros proyectos, la interfaz real, el logo animado y el
-  cierre «Para Windows y Mac» (hoy la aplicación es solo para Windows: cambia ese texto antes de publicar). Usa la
+  cierre «Para Windows y Mac» (la de Mac está en beta: cambia ese texto si prefieres nombrar solo Windows). Usa la
   canción con un tramo repetido y trae efectos en capas aparte, que puedes borrar.
 - **Un solo escritorio** (18 s, 9 piezas), **Sin dar vueltas** (10 s, 8), **Preguntas sin fin** (16 s, 12) y **Buenos
   días** (12 s, 8): cuatro videos de referencia recreados, apaisados y con marcas genéricas. «Un solo escritorio» sale

@@ -7,6 +7,17 @@
 /** Lo que el servidor escribe en la página al entregarla. */
 export const served = Boolean((window as unknown as { primecutServidor?: unknown }).primecutServidor)
 
+/** La ventana de Mac y Linux (mac/preload.js): el tamaño de la interfaz y la ruta de lo que se suelta en ella. */
+interface OwnWindow {
+  zoom(factor: number): void
+  path(file: File): string
+}
+
+export const ownWindow = (window as unknown as { primecutVentana?: OwnWindow }).primecutVentana
+
+/** Servida a una pestaña del navegador, no a la ventana de la aplicación: ahí no van Espacios ni «Código». */
+export const inTab = served && !ownWindow
+
 type Listener = (event: { data: never }) => void
 
 /** Lo que platform.ts necesita de una WebView2. */
@@ -31,6 +42,12 @@ function isSvgAsk(data: unknown): data is SvgAsk {
 async function upload(files: ArrayLike<File>): Promise<string[]> {
   const paths: string[] = []
   for (const file of Array.from(files)) {
+    // En su ventana se usa el archivo de donde está, sin copiarlo.
+    const own = ownWindow?.path(file)
+    if (own) {
+      paths.push(own)
+      continue
+    }
     const answer = await fetch(`/subir?nombre=${encodeURIComponent(file.name)}`, { method: 'POST', body: file })
     if (!answer.ok) throw new Error(`No se pudo subir ${file.name}.`)
     const body: unknown = await answer.json()

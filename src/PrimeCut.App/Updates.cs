@@ -86,7 +86,8 @@ internal static partial class Updates
     /// </summary>
     public static string? InstalledFolder()
     {
-        // La de la Store y la de Mac no se instalan solas: siguen el enlace de descarga.
+        // La de la Store la actualiza la Store y la de Linux sigue el enlace de descarga.
+        if (OperatingSystem.IsMacOS()) return MacBundle();
         if (OpenWith.Packaged || !OperatingSystem.IsWindows()) return null;
         static string Plain(string path) => Path.GetFullPath(path).TrimEnd('\\');
         // Con la web de prueba, solo la copia del instalador de pruebas. «_is1» es la de Inno Setup; la otra, la del instalador de las versiones 1.9.0 y anteriores.

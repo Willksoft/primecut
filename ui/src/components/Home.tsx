@@ -6,7 +6,7 @@ import { nombreDe } from '../model/nube'
 import { atrasadas } from '../model/tablero'
 import { useNube } from '../nube'
 import { useCompartido } from '../compartido'
-import { hosted, served, type ProjectSummary } from '../platform'
+import { hosted, inTab, type ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
 import { pickInterchange } from '../interchangeFiles'
 import { meterVideo } from '../videos'
@@ -138,7 +138,7 @@ export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: (
           <Marca /> <span className="slogan">Dale vida a tus ideas</span>
         </h1>
         <div className="home-actions">
-          {(hosted || import.meta.env.DEV) && !served && <BotonEspacios />}
+          {(hosted || import.meta.env.DEV) && !inTab && <BotonEspacios />}
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
             <FolderOpen size={15} /> Abrir archivo
           </button>

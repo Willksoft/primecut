@@ -2,7 +2,7 @@ import { startAgente } from './agente'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { LoadGuard } from './components/LoadGuard'
-import { hosted, platform, served } from './platform'
+import { hosted, inTab, platform, served } from './platform'
 import { usePrefs } from './preferences'
 import { stills } from './stills'
 import { openStartup, refreshProjects } from './store'
@@ -49,7 +49,7 @@ else {
     else if (!hosted) m.startBrowserAi()
   })
   startAgente()
-  if (hosted && !served) void import('./compartido').then((m) => m.empezarNube())
+  if (hosted && !inTab) void import('./compartido').then((m) => m.empezarNube())
   // Antes de abrir nada: las ventanas que trabajan solas no lo piden y ven los videos a su tamaño.
   platform.proxyMode(usePrefs.getState().proxies)
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))

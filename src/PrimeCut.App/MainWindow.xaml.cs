@@ -450,7 +450,7 @@ public partial class MainWindow : Window
                 case "saveFont":
                     result = SaveFont(root);
                     break;
-                // Servida al navegador, el tamaño y el tema los lleva la pestaña: aquí no hay WebView2.
+                // Servida, el tamaño lo lleva la pestaña (o la ventana de Mac, ver platform.ts): aquí no hay WebView2.
                 case "zoom" when !Served:
                     Web.ZoomFactor = Math.Clamp(root.GetProperty("factor").GetDouble(), 0.6, 1.5);
                     break;
@@ -676,7 +676,7 @@ public partial class MainWindow : Window
                 {
                     // Lo que cuenta la interfaz (tarjeta gráfica, pantalla…) y el resto lo suma el informe.
                     var saved = await Registro.GuardarAsync(root.TryGetProperty("data", out var data) ? data.Clone() : default);
-                    if (!Selftest && !Headless && !Served) SystemShell.Reveal(saved.Ruta);
+                    if (!Selftest && !Headless && OwnWindow) SystemShell.Reveal(saved.Ruta);
                     result = new { path = saved.Ruta, text = saved.Texto };
                     break;
                 }
@@ -686,30 +686,30 @@ public partial class MainWindow : Window
                 case "openUpdate":
                     if (!Selftest) Updates.Open(root.GetProperty("url").GetString() ?? "");
                     break;
-                case "installUpdate" when !Selftest && !Headless && !Served:
+                case "installUpdate" when !Selftest && !Headless && OwnWindow:
                     result = new
                     {
                         state = await Updates.PrepareAsync(root.GetProperty("url").GetString() ?? "", root.GetProperty("version").GetString() ?? "",
                             root.GetProperty("auto").GetBoolean(), closing.Token),
                     };
                     break;
-                case "holdUpdate" when !Selftest && !Headless && !Served:
+                case "holdUpdate" when !Selftest && !Headless && OwnWindow:
                     Updates.HoldInstall();
                     break;
                 case "serverStatus":
                     result = RunningServer();
                     break;
-                case "serverStart" when !Served:
+                case "serverStart" when OwnWindow:
                     result = await StartServerAsync(closing.Token);
                     break;
-                case "serverStop" when !Served:
+                case "serverStop" when OwnWindow:
                     StopServer();
                     break;
-                case "serverOpen" when !Served:
+                case "serverOpen" when OwnWindow:
                     // Solo la dirección que dejó el servidor, nunca una que llegue en el mensaje.
                     OpenServer();
                     break;
-                case "restartToUpdate" when !Selftest && !Headless && !Served:
+                case "restartToUpdate" when !Selftest && !Headless && OwnWindow:
                     // Se cierra como siempre (si hay cambios sin guardar, la interfaz pregunta) y el ayudante la reabre.
                     Updates.ReopenAfterInstall();
                     Close();
@@ -741,13 +741,13 @@ public partial class MainWindow : Window
                 case "aiGuide":
                     result = await AiGuideAsync(root.GetProperty("name").GetString()!);
                     break;
-                case "codigoAbrir" when !Served:
+                case "codigoAbrir" when OwnWindow:
                     result = CodeOpen();
                     break;
-                case "codigoGuardar" when !Served:
+                case "codigoGuardar" when OwnWindow:
                     result = CodeSave(root.GetProperty("codigo").GetString()!, CodePath(root), root.GetProperty("nombre").GetString() ?? "video.mjs");
                     break;
-                case "codigoMontar" when !Served:
+                case "codigoMontar" when OwnWindow:
                     result = await CodeBuildAsync(root.GetProperty("codigo").GetString()!, CodePath(root));
                     break;
                 case "agentSettings":
@@ -1152,7 +1152,7 @@ public partial class MainWindow : Window
     private void ConfirmClose(object? sender, CancelEventArgs e)
     {
         // Si la interfaz no respondiera, cerrar por segunda vez sale igualmente.
-        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Headless || Served)
+        if ((export is null && !guardClose) || closeAfterExport || askedToClose || Selftest || Headless || !OwnWindow)
         {
             export?.Cancel();
             return;

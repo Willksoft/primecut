@@ -11,7 +11,7 @@ public static class FFmpeg
     public static string Ffprobe { get; set; } = "ffprobe";
 
     /// <summary>
-    /// El whisper-cli que acompaña a la versión de Linux (tools/whisper-linux.sh), para los FFmpeg sin el filtro whisper;
+    /// El whisper-cli que acompaña a las versiones de Mac y Linux (tools/whisper-cli.sh), para los FFmpeg sin el filtro whisper;
     /// null si no está.
     /// </summary>
     public static string? WhisperCli { get; set; } =
@@ -37,6 +37,42 @@ public static class FFmpeg
 
     public static Task<string> RunAsync(IEnumerable<string> args, CancellationToken ct = default) =>
         ExecuteAsync(Ffmpeg, ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", .. args], ct);
+
+    private static (string Exe, HashSet<string> Names)? filters;
+
+    /// <summary>
+    /// Si el FFmpeg que se usa trae ese filtro: el de Windows que viaja con la aplicación los trae todos; al de Mac y a los de
+    /// Linux les falta alguno (whisper, vid.stab, rubberband) y se hace de otra manera.
+    /// </summary>
+    public static async Task<bool> HasFilterAsync(string name, CancellationToken ct = default)
+    {
+        if (filters is not { } known || known.Exe != Ffmpeg)
+        {
+            var exe = Ffmpeg;
+            var list = await ExecuteAsync(exe, ["-hide_banner", "-filters"], ct);
+            known = (exe, [.. list.Split('\n').Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(line => line.Length > 1).Select(line => line[1])]);
+            filters = known;
+        }
+        return known.Names.Contains(name);
+    }
+
+    private static (string Exe, string Option)? filterFile;
+
+    /// <summary>
+    /// La opción para leer los filtros de un archivo: cambió de nombre en FFmpeg 7 y la de antes ya no está en el 8. Windows y
+    /// Mac llevan uno nuevo; en Linux se usa el del sistema, que puede ser anterior (Ubuntu 24.04 trae el 6.1).
+    /// </summary>
+    public static async Task<string> FilterFileAsync(CancellationToken ct = default)
+    {
+        if (filterFile is { } known && known.Exe == Ffmpeg) return known.Option;
+        var exe = Ffmpeg;
+        var version = await ExecuteAsync(exe, ["-version"], ct);
+        // Los compilados desde su repositorio dicen «N-12345-g…»: son nuevos.
+        var number = System.Text.RegularExpressions.Regex.Match(version, @"^ffmpeg version n?(\d+)\.");
+        var option = number.Success && int.Parse(number.Groups[1].Value, CultureInfo.InvariantCulture) < 7 ? "-filter_complex_script" : "-/filter_complex";
+        filterFile = (exe, option);
+        return option;
+    }
 
     /// <summary>
     /// Trabajo de fondo: prioridad baja para no frenar la interfaz y avance según el tiempo ya escrito.

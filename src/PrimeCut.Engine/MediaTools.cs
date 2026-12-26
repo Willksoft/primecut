@@ -250,7 +250,7 @@ public static class MediaTools
         }
     }
 
-    /// <summary>Pasa la voz de un audio (WAV de 16 kHz) a subtítulos SRT con whisper.cpp: el que trae FFmpeg o, en Linux, whisper-cli.</summary>
+    /// <summary>Pasa la voz de un audio (WAV de 16 kHz) a subtítulos SRT con whisper.cpp: el que trae FFmpeg o, en Mac y Linux, whisper-cli.</summary>
     /// <param name="language">Código de dos letras o "auto".</param>
     /// <param name="words">Cada trozo por separado con su instante, para los subtítulos palabra por palabra.</param>
     public static async Task<string> TranscribeAsync(
@@ -263,7 +263,7 @@ public static class MediaTools
         File.Delete(output);
         if (!await HasWhisperAsync(ct))
         {
-            // En Linux viaja whisper-cli, con el mismo modelo. Añade él la terminación .srt a la salida.
+            // En Mac y Linux viaja whisper-cli, con el mismo modelo. Añade él la terminación .srt a la salida.
             if (FFmpeg.WhisperCli is null)
                 throw new InvalidOperationException(
                     "El FFmpeg de este equipo no trae whisper (llega con FFmpeg 8): instala uno más nuevo para los subtítulos automáticos.");
@@ -279,19 +279,11 @@ public static class MediaTools
         return File.Exists(output) ? await File.ReadAllTextAsync(output, ct) : "";
     }
 
-    private static bool? whisper;
-
     /// <summary>
     /// Si el FFmpeg que se usa trae el filtro whisper. El de Windows que viaja con la aplicación lo trae; el de Ubuntu,
     /// Debian o algunos de Homebrew todavía no, y sin esto el fallo sería un error de FFmpeg difícil de entender.
     /// </summary>
-    public static async Task<bool> HasWhisperAsync(CancellationToken ct = default)
-    {
-        if (whisper is { } known) return known;
-        var filters = await FFmpeg.RunAsync(["-filters"], ct);
-        whisper = filters.Split('\n').Any(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, "whisper", ..]);
-        return whisper.Value;
-    }
+    public static Task<bool> HasWhisperAsync(CancellationToken ct = default) => FFmpeg.HasFilterAsync("whisper", ct);
 
     /// <summary>Sonoridad integrada (LUFS) y pico real (0..1) de un tramo.</summary>
     public static async Task<(double Loudness, double Peak)> LoudnessAsync(
@@ -344,14 +336,22 @@ public static class MediaTools
     /// <summary>
     /// Copia con otra voz, ecualizada y comprimida. La imagen no se toca y dura lo mismo que el original.
     /// </summary>
-    public static Task SoundAsync(string source, string output, bool video, double seconds, string voice,
+    public static async Task SoundAsync(string source, string output, bool video, double seconds, string voice,
         double bass, double mid, double treble, double compress, CancellationToken ct = default, double gate = 0, double deess = 0, double lowcut = 0, double loud = 0)
     {
         string[] picture = video ? ["-map", "0:v:0", "-c:v", "copy"] : ["-vn"];
         // Con eco la cola sobra y con el tono cambiado puede faltar algo: se rellena y se corta a lo que dura.
         string[] length = video ? ["-shortest"] : ["-t", FFmpeg.Seconds(seconds)];
-        return FFmpeg.RunBackgroundAsync(
-            ["-i", source, .. picture, "-map", "0:a:0", "-af", SoundChain(voice, bass, mid, treble, compress, gate, deess, lowcut, loud), .. length,
+        var chain = SoundChain(voice, bass, mid, treble, compress, gate, deess, lowcut, loud);
+        // Sin rubberband, el tono se cambia leyendo el sonido más deprisa o más despacio y devolviéndole después lo que duraba.
+        if (chain.Contains("rubberband=") && !await FFmpeg.HasFilterAsync("rubberband", ct))
+            chain = System.Text.RegularExpressions.Regex.Replace(chain, @"rubberband=pitch=([\d.]+)(:formant=preserved)?", found =>
+            {
+                var pitch = double.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture);
+                return string.Create(CultureInfo.InvariantCulture, $"aresample=48000,asetrate={Math.Round(48000 * pitch)},aresample=48000,atempo={1 / pitch:0.######}");
+            });
+        await FFmpeg.RunBackgroundAsync(
+            ["-i", source, .. picture, "-map", "0:a:0", "-af", chain, .. length,
              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", output], ct: ct);
     }
 
@@ -423,6 +423,11 @@ public static class MediaTools
                 input = straight;
             }
             if (smoothing <= 0) return;
+            if (!await FFmpeg.HasFilterAsync("vidstabdetect", ct))
+            {
+                await VideoAnalysis.SteadyAsync(input, media, Math.Clamp(smoothing, 5, 90), output, ct);
+                return;
+            }
             // Dentro de un filtro, la barra se escribe al derecho y los dos puntos, escapados.
             var moves = Path.Combine(work, "movimiento.trf").Replace('\\', '/').Replace(":", "\\:");
             var tone = media.IsHdr && shutter <= 0 ? MediaSummary.ToneMap + "," : "";

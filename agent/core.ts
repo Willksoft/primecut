@@ -837,7 +837,7 @@ export function setLogo(s: Session, path: string, logoColor?: string, palette?: 
 // ---------- Videos, fotos y sonidos del usuario ----------
 
 function probe(): string {
-  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(APP_FOLDER, 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
+  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(APP_FOLDER, 'ffprobe.exe'), join(APP_FOLDER, 'ffprobe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
   return near.find((p) => p && existsSync(p)) ?? 'ffprobe'
 }
 

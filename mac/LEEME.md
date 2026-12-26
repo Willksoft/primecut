@@ -2,8 +2,9 @@
 
 *Español · [English](README.en.md)*
 
-Las versiones para Mac y Linux son la misma aplicación que la de Windows. No se han probado en un Mac ni en un Linux de
-verdad: se compilan y se prueban en Windows (modo servidor), y los paquetes los arma GitHub en un Mac y en un Linux.
+Las versiones para Mac y Linux, en beta, son la misma aplicación que la de Windows. Los paquetes los arma GitHub en un
+Mac y en un Linux, y ahí mismo se instalan, se abren y se usan de principio a fin: importar, montar, subtítulos, Espacios,
+«Código», guardar y exportar en siete formatos (`mac/comprobar.sh`, `mac/comprobar-linux.sh`, `mac/comprobar-funciones.mjs`).
 
 ## Cómo está hecha
 
@@ -20,35 +21,44 @@ verdad: se compilan y se prueban en Windows (modo servidor), y los paquetes los 
     (`SystemFonts.Mac.cs`); en Linux, las de `/usr/share/fonts` y `~/.local/share/fonts`.
 - **La ventana** (`mac/`, Electron) arranca el programa en modo servidor (`--servidor aviso.json 0`), espera la
   dirección y la abre en su Chromium. Es la misma interfaz que pinta la WebView2 en Windows: los filtros de canvas y
-  WebCodecs van igual. Safari no vale porque WebKit no tiene esos filtros.
+  WebCodecs van igual. Safari no vale porque WebKit no tiene esos filtros. Con `PRIMECUT_VENTANA=1` el programa sabe que
+  tiene ventana propia y no una pestaña del navegador: por eso lleva Espacios, «Código» y las actualizaciones. Usa siempre
+  el mismo puerto (`usualPort` en `main.js`), porque Chromium guarda los ajustes por dirección.
+- **Actualizarse sola** (Mac, `UpdateInstall.Mac.cs`): baja el `.zip` del mismo release que anuncia la web, comprueba que
+  es Prime Cut Pro, su versión y su firma, y cambia la aplicación al cerrarla. Tiene que estar en Aplicaciones; si no se
+  puede escribir ahí, ofrece la descarga. En Linux se descarga a mano.
 - **Descargas bajo demanda:** el modelo de los subtítulos y los sonidos del catálogo bajan igual que en Windows; Node para
   la IA baja el paquete oficial de Mac o Linux (con su huella) si el equipo no tiene Node 24.
-- **FFmpeg:** el que venga junto al programa, el de Homebrew (`brew install ffmpeg`) o el del sistema en Linux
+- **FFmpeg:** en Mac va dentro (`tools/ffmpeg-mac.sh`, comprobado por su huella); en Linux se usa el del sistema
   (`sudo apt install ffmpeg`). Si falta, la ventana lo avisa.
+- **Subtítulos automáticos:** `whisper-cli` va dentro en los dos (`tools/whisper-cli.sh`), para los FFmpeg sin whisper.
 
 ## Armar el paquete
 
 En GitHub: **Actions → «Versión para Mac» → Run workflow**. Salen un `.dmg` y un `.zip` para Apple Silicon (`arm64`) y
-otros para Intel (`x64`). Se descargan desde los artefactos del trabajo.
+otros para Intel (`x64`). Se descargan desde los artefactos del trabajo, junto a las capturas de la prueba. Si la
+aplicación no se abre, el trabajo falla y no se sube nada al release.
 
-No van firmados ni notarizados (hace falta una cuenta de Apple Developer). La primera vez se abren con **clic derecho →
-Abrir**. Si macOS dice que está «dañado», ejecuta esto una vez:
+Van con firma local (*ad hoc*) y sin notarizar (hace falta una cuenta de Apple Developer), así que macOS pide permiso la
+primera vez: abre la aplicación, cierra el aviso, entra en **Ajustes del Sistema → Privacidad y seguridad**, baja hasta
+el nombre de la aplicación y permítela. Desde macOS 15 ya no vale el clic derecho → Abrir.
 
-```sh
-xattr -cr "/Applications/Prime Cut Pro.app"
-```
+La 1.10.0 salió primero con la firma rota y macOS decía que estaba «dañada»: `electron-builder` cambia los archivos de
+Electron y, con `"identity": null`, no vuelve a firmar. Por eso lleva `"identity": "-"`, y `hardenedRuntime` apagado:
+con él y firma *ad hoc*, macOS no deja cargar las bibliotecas propias. El `.dmg` va en APFS (`"dmg": { "filesystem":
+"APFS" }`): en HFS+, el de fábrica, los nombres con acentos se guardan de otra forma y la firma también se rompe.
 
 ## Linux
 
 En GitHub: **Actions → «Versión para Linux» → Run workflow**. Salen un `.AppImage` (casi cualquier distribución) y un
-`.deb` (Ubuntu, Debian, Mint, Pop!_OS), para `x64` y `arm64`. El trabajo arranca el programa en modo servidor para
-comprobar que abre.
+`.deb` (Ubuntu, Debian, Mint, Pop!_OS), para `x64` y `arm64`. El trabajo instala el `.deb`, lo abre en una pantalla
+virtual y lo usa.
 
 - `.deb`: `sudo apt install ./prime-cut-pro_*.deb` instala también FFmpeg, zenity y lo demás.
 - `.AppImage`: `chmod +x Prime*.AppImage` y abrirlo; hacen falta `ffmpeg` y `zenity` (o `kdialog`) instalados.
 - Para la voz, `espeak-ng`.
 - Los subtítulos automáticos funcionan con cualquier FFmpeg: si el del equipo no trae whisper (llega con FFmpeg 8, y el de
-  Ubuntu y Debian no lo lleva), se usa el `whisper-cli` que viaja con el programa (`tools/whisper-linux.sh`).
+  Ubuntu y Debian no lo lleva), se usa el `whisper-cli` que viaja con el programa (`tools/whisper-cli.sh`).
 
 Se puede publicar como descarga en GitHub Releases o en la web; más adelante, en Flathub o la Snap Store.
 

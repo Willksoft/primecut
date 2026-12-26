@@ -17,6 +17,7 @@ permissions:
 jobs:
   linux:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: x64
@@ -38,6 +39,7 @@ jobs:
       - name: Interfaz
         run: |
           npm --prefix ui ci
+          npm --prefix agent ci
           npm --prefix ui run build
       - name: Acceso a Google (si está el secreto)
         env:
@@ -48,8 +50,10 @@ jobs:
           echo "PRIMECUT_GOOGLE=$RUNNER_TEMP/google-cliente.json" >> "$GITHUB_ENV"
       - name: Programa (la aplicación de Windows sin WPF)
         run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
+      - name: Piezas de IA (consola, MCP y agente)
+        run: node tools/empaquetar-ia.mjs mac/host
       - name: Voz a texto (whisper-cli, para los FFmpeg sin whisper)
-        run: bash tools/whisper-linux.sh mac/host
+        run: bash tools/whisper-cli.sh mac/host
       - name: Icono
         run: |
           mkdir -p mac/build
@@ -59,14 +63,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx electron-builder --linux --${{ matrix.arch }} --publish never
-      - name: Prueba de arranque (modo servidor, sin ventana)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          ./mac/host/PrimeCutPro --servidor /tmp/aviso.json 0 &
-          for i in $(seq 1 60); do [ -s /tmp/aviso.json ] && break; sleep 1; done
-          cat /tmp/aviso.json
-          grep -q direccion /tmp/aviso.json
-          kill -TERM %1
+      - name: Instalarla, abrirla y usarla
+        run: bash mac/comprobar-linux.sh mac/dist/*.deb capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-linux-${{ matrix.arch }}
+          path: capturas
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: prime-cut-pro-linux-${{ matrix.arch }}

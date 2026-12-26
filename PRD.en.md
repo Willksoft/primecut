@@ -2,14 +2,14 @@
 
 *[Español](PRD.md) · English*
 
-**Bring your ideas to life.** A motion graphics and video editor for Windows (and Mac and Linux, in testing) to make ads, intros, and animated videos without knowing motion graphics, and assemble them on a full timeline. Cutting is the basics and not what sets it apart.
+**Bring your ideas to life.** A motion graphics and video editor for Windows (and Mac and Linux, in beta) to make ads, intros, and animated videos without knowing motion graphics, and assemble them on a full timeline. Cutting is the basics and not what sets it apart.
 
 | | |
 |---|---|
 | Document version | 1.2 (pro editing and English interface) |
-| Date | December 8, 2026 |
-| Released version | 1.7.0 (2026-12-09), with installers for Windows, Mac and Linux on GitHub Releases. Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
-| Platform | Windows 10/11 x64. Mac (Apple Silicon and Intel) and Linux (x64 and ARM64) in testing, not yet tried on real machines |
+| Date | December 26, 2026 |
+| Released version | 1.10.0 (2026-12-26), with installers for Windows, Mac and Linux on GitHub Releases. Every version is in [CHANGELOG.en.md](CHANGELOG.en.md) |
+| Platform | Windows 10/11 x64. Mac (Apple Silicon and Intel) and Linux (x64 and ARM64) in beta; they open on a GitHub Mac and a GitHub Linux, more real machines are still needed |
 | Technology | C# (.NET 10) + WPF + WebView2 · React + TypeScript · FFmpeg · Electron on Mac and Linux |
 
 How to use each feature is in the [README](README.en.md). This document says what the product is, who it is for, what it includes, what it does not and what is missing.
@@ -125,8 +125,8 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | What | Status |
 |---|---|
 | Screen or camera recording | Discarded |
-| Mac version | Done, not tried on a Mac (see §10 and `mac/LEEME.md`) |
-| Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
+| Mac version | Done, in beta: it is installed and opened on a GitHub Mac every time it is built (see §10 and `mac/README.en.md`) |
+| Linux version | Done, in beta: AppImage and .deb; it is installed and used on a GitHub Linux every time it is built (see §10) |
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
 | Mobile, own cloud | No |
 | Several people editing the same project at once | No: it is edited in turns |
@@ -248,14 +248,14 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | Console and MCP | `node --test agent/agent.test.ts` |
 | Whole app | Self-tests inside the window (`--selftest`) and scripts in `tests/`; `tests/autoprueba.ps1` launches them and fails if a check does not pass |
 | On every push (GitHub Actions) | Types, linter, all tests, build and the whole app opened with the `home` self-test |
-| Mac and Linux (by hand, Actions) | «Versión para Mac» and «Versión para Linux» build the packages and start the program in server mode |
+| Mac and Linux (by hand, Actions) | «Versión para Mac» and «Versión para Linux» build the packages and try them: the `.dmg` or the `.deb` is installed, the window is opened and the app is used from start to finish (importing, editing, subtitles, exporting in seven formats); on Mac it also updates itself. Screenshots are kept |
 
 ## 9. Distribution and rights
 
 - Per-user installer, without administrator rights, made with Inno Setup (welcome, folder, progress and finish); a single installer, with FFmpeg inside (GPL: if it is distributed, its license must be honored). The app downloads new versions by itself and installs them on close (from 1.9.2 on; it can be turned off): it resumes a download that was cut off, spends no data on metered connections and, if the installer fails, the previous version stays.
 - Public repository on GitHub (Willksoft/primecut), open source under the MIT license since 12/8/2026; third-party material and the brand are left out (`AVISOS-DE-TERCEROS.md`).
 - **Before selling:** the audio in `audios`, `audios-plantillas`, `sonidos-plantillas`, part of `ejemplo/` and several sound packs come from third parties. They are in the repository and in the installers, listed in `AVISOS-DE-TERCEROS.md`; it cannot be sold without the rights.
-- Mac: `.dmg` and `.zip`, unsigned and not notarized (that needs an Apple Developer account). Linux: `.AppImage` and `.deb` (the `.deb` installs FFmpeg and zenity); they can be published on GitHub Releases and, later, on Flathub or the Snap Store. None is published without being asked.
+- Mac: `.dmg` and `.zip` with FFmpeg inside and a local (ad hoc) signature, not notarized (that needs an Apple Developer account): the first time it has to be allowed in Privacy & Security. Linux: `.AppImage` and `.deb` (the `.deb` installs FFmpeg and zenity); they can be published on GitHub Releases and, later, on Flathub or the Snap Store. None is published without being asked.
 - Generic sample brands; app icons are simplified drawings of other companies' brands.
 - H.264 and HEVC have patents: review this if it is sold.
 
@@ -270,11 +270,11 @@ What is left to improve: startup (the window waits for WebView2) and the interfa
 | 5 | Repeat the recreation test with DeepSeek (it spends credits from its API) |
 | 6 | Real HDR in the viewer, and HDR export in sections with filters or effects over the video |
 | 7 | Performance: startup under 2 s and less memory with long projects (see §7) |
-| 8 | Try the Mac and Linux packages, already on Releases, on real machines |
+| 8 | Try the Mac and Linux packages on more real machines |
 | 9 | 3D models: play the animations they bring and read compressed ones (Draco) |
 | 10 | On-demand sounds: the system works but there is no published catalog; still to decide where to host the sounds |
 | 11 | Video with code: export it without the app installed (today it uses its windowless export, which shows nothing on screen) |
-| Later | Sign and notarize the Mac version (Apple Developer account) and change the «Para Windows y Mac» ending of the promo once it is published |
+| Later | Notarize the Mac version (Apple Developer account), so that it opens without asking for permission, and change the «Para Windows y Mac» ending of the promo once it is published |
 
 Closed on 12/8/2026: Mac and Linux versions (in testing), MCP and skill in English, 24 cutout VFX, changelog (`CHANGELOG.md` and `CHANGELOG.en.md`), programming guide (`docs/PROGRAMAR.md`), repository documents in Spanish and English, MIT license, updates that install themselves, full download (with FFmpeg) by default on the website, a demo usable on mobile, the «Servir» (Serve) button for AIs with a browser (and `primecut_servidor`), luma matte, union/exclude, expressions, animated mask on videos and photos, performance measurement and the whole app tested on every push. Rotoscoping is covered by «Quitar fondo» (Remove background) and the animated mask.
 
