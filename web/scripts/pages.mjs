@@ -33,6 +33,12 @@ const archivos = readdirSync(SALIDA, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => join(e.parentPath, e.name))
 
+// Cloudflare cambia los correos de las páginas por «[email protected]»; entre estas marcas los deja como están.
+for (const f of archivos.filter((f) => f.endsWith('.html') && !f.endsWith('demo.html'))) {
+  const html = readFileSync(f, 'utf8')
+  writeFileSync(f, html.replace(/<body[^>]*>/, '$&<!--email_off-->').replace(/<\/body>(?![\s\S]*<\/body>)/, '<!--/email_off--></body>'))
+}
+
 // Por la función solo pasan las páginas y los videos, que se dan a trozos.
 const extensiones = [...new Set(archivos.map((f) => f.match(/\.[a-z0-9]+$/i)?.[0]).filter((e) => e && e !== '.html' && !POR_TROZOS.includes(e)))].sort()
 const exclude = ['/_next/*', '/og/*', ...extensiones.map((e) => `/*${e}`)]
