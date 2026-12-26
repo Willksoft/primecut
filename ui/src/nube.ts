@@ -240,12 +240,20 @@ export async function borrarTablero(id: string): Promise<void> {
   })
 }
 
-const enMarcha = new Set<string>()
+const enMarcha = new Map<string, { esta: Promise<void>; otra?: Promise<void> }>()
 
-export async function sincronizarTablero(id: string): Promise<void> {
+/** Quien lo pide con una vuelta en marcha espera a otra nueva: la de ahora pudo leer Drive antes del cambio. */
+export function sincronizarTablero(id: string): Promise<void> {
+  const va = enMarcha.get(id)
+  if (va) return (va.otra ??= va.esta.then(() => sincronizarTablero(id)))
+  const esta = unaVuelta(id).finally(() => enMarcha.delete(id))
+  enMarcha.set(id, { esta })
+  return esta
+}
+
+async function unaVuelta(id: string): Promise<void> {
   const antes = get().tableros[id]
-  if (!antes?.enlace || !get().cuenta || enMarcha.has(id)) return
-  enMarcha.add(id)
+  if (!antes?.enlace || !get().cuenta) return
   try {
     const listo = await ponerAlDia(antes.doc, antes.enlace, 'tablero.json')
     const hoy = get().tableros[id]
@@ -268,8 +276,6 @@ export async function sincronizarTablero(id: string): Promise<void> {
       console.warn('No se pudo sincronizar el tablero', e)
       set({ sinConexion: true })
     }
-  } finally {
-    enMarcha.delete(id)
   }
 }
 

@@ -54,7 +54,7 @@ frena, arranca, **resorte**, rebote o elástica) y un escalonado opcional.
 - **Por capa**: «Desenfoque de movimiento → Estela», de 0 a 600 %. 100 % es como
   venía; 0 lo quita. Vale para lo que mueven sus claves, sus animaciones y el dibujo
   de una pieza (antes eran tres controles distintos).
-- **Del proyecto**: Configuración → Proyecto → «Desenfoque de movimiento», de 0 a
+- **Del proyecto**: Configuración → Video → «Desenfoque de movimiento», de 0 a
   200 %. Multiplica la estela de todas las capas; 100 % es como siempre.
 
 Los proyectos antiguos se ven igual mientras no se toque la estela de una capa: cada

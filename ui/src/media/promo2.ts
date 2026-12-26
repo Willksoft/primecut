@@ -171,7 +171,7 @@ function carousel(p: Space, id: string, shots: Item[], t: number, each: number, 
 // ---------- 1. Todo comienza con una idea ----------
 DRAW['pn-idea'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const words = b.title.text.split(' ')
   const size = 76
@@ -214,7 +214,7 @@ DRAW['pn-idea'] = wide((p) => {
 // ---------- 2. Dale movimiento ----------
 DRAW['pn-motion'] = wide((p) => {
   const { t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const enter = expoOut(phase(t, 0, 0.6))
   p.g.save()
@@ -232,7 +232,7 @@ const ZOOMS = [2.4, 1.7, 1.32, 1.85, 2.6, 2.2, 2.3, 1.7]
 
 DRAW['pn-brand'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const [one = '', ...rest] = b.title.text.split(' ')
   letters(p, one, -598, -72, 80, INK, 0.05, { weight: 800, align: 'left' })
@@ -260,7 +260,7 @@ DRAW['pn-brand'] = wide((p) => {
 // ---------- 4. Dale vida ----------
 DRAW['pn-alive'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const WAKE = 2
   const wake = expoOut(phase(t, WAKE, 0.55))
@@ -295,7 +295,7 @@ DRAW['pn-alive'] = wide((p) => {
 // ---------- 5. Presentamos Prime Cut Pro ----------
 DRAW['pn-reveal'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const leave = expoInOut(phase(t, 4.3, 0.55))
   if (leave < 1) {
@@ -323,7 +323,7 @@ const ROWS: Item[][] = [
 
 DRAW['pn-experiences'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   paper(p)
   letters(p, b.title.text, 0, 0, 68, INK, 0.1, { weight: 800, out: 1.05, step: 0.016 })
   const enter = expoOut(phase(t, 1.15, 0.8))
@@ -354,7 +354,7 @@ DRAW['pn-experiences'] = wide((p) => {
 /** Los mismos avisos, como una lista sin gracia. */
 DRAW['pn-before'] = wide((p) => {
   const { g, b } = p
-  warm()
+  warm(p)
   paper(p)
   box(g, -400, -236, 800, 500, 4, '#ffffff', '#d9d8d4', 1.5)
   rows(b.second).slice(0, 6).forEach((row, i) => {
@@ -370,7 +370,7 @@ DRAW['pn-before'] = wide((p) => {
 
 DRAW['pn-after'] = wide((p) => {
   const { t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const list = rows(b.second).join('\n')
   const swap = expoInOut(phase(t, 4, 0.55))
@@ -479,7 +479,7 @@ const BEATS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.25, 4.5, 4.75, 5, 5.25, 5.5,
 
 DRAW['pn-count'] = wide((p) => {
   const { t, b } = p
-  warm()
+  warm(p)
   paper(p)
   if (t < WALL) {
     let i = 0
@@ -507,7 +507,7 @@ const HITS = [0, 0.16, 0.52, 1.02, 1.52, 1.62]
 
 DRAW['pn-flash'] = wide((p) => {
   const { t, b } = p
-  warm()
+  warm(p)
   paper(p)
   const [mode = 'piezas', ...words] = rows(b.second)
   const marks = mode === 'palabras' ? HITS : QUICK
@@ -530,7 +530,7 @@ const BEST: Item[] = [STACK, PLAYER, LOCK, CONTROL, RAIN, SEARCH, CENTER, DOCK, 
 
 DRAW['pn-more'] = wide((p) => {
   const { t, b } = p
-  warm()
+  warm(p)
   paper(p)
   if (t < 5) carousel(p, 'mas', BEST, t, 0.5, 0, 960)
   else wall(p, 'masmuro', t, 5, 4)

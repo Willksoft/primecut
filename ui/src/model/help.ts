@@ -16,7 +16,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Hacer mi primer video',
         about: 'De los archivos al video exportado.',
         steps: [
-          'En el inicio, pulsa «Proyecto nuevo», ponle nombre y pulsa «Crear».',
+          'En el inicio, pulsa «Video nuevo», ponle nombre y pulsa «Crear».',
           'Importa con Ctrl+O o arrastra tus videos, fotos y música a la ventana. Los videos y las fotos entran en la pista principal, en orden.',
           'Recorta: pon el cursor donde quieras y pulsa S para dividir; elige el trozo que sobra y pulsa Supr.',
           'Añade texto, piezas o música desde la barra de arriba.',
@@ -25,31 +25,31 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Tus archivos originales nunca se modifican.', 'Ctrl+Z deshace cualquier cambio.'],
       },
       {
-        title: 'El fondo negro que ya viene en cada proyecto',
-        about: 'No hace falta ningún video para empezar: todo proyecto trae su fondo.',
+        title: 'El fondo negro que ya viene en cada video',
+        about: 'No hace falta importar nada para empezar: ya trae su fondo.',
         steps: [
-          'Un proyecto nuevo empieza con un fondo negro de 5 segundos en la pista principal. Sobre él puedes poner textos, formas, gráficos, efectos, capas de ajuste, cámaras y sonidos, y reproducir, sin importar ningún archivo.',
+          'Un video nuevo empieza con un fondo negro de 5 segundos en la pista principal. Sobre él puedes poner textos, formas, gráficos, efectos, capas de ajuste, cámaras y sonidos, y reproducir, sin importar ningún archivo.',
           'El fondo crece solo si pones algo encima que pasa de su final, y no baja de los 5 segundos. Para fijar otra duración, elige el fondo en la pista principal y arrastra su borde derecho.',
           'Cuando añades tu primer video o foto, entra en su lugar. Si algo de encima dura más que el video, detrás queda un trozo negro que se quita solo cuando ya no hace falta.',
           'Puedes elegirlo, alargarlo o borrarlo como cualquier clip: si te quedas sin nada, vuelve a aparecer el de siempre.',
         ],
-        tips: ['No es un archivo: no hay nada que perder ni que localizar. Los proyectos antiguos con «Base 16x9.png» se abren igual.'],
+        tips: ['No es un archivo: no hay nada que perder ni que localizar. Los videos antiguos con «Base 16x9.png» se abren igual.'],
       },
       {
         title: 'Ver el fondo negro o la cuadrícula de transparencia',
         about: 'Dos botones bajo el visor, junto al zoom.',
         steps: [
-          '«Fondo negro» (el cuadrado negro) es como se ve y se exporta: el fondo por defecto del proyecto.',
+          '«Fondo negro» (el cuadrado negro) es como se ve y se exporta: el fondo por defecto del video.',
           '«Transparencia (cuadrícula)» (los cuadritos) no pinta el fondo y deja ver los cuadros grises y blancos: así se ve qué partes de una imagen sin fondo, de una forma o de un texto son transparentes.',
           'Se recuerda al cerrar la aplicación y también vale en pantalla completa.',
         ],
-        tips: ['Solo cambia cómo lo ves: ni el proyecto ni lo que exportas cambian, siempre sale con el fondo del proyecto.'],
+        tips: ['Solo cambia cómo lo ves: ni el video ni lo que exportas cambian, siempre sale con el fondo del video.'],
       },
       {
         title: 'Exportar con fondo transparente',
         about: 'Para montar el video encima de otra imagen, una web o un juego.',
         steps: [
-          'En «Exportar», marca «Fondo transparente». El fondo del proyecto no se pinta y cada texto, forma y pieza conserva su alfa (los bordes suaves y los brillos, sin halo negro).',
+          'En «Exportar», marca «Fondo transparente». El fondo del video no se pinta y cada texto, forma y pieza conserva su alfa (los bordes suaves y los brillos, sin halo negro).',
           'Elige uno de los preajustes: ProRes 4444 (.mov) para editores, WebM (VP9) para web o una secuencia de PNG (una carpeta con los fotogramas numerados).',
           'La cuadrícula del visor («Transparencia (cuadrícula)») enseña dónde no hay imagen.',
         ],
@@ -61,9 +61,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Cómo está organizada la ventana',
         steps: [
-          'Arriba: inicio, Configuración (el icono de barritas), importar, guardar y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Plugins, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones, el de otros programas de IA, «Agente» y «Exportar».',
+          'Arriba: inicio, Configuración (la rueda dentada), importar, guardar, Espacios, compartir, macros y lo que puedes añadir (Medios, Audio, Texto, Transiciones, Efectos, Formas, Materiales, Animaciones, Plugins, Cámaras, Gráficos, LUTs y Plantillas). A la derecha de esa fila, el botón de distribuciones (tres cuadritos), el de otros programas de IA, «Agente» y «Exportar».',
           'A la izquierda, la biblioteca del módulo elegido. Arriba están su nombre, el buscador, el botón de filtros y la acción principal; las listas van cargando solas según bajas.',
-          'En el centro, el visor con el nombre del proyecto y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
+          'En el centro, el visor con el nombre del video y el formato, y debajo los botones de reproducir, el fondo del visor (negro o cuadrícula) y el zoom.',
           'A la derecha, los ajustes de lo que tengas seleccionado, en pestañas: lo que lleva, cómo se ve, cómo se mueve y «Más».',
           'Abajo, las herramientas y el timeline con sus pistas.',
         ],
@@ -79,7 +79,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           '«Espejo» lleva el inspector a la izquierda y la biblioteca a la derecha; «Visor grande» estrecha los paneles para que el visor ocupe lo máximo.',
           'Arrastra el borde del visor (en Reels) o de cualquier panel para cambiar su ancho; doble clic lo devuelve a como venía.',
         ],
-        tips: ['Solo cambia cómo se ve la ventana: ni el proyecto ni lo que exportas cambian, y se recuerda al cerrar la aplicación.', 'Una IA puede cambiarla con la orden «distribucion».'],
+        tips: ['Solo cambia cómo se ve la ventana: ni el video ni lo que exportas cambian, y se recuerda al cerrar la aplicación.', 'Una IA puede cambiarla con la orden «distribucion».'],
       },
       {
         title: 'Subtítulos y captions palabra por palabra',
@@ -109,43 +109,43 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Cada módulo abre en «Todo».'],
       },
       {
-        title: 'Empezar desde un proyecto ya hecho',
+        title: 'Empezar desde un video ya hecho',
         about: 'La forma más rápida de tener un anuncio animado.',
         steps: [
           'En el inicio, o en «Plantillas» arriba, pasa el cursor por una ficha para verla moverse.',
           'Ábrela: quedan todas sus piezas en el timeline.',
           'Elige cada capa: sus textos y fotos están en «Contenido» y sus colores en «Estilo».',
-          'Pon tu logo en todas desde Configuración → Proyecto.',
+          'Pon tu logo en todas desde Configuración → Video.',
         ],
-        tips: ['Si lo que tienes abierto ya tiene algo, se crea un proyecto nuevo: no se pisa nada.'],
+        tips: ['Si lo que tienes abierto ya tiene algo, se crea un video nuevo: no se pisa nada.'],
       },
     ],
   },
   {
-    name: 'Proyectos',
+    name: 'Videos',
     topics: [
       {
         title: 'La pantalla de inicio',
         steps: [
-          '«Proyecto nuevo» crea uno; la tarjeta grande sigue el último.',
-          'En cada proyecto: cambiar nombre, duplicar o borrar.',
+          '«Video nuevo» crea uno; la tarjeta grande sigue el último.',
+          'Los tres puntos de cada video: abrir, cambiar nombre, duplicar, borrar o añadirlo a un proyecto de tus espacios.',
           '«Abrir archivo» abre un .primecut guardado en otro sitio.',
         ],
-        tips: ['Borrar manda el proyecto a la papelera de Windows; tus videos no se tocan.', 'En Configuración → General puedes abrir directamente el último proyecto.'],
+        tips: ['Borrar lo manda a la papelera de Windows; los archivos que usaste no se tocan.', 'En Configuración → General puedes abrir directamente el último video.'],
       },
       {
-        title: 'Configuración del proyecto',
-        about: 'Configuración (el icono de barritas, junto a Inicio) → Proyecto.',
+        title: 'Configuración del video',
+        about: 'Configuración (la rueda dentada, junto a Inicio) → Video.',
         steps: [
           'Cambia el nombre y el formato.',
           'Elige la resolución (720p, 1080p, 1440p o 4K) y los fotogramas por segundo (24, 25, 30, 50 o 60).',
           'Elige o importa un logo: se pone en todas las piezas con marca.',
-          'Reúne el proyecto en una carpeta, expórtalo empaquetado en un solo archivo o guarda una copia.',
+          'Reúne el video en una carpeta, expórtalo empaquetado en un solo archivo o guarda una copia.',
         ],
         tips: ['Resolución y fotogramas se aplican al exportar recodificando; en «Automática» mandan los de tu primer video.'],
       },
       {
-        title: 'Cómo se guarda mi proyecto',
+        title: 'Cómo se guarda mi video',
         steps: [
           'De fábrica se guarda solo mientras editas: medio segundo después de dejar de tocar.',
           'En Configuración → Guardado, «Guardar solo» elige cada cuánto: al momento, 5, 15 o 30 segundos, 1 o 5 minutos. Si eliges más tiempo y la aplicación se cierra de golpe, se puede perder lo de ese rato.',
@@ -153,14 +153,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Preguntando, Ctrl+S guarda; el punto junto al nombre indica que hay cambios sin guardar.',
         ],
         tips: [
-          'Preguntando, si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece recuperar los cambios.',
-          'Un proyecto nuevo que no quieras guardar va a la papelera.',
+          'Preguntando, si la aplicación se cierra de golpe, al reabrir el video se ofrece recuperar los cambios.',
+          'Un video nuevo que no quieras guardar va a la papelera.',
         ],
       },
       {
         title: 'La isla: lo que tarda, su avance y los avisos',
         steps: [
-          'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un proyecto) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
+          'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un video) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
           'Tócala para ver todas las tareas, en una fila, con su tiempo restante y «Cancelar» en lo que se puede parar. Esc o un toque fuera la encogen. Todos los avisos (resultados, errores y los que llevan un botón, como «Ver en carpeta») salen también en ella, y en ningún otro sitio: se van solos, o con la equis; con el ratón encima, esperan.',
           'Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.',
         ],
@@ -183,7 +183,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Actualizar a una versión nueva',
         steps: [
           'Una vez al día, la aplicación mira si hay una versión nueva, la baja mientras trabajas y la instala al cerrarla. No hay que pulsar nada: un aviso arriba dice cuándo está lista.',
-          'Con «Reiniciar», en ese aviso, se instala ya: cierra (pregunta si hay algo sin guardar), instala y la vuelve a abrir. Tus proyectos, sonidos y ajustes se quedan como estaban.',
+          'Con «Reiniciar», en ese aviso, se instala ya: cierra (pregunta si hay algo sin guardar), instala y la vuelve a abrir. Tus videos, sonidos y ajustes se quedan como estaban.',
           'En Configuración → General, «Actualizar sola» lo apaga: entonces solo avisa, con el botón «Actualizar». «Avisar de versiones nuevas» apaga también el aviso, y «Buscar ahora» mira en ese momento.',
         ],
         tips: [
@@ -196,10 +196,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Para una IA que maneja un navegador: en «Configuración» → «Agentes», pulsa «Servir» y luego «Copiar» o «Abrir». También en una consola, «node agent/cli.ts servidor» (en la carpeta agent de la aplicación, primecut.mjs servidor) abre la aplicación entera para el navegador y dice su dirección.',
           'Abre esa dirección completa: lleva una clave, y sin ella no se puede entrar. Solo funciona en este equipo.',
-          'Es el mismo programa, con tus proyectos y exportar. La IA lo maneja con window.primecut; su guía está en la misma dirección, en /agentes.md.',
+          'Es el mismo programa, con tus videos y exportar. La IA lo maneja con window.primecut; su guía está en la misma dirección, en /agentes.md.',
           'Se para con «Parar», cerrando la ventana pequeña «servidor para el navegador» o con «servidor --parar».',
         ],
-        tips: ['Comparte «Tus proyectos» con la ventana normal: no abráis el mismo proyecto en las dos a la vez.'],
+        tips: ['Comparte «Tus videos» con la ventana normal: no abráis el mismo video en las dos a la vez.'],
       },
       {
         title: 'Exportar e importar mi biblioteca',
@@ -207,14 +207,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           '«Exportar» guarda en un archivo todo lo tuyo: materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos, plantillas y plugins. En «Qué exportar» eliges solo una parte para repartirla como pack.',
           '«Importar» suma la biblioteca de otra persona o la que dejó una IA (.json o un paquete .zip). Se suma a la tuya, no la pisa.',
-          '«Guardar plantilla» guarda el proyecto abierto como plantilla: sale la primera en «Plantillas».',
+          '«Guardar plantilla» guarda el video abierto como plantilla: sale la primera en «Plantillas».',
           'Debajo ves lo que hay en tu biblioteca y puedes quitar lo que no quieras.',
         ],
         tips: ['El archivo .json no lleva tus videos ni sonidos grandes: para que viajen, una IA exporta un paquete .zip con primecut_biblioteca.', 'Para guardar un elemento, una transición, un movimiento o un estilo de textos: clic derecho sobre capas del timeline.'],
       },
       {
         title: 'Qué puedo guardar en mi biblioteca',
-        about: 'Lo tuyo sale en su módulo, en una categoría propia, y sirve para todos tus proyectos.',
+        about: 'Lo tuyo sale en su módulo, en una categoría propia, y sirve para todos tus videos.',
         steps: [
           'Estilo de texto: elige el texto → «⋯» del panel derecho → «Guardar como mi estilo». Sale arriba en el panel Texto.',
           'Estilo de varios textos (título y subtítulo, tercio inferior…): elige 2 a 4 textos → clic derecho → «Guardar como mi estilo de textos».',
@@ -229,7 +229,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Crear un pack para compartir',
         about: 'Un pack es una parte de tu biblioteca en un archivo: de textos, de efectos, de transiciones, de animaciones, de plantillas o de plugins.',
         steps: [
-          'Haz las piezas en un proyecto y guárdalas en tu biblioteca, cada una con un nombre que diga de qué pack es («Neón · Título»).',
+          'Haz las piezas en un video y guárdalas en tu biblioteca, cada una con un nombre que diga de qué pack es («Neón · Título»).',
           'Configuración → Mi biblioteca → «Qué exportar»: elige la parte (Estilos de texto, Efectos, Transiciones, Movimientos y curvas, Elementos, Plantillas, Materiales y acabados o Plugins).',
           'Pulsa «Exportar»: sale un archivo .json listo para repartir.',
           'Pruébalo antes en otro equipo: «Importar» y mira que todo sale.',
@@ -305,28 +305,28 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Guardar mis propias plantillas',
-        steps: ['Monta tu proyecto.', 'Abre «Plantillas» y pulsa «Guardar este montaje».', 'Vuelve a usarla cuando quieras, si quieres con tus videos y fotos.'],
+        steps: ['Monta tu video.', 'Abre «Plantillas» y pulsa «Guardar este montaje».', 'Vuelve a usarla cuando quieras, si quieres con tus videos y fotos.'],
       },
       {
         title: 'Pasar el montaje a Premiere, DaVinci o Final Cut',
         about: 'Y traer el suyo, con un XML o una EDL.',
         steps: [
-          'Para sacarlo: Configuración (icono de barritas) → Proyecto → «Otros editores» → «Guardar XML…» (todas las pistas) o «Guardar EDL…» (una de video y dos de sonido).',
-          'Para traerlo: en el inicio, «Traer montaje», y elige el .xml o el .edl. Se abre en un proyecto nuevo.',
+          'Para sacarlo: Configuración (la rueda dentada) → Video → «Otros editores» → «Guardar XML…» (todas las pistas) o «Guardar EDL…» (una de video y dos de sonido).',
+          'Para traerlo: en el inicio, «Traer montaje», y elige el .xml o el .edl. Se abre en un video nuevo.',
         ],
         tips: [
           'Viajan los cortes: qué archivo, de qué segundo a cuál, en qué pista y cuándo. Textos, piezas, efectos y color no, y se te dice qué se quedó fuera.',
         ],
       },
       {
-        title: 'Llevar un proyecto a otro equipo',
-        about: 'Tus videos no viajan solos: el proyecto solo apunta a ellos.',
+        title: 'Llevar un video a otro equipo',
+        about: 'Las grabaciones no viajan solas: el video solo apunta a ellas.',
         steps: [
-          'Lo más cómodo, un solo archivo: Configuración (icono de barritas) → Proyecto → «Exportar empaquetado». Te dice cuánto ocupará y crea un .primecutpack con el proyecto y todos sus videos, fotos y sonidos.',
+          'Lo más cómodo, un solo archivo: Configuración (la rueda dentada) → Video → «Exportar empaquetado». Te dice cuánto ocupará y crea un .primecutpack con el video y todos sus videos, fotos y sonidos.',
           'En el otro equipo, pulsa «Abrir archivo» (en el inicio, o Ctrl+Mayús+O) y elige el .primecutpack: se abre solo, sin pasos más.',
           'Si prefieres una carpeta: «Reunir en una carpeta». Copia esa carpeta entera al otro equipo y allí «Abrir archivo» el .primecut.',
         ],
-        tips: ['Un .primecutpack es un .zip normal: se puede abrir con cualquier programa de zip. Al abrirlo en otro equipo, sus archivos quedan en Documentos\\Prime Cut Pro\\Paquetes.', 'Por seguridad solo se sacan el proyecto y los archivos de su carpeta Medios; nada que se pueda ejecutar.', 'Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
+        tips: ['Un .primecutpack es un .zip normal: se puede abrir con cualquier programa de zip. Al abrirlo en otro equipo, sus archivos quedan en Documentos\\Prime Cut Pro\\Paquetes.', 'Por seguridad solo se sacan el video y los archivos de su carpeta Medios; nada que se pueda ejecutar.', 'Las letras instaladas solo en tu Windows se verán como Segoe UI en un equipo que no las tenga.'],
       },
     ],
   },
@@ -337,7 +337,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Ordenar mis videos en proyectos y carpetas',
         about: 'Un espacio tiene proyectos, un proyecto tiene carpetas y en ellas van los videos.',
         steps: [
-          'En el inicio, pulsa «Espacios» y «Nuevo proyecto»: uno por cliente, por campaña o como prefieras.',
+          'Pulsa «Espacios», en el inicio o arriba en el editor, y «Nuevo proyecto»: uno por cliente, por campaña o como prefieras.',
           'Debajo del proyecto, «Nueva carpeta» reparte sus videos: reels, anuncios, lo que necesites.',
           'Pulsa «Añadir video»: escribe un nombre para empezar uno o elige uno que ya tienes. Con un clic se abre en el editor; arrástralo a una carpeta para guardarlo en ella.',
           'El estado se cambia debajo de cada video. Arriba, «Columnas por estado» los reparte en columnas: ahí añades, renombras y ordenas los estados.',
@@ -364,10 +364,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         ],
       },
       {
-        title: 'Compartir un proyecto y editar por turnos',
+        title: 'Compartir un video y editar por turnos',
         steps: [
-          'Con el proyecto abierto, pulsa el icono de personas de arriba y elige con quién: solo con quien invites o en un proyecto de tu equipo.',
-          'El proyecto y sus archivos se suben a Google Drive una vez; después solo viajan los cambios.',
+          'Con el video abierto, pulsa el icono de personas de arriba y elige con quién: solo con quien invites o en un proyecto de tu equipo.',
+          'El video y sus archivos se suben a Google Drive una vez; después solo viajan los cambios.',
           'Edita una persona a la vez: las demás ven quién es y les llegan los cambios. Con «Pedir turno» se pide el relevo.',
         ],
         tips: [
@@ -417,7 +417,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Imán, ajuste y huecos',
         steps: [
           'Con el imán (P) encendido, al borrar se cierra el hueco.',
-          'Apagado, queda un hueco negro y en silencio y colocas los clips donde quieras. El fondo negro del proyecto no es un hueco: se queda.',
+          'Apagado, queda un hueco negro y en silencio y colocas los clips donde quieras. El fondo negro del video no es un hueco: se queda.',
           'El ajuste (N) pega lo que arrastras a los cortes.',
         ],
       },
@@ -486,7 +486,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Al exportar se usa siempre el video original, a su tamaño.', 'Las copias se guardan en la caché; si se borran, se vuelven a hacer.'],
       },
       {
-        title: 'Varias líneas de tiempo en un proyecto',
+        title: 'Varias líneas de tiempo en un video',
         about: 'Por ejemplo, la versión larga y la corta, o cada parte de un video por separado.',
         steps: [
           'Pulsa el botón de capas de la barra del timeline, o clic derecho → «Nueva línea de tiempo» o «Duplicar esta línea de tiempo».',
@@ -551,6 +551,17 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: ['Sobre un clip: cambiar el nombre, color de la tarjeta, cortar, reemplazar, duplicar, copiar, silenciar, separar el audio, congelar, invertir, ocultar, animar, color, velocidad, posición y marcador.', 'En un sitio vacío: pegar, marcador, texto o importar.'],
       },
       {
+        title: 'Macros: repetir lo mismo con un toque',
+        about: 'El botón de macros, arriba a la izquierda.',
+        steps: [
+          'Elige un clip, abre «Macros» y usa uno de los que ya vienen: «Entra y sale suave», «Look de cine», «Cámara lenta suave»…',
+          'Para hacer el tuyo, pulsa «Grabar», haz tus cambios en un clip y pulsa «Terminar» (Ctrl+Mayús+M empieza y termina).',
+          'Elige otro clip, o varios, y pulsa el macro: hace lo mismo en cada uno.',
+          'Alt+1 a Alt+9 usan los tuyos, por orden.',
+        ],
+        tips: ['Un macro entero se deshace con un solo Ctrl+Z.', 'Viajan en «Exportar mi biblioteca», para usarlos en otro equipo.'],
+      },
+      {
         title: 'Nombres y colores de elementos y pistas',
         steps: ['Clic derecho sobre una capa, en el timeline o en el visor → «Cambiar nombre…» o uno de los puntos de color.', 'Clic derecho sobre el nombre de una pista, a la izquierda, para renombrarla o darle color.'],
         tips: ['El color es solo para organizarte: no cambia el video.'],
@@ -567,7 +578,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
     topics: [
       {
         title: 'Formato: horizontal, vertical, cuadrado',
-        steps: ['Usa el desplegable de la esquina del visor o la configuración del proyecto.', 'En cada clip, «Básico» → «Posición y tamaño» decide si se ajusta o rellena y permite girar; recortar está en «Más».'],
+        steps: ['Usa el desplegable de la esquina del visor o la configuración del video.', 'En cada clip, «Básico» → «Posición y tamaño» decide si se ajusta o rellena y permite girar; recortar está en «Más».'],
       },
       {
         title: 'Velocidad, congelar e invertir',
@@ -642,14 +653,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         about: 'El botón «Agente», arriba junto a «Exportar»: le escribes lo que quieres y monta el video en capas que puedes editar.',
         steps: [
           'La primera vez, pulsa el modelo (en la caja de escribir) o «Ajustes» (abajo a la izquierda), elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
-          'A la izquierda están tus proyectos con sus conversaciones y, en «Conversaciones», los videos nuevos que aún no abriste. «Proyecto nuevo» monta un video desde cero; «Nueva conversación» o el «+» de un proyecto trabajan sobre ese proyecto, y encima de la caja de escribir eliges sobre cuál. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
+          'A la izquierda están tus videos con sus conversaciones y, en «Conversaciones», los nuevos que aún no abriste. «Video nuevo» monta uno desde cero; «Nueva conversación» o el «+» de un video trabajan sobre ese, y encima de la caja de escribir eliges sobre cuál. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
           'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
-          'Un video nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus proyectos. Sobre tu proyecto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
+          'Uno nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus videos. Sobre el que tienes abierto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
         ],
         tips: [
-          'Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo proyecto; todas se guardan en este equipo, se buscan con la lupa de arriba y las flechas vuelven a la anterior.',
+          'Puedes seguir pidiéndole cambios en la misma conversación o abrir otra sobre el mismo video; todas se guardan en este equipo, se buscan con la lupa de arriba y las flechas vuelven a la anterior.',
           'Trabaja en un encargo a la vez: mientras tanto puedes mirar las otras conversaciones.',
-          'Si cambias el proyecto mientras trabaja, al terminar te pregunta qué se queda.',
+          'Si cambias el video mientras trabaja, al terminar te pregunta qué se queda.',
           'Busca en internet cuando lo necesita: cómo se hace un efecto, datos de una marca y letras libres de hoy para tus textos. Lo que baja se queda en la carpeta del encargo.',
           'Si la IA crea algo ofensivo o inapropiado, pulsa «Denunciar contenido» debajo de su respuesta: se abre la página para avisarnos. No se envía nada solo.',
         ],
@@ -659,10 +670,10 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         about: 'Claude Code, Codex, Gemini y otras pueden montar videos por ti, viendo tu ventana o trabajando en archivos.',
         steps: [
           'Arriba, a la derecha, está el botón de otros programas (el icono de persona; también «Otros programas» en la pantalla «Agente»): ábrelo cuando quieras. Su punto es verde si una IA puede usar la aplicación y gris si está apagada.',
-          'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. Todo lo necesario viene incluido: si falta Node, «Descargar» baja el oficial y lo comprueba.',
+          'En «Conectar», enciende «Permitir que una IA use esta aplicación» y pulsa «Conectar» en tu programa (Claude Code, Codex, Gemini…); vuelve a abrirlo después. La primera vez se descarga Node, lo que mueve la conexión: tarda un momento y no hay que instalar nada.',
           'En primecutpro.app/conectar hay un texto para pegar en Codex, Claude, OpenCode y otras: la IA se conecta sola y copia las skills.',
           'También puedes copiar la configuración MCP a mano en «MCP (copiar y pegar)» y pegarle al agente las instrucciones, la skill y las guías en «Skills e instrucciones».',
-          'Pídele, por ejemplo: «recrea este video en el proyecto abierto». Lo que haga se deshace con Ctrl+Z.',
+          'Pídele, por ejemplo: «recrea este video en el video abierto». Lo que haga se deshace con Ctrl+Z.',
         ],
         tips: ['Cualquier IA conectada también puede buscar en internet, leer páginas y elegir letras libres actuales (primecut_web) para documentarse y acertar con la tipografía.', 'Viene encendido y solo funciona dentro de tu usuario de Windows; no abre nada a la red. Lo apagas en la ventana «Agentes» o en Configuración → Agentes.', 'La IA no puede tocar la ventana «Agentes»: conectar programas, descargar Node o cambiar el permiso lo haces tú.'],
       },
@@ -891,11 +902,11 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Elige el texto y, a la derecha, en «Editor → Texto», pulsa la lista de letras que está junto al color (o la pestaña «Estilo» en el modo Avanzado).',
           'Hay las de la aplicación, las de tu Windows y unas 2.100 libres, con buscador y favoritos.',
-          'Pulsa «Importar letra…» o arrastra un archivo .ttf, .otf, .woff o .woff2 al selector: queda en «Mis letras» y viaja dentro del proyecto.',
+          'Pulsa «Importar letra…» o arrastra un archivo .ttf, .otf, .woff o .woff2 al selector: queda en «Mis letras» y viaja dentro del video.',
         ],
         tips: [
           'Las letras del catálogo necesitan internet la primera vez. «Actualizar letras» vuelve a mirar las instaladas sin reiniciar.',
-          'Si un proyecto llega con una letra que falta, se avisa y ese texto se ve con otra; el proyecto conserva su nombre hasta que la cambies (en todas las capas a la vez).',
+          'Si un video llega con una letra que falta, se avisa y ese texto se ve con otra; el video conserva su nombre hasta que la cambies (en todas las capas a la vez).',
         ],
       },
       {
@@ -1072,9 +1083,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         about: 'Con el servidor «primecut» conectado, tu asistente puede editar, subtitular, narrar, estabilizar y exportar.',
         steps: [
           'Conecta el asistente como explica agent/README.md.',
-          'Pídele lo que quieras: «quita los silencios y ponle subtítulos al último proyecto».',
-          'Vuelve al inicio antes, si el proyecto lo tienes abierto: al guardarse solo, pisaría sus cambios.',
-          'Abre el proyecto para revisar. La versión anterior queda al lado, terminada en «.antes».',
+          'Pídele lo que quieras: «quita los silencios y ponle subtítulos al último video».',
+          'Vuelve al inicio antes, si el video lo tienes abierto: al guardarse solo, pisaría sus cambios.',
+          'Abre el video para revisar. La versión anterior queda al lado, terminada en «.antes».',
         ],
         tips: ['Exportar solo debería hacerlo cuando se lo pidas.', 'La IA no oye: sí puede leer lo que se dice, escuchando con el modelo de voz.'],
       },
@@ -1121,8 +1132,8 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         tips: ['Una línea empinada es rápido; plana, despacio.'],
       },
       {
-        title: 'Ver cómo está hecho un proyecto en capas',
-        about: 'Los proyectos «(en capas)» no usan piezas: cada cosa es una forma o un texto en su capa.',
+        title: 'Ver cómo está hecho un video en capas',
+        about: 'Las plantillas «(en capas)» no usan piezas: cada cosa es una forma o un texto en su capa.',
         steps: [
           'Ábrelo desde «Plantillas». El nombre de cada capa se ve en el timeline.',
           'Elige una capa: en «Estilo» están sus medidas y colores, y en «Animar», sus fotogramas clave.',
@@ -1135,14 +1146,14 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Añadir una pieza animada',
         about: 'Fondos, cristal, notificaciones, mensajes, llamadas, carruseles, datos, mapas y más.',
         steps: ['Abre «Gráficos» y elige una categoría, o usa el buscador.', 'Un clic la pone en el cursor; también se arrastra al timeline.', 'Cambia los textos en «Contenido» y los colores y el tamaño en «Estilo».'],
-        tips: ['Un fondo va debajo de todo; sin videos, queda sobre el fondo negro que trae el proyecto.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Configuración → Edición.'],
+        tips: ['Un fondo va debajo de todo; sin grabaciones, queda sobre el fondo negro que ya viene.', 'Las piezas entran y salen animadas; se cambia en la pestaña «Animar» o en Configuración → Edición.'],
       },
       {
         title: 'Poner mi logo',
         steps: [
           'En una intro o pieza con marca: elígela y pulsa «Reemplazar logo…» en «Logo» (en «Contenido»). Toma también los colores del logo: su color de acento y un fondo y un texto que lo dejen leer.',
           'Más rápido: arrastra una imagen de la biblioteca encima de la pieza, en el visor o en el timeline.',
-          'En todo el proyecto: Configuración (icono de barritas) → Proyecto → «Importar logo», o «En todo el proyecto» en «Logo».',
+          'En todo el video: Configuración (la rueda dentada) → Video → «Importar logo», o «En todo el video» en «Logo».',
           'Si hace falta, píntalo de un color.',
         ],
         tips: ['Sirven SVG, PNG, WebP, AVIF y JPG.', 'Si no quieres que cambien los colores, apaga «Tomar los colores del logo»; «Sus colores» los vuelve a tomar cuando quieras.'],
@@ -1206,7 +1217,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'En el panel de la derecha cambia el giro, la inclinación, la luz, los reflejos y el acabado (mate, brillante, metal o cromo).',
           'Para que gire solo, sube «Grados por segundo». Para marcar sus vueltas, escribe en «Giro en el tiempo» cada segundo con sus grados: 0:0 2:180.',
         ],
-        tips: ['El modelo se guarda dentro del proyecto. Puede pesar hasta 80 MB y tener 400.000 triángulos.', 'Si viene comprimido (Draco), expórtalo sin comprimir. Las animaciones que traiga el modelo no se reproducen.'],
+        tips: ['El modelo se guarda dentro del video. Puede pesar hasta 80 MB y tener 400.000 triángulos.', 'Si viene comprimido (Draco), expórtalo sin comprimir. Las animaciones que traiga el modelo no se reproducen.'],
       },
       {
         title: 'Mapas',
@@ -1280,7 +1291,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Mezclador: volumen, balance, graves y agudos por pista',
-        steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista, con su medidor de nivel.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %), el balance y los graves y agudos (±12 dB).', 'Abajo, «Maestro» es el volumen de todo el proyecto, y el botón de la esquina restablece el mezclador.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
+        steps: ['Pulsa el botón del mezclador en la barra del timeline: sale una fila por pista, con su medidor de nivel.', 'Cada fila tiene silenciar, «S» (solo: solo suenan las pistas con «S»), el volumen de toda la pista (0 a 200 %), el balance y los graves y agudos (±12 dB).', 'Abajo, «Maestro» es el volumen de todo el video, y el botón de la esquina restablece el mezclador.', 'Doble clic en un deslizador lo devuelve a su sitio. Para un solo clip, el balance está en «Sonido» del panel de la derecha.'],
         tips: ['Lo que ajustas en el mezclador se suma a lo del clip; lo que oyes es lo que se exporta.', 'Para subir todo a un nivel fijo, usa «Sonoridad» al exportar.'],
       },
       {
@@ -1420,21 +1431,21 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         about: 'Escribe el video en código dentro de la aplicación y míralo en el visor.',
         steps: [
           'Pulsa «Código» en la barra de módulos: trae un ejemplo listo.',
-          'Cambia lo que quieras y pulsa «Ver» (Ctrl+Intro). La primera vez crea un proyecto nuevo con el video; después rehace ese mismo.',
+          'Cambia lo que quieras y pulsa «Ver» (Ctrl+Intro). La primera vez crea un video nuevo; después rehace ese mismo.',
           '«Abrir» y «Guardar» (Ctrl+S) trabajan con archivos .mjs. Con uno abierto, «Ver» lo guarda antes, y sus fotos y videos se buscan en su carpeta.',
         ],
-        tips: ['Nunca toca otro proyecto abierto, y Ctrl+Z vuelve a lo de antes.', 'Si el código tiene un error, lo dice debajo sin cambiar nada.', 'Necesita Node: si falta, se descarga en Configuración → Agentes.'],
+        tips: ['Nunca toca otro video abierto, y Ctrl+Z vuelve a lo de antes.', 'Si el código tiene un error, lo dice debajo sin cambiar nada.', 'La primera vez se descarga Node solo: tarda un momento.'],
       },
       {
         title: 'Video escrito en código',
-        about: 'Un archivo .mjs describe el video y se convierte en un proyecto editable.',
+        about: 'Un archivo .mjs describe el video y se convierte en capas que puedes editar.',
         steps: [
           'Escribe un .mjs que exporte { formato, segundos, capas: [...] } con las capas de primecut_capas, también capas HTML.',
           'En la aplicación, con el módulo «Código»; o en una consola: node agent/cli.ts codigo intro.mjs. Sale intro.primecut a su lado.',
           'Con --vigilar se rehace cada vez que guardas y se ve en la ventana abierta (con Agentes encendido).',
           'Con --tabla datos.csv sale un video por fila.',
         ],
-        tips: ['Si cambias el proyecto en la aplicación, el código no lo pisa: pide «sobrescribir» o pasa el cambio al .mjs.', 'La guía completa: primecut_guia, tema «codigo».'],
+        tips: ['Si cambias el video en la aplicación, el código no lo pisa: pide «sobrescribir» o pasa el cambio al .mjs.', 'La guía completa: primecut_guia, tema «codigo».'],
       },
     ],
   },
@@ -1454,7 +1465,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       },
       {
         title: 'Usar la consola',
-        steps: ['Necesitas Node.js 24.', 'En la carpeta del código: node agent/cli.ts ayuda', 'Crea proyectos, usa plantillas, añade piezas, textos y archivos y ábrelos.'],
+        steps: ['Necesitas Node.js 24.', 'En la carpeta del código: node agent/cli.ts ayuda', 'Crea videos, usa plantillas, añade piezas, textos y archivos y ábrelos.'],
       },
     ],
   },
@@ -1478,7 +1489,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'No puedo importar o exportar',
         steps: ['Hace falta FFmpeg instalado en el equipo.', 'Comprueba que hay sitio en el disco de destino.', 'Si «Sin recodificar» no se deja elegir, la ventana dice por qué: usa «Recodificar».'],
-        tips: ['Si la ventana se cae al exportar, vuelve sola con tu proyecto: cierra otros programas o exporta a menos tamaño.'],
+        tips: ['Si la ventana se cae al exportar, vuelve sola con tu video: cierra otros programas o exporta a menos tamaño.'],
       },
       {
         title: 'Una plantilla suena distinto o no suena',
@@ -1495,7 +1506,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Configuración → General → «Guardar informe»: se guarda un archivo y se abre su carpeta.',
           'Queda copiado: pégalo en tu mensaje, o adjunta el archivo, desde primecutpro.app/soporte.',
         ],
-        tips: ['Lleva tu equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores; nunca tus proyectos ni los nombres de tus archivos.'],
+        tips: ['Lleva tu equipo, las versiones, FFmpeg, la tarjeta gráfica y los últimos errores; nunca tus videos ni los nombres de tus archivos.'],
       },
     ],
   },

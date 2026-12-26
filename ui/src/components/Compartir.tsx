@@ -5,11 +5,11 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { compartirProyecto, darTurno, dejarDeCompartir, historialDe, pedir, sincronizarAhora, situacion, unirmeAlProyecto, useCompartido } from '../compartido'
-import { Copy, FolderOpen, Lock, Pencil, RefreshCw, User, Users, X } from '../icons'
-import { locale } from '../i18n/lang'
+import { Briefcase, Copy, FolderOpen, Lock, Pencil, RefreshCw, User, Users, X } from '../icons'
+import { locale, tr } from '../i18n/lang'
 import { nombreDe, type Cambio } from '../model/nube'
 import { contar } from '../model/tablero'
-import { compartirTablero, crearEspacio, espaciosDe, salirDelEspacio, traerEspacio } from '../espacios'
+import { abrirTableros, compartirTablero, crearEspacio, espaciosDe, salirDelEspacio, traerEspacio } from '../espacios'
 import { abrirInvitacion, cancelarEntrada, entrar, invitacion, mensaje, ponerTableroCompartido, salirDeLaCuenta, useNube, type Tablero } from '../nube'
 import { nubeApi, type Enlace, type Papel, type PersonaConPapel } from '../nubeApi'
 import { tarjetaDe } from '../cliente'
@@ -317,7 +317,7 @@ function CompartirProyecto({ id }: { id: string }) {
   const { subiendo, problema } = useCompartido()
   const progreso = useNube((s) => s.progreso)
   const cuenta = useNube((s) => s.cuenta)
-  const nombre = useStore((s) => s.project) ?? 'Proyecto'
+  const nombre = useStore((s) => s.project) ?? 'Video'
   const [parte, setParte] = useState<'personas' | 'cambios'>('personas')
   const [creando, setCreando] = useState(false)
   // Si ya está en una carpeta compartida, se queda en ella.
@@ -339,7 +339,7 @@ function CompartirProyecto({ id }: { id: string }) {
   const { mio, turno } = situacion(vinculo)
   const estado = problema ?? (subiendo ? (progreso === null ? 'Subiendo' : `Subiendo ${Math.round(progreso * 100)} %`) : vinculo?.pendiente ? 'Cambios por subir' : 'Al día')
   const dejar = async () => {
-    const si = await ask({ title: `¿Dejar de compartir «${nombre}»?`, text: 'El proyecto se queda en este equipo. La carpeta sigue en Google Drive.', action: 'Dejar de compartir' })
+    const si = await ask({ title: `¿Dejar de compartir «${nombre}»?`, text: 'El video se queda en este equipo. La carpeta sigue en Google Drive.', action: 'Dejar de compartir' })
     if (si) await dejarDeCompartir(id)
   }
   return (
@@ -360,11 +360,11 @@ function CompartirProyecto({ id }: { id: string }) {
     >
       {!cuenta ? (
         <Entrar>
-          <p>El proyecto y sus archivos se guardan en tu Google Drive y tú decides quién entra.</p>
+          <p>El video y sus archivos se guardan en tu Google Drive y tú decides quién entra.</p>
         </Entrar>
       ) : !vinculo ? (
         <>
-          <p>El proyecto y sus archivos se suben a Google Drive. Edita una persona a la vez y a las demás se les pone al día solo.</p>
+          <p>El video y sus archivos se suben a Google Drive. Edita una persona a la vez y a las demás se les pone al día solo.</p>
           <Donde video valor={donde} onCambio={setDonde} />
           <ParaCliente destino={{ proyecto: id, nombre }} />
         </>
@@ -505,19 +505,36 @@ export function DialogosNube() {
   )
 }
 
-/** En la cabecera del editor: compartir y, si ya lo está, quién edita. */
-export function BotonCompartir() {
+/**
+ * Lo del equipo, junto a los botones de archivo: los espacios, compartir el video (y quién lo edita) y, si ya se comparte,
+ * ponerlo al día. `tip` pone el nombre de cada botón como lo enseñe esa barra.
+ */
+export function BotonesEquipo({ tip }: { tip: (texto: string) => object }) {
   const id = useStore((s) => s.projectId)
   const vinculo = useCompartido((s) => (id ? s.vinculos[id] : undefined))
-  useCompartido((s) => s.visto)
+  const { subiendo, problema } = useCompartido()
+  const progreso = useNube((s) => s.progreso)
   const { mio, turno } = situacion(vinculo)
-  if (!id) return null
-  const titulo = !vinculo ? 'Compartir el proyecto' : mio ? 'Compartido: editas tú' : turno ? `Compartido: edita ${turno}` : 'Compartido'
+  const compartir = !vinculo ? 'Compartir el video' : mio ? 'Compartido: editas tú' : turno ? `Compartido: edita ${turno}` : 'Compartido'
+  const estado = problema ?? (subiendo ? (progreso === null ? 'Subiendo' : `Subiendo ${Math.round(progreso * 100)} %`) : vinculo?.pendiente ? 'Cambios por subir' : 'Al día')
   return (
-    <button className="icon nube-boton" data-sin-ia onClick={() => useNube.setState({ dialogo: { clase: 'proyecto', id } })} aria-label={titulo} title={titulo}>
-      <Users size={17} aria-hidden />
-      {vinculo && <i data-mio={mio} aria-hidden />}
-    </button>
+    <>
+      <button className="icon" onClick={() => void abrirTableros()} {...tip('Espacios')} aria-label="Espacios">
+        <Briefcase size={17} aria-hidden />
+      </button>
+      {id && (
+        <button className="icon nube-boton" data-sin-ia onClick={() => useNube.setState({ dialogo: { clase: 'proyecto', id } })} {...tip(compartir)} aria-label={compartir}>
+          <Users size={17} aria-hidden />
+          {vinculo && <i data-mio={mio} aria-hidden />}
+        </button>
+      )}
+      {vinculo && (
+        <button className="icon nube-boton nube-al-dia" data-sin-ia data-subiendo={subiendo} disabled={subiendo} onClick={() => void sincronizarAhora()} {...tip(`Sincronizar · ${tr(estado)}`)} aria-label="Sincronizar ahora">
+          <RefreshCw size={17} aria-hidden />
+          {(problema || vinculo.pendiente) && !subiendo && <i aria-hidden />}
+        </button>
+      )}
+    </>
   )
 }
 

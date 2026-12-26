@@ -43,7 +43,7 @@ export function ThemePanel({ onPicked }: { onPicked?: () => void }) {
 
   return (
     <div className="theme-panel">
-      <p className="note">El tema cambia a la vez todos los componentes del proyecto. Lo que hayas pintado a mano se queda como está.</p>
+      <p className="note">El tema cambia a la vez todos los componentes del video. Lo que hayas pintado a mano se queda como está.</p>
       <div className="segmented" role="tablist" aria-label="Temas listos">
         {TEMAS.map((preset) => (
           <button type="button" key={preset.id} role="tab" aria-selected={tema.id === preset.id} aria-pressed={tema.id === preset.id} onClick={() => ponerTema(preset)} title={preset.claro ? 'Tema claro' : 'Tema oscuro'}>

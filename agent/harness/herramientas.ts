@@ -1,7 +1,7 @@
 /**
  * Las herramientas que ve el modelo en el harness: las mismas órdenes de Prime Cut Pro (tools.ts),
  * con el perfil compacto del servidor MCP, filtradas por una política segura:
- * - solo las órdenes de la lista REGLAS (nada que descargue de internet, toque «Tus proyectos»,
+ * - solo las órdenes de la lista REGLAS (nada que descargue de internet, toque «Tus videos»,
  *   la biblioteca de la persona o exporte en lote);
  * - nunca el proyecto «abierto» en la aplicación; la ventana y exportar, solo con su opción;
  * - toda ruta, dentro de la carpeta de salida (o de solo lectura en los sonidos de la persona).

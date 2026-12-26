@@ -8,7 +8,7 @@ import { compartirProyecto, darTurno, empezarNube, pedir, sincronizarAhora, situ
 import { abrirProyecto } from './videos'
 import { abrirTableros, cerrarTableros, compartirTablero, crearEspacio, crearTablero, traerEspacio } from './espacios'
 import { cosasDe, espacioNuevo, ponerCosa } from './model/espacio'
-import { apuntar, documentoNuevo, leerDocumento, mediosDe, nombreDe, poner, ponerVersion, soltarTurno, textoDe, tomarTurno, versionDe, type Documento, type Persona } from './model/nube'
+import { apuntar, documentoNuevo, fusionar, iguales, leerDocumento, mediosDe, nombreDe, poner, ponerVersion, soltarTurno, textoDe, tomarTurno, versionDe, type Documento, type Persona } from './model/nube'
 import type { ProjectFile } from './model/project'
 import { cambiarTarjeta, carpetasDe, comentar, crearCarpeta, crearTarjeta, estadosDe, guardarEn, moverTarjeta, tableroNuevo } from './model/tablero'
 import { abrirInvitacion, ahora, borrarTablero, cargarTableros, invitacion, ponerTableroCompartido, salirDeLaCuenta, sincronizarTablero, tocar, useNube, verTablero } from './nube'
@@ -22,10 +22,18 @@ import { setTheme } from './theme'
 
 const ANA: Persona = { id: 'ana-2', nombre: 'Ana', correo: 'ana@ejemplo.test' }
 
-/** Ana cambia un documento compartido en Drive. */
+/** Ana cambia un documento compartido en Drive. Como su aplicación: si se escribió a la vez y se pisó, lo vuelve a subir. */
 async function ana(enlace: Enlace, nombre: string, cambio: (doc: Documento) => Documento): Promise<void> {
-  const { texto } = await nubeApi.leer(enlace.archivo)
-  await nubeApi.escribir({ archivo: enlace.archivo }, nombre, JSON.stringify(cambio(leerDocumento(JSON.parse(texto!))!)))
+  const enDrive = async () => leerDocumento(JSON.parse((await nubeApi.leer(enlace.archivo)).texto!))!
+  let hay = await enDrive()
+  const suyo = cambio(hay)
+  for (let vez = 0; vez < 6; vez++) {
+    await nubeApi.escribir({ archivo: enlace.archivo }, nombre, JSON.stringify(fusionar(hay, suyo)))
+    await sleep(400)
+    hay = await enDrive()
+    if (iguales(fusionar(hay, suyo), hay)) return
+  }
+  throw new Error('Lo de Ana no se queda en Drive.')
 }
 
 const textos = () => state().items.flatMap((it) => (it.title?.text ? [it.title.text] : []))
@@ -262,8 +270,21 @@ export async function cloudSharing(): Promise<object> {
     document.querySelector<HTMLButtonElement>('.tablero-vistas button:first-child')!.click()
     carpetaDe('Reels')!.click()
     await until(() => document.querySelectorAll('.video-ficha').length > 0, 'que se vean las portadas')
-    document.querySelector<HTMLButtonElement>('.video-ficha header .icon')!.click()
-    await sleep(500)
+    const menu = async (opcion: string) => {
+      document.querySelector<HTMLButtonElement>('.video-ficha header .menu-button')!.click()
+      await sleep(250)
+      const boton = [...document.querySelectorAll<HTMLButtonElement>('.menu-list [role="menuitem"]')].find((b) => b.textContent?.trim() === opcion)
+      if (!boton) throw new Error(`el menú del video no tiene «${opcion}»`)
+      await platform.snap('nube-menu')
+      boton.click()
+      await sleep(400)
+    }
+    const fichas = () => document.querySelectorAll('.video-ficha').length
+    const cuantas = fichas()
+    await menu('Duplicar')
+    await until(() => fichas() === cuantas + 1, 'que se duplique el video')
+    checks['un video se duplica en su carpeta'] = [...document.querySelectorAll('.video-ficha strong')].some((e) => e.textContent?.includes('(copia)')) || 'sin copia'
+    await menu('Detalles')
     await platform.snap('nube-cliente')
     await sleep(500)
     setTheme('light')

@@ -6,6 +6,8 @@ public partial class App : System.Windows.Application
 {
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
+        // «--preparar-ia»: lo piden el guion de la web y la extensión de Claude; deja Node listo sin abrir la ventana.
+        if (e.Args is ["--preparar-ia"]) Environment.Exit(Task.Run(NodeRuntime.PrepareAsync).GetAwaiter().GetResult());
         // Doble clic en un .pcp con Prime Cut Pro ya abierta: se lo pasa a esa ventana y esta no se abre.
         if (e.Args.Length == 1 && PluginPackage.IsPackage(e.Args[0]) && OpenWith.SendToRunning(e.Args[0]))
         {

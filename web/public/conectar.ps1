@@ -35,12 +35,13 @@
     }
 
     $carpeta = Join-Path $env:LOCALAPPDATA 'Programs\Prime Cut Pro'
+    $programa = Join-Path $carpeta 'Prime Cut Pro.exe'
     $node = Join-Path $carpeta 'node\node.exe'
     $consola = Join-Path $carpeta 'agent\primecut.mjs'
 
     # ---------- 1. El programa ----------
-    if (-not ((Test-Path -LiteralPath $node) -and (Test-Path -LiteralPath $consola))) {
-        Write-Paso 'Falta Prime Cut Pro: bajo el instalador oficial (unos 241 MB).' 'Prime Cut Pro is missing: downloading the official installer (about 241 MB).'
+    if (-not (Test-Path -LiteralPath $consola)) {
+        Write-Paso 'Falta Prime Cut Pro: bajo el instalador oficial.' 'Prime Cut Pro is missing: downloading the official installer.'
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $version = Invoke-RestMethod -Uri 'https://api.github.com/repos/Willksoft/primecut/releases/latest' -Headers @{ 'User-Agent' = 'primecut-conectar' }
         $archivo = $version.assets | Where-Object { $_.name -eq 'PrimeCutPro-Setup.exe' } | Select-Object -First 1
@@ -61,6 +62,13 @@
         (Start-Process -FilePath $instalador -PassThru).WaitForExit()
         Remove-Item -LiteralPath $instalador -Force -ErrorAction SilentlyContinue
         if (-not (Test-Path -LiteralPath $consola)) { throw (Get-Texto 'No terminó de instalarse. Instálalo desde https://primecutpro.app/descargar y repite esta orden.' 'It did not finish installing. Install it from https://primecutpro.app/en/download and run this command again.') }
+    }
+
+    # Node, lo que mueve la conexion: lo baja la propia aplicacion, una sola vez.
+    if (-not (Test-Path -LiteralPath $node)) {
+        Write-Paso 'Preparo la conexi\u00f3n (solo esta vez).' 'Setting up the connection (just this once).'
+        (Start-Process -FilePath $programa -ArgumentList '--preparar-ia' -PassThru).WaitForExit()
+        if (-not (Test-Path -LiteralPath $node)) { throw (Get-Texto 'No se pudo descargar Node. Comprueba tu conexi\u00f3n y repite la orden.' 'Node could not be downloaded. Check your connection and run the command again.') }
     }
 
     # ---------- 2. La conexion (MCP) ----------

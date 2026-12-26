@@ -102,12 +102,17 @@ export const keyName = (key: string, joint = ' '): string =>
     .join(joint)
 
 /** Lo guardado puede venir de otra versión o estar roto. */
+/** Acciones que cambiaron de nombre: los atajos que la persona les puso siguen valiendo. */
+const RENAMED: Record<string, string> = { 'Proyecto nuevo': 'Video nuevo', 'Abrir proyecto': 'Abrir archivo .primecut' }
+
 export function parseOverrides(text: string | null): Overrides {
   try {
     const value: unknown = JSON.parse(text ?? '{}')
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
     return Object.fromEntries(
-      Object.entries(value).filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every((k) => typeof k === 'string')),
+      Object.entries(value)
+        .filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every((k) => typeof k === 'string'))
+        .map(([label, keys]) => [RENAMED[label] ?? label, keys]),
     )
   } catch {
     return {}

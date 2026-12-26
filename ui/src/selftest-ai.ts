@@ -59,7 +59,7 @@ export async function aiSettings(): Promise<object> {
 }
 
 /**
- * «ia-incluido»: con el Node que viaja con la aplicación no hay que descargar nada, y al encender
+ * «ia-incluido»: con el Node que ya hay (en el equipo o junto a la aplicación) no hay que descargar nada, y al encender
  * el permiso se ofrece conectar los programas que se vean (los de una carpeta de prueba).
  */
 export async function aiIncluded(): Promise<object> {
@@ -74,7 +74,7 @@ export async function aiIncluded(): Promise<object> {
   document.querySelector<HTMLButtonElement>('header button[aria-label="Configuración"]')!.click()
   await wait(400)
   button('Agentes')!.click()
-  checks['Node viene incluido: no se pide descargar nada'] = (await waitFor(() => page().includes('viene incluido'))) && !page().includes('Descargar (') || page().slice(0, 300)
+  checks['Node ya está: no se pide descargar nada'] = (await waitFor(() => page().includes('Listo (v24'))) && !page().includes('Descargar (') || page().slice(0, 300)
   // El permiso viene encendido de fábrica: se apaga primero para comprobar que al encenderlo se ofrece conectar.
   setPref('aiControl', false)
   await wait(200)

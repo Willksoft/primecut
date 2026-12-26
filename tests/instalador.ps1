@@ -1,6 +1,6 @@
 ﻿# Prueba del instalador en una carpeta temporal. Usa el instalador de pruebas (crear.ps1 -Prueba), con otra identidad:
 # no toca los accesos directos ni la copia de Prime Cut Pro que haya en el equipo. Necesita Inno Setup.
-#   1. instala, 2. instala encima con el Node de la aplicación en uso (pasa si una IA está conectada), 3. si falla a mitad
+#   1. instala, 2. instala encima con el Node de su carpeta en uso (pasa si una IA está conectada) y lo respeta, 3. si falla a mitad
 #   vuelve a lo que había, 4. con el programa abierto no toca nada, 5. se actualiza desde las versiones viejas,
 #   6. se cambia de carpeta y 7. se quita.
 param([string]$Node = (Get-Command node.exe -ErrorAction Stop).Source)
@@ -20,7 +20,8 @@ function New-Package([string]$version) {
     $app = Join-Path $work "app-$version"
     foreach ($folder in 'node', 'ui', 'agent') { New-Item -ItemType Directory -Force -Path (Join-Path $app $folder) | Out-Null }
     # Una copia de Node hace de programa: así se puede dejar abierto.
-    foreach ($copy in 'Prime Cut Pro.exe', 'node\node.exe') {
+    # El Node de la carpeta de la aplicación no se mete en el instalador.
+    foreach ($copy in 'Prime Cut Pro.exe', 'node\node.exe', 'avprueba-1.dll') {
         Copy-Item -LiteralPath $Node -Destination (Join-Path $app $copy)
         # El de otra versión no es igual: unos bytes de más al final bastan y sigue funcionando.
         $stream = [IO.File]::Open((Join-Path $app $copy), 'Append')
@@ -76,10 +77,14 @@ try {
     Check 'instala en una carpeta vacía' ($code -eq 0 -and (Test-Version 'uno'))
     Check 'y Windows sabe dónde está' ((Get-ItemProperty -Path $key).InstallLocation.TrimEnd('\') -eq $target)
 
+    Check 'sin Node dentro' (-not (Test-Path -LiteralPath (Join-Path $target 'node')))
+    # El que descargó la aplicación, o el que traían las versiones hasta la 1.9.
+    New-Item -ItemType Directory -Force -Path (Join-Path $target 'node') | Out-Null
+    Copy-Item -LiteralPath $Node -Destination (Join-Path $target 'node\node.exe')
     Start-Held (Join-Path $target 'node\node.exe')
     Install $two
     Check 'con el Node en uso, instala la nueva' ($code -eq 0 -and (Test-Version 'dos'))
-    Check 'y el Node nuevo queda puesto' (Test-Equal (Join-Path $target 'node\node.exe') (Join-Path $work 'app-dos\node\node.exe'))
+    Check 'y el Node que había se queda' (Test-Equal (Join-Path $target 'node\node.exe') $Node)
     Check 'sin cerrar el que estaba abierto' (-not $using.HasExited)
     Stop-Held
     Install $two
@@ -90,7 +95,7 @@ try {
     Install $one
     $held.Close()
     Check 'si falla a mitad, vuelve a la que había' ($code -ne 0 -and (Test-Version 'dos') -and (Get-Leftover).Count -eq 0)
-    Check 'con sus mismos programas' ((Test-Equal (Join-Path $target 'node\node.exe') (Join-Path $work 'app-dos\node\node.exe')) -and (Test-Equal (Join-Path $target 'Prime Cut Pro.exe') (Join-Path $work 'app-dos\Prime Cut Pro.exe')))
+    Check 'con sus mismos programas' ((Test-Equal (Join-Path $target 'node\node.exe') $Node) -and (Test-Equal (Join-Path $target 'Prime Cut Pro.exe') (Join-Path $work 'app-dos\Prime Cut Pro.exe')))
 
     Start-Held (Join-Path $target 'Prime Cut Pro.exe')
     Install $one
@@ -109,12 +114,13 @@ try {
     $other = Join-Path $work 'otra carpeta'
     Install $two $other
     Check 'se cambia de carpeta' ($code -eq 0 -and (Test-Version 'dos' $other))
+    Check 'y el Node se va con ella' (Test-Equal (Join-Path $other 'node\node.exe') $Node)
     Check 'y de la anterior solo queda lo tuyo' ((@(Get-ChildItem -LiteralPath $target -Force).Name -join ' ') -eq 'mio.txt')
     Check 'las IA la encuentran donde siempre' ((Test-Version 'dos' $usual) -and (Get-Item -LiteralPath $usual).LinkType -eq 'Junction')
     Install $one $usual
     Check 'vuelve a la carpeta de siempre' ($code -eq 0 -and (Test-Version 'uno' $usual) -and -not (Get-Item -LiteralPath $usual).LinkType -and -not (Test-Path -LiteralPath $other))
     Install $two $other
-    Check 'y se vuelve a cambiar' ($code -eq 0 -and (Test-Version 'dos' $other) -and (Get-Item -LiteralPath $usual).LinkType -eq 'Junction')
+    Check 'y se vuelve a cambiar' ($code -eq 0 -and (Test-Version 'dos' $other) -and (Get-Item -LiteralPath $usual).LinkType -eq 'Junction' -and (Test-Path -LiteralPath (Join-Path $usual 'node\node.exe')))
 
     Set-Content -LiteralPath (Join-Path $other 'mio.txt') -Value 'mío'
     $code = Invoke-Quiet (Join-Path $other 'unins000.exe') $quiet

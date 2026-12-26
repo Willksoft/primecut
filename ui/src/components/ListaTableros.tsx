@@ -4,11 +4,11 @@
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { unirmeAlProyecto } from '../compartido'
-import { abrirCerrados, cerrarTableros, espaciosDe, quitarTablero } from '../espacios'
+import { abrirCerrados, cerrarTableros, espaciosDe, quitarTablero, renombrarTablero } from '../espacios'
 import { locale } from '../i18n/lang'
-import { Check, ChevronDown, ChevronRight, Download, FileText, Film, Folder, Mail, Plus, Trash2, User, Users } from '../icons'
+import { Check, ChevronDown, ChevronRight, Download, Ellipsis, FileText, Film, Folder, Mail, Pencil, Plus, Trash2, User, Users } from '../icons'
 import { cosasDe, type Cosa } from '../model/espacio'
-import { crearCarpeta, estadosDe, quitarCarpeta, type Carpeta } from '../model/tablero'
+import { crearCarpeta, estadosDe, quitarCarpeta, renombrarCarpeta, type Carpeta } from '../model/tablero'
 import { codigoDe, nombreDe } from '../model/nube'
 import { abrirInvitacion, avisar, elegirLugar, tocar, useNube, type Tablero } from '../nube'
 import { nubeApi, type PersonaConPapel } from '../nubeApi'
@@ -16,6 +16,8 @@ import { ask } from '../store'
 import { Anadir } from './Anadir'
 import { Retrato } from './Compartir'
 import { useSoltar } from './Cuadricula'
+import { MenuButton, type MenuItem } from './ModuleHeader'
+import { PedirNombre } from './PedirNombre'
 
 const PERSONAS = 5
 
@@ -78,6 +80,10 @@ function Uno({ tablero, abierto, activo, onElegir }: { tablero: Tablero; abierto
   const { doc, enlace } = tablero
   const nombre = nombreDe(doc)
   const Flecha = abierto ? ChevronDown : ChevronRight
+  const [nombrando, setNombrando] = useState(false)
+  const opciones: MenuItem[] = []
+  if (!enlace || enlace.edita) opciones.push({ id: 'nombre', label: 'Cambiar nombre', icon: <Pencil size={15} />, run: () => setNombrando(true) })
+  if (!enlace?.espacio || enlace.edita) opciones.push({ id: 'borrar', label: 'Borrar', icon: <Trash2 size={15} />, run: () => void borrar(tablero) })
   return (
     <div className="tableros-uno" data-activo={activo}>
       <button onClick={() => onElegir(doc.id)} aria-current={activo || undefined} aria-expanded={abierto} title={nombre}>
@@ -85,17 +91,15 @@ function Uno({ tablero, abierto, activo, onElegir }: { tablero: Tablero; abierto
         <FileText size={16} aria-hidden /> <span translate="no">{nombre}</span>
         {enlace && !enlace.espacio && <Users size={13} aria-label="Compartido" />}
       </button>
-      {!(enlace?.espacio && !enlace.edita) && (
-        <button className="icon" onClick={() => void borrar(tablero)} aria-label={`Borrar ${nombre}`} title="Borrar">
-          <Trash2 size={13} />
-        </button>
-      )}
+      {opciones.length > 0 && <MenuButton compact label={`Opciones de ${nombre}`} title="Opciones" icon={<Ellipsis size={15} />} items={opciones} />}
+      {nombrando && <PedirNombre valor={nombre} onListo={(nuevo) => renombrarTablero(doc.id, nuevo)} onClose={() => setNombrando(false)} />}
     </div>
   )
 }
 
 function UnaCarpeta({ id, carpeta, activa, fija, onElegir }: { id: string; carpeta: Carpeta; activa: boolean; fija: boolean; onElegir: () => void }) {
   const soltar = useSoltar(id, carpeta.id, fija)
+  const [nombrando, setNombrando] = useState(false)
   const quitar = async () => {
     if (carpeta.cuantas && !(await ask({ title: `¿Quitar «${carpeta.nombre}»?`, text: 'Sus videos se quedan en el proyecto.', action: 'Quitar' }))) return
     tocar(id, (doc, quien, en) => quitarCarpeta(doc, carpeta.id, quien, en))
@@ -107,10 +111,18 @@ function UnaCarpeta({ id, carpeta, activa, fija, onElegir }: { id: string; carpe
         {carpeta.cuantas > 0 && <small>{carpeta.cuantas}</small>}
       </button>
       {!fija && (
-        <button className="icon" onClick={() => void quitar()} aria-label={`Quitar ${carpeta.nombre}`} title="Quitar">
-          <Trash2 size={13} />
-        </button>
+        <MenuButton
+          compact
+          label={`Opciones de ${carpeta.nombre}`}
+          title="Opciones"
+          icon={<Ellipsis size={15} />}
+          items={[
+            { id: 'nombre', label: 'Cambiar nombre', icon: <Pencil size={15} />, run: () => setNombrando(true) },
+            { id: 'quitar', label: 'Quitar', icon: <Trash2 size={15} />, run: () => void quitar() },
+          ]}
+        />
       )}
+      {nombrando && <PedirNombre valor={carpeta.nombre} onListo={(nombre) => tocar(id, (doc, quien, en) => renombrarCarpeta(doc, carpeta.id, nombre, quien, en))} onClose={() => setNombrando(false)} />}
     </div>
   )
 }

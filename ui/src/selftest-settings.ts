@@ -153,7 +153,7 @@ export async function settingsAndSaving(): Promise<object> {
   await platform.snap('visor-con-nombre')
   document.querySelector<HTMLElement>('header [aria-label="Configuración"]')!.click()
   await sleep(500)
-  checks['la configuración abre en el proyecto'] = document.querySelector('dialog.help .settings nav [aria-current="page"]')?.textContent === 'Proyecto' || 'no abrió en Proyecto'
+  checks['la configuración abre en el proyecto'] = document.querySelector('dialog.help .settings nav [aria-current="page"]')?.textContent === 'Video' || 'no abrió en Proyecto'
   checks['configuración del proyecto sin desbordes'] = spilled('dialog.help .settings-page').join(' | ') || true
   await platform.snap('configuracion-proyecto')
   await type('#project-title', 'Nombre nuevo')

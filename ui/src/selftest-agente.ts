@@ -72,7 +72,7 @@ export async function agentScreen(): Promise<object> {
     await platform.snap('agente-vacio')
 
     markStep('un saludo no monta nada: pregunta')
-    const proyectoNuevo = () => [...document.querySelectorAll<HTMLButtonElement>('.agente-accion')].find((b) => b.textContent?.trim() === 'Proyecto nuevo')!.click()
+    const proyectoNuevo = () => [...document.querySelectorAll<HTMLButtonElement>('.agente-accion')].find((b) => b.textContent?.trim() === 'Video nuevo')!.click()
     proyectoNuevo()
     await sleep(200)
     await escribir('hola')
@@ -108,7 +108,7 @@ export async function agentScreen(): Promise<object> {
     await until(terminado(1), 'que el agente termine el video nuevo', 180_000)
     const primero = turnos()[0].resumen!
     checks['el video nuevo termina revisado'] = (primero.estado === 'terminado' && primero.existeProyecto) || JSON.stringify(primero).slice(0, 300)
-    checks['la bitácora lo cuenta en frases'] = (bitacora().includes('Creó el proyecto') && bitacora().includes('Listo y revisado')) || bitacora().slice(0, 300)
+    checks['la bitácora lo cuenta en frases'] = (bitacora().includes('Creó el video') && bitacora().includes('Listo y revisado')) || bitacora().slice(0, 300)
     // El visor reproduce el proyecto: darle a reproducir hace avanzar el reloj.
     const reloj = () => document.querySelector('.agente-visor-reloj')?.textContent ?? ''
     checks['el visor tiene el proyecto para reproducir'] = (visorVivo() && Boolean(boton('Reproducir'))) || 'sin visor'
@@ -130,7 +130,7 @@ export async function agentScreen(): Promise<object> {
     await escribir('Ahora con el horario abajo')
     await until(terminado(2), 'que termine el segundo encargo', 180_000)
     const segundo = turnos()[1].resumen!
-    checks['el segundo encargo sigue sobre el mismo video'] = (segundo.estado === 'terminado' && bitacora().includes('Leyó el proyecto')) || bitacora().slice(-300)
+    checks['el segundo encargo sigue sobre el mismo video'] = (segundo.estado === 'terminado' && bitacora().includes('Leyó el video')) || bitacora().slice(-300)
 
     markStep('abrir en el editor')
     const resultado = v().resultado
@@ -140,8 +140,8 @@ export async function agentScreen(): Promise<object> {
     checks['trae lo que montó, con los dos encargos'] = textos().some((t) => /horario abajo/i.test(t)) || textos().join(' | ')
     // El fondo va en la pista principal, no flotando encima de un hueco vacío.
     checks['la pista principal lleva el fondo'] = state().clips.some((c) => c.mediaId === TITLE) || state().clips.map((c) => c.mediaId).join(' ')
-    await until(() => state().projects.some((p) => p.id === state().projectId), 'que salga en «Tus proyectos»', 10_000).catch(() => undefined)
-    checks['está en «Tus proyectos»'] = state().projects.some((p) => p.id === state().projectId) || 'no aparece'
+    await until(() => state().projects.some((p) => p.id === state().projectId), 'que salga en «Tus videos»', 10_000).catch(() => undefined)
+    checks['está en «Tus videos»'] = state().projects.some((p) => p.id === state().projectId) || 'no aparece'
     checks['el resultado sigue en la carpeta del agente'] = Boolean(resultado)
 
     markStep('cambio sobre el proyecto abierto')

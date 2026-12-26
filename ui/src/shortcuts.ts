@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { undoClips } from './clipUndo'
 import { commands } from './commands'
+import { runMacroAt, toggleMacro } from './macros'
 import { assign, combo, keyName, keysOf, lookup, parseOverrides, reset, type Overrides } from './model/keys'
 import { useStore } from './store'
 import { timelineView } from './timelineView'
@@ -68,6 +69,9 @@ export const shortcuts: Shortcut[] = [
   { keys: ['ctrl+shift+z', 'ctrl+y'], label: 'Rehacer', group: 'Organizar', run: commands.redo },
   { keys: ['ctrl+alt+z'], label: 'Deshacer en el clip elegido', group: 'Organizar', run: () => void undoClips() },
 
+  { keys: ['ctrl+shift+m'], label: 'Grabar o terminar un macro', group: 'Organizar', run: toggleMacro },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ keys: [`alt+${n}`], label: `Macro ${n}`, group: 'Organizar' as const, run: () => runMacroAt(n - 1) })),
+
   { keys: ['f'], label: 'Pantalla completa', group: 'Reproducir', run: commands.fullScreen },
   { keys: ['shift+z'], label: 'Ajustar timeline a la ventana', group: 'Vista y archivo', run: () => timelineView.fit() },
   { keys: ['ctrl+plus', 'ctrl+='], label: 'Acercar', group: 'Vista y archivo', run: () => timelineView.zoom(1.5) },
@@ -76,8 +80,8 @@ export const shortcuts: Shortcut[] = [
   { keys: ['ctrl+e'], label: 'Exportar…', group: 'Vista y archivo', run: commands.showExport },
   { keys: ['ctrl+s'], label: 'Guardar una copia…', group: 'Vista y archivo', run: commands.saveProject },
   { keys: ['ctrl+shift+h'], label: 'Pantalla de inicio', group: 'Vista y archivo', run: commands.goHome },
-  { keys: ['ctrl+shift+o'], label: 'Abrir proyecto', group: 'Vista y archivo', run: commands.openProject },
-  { keys: ['ctrl+n'], label: 'Proyecto nuevo', group: 'Vista y archivo', run: commands.newProject },
+  { keys: ['ctrl+shift+o'], label: 'Abrir archivo .primecut', group: 'Vista y archivo', run: commands.openProject },
+  { keys: ['ctrl+n'], label: 'Video nuevo', group: 'Vista y archivo', run: commands.newProject },
 ]
 
 /** Los cambios del usuario sobre los atajos de fábrica. */
@@ -122,7 +126,7 @@ export function handleKey(e: KeyboardEvent): void {
   const shortcut = pressed ? byKey.get(pressed) : undefined
   if (!shortcut) return
   // En la pantalla de inicio solo valen los atajos de proyectos.
-  if (useStore.getState().screen === 'home' && !['Proyecto nuevo', 'Abrir proyecto'].includes(shortcut.label)) return
+  if (useStore.getState().screen === 'home' && !['Video nuevo', 'Abrir archivo .primecut'].includes(shortcut.label)) return
   e.preventDefault()
   // Mantener pulsada una tecla solo repite el movimiento, no las ediciones.
   if (e.repeat && shortcut.group !== 'Reproducir') return

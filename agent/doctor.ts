@@ -48,7 +48,7 @@ export function diagnose(): { todoBien: boolean; resumen: string; comprobaciones
   const add = (check: Check) => checks.push(check)
 
   const major = Number(process.versions.node.split('.')[0])
-  add({ que: 'Node 24 o posterior', ok: major >= 24, detalle: `Node ${process.versions.node}`, sirveParaLo: 'todas las órdenes', arreglo: 'Instala Node 24 LTS desde nodejs.org o usa el que trae Prime Cut Pro (Configuración → Agentes → «Descargar»).' })
+  add({ que: 'Node 24 o posterior', ok: major >= 24, detalle: `Node ${process.versions.node}`, sirveParaLo: 'todas las órdenes', arreglo: 'Instala Node 24 LTS desde nodejs.org o usa el que prepara Prime Cut Pro (Configuración → Agentes → «Descargar»).' })
 
   for (const name of ['ffmpeg', 'ffprobe'] as const) {
     const run = spawnSync(tool(name), ['-version'], { encoding: 'utf8' })

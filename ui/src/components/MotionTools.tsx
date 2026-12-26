@@ -190,7 +190,7 @@ export function ReframeSection() {
   return (
     <div className="section-body">
       <p className="note">
-        Pasa el proyecto a vertical y mueve el encuadre de cada video para que lo importante quede dentro. Después puedes retocar las claves.
+        Pasa el video a vertical y mueve el encuadre de cada clip para que lo importante quede dentro. Después puedes retocar las claves.
       </p>
       <button className="secondary" disabled={busy} onClick={() => void run()}>
         <Smartphone size={13} /> {busy ? 'Analizando…' : 'Reencuadrar a 9:16'}

@@ -162,7 +162,7 @@ function tile(p: Space, i: number, w: number, h: number): void {
     for (let n = 0; n < 20; n++) fill(p, art(p, n), x + w * 0.08 + (n % 5) * w * 0.17, y + h * 0.1 + Math.floor(n / 5) * h * 0.2 + (n % 2) * 6, w * 0.15, h * 0.18)
   } else if (kind === 4) {
     box(g, x, y, w, h, 0, '#14121c')
-    const app = shot('medios')
+    const app = shot('medios', w * 0.92 * p.s)
     if (app) fill(p, app, x + w * 0.04, y + h * 0.18, w * 0.92, h * 0.64)
   } else if (kind === 6) {
     box(g, x, y, w, h, 0, '#000000')
@@ -201,7 +201,7 @@ function viewer(p: Space, x: number, y: number, name: string): void {
 
 DRAW['mu-wall'] = stage((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   ground(p, DARK)
   const labels = rows(b.second)
   const w = 290

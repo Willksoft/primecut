@@ -1,15 +1,18 @@
-import { Briefcase, Copy, Download, FolderOpen, Pencil, Play, Plus, Settings, Trash2, Users } from '../icons'
+import { Briefcase, Copy, Download, Ellipsis, FileText, FolderOpen, Pencil, Play, Plus, Settings, Trash2, Users } from '../icons'
 import { useRef, useState } from 'react'
 import { commands } from '../commands'
 import { abrirTableros } from '../espacios'
+import { nombreDe } from '../model/nube'
 import { atrasadas } from '../model/tablero'
 import { useNube } from '../nube'
 import { useCompartido } from '../compartido'
 import { hosted, served, type ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
 import { pickInterchange } from '../interchangeFiles'
+import { meterVideo } from '../videos'
 import { clock } from './format'
 import { Logo, Marca } from './Logo'
+import { MenuButton, type MenuItem } from './ModuleHeader'
 import { ProjectGallery } from './ProjectGallery'
 import { locale } from '../i18n/lang'
 
@@ -64,8 +67,8 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
               <button className="hero-button" onClick={onTemplates} title="Un anuncio, una intro o un reel ya hechos: cambias los textos, los colores y el logo">
                 Usar una plantilla
               </button>
-              <button className="hero-button hero-button-ghost" onClick={commands.newProject} title="Empieza un proyecto vacío: arrastra tus videos o añade piezas animadas">
-                Proyecto en blanco
+              <button className="hero-button hero-button-ghost" onClick={commands.newProject} title="Empieza desde cero: arrastra tus grabaciones o añade piezas animadas">
+                Video en blanco
               </button>
               <button className="hero-button hero-button-ghost" onClick={onHelp} title="La ayuda de la aplicación, paso a paso">
                 Ver cómo se usa
@@ -80,6 +83,16 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
 
 function Card({ project }: { project: ProjectSummary }) {
   const compartido = useCompartido((s) => project.id in s.vinculos)
+  const tableros = useNube((s) => s.tableros)
+  const opciones: MenuItem[] = [
+    { id: 'abrir', label: 'Abrir', icon: <Play size={15} />, run: () => void openStored(project.id) },
+    { id: 'nombre', label: 'Cambiar nombre', icon: <Pencil size={15} />, run: () => commands.renameProject(project.id) },
+    { id: 'duplicar', label: 'Duplicar', icon: <Copy size={15} />, run: () => void duplicateProject(project.id) },
+    { id: 'borrar', label: 'Borrar', icon: <Trash2 size={15} />, run: () => commands.deleteProject(project.id, project.name) },
+    ...Object.values(tableros)
+      .filter((t) => t.doc.clase === 'tablero' && (!t.enlace || t.enlace.edita))
+      .map((t): MenuItem => ({ id: t.doc.id, label: nombreDe(t.doc), group: 'Añadir al proyecto', icon: <FileText size={15} />, run: () => meterVideo(t.doc.id, project) })),
+  ]
   return (
     <li className="project">
       <button className="project-open" onClick={() => void openStored(project.id)} aria-label={`Abrir ${project.name}`}>
@@ -94,15 +107,7 @@ function Card({ project }: { project: ProjectSummary }) {
             {compartido && <Users size={13} aria-label="Compartido" />}
           </span>
         </div>
-        <button className="icon" onClick={() => commands.renameProject(project.id)} aria-label={`Cambiar el nombre de ${project.name}`} title="Cambiar nombre">
-          <Pencil size={14} />
-        </button>
-        <button className="icon" onClick={() => void duplicateProject(project.id)} aria-label={`Duplicar ${project.name}`} title="Duplicar">
-          <Copy size={14} />
-        </button>
-        <button className="icon" onClick={() => commands.deleteProject(project.id, project.name)} aria-label={`Borrar ${project.name}`} title="Borrar">
-          <Trash2 size={14} />
-        </button>
+        <MenuButton compact label={`Opciones de ${project.name}`} title="Opciones" icon={<Ellipsis size={17} />} items={opciones} />
       </div>
     </li>
   )
@@ -140,8 +145,8 @@ export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: (
 
       <div className="home-top">
         <Hero latest={latest} onTemplates={() => templates.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} onHelp={onHelp} />
-        <button className="new-project" onClick={commands.newProject} title="Proyecto nuevo (Ctrl+N)">
-          <Plus size={18} /> Proyecto nuevo
+        <button className="new-project" onClick={commands.newProject} title="Video nuevo (Ctrl+N)">
+          <Plus size={18} /> Video nuevo
         </button>
       </div>
 
@@ -153,8 +158,8 @@ export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: (
         {projects.length > 0 && (
           <>
             <div className="home-sort">
-              <h2>Tus proyectos</h2>
-              <select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Ordenar proyectos">
+              <h2>Tus videos</h2>
+              <select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Ordenar videos">
                 <option value="modified">Última modificación</option>
                 <option value="name">Nombre</option>
               </select>

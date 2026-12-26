@@ -165,12 +165,23 @@ export async function home() {
     (saved?.name === 'Mi viaje' && Math.abs(saved.duration - 40) < 0.1 && Boolean(saved.thumbnail)) || JSON.stringify(saved)
   checks['aparece en el inicio'] = names().join() === 'Mi viaje' && document.querySelector('.hero h2')?.textContent === 'Mi viaje'
 
-  await click('[aria-label="Cambiar el nombre de Mi viaje"]')
+  // Todo lo de un video está en sus tres puntos.
+  const option = async (name: string, label: string) => {
+    await click(`[aria-label="Opciones de ${name}"]`)
+    const item = [...document.querySelectorAll<HTMLButtonElement>('.menu-list [role="menuitem"]')].find((b) => b.textContent?.trim() === label)
+    if (!item) throw new Error(`el menú de «${name}» no tiene «${label}»`)
+    item.click()
+  }
+  await click('[aria-label="Opciones de Mi viaje"]')
+  await sleep(200)
+  await platform.snap('inicio-menu')
+  await click('[aria-label="Opciones de Mi viaje"]')
+  await option('Mi viaje', 'Cambiar nombre')
   await submit('Viaje a la costa')
   await until(() => names().includes('Viaje a la costa'), 'renombrar', 10_000)
   checks['renombrar'] = names().join() === 'Viaje a la costa'
 
-  await click('[aria-label="Duplicar Viaje a la costa"]')
+  await option('Viaje a la costa', 'Duplicar')
   await until(() => names().length === 2, 'duplicar', 10_000)
   checks['duplicar proyecto'] = names().includes('Viaje a la costa (copia)')
 
@@ -179,7 +190,7 @@ export async function home() {
   checks['abrir recupera los cortes'] = (describe(state().clips).join() === '0:0-40' && state().project === 'Viaje a la costa') || `${state().project} · ${describe(state().clips).join()}`
 
   await goHome()
-  await click('[aria-label="Borrar Viaje a la costa (copia)"]')
+  await option('Viaje a la costa (copia)', 'Borrar')
   await until(() => document.querySelector('.confirm .primary.danger') !== null, 'la confirmación', 5000)
   await click('.confirm .primary.danger')
   await until(() => names().length === 1, 'borrar', 10_000)

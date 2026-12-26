@@ -5,12 +5,12 @@
  */
 import { compartirProyecto, unirmeAlProyecto, useCompartido } from './compartido'
 import { cerrarTableros } from './espacios'
-import { codigoDe } from './model/nube'
-import { cambiarTarjeta, crearTarjeta, type Tarjeta } from './model/tablero'
+import { codigoDe, nombreDe } from './model/nube'
+import { cambiarTarjeta, crearTarjeta, estadosDe, quitarTarjeta, type Tarjeta } from './model/tablero'
 import { abrirInvitacion, avisar, tocar, useNube } from './nube'
 import type { Vinculo } from './nubeApi'
 import type { ProjectSummary } from './platform'
-import { createProject, leaveProject } from './projectFiles'
+import { createProject, duplicateProject, leaveProject } from './projectFiles'
 import { ask, notify, openStored, refreshProjects, useStore } from './store'
 
 /** Su .primecut en este equipo: con su id o, si lo compartió otra persona, con la misma carpeta de Drive. */
@@ -28,6 +28,36 @@ export function anadirVideo(tablero: string, estado: string, carpeta: string, ti
     if (!p) return nueva.doc
     return cambiarTarjeta(nueva.doc, nueva.id, { proyecto: { id: p.id, nombre: p.name, ...(v ? { codigo: codigoDe(v.enlace.carpeta, v.enlace.archivo) } : {}) } }, quien, en)
   })
+}
+
+/** Mete en un proyecto un video del inicio; si ya está, lo dice. */
+export function meterVideo(tablero: string, p: ProjectSummary): void {
+  const doc = useNube.getState().tableros[tablero]?.doc
+  const estados = doc ? estadosDe(doc) : []
+  if (!doc || !estados.length) return
+  const { vinculos } = useCompartido.getState()
+  const dentro = estados.some((e) => e.tarjetas.some((t) => proyectoAqui(t.proyecto, [p], vinculos)))
+  if (dentro) return notify(`«${p.name}» ya está en «${nombreDe(doc)}».`)
+  anadirVideo(tablero, estados[0].id, '', p.name, p)
+  notify(`«${p.name}» añadido a «${nombreDe(doc)}».`, { kind: 'success' })
+}
+
+/** Una copia del video, en la misma carpeta y con el mismo estado. */
+export async function duplicarVideo(tablero: string, tarjeta: Tarjeta): Promise<void> {
+  try {
+    const aqui = proyectoAqui(tarjeta.proyecto, useStore.getState().projects, useCompartido.getState().vinculos)
+    if (tarjeta.proyecto && !aqui) return notify('Abre antes ese video para poder duplicarlo.')
+    const copia = aqui && (await duplicateProject(aqui.id))
+    const suyo = copia ? useStore.getState().projects.find((p) => p.id === copia) : undefined
+    anadirVideo(tablero, tarjeta.estado, tarjeta.carpeta, `${tarjeta.titulo} (copia)`, suyo)
+  } catch (e) {
+    avisar(e)
+  }
+}
+
+export async function quitarVideo(tablero: string, tarjeta: Tarjeta): Promise<void> {
+  const si = await ask({ title: `¿Quitar «${tarjeta.titulo}» del proyecto?`, text: tarjeta.proyecto ? 'El video no se borra: sigue en el inicio.' : 'Se van sus datos y sus comentarios.', action: 'Quitar' })
+  if (si) tocar(tablero, (doc, quien, en) => quitarTarjeta(doc, tarjeta.id, quien, en))
 }
 
 /** Lo abre en el editor. Si aún no se ha empezado, lo crea con su nombre; si es de otra persona del equipo, lo trae. */

@@ -184,7 +184,7 @@ async function traer(id: string): Promise<void> {
   const v = vinculoDe(id)!
   const version = versionDe(v.doc)
   const { texto } = await nubeApi.leer(v.proyecto)
-  if (texto === null) throw new SinAcceso('No se ve el proyecto compartido.')
+  if (texto === null) throw new SinAcceso('No se ve el video compartido.')
   const file = parse(JSON.parse(texto))
   const conocidos = new Set(Object.values(v.medios))
   const medios = { ...v.medios }
@@ -258,7 +258,7 @@ async function vuelta(id: string, ya = false): Promise<void> {
     set({ problema: null })
   } catch (e) {
     if (e instanceof SinAcceso) {
-      set({ problema: 'Ya no tienes acceso a este proyecto en Drive.' })
+      set({ problema: 'Ya no tienes acceso a este video en Drive.' })
       return
     }
     console.warn('No se pudo sincronizar el proyecto', e)
@@ -403,7 +403,7 @@ export async function empezarNube(): Promise<void> {
     } finally {
       deshaciendo = false
     }
-    notify(turno ? `Ahora edita ${turno}. Pide el turno para cambiar algo.` : 'Este proyecto es solo para mirar.', { key: 'nube-turno' })
+    notify(turno ? `Ahora edita ${turno}. Pide el turno para cambiar algo.` : 'Este video es solo para mirar.', { key: 'nube-turno' })
     return true
   }
   vigilante.guardado = (id) => {
@@ -446,7 +446,7 @@ export async function compartirProyecto(donde?: string): Promise<void> {
   const { projectId: id, project } = useStore.getState()
   if (!id || vinculoDe(id) || !(await entrar())) return
   if (!(await saveNow())) return
-  const nombre = project ?? 'Proyecto'
+  const nombre = project ?? 'Video'
   const persona = yo()
   const sitio = donde ? useNube.getState().tableros[donde] : undefined
   const espacio = sitio?.doc.clase === 'espacio' ? donde : sitio?.enlace?.espacio
@@ -486,7 +486,7 @@ export async function unirmeAlProyecto(doc: Documento, enlace: Enlace): Promise<
   const { archivos: vistos } = await nubeApi.meta(archivos)
   const cerrados = archivos.filter((_, i) => !vistos[i])
   if (cerrados.length) await elegirEnGoogle(cerrados)
-  const id = await nubeApi.proyecto(nombreDe(doc) || 'Proyecto', { version: 1, media: [], clips: [] })
+  const id = await nubeApi.proyecto(nombreDe(doc) || 'Video', { version: 1, media: [], clips: [] })
   guardar(id, { doc, enlace, proyecto, base: null, pendiente: false, medios: {} })
   await guardando.get(id)
   await refreshProjects()

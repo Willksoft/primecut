@@ -54,7 +54,7 @@ public partial class MainWindow
     private static string? HarnessScript()
     {
         if (Environment.GetEnvironmentVariable("PRIMECUT_HARNESS") is { Length: > 0 } given && File.Exists(given)) return given;
-        var installed = Path.Combine(AppContext.BaseDirectory, "agent", "harness.mjs");
+        var installed = Path.Combine(AgentParts.Folder, "harness.mjs");
         var source = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "agent", "harness", "cli.ts"));
         return File.Exists(installed) ? installed : File.Exists(source) ? source : null;
     }
@@ -192,9 +192,9 @@ public partial class MainWindow
     }
 
     /// <summary>Lanza el harness para una sola cosa y lee la línea JSON que escribe. La clave solo viaja en su variable.</summary>
-    private static async Task<JsonNode?> AgentOnceAsync(string[] words, string variable, string? key, TimeSpan most, string late, string failed)
+    private async Task<JsonNode?> AgentOnceAsync(string[] words, string variable, string? key, TimeSpan most, string late, string failed)
     {
-        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
+        var node = await NodeRuntime.EnsureAsync(closing.Token);
         var start = new ProcessStartInfo(node.path)
         {
             UseShellExecute = false,
@@ -275,11 +275,11 @@ public partial class MainWindow
     private JsonNode? AgentProject(string path)
     {
         if (!AgentWithin(path) || !path.EndsWith(".primecut", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
-            throw new InvalidOperationException("Ese proyecto no es del agente.");
+            throw new InvalidOperationException("Ese video no es del agente.");
         return JsonNode.Parse(File.ReadAllText(path));
     }
 
-    /// <summary>«Abrir en el editor»: el proyecto del agente entra en «Tus proyectos» como uno más.</summary>
+    /// <summary>«Abrir en el editor»: el proyecto del agente entra en «Tus videos» como uno más.</summary>
     private object AgentOpen(string path)
     {
         AgentProject(path);
@@ -309,8 +309,9 @@ public partial class MainWindow
         var request = (root.GetProperty("encargo").GetString() ?? "").Trim();
         if (request.Length == 0) throw new InvalidOperationException("Escribe qué video quieres.");
         var script = HarnessScript() ?? throw new InvalidOperationException("Esta instalación no trae el agente.");
-        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo en Configuración → Agentes.");
         var (provider, model, variable, key) = AgentChosen();
+        var node = await NodeRuntime.EnsureAsync(closing.Token);
+        if (agentRun is { HasExited: false }) throw new InvalidOperationException("El agente ya está trabajando: espera a que termine o páralo.");
 
         // Una carpeta nueva por encargo, que el harness usa tal cual.
         var work = Path.Combine(AgentFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Slug(request)}");

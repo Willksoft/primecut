@@ -11,7 +11,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File src\PrimeCut.Vst\compilar.ps
 "%ProgramFiles%\dotnet\dotnet.exe" publish src\PrimeCut.App -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none ^
   -o app --nologo -v quiet || exit /b 1
-rem La consola y el servidor MCP para agentes de IA (necesitan Node en el equipo que los use).
+rem Documentacion y bibliotecas de enlace de los paquetes: la aplicacion no las usa.
+del /q app\*.xml app\*.lib app\*.pdb 2>nul
+rem La consola y el servidor MCP para agentes de IA (Node se descarga la primera vez que hace falta).
 if exist app\agent rmdir /s /q app\agent
 call node tools\empaquetar-ia.mjs app || exit /b 1
 echo.

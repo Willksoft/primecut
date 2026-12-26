@@ -7,6 +7,7 @@ import { Tile } from './Tile'
 import { ALL, Catalog, filterChoices, groupNames } from './Catalog'
 import { MenuButton, ModuleHeader, type MenuItem } from './ModuleHeader'
 import { Dock } from './Dock'
+import { LutFinish } from './LutFinish'
 import { baseOf, isOwn, rhythmOf } from '../model/ktrans'
 import { accentsOf, milParts } from '../model/ktrans-mil'
 import { familyOf, groupFamilyOf, isVariantOnly, variantOf, withVariant } from '../model/ktrans-familias'
@@ -350,26 +351,6 @@ export function EffectsPanel({ filter = '', onFilter }: { filter?: string; onFil
         Abrir «Cámaras»
       </button>
     </>
-  )
-}
-
-/** El remate del LUT puesto: cálido, mate, luces doradas… */
-export function LutFinish({ id }: { id: string }) {
-  const base = id.split('+')[0]
-  const options = FILTERS.filter((f) => f.id.startsWith(`${base}+`))
-  if (!options.length) return null
-  return (
-    <label className="row switch">
-      <span>Remate</span>
-      <select value={id} onChange={(e) => commands.setFilter(e.target.value)}>
-        <option value={base}>Sin remate</option>
-        {options.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.name.split(' · ')[1]}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }
 

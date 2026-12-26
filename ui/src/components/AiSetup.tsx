@@ -42,7 +42,7 @@ export function AiControl({ onConnected }: { onConnected?: () => void }) {
   const turn = (value: boolean) => cambiarControlIA(value, onConnected)
   return (
     <>
-      <Row title="Permitir que una IA use esta aplicación" hint="Claude Code, Codex, Gemini u otra de tu equipo podrá ver la ventana, hacer clic, arrastrar y cambiar el proyecto abierto.">
+      <Row title="Permitir que una IA use esta aplicación" hint="Claude Code, Codex, Gemini u otra de tu equipo podrá ver la ventana, hacer clic, arrastrar y cambiar el video abierto.">
         <input type="checkbox" role="switch" aria-label="Permitir que una IA use esta aplicación" checked={on} onChange={(e) => void turn(e.target.checked)} />
       </Row>
       <p className="note">
@@ -93,8 +93,8 @@ export function AiPrograms({ onConfigure }: { onConfigure?: (id: string) => void
         title="Node"
         hint={
           status.node
-            ? `Listo (${status.node.version})${status.node.included ? ': viene incluido con Prime Cut Pro y se actualiza con él.' : '.'}`
-            : `Falta. Se descarga de nodejs.org la versión oficial ${status.nodeVersion}, se comprueba y queda dentro de Prime Cut Pro: no instala nada más en el equipo.`
+            ? `Listo (${status.node.version}).`
+            : `Se descarga una sola vez, la primera que haga falta. Es la versión oficial (${status.nodeVersion}) y queda dentro de Prime Cut Pro.`
         }
       >
         {status.node ? (
@@ -110,7 +110,7 @@ export function AiPrograms({ onConfigure }: { onConfigure?: (id: string) => void
       </Row>
 
       <h3 className="ai-step">2. Conecta tu IA</h3>
-      {!status.node && <p className="note">Cuando Node esté listo, aquí aparecen tus programas.</p>}
+      {!status.node && <p className="note">Pulsa «Descargar» y aquí aparecen tus programas.</p>}
       {editors.length > 0 && (
         <div className="agent-cards">
           {editors.map((editor) => (

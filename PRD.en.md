@@ -99,10 +99,11 @@ A local motion graphics app that brings together two things:
 
 | Feature | Detail |
 |---|---|
-| Home | New project, continue the last one, thumbnails, duplicate, rename, delete to the recycle bin |
+| Home | New video, continue the last one, thumbnails and, in the three dots of each one, open, rename, duplicate, delete to the recycle bin or add to a project in the spaces |
 | Saving | Automatic, or asking on close and on project change; recovery after a crash |
-| Project settings | Name, format, resolution, frames per second, logo, gather into a folder, copy |
+| Video settings | Name, format, resolution, frames per second, logo, gather into a folder, copy |
 | Spaces and team | A space holds projects, a project holds folders, and videos go in them, as thumbnails or in columns by state, with client, owner, date and change history. “My space” without an account; team spaces (owner, editor, viewer), projects in turns and videos for the client, with “Sign in with Google” and each person’s Drive, with no server of our own |
+| Macros | Record what you do on a clip and repeat it on others in one go (`Ctrl+Shift+M`, `Alt+1` to `Alt+9`); eight ready-made |
 | Settings | General, appearance, saving, editing, export, shortcuts and help |
 | Help | Short topics with search, inside Settings |
 
@@ -112,9 +113,9 @@ Console, MCP server and skill to create and edit projects without opening the in
 
 On the website, “Connect your AI” (primecutpro.app/en/connect) gives a text to paste into Codex, Claude, OpenCode and others: it installs the app if missing, adds the MCP and copies the skills. The automatic command is Windows-only.
 
-An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installers include it, with Node.
+An agent that can see images can **recreate a reference video**: it analyzes the original (cuts, hits, frames, colors, audio), builds layers with all their properties and keyframes, looks at frames painted by the app itself and compares them with the original. It does not hear the audio and does not do what the app does not have. The installers include it; Node downloads by itself the first time it is needed, and whoever already had it keeps it.
 
-The agent also uses the app's features on a project (transcribe, subtitles, narrator, silences, stabilize, reverse, freeze, tracking, reframe, compounds and export) without opening the window, and finds the projects in «Tus proyectos». Left out: recording with the microphone, creating sounds with ElevenLabs, downloading the voice model and the preferences.
+The agent also uses the app's features on a project (transcribe, subtitles, narrator, silences, stabilize, reverse, freeze, tracking, reframe, compounds and export) without opening the window, and finds the projects in «Tus videos». Left out: recording with the microphone, creating sounds with ElevenLabs, downloading the voice model and the preferences.
 
 ### 3.5 Out of scope
 
@@ -126,7 +127,6 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
 | Mobile, own cloud | No |
 | Several people editing the same project at once | No: it is edited in turns |
-| Action recorder (macros) | Pending, after 1.9.2 |
 | Cinema RAW (BRAW, R3D) | No: they require each brand's closed software. ProRes RAW opens with the bundled FFmpeg |
 | 3D camera tracking | Not for now |
 

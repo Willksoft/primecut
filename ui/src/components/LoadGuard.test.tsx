@@ -14,7 +14,7 @@ function Broken(): never {
   throw new Error("Failed to execute 'removeChild' on 'Node'")
 }
 
-test('si falla la ventana entera, se dice y se puede volver al proyecto', async () => {
+test('si falla la ventana entera, se dice y se puede volver al video', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const seen: string[] = []
   host = document.body.appendChild(document.createElement('div'))
@@ -26,6 +26,6 @@ test('si falla la ventana entera, se dice y se puede volver al proyecto', async 
     ),
   )
   expect(host.textContent).toContain('La ventana ha fallado.')
-  expect(host.querySelector('button')?.textContent).toBe('Volver al proyecto')
+  expect(host.querySelector('button')?.textContent).toBe('Volver al video')
   expect(seen).toEqual(["Failed to execute 'removeChild' on 'Node'"])
 })

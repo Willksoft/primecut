@@ -48,3 +48,7 @@ test('lo guardado que no se entiende se ignora', () => {
   assert.deepEqual(parseOverrides('{"a":["x"],"b":3,"c":[1]}'), { a: ['x'] })
   assert.deepEqual(parseOverrides(null), {})
 })
+
+test('un atajo cambiado sigue valiendo aunque la acción se llame de otra forma', () => {
+  assert.deepEqual(parseOverrides('{"Proyecto nuevo":["ctrl+alt+n"],"Dividir en el cursor":["x"]}'), { 'Video nuevo': ['ctrl+alt+n'], 'Dividir en el cursor': ['x'] })
+})

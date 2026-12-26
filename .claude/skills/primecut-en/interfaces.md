@@ -9,7 +9,7 @@ For building an app screen in minutes and keeping it editable. Everything is **n
 - **Gestures** (`gesto` + `capa`, number or name): `clic`, `toque`, `escribir`, `desplazar`, `acercar`, `abrir`, `cerrar`, `mensaje`, `interruptor`, `notificacion`. If the layer belongs to a group, the gesture goes to the whole group.
 - **iOS widgets** (catalog pieces, not components): `wg-weather` (design `mediano`, `grande`, `pequeno` or `crece`, which goes from medium to large after `cada` seconds), `wg-upnext`, `wg-music`, `wg-batteries` and `wg-stack`, the stack that passes from one to the next upwards (`cada` = how long each one stays; in `segundoTexto`, one widget per block separated by `---`). What they show goes in `texto`, `valor` and `segundoTexto` (`primecut_pieza` says how). They have no entrance of their own: the layer provides it. At `tamano` 1 the medium one takes almost half the width of a square frame. Do not build them with loose rectangles and texts.
 
-In the app: the theme and the components are in **Materials** and **Graphics** (“Theme and interface”) and in **Settings → Project**. Gestures: **right-click on a layer → “Interface gesture…”**.
+In the app: the theme and the components are in **Materials** and **Graphics** (“Theme and interface”) and in **Settings → Video**. Gestures: **right-click on a layer → “Interface gesture…”**.
 
 ## Motion rules
 

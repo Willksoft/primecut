@@ -681,6 +681,14 @@ test('conectar un editor escribe su archivo, conserva lo demás y se ve conectad
   assert.equal(codex.split('[mcp_servers.primecut]').length, 2)
   assert.ok(codex.includes('model = "x"') && codex.includes('[otra]') && !codex.includes('viejo'))
   assert.equal(json<EditorEstado[]>(run('--estado').stdout).filter((e) => e.conectado).length, 2)
+  // La de la Microsoft Store cambia de carpeta en cada versión: solo se repara lo que apuntaba a una de ellas.
+  const store = 'C:/Program Files/WindowsApps/WillkSoft.PrimeCutPro_1.9.2.0_x64__abc/node/node.exe'
+  claude.mcpServers.primecut = { command: store, args: [] }
+  writeFileSync(join(home, '.claude.json'), JSON.stringify(claude))
+  assert.match(run('--reparar').stdout, /\.claude\.json/)
+  assert.ok(!readFileSync(join(home, '.claude.json'), 'utf8').includes('WindowsApps'))
+  assert.equal(readFileSync(join(home, '.codex', 'config.toml'), 'utf8'), codex)
+  assert.match(run('--reparar').stdout, /Nada que reparar/)
 })
 
 test('el protocolo MCP: presentación, lista de herramientas y errores', () => {

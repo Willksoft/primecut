@@ -19,7 +19,7 @@ public partial class MainWindow
         if (Selftest) path = Path.GetFullPath(arguments[3] + ".primecut");
         else
         {
-            var name = string.Concat((request.GetProperty("name").GetString() ?? "Proyecto").Split(Path.GetInvalidFileNameChars()));
+            var name = string.Concat((request.GetProperty("name").GetString() ?? "Video").Split(Path.GetInvalidFileNameChars()));
             var dialog = new SaveFileDialog { Filter = ProjectFilter, FileName = name + ".primecut" };
             if (dialog.ShowDialog(this) != true) return null;
             path = dialog.FileName;
@@ -40,13 +40,13 @@ public partial class MainWindow
     /// <summary>Todo el proyecto en UN archivo (.primecutpack, un .zip) para abrirlo en cualquier equipo.</summary>
     private async Task<object?> PackAsync(JsonElement request)
     {
-        var name = string.Concat((request.GetProperty("name").GetString() ?? "Proyecto").Split(Path.GetInvalidFileNameChars())).Trim();
-        if (name.Length == 0) name = "Proyecto";
+        var name = string.Concat((request.GetProperty("name").GetString() ?? "Video").Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = "Video";
         string path;
         if (Selftest) path = Path.GetFullPath(arguments[3] + ".primecutpack");
         else
         {
-            var dialog = new SaveFileDialog { Filter = PackFilter, FileName = name + ".primecutpack", Title = Idioma.T("Guardar el proyecto empaquetado", "Save the packaged project") };
+            var dialog = new SaveFileDialog { Filter = PackFilter, FileName = name + ".primecutpack", Title = Idioma.T("Guardar el video empaquetado", "Save the packaged project") };
             if (dialog.ShowDialog(this) != true) return null;
             path = dialog.FileName;
         }
@@ -99,13 +99,13 @@ public partial class MainWindow
     /// <summary>Copia el proyecto y todos sus archivos a una carpeta, para llevarlo a otro equipo.</summary>
     private async Task<object?> CollectAsync(JsonElement request)
     {
-        var name = string.Concat((request.GetProperty("name").GetString() ?? "Proyecto").Split(Path.GetInvalidFileNameChars())).Trim();
-        if (name.Length == 0) name = "Proyecto";
+        var name = string.Concat((request.GetProperty("name").GetString() ?? "Video").Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = "Video";
         string parent;
         if (Selftest) parent = Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!;
         else
         {
-            var dialog = new OpenFolderDialog { Title = Idioma.T("Elige dónde reunir el proyecto", "Choose where to collect the project") };
+            var dialog = new OpenFolderDialog { Title = Idioma.T("Elige dónde reunir el video", "Choose where to collect the project") };
             if (dialog.ShowDialog(this) != true) return null;
             parent = dialog.FolderName;
         }

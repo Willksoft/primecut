@@ -48,8 +48,8 @@ export function PieceLogo({ id }: { id: number }) {
       </label>
       {current && (
         <div className="motion-buttons">
-          <button className="secondary" onClick={() => setPieceLogo(id, { logo: current, logoColor: graphic.logoColor }, true, takeColors)} title="Lo pone en todas las piezas del proyecto que admiten logo">
-            En todo el proyecto
+          <button className="secondary" onClick={() => setPieceLogo(id, { logo: current, logoColor: graphic.logoColor }, true, takeColors)} title="Lo pone en todas las piezas del video que admiten logo">
+            En todo el video
           </button>
         </div>
       )}

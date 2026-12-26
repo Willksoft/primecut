@@ -3,11 +3,16 @@
 ;
 ;   App       carpeta con la aplicación generada          Version   la de la aplicación, como 1.9.1
 ;   Piezas    lo que hay en esa carpeta, separado por |   Salida    carpeta donde queda el instalador
-;   FFmpeg    carpeta con ffmpeg.exe y ffprobe.exe        Licencia  la licencia de FFmpeg
+;   FFmpeg    carpeta con ffmpeg.exe, ffprobe.exe y .dll  Licencia  la licencia de FFmpeg
+;   Librerias los nombres de esas .dll, separados por |
 ;   Prueba    (opcional) instalador de pruebas: con otra identidad, sin accesos directos y sin comprimir
 
 #ifndef App
   #error Usa crear.ps1
+#endif
+
+#ifndef Librerias
+  #define Librerias ""
 #endif
 
 #ifdef Prueba
@@ -114,10 +119,11 @@ es.SinWebView=Falta Microsoft Edge WebView2, que dibuja la ventana.%n%n¿Abrir l
 [Files]
 ; Para las versiones 1.9.0 y anteriores al actualizarse: ver InitializeSetup. Va lo primero para no descomprimir el resto.
 Source: "{#SourcePath}\puente.ps1"; DestName: "instalar.ps1"; Flags: dontcopy
-Source: "{#App}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: ApartarActual
+Source: "{#App}\*"; DestDir: "{app}"; Excludes: "\node"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: ApartarActual
 #ifdef FFmpeg
 Source: "{#FFmpeg}\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: ApartarActual
 Source: "{#FFmpeg}\ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: ApartarActual
+Source: "{#FFmpeg}\*.dll"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: ApartarActual
 Source: "{#Licencia}"; DestDir: "{app}"; DestName: "FFmpeg-LICENSE.txt"; Flags: ignoreversion; BeforeInstall: ApartarActual
 #endif
 
@@ -126,6 +132,10 @@ Source: "{#Licencia}"; DestDir: "{app}"; DestName: "FFmpeg-LICENSE.txt"; Flags: 
 Name: "{autoprograms}\Prime Cut Pro"; Filename: "{app}\Prime Cut Pro.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\Prime Cut Pro"; Filename: "{app}\Prime Cut Pro.exe"; WorkingDir: "{app}"; Check: QuiereEscritorio
 #endif
+
+[UninstallDelete]
+; El que descargó la aplicación, o el que traían las versiones hasta la 1.9.
+Type: filesandordirs; Name: "{app}\node"
 
 [Run]
 Filename: "{app}\Prime Cut Pro.exe"; Description: "{cm:Abrir}"; Flags: nowait postinstall skipifsilent

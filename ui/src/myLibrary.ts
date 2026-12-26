@@ -19,12 +19,14 @@ import {
   type MyElementGroup,
   type MyLibrary,
 } from './model/mylibrary'
+import type { Macro } from './model/macro'
 import type { ProjectFile } from './model/project'
 import type { Title } from './model/title'
 import { registerMyImages } from './media/myimages'
 import { useMyCurves } from './myCurves'
 import { useMyEffects } from './myEffects'
 import { useMyElements } from './myElements'
+import { addMacros, useMacros } from './myMacros'
 import { usePresets } from './myPresets'
 import { useMyTemplates } from './myTemplates'
 import { useMyStyles } from './myStyles'
@@ -77,7 +79,7 @@ const legacyElements = (): Stored['elementos'] =>
     .filter((e): e is NonNullable<typeof e> => e !== null)
 
 /** Todo junto, como se exporta y como lo lee una IA: cada cosa sale de su almacén («Mis estilos», «Mis efectos», «Mis preajustes», «Mis curvas»). */
-export function currentLibrary(): MyLibrary & { plantillasPropias?: { name: string; file: unknown }[] } {
+export function currentLibrary(): MyLibrary & { macros?: Macro[]; plantillasPropias?: { name: string; file: unknown }[] } {
   const mine = useMyLibrary.getState()
   return {
     version: 2,
@@ -87,6 +89,7 @@ export function currentLibrary(): MyLibrary & { plantillasPropias?: { name: stri
     efectos: useMyEffects.getState().list,
     preajustes: usePresets.getState().list as MyLibrary['preajustes'],
     curvas: useMyCurves.getState().list,
+    macros: useMacros.getState().list,
     // «Mis plantillas» (con archivos de este equipo): la herramienta de las IA las pasa a la biblioteca con sus videos y sonidos.
     plantillasPropias: useMyTemplates.getState().list,
   }
@@ -117,7 +120,7 @@ function setCurves(list: MyLibrary['curvas']): void {
 }
 
 /** Suma lo que llega (un archivo o una IA) a lo que ya hay. Devuelve cuántas cosas de cada clase entraron. */
-export function addToLibrary(raw: unknown): ReturnType<typeof counts> {
+export function addToLibrary(raw: unknown): ReturnType<typeof counts> & { macros: number } {
   const more = tidyLibrary(raw)
   const merged = mergeLibrary(currentLibrary(), more)
   keep(merged)
@@ -125,7 +128,7 @@ export function addToLibrary(raw: unknown): ReturnType<typeof counts> {
   setEffects(merged.efectos)
   setPresets(merged.preajustes)
   setCurves(merged.curvas)
-  return counts(more)
+  return { ...counts(more), macros: addMacros((raw as { macros?: unknown } | null)?.macros) }
 }
 
 /** Deja la biblioteca exactamente como llega (para que la IA y la aplicación tengan la misma). */

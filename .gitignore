@@ -37,3 +37,6 @@ mac/build/
 
 # El SDK de VST 3 se descarga al compilar el anfitrión (src/PrimeCut.Vst/compilar.ps1).
 src/PrimeCut.Vst/sdk/
+
+# El FFmpeg que va en el instalador: se descarga al empaquetar (tools/ffmpeg.ps1).
+tools/ffmpeg/

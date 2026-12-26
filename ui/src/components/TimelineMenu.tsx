@@ -14,6 +14,7 @@ import { ponerGesto } from '../interfazUi'
 import { useViewerUi } from '../viewerUi'
 import { useAnimationDialog } from '../animationTools'
 import { saveLottie } from '../lottieLazy'
+import { showMacros } from '../macros'
 import { canUndoClip, undoClips } from '../clipUndo'
 import { askCard } from './inspectorNav'
 import type { Tab } from './InspectorParts'
@@ -187,6 +188,7 @@ export function TimelineMenu({ at, close }: { at: MenuAt; close: () => void }) {
         selection.length >= 2 && sound && selection.some((id) => items.some((i) => i.id === id)) ? { label: 'Fundido cruzado del sonido', run: from(commands.crossfadeAudio) } : null,
         pasteable && !title ? { label: 'Pegar aspecto', run: from(() => commands.pasteAttributes('look')) } : null,
         pasteable && sound ? { label: 'Pegar volumen y sonido', run: from(() => commands.pasteAttributes('sound')) } : null,
+        { label: 'Aplicar macro…', run: from(() => showMacros(true)) },
         video ? { label: 'Congelar este cuadro', run: there(() => void commands.freeze()) } : null,
         video ? { label: 'Invertir (al revés)', run: from(() => void commands.reverse()) } : null,
         camera ? { label: item!.hidden ? 'Encender la cámara' : 'Apagar la cámara', run: from(() => setCameraOn(new Set(selection.includes(item!.id) ? selection : [item!.id]), Boolean(item!.hidden))) } : null,

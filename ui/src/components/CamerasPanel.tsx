@@ -125,7 +125,7 @@ function CameraList() {
   if (!cameras.length) return null
   return (
     <>
-      <h3 className="panel-title">Cámaras del proyecto</h3>
+      <h3 className="panel-title">Cámaras del video</h3>
       <ul className="camera-list">
         {cameras.map((cam) => {
           const on = !cam.hidden

@@ -1,4 +1,4 @@
-import { Pencil, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus, Video } from '../icons'
+import { Pencil, ChevronLeft, ChevronRight, ImagePlus, Maximize2, Minus, Pause, Play, Plus, Video } from '../icons'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type WheelEvent } from 'react'
 import { commands, poseNow } from '../commands'
 import { hasChannels, is3D } from '../model/channels'
@@ -30,7 +30,6 @@ import { canvasColors, useTheme } from '../theme'
 import { fitView, MAX_VIEW, measureView, panView, useViewZoom, zoomView } from '../viewZoom'
 import { frames } from './format'
 import { phone } from '../demo'
-import { Logo } from './Logo'
 import { Scope } from './Scope'
 import { chosenSize, withSize } from '../model/graphics'
 
@@ -130,16 +129,16 @@ export function Viewer() {
         <PenHandles />
         <TrackBox />
         {empty && (
-          <button className="empty" onClick={commands.importVideos}>
-            <Logo size={46} ficha />
+          <button className="empty" style={{ '--ratio': ratio } as CSSProperties} onClick={commands.importVideos}>
+            <ImagePlus size={26} aria-hidden />
             <strong>{hasMedia ? 'Añade un video al timeline' : phone ? 'Toca para añadir tus videos y fotos' : 'Arrastra tus videos, fotos y música aquí'}</strong>
-            <span>
-              {phone
-                ? 'O elige una plantilla en la barra de abajo'
-                : hasMedia
-                  ? 'Doble clic en un video de la izquierda, o arrástralo abajo'
-                  : 'MP4, MOV, MKV, MP3, WAV, JPG, PNG… · o pulsa Ctrl+O'}
-            </span>
+            {phone || hasMedia ? (
+              <span>{phone ? 'O elige una plantilla en la barra de abajo' : 'Doble clic en un video de la izquierda, o arrástralo abajo'}</span>
+            ) : (
+              <span className="empty-pick">
+                Elegir archivos <kbd>Ctrl+O</kbd>
+              </span>
+            )}
           </button>
         )}
       </div>
@@ -413,7 +412,7 @@ function ProjectName() {
       <h1 title={project ?? undefined}>{project}</h1>
       {unsaved && <span className="unsaved" title="Cambios sin guardar" aria-label="Cambios sin guardar" role="img" />}
       {projectId && (
-        <button className="icon rename" onClick={() => commands.renameProject(projectId)} title="Cambiar nombre" aria-label="Cambiar el nombre del proyecto">
+        <button className="icon rename" onClick={() => commands.renameProject(projectId)} title="Cambiar nombre" aria-label="Cambiar el nombre del video">
           <Pencil size={13} />
         </button>
       )}
@@ -429,8 +428,8 @@ function FormatPicker() {
       className="ratio"
       value={format}
       onChange={(e) => commands.setFormat(e.target.value as Ratio)}
-      aria-label="Formato del proyecto"
-      title="Formato del proyecto"
+      aria-label="Formato del video"
+      title="Formato del video"
     >
       {RATIOS.map((r) => (
         <option key={r.id} value={r.id}>
@@ -483,7 +482,7 @@ const GridIcon = () => (
 )
 
 const BACKDROPS: { id: Backdrop; label: string; title: string; icon: ReactNode }[] = [
-  { id: 'black', label: 'Fondo negro', title: 'Fondo negro: el del proyecto, así se exporta. Solo cambia cómo lo ves', icon: <BlackIcon /> },
+  { id: 'black', label: 'Fondo negro', title: 'Fondo negro: el del video, así se exporta. Solo cambia cómo lo ves', icon: <BlackIcon /> },
   {
     id: 'grid',
     label: 'Transparencia (cuadrícula)',

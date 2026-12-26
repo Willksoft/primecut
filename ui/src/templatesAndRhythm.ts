@@ -19,20 +19,20 @@ const sizeText = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)}
 
 /** El proyecto y todos sus archivos en un solo paquete que se abre en cualquier equipo. */
 export async function packProject(): Promise<void> {
-  if (!hosted) return notify('Empaquetar el proyecto necesita la aplicación de escritorio.')
+  if (!hosted) return notify('Empaquetar el video necesita la aplicación de escritorio.')
   try {
     if (usePrefs.getState().saveMode === 'auto') await saveNow()
     const project = currentProject()
     const info = await platform.packInfo(project)
     const lost = info.missing.length ? ` Faltan ${info.missing.length} archivos que no se pueden incluir (${info.missing.slice(0, 3).join(', ')}${info.missing.length > 3 ? '…' : ''}).` : ''
     const yes = await ask({
-      title: '¿Empaquetar el proyecto?',
-      text: `Se crea un solo archivo con el proyecto y sus ${info.files} videos, fotos y sonidos: ocupará unos ${sizeText(info.bytes)}.${lost}`,
+      title: '¿Empaquetar el video?',
+      text: `Se crea un solo archivo con el video y los ${info.files} que usa: ocupará unos ${sizeText(info.bytes)}.${lost}`,
       action: 'Empaquetar',
     })
     if (!yes) return
-    notify('Empaquetando el proyecto…', { kind: 'busy', key: 'pack' })
-    const done = await platform.pack(project, get().project ?? 'Proyecto')
+    notify('Empaquetando el video…', { kind: 'busy', key: 'pack' })
+    const done = await platform.pack(project, get().project ?? 'Video')
     dismiss('pack')
     if (!done) return
     notify(`Paquete listo (${sizeText(done.bytes)}, ${done.copied} archivos): ${done.file}. En otro equipo, «Abrir archivo» lo abre.`, { kind: 'success' })
@@ -44,13 +44,13 @@ export async function packProject(): Promise<void> {
 
 /** Copia el proyecto y todos sus archivos a una carpeta. */
 export async function collectProject(): Promise<void> {
-  if (!hosted) return notify('Reunir el proyecto necesita la aplicación de escritorio.')
+  if (!hosted) return notify('Reunir el video necesita la aplicación de escritorio.')
   try {
     if (usePrefs.getState().saveMode === 'auto') await saveNow()
-    const done = await platform.collect(currentProject(), get().project ?? 'Proyecto')
+    const done = await platform.collect(currentProject(), get().project ?? 'Video')
     if (!done) return
     const lost = done.missing.length ? ` Faltan ${done.missing.length}: ${done.missing.join(', ')}.` : ''
-    notify(`Proyecto reunido con ${done.copied} archivos en ${done.folder}.${lost}`, { kind: done.missing.length ? 'error' : 'success' })
+    notify(`Video reunido con ${done.copied} archivos en ${done.folder}.${lost}`, { kind: done.missing.length ? 'error' : 'success' })
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
   }

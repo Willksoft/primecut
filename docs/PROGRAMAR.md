@@ -359,7 +359,8 @@ En C#, `GoogleAccount.cs` entra en el navegador de la persona, `DriveFiles.cs` s
 El acceso a Google no está en el código público. Quien compile su copia crea en Google Cloud un cliente OAuth «App de
 escritorio», con las API de Drive y de Picker y solo el permiso `drive.file`, y guarda
 `{"id": "…", "clave": "…"}` en `%USERPROFILE%\.primecut\google-cliente.json` (o da la ruta en `PRIMECUT_GOOGLE`): se incluye al compilar. Sin él todo
-funciona menos compartir. Nunca se sube al repositorio.
+funciona menos compartir. Nunca se sube al repositorio. En GitHub sale del secreto cifrado `GOOGLE_CLIENTE` (ese mismo
+JSON); si no está, los paquetes hechos allí salen sin conexión con Google.
 
 La autoprueba `nube` recorre entrar, compartir, turnos, espacio y cliente contra un Google simulado en el mismo equipo:
 
@@ -378,6 +379,8 @@ La autoprueba `nube` recorre entrar, compartir, turnos, espacio y cliente contra
 3. Comprobar desde la raíz: `npm run check`, `npm --prefix ui run build` y `dotnet build -c Release`. Si tocas el instalador
    o las actualizaciones, también `tests/instalador.ps1` y `tests/actualizacion.ps1` (una actualización de verdad, con un
    instalador y una web de prueba; pide la aplicación publicada y ninguna Prime Cut Pro abierta).
+   Las pruebas enteras también corren en GitHub, repartidas en varias máquinas: al subir a `main`, a una rama
+   `prueba/…` (no publica nada) o a mano, en *Actions → Comprobaciones*.
 4. Mirarlo de verdad, también en mitad del gesto: `node agent/cli.ts mirar <proyecto> --segundos "0.2|1|2.5"`.
 5. La documentación de la web (`/documentacion`) se genera sola al construirla desde estos mismos archivos.
 

@@ -126,7 +126,7 @@ export function CodePanel() {
     <div className="code-panel">
       <ModuleHeader
         title="Código"
-        hint="Escribe el video como un módulo JavaScript (.mjs) y pulsa «Ver»: se monta y se ve en el visor como un proyecto normal, que luego se retoca y se exporta. La primera vez crea un proyecto nuevo; después rehace ese. Hace falta Node (Configuración → Agentes)."
+        hint="Escribe el video como un módulo JavaScript (.mjs) y pulsa «Ver»: se monta en el visor como cualquier otro, y luego se retoca y se exporta. La primera vez crea uno nuevo; después rehace ese."
       />
       <div className="code-file">
         <span className="code-file-name" title={ruta ?? 'Aún no está guardado en un archivo'}>

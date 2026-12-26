@@ -34,6 +34,8 @@ import { useStore } from '../store'
 import { timelineView } from '../timelineView'
 import { Slider } from './Slider'
 import { AudioMarks } from './AudioMarks'
+import { phone } from '../demo'
+import { Macros } from './Macros'
 import { Mixer } from './Mixer'
 
 /** Botón de la barra: no roba el foco, así el teclado sigue mandando en el timeline. */
@@ -126,6 +128,8 @@ export function Toolbar() {
         <Tool tip={`Marcador en el cursor${hint('Poner marcador')}`} icon={<Flag size={15} />} run={commands.addMarker} />
         <AudioMarks disabled={empty} />
         <Mixer disabled={empty} />
+        {/* En una ventana normal van arriba, con los botones de archivo. */}
+        {phone && <Macros className="tool" size={15} tip={(text) => ({ 'data-tip': text })} />}
         <span className="separator" />
         <Tool tip={`Deshacer${hint('Deshacer')}`} icon={<Undo2 size={15} />} run={commands.undo} disabled={!canUndo} />
         <Tool tip={`Rehacer${hint('Rehacer')}`} icon={<Redo2 size={15} />} run={commands.redo} disabled={!canRedo} />
@@ -140,7 +144,7 @@ export function Toolbar() {
         />
         <Tool tip="Subtítulos" icon={<Captions size={15} />} run={commands.showSubtitles} />
         <Tool tip="Prerenderizar el tramo marcado o los clips elegidos, para verlos fluidos" icon={<Bolt size={15} />} run={() => void prerender()} disabled={empty} />
-        <Tool tip="Nueva línea de tiempo en este proyecto" icon={<Layers size={15} />} run={() => addSequence()} />
+        <Tool tip="Nueva línea de tiempo en este video" icon={<Layers size={15} />} run={() => addSequence()} />
       </div>
       <div>
         <ZoomSlider disabled={false} />

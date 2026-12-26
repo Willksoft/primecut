@@ -149,7 +149,7 @@ export async function saveNow(): Promise<boolean> {
     vigilante.guardado(id)
     return true
   } catch (e) {
-    notify(`No se pudo guardar el proyecto: ${(e as Error).message}`, { kind: 'error' })
+    notify(`No se pudo guardar el video: ${(e as Error).message}`, { kind: 'error' })
     return false
   }
 }
@@ -169,7 +169,7 @@ function reset(projectId: string | null, project: string | null): void {
  * deshacer: los archivos que ya estaban se reutilizan y los nuevos se abren.
  */
 export async function replaceProject(data: unknown): Promise<void> {
-  notify('Cargando el proyecto', { kind: 'busy', key: 'abriendo' })
+  notify('Cargando el video', { kind: 'busy', key: 'abriendo' })
   try {
     await replaceNow(data)
   } finally {
@@ -210,7 +210,7 @@ async function replaceNow(data: unknown): Promise<void> {
 export async function loadProject(data: unknown, id: string | null, name: string | null): Promise<void> {
   // Mientras se buscan sus archivos y letras, se dice qué se está abriendo (y se quita al acabar, salga bien o no).
   const shown = name ?? (typeof (data as { name?: unknown } | null)?.name === 'string' ? (data as { name: string }).name : null)
-  notify(shown ? `Abriendo «${shown}»` : 'Abriendo el proyecto', { kind: 'busy', key: 'abriendo' })
+  notify(shown ? `Abriendo «${shown}»` : 'Abriendo el video', { kind: 'busy', key: 'abriendo' })
   restoring = true
   try {
     const file = parse(data)
@@ -372,7 +372,7 @@ async function reopenFallen(): Promise<void> {
       ? 'La ventana se cerró sola y se ha vuelto a abrir. El video se sigue exportando: se avisará al terminar.'
       : exporting
         ? 'La ventana se quedó sin memoria al exportar y se ha vuelto a abrir. Cierra otros programas o exporta a menos tamaño.'
-        : 'La ventana se cerró sola y se ha vuelto a abrir con tu proyecto.',
+        : 'La ventana se cerró sola y se ha vuelto a abrir con tu video.',
     { kind: left.exporting ? 'success' : 'error' },
   )
 }
@@ -387,19 +387,19 @@ export async function openStartup(): Promise<void> {
     const [latest] = [...get().projects].sort((a, b) => b.modified - a.modified)
     if (latest) await openStored(latest.id)
   } catch (e) {
-    notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
+    notify(`No se pudo abrir el video: ${(e as Error).message}`, { kind: 'error' })
   }
 }
 
 export async function openStored(id: string): Promise<void> {
   const summary = get().projects.find((p) => p.id === id)
-  notify(summary ? `Abriendo «${summary.name}»` : 'Abriendo el proyecto', { kind: 'busy', key: 'abriendo' })
+  notify(summary ? `Abriendo «${summary.name}»` : 'Abriendo el video', { kind: 'busy', key: 'abriendo' })
   try {
     await loadProject(await platform.openProject(id), id, summary?.name ?? null)
     await offerRecovery(id)
   } catch (e) {
     dismiss('abriendo')
-    notify(`No se pudo abrir el proyecto: ${(e as Error).message}`, { kind: 'error' })
+    notify(`No se pudo abrir el video: ${(e as Error).message}`, { kind: 'error' })
   }
 }
 
@@ -409,7 +409,7 @@ async function offerRecovery(id: string): Promise<void> {
   if (!kept || kept === projectText()) return localStorage.removeItem(recoveryKey(id))
   const answer = await askMore({
     title: '¿Recuperar los cambios sin guardar?',
-    text: 'La última vez quedaron cambios sin guardar en este proyecto.',
+    text: 'La última vez quedaron cambios sin guardar en este video.',
     action: 'Recuperar',
     other: 'Descartar',
   })
@@ -441,9 +441,13 @@ export async function renameProject(id: string, name: string): Promise<void> {
   await refreshProjects()
 }
 
-export async function duplicateProject(id: string): Promise<void> {
-  await platform.duplicateProject(id)
+/** Devuelve el identificador de la copia. */
+export async function duplicateProject(id: string): Promise<string> {
+  // Si es el que está abierto, la copia lleva también lo último que se hizo.
+  if (get().projectId === id && usePrefs.getState().saveMode === 'auto') await saveNow()
+  const copy = await platform.duplicateProject(id)
   await refreshProjects()
+  return copy
 }
 
 export async function deleteProject(id: string): Promise<void> {
@@ -462,14 +466,14 @@ export async function renameOpenProject(name: string): Promise<void> {
 /** Ctrl+S: guarda si se pregunta antes de guardar; si ya se guarda solo, saca una copia. */
 export async function saveProject(): Promise<void> {
   if (usePrefs.getState().saveMode !== 'ask' || !get().projectId) return saveCopy()
-  if (await saveNow()) notify('Proyecto guardado.', { kind: 'success' })
+  if (await saveNow()) notify('Video guardado.', { kind: 'success' })
 }
 
 export async function saveCopy(): Promise<void> {
   if (!hosted) return notify('Guardar necesita la aplicación de escritorio.')
   try {
     if (usePrefs.getState().saveMode === 'auto') await saveNow()
-    const name = await platform.saveCopy(currentProject(), get().project ?? 'Proyecto')
+    const name = await platform.saveCopy(currentProject(), get().project ?? 'Video')
     if (name) notify(`Copia guardada: ${name}`)
   } catch (e) {
     notify((e as Error).message, { kind: 'error' })
@@ -477,7 +481,7 @@ export async function saveCopy(): Promise<void> {
 }
 
 export async function openProject(): Promise<void> {
-  if (!hosted) return notify('Abrir proyectos necesita la aplicación de escritorio.')
+  if (!hosted) return notify('Abrir archivos .primecut necesita la aplicación de escritorio.')
   try {
     if (!(await leaveProject())) return
     const opened = await platform.importProject()

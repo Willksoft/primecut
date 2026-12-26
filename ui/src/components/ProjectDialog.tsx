@@ -37,7 +37,7 @@ export function ProjectSettings() {
   const missing = order.filter((m) => media[m]?.info.missing).length
 
   if (!projectId)
-    return <p className="note">Abre o crea un proyecto para cambiar su nombre, formato, resolución y fotogramas.</p>
+    return <p className="note">Abre o crea un video para cambiar su nombre, formato, resolución y fotogramas.</p>
 
   return (
     <form
@@ -117,7 +117,7 @@ export function ProjectSettings() {
           <ImagePlus size={14} /> Importar logo…
         </button>
         <p className="note">
-          {branded.length ? `Se pone en las ${branded.length} piezas del proyecto que enseñan una marca.` : 'Este proyecto no tiene piezas con marca.'}
+          {branded.length ? `Se pone en las ${branded.length} piezas del video que enseñan una marca.` : 'Este video no tiene piezas con marca.'}
         </p>
 
         <label>Archivos</label>
@@ -129,7 +129,7 @@ export function ProjectSettings() {
           <FolderInput size={14} /> Reunir en una carpeta…
         </button>
         <span />
-        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void packProject()} title="Un solo archivo con el proyecto y sus videos, fotos y sonidos: se abre en cualquier equipo">
+        <button type="button" className="secondary" disabled={!clips.length} onClick={() => void packProject()} title="Un solo archivo con el video y todo lo que usa: se abre en cualquier equipo">
           <PackageOpen size={14} /> Exportar empaquetado…
         </button>
         <span />
@@ -148,7 +148,7 @@ export function ProjectSettings() {
           <Upload size={14} /> Guardar EDL…
         </button>
         <span />
-        <button type="button" className="secondary" onClick={pickInterchange} title="Abre un XML o una EDL de otro editor en un proyecto nuevo">
+        <button type="button" className="secondary" onClick={pickInterchange} title="Abre un XML o una EDL de otro editor en un video nuevo">
           <Download size={14} /> Traer XML o EDL…
         </button>
       </div>

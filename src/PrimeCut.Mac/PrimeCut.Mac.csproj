@@ -14,7 +14,8 @@
     <Product>Prime Cut Pro</Product>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.7.0</Version>
+    <!-- La misma versión que la de Windows: con ella se sabe si hay una nueva. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../PrimeCut.App/PrimeCut.App.csproj')), '&lt;Version&gt;([0-9.]+)').Groups[1].Value)</Version>
     <DefineConstants>$(DefineConstants);PRIMECUT_MAC</DefineConstants>
     <!-- Los avisos de los archivos de Windows que aquí no se usan (P/Invoke de Win32) no son de este proyecto. -->
     <NoWarn>$(NoWarn);CA1416;CS0067;CS0169;CS0414;CS0649</NoWarn>
@@ -27,6 +28,15 @@
   <!-- Los mismos archivos que la aplicación de Windows, menos el arranque de WPF. -->
   <ItemGroup>
     <Compile Include="..\PrimeCut.App\*.cs" Exclude="..\PrimeCut.App\App.xaml.cs;..\PrimeCut.App\AssemblyInfo.cs;..\PrimeCut.App\SystemFonts.cs" Link="App\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- El acceso a Google, igual que en PrimeCut.App.csproj: se mete al compilar y no está en el código público. -->
+  <PropertyGroup>
+    <GoogleCliente Condition="'$(GoogleCliente)' == ''">$(PRIMECUT_GOOGLE)</GoogleCliente>
+    <GoogleCliente Condition="'$(GoogleCliente)' == ''">$(USERPROFILE)\.primecut\google-cliente.json</GoogleCliente>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(GoogleCliente)')">
+    <EmbeddedResource Include="$(GoogleCliente)" LogicalName="google-cliente.json" Visible="false" />
   </ItemGroup>
 
   <!-- Lo que viaja con la aplicación, igual que en Windows. -->

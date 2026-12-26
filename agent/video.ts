@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import { ROOT, UsageError } from './core.ts'
+import { APP_FOLDER, ROOT, UsageError } from './core.ts'
 
 const fail = (message: string): never => {
   throw new UsageError(message)
@@ -15,7 +15,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000
 
 /** FFmpeg: el indicado, el que va con la aplicación o el del equipo. */
 export function tool(name: 'ffmpeg' | 'ffprobe'): string {
-  const near = [process.env[name.toUpperCase()], join(ROOT, 'app', `${name}.exe`), join(ROOT, `${name}.exe`), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', `${name}.exe`)]
+  const near = [process.env[name.toUpperCase()], join(ROOT, 'app', `${name}.exe`), join(APP_FOLDER, `${name}.exe`), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', `${name}.exe`)]
   return near.find((p) => p && existsSync(p)) ?? name
 }
 

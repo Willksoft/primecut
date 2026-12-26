@@ -187,6 +187,15 @@ export const editorStates = (): EditorState[] =>
     .map(([id, target]) => ({ id, nombre: target.name, instalado: target.seen().some((path) => existsSync(path)), conectado: connected(target) }))
     .sort((a, b) => Number(b.instalado) - Number(a.instalado))
 
+/** Lo que quedó apuntando a la carpeta de una versión de la Microsoft Store, que cambia al actualizarse. */
+const STORE = '/WindowsApps/WillkSoft.PrimeCutPro_'
+
+/** Pone la ruta de ahora en los programas ya conectados que apuntan a una versión que ya no está. */
+export function repair(): string {
+  const stale = Object.entries(TARGETS).filter(([, target]) => connected(target) && textOf(target.file()).includes(STORE))
+  return stale.map(([id]) => setup(id, true)).join('\n') || 'Nada que reparar.'
+}
+
 export function setup(editor: string, write: boolean): string {
   const target = TARGETS[editor]
   if (!target) throw new UsageError(`Editor desconocido «${editor}». Disponibles: ${EDITORS.join(', ')}.`)

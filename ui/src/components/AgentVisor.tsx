@@ -109,7 +109,7 @@ export function AgentVisor({ hecho, etiqueta, vacio, imagen, onSoltarImagen }: P
         </button>
       )}
       <div className="agente-visor-pantalla" hidden={!escena && !imagen}>
-        <canvas ref={lienzo} hidden={!escena || Boolean(imagen)} aria-label="Vista del proyecto del agente" />
+        <canvas ref={lienzo} hidden={!escena || Boolean(imagen)} aria-label="Vista del video del agente" />
         {imagen && <img src={imagen} alt="Lo que miró el agente" />}
       </div>
       {!escena && !imagen && <div className="agente-hoja">{vacio}</div>}

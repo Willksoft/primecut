@@ -3,7 +3,7 @@
  * propio Node. Si la aplicación no está instalada, contesta ella misma con una sola herramienta que dice cómo instalarla,
  * en vez de salir como «servidor desconectado».
  */
-const { spawn } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
 const { existsSync } = require('node:fs')
 const { homedir } = require('node:os')
 const path = require('node:path')
@@ -11,10 +11,21 @@ const readline = require('node:readline')
 
 const local = process.env.LOCALAPPDATA || path.join(homedir(), 'AppData', 'Local')
 const app = path.join(local, 'Programs', 'Prime Cut Pro')
-const node = path.join(app, 'node', 'node.exe')
-const server = path.join(app, 'agent', 'primecut.mjs')
+// La de la Microsoft Store deja su copia en la carpeta del usuario. El Node, el de la aplicación o el descargado.
+const own = path.join(local, 'Prime Cut Pro')
+const findNode = () => [app, own].map((folder) => path.join(folder, 'node', 'node.exe')).find(existsSync)
+let node = findNode()
+const server = [app, own].map((folder) => path.join(folder, 'agent', 'primecut.mjs')).find(existsSync)
 
-if (existsSync(node) && existsSync(server)) {
+// La primera vez lo descarga la propia aplicación, sin abrir su ventana.
+const program = path.join(app, 'Prime Cut Pro.exe')
+if (server && !node && existsSync(program)) {
+  spawnSync(program, ['--preparar-ia'], { timeout: 50_000, windowsHide: true })
+  node = findNode()
+}
+
+if (server && !node) missing('Abre Prime Cut Pro → Configuración → Agentes, pulsa «Descargar» y reinicia Claude. / Open Prime Cut Pro → Settings → Agents, click “Download” and restart Claude.')
+else if (node && server) {
   // Por tuberías y no heredando: Claude puede ejecutar esto dentro de su propio proceso.
   const child = spawn(node, [server, 'mcp'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: process.env })
   process.stdin.pipe(child.stdin)
@@ -30,10 +41,11 @@ if (existsSync(node) && existsSync(server)) {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))
 } else missing()
 
-function missing() {
-  const text =
+function missing(
+  text =
     'Prime Cut Pro no está instalado en este equipo. Pide a la persona que lo descargue gratis de https://primecutpro.app/descargar, lo instale y reinicie Claude. / ' +
-    'Prime Cut Pro is not installed. Ask the person to download it for free from https://primecutpro.app/en/download, install it and restart Claude.'
+    'Prime Cut Pro is not installed. Ask the person to download it for free from https://primecutpro.app/en/download, install it and restart Claude.',
+) {
   const answer = (id, body) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, ...body })}\n`)
   readline.createInterface({ input: process.stdin }).on('line', (line) => {
     let message

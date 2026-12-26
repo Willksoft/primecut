@@ -113,6 +113,15 @@ begin
   end;
 end;
 
+// Al cambiar de carpeta, el Node va con la aplicación: los programas de IA conectados lo buscan a su lado.
+procedure LlevarNode(const Desde, Hasta: String);
+begin
+  if not FileExists(Desde + '\node\node.exe') or FileExists(Hasta + '\node\node.exe') then Exit;
+  ForceDirectories(Hasta + '\node');
+  // En otro disco no se puede mover: se copia.
+  if not RenameFile(Desde + '\node\node.exe', Hasta + '\node\node.exe') then CopyFile(Desde + '\node\node.exe', Hasta + '\node\node.exe', True);
+end;
+
 // Al cambiar de carpeta, la copia de la anterior: solo lo que pone el instalador, nada que se haya añadido.
 procedure QuitarCopia(const Carpeta: String);
 var
@@ -124,7 +133,7 @@ begin
   try
     Piezas.Delimiter := '|';
     Piezas.StrictDelimiter := True;
-    Piezas.DelimitedText := '{#Piezas}|ffmpeg.exe|ffprobe.exe|FFmpeg-LICENSE.txt|desinstalar.ps1|unins000.exe|unins000.dat|unins000.msg';
+    Piezas.DelimitedText := '{#Piezas}|{#Librerias}|node|ffmpeg.exe|ffprobe.exe|FFmpeg-LICENSE.txt|desinstalar.ps1|unins000.exe|unins000.dat|unins000.msg';
     for I := 0 to Piezas.Count - 1 do
       if Piezas[I] <> '' then Borrar(Carpeta + '\' + Piezas[I]);
   finally
@@ -286,7 +295,10 @@ begin
   RegDeleteKeyIncludingSubkeys(HKCU, DESINSTALAR + 'PrimeCutPro');
   #endif
   if (CarpetaVieja <> '') and not MismaCarpeta(CarpetaVieja, Carpeta) and not EsEnlace(CarpetaVieja)
-    and (Pos(Lowercase(AddBackslash(CarpetaVieja)), Lowercase(Carpeta)) <> 1) then QuitarCopia(CarpetaVieja);
+    and (Pos(Lowercase(AddBackslash(CarpetaVieja)), Lowercase(Carpeta)) <> 1) then begin
+    LlevarNode(CarpetaVieja, Carpeta);
+    QuitarCopia(CarpetaVieja);
+  end;
   PonerEnlace;
   #ifndef Prueba
   AvisarSiFaltaWebView;

@@ -43,12 +43,12 @@ export class LoadGuard extends Component<Props, State> {
       return (
         <div className="load-failed load-failed-over" role="alert">
           <p>
-            <strong>La ventana ha fallado.</strong> Tu proyecto se guarda solo mientras editas.
+            <strong>La ventana ha fallado.</strong> Tu video se guarda solo mientras editas.
           </p>
           <p className="note">{this.state.failed}</p>
           <div className="choices">
             <button type="button" className="primary" onClick={comeBack}>
-              Volver al proyecto
+              Volver al video
             </button>
           </div>
         </div>
@@ -73,7 +73,7 @@ export class LoadGuard extends Component<Props, State> {
               Cerrar
             </button>
           )}
-          <button type="button" className="primary" onClick={() => location.reload()} title="Guarda antes el proyecto si has cambiado algo">
+          <button type="button" className="primary" onClick={() => location.reload()} title="Guarda antes el video si has cambiado algo">
             Recargar
           </button>
         </div>

@@ -84,9 +84,9 @@ export function AgentTimeline() {
   }, [escena, proyecto, dark])
 
   return (
-    <section className="agente-tarjeta agente-tl" aria-label="El proyecto del agente" data-capas={capas}>
+    <section className="agente-tarjeta agente-tl" aria-label="El video del agente" data-capas={capas}>
       <div className="agente-timeline">
-        <canvas ref={lienzo} style={{ height: escena.rows.height }} aria-label={`Timeline del proyecto del agente, solo para mirar: ${capas} capas`} />
+        <canvas ref={lienzo} style={{ height: escena.rows.height }} aria-label={`Timeline del video del agente, solo para mirar: ${capas} capas`} />
         <TrackButtons items={escena.items} tracks={escena.tracks} soloVer />
       </div>
     </section>

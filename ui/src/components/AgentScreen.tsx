@@ -29,12 +29,12 @@ import {
   type Turno,
 } from '../agente'
 import { denunciarIA } from '../denunciar'
-import { Agent, ArrowUp, ChevronDown, Film, Folder, ImagePlus, Music, Plus, X } from '../icons'
+import { ArrowUp, ChevronDown, Film, Folder, ImagePlus, Music, Plus, X } from '../icons'
 import { frase, reloj, ultimasImagenes, type Linea } from '../model/agente'
 import { hosted, platform } from '../platform'
 import { useStore } from '../store'
 import { AjustesDelModelo, ModeloEnLaCaja } from './AgentModelos'
-import { AgentSidebar, estadoDe } from './AgentSidebar'
+import { AgentSidebar } from './AgentSidebar'
 import { AgentTimeline } from './AgentTimeline'
 import { AgentTopBar, useAhora } from './AgentTopBar'
 import { AgentVisor } from './AgentVisor'
@@ -184,7 +184,7 @@ function Decision() {
   if (conflicto)
     return (
       <div className="agente-decide">
-        <p>{ultimo.estado === 'terminado' ? 'Cambiaste el proyecto mientras el agente trabajaba.' : 'No terminó del todo. Puedes poner lo que hizo o dejarlo.'}</p>
+        <p>{ultimo.estado === 'terminado' ? 'Cambiaste el video mientras el agente trabajaba.' : 'No terminó del todo. Puedes poner lo que hizo o dejarlo.'}</p>
         <div>
           <button className="primary" onClick={() => void aplicar()}>
             Poner lo del agente
@@ -251,7 +251,7 @@ function Destino() {
   const { conversacion, proyectoId } = useVista()
   const proyectos = useStore((s) => s.projects)
   const nombre = proyectos.find((p) => p.id === proyectoId)?.name
-  const etiqueta = proyectoId ? (nombre ?? 'Tu proyecto') : 'Proyecto nuevo'
+  const etiqueta = proyectoId ? (nombre ?? 'Tu video') : 'Video nuevo'
   if (conversacion)
     return (
       <span className="agente-selector agente-selector-fijo" title={proyectoId ? `Esta conversación trabaja sobre «${etiqueta}»` : 'Esta conversación monta un video nuevo'}>
@@ -260,8 +260,8 @@ function Destino() {
       </span>
     )
   const opciones = [
-    { id: '', label: 'Proyecto nuevo', hint: 'Un video desde cero' },
-    ...[...proyectos].sort((a, b) => b.modified - a.modified).map((p) => ({ id: p.id, label: p.name, section: 'Tus proyectos' })),
+    { id: '', label: 'Video nuevo', hint: 'Un video desde cero' },
+    ...[...proyectos].sort((a, b) => b.modified - a.modified).map((p) => ({ id: p.id, label: p.name, section: 'Tus videos' })),
   ]
   return (
     <Dropdown
@@ -310,7 +310,7 @@ function Escribir({ onOtros }: { onOtros: () => void }) {
       : turnos.length
         ? 'Pide un cambio…'
         : modo === 'proyecto'
-          ? 'Qué cambio en este proyecto, o + para añadir material'
+          ? 'Qué cambio en este video, o + para añadir material'
           : 'Describe el video que quieres, o + para añadir material'
   const adjuntos = [...(referencia ? [referencia] : []), ...archivos]
   useEffect(() => campo.current?.focus(), [trabajando])
@@ -388,8 +388,8 @@ function Bienvenida() {
       <h1>{otraVez ? 'Hola de nuevo. ¿Por dónde seguimos?' : 'Hola. ¿Qué video hacemos?'}</h1>
       <p>
         {proyectoId
-          ? `Trabaja sobre una copia de «${nombre ?? 'tu proyecto'}» y lo suyo entra al terminar: se deshace con Ctrl+Z.`
-          : 'Se monta en un proyecto nuevo: el que tienes abierto no se toca.'}
+          ? `Trabaja sobre una copia de «${nombre ?? 'tu video'}» y lo suyo entra al terminar: se deshace con Ctrl+Z.`
+          : 'Se monta en un video nuevo: el que tienes abierto no se toca.'}
       </p>
     </div>
   )
@@ -459,7 +459,7 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
         ? 'te pregunta antes de montar'
         : `${ultimo.resumen.estado === 'terminado' ? 'terminado' : 'parado'} · ${reloj(ultimo.resumen.segundos * 1000)}`
       : ''
-  const etiqueta = trabajando ? 'Lo que va montando' : resultado ? 'Resultado' : modo === 'proyecto' ? 'Tu proyecto' : 'Vista previa'
+  const etiqueta = trabajando ? 'Lo que va montando' : resultado ? 'Resultado' : modo === 'proyecto' ? 'Tu video' : 'Vista previa'
 
   return (
     <div
@@ -505,7 +505,7 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
             <div className="agente-conversacion">
               <header className="agente-titulo">
                 <strong>{conversacion ? frase(conversacion.titulo, 70) : 'Conversación nueva'}</strong>
-                <span className="agente-chip">{modo === 'proyecto' ? (proyecto ?? 'Proyecto') : 'Proyecto nuevo'}</span>
+                <span className="agente-chip">{modo === 'proyecto' ? (proyecto ?? 'Video') : 'Video nuevo'}</span>
                 {estado && <small>{estado}</small>}
               </header>
               <div className="agente-lista" ref={lista}>
@@ -531,21 +531,5 @@ export function AgentScreen({ onOtros }: { onOtros: () => void }) {
         )}
       </section>
     </div>
-  )
-}
-
-/** El botón de arriba: abre la pantalla; el punto dice si está trabajando o tiene algo que enseñar. */
-export function AgentButton({ onOpen }: { onOpen: () => void }) {
-  const trabajando = useAgente((s) => s.enMarcha !== null)
-  const pendiente = useAgente((s) =>
-    s.conversaciones.some((c) => {
-      const e = estadoDe(c, s.enMarcha)
-      return e === 'decidir' || e === 'pregunta'
-    }),
-  )
-  return (
-    <button className="agente-boton borde-holo" data-sin-ia onClick={onOpen} title="Pide un video o un cambio al agente">
-      <Agent size={15} aria-hidden /> Agente {trabajando ? <Rebote /> : pendiente && <span className="agente-punto" data-estado="listo" aria-hidden />}
-    </button>
   )
 }

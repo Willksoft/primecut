@@ -109,7 +109,7 @@ export function pack(projectFile: string, out: string): { archivo: string; archi
 }
 
 /**
- * Abre un paquete: saca sus archivos a «Paquetes» junto a los proyectos y deja el proyecto en «Tus proyectos».
+ * Abre un paquete: saca sus archivos a «Paquetes» junto a los proyectos y deja el proyecto en «Tus videos».
  * Devuelve la ruta del proyecto nuevo, listo para abrirlo y editarlo.
  */
 export function unpack(file: string, into = core.projectFolder()): { proyecto: string; carpeta: string; archivos: number } {

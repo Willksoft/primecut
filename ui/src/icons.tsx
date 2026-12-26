@@ -239,6 +239,10 @@ export const ArrangeColumn = draw('arrange-column', all(R(7.5, 2.8, 9, 4.8, 1.9)
 export const Columns3 = draw('columns-3', all(R(2.8, 3.5, 4.8, 17, 1.9), R(9.6, 3.5, 4.8, 17, 1.9), R(16.4, 3.5, 4.8, 17, 1.9)))
 export const Grid2x2 = draw('grid', all(R(3.5, 3.5, 17, 17, 5.4), P('M12 3.8v16.4M3.8 12h16.4')))
 export const LayoutGrid = draw('layout-grid', all(R(3.5, 3.5, 7.2, 7.2, 2.7), R(13.3, 3.5, 7.2, 7.2, 2.7), R(3.5, 13.3, 7.2, 7.2, 2.7), R(13.3, 13.3, 7.2, 7.2, 2.7)))
+/** Una lista de pasos que se reproduce: los macros. */
+export const MacroIcon = draw('macro', all(P('M4 5.8h15M4 12h6.4M4 18.2h5'), P('M13.4 11.9c0-1 1-1.6 1.9-1.1l5 3.1c.8.5.8 1.7 0 2.2l-5 3.1c-.9.5-1.9-.1-1.9-1.1z')))
+/** Tres cuadros de distinto tamaño: la distribución de la ventana. */
+export const LayoutTres = draw('layout-tres', all(R(3.5, 3.5, 7.2, 17, 2.7), R(13.3, 3.5, 7.2, 7.2, 2.7), R(13.3, 13.3, 7.2, 7.2, 2.7)))
 export const LayoutPanelLeft = draw('layout-panel', all(R(3.2, 3.8, 17.6, 16.4, 5), P('M9.5 4v16')))
 export const Brackets = path('brackets', 'M8.5 3.8h-.7c-2 0-3.3 1.3-3.3 3.3v9.8c0 2 1.3 3.3 3.3 3.3h.7M15.5 3.8h.7c2 0 3.3 1.3 3.3 3.3v9.8c0 2-1.3 3.3-3.3 3.3h-.7')
 export const SquareSplitHorizontal = path('split', 'M8.5 4.5h-.7C5 4.5 3.5 6 3.5 8.8v6.4c0 2.8 1.5 4.3 4.3 4.3h.7M15.5 4.5h.7c2.8 0 4.3 1.5 4.3 4.3v6.4c0 2.8-1.5 4.3-4.3 4.3h-.7M12 3v18')

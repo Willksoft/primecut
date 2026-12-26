@@ -4,7 +4,7 @@ import { Sheet } from './Sheet'
 import { locale, tr } from '../i18n/lang'
 
 const today = () =>
-  `${tr('Proyecto')} ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(Date.now())}`
+  `${tr('Video')} ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(Date.now())}`
 
 /** Pide el nombre de un proyecto nuevo o el nuevo nombre de uno. */
 export function NameDialog({ mode }: { mode: 'newProject' | 'renameProject' }) {
@@ -18,7 +18,7 @@ export function NameDialog({ mode }: { mode: 'newProject' | 'renameProject' }) {
 
   return (
     <Sheet
-      title={mode === 'newProject' ? 'Proyecto nuevo' : 'Cambiar nombre'}
+      title={mode === 'newProject' ? 'Video nuevo' : 'Cambiar nombre'}
       action={mode === 'newProject' ? 'Crear' : 'Guardar'}
       disabled={!name.trim()}
       onSubmit={() => {

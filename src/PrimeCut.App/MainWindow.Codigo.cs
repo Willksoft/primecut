@@ -63,7 +63,7 @@ public partial class MainWindow
     {
         CheckCode(code);
         var script = AgentScript() ?? throw new InvalidOperationException("Esta instalación no trae la consola para agentes, que es la que monta el código.");
-        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Para montar el código hace falta Node: descárgalo en Configuración → Agentes (un clic).");
+        var node = await NodeRuntime.EnsureAsync(closing.Token);
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Prime Cut Pro", "codigo")).FullName;
         var module = path is not null && codeFiles.Contains(path) ? path : Path.Combine(folder, "video.mjs");
         await File.WriteAllTextAsync(module, code, Utf8);

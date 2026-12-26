@@ -72,7 +72,10 @@ export function ungroup(clips: Clip[], items: Item[], id: number): { clips: Clip
   const item = items.find((i) => i.id === id)
   const compound = clips[index] ?? item
   if (!compound?.inner) return null
-  const part = cropRange(compound.inner.clips, compound.inner.items, compound.from, compound.to)
+  const shown = cropRange(compound.inner.clips, compound.inner.items, compound.from, compound.to)
+  // Al separarlos son clips normales, cada uno con su propio principio.
+  const own = <T extends Clip>({ trimmed: _, ...clip }: T) => clip as T
+  const part = { clips: shown.clips.map(own), items: shown.items.map(own) }
   if (index >= 0) {
     const start = clips.slice(0, index).reduce((sum, c) => sum + length(c), 0)
     const inside = [...part.clips]

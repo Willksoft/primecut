@@ -168,12 +168,12 @@ export const TOOLS_EN_RESTO: Record<string, English> = {
   },
   primecut_proyectos: {
     description:
-      'The person’s projects from «Tus proyectos», with their path, to open and edit them. Do not change one that is open in the app: it saves itself and would overwrite it; ask them to go back to the home screen.',
+      'The person’s projects from «Tus videos», with their path, to open and edit them. Do not change one that is open in the app: it saves itself and would overwrite it; ask them to go back to the home screen.',
     props: { buscar: 'Part of the name' },
   },
   primecut_paquete: {
     description:
-      'An ENTIRE project in a single file, to open on any computer: a .primecutpack (a normal .zip) with proyecto.primecut and the Medios folder with the videos, sounds and photos it uses; the project’s paths become «Medios/…», with nothing from your computer. accion: info {proyecto} (how many files and how much it would take); exportar {proyecto, archivo} (creates the package; the project is the .primecut path, not «abierto»: take it from primecut_proyectos and ask the person to have it saved); importar {archivo} (extracts the files to Documents/Prime Cut Pro/Paquetes and leaves the project in «Tus proyectos», with the path ready to edit). Only the project and loose files from Medios are extracted, never anything executable. Over 4 GB only from the app («Exportar empaquetado»), not from here. The person can also do it with Settings → Project → «Exportar empaquetado», and opens it with «Abrir archivo».',
+      'An ENTIRE project in a single file, to open on any computer: a .primecutpack (a normal .zip) with proyecto.primecut and the Medios folder with the videos, sounds and photos it uses; the project’s paths become «Medios/…», with nothing from your computer. accion: info {proyecto} (how many files and how much it would take); exportar {proyecto, archivo} (creates the package; the project is the .primecut path, not «abierto»: take it from primecut_proyectos and ask the person to have it saved); importar {archivo} (extracts the files to Documents/Prime Cut Pro/Paquetes and leaves the project in «Tus videos», with the path ready to edit). Only the project and loose files from Medios are extracted, never anything executable. Over 4 GB only from the app («Exportar empaquetado»), not from here. The person can also do it with Settings → Video → «Exportar empaquetado», and opens it with «Abrir archivo».',
     props: { proyecto: 'Path of the .primecut', archivo: 'The package: .primecutpack (or .zip)' },
   },
   primecut_acciones: {
@@ -372,7 +372,7 @@ export const TOOLS_EN_RESTO: Record<string, English> = {
     },
   },
   primecut_abrir: {
-    description: 'Opens the project in the Prime Cut Pro app (a copy opens in «Tus proyectos») so the person can see it and touch it up.',
+    description: 'Opens the project in the Prime Cut Pro app (a copy opens in «Tus videos») so the person can see it and touch it up.',
     props: { proyecto: PROJECT },
   },
   primecut_interfaz: {

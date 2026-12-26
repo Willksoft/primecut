@@ -47,6 +47,7 @@ import { timelineView } from './timelineView'
 import { thumbnails } from './media/shared'
 import { addMarker, matchLoudness, reduceNoise, startVoiceover, stopVoiceover, addTitle, makeRoom, group, replaceSelected, selectAngle, syncByAudio, syncClips, adopt, appendMedia, ask, beginChange, commit, connectMedia, deleteProject, dismiss, goHome, importAndConnect, mediaSize, notify, projectCanvas, openProject, player, redo, removeMedia, saveProject, setPreference, snap, snapTime, undo, useStore, dropText } from './store'
 import { showPart } from './textPlayback'
+import { watched } from './orders'
 
 const state = () => useStore.getState()
 
@@ -446,7 +447,7 @@ export function replaceFontEverywhere(from: string, to: string): number {
   return changed
 }
 
-export const commands = {
+export const commands = watched({
   /** Cambia posición, tamaño… en el cursor; si no había clave ahí, la crea. */
   setKeyValue: (id: number, change: Partial<Pose>) => {
     const clip = findClip(id)
@@ -852,8 +853,8 @@ export const commands = {
   deleteProject: (id: string, name: string) =>
     void ask({
       title: `¿Borrar «${name}»?`,
-      text: 'El proyecto va a la papelera. Tus videos originales no se tocan.',
-      action: 'Borrar proyecto',
+      text: 'Va a la papelera. Los archivos que usaste no se tocan.',
+      action: 'Borrar video',
       danger: true,
     }).then((yes) => yes && void deleteProject(id)),
   /** Quitar de la biblioteca; pregunta si también se van clips. */
@@ -1636,4 +1637,4 @@ export const commands = {
   },
   undo,
   redo,
-}
+})

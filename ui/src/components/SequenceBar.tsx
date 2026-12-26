@@ -9,7 +9,7 @@ export function SequenceBar() {
   const inside = useStore((s) => s.nest.length > 0)
   if (sequences.length < 2 || inside) return null
   return (
-    <div className="sequence-bar" role="group" aria-label="Líneas de tiempo del proyecto">
+    <div className="sequence-bar" role="group" aria-label="Líneas de tiempo del video">
       {sequences.map((s) => {
         const on = s.id === active
         return (

@@ -1,0 +1,170 @@
+/* Los macros: el botón (rojo mientras graba) y el panel que sale de él. */
+
+.macros-boton[aria-pressed='true'],
+.macros-boton[aria-pressed='true']:hover {
+  background: #e5342b;
+  color: #fff;
+  animation: macro-graba 1.6s ease-in-out infinite;
+}
+
+@keyframes macro-graba {
+  50% {
+    box-shadow: 0 0 0 4px rgb(229 52 43 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .macros-boton[aria-pressed='true'] {
+    animation: none;
+  }
+}
+
+.macros-panel {
+  /* Va en el <body> (lo recorta la barra si no) y su sitio lo pone el componente. */
+  position: fixed;
+  z-index: 400;
+  display: grid;
+  gap: 8px;
+  width: min(340px, 96vw);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.macros-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.macros-panel .note {
+  margin: 0;
+}
+
+.macro-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.macro-record i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff453a;
+}
+
+.macros-list {
+  display: grid;
+  gap: 2px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+.macro-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 9px;
+}
+
+.macro-row:hover {
+  background: rgb(127 127 127 / 0.1);
+}
+
+.macro-play,
+.macro-remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.macro-play {
+  background: rgb(127 127 127 / 0.16);
+  color: inherit;
+}
+
+.macro-play:hover,
+.macro-remove:hover {
+  background: rgb(127 127 127 / 0.28);
+}
+
+.macro-text {
+  display: grid;
+  min-width: 0;
+}
+
+.macro-text input {
+  width: 100%;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12.5px;
+}
+
+.macro-text input:hover,
+.macro-text input:focus {
+  border-color: var(--line);
+}
+
+.macro-text small {
+  overflow: hidden;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.macros-list h4 {
+  margin: 6px 4px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.macros-list .note {
+  padding: 0 4px;
+}
+
+.macro-ready {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.macro-ready > svg {
+  justify-self: center;
+  color: var(--muted);
+}
+
+.macro-ready:hover {
+  background: rgb(127 127 127 / 0.14);
+}
+
+.macro-ready strong {
+  padding: 0 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+}

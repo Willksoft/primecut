@@ -5,7 +5,7 @@
  * Como en un gestor de agentes: a la izquierda los proyectos y, en cada uno, sus conversaciones.
  * Cada conversación es de un proyecto o de un video nuevo:
  * - Video nuevo: monta un video en su carpeta; el proyecto abierto no se toca. «Abrir en el
- *   editor» lo pasa a «Tus proyectos» y la conversación queda dentro de ese proyecto.
+ *   editor» lo pasa a «Tus videos» y la conversación queda dentro de ese proyecto.
  * - De un proyecto: trabaja sobre una copia y, al terminar, lo suyo entra como un solo paso de
  *   deshacer. Si el proyecto no está abierto, se abre antes. Si la persona lo cambió mientras
  *   tanto, se le pregunta.
@@ -36,7 +36,7 @@ export type Modo = 'nuevo' | 'proyecto'
 export interface Conversacion {
   id: string
   titulo: string
-  /** El proyecto de «Tus proyectos» al que pertenece; null mientras es un video nuevo sin abrir. */
+  /** El proyecto de «Tus videos» al que pertenece; null mientras es un video nuevo sin abrir. */
   proyectoId: string | null
   turnos: Turno[]
   /** El proyecto que entregó el último encargo, en la carpeta del agente. */
@@ -157,7 +157,7 @@ async function abrirProyecto(id: string): Promise<boolean> {
   if (useStore.getState().projectId === id) return true
   if (!useStore.getState().projects.some((p) => p.id === id)) await refreshProjects()
   if (!useStore.getState().projects.some((p) => p.id === id)) {
-    notify('Ese proyecto ya no está en «Tus proyectos».', { kind: 'error' })
+    notify('Ese video ya no está en «Tus videos».', { kind: 'error' })
     return false
   }
   if (!(await leaveProject())) return false
@@ -536,7 +536,7 @@ export async function deshacerAgente(): Promise<void> {
   }
 }
 
-/** «Abrir en el editor»: el video nuevo entra en «Tus proyectos» y la conversación queda en él. */
+/** «Abrir en el editor»: el video nuevo entra en «Tus videos» y la conversación queda en él. */
 export async function abrirEnEditor(): Promise<void> {
   const c = conversacion(get().activa)
   if (!c?.resultado || get().enMarcha === c.id) return

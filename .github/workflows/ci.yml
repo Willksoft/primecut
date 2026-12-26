@@ -2,11 +2,40 @@ name: Comprobaciones
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'prueba/**']
   pull_request:
+  workflow_dispatch:
 
+# Todo va a la vez: cada trabajo en su máquina.
 jobs:
+  pruebas:
+    name: Pruebas (${{ matrix.parte }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [interfaz, agentes]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+            agent/package-lock.json
+      - name: Dependencias
+        run: |
+          npm ci
+          npm --prefix ui ci
+          npm --prefix agent ci
+      - name: Pruebas
+        run: npm run test:${{ matrix.parte }}
+
   comprobar:
+    name: Tipos, linter y compilación
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +59,6 @@ jobs:
         run: npm run typecheck
       - name: Linter (sin any, sin catch vacíos, sin código sin usar)
         run: npm run lint
-      - name: Pruebas
-        run: npm test
       - name: Documentación de la web al día
         run: node tools/registro-de-cambios.mjs --comprobar
       - name: Interfaz
@@ -78,7 +105,6 @@ jobs:
   # (crear, guardar, renombrar, duplicar, abrir y borrar proyectos).
   aplicacion:
     name: Aplicación entera (autoprueba)
-    needs: comprobar
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -118,6 +144,16 @@ jobs:
       - name: Autoprueba «nube»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba nube -Media "$env:RUNNER_TEMP/media"
+      - name: Autoprueba «ajustes»
+        shell: pwsh
+        run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba ajustes -Media "$env:RUNNER_TEMP/media"
+      # El agente con el harness de verdad y un modelo simulado: monta, revisa y entrega sin red.
+      - name: Autoprueba «agente»
+        shell: pwsh
+        run: |
+          npm --prefix agent ci
+          $env:PRIMECUT_HARNESS = "$pwd/agent/harness/cli.ts"
+          ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba agente -Media "$env:RUNNER_TEMP/media"
       - name: Autoprueba «vst»
         shell: pwsh
         run: |

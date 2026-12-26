@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 86c198021b39 -->
+<!-- fuente: docs/PROGRAMAR.md 6434daaa312f -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -380,7 +380,8 @@ joins them.
 Google access is not in the public code. To build your own copy, create a “Desktop app” OAuth client in Google Cloud, with the
 Drive and Picker APIs and only the `drive.file` scope, and save `{"id": "…", "clave": "…"}` in
 `%USERPROFILE%\.primecut\google-cliente.json` (or give the path in `PRIMECUT_GOOGLE`): it is embedded when building. Without it everything works except sharing. It is
-never uploaded to the repository.
+never uploaded to the repository. On GitHub it comes from the encrypted secret `GOOGLE_CLIENTE` (that same JSON); without
+it, the packages built there have no connection to Google.
 
 The `nube` self-test goes through signing in, sharing, turns, space and client against a simulated Google on the same
 computer:
@@ -401,6 +402,8 @@ computer:
 3. Check from the root: `npm run check`, `npm --prefix ui run build` and `dotnet build -c Release`. If you touch the
    installer or the updates, also `tests/instalador.ps1` and `tests/actualizacion.ps1` (a real update, with a test installer
    and a test website; it needs the published app and no Prime Cut Pro open).
+   The full test suites also run on GitHub, spread over several machines: when pushing to `main`, to a `prueba/…` branch
+   (it publishes nothing) or by hand, in *Actions → Comprobaciones*.
 4. Really look at it, also mid-gesture: `node agent/cli.ts mirar <project> --segundos "0.2|1|2.5"`.
 5. The website documentation (`/documentacion`, `/en/docs`) builds itself from these same files.
 

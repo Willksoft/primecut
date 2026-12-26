@@ -250,6 +250,12 @@ test('un .exe que necesita el .NET del equipo no se lanza solo (obedecería a DO
   try {
     // Publicada en un solo archivo: se lanza tal cual.
     assert.deepEqual(core.appCommands()[0], [exe, []])
+    // Con la carpeta en vez del programa, lo encuentra dentro; una carpeta sin él no se toma por el programa.
+    process.env.PRIMECUT_APP = app
+    assert.deepEqual(core.appCommands()[0], [exe, []])
+    process.env.PRIMECUT_APP = folder
+    assert.ok(core.appCommands().every(([program]) => program !== folder))
+    process.env.PRIMECUT_APP = exe
     writeFileSync(join(app, 'Prime Cut Pro.dll'), 'x')
     writeFileSync(join(app, 'Prime Cut Pro.runtimeconfig.json'), JSON.stringify({ runtimeOptions: { frameworks: [{ name: 'Microsoft.WindowsDesktop.App', version: '10.0.0' }] } }))
     const [program, args] = core.appCommands()[0]

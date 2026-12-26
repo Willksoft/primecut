@@ -39,6 +39,13 @@ jobs:
         run: |
           npm --prefix ui ci
           npm --prefix ui run build
+      - name: Acceso a Google (si está el secreto)
+        env:
+          GOOGLE_CLIENTE: ${{ secrets.GOOGLE_CLIENTE }}
+        run: |
+          if [ -z "$GOOGLE_CLIENTE" ]; then echo 'Sin el secreto: Espacios sale sin conexión con Google.' >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          printf '%s' "$GOOGLE_CLIENTE" > "$RUNNER_TEMP/google-cliente.json"
+          echo "PRIMECUT_GOOGLE=$RUNNER_TEMP/google-cliente.json" >> "$GITHUB_ENV"
       - name: Programa (la aplicación de Windows sin WPF)
         run: dotnet publish src/PrimeCut.Mac -c Release -r ${{ matrix.runtime }} --self-contained -o mac/host --nologo
       - name: Voz a texto (whisper-cli, para los FFmpeg sin whisper)

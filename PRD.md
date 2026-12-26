@@ -97,10 +97,11 @@ Una aplicación local de motion graphics que junta dos cosas:
 
 | Función | Detalle |
 |---|---|
-| Inicio | Proyecto nuevo, seguir el último, miniaturas, duplicar, renombrar, borrar a la papelera |
+| Inicio | Video nuevo, seguir el último, miniaturas y, en los tres puntos de cada uno, abrir, renombrar, duplicar, borrar a la papelera o añadir a un proyecto de los espacios |
 | Guardado | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
-| Configuración del proyecto | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
+| Configuración del video | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
 | Espacios y equipo | Un espacio tiene proyectos; un proyecto, carpetas; y en ellas van los videos, por portadas o en columnas por estado, con cliente, responsable, fecha e historial de cambios. «Mi espacio» sin cuenta; espacios de equipo (dueño, edita, solo mira), proyectos por turnos y videos para el cliente, con «Entrar con Google» y el Drive de cada persona, sin servidor propio |
+| Macros | Grabar lo que se hace en un clip y repetirlo en otros de una vez (`Ctrl+Mayús+M`, `Alt+1` a `Alt+9`); ocho ya hechos |
 | Ajustes | General, apariencia, guardado, edición, exportación, atajos y ayuda |
 | Ayuda | Temas cortos con buscador, dentro de Ajustes |
 
@@ -108,11 +109,11 @@ Una aplicación local de motion graphics que junta dos cosas:
 
 Consola, servidor MCP y skill para crear y editar proyectos sin abrir la interfaz, con configuración para Claude Code, Gemini CLI, Codex, OpenCode, Cursor y VS Code. El MCP y la skill también en inglés (`PRIMECUT_IDIOMA=en`, skill `primecut-en`); los nombres de las órdenes siguen en español.
 
-Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. Los instaladores lo traen, con Node incluido.
+Un agente que vea imágenes puede **recrear un video de referencia**: analiza el original (cortes, golpes, cuadros, colores, audio), monta capas con todas sus propiedades y fotogramas clave, ve cuadros pintados por la propia aplicación y los compara con el original. No oye el audio y no hace lo que la aplicación no tiene. Los instaladores lo traen; Node se descarga solo la primera vez que hace falta, y quien ya lo tenía lo conserva.
 
 En la web, «Conecta tu IA» (primecutpro.app/conectar) da un texto para pegar en Codex, Claude, OpenCode y otras: instala la aplicación si falta, añade el MCP y copia las skills. La orden automática es solo para Windows.
 
-El agente usa además las funciones de la aplicación sobre un proyecto (transcribir, subtítulos, narrador, silencios, estabilizar, invertir, congelar, seguimiento, reencuadre, compuestos y exportar) sin abrir la ventana, y encuentra los proyectos de «Tus proyectos». Quedan fuera: grabar con el micrófono, crear sonidos con ElevenLabs, descargar el modelo de voz y las preferencias.
+El agente usa además las funciones de la aplicación sobre un proyecto (transcribir, subtítulos, narrador, silencios, estabilizar, invertir, congelar, seguimiento, reencuadre, compuestos y exportar) sin abrir la ventana, y encuentra los proyectos de «Tus videos». Quedan fuera: grabar con el micrófono, crear sonidos con ElevenLabs, descargar el modelo de voz y las preferencias.
 
 ### 3.5 Fuera de alcance
 
@@ -124,7 +125,6 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 | Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
 | Móvil, nube propia | No |
 | Editar varias personas a la vez el mismo proyecto | No: se edita por turnos |
-| Grabadora de acciones (macros) | Pendiente, después de la 1.9.2 |
 | RAW de cine (BRAW, R3D) | No: piden los programas cerrados de cada marca. El ProRes RAW se abre con el FFmpeg incluido |
 | Seguimiento de cámara 3D | No por ahora |
 

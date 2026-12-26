@@ -163,6 +163,11 @@ export interface Clip {
    * opacidad del compuesto], en orden.
    */
   fadeGroup?: { id: number; keys: [offset: number, opacity: number][] }
+  /**
+   * Solo en lo recortado a un tramo para verlo o exportarlo (no se guarda; ver range.ts): cómo era el clip entero, para que
+   * sus animaciones sigan por donde iban. Su principio en el original, su velocidad, los segundos ya pasados y lo que duraba.
+   */
+  trimmed?: { from: number; rate: number; before: number; whole: number }
   /** Puntos de volumen [segundo del original, ganancia 0..1], en orden. */
   points?: [source: number, gain: number][]
 }

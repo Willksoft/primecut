@@ -25,7 +25,7 @@ const announce = () => {
   waiting = setTimeout(arrived, 60) as unknown as number
 }
 
-function load(key: string, url: string): Promise<void> {
+function load(key: string, url: string, resizeWidth?: number): Promise<void> {
   let task = wanted.get(key)
   if (!task) {
     task = fetch(url)
@@ -33,7 +33,7 @@ function load(key: string, url: string): Promise<void> {
         if (!response.ok) throw new Error(`Falta ${url}`)
         return response.blob()
       })
-      .then((blob) => createImageBitmap(blob))
+      .then((blob) => (resizeWidth ? createImageBitmap(blob, { resizeWidth, resizeQuality: 'high' }) : createImageBitmap(blob)))
       .then((image) => {
         ready.set(key, image)
         announce()
@@ -46,10 +46,19 @@ function load(key: string, url: string): Promise<void> {
   return task
 }
 
-export function shot(name: string): ImageBitmap | undefined {
-  const key = `app:${name}`
-  if (!ready.has(key)) void load(key, publicUrl(`promo/app/${name}.webp`))
-  return ready.get(key)
+/** Hasta este ancho en pantalla (la ficha de una plantilla) basta la copia pequeña: entera, cada foto ocupa 18 MB. */
+const SMALL = 480
+const COPY = 640
+
+/** La foto de la interfaz con ese nombre; `wide`, los píxeles de ancho a los que se verá entera. */
+export function shot(name: string, wide: number): ImageBitmap | undefined {
+  const url = publicUrl(`promo/app/${name}.webp`)
+  const [full, copy] = [`app:${name}`, `app-mini:${name}`]
+  const image = ready.get(full)
+  if (image) return image
+  if (wide > SMALL) void load(full, url)
+  else if (!ready.has(copy)) void load(copy, url, COPY)
+  return ready.get(copy)
 }
 
 export const mock = (name: string): ImageBitmap | undefined => sample(`muestra:${name}`)
@@ -57,9 +66,9 @@ export const mock = (name: string): ImageBitmap | undefined => sample(`muestra:$
 const everything = () => Promise.all([loadSamples(), ...SHOTS.map((n) => load(`app:${n}`, publicUrl(`promo/app/${n}.webp`)))])
 
 let warmed = false
-/** Al dibujar la primera escena se pide todo: las piezas que van dentro buscan sus fotos sin pedirlas. */
-export function warm(): void {
-  if (warmed) return
+/** Al dibujar la primera escena se pide todo, para que al reproducir no falte nada; en una ficha pequeña, solo lo que enseña. */
+export function warm(p: { s: number; W: number }): void {
+  if (warmed || p.W * p.s <= SMALL) return
   warmed = true
   void everything()
 }

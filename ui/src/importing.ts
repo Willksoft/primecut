@@ -2,14 +2,16 @@
 import { byName } from './model/photos'
 import { everyClip } from './model/compound'
 import { follow } from './model/connected'
-import { demux } from './media/demux'
 import { type Asset } from './media/player'
 import { BlockCache, urlSource, type ByteSource } from './media/source'
 import { type MediaDto, hosted, platform } from './platform'
 import { progressFrom } from './exporting'
 import { dropDiscarded, leaveProject } from './projectFiles'
 import { vigilante } from './vigilante'
-import { appendMedia, ask, commit, connectMedia, get, notify, player, set, updatePlayer, type Media } from './store'
+import { appendMedia, ask, commit, connectMedia, dismiss, get, notify, player, set, updatePlayer, type Media } from './store'
+
+/** La primera vez que una IA o un video con código hacen falta, la aplicación descarga Node; se cuenta en la isla. */
+const preparing = (value: number) => (value < 1 ? notify(`Preparando la IA (solo esta vez): ${Math.round(value * 100)} %`, { kind: 'busy', key: 'node' }) : dismiss('node'))
 
 const patch = (id: string, change: Partial<Media>) =>
   set((s) => (s.media[id] ? { media: { ...s.media, [id]: { ...s.media[id], ...change } } } : s))
@@ -51,7 +53,7 @@ async function openPhoto(info: MediaDto): Promise<Asset> {
 async function openAsset(info: MediaDto): Promise<Asset> {
   if (info.image) return openPhoto(info)
   const source = info.file ? fileSource(info.file) : urlSource(info.previewUrl!, info.previewSize)
-  const media = await demux(source)
+  const media = await (await import('./media/demux')).demux(source)
   const video = media.videoConfig ? await VideoDecoder.isConfigSupported(media.videoConfig) : null
   const audio = media.audioConfig ? await AudioDecoder.isConfigSupported(media.audioConfig) : null
   if ((video && !video.supported) || (audio && !audio.supported))
@@ -232,7 +234,7 @@ platform.listen({
     if (info.peaksUrl && info.peaksUrl !== entry.info.peaksUrl) void loadPeaks(info.id, info.peaksUrl)
   },
   progress: (progress) => set((s) => (s.progress === null ? s : { progress: progressFrom + progress * (1 - progressFrom) })),
-  work: (key, value) => (key === 'nube' ? vigilante.progreso(value) : set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s))),
+  work: (key, value) => (key === 'nube' ? vigilante.progreso(value) : key === 'node' ? preparing(value) : set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s))),
   notice: (text) => notify(text),
   confirmClose() {
     void (async () => {
@@ -261,7 +263,7 @@ export function removeMedia(id: string): void {
   if (everyClip([...clips, ...items].flatMap((c) => (c.inner ? [c] : []))).some((c) => c.mediaId === id))
     return notify('Está dentro de un clip compuesto. Deshazlo primero para quitar este archivo.')
   const elsewhere = get().sequences.find((s) => s.id !== get().sequence && everyClip([...s.clips, ...s.items]).some((c) => c.mediaId === id))
-  if (elsewhere) return notify(`Se usa en «${elsewhere.name}», otra línea de tiempo del proyecto.`)
+  if (elsewhere) return notify(`Se usa en «${elsewhere.name}», otra línea de tiempo del video.`)
   const next = clips.filter((c) => c.mediaId !== id)
   const rest = items.filter((c) => c.mediaId !== id)
   const used = next.length !== clips.length || rest.length !== items.length

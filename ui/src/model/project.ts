@@ -322,7 +322,7 @@ export function parse(data: unknown): ProjectFile {
       (Array.isArray(file.sequences) && file.sequences.every((s) => Array.isArray(s?.clips) && s.clips.every(clip) && Array.isArray(s.items) && s.items.every(item)))
     )
   )
-    throw new Error('El archivo no es un proyecto de Prime Cut Pro o está dañado.')
+    throw new Error('El archivo no es de Prime Cut Pro o está dañado.')
   adoptModels(file.models)
   return file
 }

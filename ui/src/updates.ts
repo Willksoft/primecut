@@ -64,7 +64,7 @@ function ready(info: UpdateInfo): void {
 
 function offer(info: UpdateInfo, current: string): void {
   // Con acción no se va solo: se queda hasta que la persona lo cierre o actualice.
-  notify(`Hay una versión nueva de Prime Cut Pro: la ${info.version} (tienes la ${current}). Tus proyectos no se tocan al actualizar.`, {
+  notify(`Hay una versión nueva de Prime Cut Pro: la ${info.version} (tienes la ${current}). Tus videos no se tocan al actualizar.`, {
     kind: 'info',
     key: 'update',
     action: { label: 'Actualizar', run: () => void install(info) },

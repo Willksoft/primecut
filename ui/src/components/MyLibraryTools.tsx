@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { describe, describeCounts, PACK_PARTS, packOf, type PackPart } from '../model/mylibrary'
 import { readZip } from '../model/zip'
 import { fullNote, addToLibrary, currentLibrary, removeMine, saveProject, useMyLibrary } from '../myLibrary'
+import { useMacros } from '../myMacros'
 import { platform } from '../platform'
 import { language } from '../i18n/lang'
 import { pictures } from '../media/pictures'
@@ -23,6 +24,9 @@ const KINDS = {
   medios: 'Archivo',
 } as const
 
+/** «nada» es lo que dice `describe` cuando no hay nada. */
+const withMacros = (what: string, macros: number) => (!macros ? what : what === 'nada' ? `${macros} macros` : `${what}, ${macros} macros`)
+
 export function MyLibraryTools() {
   const input = useRef<HTMLInputElement>(null)
   const mine = useMyLibrary()
@@ -38,7 +42,7 @@ export function MyLibraryTools() {
       const added = addToLibrary(JSON.parse(found ? new TextDecoder().decode(found.data) : await file.text()))
       if (zip && added.medios) notify(`El paquete trae ${added.medios} videos, sonidos o fotos grandes: para copiarlos a este equipo, importa el .zip con primecut_biblioteca importar.`, { kind: 'info' })
       const sum = Object.values(added).reduce((a, b) => a + b, 0)
-      notify(sum ? `Biblioteca importada: ${describeCounts(added)}.` : 'El archivo no traía nada que se pueda usar.', { kind: sum ? 'success' : 'info' })
+      notify(sum ? `Biblioteca importada: ${withMacros(describeCounts(added), added.macros)}.` : 'El archivo no traía nada que se pueda usar.', { kind: sum ? 'success' : 'info' })
     } catch {
       notify('Ese archivo no es una biblioteca de Prime Cut Pro.', { kind: 'error' })
     }
@@ -62,7 +66,7 @@ export function MyLibraryTools() {
         <div>
           <strong>Exportar mi biblioteca</strong>
           <span>
-            Todo lo que guardas o te deja una IA (materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, fotos, plantillas y plugins) en un solo archivo, o solo una parte para repartirla como pack: quien lo importa lo suma a lo suyo.
+            Todo lo que guardas o te deja una IA (materiales, acabados, estilos de texto con su fusión, elementos, transiciones, movimientos, efectos, macros, fotos, plantillas y plugins) en un solo archivo, o solo una parte para repartirla como pack: quien lo importa lo suma a lo suyo.
           </span>
         </div>
         <div className="setting-control">
@@ -77,7 +81,8 @@ export function MyLibraryTools() {
             className="secondary"
             onClick={async () => {
               const pack = packOf(currentLibrary(), part)
-              const found = describe(pack)
+              const macros = part === 'todo' ? useMacros.getState().list.length : 0
+              const found = withMacros(describe(pack), macros)
               if (found === 'nada') return notify('No hay nada de eso en tu biblioteca todavía.', { kind: 'info' })
               const file = part === 'todo' ? 'mi-biblioteca.json' : `mi-pack-${part}.json`
               const name = await platform.saveText(file, JSON.stringify(pack, null, 2))
@@ -102,7 +107,7 @@ export function MyLibraryTools() {
       </div>
       <div className="setting">
         <div>
-          <strong>Guardar este proyecto como plantilla</strong>
+          <strong>Guardar este video como plantilla</strong>
           <span>Sale la primera en Plantillas, con sus fotos (los videos y sonidos no viajan en el JSON).</span>
         </div>
         <div className="setting-control">
@@ -116,7 +121,7 @@ export function MyLibraryTools() {
                 return found ? pictures.get(found[0]) : undefined
               }
               const saved = await saveProject(projectData(), bitmapOf)
-              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Plantillas (con sus fotos; los videos y sonidos no viajan).` : fullNote('proyectos') ?? 'Este proyecto no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
+              notify(saved ? `Plantilla «${saved}» guardada: sale la primera en Plantillas (con sus fotos; los videos y sonidos no viajan).` : fullNote('proyectos') ?? 'Este video no se puede guardar como plantilla (sin capas dibujadas o demasiado grande).', { kind: saved ? 'success' : 'error' })
             }}
           >
             <Save size={13} aria-hidden /> Guardar plantilla

@@ -23,7 +23,7 @@ export function modelFile(): string | null {
     const library = args[0] ?? exe
     return [join(dirname(library), 'models', MODEL), join(dirname(exe), 'models', MODEL)]
   })
-  return [...beside, join(core.ROOT, 'assets', 'modelos', MODEL), join(core.ROOT, 'models', MODEL)].find(existsSync) ?? null
+  return [...beside, join(core.ROOT, 'assets', 'modelos', MODEL), join(core.APP_FOLDER, 'models', MODEL)].find(existsSync) ?? null
 }
 
 type Clip = core.Session['clips'][number]

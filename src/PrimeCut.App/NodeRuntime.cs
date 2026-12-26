@@ -7,7 +7,7 @@ namespace PrimeCut.App;
 
 /// <summary>
 /// Node es lo que mueve la conexión con la IA. Si el equipo ya tiene uno que valga, se usa ese; si
-/// no, la persona puede pedir que se descargue el oficial: queda dentro de Prime Cut Pro, sin
+/// no, se descarga el oficial la primera vez que algo lo necesita: queda dentro de Prime Cut Pro, sin
 /// instalar nada en el sistema, y solo se acepta si su huella es la publicada por Node.
 /// </summary>
 internal static class NodeRuntime
@@ -42,17 +42,28 @@ internal static class NodeRuntime
 
     public static string? TestSource { get; set; }
 
-    private static string Folder => TestFolder
-        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "node");
+    private static string Own => Path.Combine(
+        TestFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prime Cut Pro", "node"),
+        SystemShell.Program("node"));
 
-    private static string Own => Path.Combine(Folder, SystemShell.Program("node"));
-
-    /// <summary>El que viaja con la aplicación instalada: nadie tiene que descargar ni actualizar nada.</summary>
+    /// <summary>
+    /// El de la carpeta de la aplicación instalada: lo traían las versiones hasta la 1.9 y ahí se descarga ahora, porque es
+    /// donde lo buscan los programas de IA ya conectados y la extensión de Claude.
+    /// </summary>
     private static string Included => Path.Combine(AppContext.BaseDirectory, "node", SystemShell.Program("node"));
+
+    /// <summary>Donde se guarda lo descargado: con la aplicación si la puso el instalador; si no (Store, Mac, código), en la del usuario.</summary>
+    private static string Destination =>
+        TestFolder is null && File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe")) ? Included : Own;
+
+    /// <summary>Por dónde va la descarga, de 0 a 1.</summary>
+    public static event Action<double>? Preparing;
+
+    private static readonly SemaphoreSlim turn = new(1, 1);
 
     public sealed record Found(string path, string version, bool included);
 
-    /// <summary>El incluido y, si no, el descargado y, si no, el del PATH; null si ninguno es lo bastante nuevo.</summary>
+    /// <summary>El de la carpeta de la aplicación y, si no, el descargado y, si no, el del PATH; null si ninguno es lo bastante nuevo.</summary>
     public static async Task<Found?> FindAsync()
     {
         var candidates = new List<string> { Included, Own };
@@ -76,12 +87,77 @@ internal static class NodeRuntime
         return null;
     }
 
-    public static async Task DownloadAsync(CancellationToken ct)
+    /// <summary>El Node que haya o, si falta, el oficial recién descargado. Dos a la vez lo descargan una sola vez.</summary>
+    public static async Task<Found> EnsureAsync(CancellationToken ct = default)
+    {
+        if (await FindAsync() is { } ready) return ready;
+        await turn.WaitAsync(ct);
+        try
+        {
+            if (await FindAsync() is { } meanwhile) return meanwhile;
+            Preparing?.Invoke(0);
+            try
+            {
+                await DownloadAsync(ct);
+            }
+            finally
+            {
+                Preparing?.Invoke(1);
+            }
+            return await FindAsync() ?? throw new IOException("No se pudo preparar Node en este equipo.");
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    /// <summary>Para quien lo busca en la carpeta de la aplicación, sin mirar el del equipo. Devuelve el código de salida.</summary>
+    public static async Task<int> PrepareAsync()
+    {
+        if (File.Exists(Destination)) return 0;
+        try
+        {
+            await DownloadAsync(CancellationToken.None);
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Registro.Escribir("ia", e.Message);
+            return 1;
+        }
+    }
+
+    /// <summary>Tres intentos si se corta la conexión, y la carpeta de la persona si en la del programa no se puede escribir.</summary>
+    private static async Task DownloadAsync(CancellationToken ct)
+    {
+        var target = Destination;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await DownloadToAsync(target, ct);
+                return;
+            }
+            catch (UnauthorizedAccessException) when (target != Own)
+            {
+                target = Own;
+            }
+            catch (ConnectionLostException) when (attempt < 3)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2 * attempt), ct);
+            }
+        }
+    }
+
+    private sealed class ConnectionLostException() : IOException("No se pudo descargar Node. Revisa la conexión y vuelve a intentarlo.");
+
+    private static async Task DownloadToAsync(string target, CancellationToken ct)
     {
         var (url, sha256, packed) = Official();
-        Directory.CreateDirectory(Folder);
-        var part = Own + ".part";
-        var unpacked = Own + ".nuevo";
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        var part = target + ".part";
+        var unpacked = target + ".nuevo";
         try
         {
             // Una prueba nunca descarga de verdad: o le dan el archivo o falla.
@@ -93,7 +169,8 @@ internal static class NodeRuntime
                 using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
                 response.EnsureSuccessStatusCode();
                 await using var output = File.Create(part);
-                await response.Content.CopyToAsync(output, ct);
+                await using var input = await response.Content.ReadAsStreamAsync(ct);
+                await ReceiveAsync(input, output, response.Content.Headers.ContentLength ?? Megabytes * 1024L * 1024, ct);
             }
             await using (var downloaded = File.OpenRead(part))
             {
@@ -104,18 +181,52 @@ internal static class NodeRuntime
             if (packed)
             {
                 await ExtractNodeAsync(part, unpacked, ct);
-                File.Move(unpacked, Own, overwrite: true);
+                File.Move(unpacked, target, overwrite: true);
             }
-            else File.Move(part, Own, overwrite: true);
+            else File.Move(part, target, overwrite: true);
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is HttpRequestException or TimeoutException or HttpIOException)
         {
-            throw new IOException("No se pudo descargar Node. Revisa la conexión.");
+            throw new ConnectionLostException();
         }
         finally
         {
             if (File.Exists(part)) File.Delete(part);
             if (File.Exists(unpacked)) File.Delete(unpacked);
+        }
+    }
+
+    /// <summary>Guarda lo que va llegando y dice por dónde va. Un minuto sin recibir nada es que la conexión se perdió.</summary>
+    private static async Task ReceiveAsync(Stream input, Stream output, long total, CancellationToken ct)
+    {
+        var buffer = new byte[128 * 1024];
+        long received = 0;
+        var said = 0;
+        while (true)
+        {
+            using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            patience.CancelAfter(TimeSpan.FromMinutes(1));
+            int read;
+            try
+            {
+                read = await input.ReadAsync(buffer, patience.Token);
+            }
+            catch (IOException)
+            {
+                // Se cortó a mitad: el mensaje del sistema no le dice nada a nadie.
+                throw new ConnectionLostException();
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new TimeoutException();
+            }
+            if (read == 0) return;
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+            received += read;
+            var percent = (int)Math.Min(99, received * 100 / total);
+            if (percent < said + 5) continue;
+            said = percent;
+            Preparing?.Invoke(percent / 100.0);
         }
     }
 

@@ -7,7 +7,7 @@ import { Sheet } from './Sheet'
 
 /**
  * Un proyecto puede traer una letra instalada en otro equipo. Se avisa con su nombre y aquí se
- * elige otra para todas las capas que la usan; si no se cambia, el proyecto conserva su nombre.
+ * elige otra para todas las capas que la usan; si no se cambia, el video conserva su nombre.
  */
 export function MissingFontsDialog() {
   const [installed, setInstalled] = useState<InstalledFont[]>([])
@@ -46,8 +46,8 @@ export function MissingFontsDialog() {
         for (const name of missing) layers += replaceFontEverywhere(`sys:${name}`, chosen(name))
         notify(
           missing.length
-            ? `Letra cambiada en ${layers} ${layers === 1 ? 'capa' : 'capas'}. Si el proyecto estaba guardado, el nombre original se conserva hasta que lo guardes.`
-            : 'Este equipo ya tiene todas las letras del proyecto.',
+            ? `Letra cambiada en ${layers} ${layers === 1 ? 'capa' : 'capas'}. Si el video estaba guardado, el nombre original se conserva hasta que lo guardes.`
+            : 'Este equipo ya tiene todas las letras del video.',
           { kind: 'success' },
         )
         close()
@@ -57,7 +57,7 @@ export function MissingFontsDialog() {
         <>
           <p className="note">
             Estas letras instaladas en el equipo original no están aquí. Elige con cuál se ven; se cambian en todas las capas que
-            las usan. Si no cambias nada, el proyecto conserva sus nombres.
+            las usan. Si no cambias nada, el video conserva sus nombres.
           </p>
           <div className="fields">
             {missing.map((name) => (
@@ -69,7 +69,7 @@ export function MissingFontsDialog() {
           </div>
         </>
       ) : (
-        <p className="note">Este equipo ya tiene todas las letras del proyecto.</p>
+        <p className="note">Este equipo ya tiene todas las letras del video.</p>
       )}
     </Sheet>
   )

@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         // En la autoprueba los proyectos van junto al informe, no a los Documentos del usuario.
         projects = new ProjectFiles(Selftest
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arguments[3]))!, "proyectos")
-            // Sacar cuadros o hacer una tarea no añade nada a «Tus proyectos».
+            // Sacar cuadros o hacer una tarea no añade nada a «Tus videos».
             : Headless ? Path.Combine(Persistent ? Path.Combine(Path.GetTempPath(), "PrimeCutPro-pintor") : StillsFolder(), "_proyecto")
             : ProjectFiles.DefaultFolder);
         if (!Selftest && !Headless) projects.MigrateAutosave();
@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         {
             // Doble clic en un .pcp: esta aplicación los abre, y los que llegan con la ventana abierta van a la interfaz.
             _ = Task.Run(OpenWith.Register);
+            if (OpenWith.Packaged) _ = Task.Run(AiRepairAsync);
             _ = OpenWith.ListenAsync(path => Dispatcher.BeginInvoke(() => PluginOpened(path)), closing.Token, () => Dispatcher.BeginInvoke(BringToFront));
         }
         // En la autoprueba solo ajustes y sonido necesitan biblioteca; las demás esperan una vacía.
@@ -78,6 +79,7 @@ public partial class MainWindow : Window
             }
         }
         library.Changed += item => Post(new { type = "media", media = item.ToMessage() });
+        NodeRuntime.Preparing += value => Post(new { type = "work", key = "node", value });
         SourceInitialized += (_, _) => TitleBar(dark: true);
         Closing += ConfirmClose;
         Closed += (_, _) =>
@@ -727,7 +729,7 @@ public partial class MainWindow : Window
                     result = await AiStatusAsync();
                     break;
                 case "aiNodeDownload":
-                    await NodeRuntime.DownloadAsync(closing.Token);
+                    await NodeRuntime.EnsureAsync(closing.Token);
                     result = await AiStatusAsync();
                     break;
                 case "aiConnect":
@@ -824,7 +826,7 @@ public partial class MainWindow : Window
                     projects.Rename(root.GetProperty("project").GetString()!, root.GetProperty("name").GetString()!);
                     break;
                 case "duplicateProject":
-                    projects.Duplicate(root.GetProperty("project").GetString()!);
+                    result = projects.Duplicate(root.GetProperty("project").GetString()!);
                     break;
                 case "deleteProject":
                     projects.Delete(root.GetProperty("project").GetString()!);
@@ -979,7 +981,7 @@ public partial class MainWindow : Window
         foreach (var path in paths)
         {
             if (Path.GetExtension(path).Equals(".primecut", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".primecutpack", StringComparison.OrdinalIgnoreCase))
-                failed.Add($"{Path.GetFileName(path)}: los proyectos se abren con Ctrl+Mayús+O.");
+                failed.Add($"{Path.GetFileName(path)}: los archivos .primecut se abren con Ctrl+Mayús+O.");
             else started.Add((path, library.ImportAsync(path)));
         }
         foreach (var (path, opening) in started)

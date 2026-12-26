@@ -30,16 +30,16 @@ Sin consola: en la aplicación, **Configuración → Agentes → «Servir»** lo
 (y «Parar» lo cierra). Con MCP, la herramienta `primecut_servidor` (`accion`: arrancar, estado o parar).
 
 Abre la dirección completa (la clave se guarda en una cookie de esa pestaña; sin ella contesta 403) y tendrás la
-aplicación de verdad: «Tus proyectos», guardado automático, FFmpeg, subtítulos automáticos, voz, quitar el fondo,
+aplicación de verdad: «Tus videos», guardado automático, FFmpeg, subtítulos automáticos, voz, quitar el fondo,
 sonidos y exportar. Solo escucha en 127.0.0.1 y atiende **una pestaña cada vez**: la última que se abre sustituye a la
-anterior. Se puede usar con la aplicación normal abierta a la vez: comparten «Tus proyectos», así que no toquéis el
+anterior. Se puede usar con la aplicación normal abierta a la vez: comparten «Tus videos», así que no toquéis el
 mismo proyecto las dos.
 
 Además de las órdenes de la tabla de abajo:
 
 | Orden | Qué hace | Ejemplo |
 |---|---|---|
-| `proyectos` / `abrir` / `nuevo` | Lista «Tus proyectos», abre uno por `id` o crea uno | `{ orden: 'nuevo', nombre: 'Promo' }` |
+| `proyectos` / `abrir` / `nuevo` | Lista «Tus videos», abre uno por `id` o crea uno | `{ orden: 'nuevo', nombre: 'Promo' }` |
 | `importar` | Añade al proyecto videos, fotos o audios del equipo, por su ruta | `{ orden: 'importar', rutas: ['C:\\videos\\toma.mp4'] }` |
 | `abrirArchivo` | Abre un `.primecut` de cualquier carpeta | `{ orden: 'abrirArchivo', ruta: 'C:\\…\\video.primecut' }` |
 | `guardar` | Guarda ya (se guarda solo igualmente) | `{ orden: 'guardar' }` |

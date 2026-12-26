@@ -41,6 +41,9 @@ import { snapshot } from './snapshots.ts'
 await loadReady()
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+/** La carpeta de la aplicación. La de la Microsoft Store cambia con cada versión y la apunta en `donde.txt` (AgentParts.cs). */
+const PLACE = join(ROOT, 'agent', 'donde.txt')
+export const APP_FOLDER = existsSync(PLACE) ? readFileSync(PLACE, 'utf8').trim() : ROOT
 
 /** Un fallo con un mensaje que se le puede enseñar tal cual a quien lo pidió. */
 export class UsageError extends Error {}
@@ -345,12 +348,12 @@ export function sounds(): { carpeta: string; nombre: string; ruta: string }[] {
 function sound(group: string, name: string): string | undefined {
   const mine = sounds().find((s) => s.carpeta === group && s.nombre === name)?.ruta
   if (mine || group !== 'Audio original') return mine
-  const bundled = join(ROOT, 'audios-plantillas')
+  const bundled = join(APP_FOLDER, 'audios-plantillas')
   const found = existsSync(bundled) ? readdirSync(bundled).find((f) => AUDIO.includes(extname(f).toLowerCase()) && basename(f, extname(f)) === name) : undefined
   return found ? join(bundled, found) : undefined
 }
 
-// ---------- «Tus proyectos» ----------
+// ---------- «Tus videos» ----------
 
 export const projectFolder = () => process.env.PRIMECUT_PROJECTS ?? join(homedir(), 'Documents', 'Prime Cut Pro')
 
@@ -834,7 +837,7 @@ export function setLogo(s: Session, path: string, logoColor?: string, palette?: 
 // ---------- Videos, fotos y sonidos del usuario ----------
 
 function probe(): string {
-  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(ROOT, 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
+  const near = [process.env.FFPROBE, join(ROOT, 'app', 'ffprobe.exe'), join(APP_FOLDER, 'ffprobe.exe'), join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'ffprobe.exe')]
   return near.find((p) => p && existsSync(p)) ?? 'ffprobe'
 }
 
@@ -1003,12 +1006,14 @@ export function appCommands(): [string, string[]][] {
     const library = exe.replace(/\.exe$/i, '.dll')
     return needsDotnet(exe) && existsSync(library) && existsSync(dotnet) ? through(library) : [exe, []]
   }
-  const own = process.env.PRIMECUT_APP
-  if (own && existsSync(own)) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : direct(own))
+  // También vale la carpeta donde está.
+  const asked = process.env.PRIMECUT_APP
+  const own = asked && ['Prime Cut Pro.exe', 'PrimeCutPro'].map((name) => join(asked, name)).find((exe) => existsSync(exe)) || asked
+  if (own && existsSync(own) && !statSync(own).isDirectory()) found.push(own.toLowerCase().endsWith('.dll') ? through(own) : direct(own))
   const built = join(ROOT, 'src', 'PrimeCut.App', 'bin', 'Release', 'net10.0-windows', 'Prime Cut Pro.dll')
   if (existsSync(built)) found.push(through(built))
   // Cuando esto viaja con la aplicación, la tiene al lado.
-  const beside = join(ROOT, 'Prime Cut Pro.exe')
+  const beside = join(APP_FOLDER, 'Prime Cut Pro.exe')
   if (existsSync(beside)) found.push(direct(beside))
   const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Prime Cut Pro', 'Prime Cut Pro.exe')
   if (existsSync(installed)) found.push(direct(installed))

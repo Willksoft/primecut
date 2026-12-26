@@ -52,6 +52,7 @@ The app opens off screen, runs the actions in order with the same functions as i
 - `compuesto` / `deshacerCompuesto`, `agrupar` (`agrupar` false releases), `pista` (`numero`, `que`: muted, locked, hidden, solo).
 - `sincronizarAudio` (takes by their sound), `sincronizarClips` (clips already on the timeline, by their sound), `camara` (`numero`, `en`: multicam).
 - `pegarAtributos` — `de` (layer) or `dePrincipal`, `principales` and `capas`, `que` (aspecto: look, or sonido: sound).
+- `macros` (lists them, with what each one does), `macro` (`nombre`, on `capas` or `principales`), `grabarMacro` / `terminarMacro` (`nombre`): saves for the person what you do between the two.
 - `marcarEscenas` — markers on every shot change: `sensibilidad` 0.05 to 0.95 (0.3).
 
 ## Export

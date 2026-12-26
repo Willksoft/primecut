@@ -9,5 +9,5 @@
 - **Rutas:** completas, para videos, fotos y logos. Junto al `.primecut` queda la imagen de fondo y, en `revision`, las hojas que pidas.
 - **Ver cuadros:** abre la aplicación fuera de la pantalla unos segundos. Máximo 40 cuadros cada vez.
 - **Copias ligeras (proxies):** son solo para editar en la ventana. `primecut_ver_cuadros`, `primecut_comparar` y exportar leen siempre el video original: no hay que activar ni quitar nada.
-- **Abrir:** cada vez que se abre, la aplicación copia el proyecto a «Tus proyectos». Los cambios hechos allí no vuelven a tu archivo: búscalo con `primecut_proyectos` y sigue sobre ese.
+- **Abrir:** cada vez que se abre, la aplicación copia el proyecto a «Tus videos». Los cambios hechos allí no vuelven a tu archivo: búscalo con `primecut_proyectos` y sigue sobre ese.
 

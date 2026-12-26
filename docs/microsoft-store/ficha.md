@@ -103,7 +103,7 @@ Para leer y exportar video usa FFmpeg, que va dentro del instalador.
 
 ## El paquete
 
-`instalador/tienda/empaquetar.ps1` compila y deja `dist/microsoft-store/PrimeCutPro_<versión>.0_x64.msix`, con FFmpeg y Node dentro. La versión es la de `PrimeCut.App.csproj` y tiene que ser mayor que la última publicada. Va sin firmar: lo firma la Store. Para probarlo sin firma, con el modo de desarrollador de Windows: `Add-AppxPackage -Register dist\microsoft-store\pkg\AppxManifest.xml`.
+`instalador/tienda/empaquetar.ps1` compila y deja `dist/microsoft-store/PrimeCutPro_<versión>.0_x64.msix`, con FFmpeg dentro (Node se descarga la primera vez que hace falta). La versión es la de `PrimeCut.App.csproj` y tiene que ser mayor que la última publicada. Va sin firmar: lo firma la Store. Para probarlo sin firma, con el modo de desarrollador de Windows: `Add-AppxPackage -Register dist\microsoft-store\pkg\AppxManifest.xml`.
 
 Pide dos permisos restringidos, `runFullTrust` y `unvirtualizedResources`, que se justifican en «Submission options».
 

@@ -11,7 +11,7 @@ import { mensajeEnIngles } from './mensajes-en.ts'
 import { servidor } from './servidor.ts'
 import { vigilar } from './codigo.ts'
 import { ask } from './live.ts'
-import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, setup } from './setup.ts'
+import { EDITORS, OTHER_EDITOR, editorConfig, editorStates, guide, GUIDE_NAMES, repair, setup } from './setup.ts'
 
 /** Comando de consola → [herramienta, datos que van sin nombre y en este orden]. */
 const COMMANDS: Record<string, [tool: string, positional: string[]]> = {
@@ -224,6 +224,8 @@ async function main(argv: string[]): Promise<void> {
   if (command === 'config') {
     // Lo que usa la aplicación para pintar Configuración → Agentes.
     if (rest.includes('--estado')) return void console.log(JSON.stringify(editorStates()))
+    // Lo pide la aplicación de la Microsoft Store al actualizarse.
+    if (rest.includes('--reparar')) return void console.log(repair())
     // Para la ventana «Agentes»: solo leer, sin escribir en la configuración de nadie.
     if (rest.includes('--guia')) {
       const name = rest[rest.indexOf('--guia') + 1] ?? ''

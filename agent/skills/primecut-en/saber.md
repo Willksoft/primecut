@@ -9,4 +9,4 @@
 - **Paths:** full, for videos, photos and logos. Next to the `.primecut` the background image is left and, in `revision`, the sheets you ask for.
 - **Viewing frames:** opens the application off-screen for a few seconds. At most 40 frames at a time.
 - **Lightweight copies (proxies):** they are only for editing in the window. `primecut_ver_cuadros`, `primecut_comparar` and exporting always read the original video: there is nothing to turn on or remove.
-- **Opening:** every time it opens, the application copies the project to “Your projects”. Changes made there do not go back to your file: find it with `primecut_proyectos` and continue on that one.
+- **Opening:** every time it opens, the application copies the project to “Your videos”. Changes made there do not go back to your file: find it with `primecut_proyectos` and continue on that one.

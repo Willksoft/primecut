@@ -313,7 +313,7 @@ export function ExportDialog() {
             )}
             {settings.transparent && (
               <p className="note">
-                El fondo del proyecto no se pinta. En el visor, «Transparencia (cuadrícula)» enseña dónde no hay imagen. Las
+                El fondo del video no se pinta. En el visor, «Transparencia (cuadrícula)» enseña dónde no hay imagen. Las
                 transiciones, las fusiones y las capas de efectos pueden no conservarla.
               </p>
             )}

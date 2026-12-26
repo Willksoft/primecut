@@ -155,15 +155,6 @@
   font-weight: 400;
 }
 
-.tableros-uno .icon {
-  opacity: 0;
-}
-
-.tableros-uno:hover .icon,
-.tableros-uno .icon:focus-visible {
-  opacity: 1;
-}
-
 .tableros-uno:hover,
 .tableros-lista .tableros-mas:hover,
 .espacio-menu button:hover,

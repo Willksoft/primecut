@@ -332,7 +332,7 @@ export function GraphicsPanel({ filter = '', onFilter }: { filter?: string; onFi
           Crear motion
         </button>
       </Dock>
-      <button className="secondary" title="Tema del proyecto y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
+      <button className="secondary" title="Tema del video y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
         {showTheme ? 'Volver a las piezas' : 'Tema e interfaz'}
       </button>
       {showTheme && <ThemePanel />}

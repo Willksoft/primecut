@@ -54,7 +54,7 @@ brakes, accelerates, **spring**, bounce or elastic) and an optional stagger.
 - **Per layer**: “Motion blur → Motion trail”, from 0 to 600 %. 100 % is as it
   came; 0 removes it. It works for what its keyframes move, its animations and a piece's
   drawing (before these were three different controls).
-- **Per project**: Settings → Project → “Motion blur”, from 0 to
+- **Per project**: Settings → Video → “Motion blur”, from 0 to
   200 %. It multiplies the trail of all layers; 100 % is as always.
 
 Old projects look the same as long as a layer's trail is not touched: each

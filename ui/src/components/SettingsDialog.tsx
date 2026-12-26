@@ -1,5 +1,5 @@
 import { Bot, CircleHelp, Download, FolderOpen, HalfCircle, Keyboard, Library, Monitor, Moon, RotateCcw, Save, Scissors, SlidersHorizontal, Settings2, Sun, X } from '../icons'
-import { useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { chosenLanguage, setLanguage, type Language } from '../i18n/lang'
 import { PRESETS } from '../model/export'
 import { combo, keyName, keysOf } from '../model/keys'
@@ -13,10 +13,11 @@ import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../t
 import { saveDiagnostic } from '../diagnostic'
 import { checkForUpdates, setUpdates } from '../updates'
 import { AiSetup } from './AiSetup'
-import { Help } from './Help'
 import { MyLibraryTools } from './MyLibraryTools'
 import { ProjectSettings } from './ProjectDialog'
 import { ResetButton } from './ResetButton'
+
+const Help = lazy(() => import('./Help').then((m) => ({ default: m.Help })))
 
 const GROUPS = ['Reproducir', 'Cortar', 'Organizar', 'Vista y archivo'] as const
 const THEMES: [Theme, string, typeof Moon][] = [
@@ -26,7 +27,7 @@ const THEMES: [Theme, string, typeof Moon][] = [
 ]
 
 const SECTIONS = [
-  ['project', 'Proyecto', SlidersHorizontal],
+  ['project', 'Video', SlidersHorizontal],
   ['library', 'Mi biblioteca', Library],
   ['general', 'General', Settings2],
   ['look', 'Apariencia', HalfCircle],
@@ -95,7 +96,7 @@ function General() {
     setLanguage(value)
   }
   const reset = async () => {
-    const yes = await ask({ title: '¿Restablecer los ajustes?', text: 'Vuelven a como venían. Tus proyectos y atajos no se tocan.', action: 'Restablecer' })
+    const yes = await ask({ title: '¿Restablecer los ajustes?', text: 'Vuelven a como venían. Tus videos y atajos no se tocan.', action: 'Restablecer' })
     if (!yes) return
     resetPrefs()
     setTheme('dark')
@@ -109,11 +110,11 @@ function General() {
         <Choice label="Idioma" value={chosenLanguage()} onChange={(v) => void changeLanguage(v)} options={[['system', 'Sistema'], ['es', 'Español'], ['en', 'English']]} />
       </Row>
       <Row title="Al abrir la aplicación" hint="Qué se ve al empezar.">
-        <Choice label="Al abrir la aplicación" value={startup} onChange={(v) => setPref('startup', v)} options={[['home', 'Inicio'], ['last', 'Último proyecto']]} />
+        <Choice label="Al abrir la aplicación" value={startup} onChange={(v) => setPref('startup', v)} options={[['home', 'Inicio'], ['last', 'Último video']]} />
       </Row>
-      <Row title="Carpeta de proyectos" hint="Documentos\Prime Cut Pro">
+      <Row title="Carpeta de tus videos" hint="Documentos\Prime Cut Pro">
         <button className="secondary" disabled={!hosted} onClick={() => platform.openFolder('projects')}>
-          <FolderOpen size={14} /> Abrir carpeta de proyectos
+          <FolderOpen size={14} /> Abrir carpeta de videos
         </button>
       </Row>
       <Row title="Carpeta de sonidos" hint="Una subcarpeta por categoría: lo que dejes ahí aparece en Audio.">
@@ -129,12 +130,12 @@ function General() {
           <Switch label="Actualizar sola" checked={auto} onChange={(v) => setUpdates('autoUpdate', v)} />
         </Row>
       )}
-      <Row title="Actualizaciones" hint={looking ? 'Buscando…' : 'Tus proyectos no se tocan al actualizar.'}>
+      <Row title="Actualizaciones" hint={looking ? 'Buscando…' : 'Tus videos no se tocan al actualizar.'}>
         <button className="secondary" disabled={!hosted || looking} onClick={() => void lookNow()}>
           <Download size={14} /> Buscar ahora
         </button>
       </Row>
-      <Row title="Si algo falla" hint="Guarda un informe de tu equipo y de los últimos errores. No lleva tus proyectos.">
+      <Row title="Si algo falla" hint="Guarda un informe de tu equipo y de los últimos errores. No lleva tus videos.">
         <button className="secondary" disabled={!hosted} onClick={() => void saveDiagnostic()}>
           <Save size={14} /> Guardar informe
         </button>
@@ -173,7 +174,7 @@ function Saving() {
   const every = usePrefs((s) => s.autosaveSeconds)
   return (
     <>
-      <Row title="Cómo se guarda" hint={mode === 'auto' ? 'Cada cambio se guarda solo. No hay que acordarse.' : 'Al cerrar o cambiar de proyecto se pregunta si guardar. Ctrl+S guarda cuando quieras.'}>
+      <Row title="Cómo se guarda" hint={mode === 'auto' ? 'Cada cambio se guarda solo. No hay que acordarse.' : 'Al cerrar o cambiar de video se pregunta si guardar. Ctrl+S guarda cuando quieras.'}>
         <Choice label="Cómo se guarda" value={mode} onChange={(v) => setPref('saveMode', v)} options={[['auto', 'Solo'], ['ask', 'Preguntarme']]} />
       </Row>
       {mode === 'auto' && (
@@ -188,7 +189,7 @@ function Saving() {
       )}
       <p className="note">
         {mode === 'ask'
-          ? 'Si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece recuperar los cambios.'
+          ? 'Si la aplicación se cierra de golpe, al reabrir el video se ofrece recuperar los cambios.'
           : 'Para tener una copia aparte, usa «Guardar una copia» (Ctrl+S).'}
       </p>
     </>
@@ -255,7 +256,7 @@ function Exporting() {
           ))}
         </select>
       </Row>
-      <Row title="Carpeta donde exportar" hint={folder || 'La del primer video del proyecto.'}>
+      <Row title="Carpeta donde exportar" hint={folder || 'La del primer archivo del video.'}>
         <button className="secondary" disabled={!hosted} onClick={() => void platform.chooseFolder(folder).then((chosen) => chosen && setPref('exportFolder', chosen))}>
           Elegir…
         </button>
@@ -342,7 +343,7 @@ function Ai() {
   return <AiSetup />
 }
 
-const PAGES: Record<SectionId, () => ReactNode> = { project: ProjectSettings, library: MyLibraryTools, general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, ai: Ai, help: Help }
+const PAGES: Record<SectionId, () => ReactNode> = { project: ProjectSettings, library: MyLibraryTools, general: General, look: Look, saving: Saving, editing: Editing, export: Exporting, keys: Keys, ai: Ai, help: () => <Help /> }
 
 /** Los ajustes de la aplicación, por apartados. */
 export function SettingsDialog({ dialog, section, onSection }: { dialog: RefObject<HTMLDialogElement | null>; section: SectionId; onSection: (id: SectionId) => void }) {
@@ -368,7 +369,9 @@ export function SettingsDialog({ dialog, section, onSection }: { dialog: RefObje
           ))}
         </nav>
         <div className="settings-page" key={section}>
-          <Page />
+          <Suspense fallback={null}>
+            <Page />
+          </Suspense>
         </div>
       </div>
     </dialog>

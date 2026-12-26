@@ -228,7 +228,7 @@ const ORDERS: Record<string, (order: AiOrder) => unknown> = {
   },
   nuevo: async (o) => {
     beforeLeaving()
-    if (!(await createProject(String(o.nombre ?? 'Proyecto de la IA')))) fail('No se creó el proyecto.')
+    if (!(await createProject(String(o.nombre ?? 'Video de la IA')))) fail('No se creó el proyecto.')
   },
   antesDeAbrir: async () => {
     beforeLeaving()

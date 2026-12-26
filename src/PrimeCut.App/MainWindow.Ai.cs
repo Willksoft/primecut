@@ -17,7 +17,7 @@ public partial class MainWindow
     /// <summary>La consola para agentes: la que viaja con la aplicación o la del código; null si no está.</summary>
     private static string? AgentScript()
     {
-        var installed = Path.Combine(AppContext.BaseDirectory, "agent", "primecut.mjs");
+        var installed = Path.Combine(AgentParts.Folder, "primecut.mjs");
         var source = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "agent", "cli.ts"));
         return File.Exists(installed) ? installed : File.Exists(source) ? source : null;
     }
@@ -42,7 +42,7 @@ public partial class MainWindow
     private async Task<string> AgentAsync(params string[] words)
     {
         var script = AgentScript() ?? throw new InvalidOperationException("Esta instalación no trae la parte para IA.");
-        var node = await NodeRuntime.FindAsync() ?? throw new InvalidOperationException("Primero hace falta Node: descárgalo arriba.");
+        var node = await NodeRuntime.EnsureAsync(closing.Token);
         var (code, output, errors) = await NodeRuntime.RunAsync(node.path, [script, .. words], EditorHome(), TimeSpan.FromSeconds(60));
         if (code != 0) throw new InvalidOperationException(errors.Trim() is { Length: > 0 } why ? why : "No se pudo.");
         return output.Trim();
@@ -69,6 +69,40 @@ public partial class MainWindow
             editors,
         };
     }
+
+    /// <summary>
+    /// En la de la Store, los programas de IA conectados antes de la 1.10 apuntan a la carpeta de una versión que ya no está:
+    /// se les pone la ruta fija. Si no hay ninguno, no se toca ni se descarga nada.
+    /// </summary>
+    private async Task AiRepairAsync()
+    {
+        try
+        {
+            _ = AgentParts.Folder;
+            if (!AgentParts.Moved || !AiConfigs().Any(PointsToStore)) return;
+            Registro.Escribir("ia", await AgentAsync("config", "--reparar"));
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            Registro.Escribir("ia", $"No se pudo poner al día la conexión de las IA: {e.Message}");
+        }
+    }
+
+    /// <summary>Los archivos de agent/setup.ts (TARGETS).</summary>
+    private static IEnumerable<string> AiConfigs()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        return
+        [
+            Path.Combine(home, ".claude.json"), Path.Combine(roaming, "Claude", "claude_desktop_config.json"), Path.Combine(home, ".codex", "config.toml"),
+            Path.Combine(home, ".gemini", "settings.json"), Path.Combine(home, ".gemini", "config", "mcp_config.json"), Path.Combine(home, ".cursor", "mcp.json"),
+            Path.Combine(roaming, "Code", "User", "mcp.json"), Path.Combine(home, ".codeium", "windsurf", "mcp_config.json"), Path.Combine(home, ".config", "opencode", "opencode.json"),
+        ];
+    }
+
+    private static bool PointsToStore(string file) =>
+        File.Exists(file) && File.ReadAllText(file).Contains("/WindowsApps/WillkSoft.PrimeCutPro_", StringComparison.OrdinalIgnoreCase);
 
     private static bool ValidEditor(string editor) =>
         editor.Length > 0 && editor.All(c => char.IsAsciiLetter(c) || c == '-') && !editor.StartsWith('-');
@@ -181,7 +215,7 @@ public partial class MainWindow
             case "abrirArchivo":
                 var path = Path.GetFullPath(order.GetProperty("ruta").GetString() ?? "");
                 if (!path.EndsWith(".primecut", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
-                    throw new InvalidOperationException("No es un proyecto .primecut que exista.");
+                    throw new InvalidOperationException("No es un archivo .primecut que exista.");
                 await AskUiAsync(new { orden = "antesDeAbrir" });
                 var id = projects.Import(path);
                 await AskUiAsync(new { orden = "cargar", id, proyecto = projects.Open(id) }, 180);

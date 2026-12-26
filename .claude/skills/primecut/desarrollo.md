@@ -19,7 +19,7 @@
 ## Comprobar un cambio
 
 - `npm run build` y `npm test` en `ui/` (más `npx tsc -b`); `node --test agent/agent.test.ts agent/robustez.test.ts`; `dotnet build -c Release`.
-- La app real: `"Prime Cut Pro.exe" --selftest <nombre> <informe.json> <video> <video>` con las pruebas de `ui/src/selftest.ts` (`home`, `edit`, `tools`, `panel`, `text`, `montage`, `perf`, …). `tests/autoprueba.ps1` la lanza y comprueba (en CI, `home`).
+- La app real: `"Prime Cut Pro.exe" --selftest <nombre> <informe.json> <video> <video>` con las pruebas de `ui/src/selftest.ts` (`home`, `edit`, `tools`, `panel`, `text`, `montage`, `perf`, …). `tests/autoprueba.ps1` la lanza y comprueba (en CI: `home`, `caida`, `nube`, `ajustes`, `agente` y `vst`).
 - **Compara siempre con la versión anterior** (compila aparte la de antes, p. ej. con `git worktree add`) para saber qué falla **ahora** y qué ya fallaba.
 
 ## Git y fusiones (varias ramas a la vez)

@@ -10,6 +10,9 @@ import { boxToMask, coverZone, followMask, followSurface } from './trackTools'
 import { findPlugin, type VstSlot } from './model/vst'
 import { commands } from './commands'
 import { undoClips } from './clipUndo'
+import { runMacro, startMacro, stopMacro } from './macros'
+import { allMacros } from './myMacros'
+import { summary } from './model/macro'
 import { putBehind } from './backdropTools'
 import { platform } from './platform'
 import { canSurround, HDR_FORMATS, keepsAlpha, PRESETS, type ExportSettings } from './model/export'
@@ -689,6 +692,25 @@ const ACTIONS: Record<string, Action> = {
       const kind = choice(a.que ?? 'aspecto', ['aspecto', 'sonido'] as const, 'que')
       useStore.setState({ clipboard: { clips: [source], items: [] }, selection: targets(a) })
       commands.pasteAttributes(kind === 'aspecto' ? 'look' : 'sound')
+    },
+  },
+  macros: { data: 'los macros guardados y lo que hace cada uno', run: () => allMacros().map((m) => ({ nombre: m.name, hace: summary(m.steps) })) },
+  macro: {
+    data: 'nombre (de macros); principales y capas donde usarlo (con varios, en cada uno); en (segundo del cursor)',
+    changes: true,
+    run: async (a) => {
+      const found = allMacros().find((m) => m.name === a.nombre) ?? fail(`No hay ningún macro «${String(a.nombre)}». Hay: ${allMacros().map((m) => m.name).join(', ')}.`)
+      if (a.capa !== undefined || a.capas !== undefined || a.principal !== undefined || a.principales !== undefined) select(a)
+      optionalSeek(a)
+      if (!(await runMacro(found.id))) fail(useStore.getState().toasts.at(-1)?.text ?? 'El macro no cambió nada.')
+    },
+  },
+  grabarMacro: { data: 'empieza a grabar lo que se haga; se guarda con terminarMacro', run: () => startMacro() },
+  terminarMacro: {
+    data: 'nombre',
+    run: (a) => {
+      const made = stopMacro(a.nombre === undefined ? undefined : String(a.nombre)) ?? fail('No se grabó nada.')
+      return { nombre: made.name, hace: summary(made.steps) }
     },
   },
   fundidoCruzado: {

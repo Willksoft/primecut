@@ -1,4 +1,4 @@
-<!-- fuente: GUIA-PARA-IA.md e2ca2f893bef -->
+<!-- fuente: GUIA-PARA-IA.md 7d93ec4f9023 -->
 # How to use Prime Cut Pro with an AI
 
 *[Español](GUIA-PARA-IA.md) · English*
@@ -46,7 +46,7 @@ what the person is looking at.
 | Path | Needs |
 |---|---|
 | All but the demo | 64-bit Windows 10/11 with the app installed (<https://primecutpro.app/en/download>) or this repository built (`run.cmd`) |
-| MCP, console, server, harness | Node.js 24 or later (the installer brings it, in the app's `agent` folder: `primecut.mjs` instead of `agent/cli.ts`) |
+| MCP, console, server, harness | Node.js 24 or later (the installed app sets it up in Settings → Agents; its console is `primecut.mjs`, in the `agent` folder, instead of `agent/cli.ts`) |
 | Export | FFmpeg: the installer brings it; if you build from source you have to install it |
 | Automatic subtitles | The voice model: the person downloads it in Text → Subtitles («Texto → Subtítulos») |
 | Seeing what you do | A model that can see images (the frames the app paints); without images you work blind |

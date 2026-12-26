@@ -603,14 +603,14 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_proyectos',
-    description: 'Los proyectos de «Tus proyectos» de la persona, con su ruta, para abrirlos y editarlos. No cambies uno que tenga abierto en la aplicación: al guardarse sola, lo pisaría; pídele que vuelva al inicio.',
+    description: 'Los proyectos de «Tus videos» de la persona, con su ruta, para abrirlos y editarlos. No cambies uno que tenga abierto en la aplicación: al guardarse sola, lo pisaría; pídele que vuelva al inicio.',
     properties: { buscar: string('Parte del nombre') },
     run: (a) => core.userProjects(optStr(a.buscar, 'buscar')),
   },
   {
     name: 'primecut_paquete',
     description:
-      'Un proyecto ENTERO en un solo archivo, para abrirlo en cualquier equipo: un .primecutpack (un .zip normal) con proyecto.primecut y la carpeta Medios con los videos, sonidos y fotos que usa; las rutas del proyecto pasan a ser «Medios/…», sin nada de tu equipo. accion: info {proyecto} (cuántos archivos y cuánto ocuparía); exportar {proyecto, archivo} (crea el paquete; el proyecto es la ruta .primecut, no «abierto»: sácala de primecut_proyectos y pídele a la persona que lo tenga guardado); importar {archivo} (saca los archivos a Documentos/Prime Cut Pro/Paquetes y deja el proyecto en «Tus proyectos», con la ruta lista para editarlo). Solo se sacan el proyecto y archivos sueltos de Medios, nunca nada ejecutable. Pasa de 4 GB solo desde la aplicación («Exportar empaquetado»), no desde aquí. La persona lo hace también con Configuración → Proyecto → «Exportar empaquetado», y lo abre con «Abrir archivo».',
+      'Un proyecto ENTERO en un solo archivo, para abrirlo en cualquier equipo: un .primecutpack (un .zip normal) con proyecto.primecut y la carpeta Medios con los videos, sonidos y fotos que usa; las rutas del proyecto pasan a ser «Medios/…», sin nada de tu equipo. accion: info {proyecto} (cuántos archivos y cuánto ocuparía); exportar {proyecto, archivo} (crea el paquete; el proyecto es la ruta .primecut, no «abierto»: sácala de primecut_proyectos y pídele a la persona que lo tenga guardado); importar {archivo} (saca los archivos a Documentos/Prime Cut Pro/Paquetes y deja el proyecto en «Tus videos», con la ruta lista para editarlo). Solo se sacan el proyecto y archivos sueltos de Medios, nunca nada ejecutable. Pasa de 4 GB solo desde la aplicación («Exportar empaquetado»), no desde aquí. La persona lo hace también con Configuración → Video → «Exportar empaquetado», y lo abre con «Abrir archivo».',
     properties: { accion: { type: 'string', enum: ['info', 'exportar', 'importar'] }, proyecto: string('Ruta del .primecut'), archivo: { ...string('El paquete: .primecutpack (o .zip)'), aliases: ['salida', 'destino'] } },
     required: ['accion'],
     run: (a) => {
@@ -624,7 +624,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'primecut_intercambio',
     description:
-      'Pasa un proyecto a otros editores o trae un montaje de ellos. accion: guardar {proyecto, formato: xml|edl, archivo?} escribe un XML de Final Cut 7 (Premiere, DaVinci) o una EDL CMX 3600; viajan cortes, pistas, velocidad, volumen y marcadores, NO textos, piezas, efectos ni color (lo dice en «noViaja»). traer {archivo, proyecto?, fps?} crea un .primecut nuevo desde un .xml o .edl; «fps» solo hace falta para una EDL (30 si no se dice). Nunca sobrescribe. La persona lo hace en Configuración → Proyecto → «Otros editores».',
+      'Pasa un proyecto a otros editores o trae un montaje de ellos. accion: guardar {proyecto, formato: xml|edl, archivo?} escribe un XML de Final Cut 7 (Premiere, DaVinci) o una EDL CMX 3600; viajan cortes, pistas, velocidad, volumen y marcadores, NO textos, piezas, efectos ni color (lo dice en «noViaja»). traer {archivo, proyecto?, fps?} crea un .primecut nuevo desde un .xml o .edl; «fps» solo hace falta para una EDL (30 si no se dice). Nunca sobrescribe. La persona lo hace en Configuración → Video → «Otros editores».',
     properties: { accion: { type: 'string', enum: ['guardar', 'traer'] }, proyecto: string('Ruta del .primecut'), formato: { type: 'string', enum: ['xml', 'edl'] }, archivo: string('El .xml o .edl'), fps: number('Fotogramas por segundo de la EDL') },
     required: ['accion'],
     run: (a) => {
@@ -980,7 +980,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'primecut_abrir',
-    description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus proyectos») para que la persona lo vea y lo retoque.',
+    description: 'Abre el proyecto en la aplicación Prime Cut Pro (se abre una copia en «Tus videos») para que la persona lo vea y lo retoque.',
     properties: { proyecto: project },
     required: ['proyecto'],
     run: (a) => core.openInApp(str(a.proyecto, 'proyecto')),

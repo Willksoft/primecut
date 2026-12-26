@@ -45,6 +45,18 @@
   padding: 8px 0;
 }
 
+.actions.start > .separator {
+  align-self: center;
+  margin: 0 4px;
+}
+
+.rail-files > .separator {
+  align-self: center;
+  width: 22px;
+  height: 1px;
+  margin: 4px 0;
+}
+
 .sections.rail {
   flex-direction: column;
   gap: 2px;

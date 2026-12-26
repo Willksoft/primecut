@@ -109,7 +109,7 @@ function Master() {
   const master = useStore((s) => s.master)
   return (
     <div className="mixer-row mixer-master" role="group" aria-label="Maestro">
-      <span className="mixer-name" title="Volumen de todo el proyecto">
+      <span className="mixer-name" title="Volumen de todo el video">
         Maestro
       </span>
       <Meter lane="master" />

@@ -495,7 +495,7 @@ export const platform = {
   agentStop: () => call<null>('agentStop'),
   /** Un proyecto que hizo el agente, tal como está en el disco. */
   agentProject: (ruta: string) => call<unknown>('agentProject', { ruta }),
-  /** Mete en «Tus proyectos» el proyecto que hizo el agente y lo devuelve para abrirlo. */
+  /** Mete en «Tus videos» el proyecto que hizo el agente y lo devuelve para abrirlo. */
   agentOpen: (ruta: string) => call<{ id: string; project: unknown }>('agentOpen', { ruta }),
   onAgent: (handler: (evento: unknown) => void) => {
     agentHandler = handler
@@ -687,7 +687,7 @@ export const platform = {
   autosave: (project: ProjectFile, duration: number, thumbnail: string | null) =>
     webview ? call<null>('autosave', { project, duration, thumbnail }) : Promise.resolve(null),
   renameProject: (project: string, name: string) => call<null>('renameProject', { project, name }),
-  duplicateProject: (project: string) => call<null>('duplicateProject', { project }),
+  duplicateProject: (project: string) => call<string>('duplicateProject', { project }),
   deleteProject: (project: string) => call<null>('deleteProject', { project }),
   /** Abre un .primecut de cualquier carpeta; null si se cancela. */
   importProject: () => call<{ id: string | null; project: unknown } | null>('importProject'),

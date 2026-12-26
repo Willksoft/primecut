@@ -775,6 +775,22 @@
   background: #2cc196;
 }
 
+.nube-al-dia[data-subiendo='true'] svg {
+  animation: nube-gira 1.2s linear infinite;
+}
+
+@keyframes nube-gira {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nube-al-dia[data-subiendo='true'] svg {
+    animation: none;
+  }
+}
+
 .nube-franja {
   display: flex;
   flex: none;

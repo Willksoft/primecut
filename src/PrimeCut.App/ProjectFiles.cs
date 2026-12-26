@@ -98,7 +98,8 @@ public sealed class ProjectFiles(string folder)
         Write(PathOf(id), data.ToJsonString());
     }
 
-    public void Duplicate(string id)
+    /// <summary>Lo copia al lado y devuelve el identificador de la copia.</summary>
+    public string Duplicate(string id)
     {
         var data = Read(PathOf(id)).AsObject();
         data["name"] = $"{data["name"]?.GetValue<string>()} (copia)";
@@ -106,6 +107,7 @@ public sealed class ProjectFiles(string folder)
         Write(PathOf(copy), data.ToJsonString());
         var thumbnail = Path.Combine(folder, id + ".jpg");
         if (File.Exists(thumbnail)) File.Copy(thumbnail, Path.Combine(folder, copy + ".jpg"));
+        return copy;
     }
 
     /// <summary>A la papelera: se puede recuperar. Los videos originales no se tocan.</summary>
@@ -157,7 +159,7 @@ public sealed class ProjectFiles(string folder)
         return id;
     }
 
-    /// <summary>Añade a «Tus proyectos» uno que llega de fuera (compartido, o la otra versión de un choque) sin abrirlo.</summary>
+    /// <summary>Añade a «Tus videos» uno que llega de fuera (compartido, o la otra versión de un choque) sin abrirlo.</summary>
     public string Add(string name, JsonElement project)
     {
         var data = JsonNode.Parse(project.GetRawText())!.AsObject();
@@ -296,10 +298,10 @@ public sealed class ProjectFiles(string folder)
     /// <summary>El identificador viene de la interfaz: solo letras y números, sin rutas.</summary>
     private string PathOf(string id) => id.All(char.IsAsciiLetterOrDigit)
         ? Path.Combine(folder, id + Extension)
-        : throw new ArgumentException("Proyecto no válido.", nameof(id));
+        : throw new ArgumentException("Ese video no se puede leer.", nameof(id));
 
     public static JsonNode Read(string path) =>
-        JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("El proyecto está vacío.");
+        JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("El video está vacío.");
 
     /// <summary>Se escribe aparte y se cambia de nombre: un corte de luz no deja el archivo a medias.</summary>
     private static void Write(string path, string text)

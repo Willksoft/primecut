@@ -322,8 +322,8 @@ export function MediaPanel() {
         <button
           className="icon media-collect"
           onClick={() => void collectProject()}
-          title="Reunir proyecto en una carpeta…"
-          aria-label="Reunir proyecto en una carpeta…"
+          title="Reunir video en una carpeta…"
+          aria-label="Reunir video en una carpeta…"
         >
           <FolderInput size={15} />
         </button>

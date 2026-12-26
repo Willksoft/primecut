@@ -830,21 +830,71 @@ progress {
     repeating-conic-gradient(light-dark(#c9ccd4, #aeb2bd) 0% 25%, light-dark(#ffffff, #eef0f4) 0% 50%) 0 0 / calc(20px / var(--zoom, 1)) calc(20px / var(--zoom, 1));
 }
 
-/* Sin nada montado: una invitación sobre el visor, que sigue viéndose por detrás. */
+/* Sin nada montado, la invitación es el propio cuadro del video: ocupa justo lo mismo, sin otra caja encima. */
+.stage:has(> .empty) {
+  container-type: size;
+}
+
 .empty {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
   flex-direction: column;
-  gap: 10px;
-  width: min(460px, calc(100% - 32px));
-  padding: 32px 24px;
-  border: 1px dashed light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.22));
-  border-radius: 12px;
-  background: light-dark(rgb(255 255 255 / 0.88), rgb(24 24 28 / 0.86));
-  color: var(--muted);
+  justify-content: center;
+  gap: 8px;
+  width: min(100cqw, 100cqh * var(--ratio));
+  height: min(100cqh, 100cqw / var(--ratio));
+  margin: auto;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0b0b0d;
+  color: rgb(255 255 255 / 0.55);
   text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* Con el visor muy bajo o muy estrecho, solo lo que cabe. */
+@container (max-height: 230px) {
+  .empty > svg {
+    display: none;
+  }
+}
+
+.empty:hover {
+  background: #101013;
+}
+
+.empty-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.empty:hover .empty-pick {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.empty-pick kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.5);
+  font: inherit;
+  font-size: 12px;
+}
+
+@container (max-height: 420px) and (max-width: 420px) {
+  .empty-pick kbd {
+    display: none;
+  }
 }
 
 .viewer-title {
@@ -871,8 +921,9 @@ progress {
 }
 
 .empty strong {
-  color: var(--text);
+  color: #fff;
   font-size: 15px;
+  font-weight: 600;
 }
 
 .transport {

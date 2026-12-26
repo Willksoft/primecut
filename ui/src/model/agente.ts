@@ -112,7 +112,7 @@ const FRASES: Record<string, string> = {
   primecut_pieza: 'Miró cómo es una pieza',
   primecut_desde_plantilla: 'Partió de una plantilla',
   primecut_borrador: 'Hizo un borrador',
-  primecut_nuevo: 'Creó el proyecto',
+  primecut_nuevo: 'Creó el video',
   primecut_capas: 'Montó capas',
   primecut_agregar_texto: 'Puso un texto',
   primecut_agregar_pieza: 'Puso una pieza',
@@ -126,7 +126,7 @@ const FRASES: Record<string, string> = {
   primecut_escenas: 'Ordenó las escenas',
   primecut_organizar: 'Ordenó las capas',
   primecut_variantes: 'Probó variantes',
-  primecut_ver: 'Leyó el proyecto',
+  primecut_ver: 'Leyó el video',
   primecut_ver_cuadros: 'Miró cómo queda',
   primecut_comparar: 'Lo comparó con la referencia',
   primecut_fidelidad: 'Midió el parecido con la referencia',
@@ -147,13 +147,13 @@ const HACIENDO: Record<string, string> = {
   primecut_guia: 'Leyendo la guía',
   primecut_catalogo: 'Buscando en el catálogo',
   primecut_muestrario: 'Mirando el muestrario',
-  primecut_nuevo: 'Creando el proyecto',
+  primecut_nuevo: 'Creando el video',
   primecut_capas: 'Montando capas',
   primecut_agregar_texto: 'Poniendo un texto',
   primecut_agregar_pieza: 'Poniendo una pieza',
   primecut_agregar_medio: 'Poniendo tu material',
   primecut_crear_pieza: 'Creando una pieza nueva',
-  primecut_ver: 'Leyendo el proyecto',
+  primecut_ver: 'Leyendo el video',
   primecut_ver_cuadros: 'Mirando cómo queda',
   primecut_revisar: 'Revisando el video',
   primecut_comparar: 'Comparando con la referencia',
@@ -219,7 +219,7 @@ export function detalle(herramienta: string, json: string): string | undefined {
     case 'primecut_agregar_pieza':
       return typeof d.tipo === 'string' ? `Puso la pieza ${d.tipo}` : typeof d.pieza === 'string' ? `Puso la pieza ${d.pieza}` : undefined
     case 'primecut_nuevo':
-      return typeof d.formato === 'string' ? `Creó el proyecto en ${d.formato}` : undefined
+      return typeof d.formato === 'string' ? `Creó el video en ${d.formato}` : undefined
     case 'primecut_ver_cuadros': {
       const s = Array.isArray(d.segundos) ? (d.segundos as unknown[]).filter((x): x is number => typeof x === 'number') : []
       return s.length ? `Miró cómo queda en ${s.slice(0, 4).map((x) => `${Math.round(x * 10) / 10} s`).join(', ')}` : undefined

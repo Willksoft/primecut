@@ -21,7 +21,7 @@ export const PAGE_H = 810
 const BASE = 1120 / PAGE_W
 
 export function paper(p: Space): void {
-  warm()
+  warm(p)
   const { g, t } = p
   g.fillStyle = PAPER
   g.fillRect(p.left, p.top, p.W, p.H)
@@ -146,7 +146,7 @@ export function appWindow(p: Space, name: string, cam: Cam, over?: () => void, l
   g.beginPath()
   g.roundRect(left, top, w, h, r)
   g.clip()
-  const image = shot(name)
+  const image = shot(name, w * p.s)
   g.imageSmoothingQuality = 'high'
   if (image) g.drawImage(image, left, top, w, h)
   g.translate(left, top)
@@ -183,7 +183,7 @@ function slot(name: string, width: number, height: number): OffscreenCanvasRende
  * solo se vuelve a pintar cuando cambia: en los huecos pequeños basta con unas veces por segundo.
  */
 export function live(p: Space, name: string, rect: Rect, scale: number, paint: (c: OffscreenCanvasRenderingContext2D, w: number, h: number) => void, radius = 8, stamp?: string): void {
-  warm()
+  warm(p)
   const [x, y, w, h] = rect
   let wide = Math.max(8, Math.min(1920, Math.round(w * scale * p.s)))
   // De 32 en 32: un acercamiento lento no obliga a repintar a cada cuadro.

@@ -9,7 +9,7 @@ export const demo = import.meta.env?.VITE_DEMO === '1'
 export const DESCARGAR = 'https://primecutpro.app/descargar'
 
 /** Lo que la demo no hace y la aplicación sí, para decirlo igual en todos los sitios. */
-export const SOLO_EN_LA_APP = 'guardar proyectos, exportar en 4K y a toda velocidad, subtítulos automáticos, voz, sonidos y el agente de IA'
+export const SOLO_EN_LA_APP = 'guardar videos, exportar en 4K y a toda velocidad, subtítulos automáticos, voz, sonidos y el agente de IA'
 
 /** Un teléfono (no una tableta): la demo tiene ahí su propia disposición (ver styles/35-telefono.css). */
 export const phone = demo && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600

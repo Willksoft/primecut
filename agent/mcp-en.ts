@@ -180,7 +180,7 @@ const TOOLS_EN_PERFIL: Record<string, English> = {
     },
   },
   primecut_intercambio: {
-    description: 'Moves a project to other editors or brings an edit from them. accion: guardar (save) {proyecto, formato: xml|edl, archivo?} writes a Final Cut 7 XML (Premiere, DaVinci) or a CMX 3600 EDL; cuts, tracks, speed, volume and markers travel, NOT texts, pieces, effects or color (listed in «noViaja»). traer (bring) {archivo, proyecto?, fps?} creates a new .primecut from an .xml or .edl; «fps» is only needed for an EDL (30 if omitted). It never overwrites. The person does it in Settings → Project → «Other editors».',
+    description: 'Moves a project to other editors or brings an edit from them. accion: guardar (save) {proyecto, formato: xml|edl, archivo?} writes a Final Cut 7 XML (Premiere, DaVinci) or a CMX 3600 EDL; cuts, tracks, speed, volume and markers travel, NOT texts, pieces, effects or color (listed in «noViaja»). traer (bring) {archivo, proyecto?, fps?} creates a new .primecut from an .xml or .edl; «fps» is only needed for an EDL (30 if omitted). It never overwrites. The person does it in Settings → Video → «Other editors».',
     props: { accion: 'guardar or traer', proyecto: 'Path of the .primecut', formato: 'xml or edl', archivo: 'The .xml or .edl', fps: 'Frames per second of the EDL' },
   },
   primecut_diagnostico: {

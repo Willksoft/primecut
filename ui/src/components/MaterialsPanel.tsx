@@ -163,7 +163,7 @@ export function MaterialsPanel({ filter = '', onFilter }: { filter?: string; onF
         onFilter={setChosen}
         hint={`${selected.length ? `Clic: se aplica a ${selected.length === 1 ? 'la capa elegida' : `las ${selected.length} capas elegidas`}.` : 'Arrastra uno sobre un texto o una forma, o elige y haz clic. Sin nada elegido, crea una capa.'} Colores, relieve, reflejos y animación: en las tarjetas de la capa, a la derecha. Las piezas de cristal y «Luz y cristal» están en Gráficos.`}
       />
-      <button className="secondary" title="Tema del proyecto y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
+      <button className="secondary" title="Tema del video y componentes de interfaz" aria-pressed={showTheme} onClick={() => setShowTheme((open) => !open)}>
         {showTheme ? 'Volver a los materiales' : 'Tema e interfaz'}
       </button>
       {showTheme && <ThemePanel />}

@@ -1,10 +1,10 @@
-import { AudioLines, Blend, Blocks, Captions, Code, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Shapes, SlidersHorizontal, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
+import { AudioLines, Blend, Blocks, Captions, Code, Download, FilePlus2, House, MediaStack, Motion, Plug, Save, Settings, Shapes, Sparkles, Sphere, Templates, Transition, Type, Upload, Video } from './icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { commands } from './commands'
 import { AgentsDialog } from './components/AgentsDialog'
-import { AgentButton, AgentScreen } from './components/AgentScreen'
-import { abrirAgente, useAgente } from './agente'
+import { AgentButton } from './components/AgentButton'
+import { abrirAgente, cerrarAgente, useAgente } from './agente'
 import { useNube } from './nube'
 import { CompoundBar } from './components/CompoundBar'
 import { SequenceBar } from './components/SequenceBar'
@@ -14,6 +14,7 @@ import { Splitter } from './components/Splitter'
 import { IconRail } from './components/IconRail'
 import { Inspector } from './components/Inspector'
 import { Library, prefetchSection } from './components/Library'
+import { Macros } from './components/Macros'
 import { LoadGuard } from './components/LoadGuard'
 import { DegradadoHolo } from './components/Logo'
 import { LayoutMenu } from './components/LayoutMenu'
@@ -40,9 +41,10 @@ import { demo, DESCARGAR, phone } from './demo'
 // Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
 // portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
 const Home = lazy(() => import('./components/Home').then((m) => ({ default: m.Home })))
+const AgentScreen = lazy(() => import('./components/AgentScreen').then((m) => ({ default: m.AgentScreen })))
 const Tableros = lazy(() => import('./components/Tableros').then((m) => ({ default: m.Tableros })))
 const DialogosNube = lazy(() => import('./components/Compartir').then((m) => ({ default: m.DialogosNube })))
-const BotonCompartir = lazy(() => import('./components/Compartir').then((m) => ({ default: m.BotonCompartir })))
+const BotonesEquipo = lazy(() => import('./components/Compartir').then((m) => ({ default: m.BotonesEquipo })))
 const FranjaCompartido = lazy(() => import('./components/Compartir').then((m) => ({ default: m.FranjaCompartido })))
 const AnimationDialog = lazy(() => import('./components/AnimationDialog').then((m) => ({ default: m.AnimationDialog })))
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })))
@@ -95,6 +97,7 @@ export function App() {
   const home = useStore((s) => s.screen === 'home')
   const tableros = useNube((s) => s.abierta)
   const nube = useNube((s) => s.dialogo !== null)
+  const agente = useAgente((s) => s.abierta)
   const library = useLayout((s) => s.library)
   const closed = useLibraryPanel((s) => s.closed)
   const inspector = useLayout((s) => s.inspector)
@@ -291,7 +294,13 @@ export function App() {
       </LoadGuard>
 
       <SettingsDialog dialog={help} section={settingsPage} onSection={setSettingsPage} />
-      <AgentScreen onOtros={openAgents} />
+      {agente && (
+        <LoadGuard resetKey="agente" onClose={cerrarAgente}>
+          <Suspense fallback={null}>
+            <AgentScreen onOtros={openAgents} />
+          </Suspense>
+        </LoadGuard>
+      )}
       <AgentsDialog dialog={agents} />
     </div>
   )
@@ -336,14 +345,14 @@ function FileButtons({ onSettings, rail = false }: { onSettings: () => void; rai
   const saveName = asking ? 'Guardar' : 'Guardar una copia'
   return (
     <>
-      <button className="icon" onClick={commands.goHome} {...tip(`Mis proyectos${hint('Pantalla de inicio')}`)} aria-label="Mis proyectos">
+      <button className="icon" onClick={commands.goHome} {...tip(`Mis videos${hint('Pantalla de inicio')}`)} aria-label="Mis videos">
         <House size={17} />
       </button>
-      <button className="icon" onClick={commands.newProject} {...tip(`Proyecto nuevo${hint('Proyecto nuevo')}`)} aria-label="Proyecto nuevo">
+      <button className="icon" onClick={commands.newProject} {...tip(`Video nuevo${hint('Video nuevo')}`)} aria-label="Video nuevo">
         <FilePlus2 size={17} />
       </button>
-      <button className="icon" onClick={onSettings} {...tip(rail ? 'Configuración' : 'Configuración: proyecto, mi biblioteca, ajustes y ayuda')} aria-label="Configuración">
-        <SlidersHorizontal size={17} />
+      <button className="icon" onClick={onSettings} {...tip(rail ? 'Configuración' : 'Configuración: video, mi biblioteca, ajustes y ayuda')} aria-label="Configuración">
+        <Settings size={17} />
       </button>
       <button
         className="icon"
@@ -356,6 +365,13 @@ function FileButtons({ onSettings, rail = false }: { onSettings: () => void; rai
       <button className="icon" onClick={commands.saveProject} disabled={asking ? !unsaved : empty} {...tip(`${saveName}${hint('Guardar una copia…')}`)} aria-label={saveName}>
         <Save size={17} />
       </button>
+      {!phone && <span className="separator" />}
+      {(hosted || import.meta.env.DEV) && !served && !phone && (
+        <Suspense fallback={null}>
+          <BotonesEquipo tip={tip} />
+        </Suspense>
+      )}
+      {!phone && <Macros className="icon" size={17} tip={tip} />}
     </>
   )
 }
@@ -491,11 +507,6 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
         </div>
       )}
       <div className="actions">
-        {hosted && !served && (
-          <Suspense fallback={null}>
-            <BotonCompartir />
-          </Suspense>
-        )}
         <LayoutMenu />
         {demo ? (
           <a className="secondary demo-download" href={DESCARGAR} target="_blank" rel="noreferrer" title="Demo web: no se guarda nada. La aplicación para Windows es gratis.">

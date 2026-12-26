@@ -1,4 +1,4 @@
-<!-- fuente: README.md 02bd35f4188b -->
+<!-- fuente: README.md eacff2aa030d -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -59,7 +59,7 @@ the AI agent.
 | Disk | About 800 MB installed, FFmpeg included, and up to 2 GB of preview cache | SSD |
 | Components | WebView2 (comes with Windows 11 and with Edge on Windows 10). FFmpeg, included in the installer | — |
 | Internet | Not needed to edit or export. Only for the catalog fonts and the maps the first time, to download the subtitle model and to notify of new versions | — |
-| AI (optional) | Node.js 24, included in the installer. An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
+| AI (optional) | Node.js 24: the app sets it up by itself the first time it is needed (92 MB). An AI program (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) or a provider key for the «Agent» («Agente») screen | — |
 
 **Mac and Linux (not tried yet):** the same application in its own window. Mac for Apple Silicon and Intel, with
 FFmpeg from Homebrew (`brew install ffmpeg`); Linux as `.AppImage` and `.deb` (x64 and ARM64), with the system's FFmpeg
@@ -97,8 +97,8 @@ the same).
 .\publicar.cmd
 ```
 
-**Installed:** see [Download](#descargar). Each installer brings the help, the agents and AI control with Node
-included, and the sounds for the templates.
+**Installed:** see [Download](#descargar). Each installer brings the help, the agents, AI control and the
+sounds for the templates. Node downloads by itself the first time an AI or a video with code needs it.
 
 ### Installer
 
@@ -127,14 +127,15 @@ entry and the installed application notifies on opening.
 
 ## Home and projects
 
-When you open it, the home screen appears: **New project** («Proyecto nuevo», with a name), your last project to continue, the ready-made
-projects and the list with thumbnails, sorted by date or name. From each card you can rename, duplicate
-or delete (it goes to the trash; your videos are not touched). Projects are in `Documentos\Prime Cut Pro`. At the top:
+When you open it, the home screen appears: **New video** («Video nuevo», with a name), your last video to continue, the templates
+and the list with thumbnails, sorted by date or name. The three dots on each card open, rename, duplicate,
+delete (it goes to the trash; the files you used are not touched) or add it to a project in your spaces. Each video is a
+`.primecut` file in `Documentos\Prime Cut Pro`. At the top:
 **Open file** («Abrir archivo», a `.primecut` from anywhere) and **Settings** («Ajustes»).
 
-The name of the open project is shown above the viewer.
+The name of the open video is shown above the viewer.
 
-**Project settings** («Configuración del proyecto»; the little bars icon, next to Home («Inicio»)): name, format, **resolution** (720p to 4K),
+**Video settings** («Configuración del video»; the gear, next to Home («Inicio»)): name, format, **resolution** (720p to 4K),
 **frames per second** (24 to 60), **your logo on all branded pieces**, gather into a folder and save a
 copy. Resolution and frames are saved with the project and applied when exporting with re-encoding.
 
@@ -143,7 +144,7 @@ they are not prepared again. It takes up at most about 2 GB (only the oldest is 
 
 ### Spaces, projects and clients
 
-On the home screen, **Spaces** («Espacios») organizes your videos:
+**Spaces** («Espacios»), on the home screen and at the top left of the editor, organizes your videos:
 
 - **Space:** who sees it. **My space** («Mi espacio») is private and works without an account; team spaces are shared.
 - **Project:** a client, a campaign or whatever you prefer.
@@ -191,7 +192,7 @@ system, no animation.
 
 ## Settings and help
 
-The gear (top right, or **Settings** («Ajustes») on the home screen):
+The gear next to Home, or **Settings** («Configuración») on the home screen:
 
 | Section | What it has |
 |---|---|
@@ -253,6 +254,9 @@ If a video in the project is no longer where it was and you do not point to it w
 
 ### Editing
 
+- **Macros** (the button at the top left): record what you do on a clip (`Ctrl+Shift+M`) and repeat it on others with one
+  touch; `Alt+1` to `Alt+9` use yours. Eight come ready: soft entrances, camera moving in, cinema look, slow
+  motion… Each one is undone with a single `Ctrl+Z`.
 - **Undo in one clip** (`Ctrl+Alt+Z` or right-click): takes back the last thing that changed in it without touching the rest.
 - **Preview before adding:** the brackets button in the library; `I` and `O` mark the part that gets added.
 - **Replace** (`R`): puts the chosen file from the library where the selected clip was.
@@ -781,7 +785,7 @@ A file is never overwritten: if the name exists, a number is added.
 
 **HDR:** with HDR videos in the edit, **Keep HDR** («Conservar HDR») exports 10-bit HEVC. Texts, pieces and layers go on top without losing it; sections with filters, effects, motion, blending or glass over the video come out in normal color, and the viewer always shows normal color.
 
-**Other editors:** *Project settings → Other editors* («Otros editores») saves an **XML** (Premiere, DaVinci, Final Cut 7) or an **EDL**, and brings them in too (**Import edit**, «Traer montaje», on the home screen). Cuts, tracks, speed, volume and markers travel; text, pieces, effects and color do not.
+**Other editors:** *Video settings → Other editors* («Otros editores») saves an **XML** (Premiere, DaVinci, Final Cut 7) or an **EDL**, and brings them in too (**Import edit**, «Traer montaje», on the home screen). Cuts, tracks, speed, volume and markers travel; text, pieces, effects and color do not.
 
 With `I`/`O` marks you can export **only the selected range**, and **Add to queue** («Añadir a la cola») lets you export several in a row; the queue is still there even if you close the application. **Markers** are saved as chapters (MP4, MOV, MKV, WebM and M4A) and the list can be copied for the YouTube description.
 
@@ -834,7 +838,7 @@ edit projects. Everything is in this repository, with no keys and no cost:
 | **Instructions** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | What each agent reads when it opens the repository |
 
 With the application installed you do not need the repository: **Settings → Agents** («Configuración → Agentes») connects in one go the programs
-it finds on the computer, using the Node that comes with the installer. By hand, the MCP configuration is:
+it finds on the computer and sets up Node if it is missing. By hand, the MCP configuration is:
 
 ```json
 { "mcpServers": { "primecut": { "command": "node", "args": ["ruta/a/agent/mcp.ts"] } } }

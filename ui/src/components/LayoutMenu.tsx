@@ -1,5 +1,5 @@
 /** El botón de distribuciones: un menú con un dibujo de cómo queda cada una. */
-import { LayoutPanelLeft } from '../icons'
+import { LayoutTres } from '../icons'
 import { LAYOUTS, type LayoutId } from '../model/layouts'
 import { setPref, usePrefs } from '../preferences'
 import { Dropdown } from './Dropdown'
@@ -34,7 +34,7 @@ export function LayoutMenu() {
       label="Distribución"
       value={layout}
       onPick={(id) => setPref('layout', id as LayoutId)}
-      icon={<LayoutPanelLeft size={17} aria-hidden />}
+      icon={<LayoutTres size={17} aria-hidden />}
       title="Distribución de la ventana"
       wide={300}
       options={LAYOUTS.map((l) => ({ id: l.id, label: l.name, hint: l.hint, art: <Thumb id={l.id} /> }))}

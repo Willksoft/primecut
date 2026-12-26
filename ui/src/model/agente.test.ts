@@ -61,7 +61,7 @@ test('agente: con lo que pide cada orden, la bitácora dice qué hizo en concret
   ]
   assert.deepEqual(
     bitacora(registros, true).map((l) => l.texto),
-    ['Creó el proyecto en 9:16', 'Buscó «logo reveal» en piezas', 'Montó 3 capas: el fondo y «Café Oliva»…', 'Ajustó una capa', 'Pensando el siguiente paso'],
+    ['Creó el video en 9:16', 'Buscó «logo reveal» en piezas', 'Montó 3 capas: el fondo y «Café Oliva»…', 'Ajustó una capa', 'Pensando el siguiente paso'],
   )
   // Mientras una orden corre, lo dice en gerundio; lo que dijo el modelo antes de lo último hecho no se repite.
   const corriendo = bitacora([...registros, llamada('e', 'primecut_ver_cuadros', { segundos: [1, 2] })], true)

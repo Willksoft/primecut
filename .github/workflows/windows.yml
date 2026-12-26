@@ -24,8 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # Exacta: empaquetar-ia.mjs mete este Node en el instalador y comprueba su huella (v24.17.0 oficial).
-          node-version: 24.17.0
+          node-version: 24
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -50,6 +49,16 @@ jobs:
         continue-on-error: true
         run: ./src/PrimeCut.Vst/compilar.ps1
 
+      - name: Acceso a Google (si está el secreto)
+        shell: pwsh
+        env:
+          GOOGLE_CLIENTE: ${{ secrets.GOOGLE_CLIENTE }}
+        run: |
+          if (-not $env:GOOGLE_CLIENTE) { 'Sin el secreto: Espacios sale sin conexión con Google.' >> $env:GITHUB_STEP_SUMMARY; exit 0 }
+          $archivo = Join-Path $env:RUNNER_TEMP 'google-cliente.json'
+          [IO.File]::WriteAllText($archivo, $env:GOOGLE_CLIENTE)
+          "PRIMECUT_GOOGLE=$archivo" >> $env:GITHUB_ENV
+
       - name: Programa
         shell: pwsh
         run: |
@@ -61,39 +70,8 @@ jobs:
       - name: Piezas de IA
         run: node tools/empaquetar-ia.mjs app
 
-      - name: Inno Setup y FFmpeg
-        shell: pwsh
-        run: |
-          choco upgrade innosetup -y --no-progress
-          # El «full» de gyan.dev, como el de instalador.cmd: el «essentials» (paquete ffmpeg) no trae el filtro whisper de
-          # los subtítulos automáticos ni libsvtav1, y en Windows no hay otro camino para ellos.
-          choco install ffmpeg-full -y --no-progress
-
-          # crear.ps1 necesita el ffmpeg.exe de verdad (no el acceso directo de Chocolatey) y la licencia en la carpeta
-          # de arriba de «bin». Se deja todo ordenado en una carpeta propia y se falla con un mensaje claro si falta algo.
-          $raiz = Join-Path $env:ChocolateyInstall 'lib\ffmpeg-full'
-          $real = Get-ChildItem -LiteralPath $raiz -Recurse -Filter ffmpeg.exe -File | Select-Object -First 1
-          if (-not $real) { throw "No encuentro ffmpeg.exe dentro de $raiz." }
-          $bin = $real.Directory.FullName
-          $filtros = & (Join-Path $bin 'ffmpeg.exe') -hide_banner -filters 2>$null | Out-String
-          $codecs = & (Join-Path $bin 'ffmpeg.exe') -hide_banner -encoders 2>$null | Out-String
-          foreach ($falta in @(@('whisper', $filtros), @('libsvtav1', $codecs), @('libx265', $codecs), @('rubberband', $filtros), @('zscale', $filtros))) {
-            if ($falta[1] -notmatch "\b$($falta[0])\b") { throw "Este FFmpeg no trae $($falta[0]): la aplicación lo necesita." }
-          }
-          $licencia = $null
-          $carpeta = Split-Path $bin
-          for ($i = 0; $i -lt 3 -and $carpeta -and -not $licencia; $i++) {
-            $licencia = Get-ChildItem -LiteralPath $carpeta -File -ErrorAction SilentlyContinue |
-              Where-Object { $_.Name -match '^(LICENSE|COPYING)(\.txt|\.GPLv3)?$' } | Select-Object -First 1
-            $carpeta = Split-Path $carpeta
-          }
-          if (-not $licencia) { throw "No encuentro la licencia de FFmpeg junto a $bin; sin ella no se puede incluir en el instalador." }
-          $destino = Join-Path $env:RUNNER_TEMP 'ffmpeg'
-          New-Item -ItemType Directory -Force -Path (Join-Path $destino 'bin') | Out-Null
-          Copy-Item -Path (Join-Path $bin '*') -Destination (Join-Path $destino 'bin') -Recurse -Force
-          Copy-Item -LiteralPath $licencia.FullName -Destination (Join-Path $destino 'LICENSE') -Force
-          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $destino 'bin')
-          "FFmpeg: $bin → $destino (licencia: $($licencia.Name))"
+      - name: Inno Setup
+        run: choco upgrade innosetup -y --no-progress
 
       - name: Instalador
         id: instalador

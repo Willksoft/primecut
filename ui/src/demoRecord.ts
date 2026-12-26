@@ -18,7 +18,7 @@ export async function recordProject(onProgress: (fraction: number) => void, sign
   const format = recordingFormat()
   if (!format) throw new Error('Este navegador no puede grabar video. Prueba con Chrome, Edge o Safari al día.')
   const length = player.duration
-  if (!(length > 0)) throw new Error('El proyecto está vacío.')
+  if (!(length > 0)) throw new Error('El video está vacío.')
   const tap = player.recordingTap()
   if (!tap) throw new Error('No se encontró el visor.')
   const backdrop = player.backdrop

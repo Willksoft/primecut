@@ -4,7 +4,7 @@
 #
 #   -SinInterfaz   no repite «npm run build» (si ui\dist ya está al día)
 #
-# Necesita el SDK de Windows 10/11 (makeappx y makepri), Python con Pillow (iconos), Node 24 y FFmpeg.
+# Necesita el SDK de Windows 10/11 (makeappx y makepri), Python con Pillow (iconos) y Node 24. FFmpeg lo pone tools\ffmpeg.ps1.
 param([switch]$SinInterfaz)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
@@ -32,7 +32,7 @@ function Invoke-Paso([string]$nombre, [scriptblock]$paso) {
 foreach ($carpeta in $pkg, $pri) { if (Test-Path -LiteralPath $carpeta) { Remove-Item -LiteralPath $carpeta -Recurse -Force } }
 New-Item -ItemType Directory -Force -Path $pkg, $pri | Out-Null
 
-# 1. La aplicación, como en publicar.cmd: interfaz, anfitrión VST, ejecutable y la parte de las IA con su Node.
+# 1. La aplicación, como en publicar.cmd: interfaz, anfitrión VST, ejecutable y la parte de las IA.
 if (-not $SinInterfaz) { Invoke-Paso 'Interfaz' { npm --prefix (Join-Path $root 'ui') run build } }
 Invoke-Paso 'Plugins VST' { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'src\PrimeCut.Vst\compilar.ps1') }
 Invoke-Paso 'Aplicación' {
@@ -41,12 +41,9 @@ Invoke-Paso 'Aplicación' {
 }
 Invoke-Paso 'Agentes' { node (Join-Path $root 'tools\empaquetar-ia.mjs') $pkg }
 
-# 2. FFmpeg dentro, con su licencia, como en el instalador. winget deja en el PATH un enlace: se usa el archivo de verdad.
-$ffmpeg = (Get-Command ffmpeg.exe).Source
-$link = (Get-Item -LiteralPath $ffmpeg).Target
-if ($link) { $ffmpeg = @($link)[0] }
-$bin = Split-Path $ffmpeg
-Copy-Item -LiteralPath $ffmpeg, (Join-Path $bin 'ffprobe.exe') -Destination $pkg -Force
+# 2. FFmpeg dentro, con su licencia, como en el instalador.
+$bin = & (Join-Path $root 'tools\ffmpeg.ps1')
+Copy-Item -Path (Join-Path $bin 'ffmpeg.exe'), (Join-Path $bin 'ffprobe.exe'), (Join-Path $bin '*.dll') -Destination $pkg -Force
 Copy-Item -LiteralPath (Join-Path (Split-Path $bin) 'LICENSE') -Destination (Join-Path $pkg 'FFmpeg-LICENSE.txt') -Force
 
 # 3. Fuera lo que no hace falta para ejecutar.

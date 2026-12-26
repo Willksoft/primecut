@@ -8,6 +8,7 @@ import { elegirConversacion, nuevaConversacion, quitarConversacion, useAgente, v
 import { Folder, FolderOpen, FolderPlus, Plus, Puzzle, Settings, SlidersHorizontal, Trash2 } from '../icons'
 import { useStore } from '../store'
 import { locale } from '../i18n/lang'
+import { estadoDe } from './AgentButton'
 
 /** «hace 5 min», «ayer»… para la lista. */
 export function hace(ms: number, ahora = Date.now()): string {
@@ -18,16 +19,6 @@ export function hace(ms: number, ahora = Date.now()): string {
   if (s < 2 * 86_400) return 'ayer'
   if (s < 30 * 86_400) return `${Math.floor(s / 86_400)} d`
   return new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-}
-
-/** Lo que dice el punto de cada conversación. */
-export function estadoDe(c: Conversacion, enMarcha: string | null): 'trabajando' | 'pregunta' | 'decidir' | 'listo' | 'parado' | null {
-  if (c.id === enMarcha) return 'trabajando'
-  const fin = c.turnos.at(-1)?.resumen
-  if (fin?.estado === 'pregunta') return 'pregunta'
-  if (c.conflicto || (!c.proyectoId && c.resultado)) return 'decidir'
-  if (!fin) return null
-  return fin.estado === 'terminado' ? 'listo' : 'parado'
 }
 
 const ESTADOS = { trabajando: 'trabajando', pregunta: 'te pregunta algo', decidir: 'espera que decidas', listo: 'terminado', parado: 'parado' } as const
@@ -48,7 +39,7 @@ function Fila({ c, activa, enMarcha }: { c: Conversacion; activa: boolean; enMar
         )}
       </button>
       {estado !== 'trabajando' && (
-        <button className="icon agente-quitar" onClick={() => quitarConversacion(c.id)} aria-label={`Quitar «${c.titulo}» de la lista`} title="Quitar de la lista (el proyecto no se borra)">
+        <button className="icon agente-quitar" onClick={() => quitarConversacion(c.id)} aria-label={`Quitar «${c.titulo}» de la lista`} title="Quitar de la lista (el video no se borra)">
           <Trash2 size={13} />
         </button>
       )}
@@ -101,13 +92,13 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
     })
 
   return (
-    <nav className="agente-lado" id="agente-lado" aria-label="Proyectos y conversaciones">
+    <nav className="agente-lado" id="agente-lado" aria-label="Videos y conversaciones">
       <div className="agente-acciones">
-        <button className="agente-accion agente-nueva borde-holo" onClick={() => nuevaConversacion()} title="Sobre el proyecto abierto o, si está vacío, un video nuevo">
+        <button className="agente-accion agente-nueva borde-holo" onClick={() => nuevaConversacion()} title="Sobre el video abierto o, si está vacío, uno nuevo">
           <Plus size={16} aria-hidden /> Nueva conversación
         </button>
         <button className="agente-accion" onClick={() => nuevaConversacion(null)} title="Un video nuevo desde cero">
-          <FolderPlus size={16} aria-hidden /> Proyecto nuevo
+          <FolderPlus size={16} aria-hidden /> Video nuevo
         </button>
         <button className="agente-accion" onClick={onOtros} title="Conecta Claude Code, Codex, Cursor y otros programas por MCP">
           <Puzzle size={16} aria-hidden /> Otros programas
@@ -116,18 +107,18 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
 
       <div className="agente-secciones">
         <section>
-          <Apartado titulo="Proyectos">
+          <Apartado titulo="Videos">
             <button
               className="icon"
               onClick={() => setSoloConConversaciones((s) => !s)}
               aria-pressed={soloConConversaciones}
               aria-label="Solo los que tienen conversaciones"
-              title={soloConConversaciones ? 'Enseñar todos los proyectos' : 'Solo los que tienen conversaciones'}
+              title={soloConConversaciones ? 'Enseñar todos los videos' : 'Solo los que tienen conversaciones'}
             >
               <SlidersHorizontal size={14} />
             </button>
           </Apartado>
-          {lista.length === 0 && <p className="agente-nada">{q ? 'Nada con ese nombre.' : 'Aún no hay proyectos.'}</p>}
+          {lista.length === 0 && <p className="agente-nada">{q ? 'Nada con ese nombre.' : 'Aún no hay videos.'}</p>}
           <ul>
             {lista.map((p) => {
               const suyas = (porProyecto.get(p.id) ?? []).filter(coincide)
@@ -146,7 +137,7 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
                       <span>{p.name}</span>
                       {p.id === abierto && <small>abierto</small>}
                     </button>
-                    <button className="icon" onClick={() => nuevaConversacion(p.id)} aria-label={`Conversación nueva en «${p.name}»`} title="Conversación nueva en este proyecto">
+                    <button className="icon" onClick={() => nuevaConversacion(p.id)} aria-label={`Conversación nueva en «${p.name}»`} title="Conversación nueva en este video">
                       <Plus size={14} />
                     </button>
                   </div>
@@ -166,7 +157,7 @@ export function AgentSidebar({ onOtros }: { onOtros: () => void }) {
 
         <section>
           <Apartado titulo="Conversaciones">
-            <button className="icon" onClick={() => nuevaConversacion(null)} aria-label="Conversación nueva para un video nuevo" title="Un video nuevo, sin proyecto">
+            <button className="icon" onClick={() => nuevaConversacion(null)} aria-label="Conversación nueva para un video nuevo" title="Un video nuevo">
               <Plus size={14} />
             </button>
           </Apartado>

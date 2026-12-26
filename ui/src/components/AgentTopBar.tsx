@@ -105,8 +105,8 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
                   cerrarBusqueda()
                 }
               }}
-              placeholder="Buscar proyectos y conversaciones"
-              aria-label="Buscar proyectos y conversaciones"
+              placeholder="Buscar videos y conversaciones"
+              aria-label="Buscar videos y conversaciones"
             />
             {busqueda !== '' && (
               <button className="icon" onClick={cerrarBusqueda} aria-label="Borrar la búsqueda">
@@ -115,7 +115,7 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
             )}
           </label>
         ) : (
-          <button className="icon" onClick={() => setBuscando(true)} aria-label="Buscar" title="Buscar proyectos y conversaciones">
+          <button className="icon" onClick={() => setBuscando(true)} aria-label="Buscar" title="Buscar videos y conversaciones">
             <Search size={16} />
           </button>
         )}

@@ -1,17 +1,19 @@
 /**
  * Un proyecto a la vista: sus carpetas y las portadas de sus videos. Pulsar un video lo abre en el editor, como en el inicio, y
- * los tres puntos enseñan sus datos. Las columnas por estado son la otra vista (Tableros.tsx).
+ * los tres puntos abren su menú: datos, nombre, duplicar, mover o quitar. Las columnas por estado son la otra vista (Tableros.tsx).
  */
 import { useState, type DragEvent } from 'react'
 import { useCompartido } from '../compartido'
-import { Ellipsis, Film, Folder } from '../icons'
-import { crearCarpeta, guardarEn, moverTarjeta, type Carpeta, type Estado, type Tarjeta } from '../model/tablero'
+import { Copy, Ellipsis, Film, Folder, Info, Pencil, Play, Trash2 } from '../icons'
+import { cambiarTarjeta, crearCarpeta, guardarEn, moverTarjeta, type Carpeta, type Estado, type Tarjeta } from '../model/tablero'
 import { tocar } from '../nube'
 import type { ProjectSummary } from '../platform'
 import { useStore } from '../store'
-import { abrirProyecto, anadirVideo, proyectoAqui } from '../videos'
+import { abrirProyecto, anadirVideo, duplicarVideo, proyectoAqui, quitarVideo } from '../videos'
 import { Anadir } from './Anadir'
 import { DatosVideo } from './DatosVideo'
+import { MenuButton, type MenuItem } from './ModuleHeader'
+import { PedirNombre } from './PedirNombre'
 
 const VIDEO = 'application/x-tarjeta'
 
@@ -54,11 +56,26 @@ function FichaCarpeta({ id, carpeta, fija, onAbrir }: { id: string; carpeta: Car
   )
 }
 
-function FichaVideo({ id, tarjeta, estado, estados, elegida, fija, onDatos }: { id: string; tarjeta: Tarjeta; estado: Estado; estados: Estado[]; elegida: boolean; fija: boolean; onDatos: () => void }) {
+function FichaVideo({ id, tarjeta, estado, estados, carpetas, elegida, fija, onDatos }: { id: string; tarjeta: Tarjeta; estado: Estado; estados: Estado[]; carpetas: Carpeta[]; elegida: boolean; fija: boolean; onDatos: () => void }) {
   const proyectos = useStore((s) => s.projects)
   const vinculos = useCompartido((s) => s.vinculos)
   const portada = proyectoAqui(tarjeta.proyecto, proyectos, vinculos)?.thumbnail
   const empezado = Boolean(tarjeta.proyecto)
+  const [nombrando, setNombrando] = useState(false)
+  const pasar = (carpeta: string) => () => tocar(id, (doc, quien, en) => guardarEn(doc, tarjeta.id, carpeta, quien, en))
+  const opciones: MenuItem[] = [
+    { id: 'abrir', label: empezado ? 'Abrir en el editor' : 'Empezar a editar', icon: <Play size={15} />, disabled: fija && !empezado, run: () => void abrirProyecto(id, tarjeta) },
+    { id: 'datos', label: 'Detalles', icon: <Info size={15} />, run: onDatos },
+  ]
+  if (!fija) {
+    opciones.push(
+      { id: 'nombre', label: 'Cambiar nombre', icon: <Pencil size={15} />, run: () => setNombrando(true) },
+      { id: 'duplicar', label: 'Duplicar', icon: <Copy size={15} />, run: () => void duplicarVideo(id, tarjeta) },
+      { id: 'quitar', label: 'Quitar del proyecto', icon: <Trash2 size={15} />, run: () => void quitarVideo(id, tarjeta) },
+      ...carpetas.filter((c) => c.id !== tarjeta.carpeta).map((c): MenuItem => ({ id: c.id, label: c.nombre, group: 'Mover a la carpeta', icon: <Folder size={15} />, run: pasar(c.id) })),
+      ...(tarjeta.carpeta ? [{ id: 'fuera', label: 'Fuera de carpetas', group: 'Mover a la carpeta', icon: <Folder size={15} />, run: pasar('') }] : []),
+    )
+  }
   return (
     <article className="video-ficha" data-id={tarjeta.id} data-elegida={elegida} draggable={!fija} onDragStart={arrastrar(tarjeta.id)}>
       <button className="video-portada" onClick={() => (empezado || !fija ? void abrirProyecto(id, tarjeta) : onDatos())} title={empezado ? 'Abrir en el editor' : 'Empezar a editar'} aria-label={tarjeta.titulo} translate="no">
@@ -68,10 +85,9 @@ function FichaVideo({ id, tarjeta, estado, estados, elegida, fija, onDatos }: { 
         <strong translate="no" title={tarjeta.titulo}>
           {tarjeta.titulo}
         </strong>
-        <button className="icon" onClick={onDatos} aria-pressed={elegida} aria-label={`Detalles de ${tarjeta.titulo}`} title="Detalles">
-          <Ellipsis size={16} />
-        </button>
+        <MenuButton compact label={`Opciones de ${tarjeta.titulo}`} title="Opciones" icon={<Ellipsis size={16} />} items={opciones} />
       </header>
+      {nombrando && <PedirNombre valor={tarjeta.titulo} onListo={(titulo) => tocar(id, (doc, quien, en) => cambiarTarjeta(doc, tarjeta.id, { titulo }, quien, en))} onClose={() => setNombrando(false)} />}
       <div className="video-datos">
         <label className="video-estado">
           <i style={{ background: estado.color }} aria-hidden />
@@ -125,7 +141,7 @@ export function Cuadricula({ id, estados, carpetas, carpeta, filtrando, libres, 
           </div>
         )}
         {videos.map(({ estado, tarjeta }) => (
-          <FichaVideo key={tarjeta.id} id={id} tarjeta={tarjeta} estado={estado} estados={estados} elegida={tarjeta.id === elegida} fija={fija} onDatos={() => onDatos(tarjeta.id)} />
+          <FichaVideo key={tarjeta.id} id={id} tarjeta={tarjeta} estado={estado} estados={estados} carpetas={carpetas} elegida={tarjeta.id === elegida} fija={fija} onDatos={() => onDatos(tarjeta.id)} />
         ))}
       </div>
       {filtrando && !videos.length && <p className="cuadricula-nada">Ningún video</p>}

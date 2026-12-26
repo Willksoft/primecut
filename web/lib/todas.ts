@@ -65,6 +65,7 @@ export const grupos: Grupo[] = [
     funciones: [
       { nombre: 'Subtítulos automáticos', texto: 'La frase entera, con decenas de estilos, o desde un .srt.' },
       { nombre: 'Captions', texto: 'Palabra por palabra, al ritmo de la voz.' },
+      { nombre: 'Traducir subtítulos', texto: 'Los pasa a otro idioma con tu IA, con el mismo estilo y los mismos tiempos.', desde: '1.9.2' },
       { nombre: 'Voz en off y narrador', texto: 'Graba tu voz o deja que lea el texto una voz de Windows.' },
       { nombre: 'Elegir la mejor toma', texto: 'Encuentra las frases que repetiste y se queda con la mejor de cada una. Con tu guion, las ordena.', desde: '1.9.0' },
       { nombre: 'Cortar por el texto', texto: 'Tacha palabras y desaparecen del video.' },
@@ -97,6 +98,8 @@ export const grupos: Grupo[] = [
       { nombre: '99 transiciones', texto: 'Zoom, latigazo, giros o la escena rota en baldosas, con sus ajustes.' },
       { nombre: 'Elegir el trozo antes de añadirlo', texto: 'Marca entrada y salida de un video y entra solo esa parte.' },
       { nombre: 'Reemplazar un clip', texto: 'Cambia el archivo y conserva su sitio y su duración.' },
+      { nombre: 'Macros', texto: 'Graba lo que haces en un clip y repítelo en otros con un toque. Vienen ocho listos.', desde: '1.9.2' },
+      { nombre: 'Deshacer en un solo clip', texto: 'Vuelve atrás sus últimos cambios y deja el resto como está.', desde: '1.9.2' },
       { nombre: 'Multicámara', texto: 'Las cámaras se alinean por el sonido y cambias de una a otra con las teclas 1, 2, 3…' },
       { nombre: 'Pantalla dividida', texto: 'Reparte varios clips en columnas, filas o cuadrícula.' },
       { nombre: 'Velocidad y cámara lenta', texto: 'Curvas de velocidad y cámara lenta fluida, que calcula los cuadros que faltan.' },
@@ -113,6 +116,9 @@ export const grupos: Grupo[] = [
     titulo: 'Proyectos y equipo',
     texto: 'Tu forma de trabajar, guardada y lista para compartir.',
     funciones: [
+      { nombre: 'Espacios', texto: 'Tus videos en proyectos y carpetas, con estado, cliente y fecha.', desde: '1.9.2' },
+      { nombre: 'En equipo', texto: 'Compartidos por tu Google Drive: se edita por turnos y se ve quién cambió qué.', desde: '1.9.2' },
+      { nombre: 'Enviar a tu cliente', texto: 'Lo ve, lo comenta y lo aprueba en su navegador.', desde: '1.9.2' },
       { nombre: 'Tu biblioteca', texto: 'Guarda estilos, efectos y piezas, y llévalos a otro equipo.' },
       { nombre: 'Packs', texto: 'Instala o comparte colecciones de textos, efectos y sonidos.' },
       { nombre: 'Proyecto empaquetado', texto: 'El proyecto y sus archivos en uno solo.' },

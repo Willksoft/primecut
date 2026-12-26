@@ -291,9 +291,11 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
   const lanes = [...new Set(overlays.map((i) => i.lane))]
 
   const transitions = windows(clips)
+  /** El clip entero, aunque aquí solo esté un tramo suyo: con él se cuentan sus animaciones. */
+  const entire = (clip: Clip) => clip.trimmed ?? { from: clip.from, rate: speedOf(clip), before: 0, whole: length(clip) }
   /** Las propiedades de un video o una foto, como un efecto animado más. Los textos las dibujan ellos. */
   const ownEffect = (clip: Clip): LayerEffectApplied | null =>
-    clip.fx && !clip.title ? { id: LAYER_EFFECT, amount: 1, layer: { fx: clip.fx, keys: clip.fxKeys, shift: clip.from, rate: speedOf(clip) } } : null
+    clip.fx && !clip.title ? { id: LAYER_EFFECT, amount: 1, layer: { fx: clip.fx, keys: clip.fxKeys, shift: entire(clip).from, rate: entire(clip).rate } } : null
   /** Con otra capa de recorte, las dos y sus movimientos viajan juntas para dibujarse de una vez. */
   const matted = (clip: Clip, start: number): Clip => {
     const found = clip.title && clip.matte ? links.get(clip.matte.link) : undefined
@@ -305,8 +307,8 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
       title: other.title!,
       keys: other.keys,
       ease: other.keyEase,
-      offset: start - other.at + other.from - clip.from,
-      length: length(other),
+      offset: start - entire(clip).before - (other.at - entire(other).before) + entire(other).from - entire(clip).from,
+      length: entire(other).whole,
       invert: clip.matte!.invert,
       ...(clip.matte!.mode ? { mode: clip.matte!.mode } : {}),
       ...(clip.matte!.luma ? { luma: true } : {}),
@@ -327,68 +329,73 @@ export function compose(clips: Clip[], items: Item[], canvas: Size, sizeOf: (med
       title = { ...title, graphic: { ...title.graphic, blur: undefined, shutter: pieceBlur(clip) * amount } }
     }
     // Con algo animado, el dibujo necesita saber cuánto se recortó del principio.
-    return isKeyed(title) && clip.from ? { ...title, fxShift: clip.from } : title
+    return isKeyed(title) && entire(clip).from ? { ...title, fxShift: entire(clip).from } : title
   }
   /** Los efectos cuya fuerza cambia llevan el reloj de la capa. */
-  const clocked = (clip: Clip) => (clip.effects ?? []).map((e) => (e.amountKeys ? { ...e, clock: { shift: clip.from, rate: speedOf(clip) } } : e))
+  const clocked = (clip: Clip) => (clip.effects ?? []).map((e) => (e.amountKeys ? { ...e, clock: { shift: entire(clip).from, rate: entire(clip).rate } } : e))
   const layerOf = (source: Clip, start: number, a: number, b: number): Layer => build(matted(effective(source), start), start, a, b)
-  const build = (clip: Clip, start: number, a: number, b: number): Layer => ({
-    clipId: clip.id,
-    mediaId: clip.mediaId,
-    from: sourceAt(clip, a - start),
-    to: sourceAt(clip, b - start),
-    at: a,
-    ...(clip.curve
-      ? { speed: speedOf(clip), ramp: { ...rampOf(clip.from, clip.to, clip.curve), start } }
-      : speedOf(clip) === 1
-        ? {}
-        : { speed: clip.speed }),
-    geometry: geometry(sizeOf(clip.mediaId), canvas, clip.look),
-    plain: isDefault(clip.look) && isNeutral(clip.color) && !clip.filter && !clip.effects?.length && !clip.fx && !mixes(clip) && !clip.curve,
-    ...(isNeutral(clip.color) ? {} : { color: clip.color }),
-    // Con propiedades animadas, el dibujo necesita saber cuánto se recortó del principio.
-    ...(clip.title ? { title: titled(clip), titleAt: a - start, titleLength: length(clip) } : {}),
-    ...(clip.mediaId === ADJUSTMENT ? { adjust: true, plain: false, seeThrough: true } : {}),
-    ...(clip.effects?.some((e) => e.id.startsWith('a-')) || ownEffect(clip) ? { fxAt: a - start } : {}),
-    ...(hasMotion(clip.motion) ? { move: clip.motion, moveAt: a - start, moveLength: length(clip), plain: false, seeThrough: true } : {}),
-    ...(hasMotion(clip.motion) && (ownBlur(clip) !== undefined || amount !== 1) ? { moveBlur: moveBlur(clip) * amount } : {}),
-    // Lo que se mezcla o se transparenta nunca tapa lo de debajo.
-    ...(sizeOf(clip.mediaId).seeThrough || mixes(clip) ? { seeThrough: true } : {}),
-    ...(blendOf(clip.blend) ? { blend: clip.blend } : {}),
-    ...(mixes(clip) && clip.opacity !== undefined ? { opacity: clip.opacity } : {}),
-    ...(clip.filter ? { filter: clip.filter } : {}),
-    ...(clip.effects?.length || ownEffect(clip) ? { effects: [...clocked(clip), ...(ownEffect(clip) ? [ownEffect(clip)!] : [])] } : {}),
-    ...(clip.chroma ? { chroma: clip.chroma, plain: false, seeThrough: true } : {}),
-    // El recorte vale mientras el clip use el mismo archivo que se analizó.
-    ...(clip.cutout?.on && validFor(clip.cutout, clip.mediaId) ? { cutout: clip.cutout, plain: false, seeThrough: true } : {}),
-    ...(clip.mask ? (animatedMask(clip) ? { plain: false, seeThrough: true } : { mask: clip.mask, plain: false, seeThrough: true }) : {}),
-    // En un video o una foto la máscara animada la dibuja el visor con el reloj de la capa.
-    ...(clip.mask && clip.maskKeys && !clip.title ? { maskMotion: { keys: clip.maskKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start } : {}),
-    ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
-    ...(clip.cornerKeys?.length && !clip.title
-      ? { cornerMotion: { keys: clip.cornerKeys, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start, plain: false, seeThrough: true }
-      : {}),
-    ...(clip.puppet?.pins.length ? { puppet: { ...clip.puppet, shift: clip.from, rate: speedOf(clip) }, fxAt: a - start, plain: false, seeThrough: true } : {}),
-    ...(clip.layerStyle && !clip.title && clip.mediaId !== ADJUSTMENT ? { layerStyle: clip.layerStyle, plain: false, seeThrough: true } : {}),
-    // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
-    ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT
-      ? {
-          keyed: placing(clip, a - start, start),
-          plain: false,
-          seeThrough: true,
-          // Con «mantener» salta de una clave a otra sin recorrido: no hay movimiento que emborronar.
-          ...(keyBlur(clip) * amount > 0 && clip.keyEase !== 'hold' ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
-        }
-      : {}),
-    // Una capa de efectos no se mueve ni crece, pero sí se funde: de sus claves solo cuenta la opacidad.
-    ...(clip.mediaId === ADJUSTMENT && isPlaced(clip) ? { keyed: fading(placing(clip, a - start, start), geometry(sizeOf(clip.mediaId), canvas, clip.look)) } : {}),
-    // En 3D se inclina con perspectiva después de colocarla.
-    ...(is3D(clip) && clip.mediaId !== ADJUSTMENT ? { solid: solidOf(clip, a - start, start), plain: false, seeThrough: true } : {}),
-    // Recortada: lo que tape depende de la otra capa.
-    ...(clip.title?.cutout ? { plain: false, seeThrough: true } : {}),
-    // De un compuesto que se funde entero: se pinta con las suyas en una imagen aparte (ver player.ts).
-    ...(clip.fadeGroup ? { group: { id: clip.fadeGroup.id, opacityAt: groupFade(clip.fadeGroup.keys, a - start) }, plain: false, seeThrough: true } : {}),
-  })
+  const build = (clip: Clip, start: number, a: number, b: number): Layer => {
+    const { from: first, rate, before, whole } = entire(clip)
+    /** Segundos del clip entero ya pasados al empezar la capa: el reloj de todo lo que se anima. */
+    const passed = before + a - start
+    return {
+      clipId: clip.id,
+      mediaId: clip.mediaId,
+      from: sourceAt(clip, a - start),
+      to: sourceAt(clip, b - start),
+      at: a,
+      ...(clip.curve
+        ? { speed: speedOf(clip), ramp: { ...rampOf(clip.from, clip.to, clip.curve), start } }
+        : speedOf(clip) === 1
+          ? {}
+          : { speed: clip.speed }),
+      geometry: geometry(sizeOf(clip.mediaId), canvas, clip.look),
+      plain: isDefault(clip.look) && isNeutral(clip.color) && !clip.filter && !clip.effects?.length && !clip.fx && !mixes(clip) && !clip.curve,
+      ...(isNeutral(clip.color) ? {} : { color: clip.color }),
+      // Con propiedades animadas, el dibujo necesita saber cuánto se recortó del principio.
+      ...(clip.title ? { title: titled(clip), titleAt: passed, titleLength: whole } : {}),
+      ...(clip.mediaId === ADJUSTMENT ? { adjust: true, plain: false, seeThrough: true } : {}),
+      ...(clip.effects?.some((e) => e.id.startsWith('a-')) || ownEffect(clip) ? { fxAt: passed } : {}),
+      ...(hasMotion(clip.motion) ? { move: clip.motion, moveAt: passed, moveLength: whole, plain: false, seeThrough: true } : {}),
+      ...(hasMotion(clip.motion) && (ownBlur(clip) !== undefined || amount !== 1) ? { moveBlur: moveBlur(clip) * amount } : {}),
+      // Lo que se mezcla o se transparenta nunca tapa lo de debajo.
+      ...(sizeOf(clip.mediaId).seeThrough || mixes(clip) ? { seeThrough: true } : {}),
+      ...(blendOf(clip.blend) ? { blend: clip.blend } : {}),
+      ...(mixes(clip) && clip.opacity !== undefined ? { opacity: clip.opacity } : {}),
+      ...(clip.filter ? { filter: clip.filter } : {}),
+      ...(clip.effects?.length || ownEffect(clip) ? { effects: [...clocked(clip), ...(ownEffect(clip) ? [ownEffect(clip)!] : [])] } : {}),
+      ...(clip.chroma ? { chroma: clip.chroma, plain: false, seeThrough: true } : {}),
+      // El recorte vale mientras el clip use el mismo archivo que se analizó.
+      ...(clip.cutout?.on && validFor(clip.cutout, clip.mediaId) ? { cutout: clip.cutout, plain: false, seeThrough: true } : {}),
+      ...(clip.mask ? (animatedMask(clip) ? { plain: false, seeThrough: true } : { mask: clip.mask, plain: false, seeThrough: true }) : {}),
+      // En un video o una foto la máscara animada la dibuja el visor con el reloj de la capa.
+      ...(clip.mask && clip.maskKeys && !clip.title ? { maskMotion: { keys: clip.maskKeys, shift: first, rate }, fxAt: passed } : {}),
+      ...(clip.corners ? { corners: clip.corners, plain: false, seeThrough: true } : {}),
+      ...(clip.cornerKeys?.length && !clip.title
+        ? { cornerMotion: { keys: clip.cornerKeys, shift: first, rate }, fxAt: passed, plain: false, seeThrough: true }
+        : {}),
+      ...(clip.puppet?.pins.length ? { puppet: { ...clip.puppet, shift: first, rate }, fxAt: passed, plain: false, seeThrough: true } : {}),
+      ...(clip.layerStyle && !clip.title && clip.mediaId !== ADJUSTMENT ? { layerStyle: clip.layerStyle, plain: false, seeThrough: true } : {}),
+      // Se mueve por el cuadro: no se sabe de antemano si tapa lo de debajo.
+      ...((isPlaced(clip) || (clip.follow && links.has(clip.follow.link))) && clip.mediaId !== ADJUSTMENT
+        ? {
+            keyed: placing(clip, a - start, start),
+            plain: false,
+            seeThrough: true,
+            // Con «mantener» salta de una clave a otra sin recorrido: no hay movimiento que emborronar.
+            ...(keyBlur(clip) * amount > 0 && clip.keyEase !== 'hold' ? { smear: true, ...(ownBlur(clip) !== undefined || amount !== 1 ? { smearAmount: keyBlur(clip) * amount } : {}) } : {}),
+          }
+        : {}),
+      // Una capa de efectos no se mueve ni crece, pero sí se funde: de sus claves solo cuenta la opacidad.
+      ...(clip.mediaId === ADJUSTMENT && isPlaced(clip) ? { keyed: fading(placing(clip, a - start, start), geometry(sizeOf(clip.mediaId), canvas, clip.look)) } : {}),
+      // En 3D se inclina con perspectiva después de colocarla.
+      ...(is3D(clip) && clip.mediaId !== ADJUSTMENT ? { solid: solidOf(clip, a - start, start), plain: false, seeThrough: true } : {}),
+      // Recortada: lo que tape depende de la otra capa.
+      ...(clip.title?.cutout ? { plain: false, seeThrough: true } : {}),
+      // De un compuesto que se funde entero: se pinta con las suyas en una imagen aparte (ver player.ts).
+      ...(clip.fadeGroup ? { group: { id: clip.fadeGroup.id, opacityAt: groupFade(clip.fadeGroup.keys, a - start) }, plain: false, seeThrough: true } : {}),
+    }
+  }
   /** La cámara 3D que manda en ese instante: la encendida de la pista más alta que dure entonces (ver cameras.ts). */
   const cameras = items.filter((i) => i.cam)
   const cameraNow = (time: number): Camera => viewing ?? (cameras.length ? (cameraAt(cameras, time, canvas.width / canvas.height) ?? NO_CAMERA) : NO_CAMERA)

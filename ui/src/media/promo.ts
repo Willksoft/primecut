@@ -20,6 +20,7 @@ import { mock, shot, warm } from './promoassets'
 import {
   appWindow, BLUE, camera, caption, cover, cursor, INK, kindNamed, letters, live, MUTED, opening, paper, PAPER, piece, pieceTitle,
   WHOLE, windowScale, wordByWord, type Cam, type Rect,
+  PAGE_W,
 } from './promokit'
 import { expoInOut, expoOut, mixed, overshoot, phase, rows } from './stage'
 
@@ -327,9 +328,10 @@ function panel(p: Space, name: string, x: number, y: number, width: number, scro
   g.beginPath()
   g.roundRect(x, y, width, high, 14)
   g.clip()
-  const image = shot(name)
+  const image = shot(name, k * PAGE_W * p.s)
   g.imageSmoothingQuality = 'high'
-  if (image) g.drawImage(image, crop[0] * 2, crop[1] * 2, crop[2] * 2, crop[3] * 2, x, y - scroll, width, high)
+  const m = image ? image.width / PAGE_W : 1
+  if (image) g.drawImage(image, crop[0] * m, crop[1] * m, crop[2] * m, crop[3] * m, x, y - scroll, width, high)
   if (mark) box(g, x + mark[0] * k - 3, y + (mark[1] - crop[1]) * k - 3 - scroll, 80 * k + 6, 80 * k + 6, 7, undefined, BLUE, 3.5)
   g.restore()
   return high
@@ -480,7 +482,7 @@ const FULL: Rect = [-640, -360, 1280, 720]
 
 DRAW['pc-burst'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   g.fillStyle = '#0b0b0e'
   g.fillRect(p.left, p.top, p.W, p.H)
   if (t < BURST) {
@@ -667,7 +669,7 @@ export function chip(p: Space, text: string, x: number, y: number, size = 22): v
 
 DRAW['pc-flash'] = wide((p) => {
   const { g, t, b } = p
-  warm()
+  warm(p)
   const [mode = 'piezas', ...words] = rows(b.second)
   const marks = mode === 'palabras' ? HITS : FLASH
   let i = 0

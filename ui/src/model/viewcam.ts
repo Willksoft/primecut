@@ -8,7 +8,7 @@ import { DISTANCE, orient, type Camera } from './solid3d.ts'
 export type ViewId = 'active' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom' | 'custom'
 
 export const VIEWS: { id: ViewId; name: string; about: string }[] = [
-  { id: 'active', name: 'Cámara activa', about: 'Lo que ve la cámara encendida del proyecto (sin ninguna, la de siempre)' },
+  { id: 'active', name: 'Cámara activa', about: 'Lo que ve la cámara encendida del video (sin ninguna, la de siempre)' },
   { id: 'front', name: 'Frontal', about: 'De frente, sin mover nada: la cámara de siempre' },
   { id: 'back', name: 'Atrás', about: 'Desde detrás de la escena' },
   { id: 'left', name: 'Izquierda', about: 'Desde el lado izquierdo: se ve a qué profundidad está cada capa' },

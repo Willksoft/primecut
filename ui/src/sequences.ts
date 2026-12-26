@@ -97,7 +97,7 @@ export function addSequence(copy = false, name?: string): number | null {
   if (!ready()) return null
   const list = stored()
   if (list.length >= MAX_SEQUENCES) {
-    notify(`Un proyecto admite hasta ${MAX_SEQUENCES} líneas de tiempo.`)
+    notify(`Un video admite hasta ${MAX_SEQUENCES} líneas de tiempo.`)
     return null
   }
   const now = list.find((s) => s.id === get().sequence) ?? list[0]

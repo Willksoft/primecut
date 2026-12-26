@@ -57,7 +57,7 @@ el agente de IA.
 | Disco | Unos 800 MB instalada, con FFmpeg incluido, y hasta 2 GB de caché de vistas previas | SSD |
 | Componentes | WebView2 (viene con Windows 11 y con Edge en Windows 10). FFmpeg, incluido en el instalador | — |
 | Internet | No hace falta para editar ni exportar. Solo para las letras del catálogo y los mapas la primera vez, bajar el modelo de subtítulos y avisar de versiones nuevas | — |
-| IA (opcional) | Node.js 24, incluido en el instalador. Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
+| IA (opcional) | Node.js 24: la aplicación lo prepara sola la primera vez que hace falta (92 MB). Un programa de IA (Claude Code, Codex, Gemini CLI, Cursor, VS Code, OpenCode…) o la clave de un proveedor para la pantalla «Agente» | — |
 
 **Mac y Linux (sin probar todavía):** la misma aplicación en una ventana propia. Mac para Apple Silicon e Intel, con
 FFmpeg de Homebrew (`brew install ffmpeg`); Linux como `.AppImage` y `.deb` (x64 y ARM64), con FFmpeg y zenity del
@@ -95,8 +95,8 @@ funciona igual).
 .\publicar.cmd
 ```
 
-**Instalado:** ver [Descargar](#descargar). Cada instalador trae la ayuda, los agentes y el control por IA con Node
-incluido, y los sonidos de las plantillas.
+**Instalado:** ver [Descargar](#descargar). Cada instalador trae la ayuda, los agentes, el control por IA y los
+sonidos de las plantillas. Node se descarga solo la primera vez que una IA o un video con código lo necesitan.
 
 ### Instalador
 
@@ -124,14 +124,15 @@ entrada y la aplicación instalada avisa al abrir.
 
 ## Inicio y proyectos
 
-Al abrir aparece la pantalla de inicio: **Proyecto nuevo** (con nombre), tu último proyecto para seguir, los proyectos
-listos y la lista con miniaturas, ordenada por fecha o nombre. Desde cada tarjeta se puede cambiar el nombre, duplicar
-o borrar (va a la papelera; tus videos no se tocan). Los proyectos están en `Documentos\Prime Cut Pro`. Arriba:
+Al abrir aparece la pantalla de inicio: **Video nuevo** (con nombre), tu último video para seguir, las plantillas
+y la lista con miniaturas, ordenada por fecha o nombre. Los tres puntos de cada tarjeta abren, cambian el nombre, duplican,
+borran (va a la papelera; los archivos que usaste no se tocan) o lo añaden a un proyecto de tus espacios. Cada video es un
+archivo `.primecut` en `Documentos\Prime Cut Pro`. Arriba:
 **Abrir archivo** (un `.primecut` de cualquier sitio) y **Ajustes**.
 
-El nombre del proyecto abierto se ve arriba del visor.
+El nombre del video abierto se ve arriba del visor.
 
-**Configuración del proyecto** (el icono de barritas, junto a Inicio): nombre, formato, **resolución** (720p a 4K),
+**Configuración del video** (la rueda dentada, junto a Inicio): nombre, formato, **resolución** (720p a 4K),
 **fotogramas por segundo** (24 a 60), **tu logo en todas las piezas con marca**, reunir en una carpeta y guardar una
 copia. Resolución y fotogramas se guardan con el proyecto y se aplican al exportar recodificando.
 
@@ -140,7 +141,7 @@ no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más anti
 
 ### Espacios, proyectos y clientes
 
-En el inicio, **Espacios** ordena los videos:
+**Espacios** (en el inicio y arriba a la izquierda del editor) ordena los videos:
 
 - **Espacio:** quién lo ve. **Mi espacio** es privado y funciona sin cuenta; los de equipo se comparten.
 - **Proyecto:** un cliente, una campaña o lo que prefieras.
@@ -186,7 +187,7 @@ el inicio, en la pantalla del agente, con un diálogo abierto o en una ventana e
 
 ## Ajustes y ayuda
 
-El engranaje (arriba a la derecha, o **Ajustes** en el inicio). La interfaz está en **español y en inglés** (sigue el idioma del sistema); los textos de tus videos no cambian.
+La rueda dentada, junto a Inicio, o **Configuración** en la pantalla de inicio. La interfaz está en **español y en inglés** (sigue el idioma del sistema); los textos de tus videos no cambian.
 
 | Apartado | Qué tiene |
 |---|---|
@@ -251,6 +252,9 @@ Si un video del proyecto ya no está donde estaba y no lo indicas al abrir, sus 
 
 ### Montaje
 
+- **Macros** (el botón de arriba a la izquierda): graba lo que haces en un clip (`Ctrl+Mayús+M`) y repítelo en otros con un
+  toque; `Alt+1` a `Alt+9` usan los tuyos. Vienen ocho listos: entradas suaves, cámara que se acerca, look de cine, cámara
+  lenta… Cada uno se deshace con un solo `Ctrl+Z`.
 - **Deshacer en un clip** (`Ctrl+Alt+Z` o clic derecho): vuelve atrás lo último que cambió en él sin tocar el resto.
 - **Revisar antes de añadir:** el botón de corchetes en la biblioteca; `I` y `O` marcan el trozo que se añade.
 - **Reemplazar** (`R`): pone el archivo elegido en la biblioteca donde estaba el clip seleccionado.
@@ -887,7 +891,7 @@ Nunca se sobrescribe un archivo: si el nombre existe, se numera.
 capas van encima sin perderlo; los tramos con filtros, efectos, movimiento, fusiones o cristal sobre el video salen en color
 normal, y el visor siempre enseña color normal.
 
-**Otros editores:** *Configuración del proyecto → Otros editores* guarda un **XML** (Premiere, DaVinci, Final Cut 7) o una
+**Otros editores:** *Configuración del video → Otros editores* guarda un **XML** (Premiere, DaVinci, Final Cut 7) o una
 **EDL**, y también los trae (**Traer montaje** en el inicio). Viajan cortes, pistas, velocidad, volumen y marcadores; no los
 textos, las piezas, los efectos ni el color.
 
@@ -946,7 +950,7 @@ editar proyectos. Todo está en este repositorio, sin claves ni coste:
 | **Instrucciones** | [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) | Lo que lee cada agente al abrir el repositorio |
 
 Con la aplicación instalada no hace falta el repositorio: **Configuración → Agentes** conecta de una vez los programas
-que encuentra en el equipo, con el Node que trae el instalador. A mano, la configuración MCP es:
+que encuentra en el equipo y prepara Node si falta. A mano, la configuración MCP es:
 
 ```json
 { "mcpServers": { "primecut": { "command": "node", "args": ["ruta/a/agent/mcp.ts"] } } }

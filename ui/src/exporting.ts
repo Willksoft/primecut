@@ -102,11 +102,11 @@ export function exportProblem(state: State): string | null {
     return 'Los videos del timeline tienen distinto tamaño u orientación: hay que recodificar.'
   const first = firstPicture(state)
   if (first && ((state.fps && Math.abs(state.fps - first.fps) > 0.05) || (state.resolution && Math.min(first.width, first.height) !== state.resolution)))
-    return 'El proyecto pide otra resolución u otros fotogramas: hay que recodificar.'
+    return 'El video pide otra resolución u otros fotogramas: hay que recodificar.'
   if (first && state.format !== 'auto') {
     const canvas = projectCanvas(state)
     if (Math.abs(canvas.width / canvas.height - first.width / first.height) > 0.01)
-      return 'El formato del proyecto cambia la forma del video: hay que recodificar.'
+      return 'El formato elegido cambia la forma del video: hay que recodificar.'
   }
   return null
 }
@@ -494,7 +494,7 @@ async function prepareExport(settings: ExportSettings): Promise<ExportJob | null
   // vez de exportar sin ello.
   const visor = [...state.clips, ...state.items.filter((i) => i.lane > 0 && !i.hidden)].some(needsVisor) && !(settings.mode === 'full' && /^(mp3|m4a|wav|flac|opus)$/.test(settings.format))
   if (visor && !composed) {
-    notify(settings.hdr ? 'Con zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa no se puede conservar el HDR: desmárcalo para exportar.' : 'Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa: expórtalo recodificando a video (MP4, MOV…), sin fondo transparente y con la forma del proyecto.')
+    notify(settings.hdr ? 'Con zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa no se puede conservar el HDR: desmárcalo para exportar.' : 'Este video tiene zonas tapadas, máscaras que siguen, imágenes pegadas a una superficie, marionetas o sombras y contornos de capa: expórtalo recodificando a video (MP4, MOV…), sin fondo transparente y con la forma del video.')
     return null
   }
   return { picture, settings: output, mix, canvas, titles: [...titles.values()], drawn, fps, chapters, luts, composed, ...(visor ? { visor } : {}) }
@@ -809,7 +809,7 @@ export async function queueExport(settings: ExportSettings): Promise<void> {
   const job = await prepareWhole(settings)
   if (!job) return
   // La cola se guarda sin los cuadros del visor: sin ellos, una cara tapada saldría destapada.
-  if (job.visor) return notify('Este proyecto tiene zonas tapadas, máscaras que siguen, imágenes pegadas o marionetas: expórtalo directamente, sin la cola.')
+  if (job.visor) return notify('Este video tiene zonas tapadas, máscaras que siguen, imágenes pegadas o marionetas: expórtalo directamente, sin la cola.')
   const name = `${settings.name}.${settings.mode === 'full' ? settings.format : 'mp4'}`
   const { media } = get()
   const saved = withPaths({ ...job, composed: undefined }, (id) => media[id].info.path)

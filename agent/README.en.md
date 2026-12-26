@@ -1,4 +1,4 @@
-<!-- fuente: agent/README.md e7274390f6e0 -->
+<!-- fuente: agent/README.md 2cde4bdde420 -->
 # Prime Cut Pro for agents: skill, MCP and console
 
 *[Español](README.md) · English*
@@ -28,6 +28,11 @@ The agent follows the same path a person would:
 | Subtitles, voice, silences, stabilize, reverse, object tracking, vertical… | `primecut_acciones` |
 | Export the video (when you ask) | `primecut_exportar` |
 | Continue a project of yours | `primecut_proyectos` |
+| Sort the videos by client, with folders, state, date and comments | `primecut_espacios` |
+| Repeat the same changes on several clips | `primecut_acciones` (`macros`, `macro`, `grabarMacro`, `terminarMacro`) |
+| Write the video in code, or one per row of a table | `primecut_codigo`, `primecut_variantes` |
+| Take it to another computer or another editor | `primecut_paquete`, `primecut_intercambio` |
+| Every command, with its fields | `primecut_guia` with `tema: "herramientas"` |
 | Cameras for 3D layers: type, lens, moves, depth of field, on and off | `primecut_catalogo` with `que: "camaras"`, then `primecut_capas` (an `ajuste` layer with `camara`, `lente`, `movimiento`, `campo`, `activa`) |
 
 The full method and the layer format are in `primecut_guia` (the skill). The quality numbers (timing, entrances,
@@ -98,18 +103,15 @@ permission or the Windows file-picker windows. It is tested end to end with `nod
 ## With the installed app
 
 `publicar.cmd` puts the console and the server in a single file (`primecut.mjs`) in `app\agent`, with the guides and
-without the code. The installer **includes the official Node** (v24.17.0, in `node\`, with its license):
-`publicar.cmd` copies it from the Node running the script, checking its SHA-256 against the one published by nodejs.org
-(and downloads the license from GitHub once into `tools/licencias/`, or uses `PRIMECUT_NODE_LICENSE`). It updates with
-the app; whoever installs it downloads or updates nothing and opens no terminal. The AI editor starts it in the
-background, without a window, when needed.
+without the code. Node is **not in the installer**: the app opens and edits without it.
+The first time it is needed (the agent, connecting an AI program or a video with code) the official one downloads by
+itself (92 MB) and is checked against the SHA-256 published by nodejs.org. If the computer already has Node 24 or later,
+that one is used; an older one is left as it is. The AI editor starts it in the background, without a window, when needed.
 
 In **Configuración → Agentes**, when the permission is turned on the app offers to connect at once the programs it
 sees on the computer (Claude Code, Codex, Gemini, Cursor, VS Code, OpenCode, Windsurf, Antigravity, Claude desktop),
-and «Conectar» (Connect) does it one by one; it keeps a copy of the previous file. If the bundled Node is missing (a
-build from source or a portable folder), it uses the computer's if it is 24 or later and, if not, the «Descargar»
-(Download) button fetches the official one into `%LOCALAPPDATA%\Prime Cut Pro\node` (on Mac and Linux, the official
-package for that system, checked against its checksum). FFmpeg is only needed to analyze sample videos. The person
+and «Conectar» (Connect) does it one by one; it keeps a copy of the previous file. Node can also be set up
+beforehand with the «Descargar» (Download) button (on Mac and Linux, the official package for that system). FFmpeg is only needed to analyze sample videos. The person
 presses the buttons: the AI cannot.
 
 ## Using it inside this repository

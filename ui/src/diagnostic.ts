@@ -40,7 +40,7 @@ export async function saveDiagnostic(): Promise<void> {
       // Sin permiso del portapapeles (pasa con la ventana sin foco): el informe queda igualmente guardado.
       copied = false
     }
-    notify(copied ? 'Informe guardado y copiado. Mándalo desde primecutpro.app/soporte; no lleva tus proyectos.' : 'Informe guardado. Mándalo desde primecutpro.app/soporte; no lleva tus proyectos.', {
+    notify(copied ? 'Informe guardado y copiado. Mándalo desde primecutpro.app/soporte; no lleva tus videos.' : 'Informe guardado. Mándalo desde primecutpro.app/soporte; no lleva tus videos.', {
       kind: 'success',
       key: 'diagnostic',
     })
