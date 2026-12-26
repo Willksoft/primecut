@@ -12,6 +12,7 @@ import { everyClip, flatten } from './model/compound'
 import { maskImage } from './media/mask'
 import { Player } from './media/player'
 import { tidy } from './media/tidy'
+import { recordarExportado } from './cliente'
 import { exportMark } from './crash'
 import { compose, isDefault, type Layer, type Segment, type Size, windows } from './model/compose'
 import { pictureTrack, type Speaker } from './model/connected'
@@ -545,6 +546,7 @@ function composable(state: State, settings: ExportSettings, canvas: Size, luts =
 
 /** `prepared`: segundos que pasó la interfaz dibujando antes de entregar al motor. */
 const exported = (result: ExportSummary, prepared: number) => {
+  recordarExportado(result.path)
   // El tiempo de verdad: lo de aquí más lo del motor (sin contar lo que se tarde en elegir dónde guardar).
   const total = prepared + result.seconds
   const took = total < 60 ? `${total.toFixed(1)} s` : `${Math.floor(Math.round(total) / 60)} min ${Math.round(total) % 60} s`

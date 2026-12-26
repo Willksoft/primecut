@@ -346,6 +346,26 @@ ejecute otro archivo.
 
 ---
 
+## 12. Tableros, equipo y Google Drive
+
+Lo compartido no tiene servidor propio: cada tablero, espacio o proyecto es un documento JSON en el Drive de quien lo crea.
+`ui/src/model/nube.ts` lo junta campo a campo (gana lo último que se escribió), así que dos personas pueden cambiar tarjetas
+distintas a la vez; `tablero.ts` y `espacio.ts` son sus reglas, y `ui/src/compartido.ts` lleva los turnos de un proyecto.
+En C#, `GoogleAccount.cs` entra en el navegador de la persona, `DriveFiles.cs` sube y baja y `MainWindow.Cloud.cs` los une.
+
+El acceso a Google no está en el código público. Quien compile su copia crea en Google Cloud un cliente OAuth «App de
+escritorio», con las API de Drive y de Picker y solo el permiso `drive.file`, y guarda
+`{"id": "…", "clave": "…"}` en `%USERPROFILE%\.primecut\google-cliente.json` (o da la ruta en `PRIMECUT_GOOGLE`): se incluye al compilar. Sin él todo
+funciona menos compartir. Nunca se sube al repositorio.
+
+La autoprueba `nube` recorre entrar, compartir, turnos, espacio y cliente contra un Google simulado en el mismo equipo:
+
+```powershell
+.\tests\autoprueba.ps1 -App "<carpeta>\Prime Cut Pro.exe" -Prueba nube
+```
+
+---
+
 ## Después de programar algo
 
 1. Que la IA también lo alcance: `agent/` y la skill (`agent/skills/primecut`, con sus copias iguales en

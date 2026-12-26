@@ -24,14 +24,14 @@ Editor de video para Windows. Tú montas el proyecto (`.primecut`), miras cómo 
 
 Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primecut_escenas` (un proyecto y un encargo por escena) y `primecut_unir`. El recorrido a mano (analizar → medir → muestrario → capas → seguir → comparar) está en `recrear`.
 
-## Órdenes (todas siguen disponibles)
+## Órdenes
 
 - **Guía y estado:** `primecut_guia`, `primecut_diagnostico`, `primecut_mas`.
 - **Referencia:** `primecut_borrador`, `primecut_analizar_video`, `primecut_estudiar`, `primecut_cuadros_video`, `primecut_cadencia`, `primecut_ajustar`, `primecut_medir`, `primecut_seguir`, `primecut_color`, `primecut_audio_del_video`.
 - **Proyecto y montaje:** `primecut_nuevo`, `primecut_plantillas`, `primecut_desde_plantilla`, `primecut_proyectos`, `primecut_abrir`, `primecut_ajustes`, `primecut_duracion`, `primecut_ver`, `primecut_capas`, `primecut_crear_pieza`, `primecut_agregar_pieza`, `primecut_agregar_texto`, `primecut_agregar_medio`, `primecut_cambiar`, `primecut_quitar`, `primecut_logo`, `primecut_logo_sin_fondo`, `primecut_intro_logo`, `primecut_en_vivo`, `primecut_codigo`.
 - **Catálogo y biblioteca:** `primecut_catalogo`, `primecut_muestrario`, `primecut_pieza`, `primecut_referencia`, `primecut_biblioteca`, `primecut_marca`.
 - **Internet:** `primecut_web` (buscar, leer páginas, letras libres), `primecut_traer`.
-- **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_versiones`, `primecut_intercambio` (XML/EDL), `primecut_servidor` (la app para un navegador).
+- **Lo que hace la aplicación:** `primecut_acciones`, `primecut_quitar_fondo`, `primecut_exportar`, `primecut_lote`, `primecut_estimar`, `primecut_variantes`, `primecut_paquete`, `primecut_tableros` (tarjetas y clientes), `primecut_versiones`, `primecut_intercambio` (XML/EDL), `primecut_servidor` (la app para un navegador).
 - **Interfaces, SVG y Lottie:** `primecut_interfaz`, `primecut_svg`, `primecut_lottie`.
 - **Organizar y animar:** `primecut_organizar`, `primecut_estados`.
 - **Mirar y revisar:** `primecut_ver_cuadros`, `primecut_comparar`, `primecut_revisar`, `primecut_fidelidad`.
@@ -49,7 +49,7 @@ Con otros agentes: `primecut_estudiar` (el video entero en una llamada), `primec
 - `tecnicas` — recetario de plantillas (curvas, escalonado, títulos cinéticos, transiciones, rótulos, logos) con sus campos.
 - `formato` — cómo es un archivo `.primecut`.
 - `problemas` — cada error y su arreglo.
-- `piezas` — catálogo de motion graphics por grupos (generado).
+- `piezas` — catálogo de piezas por grupos.
 - `sonidos` — sonidos y música de la biblioteca.
 - `capas` — tipos, propiedades, claves y animación; `capas-3d`, `capas-animadores`, `capas-avanzado` (materiales, máscaras, transiciones).
 - `personas` — quitar el fondo y pasar capas por detrás.

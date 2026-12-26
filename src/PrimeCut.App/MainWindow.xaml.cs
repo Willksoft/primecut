@@ -392,7 +392,13 @@ public partial class MainWindow : Window
                 Post(new { type = "notice", text = why });
                 throw new InvalidOperationException(why);
             }
-            switch (kind)
+            if (kind.StartsWith("nube", StringComparison.Ordinal) || kind.StartsWith("tablero", StringComparison.Ordinal))
+            {
+                var (known, answer) = await CloudAsync(kind, root);
+                if (!known) throw new ArgumentException("Orden no válida.");
+                result = answer;
+            }
+            else switch (kind)
             {
                 case "import":
                     var dialog = new OpenFileDialog { Filter = VideoFilter, Multiselect = true };

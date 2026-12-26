@@ -8,6 +8,7 @@ import { parseTema } from './model/interfaz'
 import { duration, type Clip } from './model/timeline'
 import { exportMark, fallen } from './crash'
 import { hosted, platform, type MediaDto } from './platform'
+import { vigilante } from './vigilante'
 import { type Snapshot, appended, askMore, discardVoiceover, dismiss, emptyTimeline, leaveAllCompounds, loading, notify, player, proxyRequested, register, setMarks, snapshot, wholeTimeline, get, set } from './store'
 
 export const currentProject = (): ProjectFile => {
@@ -35,6 +36,7 @@ export const projectData = (): ProjectFile => currentProject()
 
 /** Mientras se carga un proyecto no se escribe: se perdería lo que aún no ha llegado. */
 let restoring = false
+export const isRestoring = (): boolean => restoring
 let autosaveTimer = 0
 /** Cancela el guardado que esté esperando. */
 function stopAutosave(): void {
@@ -144,6 +146,7 @@ export async function saveNow(): Promise<boolean> {
     fresh = dropped = null
     localStorage.removeItem(recoveryKey(id))
     if (get().unsaved) set({ unsaved: false })
+    vigilante.guardado(id)
     return true
   } catch (e) {
     notify(`No se pudo guardar el proyecto: ${(e as Error).message}`, { kind: 'error' })
@@ -423,6 +426,7 @@ async function offerRecovery(id: string): Promise<void> {
 export async function goHome(): Promise<void> {
   player.pause()
   if (!(await leaveProject())) return
+  void vigilante.salir() // sigue por detrás: no hace falta esperar para volver al inicio
   await platform.closeProject()
   await dropDiscarded()
   reset(null, null)

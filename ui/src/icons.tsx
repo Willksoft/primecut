@@ -254,6 +254,9 @@ export const Settings2 = draw('sliders-two', all(P('M4 7.5h8.8M17.6 7.5H20M4 16.
 export const SlidersHorizontal = path('sliders', 'M4 6h8M16 6h4M14 3.8v4.4M4 12h3M11 12h9M9 9.8v4.4M4 18h10M18 18h2M16 15.8v4.4')
 export const Keyboard = draw('keyboard', all(R(2.8, 6, 18.4, 12, 4.4), P('M8.5 14.3h7'), dot(7, 10.2), dot(10.3, 10.2), dot(13.7, 10.2), dot(17, 10.2)))
 export const User = draw('user', all(C(12, 8, 4.2), P('M4.5 20c.4-3.9 3.4-6 7.5-6s7.1 2.1 7.5 6')))
+/** Varias personas: compartir y lo compartido. */
+export const Mail = draw('mail', all(R(3, 4.8, 18, 14.4, 4.4), P('M6.8 9.2l3.4 2.6c1.1.8 2.5.8 3.6 0l3.4-2.6')))
+export const Users = draw('users', all(C(9, 8.2, 3.7), P('M2.6 19.4c.3-3.4 2.9-5.2 6.4-5.2s6.1 1.8 6.4 5.2M15.8 4.9c1.7.3 2.8 1.6 2.8 3.3s-1.1 3-2.8 3.3M18 14.6c2 .6 3.2 2.2 3.4 4.8')))
 /** Una pieza que encaja: los programas de fuera que se conectan (MCP). */
 export const Puzzle = path('puzzle', 'M9.6 4.6c0-1.1.9-1.9 2-1.9s2 .8 2 1.9v.9h2.6c1.5 0 2.5 1 2.5 2.5v2.6h.9c1.1 0 1.9.9 1.9 2s-.8 2-1.9 2h-.9v2.9c0 1.5-1 2.5-2.5 2.5h-2.6v-.9c0-1.1-.9-2-2-2s-2 .9-2 2v.9H6.9c-1.5 0-2.5-1-2.5-2.5V14h.9c1.1 0 2-.9 2-2s-.9-2-2-2h-.9V8c0-1.5 1-2.5 2.5-2.5h2.7z')
 /** El agente que monta videos: un cuadro con «play» y un destello. */

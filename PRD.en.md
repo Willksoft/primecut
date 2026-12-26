@@ -102,6 +102,7 @@ A local motion graphics app that brings together two things:
 | Home | New project, continue the last one, thumbnails, duplicate, rename, delete to the recycle bin |
 | Saving | Automatic, or asking on close and on project change; recovery after a crash |
 | Project settings | Name, format, resolution, frames per second, logo, gather into a folder, copy |
+| Boards and team | Cards in your own states, with client, owner, date, project and change history. “My space” without an account; team spaces (owner, editor, viewer), projects in turns and videos for the client, with “Sign in with Google” and each person’s Drive, with no server of our own |
 | Settings | General, appearance, saving, editing, export, shortcuts and help |
 | Help | Short topics with search, inside Settings |
 
@@ -123,8 +124,8 @@ The agent also uses the app's features on a project (transcribe, subtitles, narr
 | Mac version | Done, not tried on a Mac (see §10 and `mac/LEEME.md`) |
 | Linux version | Done, not tried on Linux: AppImage and .deb (see §10) |
 | Open source so others can create elements | Done: MIT since 12/8/2026 (see `CONTRIBUTING.en.md`) |
-| Mobile, cloud | No |
-| Collaboration | Under study: a project shared through Google Drive |
+| Mobile, own cloud | No |
+| Several people editing the same project at once | No: it is edited in turns |
 | Action recorder (macros) | Pending, after 1.9.2 |
 | Cinema RAW (BRAW, R3D) | No: they require each brand's closed software. ProRes RAW opens with the bundled FFmpeg |
 | 3D camera tracking | Not for now |

@@ -104,6 +104,8 @@ public partial class MainWindow
     /// </summary>
     private static readonly HashSet<string> OnlyPeople =
         ["import", "chooseFolder", "saveText", "saveFile","saveCopy", "soundAdd", "soundAddFolder", "importProject", "pickPicture", "pickOutput", "collect", "pack", "aiNodeDownload", "aiConnect", "importFont", "agentStart", "agentSaveSettings", "agentModels", "agentTranslate", "agentPick", "agentDrop", "agentThumbs", "agentSay", "agentStop", "agentOpen", "openUpdate", "installUpdate", "holdUpdate", "restartToUpdate", "serverStart", "serverStop", "serverOpen",
+        // Su cuenta de Google y con quién comparte: solo la persona.
+        "nubeEntrar", "nubeSalir", "nubeElegir", "nubeCarpeta", "nubeInvitar", "nubePapel", "nubeQuitar", "nubeVer", "nubePublicar", "nubeElegirVideo", "nubeSubir",
         // El módulo «Código» ejecuta el .mjs con Node: desde la ventana, solo la persona (una IA tiene primecut_codigo).
         "codigoAbrir", "codigoGuardar", "codigoMontar"];
 

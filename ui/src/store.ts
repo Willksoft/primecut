@@ -36,6 +36,7 @@ import { watchTimeline } from './timelineView'
 import { hosted, platform, type MediaDto, type ProjectSummary } from './platform'
 import { watchQueue } from './exporting'
 import { saveNow, scheduleAutosave } from './projectFiles'
+import { vigilante } from './vigilante'
 import { ensureCanvas, makeRoom } from './additions'
 import { wholeTimeline } from './compounds'
 import { cachedAsset, cachedLayers } from './prerender'
@@ -408,6 +409,8 @@ useStore.subscribe((state, previous) => {
   if (state.master !== previous.master) player.masterVolume = state.master
   if (edited || state.nestContext !== previous.nestContext || state.prerendered !== previous.prerendered) updatePlayer()
   const kept = state.order !== previous.order || state.markers !== previous.markers || state.media !== previous.media || state.tema !== previous.tema || state.sequences !== previous.sequences
+  // En un proyecto compartido, si edita otra persona el cambio se deshace y no se guarda.
+  if (edited && vigilante.frena(state, previous)) return
   if (edited || kept) scheduleAutosave()
 })
 // El proyecto de partida ya trae su fondo: el reproductor lo monta sin esperar a ningún cambio.

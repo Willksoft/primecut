@@ -1,7 +1,11 @@
-import { Copy, Download, FolderOpen, Pencil, Play, Plus, Settings, Trash2 } from '../icons'
+import { Copy, Download, FolderOpen, LayoutGrid, Pencil, Play, Plus, Settings, Trash2, Users } from '../icons'
 import { useRef, useState } from 'react'
 import { commands } from '../commands'
-import type { ProjectSummary } from '../platform'
+import { abrirTableros } from '../espacios'
+import { atrasadas } from '../model/tablero'
+import { useNube } from '../nube'
+import { useCompartido } from '../compartido'
+import { hosted, served, type ProjectSummary } from '../platform'
 import { duplicateProject, openStored, useStore } from '../store'
 import { pickInterchange } from '../interchangeFiles'
 import { clock } from './format'
@@ -12,6 +16,19 @@ import { locale } from '../i18n/lang'
 const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 type Order = 'modified' | 'name'
+
+function BotonTableros() {
+  const tableros = useNube((s) => s.tableros)
+  const hoy = new Date()
+  const dia = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
+  const tarde = Object.values(tableros).reduce((n, { doc }) => n + (doc.clase === 'tablero' ? atrasadas(doc, dia) : 0), 0)
+  return (
+    <button className="pill" onClick={() => void abrirTableros()} title="Organiza tus videos y clientes, y compártelos">
+      <LayoutGrid size={15} /> Tableros
+      {tarde > 0 && <b className="pill-aviso" aria-label={tarde === 1 ? '1 atrasada' : `${tarde} atrasadas`} title={tarde === 1 ? '1 atrasada' : `${tarde} atrasadas`}>{tarde}</b>}
+    </button>
+  )
+}
 
 /** Portada: el último proyecto para seguir, o la presentación si aún no hay ninguno. */
 function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefined; onTemplates: () => void; onHelp: () => void }) {
@@ -62,6 +79,7 @@ function Hero({ latest, onTemplates, onHelp }: { latest: ProjectSummary | undefi
 }
 
 function Card({ project }: { project: ProjectSummary }) {
+  const compartido = useCompartido((s) => project.id in s.vinculos)
   return (
     <li className="project">
       <button className="project-open" onClick={() => void openStored(project.id)} aria-label={`Abrir ${project.name}`}>
@@ -71,7 +89,10 @@ function Card({ project }: { project: ProjectSummary }) {
       <div className="project-info">
         <div>
           <strong title={project.name}>{project.name}</strong>
-          <span>{dates.format(project.modified)}</span>
+          <span>
+            {dates.format(project.modified)}
+            {compartido && <Users size={13} aria-label="Compartido" />}
+          </span>
         </div>
         <button className="icon" onClick={() => commands.renameProject(project.id)} aria-label={`Cambiar el nombre de ${project.name}`} title="Cambiar nombre">
           <Pencil size={14} />
@@ -104,6 +125,7 @@ export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: (
           <Marca /> <span className="slogan">Dale vida a tus ideas</span>
         </h1>
         <div className="home-actions">
+          {(hosted || import.meta.env.DEV) && !served && <BotonTableros />}
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
             <FolderOpen size={15} /> Abrir archivo
           </button>

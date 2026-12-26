@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 48596cc86afe -->
+<!-- fuente: docs/PROGRAMAR.md fae3673ec920 -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -363,6 +363,28 @@ which downloads Steinberg's SDK at fixed revisions. The plugin in `prueba/` lets
 For the `vst` self-test, `PRIMECUT_VST_DIR` points at `src\PrimeCut.Vst\bin\prueba` and `PRIMECUT_VST_CERRAR=800` closes
 the window by itself. Only plugins from this computer's plugin folders are loaded: someone else's project cannot make
 another file run.
+
+---
+
+## 12. Boards, team and Google Drive
+
+Sharing has no server of its own: each board, space or project is a JSON document in the Drive of whoever creates it.
+`ui/src/model/nube.ts` merges it field by field (the last write wins), so two people can change different cards at the same
+time; `tablero.ts` and `espacio.ts` are its rules, and `ui/src/compartido.ts` handles the turns of a project. In C#,
+`GoogleAccount.cs` signs in through the person's browser, `DriveFiles.cs` uploads and downloads, and `MainWindow.Cloud.cs`
+joins them.
+
+Google access is not in the public code. To build your own copy, create a “Desktop app” OAuth client in Google Cloud, with the
+Drive and Picker APIs and only the `drive.file` scope, and save `{"id": "…", "clave": "…"}` in
+`%USERPROFILE%\.primecut\google-cliente.json` (or give the path in `PRIMECUT_GOOGLE`): it is embedded when building. Without it everything works except sharing. It is
+never uploaded to the repository.
+
+The `nube` self-test goes through signing in, sharing, turns, space and client against a simulated Google on the same
+computer:
+
+```powershell
+.\tests\autoprueba.ps1 -App "<folder>\Prime Cut Pro.exe" -Prueba nube
+```
 
 ---
 

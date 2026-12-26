@@ -14,6 +14,10 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - Video con código: un archivo .mjs con formato, duración y capas se convierte en un proyecto que se retoca como cualquier otro. Con una tabla sale un video por fila, y con «--vigilar» se rehace cada vez que guardas.
 - Las animaciones salen desde donde pusiste la capa: encoge un video, llévalo a una esquina y anímalo ahí.
 - «Quitar fondo», a la vista: con clic derecho sobre el clip o en sus propiedades, para personas o con croma. En «Poner detrás» eliges la foto o el video del fondo nuevo.
+- Tableros: organiza tus videos y clientes en tarjetas que pasan de un estado a otro. Los estados, los colores y las fechas los pones tú, y se ve quién hizo cada cambio.
+- Espacios de equipo: invita una vez y todos ven los mismos tableros y proyectos, con permiso para editar o solo mirar.
+- Proyectos compartidos por tu Google Drive: se edita por turnos y los cambios se suben solos.
+- Envía el video a tu cliente: lo ve y lo comenta en su navegador, y lo aprueba desde ahí.
 - Traducir subtítulos: pasa los que ya tienes a otro idioma con la IA que conectes, con el mismo estilo y los mismos tiempos.
 - Deshacer en un solo clip (Ctrl+Alt+Z o clic derecho): vuelve atrás sus últimos cambios y deja el resto como está.
 - Elegir varios clips con un recuadro azul, también arrastrando desde el espacio de debajo de las pistas.

@@ -49,6 +49,7 @@ else {
     else if (!hosted) m.startBrowserAi()
   })
   startAgente()
+  if (hosted && !served) void import('./compartido').then((m) => m.empezarNube())
   // Antes de abrir nada: las ventanas que trabajan solas no lo piden y ven los videos a su tamaño.
   platform.proxyMode(usePrefs.getState().proxies)
   void refreshProjects().then(() => (hosted ? openStartup() : undefined))

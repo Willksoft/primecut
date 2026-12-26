@@ -5,7 +5,7 @@ import { sitio } from '@/lib/sitio'
 
 export const metadatos: Metadata = {
   title: 'Política de privacidad',
-  description: `Qué datos usa ${sitio.nombre}: ninguno sale de tu equipo sin que lo pidas. Sin cuenta, sin nube y sin telemetría. Qué se guarda, cuándo se conecta a internet y cómo borrarlo.`,
+  description: `Qué datos usa ${sitio.nombre}: ninguno sale de tu equipo sin que lo pidas. Sin cuenta obligatoria y sin telemetría. Qué se guarda, cuándo se conecta a internet y cómo borrarlo.`,
 }
 
 const correo = `mailto:${sitio.correo}`
@@ -17,8 +17,8 @@ export default function Privacidad() {
       titulo="Política de privacidad"
       miga="Privacidad"
       ruta="/privacidad"
-      entrada={`${sitio.nombre} es una aplicación de motion graphics que funciona en tu equipo. No tiene cuentas, no sube tus archivos y no envía datos de uso. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
-      actualizado="8 de diciembre de 2026"
+      entrada={`${sitio.nombre} es una aplicación de motion graphics que funciona en tu equipo. No necesita cuenta, no envía datos de uso y solo sube lo que tú decides compartir, a tu propio Google Drive. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
+      actualizado="25 de diciembre de 2026"
     >
       <h2>Quién es el responsable</h2>
       <p>
@@ -28,7 +28,7 @@ export default function Privacidad() {
 
       <h2>Lo que no recogemos</h2>
       <ul>
-        <li>No hay cuentas ni inicio de sesión: no te pedimos nombre, correo ni teléfono para usar la aplicación.</li>
+        <li>No hace falta cuenta: no te pedimos nombre, correo ni teléfono para usar la aplicación. Entrar con Google es opcional y solo sirve para compartir.</li>
         <li>No recogemos datos de uso, estadísticas ni informes de fallos. La aplicación no lleva analítica ni telemetría.</li>
         <li>Tus videos, fotos, audios y proyectos no se suben a ningún servidor nuestro. No tenemos servidores que los reciban.</li>
         <li>No vendemos ni compartimos datos personales, porque no los recibimos.</li>
@@ -62,6 +62,14 @@ export default function Privacidad() {
               <td>%LOCALAPPDATA%\Prime Cut Pro\agente.json, con la clave cifrada por Windows para tu usuario</td>
             </tr>
             <tr>
+              <td>Tableros y espacios de trabajo</td>
+              <td>Documentos\Prime Cut Pro\Tableros</td>
+            </tr>
+            <tr>
+              <td>Tu cuenta de Google, si entras: nombre, correo, foto y el permiso para tu Drive</td>
+              <td>%LOCALAPPDATA%\Prime Cut Pro\google.json, con el permiso cifrado por Windows para tu usuario</td>
+            </tr>
+            <tr>
               <td>Archivos temporales al exportar, grabar o transcribir</td>
               <td>La carpeta temporal de Windows</td>
             </tr>
@@ -71,7 +79,7 @@ export default function Privacidad() {
 
       <h2>Cuándo se conecta a internet</h2>
       <p>
-        La aplicación solo se conecta en estos casos, y nunca envía tus archivos:
+        La aplicación solo se conecta en estos casos. Tus archivos solo salen del equipo si los compartes tú:
       </p>
       <ul>
         <li>
@@ -99,6 +107,10 @@ export default function Privacidad() {
         </li>
         <li>
           <strong>La pantalla Agente.</strong> Solo si la usas, como se explica en el apartado siguiente.
+        </li>
+        <li>
+          <strong>Google Drive.</strong> Solo si entras con Google para compartir, como se explica en «Compartir por Google
+          Drive».
         </li>
         <li>
           <strong>Búsquedas de una IA.</strong> Si una IA conectada (la pantalla Agente u otra de tu equipo) necesita
@@ -131,6 +143,41 @@ export default function Privacidad() {
         desde los ajustes del agente.
       </p>
 
+      <h2>Compartir por Google Drive</h2>
+      <p>
+        Compartir es opcional. Si quieres trabajar con otras personas o enviar un video a un cliente, entras con tu cuenta
+        de Google en tu navegador. La aplicación habla directamente con Google desde tu equipo; nosotros no recibimos ni tus
+        archivos ni los datos de tu cuenta.
+      </p>
+      <ul>
+        <li>
+          <strong>Qué pide.</strong> El permiso para los archivos de Google Drive que la propia aplicación crea o que tú
+          eliges. No puede ver el resto de tu Drive.
+        </li>
+        <li>
+          <strong>Qué usa.</strong> Tu nombre, tu correo y tu foto, para que tu equipo sepa quién es quién; los archivos que
+          compartes, y los comentarios que dejan en ellos.
+        </li>
+        <li>
+          <strong>Qué se sube.</strong> Los tableros, los proyectos con sus videos, fotos y sonidos, y los videos que envías a
+          un cliente: solo los que compartes, a una carpeta de tu Google Drive.
+        </li>
+        <li>
+          <strong>Quién lo ve.</strong> Las personas a las que invitas, que también ven tu nombre, tu correo y tus cambios. Un
+          video enviado a un cliente lo puede ver y comentar cualquiera que tenga su enlace.
+        </li>
+        <li>
+          <strong>Cómo quitarlo.</strong> «Salir de la cuenta» borra el permiso de tu equipo y lo retira en Google. También puedes
+          quitarlo en <a href="https://myaccount.google.com/connections">tu cuenta de Google</a>. Lo que subiste sigue en tu Drive
+          hasta que lo borres.
+        </li>
+      </ul>
+      <p>
+        El uso que hace {sitio.nombre} de la información recibida de las API de Google cumple la{' '}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos de Usuario de los Servicios de API de Google</a>, incluidos los requisitos de Uso
+        Limitado. No se usa para publicidad, no se vende y no se usa para entrenar modelos de IA.
+      </p>
+
       <h2>Otras IA de tu equipo</h2>
       <p>
         Prime Cut Pro puede dejar que una IA que ya tengas instalada (Claude Code, Codex, Gemini u otras) maneje la ventana.
@@ -160,13 +207,13 @@ export default function Privacidad() {
 
       <h2>Niños</h2>
       <p>
-        {sitio.nombre} no está dirigido a menores de 13 años y no recogemos a sabiendas datos de ellos. Como la aplicación no
-        recoge datos personales, no tenemos datos de nadie que guardar ni borrar.
+        {sitio.nombre} no está dirigido a menores de 13 años y no recogemos a sabiendas datos de ellos. Como no
+        recibimos datos personales de la aplicación, no tenemos datos de nadie que guardar ni borrar.
       </p>
 
       <h2>Cómo borrar tus datos</h2>
       <p>
-        Como todo está en tu equipo, tú decides. Al desinstalar desde Aplicaciones, en la configuración de Windows, se
+        Como todo está en tu equipo y, si compartes, en tu Google Drive, tú decides. Al desinstalar desde Aplicaciones, en la configuración de Windows, se
         quita el programa pero se conservan tus proyectos y ajustes, para que no pierdas tu trabajo. Para borrarlo todo,
         elimina también las carpetas Documentos\Prime Cut Pro y %LOCALAPPDATA%\Prime Cut Pro.
       </p>

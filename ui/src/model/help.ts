@@ -331,6 +331,64 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
     ],
   },
   {
+    name: 'Equipo y clientes',
+    topics: [
+      {
+        title: 'Organizar mi trabajo en tableros',
+        about: 'Cada tarjeta es un video o un cliente, y pasa de un estado a otro.',
+        steps: [
+          'En el inicio, pulsa «Tableros» y elige con qué empezar: videos, clientes o en blanco.',
+          'Pulsa «Añadir tarjeta» y arrástrala al estado que toque.',
+          'Los estados son tuyos: con los tres puntos les cambias el nombre, el color y el orden, o los quitas; «Añadir estado» crea otro.',
+          'Al abrir una tarjeta le pones cliente, contacto, responsable, fecha, notas y su proyecto.',
+        ],
+        tips: [
+          '«Lo mío» deja a la vista tus tarjetas, y las atrasadas salen en rojo.',
+          '«Cambios» dice quién hizo qué y cuándo.',
+        ],
+      },
+      {
+        title: 'Trabajar en equipo',
+        about: 'Un espacio reúne los tableros, los proyectos y las personas de tu equipo.',
+        steps: [
+          'En «Tableros», abre el menú de arriba a la izquierda y pulsa «Crear espacio de equipo». La primera vez entras con Google en tu navegador.',
+          'Pulsa «Invitar», escribe el correo de Google de cada persona y elige si puede editar o solo mirar.',
+          'Mándale la invitación. En su Prime Cut Pro pulsa «Tableros» y «Tengo una invitación», y la pega.',
+          'Lo que crees en el espacio lo ve todo el equipo.',
+        ],
+        tips: [
+          '«Mi espacio» es solo tuyo y funciona sin cuenta.',
+          'El espacio se guarda en el Google Drive de quien lo crea.',
+        ],
+      },
+      {
+        title: 'Compartir un proyecto y editar por turnos',
+        steps: [
+          'Con el proyecto abierto, pulsa el icono de personas de arriba y elige con quién: solo con quien invites o con un espacio de equipo.',
+          'El proyecto y sus archivos se suben a Google Drive una vez; después solo viajan los cambios.',
+          'Edita una persona a la vez: las demás ven quién es y les llegan los cambios. Con «Pedir turno» se pide el relevo.',
+        ],
+        tips: [
+          'Los cambios se suben solos unos segundos después de dejar de tocar; «Sincronizar ahora» los sube al momento.',
+          'Si dos personas cambian lo mismo sin conexión, se guardan las dos versiones.',
+        ],
+      },
+      {
+        title: 'Enviar un video a mi cliente',
+        about: 'Lo ve y lo comenta en su navegador, sin instalar nada.',
+        steps: [
+          'Abre la tarjeta del video y pulsa «Enviar video». Elige el video que exportaste.',
+          'Copia el mensaje con el enlace y mándaselo por donde hables con él.',
+          'Sus comentarios llegan a la tarjeta. Si escribe «Aprobado», la tarjeta queda aprobada.',
+          'Con «Nueva versión» subes otro video y el enlace sigue siendo el mismo.',
+        ],
+        tips: [
+          'Quien tenga el enlace puede ver el video y comentarlo.',
+        ],
+      },
+    ],
+  },
+  {
     name: 'Cortar y montar',
     topics: [
       {

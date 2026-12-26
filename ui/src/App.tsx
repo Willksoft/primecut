@@ -5,6 +5,7 @@ import { commands } from './commands'
 import { AgentsDialog } from './components/AgentsDialog'
 import { AgentButton, AgentScreen } from './components/AgentScreen'
 import { abrirAgente, useAgente } from './agente'
+import { useNube } from './nube'
 import { CompoundBar } from './components/CompoundBar'
 import { SequenceBar } from './components/SequenceBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -39,6 +40,10 @@ import { demo, DESCARGAR, phone } from './demo'
 // Lo que no se ve al abrir viaja en su propio archivo y se carga la primera vez que se usa. La
 // portada trae los catálogos de plantillas; los diálogos, lo suyo (exportar, fotos, voz…).
 const Home = lazy(() => import('./components/Home').then((m) => ({ default: m.Home })))
+const Tableros = lazy(() => import('./components/Tableros').then((m) => ({ default: m.Tableros })))
+const DialogosNube = lazy(() => import('./components/Compartir').then((m) => ({ default: m.DialogosNube })))
+const BotonCompartir = lazy(() => import('./components/Compartir').then((m) => ({ default: m.BotonCompartir })))
+const FranjaCompartido = lazy(() => import('./components/Compartir').then((m) => ({ default: m.FranjaCompartido })))
 const AnimationDialog = lazy(() => import('./components/AnimationDialog').then((m) => ({ default: m.AnimationDialog })))
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })))
 const DemoExport = lazy(() => import('./components/DemoExport').then((m) => ({ default: m.DemoExport })))
@@ -88,6 +93,8 @@ export function App() {
   const animationMode = useAnimationDialog((s) => s.mode)
   const source = useStore((s) => s.source)
   const home = useStore((s) => s.screen === 'home')
+  const tableros = useNube((s) => s.abierta)
+  const nube = useNube((s) => s.dialogo !== null)
   const library = useLayout((s) => s.library)
   const closed = useLibraryPanel((s) => s.closed)
   const inspector = useLayout((s) => s.inspector)
@@ -206,6 +213,11 @@ export function App() {
         {rail === 'left' && <Rail onSettings={() => openSettings('project')} />}
         <div className="shell">
         <Header onSettings={() => openSettings('project')} rail={rail !== null} />
+        {hosted && !served && (
+          <Suspense fallback={null}>
+            <FranjaCompartido />
+          </Suspense>
+        )}
         <div className="workspace" style={sizes} data-aside={aside ?? undefined}>
           {aside && !asideAfter && panels[aside]}
           {aside && !asideAfter && <Splitter panel={aside} after={false} label={names[aside]} />}
@@ -241,6 +253,14 @@ export function App() {
         </button>
       )}
 
+      {(tableros || nube) && (
+        <LoadGuard resetKey="tableros" onClose={() => useNube.setState({ abierta: false, dialogo: null })}>
+          <Suspense fallback={null}>
+            {tableros && <Tableros />}
+            {nube && <DialogosNube />}
+          </Suspense>
+        </LoadGuard>
+      )}
       <FloatingIsland />
       <ConfirmDialog />
       <PluginOpened />
@@ -471,6 +491,11 @@ function Header({ onSettings, rail }: { onSettings: () => void; rail: boolean })
         </div>
       )}
       <div className="actions">
+        {hosted && !served && (
+          <Suspense fallback={null}>
+            <BotonCompartir />
+          </Suspense>
+        )}
         <LayoutMenu />
         {demo ? (
           <a className="secondary demo-download" href={DESCARGAR} target="_blank" rel="noreferrer" title="Demo web: no se guarda nada. La aplicación para Windows es gratis.">

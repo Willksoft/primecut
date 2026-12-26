@@ -16,6 +16,7 @@
  *   agente                        la pantalla «Agente» con el harness y el guion simulado
  *   codigo                        el módulo «Código»: montar un .mjs en un proyecto nuevo, rehacerlo y un error (con Node)
  *   htmlguion                     capa HTML con guion: reloj del video, transiciones, @keyframes, lienzo, atrás y aislamiento
+ *   nube                          entrar con Google, proyecto por turnos y tableros, con tests/google-simulado.mjs
  *   frame                         formato, velocidad, encuadre, fotos, congelar, invertir y archivos movidos (tests/frame.sh)
  */
 import { platform } from './platform'
@@ -34,6 +35,7 @@ import { crash, crashReturned } from './selftest-crash'
 import { fx } from './selftest-fx'
 import { fluidSlow } from './selftest-fluid'
 import { hdrKeep } from './selftest-hdr'
+import { cloudSharing } from './selftest-nube'
 import { nativePieces } from './selftest-native'
 import { puppetShow } from './selftest-puppet'
 import { proxyEditing } from './selftest-proxy'
@@ -76,9 +78,9 @@ export async function selftest(): Promise<void> {
     setTheme('dark')
     // La segunda parte de la prueba de la cola necesita lo que dejó la primera.
     if (script !== 'queue-run') useStore.setState({ queue: [] })
-    const scripts: Record<string, () => Promise<object>> = { caida: crash, vst: vstPlugins, proxy: proxyEditing, agente: agentScreen, ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun, intercambio: interchange, camaralenta: fluidSlow, hdr: hdrKeep, capas: nativePieces, marioneta: puppetShow, codigo: codeModule, htmlguion: scriptedHtml }
+    const scripts: Record<string, () => Promise<object>> = { caida: crash, vst: vstPlugins, proxy: proxyEditing, agente: agentScreen, ia: aiChannel, 'ia-ajustes': aiSettings, 'ia-incluido': aiIncluded, media: mediaKinds, panel: rightPanel, promo: promoShots, ajustes: settingsAndSaving, canvas: blankCanvas, edit: editByKeyboard, tracks, tools, home, extras, frame, text, montage, sound, finish, speech, fx, perf, more, 'queue-save': queueSave, 'queue-run': queueRun, intercambio: interchange, camaralenta: fluidSlow, hdr: hdrKeep, capas: nativePieces, marioneta: puppetShow, codigo: codeModule, htmlguion: scriptedHtml, nube: cloudSharing }
     const stuck = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' || script === 'agente' ? 400_000 : 150_000),
+      setTimeout(() => reject(new Error(`Colgado después de: ${currentStep()}`)), script === 'perf' ? 1_500_000 : script === 'fx' ? 1_700_000 : script === 'speech' ? 900_000 : script === 'panel' || script === 'canvas' || script === 'promo' || script === 'ia' || script === 'agente' || script === 'nube' ? 400_000 : 150_000),
     )
     const report = await Promise.race([scripts[script]?.() ?? preview(script.replace('preview:', '')), stuck])
     await platform.report({ loadMs, readyMs, cuttableMs, ...report })

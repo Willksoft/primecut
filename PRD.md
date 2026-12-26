@@ -100,6 +100,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Inicio | Proyecto nuevo, seguir el último, miniaturas, duplicar, renombrar, borrar a la papelera |
 | Guardado | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
 | Configuración del proyecto | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
+| Tableros y equipo | Tarjetas por estados propios, con cliente, responsable, fecha, proyecto e historial de cambios. «Mi espacio» sin cuenta; espacios de equipo (dueño, edita, solo mira), proyectos por turnos y videos para el cliente, con «Entrar con Google» y el Drive de cada persona, sin servidor propio |
 | Ajustes | General, apariencia, guardado, edición, exportación, atajos y ayuda |
 | Ayuda | Temas cortos con buscador, dentro de Ajustes |
 
@@ -121,8 +122,8 @@ El agente usa además las funciones de la aplicación sobre un proyecto (transcr
 | Versión para Mac | Hecha, sin probar en un Mac (ver §10 y `mac/LEEME.md`) |
 | Versión para Linux | Hecha, sin probar en un Linux: AppImage y .deb (ver §10) |
 | Código abierto para que otros creen elementos | Hecho: MIT desde el 8/12/2026 (ver `CONTRIBUTING.md`) |
-| Móvil, nube | No |
-| Colaboración | En estudio: proyecto compartido por Google Drive |
+| Móvil, nube propia | No |
+| Editar varias personas a la vez el mismo proyecto | No: se edita por turnos |
 | Grabadora de acciones (macros) | Pendiente, después de la 1.9.2 |
 | RAW de cine (BRAW, R3D) | No: piden los programas cerrados de cada marca. El ProRes RAW se abre con el FFmpeg incluido |
 | Seguimiento de cámara 3D | No por ahora |

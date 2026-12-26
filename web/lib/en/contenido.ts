@@ -776,7 +776,7 @@ export const preguntas = [
   { p: 'Is the app in English?', r: 'The app is in Spanish. This website is in English and Spanish.' },
   {
     p: 'Are my videos uploaded anywhere?',
-    r: 'No. Everything happens on your computer: no account, no cloud, and no telemetry. Projects are saved in Documents\\Prime Cut Pro.',
+    r: 'Only if you share them, and then they go to your own Google Drive. Everything else happens on your computer, with no account and no telemetry. Projects are saved in Documents\\Prime Cut Pro.',
   },
   { p: 'Does it work on Mac or on a phone?', r: 'On Mac and Linux, yes, in beta. Not on phones.' },
   {

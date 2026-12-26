@@ -812,7 +812,7 @@ export const preguntas = [
   },
   {
     p: '¿Mis videos se suben a algún sitio?',
-    r: 'No. Todo pasa en tu equipo: sin cuenta, sin nube y sin telemetría. Los proyectos se guardan en Documentos\\Prime Cut Pro.',
+    r: 'Solo si tú los compartes, y entonces van a tu propio Google Drive. Todo lo demás pasa en tu equipo, sin cuenta y sin telemetría. Los proyectos se guardan en Documentos\\Prime Cut Pro.',
   },
   { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en beta. En el móvil, no.' },
   {

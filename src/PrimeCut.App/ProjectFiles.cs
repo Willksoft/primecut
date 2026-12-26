@@ -24,6 +24,8 @@ public sealed class ProjectFiles(string folder)
     public static string DefaultFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Prime Cut Pro");
 
+    public string Folder => folder;
+
     /// <summary>Proyecto abierto; null en la pantalla de inicio.</summary>
     public string? Current { get; private set; }
 
@@ -128,6 +130,7 @@ public sealed class ProjectFiles(string folder)
         // La miniatura se puede rehacer: si está ocupada, no se molesta al usuario.
         try
         {
+            File.Delete(LinkOf(id));
             File.Delete(Path.Combine(folder, id + ".jpg"));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -152,6 +155,75 @@ public sealed class ProjectFiles(string folder)
         Write(PathOf(id), data.ToJsonString());
         Current = id;
         return id;
+    }
+
+    /// <summary>Añade a «Tus proyectos» uno que llega de fuera (compartido, o la otra versión de un choque) sin abrirlo.</summary>
+    public string Add(string name, JsonElement project)
+    {
+        var data = JsonNode.Parse(project.GetRawText())!.AsObject();
+        data["name"] = name;
+        var id = NewId();
+        Write(PathOf(id), data.ToJsonString());
+        return id;
+    }
+
+    private string LinkOf(string id) => Path.ChangeExtension(PathOf(id), ".nube.json");
+
+    /// <summary>Con qué carpeta de Google Drive va un proyecto compartido; null si es solo de este equipo.</summary>
+    public JsonNode? Link(string id) => ReadSafe(LinkOf(id));
+
+    public void SetLink(string id, string? link)
+    {
+        if (link is null) File.Delete(LinkOf(id));
+        else if (File.Exists(PathOf(id))) Write(LinkOf(id), link);
+    }
+
+    /// <summary>Los proyectos compartidos: su id y su vínculo.</summary>
+    public JsonObject Linked()
+    {
+        var all = new JsonObject();
+        if (!Directory.Exists(folder)) return all;
+        foreach (var file in Directory.GetFiles(folder, "*.nube.json"))
+            if (ReadSafe(file) is { } link) all[Path.GetFileName(file)[..^".nube.json".Length]] = link;
+        return all;
+    }
+
+    private string BoardOf(string id) => id.Length is > 0 and < 60 && id.All(char.IsAsciiLetterOrDigit)
+        ? Path.Combine(folder, "Tableros", id + ".json")
+        : throw new ArgumentException("Tablero no válido.", nameof(id));
+
+    public JsonArray Boards()
+    {
+        var home = Path.Combine(folder, "Tableros");
+        return Directory.Exists(home) ? new JsonArray([.. Directory.GetFiles(home, "*.json").Select(ReadSafe).Where(b => b is not null)]) : [];
+    }
+
+    /// <summary>Guarda un tablero; sin datos, lo manda a la papelera.</summary>
+    public void SaveBoard(string id, string? data)
+    {
+        var file = BoardOf(id);
+        if (data is not null) Write(file, data);
+        else if (File.Exists(file)) FileSystem.DeleteFile(file, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+    }
+
+    private static JsonNode? ReadSafe(string file)
+    {
+        try
+        {
+            return File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file)) : null;
+        }
+        catch (Exception e) when (e is JsonException or IOException)
+        {
+            return null; // uno dañado no impide usar los demás
+        }
+    }
+
+    /// <summary>El nombre de un medio que llega de otra persona: sin carpetas, sin signos raros y nada que se pueda ejecutar.</summary>
+    public static string SafeName(string name)
+    {
+        var plain = string.Concat(Path.GetFileName(name.Replace('\\', '/')).Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.');
+        if (plain.Length is 0 or > 180 || Blocked.Contains(Path.GetExtension(plain))) throw new ArgumentException($"«{name}» no se puede compartir.");
+        return plain;
     }
 
     /// <summary>Lo que no se saca de un paquete aunque venga dentro: nada que se pueda ejecutar.</summary>

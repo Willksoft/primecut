@@ -36,7 +36,7 @@ export function setLanguage(value: Language | 'system'): void {
 interface Hole {
   /** {a}–{d}: solo vale si lo que cae dentro está traducido. */
   strict: boolean
-  /** Va entre «»: es un nombre, puede ser cualquier cosa. */
+  /** Va entre «», o es {p} (una persona): es un nombre, puede ser cualquier cosa. */
   quoted: boolean
 }
 interface Pattern {
@@ -63,32 +63,32 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /**
  * Pone el diccionario. Una entrada con {0}, {1}… vale para cualquier cosa en esos huecos (un número, un nombre de
  * archivo). Con {a}, {b}… solo vale si lo que cae en el hueco también está traducido: así se componen los nombres que se
- * forman solos («{a} lenta» → «{a}, slow»).
+ * forman solos («{a} lenta» → «{a}, slow»). {p} es el nombre de una persona: se deja tal cual.
  */
 export function setWords(dictionary: Record<string, string>): void {
   dictionaryOf.words = dictionary
   dictionaryOf.seen.clear()
   dictionaryOf.looked.clear()
   dictionaryOf.patterns = Object.entries(dictionary)
-    .filter(([from]) => /\{[\da-d]\}/.test(from))
+    .filter(([from]) => /\{[\da-dp]\}/.test(from))
     // Primero las que más dicen: así «{0} capas ocultas» gana a «{0} capas».
-    .sort((a, b) => b[0].replace(/\{[\da-d]\}/g, '').length - a[0].replace(/\{[\da-d]\}/g, '').length)
+    .sort((a, b) => b[0].replace(/\{[\da-dp]\}/g, '').length - a[0].replace(/\{[\da-dp]\}/g, '').length)
     .map(([from, to]) => {
       const names: string[] = []
       const holes: Hole[] = []
-      const parts = from.split(/(\{[\da-d]\})/)
+      const parts = from.split(/(\{[\da-dp]\})/)
       const source = parts
         .map((part, i) => {
-          const hole = /^\{([\da-d])\}$/.exec(part)
+          const hole = /^\{([\da-dp])\}$/.exec(part)
           if (!hole) return escaped(part)
           names.push(hole[1])
-          holes.push({ strict: /[a-d]/.test(hole[1]), quoted: parts[i - 1].endsWith('«') })
+          holes.push({ strict: /[a-d]/.test(hole[1]), quoted: hole[1] === 'p' || parts[i - 1].endsWith('«') })
           return '(.+?)'
         })
         .join('')
-      const weight = from.replace(/\{[\da-d]\}|\b(?:mm|ms|px|min)\b/g, '').replace(/[^\p{L}]/gu, '').length
+      const weight = from.replace(/\{[\da-dp]\}|\b(?:mm|ms|px|min)\b/g, '').replace(/[^\p{L}]/gu, '').length
       // En lo traducido, cada hueco pasa a llamarse por el sitio que tenía en el original.
-      return { match: new RegExp(`^${source}$`, 's'), to: to.replace(/\{([\da-d])\}/g, (_, n: string) => `{${names.indexOf(n)}}`), holes, weight }
+      return { match: new RegExp(`^${source}$`, 's'), to: to.replace(/\{([\da-dp])\}/g, (_, n: string) => `{${names.indexOf(n)}}`), holes, weight }
     })
 }
 

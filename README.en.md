@@ -1,4 +1,4 @@
-<!-- fuente: README.md 4a915e42de87 -->
+<!-- fuente: README.md ded4cd3d0f92 -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -140,6 +140,21 @@ copy. Resolution and frames are saved with the project and applied when exportin
 
 Previews and waveforms are saved in `%LOCALAPPDATA%\Prime Cut Pro\Cache`, so when you reopen a project
 they are not prepared again. It takes up at most about 2 GB (only the oldest is deleted) and can be deleted without losing anything.
+
+### Boards, team and clients
+
+On the home screen, **Boards** («Tableros») organizes work in cards that move from one state to the next; you create, change and
+order the states as you like. Each card holds its client, contact, owner, date, notes and project, and **Changes** («Cambios»)
+says who did what. **My space** («Mi espacio») is private and works without an account.
+
+To work with other people you sign in with Google, in your usual browser:
+
+- **Team space:** invite once and everyone sees its boards and projects. Each person can edit or only look.
+- **Shared project:** it is saved in the Google Drive of whoever shares it. One person edits at a time, changes upload by
+  themselves and, if two clash, both versions are kept.
+- **For your client:** the video is sent as a link; they watch it, comment on it and approve it in their browser.
+
+The app only sees the Drive files it creates or that you choose, and there is no server in between.
 
 ## Saving
 
@@ -850,8 +865,9 @@ the clips and the layers.
 
 ## Rights and privacy
 
-- Everything is processed on your computer, with no account and no telemetry. The internet is only used for the catalog fonts and the
-  maps (the first time), to download the subtitle model and to check whether there is a new version.
+- Everything is processed on your computer, with no account needed and no telemetry. The internet is only used for the catalog fonts and
+  the maps (the first time), to download the subtitle model, to check whether there is a new version and, if you sign in with
+  Google, to share through your Drive.
 - **Open source under the [MIT license](LICENSE)**: you can use it, change it and distribute it, including for commercial purposes.
   Third-party material (`audios/`, `audios-plantillas/`, `sonidos-plantillas/`, part of `ejemplo/`…,
   see [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.en.md)) and the brand are excluded: a modified copy carries another name and another logo.

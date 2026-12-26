@@ -138,6 +138,21 @@ copia. Resolución y fotogramas se guardan con el proyecto y se aplican al expor
 Las vistas previas y formas de onda se guardan en `%LOCALAPPDATA%\Prime Cut Pro\Cache`, así que al reabrir un proyecto
 no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más antiguo) y se puede borrar sin perder nada.
 
+### Tableros, equipo y clientes
+
+En el inicio, **Tableros** organiza el trabajo en tarjetas que pasan de un estado a otro; los estados se crean, cambian y
+ordenan a gusto. Cada tarjeta lleva cliente, contacto, responsable, fecha, notas y su proyecto, y **Cambios** dice quién hizo
+qué. **Mi espacio** es privado y funciona sin cuenta.
+
+Para trabajar con otras personas se entra con Google, en el navegador de siempre:
+
+- **Espacio de equipo:** se invita una vez y todos ven sus tableros y proyectos. Cada persona puede editar o solo mirar.
+- **Proyecto compartido:** se guarda en el Google Drive de quien lo comparte. Edita una persona a la vez, los cambios se suben
+  solos y, si dos chocan, se guardan las dos versiones.
+- **Para tu cliente:** el video se envía con un enlace; lo ve, lo comenta y lo aprueba en su navegador.
+
+La aplicación solo ve los archivos de Drive que crea o que tú eliges, y no hay ningún servidor de por medio.
+
 ## Guardado
 
 Se elige en **Configuración → Guardado**:
@@ -963,8 +978,9 @@ los clips y las capas.
 
 ## Derechos y privacidad
 
-- Todo se procesa en tu equipo, sin cuenta ni telemetría. Solo se usa internet para las letras del catálogo y los
-  mapas (la primera vez), para bajar el modelo de subtítulos y para mirar si hay una versión nueva.
+- Todo se procesa en tu equipo, sin cuenta obligatoria ni telemetría. Solo se usa internet para las letras del catálogo y los
+  mapas (la primera vez), para bajar el modelo de subtítulos, para mirar si hay una versión nueva y, si entras con Google,
+  para compartir por tu Drive.
 - **Código abierto con [licencia MIT](LICENSE)**: puedes usarlo, cambiarlo y repartirlo, también con fines comerciales.
   Quedan fuera el material de terceros (`audios/`, `audios-plantillas/`, `sonidos-plantillas/`, parte de `ejemplo/`…,
   ver [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.md)) y la marca: una copia modificada lleva otro nombre y otro logo.

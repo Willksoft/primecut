@@ -107,6 +107,8 @@ const REGLAS: Record<string, Regla> = {
   primecut_biblioteca: { solo: { clave: 'accion', valores: ['listar', 'listarSonidos'] } },
   // Crear o quitar escribe en la biblioteca propia (fuera de la carpeta de trabajo): desde el harness solo se miran y se usan.
   primecut_plugins: { solo: { clave: 'accion', valores: ['listar', 'ver', 'probar'] } },
+  // Los tableros de la persona: se miran y se llevan al día; quitar una tarjeta lo hace ella.
+  primecut_tableros: { solo: { clave: 'accion', valores: ['listar', 'ver', 'crear', 'tarjeta', 'comentar', 'estado'] } },
   primecut_acciones: {},
   primecut_quitar_fondo: {},
   // Internet para documentarse y encontrar letras: solo lee (las letras las baja la aplicación al usarlas).

@@ -12,6 +12,7 @@ export function Sheet({
   aside,
   only,
   onSubmit,
+  onClose,
   children,
 }: {
   title: string
@@ -23,11 +24,13 @@ export function Sheet({
   /** Los cambios ya están hechos: solo se ofrece cerrar. */
   only?: boolean
   onSubmit: () => void
+  /** Al cerrarse; sin él, se quita el diálogo del almacén. */
+  onClose?: () => void
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const confirm = useRef<HTMLButtonElement>(null)
-  const close = () => useStore.setState({ dialog: null })
+  const close = onClose ?? (() => useStore.setState({ dialog: null }))
   const heading = useId()
   useFarewell(dialog)
 

@@ -17,12 +17,21 @@ if (-not (Test-Path $video)) {
 }
 $report = Join-Path $Media "$Prueba.json"
 Remove-Item -ErrorAction SilentlyContinue $report
+# «nube» no habla con Google de verdad: lo hace con uno simulado en este mismo equipo.
+$google = $null
+if ($Prueba -eq 'nube') {
+  Remove-Item -ErrorAction SilentlyContinue (Join-Path $Media 'google.json')
+  $env:PRIMECUT_GOOGLE_URL = 'http://127.0.0.1:8791'
+  $google = Start-Process node -ArgumentList @("`"$(Join-Path $PSScriptRoot 'google-simulado.mjs')`"", '8791') -PassThru -WindowStyle Hidden
+}
 $started = Get-Date
 $process = Start-Process -FilePath (Resolve-Path $App) -ArgumentList @('--selftest', $Prueba, "`"$report`"", "`"$video`"") -PassThru
 if (-not $process.WaitForExit($Minutos * 60 * 1000)) {
   $process.Kill()
+  if ($google) { Stop-Process -Id $google.Id }
   throw "La autoprueba «$Prueba» no terminó en $Minutos minutos."
 }
+if ($google) { Stop-Process -Id $google.Id }
 if (-not (Test-Path $report)) { throw "La aplicación se cerró sin dejar informe (código $($process.ExitCode))." }
 $result = Get-Content -Raw $report | ConvertFrom-Json
 Write-Host "Autoprueba «$Prueba» en $([Math]::Round(((Get-Date) - $started).TotalSeconds)) s"

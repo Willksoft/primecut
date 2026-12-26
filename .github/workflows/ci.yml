@@ -115,6 +115,9 @@ jobs:
       - name: Autoprueba «caida»
         shell: pwsh
         run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba caida -Media "$env:RUNNER_TEMP/media"
+      - name: Autoprueba «nube»
+        shell: pwsh
+        run: ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba nube -Media "$env:RUNNER_TEMP/media"
       - name: Autoprueba «vst»
         shell: pwsh
         run: |

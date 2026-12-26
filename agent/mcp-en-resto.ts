@@ -264,6 +264,27 @@ export const TOOLS_EN_RESTO: Record<string, English> = {
       proyecto: 'To apply: path of the .primecut, or «abierto»',
     },
   },
+  primecut_tableros: {
+    description:
+      'The person’s boards: where each video or client stands (cards that go from one state to another, with client, contact, person in charge, date, notes, project and comments). accion: listar; ver {tablero} (everything, with the latest changes and who made them); crear {nombre, plantilla: videos, clientes or vacio, or your own estados}; tarjeta {tablero, titulo, estado?, cliente?, contacto?, persona?, fecha?, nota?, proyecto?} (with «tarjeta» it changes or moves an existing one); comentar {tablero, tarjeta, texto}; estado {tablero, nombre} (adds one; with «estado» it renames it); quitar {tablero, tarjeta} (only if you are asked). Boards, cards and states go by name or id. Your changes are signed as “Agente” and, if the board is shared, the app uploads them. Sharing, inviting and sending a video to the client is done by the person in the app.',
+    props: {
+      accion: 'What to do (listar by default)',
+      tablero: 'Name or id of the board',
+      tarjeta: 'Title or id of an existing card',
+      nombre: 'With crear, the board’s; with estado, the state’s',
+      plantilla: 'With crear: which states it starts with',
+      estados: 'With crear: your own states, in order',
+      titulo: 'Title of the card',
+      estado: 'Name or id of the state: where the card goes, or which one is renamed',
+      cliente: 'Client',
+      contacto: 'Email, phone or username of the client',
+      persona: 'Person in charge',
+      fecha: 'Due date, like 2026-12-31',
+      nota: 'Notes',
+      proyecto: 'Name or path of the project it goes with (primecut_proyectos)',
+      texto: 'With comentar: the comment',
+    },
+  },
   primecut_estimar: {
     description: 'Estimates how long exporting the project would take, WITHOUT exporting: the order of magnitude, which layers are the most expensive and how to bring it down. Use it before exporting something long or with many effects.',
     props: { proyecto: PROJECT, ancho: 'Pixels, if not the project’s', alto: 'Pixels' },

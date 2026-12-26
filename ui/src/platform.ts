@@ -373,7 +373,7 @@ webview?.addEventListener('message', ({ data }) => {
   }
 })
 
-function call<T>(type: string, payload: object = {}): Promise<T> {
+export function call<T>(type: string, payload: object = {}): Promise<T> {
   if (!webview) return Promise.reject(new Error('Esto solo funciona en la aplicación, no en el navegador de vista previa.'))
   const id = ++counter
   return new Promise<T>((resolve, reject) => {

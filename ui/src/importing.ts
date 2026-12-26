@@ -8,6 +8,7 @@ import { BlockCache, urlSource, type ByteSource } from './media/source'
 import { type MediaDto, hosted, platform } from './platform'
 import { progressFrom } from './exporting'
 import { dropDiscarded, leaveProject } from './projectFiles'
+import { vigilante } from './vigilante'
 import { appendMedia, ask, commit, connectMedia, get, notify, player, set, updatePlayer, type Media } from './store'
 
 const patch = (id: string, change: Partial<Media>) =>
@@ -231,7 +232,7 @@ platform.listen({
     if (info.peaksUrl && info.peaksUrl !== entry.info.peaksUrl) void loadPeaks(info.id, info.peaksUrl)
   },
   progress: (progress) => set((s) => (s.progress === null ? s : { progress: progressFrom + progress * (1 - progressFrom) })),
-  work: (key, value) => set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s)),
+  work: (key, value) => (key === 'nube' ? vigilante.progreso(value) : set((s) => (key in s.cutting ? { cutting: { ...s.cutting, [key]: value } } : s))),
   notice: (text) => notify(text),
   confirmClose() {
     void (async () => {
@@ -245,6 +246,8 @@ platform.listen({
         if (!yes) return platform.closeCancelled()
       }
       if (!(await leaveProject())) return platform.closeCancelled()
+      // Lo compartido termina de subir y el turno queda libre; si tarda mucho, sigue la próxima vez que se abra.
+      await Promise.race([vigilante.salir(), new Promise((r) => setTimeout(r, 20_000))])
       await dropDiscarded()
       platform.closeConfirmed()
     })()
