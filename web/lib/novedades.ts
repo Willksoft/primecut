@@ -47,6 +47,7 @@ export const versiones: Version[] = [
       'Ponle nombre a tu mascota: al volver a tu video sale a saludarte y puedes contestarle. ¿La prefieres sin mascota? Se apaga con un interruptor.',
       'Textos más limpios en toda la aplicación, sin comillas alrededor de cada botón.',
       'Ocho tutoriales en video nuevos: efectos, velocidad, un video encima de otro, formas y cristal, cámara, contador, notificaciones y volumen.',
+      'Web: páginas de «Clips cortos» y «Espacios», y las mascotas del agente para probarlas ahí mismo.',
     ],
   },
   {

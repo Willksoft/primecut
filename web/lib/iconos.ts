@@ -1,5 +1,5 @@
 /** El icono de cada función, en un solo sitio. */
-import { Agent, Blend, Camera, Captions, EyeOff, Film, MessageSquare, Motion, Shapes, Smartphone, Sparkles, Templates, Transition, Type, Upload, Wand2, type Icon } from '@/components/glifos'
+import { Agent, AudioLines, Blend, Camera, Captions, EyeOff, Film, FolderOpen, MessageSquare, Motion, Shapes, Smartphone, Sparkles, Templates, Transition, Type, Upload, Wand2, type Icon } from '@/components/glifos'
 
 export const iconoFuncion: Record<string, Icon> = {
   'editor-de-video': Film,
@@ -18,4 +18,6 @@ export const iconoFuncion: Record<string, Icon> = {
   'tapar-y-seguir': EyeOff,
   'agentes-de-ia': Agent,
   'exportar-video': Upload,
+  'clips-cortos': AudioLines,
+  espacios: FolderOpen,
 }

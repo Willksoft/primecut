@@ -56,8 +56,10 @@ Además de los tutoriales, la web enseña la aplicación en movimiento (nada de 
   aplicación, a `web/public/media/funciones/`. Usan la aplicación con `npm run dev` en `ui/` (`APP_URL`, por defecto
   `http://localhost:5173/`), no la demo, porque la demo no tiene agente ni exportación completa. Si el navegador no llega a
   cdn.jsdelivr.net, `RUTAS` apunta a un módulo que sirve en local las letras que piden las plantillas.
+- `espacios.mjs`: un espacio de equipo con sus proyectos, estados y videos, a `web/public/media/funciones/`. También usa
+  `npm run dev` en `ui/`; el equipo es de ejemplo y no habla con Google.
 - `avanzadas.mjs [clip,clip]`: los clips de «Míralo en acción» (tapar y seguir, pegar a una superficie, limpiar el video,
-  360, líneas de tiempo, prerenderizar y 5.1), a `web/public/media/avanzado/`. Usa la aplicación servida al navegador
+  360, líneas de tiempo, prerenderizar, 5.1, clips cortos y video al ritmo), a `web/public/media/avanzado/`. Usa la aplicación servida al navegador
   (`node agent/cli.ts servidor`, con su dirección en `APP_URL`), porque necesita FFmpeg. Las muestras que pide (videos
   variados, nunca la misma foto quieta) están en la cabecera del guion. Los GIF del README salen de ahí:
   `ffmpeg -i <clip>.mp4 -vf "setpts=PTS/2.4,fps=12,scale=640:-2,split[x][y];[x]palettegen=max_colors=128:stats_mode=diff[p];[y][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" web/public/media/gif/<clip>.gif`.

@@ -7,7 +7,7 @@
  *   APP_URL="http://127.0.0.1:…/?clave=…" MUESTRAS=<carpeta> node tools/tutoriales/avanzadas.mjs tapar-zona
  *
  * MUESTRAS es la carpeta con los videos: Vlog, Cartel, Hamburguesa, Noche en la jungla, Lago 360, Samurai, Superheroe,
- * Poder, Aventura 1 a 3, Toma1 a Toma3, Charla, Salto, Muebles, Vestidor, DJ y Wok (.mp4; Wok está en tools/tutoriales/medios), y Ambiente.mp3. «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
+ * Poder, Aventura 1 a 3, Toma1 a Toma3, Charla, Salto, Muebles, Vestidor, DJ, Podcast (horizontal, con voz) y Wok (.mp4; Wok está en tools/tutoriales/medios), Ambiente.mp3 y Canción.wav (un golpe claro). «contorno», «modelo-3d» y «balance» abren los proyectos contorno,
  * dron, moto, alpaca y parrilla (.primecut) de esa misma carpeta, y el segundo pide además Cohete.glb (lo hace cohete.mjs). Con CANAL=chrome se usa el Chrome instalado. Deja web/public/media/avanzado/<clip>.mp4 y .jpg.
  */
 import { rmSync } from 'node:fs'
@@ -29,6 +29,8 @@ async function abrir(nombre, videos, { distribucion = 'classic', acciones = [], 
     salida: SALIDA,
     ancho: 1280,
     alto: 800,
+    // Una compilación de prueba lleva el número de la versión anterior: sin esto sale el aviso de actualizar.
+    antes: (p) => p.addInitScript(() => localStorage.setItem('primecut.updates.lastCheck', String(Date.now()))),
     listo: async (p) => {
       await p.waitForTimeout(9000)
       const orden = (x) => p.evaluate((x) => window.primecut.orden(x), x)
@@ -396,6 +398,40 @@ const guiones = {
     await canales.selectOption('5.1')
     await t.pausa(2500)
     await t.terminar({ portada: 6 })
+  },
+  async 'clips-cortos'() {
+    const t = await abrir('Episodio 12', ['Podcast'])
+    await t.pausa(700)
+    await t.clic(t.p.locator('.crear-solo button', { hasText: 'Clips' }), { espera: 900 })
+    const hoja = t.p.locator('dialog[open]')
+    await t.clic(hoja.getByRole('button', { name: '3', exact: true }), { espera: 400 })
+    await t.clic(hoja.getByRole('button', { name: '15 s', exact: true }), { espera: 500 })
+    await t.clic(hoja.getByRole('button', { name: 'Escuchar el video' }), { espera: 500 })
+    await t.acortar(() => t.p.locator('.clips-momentos').waitFor({ timeout: 300000 }), 1.2)
+    await t.pausa(1600)
+    await t.clic(hoja.getByRole('button', { name: /^Crear \d clips?$/ }), { espera: 500 })
+    await t.acortar(() => t.p.getByText(/clips listos/).first().waitFor({ timeout: 300000 }), 1.8)
+    await t.pausa(900)
+    await reproducir(t, 5200)
+    await t.terminar()
+  },
+  async 'al-ritmo'() {
+    const t = await abrir('Demo: al ritmo', [], {
+      distribucion: 'reels',
+      preparar: async (p, orden) => {
+        const medios = path.join(RAIZ, 'tools/tutoriales/medios').replace(/\\/g, '/')
+        await orden({ orden: 'importar', rutas: [`${MUESTRAS}/Canción.wav`, ...['Moto', 'Caballo', 'Dron', 'Avestruz', 'Perrito', 'Mono'].map((v) => `${medios}/${v}.mp4`)] })
+        await p.waitForTimeout(6000)
+      },
+    })
+    await t.pausa(700)
+    await t.clic(t.p.locator('.crear-solo button', { hasText: 'Ritmo' }), { espera: 1200 })
+    const hoja = t.p.locator('dialog[open]')
+    await t.clic(hoja.getByRole('button', { name: 'Rápido', exact: true }), { espera: 500 })
+    await t.clic(hoja.getByRole('button', { name: '15 s', exact: true }), { espera: 700 })
+    await t.clic(hoja.getByRole('button', { name: 'Montar', exact: true }), { espera: 1800 })
+    await reproducir(t, 7500)
+    await t.terminar()
   },
 }
 await guiones[clip]().catch(async (e) => {

@@ -22,6 +22,8 @@ export const destacados: Destacado[] = [
 ]
 
 export const enAccion: ClipEnAccion[] = [
+  { id: 'clips-cortos', desde: '1.10.0', titulo: 'Short clips', texto: 'The best moments of a long video, vertical, following whoever is speaking and with captions.', alt: 'A podcast in Prime Cut Pro; the Short clips window suggests the best moments and each one becomes a vertical, captioned clip.', Icono: Captions },
+  { id: 'al-ritmo', desde: '1.10.0', titulo: 'Video to the beat', texto: 'Pick a song and your videos and photos change shots on every beat.', alt: 'The Video to the beat window with a song and six videos; once arranged, the timeline has a shot on every beat.', Icono: AudioLines },
   { id: 'capa-html', desde: '1.10.0', titulo: 'Animated HTML', texto: 'Write HTML, CSS and JavaScript —@keyframes, GSAP, anime.js— and it is painted inside the video, frame by frame and on the video’s clock. You can also write the whole video in code, in the “Code” module.', alt: 'Over a video of noodles stir-fried in a wok, an HTML layer is added, a recipe card is written and slides in animated.', Icono: Code },
   { id: 'modelo-3d', desde: '1.9.0', titulo: '3D models', texto: 'Import a 3D object over your video, then turn, tilt and light it. Works with GLB, GLTF, OBJ and STL.', alt: 'A 3D rocket is imported over a drone shot, made smaller, tilted and spun.', Icono: Box },
   { id: 'marioneta', titulo: 'Puppet', texto: 'Pin points on a picture and move them: it bends with them and stays animated.', alt: 'A drawn alpaca moves its head and flag as the puppet points are dragged.', Icono: Shapes },

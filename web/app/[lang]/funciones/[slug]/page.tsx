@@ -27,6 +27,7 @@ import { paginas } from '@/lib/textos/paginas'
 const EN_ACCION: Record<string, string[]> = {
   'tapar-y-seguir': ['tapar-zona', 'superficie', 'limpiar-video', 'video-360'],
   'editar-por-el-texto': ['tomas', 'cortar-texto'],
+  'clips-cortos': ['clips-cortos', 'al-ritmo'],
   'editor-de-video': ['camara-lenta', 'lineas-de-tiempo', 'prerenderizar', 'balance', 'sonido-51', 'distribuciones'],
   'motion-graphics': ['modelo-3d', 'marioneta', 'particulas'],
   'color-y-efectos': ['medidores', 'contorno', 'limpiar-video'],

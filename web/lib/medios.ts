@@ -10,7 +10,7 @@ export interface Medio {
 
 const clip = (ruta: string, ancho: number, alto: number): Medio => ({ src: `/media/${ruta}.mp4`, poster: `/media/${ruta}.jpg`, ancho, alto })
 
-/** Por función (el `slug` de lib/contenido.ts). Los de /media/funciones los graban tools/tutoriales/agente.mjs y exportar.mjs. */
+/** Por función (el `slug` de lib/contenido.ts). Los de /media/funciones los graban tools/tutoriales/agente.mjs, exportar.mjs y espacios.mjs. */
 export const medios: Record<string, Medio> = {
   'editor-de-video': clip('hero', 1920, 1174),
   'motion-graphics': clip('tutoriales/piezas-animadas', 1600, 900),
@@ -28,6 +28,8 @@ export const medios: Record<string, Medio> = {
   'tapar-y-seguir': clip('avanzado/tapar-zona', 1280, 800),
   'agentes-de-ia': clip('funciones/agente', 1600, 1000),
   'exportar-video': clip('funciones/exportar', 940, 800),
+  'clips-cortos': clip('avanzado/clips-cortos', 1280, 800),
+  espacios: clip('funciones/espacios', 1440, 900),
 }
 
 export function medioDe(slug: string): Medio {

@@ -28,6 +28,8 @@ export type ClipEnAccion = { id: string; titulo: string; texto: string; alt: str
 
 /** Lo que se enseña en movimiento en la portada y en «Tapar y seguir». */
 export const enAccion: ClipEnAccion[] = [
+  { id: 'clips-cortos', desde: '1.10.0', titulo: 'Clips cortos', texto: 'De un video largo salen sus mejores momentos, en vertical, siguiendo a quien habla y con captions.', alt: 'Un podcast en Prime Cut Pro; la ventana «Clips cortos» propone los mejores momentos y cada uno queda en vertical con captions.', Icono: Captions },
+  { id: 'al-ritmo', desde: '1.10.0', titulo: 'Video al ritmo', texto: 'Elige una canción y tus videos y fotos cambian de plano en cada golpe.', alt: 'La ventana «Video al ritmo» con una canción y seis videos; al montarlos, el timeline queda con un plano en cada golpe.', Icono: AudioLines },
   { id: 'capa-html', desde: '1.10.0', titulo: 'HTML animado', texto: 'Escribe HTML, CSS y JavaScript —@keyframes, GSAP, anime.js— y se pinta dentro del video, cuadro a cuadro y con el reloj del video. También se puede escribir el video entero en código, en el módulo «Código».', alt: 'Sobre un video de fideos salteados en un wok, se pone una capa HTML, se escribe una tarjeta de receta y entra animada.', Icono: Code },
   { id: 'modelo-3d', desde: '1.9.0', titulo: 'Modelos 3D', texto: 'Importa un objeto 3D sobre tu video y gíralo, inclínalo e ilumínalo. Admite GLB, GLTF, OBJ y STL.', alt: 'Un cohete en 3D se importa sobre una toma de dron, se hace más pequeño, se inclina y gira.', Icono: Box },
   { id: 'marioneta', titulo: 'Marioneta', texto: 'Clava puntos en una imagen y muévelos: se dobla con ellos y queda animada.', alt: 'Una alpaca dibujada mueve la cabeza y la bandera al arrastrar los puntos de la marioneta.', Icono: Shapes },

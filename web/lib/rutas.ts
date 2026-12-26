@@ -41,6 +41,8 @@ const FUNCIONES: Record<string, string> = {
   'tapar-y-seguir': 'cover-and-track',
   'agentes-de-ia': 'ai-agents',
   'exportar-video': 'export-video',
+  'clips-cortos': 'short-clips',
+  espacios: 'spaces',
 }
 
 const invertir = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a]))

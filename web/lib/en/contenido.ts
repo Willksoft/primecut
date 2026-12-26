@@ -743,6 +743,97 @@ const lista: Funcion[] = [
       },
     ],
   },
+  {
+    slug: 'clips-cortos',
+    nombre: 'Clips and beats',
+    titulo: 'One long video, several ready to post',
+    resumen:
+      'Pick a podcast, a talk or a livestream and get its best moments, vertical and captioned. Or pick a song and your videos are arranged to its beat.',
+    seoTitulo: 'Turn long videos into short clips, and sync videos to music',
+    seoDescripcion:
+      'Turn a long video into vertical, captioned clips for Reels, TikTok and Shorts, or arrange your videos and photos to the beat of a song. Free, on your PC.',
+    claves: [
+      'long video to short clips',
+      'podcast clips for Reels',
+      'turn long video into Shorts',
+      'sync video to music',
+      'beat sync video editor',
+      'clips with automatic captions',
+    ],
+    alt: 'The Short clips window in Prime Cut Pro with the best moments of a podcast.',
+    puntos: ['Vertical, following whoever is speaking', 'Animated captions on every clip', 'A new shot on every beat of the song'],
+    apartados: [
+      {
+        titulo: 'The best moments',
+        texto: 'It listens to your video and suggests the parts that stand on their own. Watch each one, keep the ones you want and create them all at once.',
+      },
+      {
+        titulo: 'Ready for Reels, TikTok and Shorts',
+        texto: 'Three, five or eight clips of about 15, 30 or 60 seconds, vertical, with words that move along with the voice.',
+      },
+      {
+        titulo: 'Each clip in its own tab',
+        texto: 'They open like any other video: change the caption style, add animated pieces and export. Your long video stays as it is.',
+      },
+      {
+        titulo: 'Video to the beat',
+        texto: 'Pick a song and your videos and photos. Prime Cut Pro finds the strongest part and changes shots on the beat: calm, normal or fast.',
+      },
+      {
+        titulo: 'With a camera punch',
+        texto: 'Every change can land with a camera punch. It runs 15, 30 or 60 seconds, or the whole song.',
+      },
+      {
+        titulo: 'From your agent too',
+        texto: 'Ask the Agent screen or the AI you connect: it makes the clips or the edit and leaves them ready for you to refine.',
+      },
+    ],
+  },
+  {
+    slug: 'espacios',
+    nombre: 'Spaces',
+    titulo: 'Your videos in order, alone or as a team',
+    resumen: 'Keep each client’s videos in projects and folders, work with your team through Google Drive and get the client’s approval from their browser.',
+    seoTitulo: 'Team spaces to organize and approve your videos',
+    seoDescripcion:
+      'Organize your videos by client, project and folder, share them with your team through Google Drive and let clients comment and approve in their browser. Free.',
+    claves: [
+      'edit video as a team',
+      'organize video projects',
+      'client video approval',
+      'free collaborative video editor',
+      'video review in the browser',
+      'video production board',
+    ],
+    alt: 'A team space in Prime Cut Pro with a client’s videos by folder and by status.',
+    puntos: ['Projects, folders and a cover for every video', 'Your team, allowed to edit or just view', 'Clients comment and approve in their browser'],
+    apartados: [
+      {
+        titulo: 'A place for every client',
+        texto: 'A space holds projects, each project has its folders, and the videos go inside. One click opens the video in the editor.',
+      },
+      {
+        titulo: 'Where each video stands',
+        texto: 'By cover or in columns: ideas, editing, in review and delivered. Every video carries its client, its date and who is on it.',
+      },
+      {
+        titulo: 'Invite once',
+        texto: 'Your team signs in with Google and sees the same projects. You decide who edits and who just views.',
+      },
+      {
+        titulo: 'In your Google Drive',
+        texto: 'Shared projects live in your own Drive. People edit in turns and changes upload by themselves.',
+      },
+      {
+        titulo: 'The client approves',
+        texto: 'Send the video as a link: they watch and comment in their browser. Their comments and approval arrive on the video’s card.',
+      },
+      {
+        titulo: 'Who changed what',
+        texto: 'The history tells what happened in the project and who did it. Your personal space works without an account.',
+      },
+    ],
+  },
 ]
 
 export const funciones: Funcion[] = ORDEN.flatMap((slug) => lista.filter((f) => f.slug === slug))

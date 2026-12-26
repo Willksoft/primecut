@@ -25,12 +25,14 @@ export const ORDEN = [
   'tipografia-cinetica',
   'intros-y-logos-animados',
   'anuncios-para-redes',
+  'clips-cortos',
   'transiciones-y-plugins',
   'subtitulos-automaticos',
   'color-y-efectos',
   'quitar-fondo',
   'tapar-y-seguir',
   'agentes-de-ia',
+  'espacios',
   'exportar-video',
   'editor-de-video',
   'editar-por-el-texto',
@@ -777,6 +779,97 @@ const lista: Funcion[] = [
       {
         titulo: 'Con la vista previa en vivo',
         texto: 'El visor muestra lo que se exporta, así que la transición se ve igual al guardar el video.',
+      },
+    ],
+  },
+  {
+    slug: 'clips-cortos',
+    nombre: 'Clips y ritmo',
+    titulo: 'De un video largo, varios listos para publicar',
+    resumen:
+      'Elige un podcast, una charla o un directo y salen sus mejores momentos en vertical y con captions. O elige una canción y tus videos se montan a su ritmo.',
+    seoTitulo: 'Clips cortos de un video largo y videos al ritmo de la música',
+    seoDescripcion:
+      'Convierte un video largo en clips verticales con captions para Reels, TikTok y Shorts, o monta tus videos y fotos al ritmo de una canción. Gratis y en tu PC.',
+    claves: [
+      'sacar clips de un video largo',
+      'clips de podcast para Reels',
+      'convertir video largo en Shorts',
+      'video al ritmo de la música',
+      'editar video al beat',
+      'clips con subtítulos automáticos',
+    ],
+    alt: 'Ventana «Clips cortos» de Prime Cut Pro con los mejores momentos de un podcast.',
+    puntos: ['En vertical, siguiendo a quien habla', 'Captions animados en cada clip', 'Cambios de plano en cada golpe de la canción'],
+    apartados: [
+      {
+        titulo: 'Los mejores momentos',
+        texto: 'Escucha tu video y propone los tramos que se entienden solos. Mira cada uno, quédate con los que quieras y créalos de una vez.',
+      },
+      {
+        titulo: 'Listos para Reels, TikTok y Shorts',
+        texto: 'Tres, cinco u ocho clips de unos 15, 30 o 60 segundos, en vertical y con las palabras animadas al ritmo de la voz.',
+      },
+      {
+        titulo: 'Cada clip, en su pestaña',
+        texto: 'Se abren como cualquier otro video: cambia el estilo de los captions, añade piezas animadas y expórtalos. Tu video largo se queda como está.',
+      },
+      {
+        titulo: 'Video al ritmo',
+        texto: 'Elige una canción y tus videos y fotos. Prime Cut Pro busca la parte con más fuerza y cambia de plano en los golpes: tranquilo, normal o rápido.',
+      },
+      {
+        titulo: 'Con golpe de cámara',
+        texto: 'Cada cambio puede entrar con un golpe de cámara. Dura 15, 30 o 60 segundos, o la canción entera.',
+      },
+      {
+        titulo: 'También desde tu agente',
+        texto: 'Pídeselo a la pantalla Agente o a la IA que conectes: hace los clips o el montaje y te los deja listos para retocar.',
+      },
+    ],
+  },
+  {
+    slug: 'espacios',
+    nombre: 'Espacios',
+    titulo: 'Tus videos en orden, solo o en equipo',
+    resumen: 'Reúne los videos de cada cliente en proyectos y carpetas, trabaja con tu equipo por Google Drive y recibe el visto bueno del cliente desde su navegador.',
+    seoTitulo: 'Espacios de equipo para organizar y aprobar tus videos',
+    seoDescripcion:
+      'Organiza tus videos por cliente, proyecto y carpeta, compártelos con tu equipo por Google Drive y deja que el cliente los comente y los apruebe en su navegador. Gratis.',
+    claves: [
+      'editar video en equipo',
+      'organizar proyectos de video',
+      'aprobar videos con el cliente',
+      'editor de video colaborativo gratis',
+      'revisión de video en el navegador',
+      'tablero de producción de video',
+    ],
+    alt: 'Espacio de equipo en Prime Cut Pro con los videos de un cliente por carpetas y por estado.',
+    puntos: ['Proyectos, carpetas y portadas de cada video', 'Tu equipo, con permiso para editar o solo mirar', 'El cliente comenta y aprueba en su navegador'],
+    apartados: [
+      {
+        titulo: 'Un sitio para cada cliente',
+        texto: 'Un espacio tiene proyectos, cada proyecto sus carpetas y en ellas van los videos. Un clic y el video se abre en el editor.',
+      },
+      {
+        titulo: 'En qué va cada video',
+        texto: 'Por portadas o en columnas: ideas, en edición, en revisión y entregado. Cada video lleva su cliente, su fecha y quién se encarga.',
+      },
+      {
+        titulo: 'Invita una vez',
+        texto: 'Tu equipo entra con su cuenta de Google y ve los mismos proyectos. Tú decides quién edita y quién solo mira.',
+      },
+      {
+        titulo: 'En tu Google Drive',
+        texto: 'Los proyectos compartidos viven en tu propio Drive. Se edita por turnos y los cambios suben solos.',
+      },
+      {
+        titulo: 'El cliente aprueba',
+        texto: 'Envíale el video con un enlace: lo ve y lo comenta en su navegador. Sus comentarios y su visto bueno llegan a la ficha del video.',
+      },
+      {
+        titulo: 'Quién hizo cada cambio',
+        texto: 'El historial cuenta lo que pasó en el proyecto y quién lo hizo. Tu espacio personal funciona sin cuenta.',
       },
     ],
   },

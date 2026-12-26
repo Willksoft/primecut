@@ -36,6 +36,7 @@ export const versiones: Version[] = [
       'Name your mascot: when you come back to your video it comes out to say hello, and you can answer. Prefer no mascot? Turn it off with a switch.',
       'Cleaner text across the app, without quotes around every button.',
       'Eight new video tutorials: effects, speed, one video on top of another, shapes and glass, camera, counter, notifications and volume.',
+      'Web: pages for Short clips and Spaces, and the agent’s pets to try right there.',
     ],
   },
   {

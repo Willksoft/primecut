@@ -17,6 +17,13 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 
 ## Hecho
 
+- **Lo que estrena la 1.10.0:** páginas `/funciones/clips-cortos` (con «Video al ritmo») y `/funciones/espacios`, con sus clips
+  grabados en la aplicación; las dos funciones de crear de un toque abren «Míralo en acción»; seis tarjetas en «Lo nuevo», con
+  enlace a su página (`enlace` en `lib/textos/portada.ts`); y las mascotas del agente (`components/Mascotas.tsx`): la que se
+  pulsa es la que acompaña por la portada y en la demo.
+- **Añadir una página de función:** su texto en `lib/contenido.ts` y `lib/en/contenido.ts` (y en `ORDEN`), su dirección en inglés en
+  `lib/rutas.ts`, su icono en `lib/iconos.ts` y su clip en `lib/medios.ts`. Si enseña varios clips, también en
+  `app/[lang]/funciones/[slug]/page.tsx`.
 - **Todo en movimiento.** Ninguna página enseña ya una captura quieta: funciones, portada, tarjetas de tutoriales y miniaturas
   del recorrido usan video en bucle que solo se reproduce mientras se ve (`ClipVisible`, respeta «reducir movimiento»).
   Las capturas sueltas de `web/capturas/` solo se usan para el mapa del sitio (`lib/capturas.ts`).
@@ -82,8 +89,7 @@ Luego `npx next start -p 3123` y probar escritorio y móvil, en español e ingl�
   los registros ya están bien y no hace falta tocarlos.
 - **Buscadores:** dar de alta primecutpro.app en Google Search Console y Bing Webmaster y enviar `sitemap.xml`.
 - **Ideas sin hacer:** páginas de comparación con otros editores, cifras de GitHub (estrellas, descargas), página «Acerca de».
-- **Decisiones de la persona sobre el instalador:** certificado de firma frente a MSIX, cómo empaquetar FFmpeg, y el flujo de
-  actualizaciones con Velopack.
+- **Al aprobarse la 1.10.0 en la Microsoft Store:** comprobar que «Descargar gratis» entrega esa versión.
 - Pasar Lighthouse otra vez ahora que hay muchos más videos (peso de la portada y de `/tutoriales`).
 
 ## Reglas del repositorio que conviene recordar

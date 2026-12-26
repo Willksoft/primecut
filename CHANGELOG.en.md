@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md d8722379233f -->
+<!-- fuente: CHANGELOG.md 6c16bc0281bf -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -38,6 +38,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - Name your mascot: when you come back to your video it comes out to say hello, and you can answer. Prefer no mascot? Turn it off with a switch.
 - Cleaner text across the app, without quotes around every button.
 - Eight new video tutorials: effects, speed, one video on top of another, shapes and glass, camera, counter, notifications and volume.
+- Web: pages for Short clips and Spaces, and the agent’s pets to try right there.
 
 ## 1.9.1 — 2026-12-10
 

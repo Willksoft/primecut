@@ -27,6 +27,12 @@ export function LoNuevo({ lang }: { lang: Idioma }) {
               <span className={n.tienda ? 'insignia insignia--solida' : 'insignia insignia--holo'}>{n.cuando}</span>
               <h3>{n.titulo}</h3>
               <p>{n.texto}</p>
+              {n.enlace && (
+                <Link className="fila-enlace" href={ruta(lang, n.enlace.a)}>
+                  {n.enlace.texto}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              )}
               {n.tienda && (
                 <a className="fila-enlace" href={sitio.tienda} target="_blank" rel="noopener">
                   {n.tienda}

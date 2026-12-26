@@ -1,0 +1,21 @@
+{
+  "duracion": 26.77,
+  "marcas": [
+    {
+      "id": "estados",
+      "t": 0
+    },
+    {
+      "id": "cliente",
+      "t": 6.75
+    },
+    {
+      "id": "proyecto",
+      "t": 11.68
+    },
+    {
+      "id": "equipo",
+      "t": 16.19
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 import type { Idioma } from '../i18n'
 
 /** Una tarjeta de «Lo nuevo»; con `tienda`, el texto de su enlace a la Microsoft Store. */
-export type Novedad = { cuando: string; titulo: string; texto: string; tienda?: string }
+/** `enlace`: la página que lo cuenta, con su ruta interna. */
+export type Novedad = { cuando: string; titulo: string; texto: string; tienda?: string; enlace?: { texto: string; a: string } }
 
 const es = {
   portada: {
@@ -113,7 +114,9 @@ const es = {
     todas: 'Ver todas las novedades',
     lista: [
       { cuando: 'Disponible', titulo: 'Ya en la Microsoft Store', texto: 'Gratis, con un clic y siempre al día.', tienda: 'Abrir en la Store' },
-      { cuando: 'Nuevo', titulo: 'Espacios, solo o en equipo', texto: 'Tus videos en proyectos y carpetas, compartidos por tu Google Drive. Tu cliente los aprueba en su navegador.' },
+      { cuando: 'Nuevo', titulo: 'Clips cortos', texto: 'De un video largo salen sus mejores momentos, en vertical y con captions.', enlace: { texto: 'Ver los clips', a: '/funciones/clips-cortos' } },
+      { cuando: 'Nuevo', titulo: 'Video al ritmo', texto: 'Elige una canción y tus videos y fotos cambian de plano en cada golpe.', enlace: { texto: 'Ver cómo se hace', a: '/funciones/clips-cortos' } },
+      { cuando: 'Nuevo', titulo: 'Espacios, solo o en equipo', texto: 'Tus videos en proyectos y carpetas, compartidos por tu Google Drive. Tu cliente los aprueba en su navegador.', enlace: { texto: 'Ver los espacios', a: '/funciones/espacios' } },
       { cuando: 'Nuevo', titulo: 'Macros', texto: 'Graba lo que haces en un clip y repítelo en los demás con un toque. Vienen ocho listos.' },
       { cuando: 'Nuevo', titulo: 'HTML y video con código', texto: 'Escribe HTML, CSS o JavaScript y sale dentro del video. Con una tabla, un video por fila.' },
     ] as Novedad[],
@@ -305,7 +308,9 @@ const en: typeof es = {
     todas: 'See everything new',
     lista: [
       { cuando: 'Available now', titulo: 'Now on the Microsoft Store', texto: 'Free, one click, always up to date.', tienda: 'Open in the Store' },
-      { cuando: 'New', titulo: 'Spaces, alone or as a team', texto: 'Your videos in projects and folders, shared through your Google Drive. Your client approves them in their browser.' },
+      { cuando: 'New', titulo: 'Short clips', texto: 'The best moments of a long video, vertical and captioned.', enlace: { texto: 'See the clips', a: '/funciones/clips-cortos' } },
+      { cuando: 'New', titulo: 'Video to the beat', texto: 'Pick a song and your videos and photos change shots on every beat.', enlace: { texto: 'See how it works', a: '/funciones/clips-cortos' } },
+      { cuando: 'New', titulo: 'Spaces, alone or as a team', texto: 'Your videos in projects and folders, shared through your Google Drive. Your client approves them in their browser.', enlace: { texto: 'See Spaces', a: '/funciones/espacios' } },
       { cuando: 'New', titulo: 'Macros', texto: 'Record what you do on a clip and repeat it on the rest with one touch. Eight come ready.' },
       { cuando: 'New', titulo: 'HTML and video from code', texto: 'Write HTML, CSS or JavaScript and it plays inside the video. With a table, one video per row.' },
     ] as Novedad[],

@@ -12,6 +12,7 @@ import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { BotonTienda } from '@/components/BotonTienda'
 import { LoNuevo } from '@/components/LoNuevo'
+import { Mascotas } from '@/components/Mascotas'
 import { Linux, Mac } from '@/components/Logo'
 import { Planes, Preguntas } from '@/components/Bloques'
 import { Editor } from '@/components/demo/Editor'
@@ -37,7 +38,7 @@ import { BandaFinal } from '@/components/BandaFinal'
 import { TarjetasTutoriales } from '@/components/tutoriales/Tarjetas'
 
 /** Los clips de la portada; los demás están en la página de cada función. */
-const EN_ACCION = ['modelo-3d', 'capa-html', 'marioneta', 'particulas', 'contorno', 'tapar-zona', 'superficie', 'camara-lenta']
+const EN_ACCION = ['clips-cortos', 'al-ritmo', 'modelo-3d', 'capa-html', 'marioneta', 'particulas', 'contorno', 'tapar-zona', 'superficie']
 
 /** Los iconos de las cuatro tarjetas del agente, en el orden de sus textos. */
 const ICONOS_AGENTE = [Lock, Eye, MessageSquare, Undo2]
@@ -246,6 +247,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               )
             })}
           </div>
+          <Mascotas lang={lang} />
           <CaminosIA lang={lang} />
           <div className="agente-otros">
             <div>
