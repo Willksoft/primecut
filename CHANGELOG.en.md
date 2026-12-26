@@ -1,10 +1,14 @@
-<!-- fuente: CHANGELOG.md 6c16bc0281bf -->
+<!-- fuente: CHANGELOG.md 4e9110c2ae5f -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
 
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
+
+## 1.10.1 — in preparation
+
+- Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.
 
 ## 1.10.0 — 2026-12-26
 

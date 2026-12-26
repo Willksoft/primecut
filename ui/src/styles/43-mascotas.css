@@ -175,7 +175,9 @@
 
 /* ——— Atuendos ——— */
 
+/* Miden más que el cuerpo a propósito: donde la página limite sus svg al 100 %, se encogerían y quedarían corridos. */
 .personaje-cosa {
+  max-width: none;
   overflow: visible;
 }
 

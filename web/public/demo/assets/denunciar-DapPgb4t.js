@@ -1,1 +1,0 @@
-import{Cd as e,Ii as t,Sl as n}from"./index-BYErM7YW.js";var r=n===`es`?`https://primecutpro.app/soporte#denunciar-ia`:`https://primecutpro.app/en/support#denunciar-ia`;function i(){e.openUpdate(r).catch(e=>t(e instanceof Error?e.message:String(e),{kind:`error`}))}export{i as n,r as t};

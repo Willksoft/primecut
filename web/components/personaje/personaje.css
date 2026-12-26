@@ -162,10 +162,11 @@
   background: radial-gradient(circle at 32% 20%, rgb(255 255 255 / 0.62), transparent 34%), radial-gradient(circle at 44% 38%, transparent 56%, rgb(70 48 190 / 0.42) 100%), radial-gradient(circle at 50% 104%, rgb(255 255 255 / 0.4), transparent 30%);
 }
 
+/* --ojeada: cuánto se apartan los ojos al mirar; con gafas o antifaz, menos (Personaje.tsx). */
 .personaje-mirada {
   inset: 0;
   z-index: 1;
-  transform: translate(var(--mira-x, 0%), var(--mira-y, 0%));
+  transform: translate(calc(var(--mira-x, 0%) * var(--ojeada, 1)), calc(var(--mira-y, 0%) * var(--ojeada, 1)));
   transition: transform 0.22s var(--ease-soft, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
@@ -300,7 +301,7 @@
 }
 
 .personaje[data-animo='piensa'] .personaje-mirada {
-  transform: translate(0, -9%);
+  transform: translate(0, calc(-9% * var(--ojeada, 1)));
 }
 
 .personaje[data-animo='piensa'] .personaje-ojos {
@@ -328,7 +329,7 @@
   0%,
   42%,
   100% {
-    transform: translateX(-6%);
+    transform: translateX(calc(-6% * var(--ojeada, 1)));
   }
 
   46% {
@@ -337,7 +338,7 @@
 
   50%,
   92% {
-    transform: translateX(6%);
+    transform: translateX(calc(6% * var(--ojeada, 1)));
   }
 }
 
@@ -347,7 +348,7 @@
 }
 
 .personaje[data-animo='pregunta'] .personaje-mirada {
-  transform: translate(5%, -7%);
+  transform: translate(calc(5% * var(--ojeada, 1)), calc(-7% * var(--ojeada, 1)));
 }
 
 /* ——— Los gestos sueltos (los pone Personaje.tsx y los quita al acabar) ——— */
@@ -472,12 +473,12 @@
 
   33%,
   42% {
-    transform: translateX(-8%);
+    transform: translateX(calc(-8% * var(--ojeada, 1)));
   }
 
   52%,
   72% {
-    transform: translateX(8%);
+    transform: translateX(calc(8% * var(--ojeada, 1)));
   }
 }
 
@@ -490,17 +491,17 @@
 
   20%,
   36% {
-    transform: translate(-12%, 2%);
+    transform: translate(calc(-12% * var(--ojeada, 1)), calc(2% * var(--ojeada, 1)));
   }
 
   44%,
   60% {
-    transform: translate(12%, 1%);
+    transform: translate(calc(12% * var(--ojeada, 1)), calc(1% * var(--ojeada, 1)));
   }
 
   68%,
   80% {
-    transform: translate(5%, -11%);
+    transform: translate(calc(5% * var(--ojeada, 1)), calc(-11% * var(--ojeada, 1)));
   }
 
   88% {
@@ -544,12 +545,12 @@
 @keyframes personaje-mira {
   14%,
   42% {
-    transform: translate(-10%, -3%);
+    transform: translate(calc(-10% * var(--ojeada, 1)), calc(-3% * var(--ojeada, 1)));
   }
 
   56%,
   84% {
-    transform: translate(10%, -2%);
+    transform: translate(calc(10% * var(--ojeada, 1)), calc(-2% * var(--ojeada, 1)));
   }
 }
 

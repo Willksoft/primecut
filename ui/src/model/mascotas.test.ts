@@ -35,6 +35,20 @@ test('lo de la cabeza dice hasta dónde llega, para flotar todo a la misma dista
   for (const [id, cosa] of Object.entries(CABEZA)) assert.equal(typeof cosa.suelo, 'number', id)
 })
 
+test('con gafas o antifaz los ojos miran menos, para no salirse', () => {
+  const css = readFileSync(new URL('../styles/32-personaje.css', import.meta.url), 'utf8')
+  for (const id of ['gafas', 'oscuras', 'gafas3d', 'corazones', 'monoculo', 'parche', 'buzo', 'heroe', 'luchador', 'carnaval', 'catrina']) assert.ok(CARA[id].rodea, id)
+  for (const nombre of ['ojea', 'vigila', 'mira', 'cavila']) {
+    const pasos = css.split(`@keyframes personaje-${nombre} {`)[1].split('\n}')[0]
+    for (const [paso] of pasos.matchAll(/translate.*/g)) assert.match(paso, /--ojeada/, nombre)
+  }
+})
+
+test('los atuendos no se encogen donde la página limite el ancho de sus svg', () => {
+  const css = readFileSync(new URL('../styles/43-mascotas.css', import.meta.url), 'utf8')
+  assert.match(css, /\n\.personaje-cosa \{[^}]*max-width: none;/)
+})
+
 test('la silueta cabe entera en una dirección de CSS', () => {
   for (const { silueta } of Object.values(FORMAS)) if (silueta) assert.ok(!/["\n]/.test(mascara(silueta).slice(5, -2)))
 })

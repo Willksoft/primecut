@@ -14,6 +14,10 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 
 export const versiones: Version[] = [
   {
+    numero: '1.10.1',
+    cambios: ['Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.'],
+  },
+  {
     numero: '1.10.0',
     fecha: '2026-12-26',
     cambios: [

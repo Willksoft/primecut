@@ -5,6 +5,10 @@
 Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se genera desde `web/lib/novedades.ts`
 (`npm run cambios`): para añadir un cambio, escríbelo ahí, no aquí.
 
+## 1.10.1 — en preparación
+
+- Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.
+
 ## 1.10.0 — 2026-12-26
 
 - Clips cortos: de un video largo salen sus mejores momentos, en vertical y con captions, listos para Reels, TikTok y Shorts.

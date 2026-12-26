@@ -3,6 +3,10 @@ import type { Version } from '../novedades'
 
 export const versiones: Version[] = [
   {
+    numero: '1.10.1',
+    cambios: ['Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.'],
+  },
+  {
     numero: '1.10.0',
     fecha: '2026-12-26',
     cambios: [

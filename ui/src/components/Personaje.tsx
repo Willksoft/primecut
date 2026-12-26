@@ -96,6 +96,7 @@ function tonos({ forma, color, cara }: Mascota): Record<string, string> {
     '--piel-b': piel[1],
     ...Object.fromEntries(luces.map((luz, i) => [`--luz-${i + 1}`, luz])),
     ...(ojos ? { '--holo-ink': ojos } : {}),
+    ...(CARA[cara ?? '']?.rodea ? { '--ojeada': '0.3' } : {}),
   }
 }
 
