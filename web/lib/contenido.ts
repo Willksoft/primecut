@@ -907,7 +907,7 @@ export const preguntas = [
     p: '¿Mis videos se suben a algún sitio?',
     r: 'Solo si tú los compartes, y entonces van a tu propio Google Drive. Todo lo demás pasa en tu equipo, sin cuenta y sin telemetría. Los proyectos se guardan en Documentos\\Prime Cut Pro.',
   },
-  { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac y Linux, sí, en beta. En el móvil, no.' },
+  { p: '¿Funciona en Mac o en el móvil?', r: 'En Mac, sí, con Apple Silicon o Intel, y también en Linux: las dos en beta. En el móvil, no.' },
   {
     p: '¿Qué es FFmpeg y tengo que instalarlo?',
     r: 'FFmpeg es el programa que lee y escribe los videos. No tienes que instalarlo: Prime Cut Pro lo lleva dentro.',
@@ -934,6 +934,6 @@ export const preguntas = [
   },
   {
     p: '¿Cómo actualizo?',
-    r: 'En Windows, la Microsoft Store la actualiza sola. En Mac y Linux, descarga el paquete nuevo. Tus proyectos se conservan.',
+    r: 'En Windows y en Mac se actualiza sola: baja la versión nueva mientras trabajas y la instala al cerrarla. En Linux, descarga el paquete nuevo. Tus proyectos se conservan.',
   },
 ]
