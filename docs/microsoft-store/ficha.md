@@ -1,6 +1,6 @@
 # Prime Cut Pro en la Microsoft Store: datos para Partner Center
 
-Todo lo que pide la ficha, listo para copiar, en español e inglés. Las capturas están en `capturas/es/` y `capturas/en/`, en su orden (1920×1080).
+Todo lo que pide la ficha, listo para copiar, en español e inglés. Las capturas están en `capturas/es/` y `capturas/en/`, en su orden (1920×1080), con el póster (1440×2160), la carátula (2160×2160) y la imagen principal (1920×1080, sin el nombre). Partner Center admite diez capturas por idioma.
 
 ## Datos generales
 
@@ -48,7 +48,7 @@ DE UN TOQUE
 • Macros: graba lo que haces una vez y repítelo en todos tus clips.
 
 MOTION GRAPHICS SIN COMPLICARTE
-• 1.610 animaciones, 94 transiciones y 360 efectos, con desenfoque de movimiento.
+• 1.620 animaciones, 94 transiciones y 360 efectos, con desenfoque de movimiento.
 • Cámaras y capas en 3D, y modelos .glb, .gltf, .obj y .stl.
 • Quita el fondo de una persona y pasa los textos por detrás.
 • Croma, máscaras, seguimiento, corrección de color y LUTs.
@@ -101,7 +101,7 @@ Subtítulos y captions automáticos, palabra por palabra
 Traducir subtítulos a otro idioma
 Agente de IA que monta el video en capas, con tu propia clave
 Conexión con Claude Code, Codex y Gemini por MCP
-1.610 animaciones, 94 transiciones y 360 efectos
+1.620 animaciones, 94 transiciones y 360 efectos
 Textos animados y unas 2.100 letras
 Quitar el fondo y pasar textos por detrás de la persona
 Croma, máscaras, seguimiento, color y LUTs
@@ -153,7 +153,7 @@ IN ONE TOUCH
 • Macros: record what you do once and repeat it on all your clips.
 
 MOTION GRAPHICS MADE EASY
-• 1,610 animations, 94 transitions and 360 effects, with motion blur.
+• 1,620 animations, 94 transitions and 360 effects, with motion blur.
 • 3D cameras and layers, and .glb, .gltf, .obj and .stl models.
 • Remove a person's background and slide text behind them.
 • Chroma key, masks, tracking, color correction and LUTs.
@@ -206,7 +206,7 @@ Automatic subtitles and word-by-word captions
 Translate subtitles into another language
 AI agent that builds the video in layers, with your own key
 Works with Claude Code, Codex and Gemini through MCP
-1,610 animations, 94 transitions and 360 effects
+1,620 animations, 94 transitions and 360 effects
 Animated text and about 2,100 fonts
 Remove the background and slide text behind the person
 Chroma key, masks, tracking, color and LUTs

@@ -53,7 +53,7 @@ export const sitio = {
   /** El código, abierto con licencia MIT (salvo el material de terceros de AVISOS-DE-TERCEROS.md). */
   repositorio: REPOSITORIO,
   avisosTerceros: `${REPOSITORIO}/blob/main/AVISOS-DE-TERCEROS.md`,
-  tamano: '241 MB',
+  tamano: '165 MB',
   /** Quien publica Prime Cut Pro y responde de él. */
   titular: 'Willksoft',
   correo: 'willksoft@gmail.com',
@@ -67,7 +67,7 @@ const traducido = {
     descripcion:
       'Free motion graphics for Windows: 940 animated pieces, 59 templates, 3D, plugins, and AI agents. No account, no cloud.',
     sistemas: 'Windows 10 and 11, 64-bit',
-    tamano: '241 MB',
+    tamano: '165 MB',
   },
 } as const
 

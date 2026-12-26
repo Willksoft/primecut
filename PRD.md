@@ -263,7 +263,7 @@ Lo que queda por mejorar: el arranque (la ventana espera a WebView2) y la memori
 |---|---|
 | 1 | Simplificar la experiencia de uso: falta decidir qué sobra o le cuesta (pantallas, botones, flujos) |
 | 2 | Firmar el instalador: el guion está (`instalador/firmar.ps1`); falta comprar un certificado de firma de código |
-| 3 | Microsoft Store: publicada desde el 2026-12-23 con la 1.9.2; cada versión nueva necesita su paquete MSIX y otro envío |
+| 3 | Microsoft Store: publicada desde el 2026-12-23; la 1.10.0 va en el segundo envío; cada versión nueva necesita su paquete MSIX y otro envío |
 | 4 | Probar los plugins VST3 con efectos comerciales (solo se han probado con uno propio de prueba); instrumentos y VST2 quedan fuera |
 | 5 | Repetir la prueba de recreación con DeepSeek (gasta créditos de su API) |
 | 6 | HDR real en el visor, y HDR al exportar en los tramos con filtros o efectos sobre el video |

@@ -22,6 +22,7 @@
 
   <Resources>
     <Resource Language="es" />
+    <Resource Language="en" />
   </Resources>
 
   <Applications>
