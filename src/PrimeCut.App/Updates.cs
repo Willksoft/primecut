@@ -10,11 +10,11 @@ namespace PrimeCut.App;
 /// </summary>
 internal static partial class Updates
 {
-    /// <summary>La web y, por si el dominio falla, su dirección de Vercel.</summary>
-    private static readonly string[] Feeds = ["https://primecutpro.app/version.json", "https://primecutpro.vercel.app/version.json"];
+    /// <summary>La web y, por si el dominio falla, su otra dirección en Cloudflare.</summary>
+    private static readonly string[] Feeds = ["https://primecutpro.app/version.json", "https://primecutpro.pages.dev/version.json"];
 
     /// <summary>Solo se abren enlaces https de estos sitios: los de descarga de Prime Cut Pro.</summary>
-    private static readonly string[] Hosts = ["primecutpro.app", "primecutpro.vercel.app", "github.com", "objects.githubusercontent.com"];
+    private static readonly string[] Hosts = ["primecutpro.app", "primecutpro.pages.dev", "github.com", "objects.githubusercontent.com"];
 
     /// <summary>La otra web de prueba, si está puesta en este mismo equipo (tests/actualizacion.ps1).</summary>
     private static readonly Uri? TestFeed =
