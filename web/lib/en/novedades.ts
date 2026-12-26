@@ -4,6 +4,7 @@ import type { Version } from '../novedades'
 export const versiones: Version[] = [
   {
     numero: '1.10.0',
+    fecha: '2026-12-26',
     cambios: [
       'Short clips: the best moments of a long video, vertical and with captions, ready for Reels, TikTok and Shorts.',
       'Video to the beat: choose a song and your videos and photos change shot on every beat.',

@@ -1,7 +1,7 @@
 {
   "name": "primecut-ui",
   "license": "MIT",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

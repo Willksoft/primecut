@@ -1,6 +1,6 @@
 # Prime Cut Pro en la Microsoft Store: datos para Partner Center
 
-Todo lo que pide la ficha, listo para copiar, en español e inglés. Las capturas están en `capturas/`, en su orden.
+Todo lo que pide la ficha, listo para copiar, en español e inglés. Las capturas están en `capturas/es/` y `capturas/en/`, en su orden (1920×1080).
 
 ## Datos generales
 

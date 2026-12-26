@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 5bed5a1fc316 -->
+<!-- fuente: CHANGELOG.md d8722379233f -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -6,7 +6,7 @@
 What's new in each version of Prime Cut Pro, newest first. Generated from `web/lib/en/novedades.ts`
 (`npm run cambios`): to add a change, write it there, not here.
 
-## 1.10.0 — in preparation
+## 1.10.0 — 2026-12-26
 
 - Short clips: the best moments of a long video, vertical and with captions, ready for Reels, TikTok and Shorts.
 - Video to the beat: choose a song and your videos and photos change shot on every beat.

@@ -15,6 +15,7 @@ export const publicada = () => versiones.find((v) => v.fecha)?.numero ?? '0'
 export const versiones: Version[] = [
   {
     numero: '1.10.0',
+    fecha: '2026-12-26',
     cambios: [
       'Clips cortos: de un video largo salen sus mejores momentos, en vertical y con captions, listos para Reels, TikTok y Shorts.',
       'Video al ritmo: elige una canción y tus videos y fotos cambian de plano en cada golpe.',
