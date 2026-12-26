@@ -26,7 +26,7 @@ const SELLAR_MD = process.argv.includes('--sellar-md') || process.argv.includes(
 /** Direcciones en inglés de los apartados de la ayuda que no coinciden con su título de ahora: no se rompen los enlaces. */
 const DIRECCION_AYUDA_EN = { 'Cortar y montar': 'cutting-and-assembling', 'Imagen y color': 'image-and-color' }
 
-// Sin BOM y con saltos \n: en Windows git deja \r\n y la huella tiene que salir igual que en Vercel.
+// Sin BOM y con saltos \n: en Windows git deja \r\n y la huella tiene que salir igual que al publicar.
 const leer = (archivo) => readFileSync(path.join(RAIZ, archivo), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n')
 const huella = (texto) => createHash('sha256').update(texto).digest('hex').slice(0, 12)
 const slug = (texto) =>

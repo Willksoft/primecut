@@ -1,8 +1,9 @@
 /**
- * Lo único que se decide al vuelo en Cloudflare Pages: el idioma de quien llega (lib/llegada). Todo lo demás son archivos.
- * Los que no son páginas ni pasan por aquí: están en _routes.json, que escribe scripts/pages.mjs.
+ * Lo único que se decide al vuelo en Cloudflare Pages: el idioma de quien llega (lib/llegada) y los videos a trozos
+ * (lib/trozos). Todo lo demás son archivos, y ni pasan por aquí: están en _routes.json, que escribe scripts/pages.mjs.
  */
 import { destinoDe } from '../lib/llegada'
+import { aTrozos, vaPorTrozos } from '../lib/trozos'
 
 /** Lo que se usa del contexto que da Cloudflare. */
 type Contexto = { request: Request; next: () => Promise<Response> }
@@ -17,6 +18,7 @@ export async function onRequest({ request, next }: Contexto): Promise<Response> 
     url.hostname = url.hostname.slice(4)
     return saltar(url, 308)
   }
+  if (vaPorTrozos(url.pathname)) return aTrozos(request, await next())
   const destino = destinoDe({ metodo: request.method, camino: url.pathname, cabeceras: request.headers })
   if (!destino) return next()
   url.pathname = destino.camino

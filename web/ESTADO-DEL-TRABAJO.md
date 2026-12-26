@@ -8,12 +8,12 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 
 | Qué | Dónde |
 |---|---|
-| Sitio (Next.js 16, App Router, `cacheComponents`) | `web/`; páginas en `web/app/[lang]` (es/en), `proxy.ts` reescribe las direcciones en inglés a las carpetas en español |
-| Producción | Vercel, proyecto `primecutpro`; dirección pública **https://primecutpro.app** (también primecutpro.vercel.app) |
+| Sitio (Next.js 16, App Router, páginas estáticas) | `web/`; lo que se ve está en `web/vistas/`, y las direcciones en `web/app/(es)` y `web/app/(en)/en` (con sus palabras en inglés) |
+| Producción | Cloudflare Pages, proyecto `primecutpro`; dirección pública **https://primecutpro.app**. En Vercel queda una copia (primecutpro.vercel.app) para las versiones anteriores a la 1.9.0. Cómo se publica: `web/README.md` |
 | Textos | `web/lib/textos/*.ts` (portada, secciones, tutoriales…), `web/lib/contenido.ts` y `web/lib/en/contenido.ts` (las funciones) |
 | Clip de cada función | `web/lib/medios.ts` (función → clip); se pinta con `components/MedioFuncion.tsx` y `components/ClipVisible.tsx` |
 | Documentación y tutoriales generados | `npm run docs` (corre solo antes de `dev` y `build`); sale en `web/contenido/*/generado/` (no se sube) |
-| Dirección del sitio | `web/lib/sitio.ts`: `NEXT_PUBLIC_SITE_URL` → `https://primecutpro.app` en producción → `VERCEL_PROJECT_PRODUCTION_URL` → localhost |
+| Dirección del sitio | `web/lib/sitio.ts`: `NEXT_PUBLIC_SITE_URL` → `https://primecutpro.app` al publicar → localhost |
 
 ## Hecho
 
@@ -23,7 +23,7 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
   pulsa es la que acompaña por la portada y en la demo.
 - **Añadir una página de función:** su texto en `lib/contenido.ts` y `lib/en/contenido.ts` (y en `ORDEN`), su dirección en inglés en
   `lib/rutas.ts`, su icono en `lib/iconos.ts` y su clip en `lib/medios.ts`. Si enseña varios clips, también en
-  `app/[lang]/funciones/[slug]/page.tsx`.
+  `vistas/Funcion.tsx`.
 - **Todo en movimiento.** Ninguna página enseña ya una captura quieta: funciones, portada, tarjetas de tutoriales y miniaturas
   del recorrido usan video en bucle que solo se reproduce mientras se ve (`ClipVisible`, respeta «reducir movimiento»).
   Las capturas sueltas de `web/capturas/` solo se usan para el mapa del sitio (`lib/capturas.ts`).
@@ -78,7 +78,7 @@ Todo está explicado en `tools/tutoriales/LEEME.md`. En resumen:
 npx next typegen && npx tsc --noEmit && npx eslint . && npm run build
 ```
 
-Luego `npx next start -p 3123` y probar escritorio y móvil, en español e inglés. Los errores de `/_vercel/insights` en local son normales.
+Luego `npx next start -p 3123` y probar escritorio y móvil, en español e inglés. Para verla como en Cloudflare: `CF_PAGES=1 npm run pages` (lo hace GitHub en cada subida, flujo «Web»).
 
 ## Pendiente
 
@@ -96,4 +96,4 @@ Luego `npx next start -p 3123` y probar escritorio y móvil, en español e ingl�
 
 Texto de la interfaz y comentarios en español; sin `any`; un `catch` nunca va vacío; archivos de más de ~800 líneas se parten;
 sin secretos en los commits; no se ejecuta prettier; no se leen ni se muestran los `.env`; no se empaquetan instaladores sin que
-lo pidan; los cambios en Vercel (acceso, protección, hooks) los decide la persona.
+lo pidan; los cambios en Cloudflare y en Vercel (acceso, protección, dominios) los decide la persona.

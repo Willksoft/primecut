@@ -18,7 +18,7 @@ export default function Privacidad() {
       miga="Privacidad"
       ruta="/privacidad"
       entrada={`${sitio.nombre} es una aplicación de motion graphics que funciona en tu equipo. No necesita cuenta, no envía datos de uso y solo sube lo que tú decides compartir, a tu propio Google Drive. Aquí está, con detalle, qué guarda y cuándo se conecta a internet.`}
-      actualizado="25 de diciembre de 2026"
+      actualizado="26 de diciembre de 2026"
     >
       <h2>Quién es el responsable</h2>
       <p>
@@ -195,10 +195,10 @@ export default function Privacidad() {
 
       <h2>Esta web</h2>
       <p>
-        La web está alojada en Vercel. Para medir visitas y la velocidad de las páginas usamos Vercel Web Analytics y
-        Speed Insights, que cuentan páginas vistas de forma agregada, sin cookies y sin identificarte. Como cualquier
-        servidor, Vercel registra datos técnicos de cada visita, como la dirección IP y el navegador, para servir la página
-        y protegerla de abusos.
+        La web está alojada en Cloudflare. Para medir visitas y la velocidad de las páginas usamos Cloudflare Web Analytics,
+        que cuenta páginas vistas de forma agregada, sin cookies y sin identificarte. Como cualquier servidor, Cloudflare
+        registra datos técnicos de cada visita, como la dirección IP y el navegador, para servir la página y protegerla de
+        abusos.
       </p>
       <p>
         Si nos escribes, usamos tu correo y lo que nos cuentes solo para responderte y ayudarte. Lo borramos cuando nos lo

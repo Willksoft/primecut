@@ -15,7 +15,7 @@ export const SKILLS = ['primecut', 'primecut-en', 'promo-primecut', 'promo-prime
 /** Son para quien tiene el código: no van. */
 const INTERNAS = ['ampliar.md', 'desarrollo.md']
 
-// Sin BOM y con \n: el ZIP sale igual en Windows que en Vercel.
+// Sin BOM y con \n: el ZIP sale igual en Windows que al publicar.
 const texto = (archivo) => Buffer.from(readFileSync(archivo, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n'))
 
 /** Un ZIP con los archivos dados ({ruta: contenido}), todos con la misma fecha. */

@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CONECTAR, COPIA, MEDIOS, SEGURIDAD } from '../lib/cabeceras.ts'
+import { POR_TROZOS } from '../lib/trozos.ts'
 
 const SALIDA = join(import.meta.dirname, '..', 'out')
 const archivo = (...partes) => join(SALIDA, ...partes)
@@ -32,9 +33,9 @@ const archivos = readdirSync(SALIDA, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => join(e.parentPath, e.name))
 
-// Por la función solo pasan las páginas: nada que tenga extensión.
-const extensiones = [...new Set(archivos.map((f) => f.match(/\.[a-z0-9]+$/i)?.[0]).filter((e) => e && e !== '.html'))].sort()
-const exclude = ['/_next/*', '/media/*', '/demo/*', '/og/*', ...extensiones.map((e) => `/*${e}`)]
+// Por la función solo pasan las páginas y los videos, que se dan a trozos.
+const extensiones = [...new Set(archivos.map((f) => f.match(/\.[a-z0-9]+$/i)?.[0]).filter((e) => e && e !== '.html' && !POR_TROZOS.includes(e)))].sort()
+const exclude = ['/_next/*', '/og/*', ...extensiones.map((e) => `/*${e}`)]
 escribir('_routes.json', JSON.stringify({ version: 1, include: ['/*'], exclude }, null, 2))
 
 const fallos = []

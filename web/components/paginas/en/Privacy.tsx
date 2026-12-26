@@ -19,7 +19,7 @@ export default function Privacy() {
       miga="Privacy"
       ruta="/privacidad"
       entrada={`${sitio.nombre} is a motion graphics app that runs on your computer. It needs no account, sends no usage data and only uploads what you decide to share, to your own Google Drive. Here is exactly what it saves and when it connects to the internet.`}
-      actualizado="December 25, 2026"
+      actualizado="December 26, 2026"
     >
       <h2>Who is responsible</h2>
       <p>
@@ -199,9 +199,9 @@ export default function Privacy() {
 
       <h2>This website</h2>
       <p>
-        The website is hosted on Vercel. To measure visits and page speed we use Vercel Web Analytics and Speed Insights,
-        which count page views in aggregate, without cookies and without identifying you. Like any server, Vercel logs
-        technical data about each visit, such as the IP address and browser, to serve the page and protect it from abuse.
+        The website is hosted on Cloudflare. To measure visits and page speed we use Cloudflare Web Analytics, which counts
+        page views in aggregate, without cookies and without identifying you. Like any server, Cloudflare logs technical
+        data about each visit, such as the IP address and browser, to serve the page and protect it from abuse.
       </p>
       <p>
         If you write to us, we use your email and whatever you tell us only to reply and help you. We delete it when you
