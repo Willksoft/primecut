@@ -104,7 +104,7 @@ describe('Agentes', () => {
     await act(async () => button(element, 'Skills e instrucciones')!.click())
     await settle()
     expect(element.textContent).toContain('Instrucciones de arranque')
-    expect(element.textContent).toContain('Skill «primecut»')
+    expect(element.textContent).toContain('Skill "primecut"')
   })
 
   test('Copiar llama al portapapeles y avisa', async () => {

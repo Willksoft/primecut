@@ -1,0 +1,128 @@
+/* ---------- El personaje en la isla y su salto al exportar (components/SaltoALaIsla.tsx) ---------- */
+
+/* En la isla: dentro del anillo de avance, sin sombra y con botes cortos */
+
+.isla .personaje {
+  --salto: calc(var(--lado) * -0.16);
+}
+
+.isla .personaje-sombra {
+  display: none;
+}
+
+/* Mientras viene saltando desde el medio de la ventana (SaltoALaIsla.tsx), su sitio está vacío; al llegar, encaja. */
+.isla .personaje-cuerpo {
+  transition: opacity 0.05s;
+}
+
+:root[data-salto] .isla .personaje-cuerpo {
+  opacity: 0;
+}
+
+.salto-isla {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.salto-isla-cuerpo {
+  will-change: transform;
+}
+
+.salto-isla-cuerpo .personaje {
+  display: block;
+}
+
+.salto-isla .personaje-sombra {
+  display: none;
+}
+
+/* La estela de la salida: del medio de la ventana hacia la isla. */
+.salto-isla-estela {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 46px);
+  width: 92px;
+  border-radius: 99px;
+  background: linear-gradient(to top, transparent, rgb(143 123 255 / 0.5) 25%, rgb(159 216 255 / 0.7) 60%, rgb(255 194 234 / 0.85));
+  filter: blur(9px);
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+/* Su sitio en el botón «Agente»: cuando se va, se cierra; al volver, se abre y cae dentro. */
+.agente-boton-cara {
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+  transition:
+    width 0.32s var(--ease-soft),
+    margin 0.32s var(--ease-soft);
+}
+
+.agente-boton-cara[data-fuera] {
+  width: 0;
+  margin-right: calc(var(--hueco-cara, 6px) * -1);
+}
+
+.agente-boton-cara .personaje {
+  animation: personaje-vuelve 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes personaje-vuelve {
+  from {
+    transform: translateY(-14px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agente-boton-cara {
+    transition: none;
+  }
+}
+
+/* ---------- Su paseo cuando algo tarda (components/Paseo.tsx) ---------- */
+
+.paseo-cuerpo,
+.paseo-onda {
+  position: absolute;
+  top: -32px;
+  left: -32px;
+  width: 64px;
+  height: 64px;
+}
+
+.paseo-cuerpo {
+  will-change: transform;
+}
+
+/* Solo él recibe el ratón: con un clic sale disparado. */
+.paseo-cuerpo .personaje {
+  display: block;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.paseo .personaje-sombra {
+  display: none;
+}
+
+/* La onda de cada golpe contra el borde de la ventana. */
+.paseo-onda {
+  border: 3px solid #9fd8ff;
+  border-radius: 50%;
+  opacity: 0;
+}

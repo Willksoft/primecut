@@ -1,10 +1,10 @@
 /**
  * El JSX de la aplicación: el de React, que además traduce lo que se lee en los elementos del navegador (su texto y
- * sus rótulos). Con `translate="no"` o en lo que se escribe a mano, no se toca nada.
+ * sus rótulos) y le quita las comillas «» del código. Con `translate="no"` o en lo que se escribe a mano, no se toca nada.
  */
 import { createElement, Fragment, type ElementType, type Key } from 'react'
 import * as real from 'react/jsx-runtime'
-import { language, tr } from './lang.ts'
+import { language, quoted, tr } from './lang.ts'
 
 export type { JSX } from 'react/jsx-runtime'
 export { Fragment, createElement }
@@ -13,8 +13,15 @@ const SPOKEN = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'data-tip'
 
 const said = (child: unknown): unknown => (typeof child === 'string' ? tr(child) : Array.isArray(child) ? child.map(said) : child)
 
+const hasQuotes = (child: unknown): boolean => (typeof child === 'string' ? quoted(child) : Array.isArray(child) && child.some(hasQuotes))
+
 export function spoken(type: ElementType, props: unknown): unknown {
-  if (language === 'es' || typeof type !== 'string') return props
+  if (typeof type !== 'string') return props
+  // En español casi nada cambia: solo se copia lo que lleva comillas.
+  if (language === 'es') {
+    const given = props as Record<string, unknown>
+    if (!hasQuotes(given.children) && !SPOKEN.some((name) => hasQuotes(given[name]))) return props
+  }
   const out = { ...(props as Record<string, unknown>) }
   for (const name of SPOKEN) if (typeof out[name] === 'string') out[name] = tr(out[name] as string)
   if (out.translate !== 'no' && !out.contentEditable && type !== 'textarea' && out.children !== undefined) {

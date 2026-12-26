@@ -1,4 +1,4 @@
-<!-- fuente: README.md eacff2aa030d -->
+<!-- fuente: README.md e9168a85892f -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -174,6 +174,13 @@ It is chosen in **Settings → Saving** (**«Configuración → Guardado»**):
 
 When asking, if the application closes abruptly, on reopening the project you are offered to **recover the changes**. A
 new project you do not want to save goes to the trash.
+
+### Your mascot
+
+The agent has a face, and you choose it: click **Agent → Customize agent**. There are 98 ready-made mascots (kitty, flame,
+unicorn, little angel, DJ…) and you can mix your own from 48 shapes, 14 colors and 69 outfits. Ears, wings and hats float
+freely: run the mouse over them or click. On export it jumps into the island and, if the video takes a while, it goes for a
+walk around the window. Give it a name and, when you come back to a video, it comes out to say hello. If you prefer no mascot, turn off **Show mascot** right there or in *Settings → Appearance*.
 
 ### The header island
 

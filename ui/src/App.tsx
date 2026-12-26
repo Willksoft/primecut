@@ -21,6 +21,9 @@ import { LayoutMenu } from './components/LayoutMenu'
 import { SettingsDialog, type SectionId } from './components/SettingsDialog'
 import { Timeline } from './components/Timeline'
 import { FloatingIsland, Island } from './components/Island'
+import { Paseo } from './components/Paseo'
+import { Saludo } from './components/Saludo'
+import { SaltoALaIsla } from './components/SaltoALaIsla'
 import { useIslandShown } from './islandSpace'
 import { Toolbar } from './components/Toolbar'
 import { Viewer } from './components/Viewer'
@@ -53,6 +56,7 @@ const MotionBuilder = lazy(() => import('./components/MotionBuilder').then((m) =
 const WordCutDialog = lazy(() => import('./components/WordCutDialog').then((m) => ({ default: m.WordCutDialog })))
 const TakesDialog = lazy(() => import('./components/TakesDialog').then((m) => ({ default: m.TakesDialog })))
 const SpeakDialog = lazy(() => import('./components/SpeakDialog').then((m) => ({ default: m.SpeakDialog })))
+const MascotaDialog = lazy(() => import('./components/MascotaDialog').then((m) => ({ default: m.MascotaDialog })))
 const PhotoEditor = lazy(() => import('./components/Photos').then((m) => ({ default: m.PhotoEditor })))
 const SilenceDialog = lazy(() => import('./components/SilenceDialog').then((m) => ({ default: m.SilenceDialog })))
 const SubtitlesDialog = lazy(() => import('./components/SubtitlesDialog').then((m) => ({ default: m.SubtitlesDialog })))
@@ -265,6 +269,9 @@ export function App() {
         </LoadGuard>
       )}
       <FloatingIsland />
+      <SaltoALaIsla />
+      <Paseo />
+      <Saludo />
       <ConfirmDialog />
       <PluginOpened />
       {/* Los diálogos grandes llegan al abrirse, no al arrancar. */}
@@ -282,6 +289,7 @@ export function App() {
         {dialog === 'wordcut' && <WordCutDialog />}
         {dialog === 'takes' && <TakesDialog />}
         {dialog === 'speak' && <SpeakDialog />}
+        {dialog === 'mascota' && <MascotaDialog />}
         {dialog === 'photos' && <PhotoEditor />}
         {dialog === 'silence' && <SilenceDialog />}
         {dialog === 'subtitles' && <SubtitlesDialog />}

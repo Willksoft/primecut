@@ -370,6 +370,18 @@ La autoprueba `nube` recorre entrar, compartir, turnos, espacio y cliente contra
 
 ---
 
+## 13. Mascotas del agente
+
+- **Una forma:** `FORMAS` en `ui/src/model/mascotas.ts`. `silueta` es el cuerpo, un SVG de un solo color dentro de un círculo de
+  100 × 100; el color se lo pone el degradado. En `partes` van las orejas, alas o cola, cada una con su eje de giro y su
+  movimiento: el hueco con el cuerpo sale solo.
+- **Un atuendo:** `CABEZA`, `CARA` o `ESPALDA` en `ui/src/model/mascotas-cosas.ts`. Lo de la cabeza lleva `suelo` (hasta dónde
+  baja el dibujo): así flota a la misma distancia que los demás.
+- **Una mascota lista:** una línea en `MASCOTAS`, con su forma, color y atuendos.
+- Las piezas cuelgan de muelles (`ui/src/model/muelles.ts`): no hay que animar cómo reaccionan.
+- **Lo que dice al volver a un video:** `PREGUNTAS` en `ui/src/model/saludos.ts`, cada una con sus respuestas y su gesto.
+- Pon los nombres en `ui/src/i18n/en.json` y ejecuta `node web/scripts/personaje.mjs`, que lleva la mascota a la web.
+
 ## Después de programar algo
 
 1. Que la IA también lo alcance: `agent/` y la skill (`agent/skills/primecut`, con sus copias iguales en

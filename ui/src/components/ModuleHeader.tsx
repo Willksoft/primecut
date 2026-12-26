@@ -130,8 +130,8 @@ export interface MenuItem {
   reason?: string
 }
 
-/** Un botón que abre un menú con apartados; se maneja con el teclado y se cierra al pulsar fuera. */
-export function MenuButton({ label, items, icon, title, compact }: { label: string; items: MenuItem[]; icon?: ReactNode; title?: string; compact?: boolean }) {
+/** Un botón que abre un menú con apartados; se maneja con el teclado y se cierra al pulsar fuera. `look` cambia sus clases y `extra` va detrás del texto. */
+export function MenuButton({ label, items, icon, title, compact, look, extra, sinIa }: { label: string; items: MenuItem[]; icon?: ReactNode; title?: string; compact?: boolean; look?: string; extra?: ReactNode; sinIa?: boolean }) {
   const [place, setPlace] = useState<Place | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -209,7 +209,8 @@ export function MenuButton({ label, items, icon, title, compact }: { label: stri
       <button
         ref={button}
         type="button"
-        className={`dropdown menu-button${compact ? ' compact' : ''}`}
+        className={look ?? `dropdown menu-button${compact ? ' compact' : ''}`}
+        data-sin-ia={sinIa || undefined}
         aria-haspopup="menu"
         aria-expanded={place !== null}
         aria-controls={place ? listId : undefined}
@@ -225,6 +226,7 @@ export function MenuButton({ label, items, icon, title, compact }: { label: stri
       >
         {icon}
         {!compact && <span>{label}</span>}
+        {extra}
       </button>
       {place &&
         createPortal(
@@ -232,6 +234,7 @@ export function MenuButton({ label, items, icon, title, compact }: { label: stri
             ref={list}
             id={listId}
             role="menu"
+            data-sin-ia={sinIa || undefined}
             className="menu-list glass"
             aria-label={label}
             style={{

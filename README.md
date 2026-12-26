@@ -171,6 +171,14 @@ Se elige en **Configuración → Guardado**:
 Preguntando, si la aplicación se cierra de golpe, al reabrir el proyecto se ofrece **recuperar los cambios**. Un
 proyecto nuevo que no se quiere guardar va a la papelera.
 
+### Tu mascota
+
+El agente tiene cara, y la eliges tú: pulsa **Agente → Personalizar agente**. Hay 98 mascotas listas (gatito, llama, unicornio,
+angelito, DJ…) y puedes mezclar la tuya con 48 formas, 14 colores y 69 atuendos. Las orejas, las alas y los gorros flotan
+sueltos: pásales el ratón o dale un clic. Al exportar salta a la isla y, si el video tarda, sale a pasear por la ventana. Ponle nombre y, al
+volver a un video, sale a saludarte. Si la prefieres sin mascota, apaga
+**Mostrar mascota** ahí mismo o en *Configuración → Apariencia*.
+
 ### La isla de la cabecera
 
 En el centro exacto de la cabecera sale una píldora negra, solo cuando hay actividad: exportar, quitar el fondo, la

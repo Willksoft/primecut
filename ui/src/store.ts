@@ -60,6 +60,8 @@ export interface Toast {
   /** Dos avisos con la misma clave se sustituyen. */
   key?: string
   action?: { label: string; run: () => void }
+  /** Las noticias grandes (un video exportado, o que no salió) las da el personaje en la isla, con este gesto. */
+  gesto?: 'celebra' | 'triste'
 }
 
 export interface Confirm {
@@ -133,7 +135,7 @@ export interface State {
   elementSounds: boolean
   /** Ajuste: lo que se arrastra se pega a los cortes y al cursor. */
   snapping: boolean
-  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'takes' | 'speak' | 'photos' | 'fonts' | null
+  dialog: 'export' | 'silence' | 'newProject' | 'renameProject' | 'rename' | 'subtitles' | 'marker' | 'source' | 'motion' | 'wordcut' | 'takes' | 'speak' | 'photos' | 'fonts' | 'mascota' | null
   /** La pieza cuyas fotos se están eligiendo. */
   photoItem: number | null
   screen: 'home' | 'editor'
@@ -596,11 +598,11 @@ let toastId = 0
 
 export function notify(
   text: string | null,
-  options: { kind?: Toast['kind']; key?: string; action?: Toast['action'] } = {},
+  options: Partial<Pick<Toast, 'kind' | 'key' | 'action' | 'gesto'>> = {},
 ): void {
   set({ notice: text })
   if (!text) return
-  const toast: Toast = { id: ++toastId, kind: options.kind ?? 'info', text, key: options.key, action: options.action }
+  const toast: Toast = { id: ++toastId, kind: options.kind ?? 'info', text, key: options.key, action: options.action, gesto: options.gesto }
   set((s) => ({
     toasts: latest([...s.toasts.filter((t) => t.text !== text && (!toast.key || t.key !== toast.key)), toast]),
   }))

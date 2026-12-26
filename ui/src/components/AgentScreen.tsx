@@ -41,22 +41,24 @@ import { AgentVisor } from './AgentVisor'
 import { useMontajeDelAgente } from './useMontajeDelAgente'
 import { Dropdown } from './Dropdown'
 import { Logo } from './Logo'
-import { Rebote } from './Rebote'
+import { useMascotaActiva } from '../mascota.ts'
+import { Personaje } from './Personaje'
 
 const nombreDeArchivo = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta
 
 function Paso({ linea, onVer }: { linea: Linea; onVer: (url: string) => void }) {
   const vivo = linea.tipo === 'ahora'
+  const activa = useMascotaActiva()
   return (
     <li className="agente-paso" data-tipo={linea.tipo}>
       <time>{linea.tipo === 'tu' ? '—' : reloj(linea.en)}</time>
       <i aria-hidden />
       <div>
         {vivo ? (
-          // Lo que hace ahora: la frase con el degradado que la recorre, sin el punto final, y los puntos que rebotan.
+          // Lo que hace ahora: la frase con el degradado que la recorre, sin el punto final, y su personaje: con tres puntos en la cabeza si piensa, botando si hace algo.
           <span className="agente-ahora" role="status">
+            {activa && <Personaje animo={linea.texto.startsWith('Pensando') ? 'piensa' : 'trabaja'} lado={19} />}
             <span className="agente-vivo">{linea.texto.replace(/[.…]+$/, '')}</span>
-            <Rebote />
           </span>
         ) : (
           <span>
@@ -376,15 +378,25 @@ function Escribir({ onOtros }: { onOtros: () => void }) {
   )
 }
 
-/** Una conversación nueva: el logo y el saludo en medio, y abajo la caja de escribir. */
+/** Una conversación nueva: el personaje y el saludo en medio, y abajo la caja de escribir. */
 function Bienvenida() {
   const { proyectoId } = useVista()
   const proyectos = useStore((s) => s.projects)
   const otraVez = useAgente((s) => s.conversaciones.length > 0)
+  const activa = useMascotaActiva()
   const nombre = proyectos.find((p) => p.id === proyectoId)?.name
   return (
     <div className="agente-bienvenida">
-      <Logo size={168} className="agente-marca-fondo" />
+      {activa ? (
+        <>
+          <Personaje lado={112} juega />
+          <button className="chip mascota-cambiar" onClick={() => useStore.setState({ dialog: 'mascota' })}>
+            Personalizar
+          </button>
+        </>
+      ) : (
+        <Logo size={72} className="agente-marca" />
+      )}
       <h1>{otraVez ? 'Hola de nuevo. ¿Por dónde seguimos?' : 'Hola. ¿Qué video hacemos?'}</h1>
       <p>
         {proyectoId

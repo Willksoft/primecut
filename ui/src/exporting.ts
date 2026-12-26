@@ -42,6 +42,7 @@ import { filled, seeThrough } from './model/material'
 import { backdropOf } from './model/glass'
 import { frostOf, usesGlass } from './media/graphics'
 import { fullAssets, proxyRequested } from './importing'
+import { esperarAlSalto, saltarALaIsla } from './islandSpace'
 import { hosted, platform, type ExportClip, type ExportSummary, type ExportLayer } from './platform'
 import { type Media, type State, currentComposition, currentSound, firstPicture, generated, leaveAllCompounds, notify, player, projectCanvas, sizeOf, useStore, get, set } from './store'
 
@@ -552,6 +553,7 @@ const exported = (result: ExportSummary, prepared: number) => {
   const took = total < 60 ? `${total.toFixed(1)} s` : `${Math.floor(Math.round(total) / 60)} min ${Math.round(total) % 60} s`
   notify(`«${result.name}» exportado en ${took} · ${plainDetail(result.detail)}`, {
     kind: 'success',
+    gesto: 'celebra',
     action: { label: 'Ver en carpeta', run: () => platform.reveal(result.path) },
   })
 }
@@ -693,10 +695,16 @@ const usesFile = (c: ExportClip): boolean =>
 
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
+/** Cuándo acabó la última: los videos de una cola van seguidos y el personaje solo salta con el primero. */
+let acabada = -Infinity
+
 async function runJob(job: ExportJob): Promise<ExportSummary | null> {
   player.pause()
-  set({ progress: 0, progressSince: Date.now(), notice: null })
   let started = performance.now()
+  // Hasta que se elija dónde guardar, el personaje sigue en su botón.
+  const salta = started - acabada > 5000
+  if (salta) esperarAlSalto(true)
+  set({ progress: 0, progressSince: Date.now(), notice: null })
   const elapsed = () => (performance.now() - started) / 1000
   try {
     // Lo primero, dónde guardar: preparar los cuadros puede tardar.
@@ -705,6 +713,7 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     // El rato de elegir no cuenta, ni para el aviso ni para lo que falta.
     started = performance.now()
     set({ progressSince: Date.now() })
+    if (salta) saltarALaIsla()
     exportMark.set()
     // Uno detrás de otro: los animados son muchos cuadros.
     const images: Parameters<typeof platform.export>[4] = []
@@ -772,10 +781,12 @@ async function runJob(job: ExportJob): Promise<ExportSummary | null> {
     if (result) exported(result, prepared)
     return result
   } catch (e) {
-    notify((e as Error).message, { kind: 'error' })
+    notify((e as Error).message, { kind: 'error', gesto: 'triste' })
     return null
   } finally {
     exportMark.clear()
+    esperarAlSalto(false)
+    acabada = performance.now()
     set({ progress: null })
   }
 }

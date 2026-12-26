@@ -7,6 +7,7 @@ import { Animaciones } from '@/components/Animaciones'
 import { Avanzado } from '@/components/Avanzado'
 import { EnAccion } from '@/components/EnAccion'
 import { Modulos } from '@/components/Modulos'
+import { Guia } from '@/components/Guia'
 import { Intro } from '@/components/Intro'
 import { BotonDescarga } from '@/components/BotonDescarga'
 import { BotonTienda } from '@/components/BotonTienda'
@@ -322,7 +323,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
       )}
 
       <BandaFinal lang={lang} />
-
+      <Guia lang={lang} />
 
       <JsonLd datos={[aplicacion(lang), faq(preguntas.slice(0, 6))]} />
     </>

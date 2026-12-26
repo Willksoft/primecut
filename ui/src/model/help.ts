@@ -162,6 +162,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         steps: [
           'Cuando algo tarda (exportar, quitar el fondo, calcular la cámara lenta, pasar el sonido por un plugin, abrir un video) aparece en el centro de la cabecera una píldora negra con su avance: se traga los iconos de la barra, que se esconden hacia ella. Al empezar se ensancha un momento.',
           'Tócala para ver todas las tareas, en una fila, con su tiempo restante y «Cancelar» en lo que se puede parar. Esc o un toque fuera la encogen. Todos los avisos (resultados, errores y los que llevan un botón, como «Ver en carpeta») salen también en ella, y en ningún otro sitio: se van solos, o con la equis; con el ratón encima, esperan.',
+          'Al exportar, el personaje del agente sale en grande y salta a la isla. Si el video tarda, se da una vuelta por la ventana: dale un clic y verás. Cuando está listo, lo celebra.',
           'Al terminar dice el resultado (o «Terminado») y se retira: los iconos salen de nuevo con un rebote. Mientras graba la voz muestra el punto rojo.',
         ],
         tips: [
@@ -652,7 +653,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Pedirle un video al agente',
         about: 'El botón «Agente», arriba junto a «Exportar»: le escribes lo que quieres y monta el video en capas que puedes editar.',
         steps: [
-          'La primera vez, pulsa el modelo (en la caja de escribir) o «Ajustes» (abajo a la izquierda), elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
+          'Pulsa «Agente» y elige «Abrir harness». La primera vez, pulsa el modelo (en la caja de escribir) o «Ajustes» (abajo a la izquierda), elige el proveedor y pega su clave. Se guarda cifrada en este equipo y no vuelve a verse.',
           'A la izquierda están tus videos con sus conversaciones y, en «Conversaciones», los nuevos que aún no abriste. «Video nuevo» monta uno desde cero; «Nueva conversación» o el «+» de un video trabajan sobre ese, y encima de la caja de escribir eliges sobre cuál. Añade con «+» un video de referencia o tu logo, fotos y música, y escribe el encargo.',
           'Mientras trabaja ves lo que hace, lo que mira y su timeline. Si le escribes, lo tiene en cuenta; el cuadrado lo para y entrega lo hecho.',
           'Uno nuevo no toca el tuyo: «Abrir en el editor» lo pasa a tus videos. Sobre el que tienes abierto, lo suyo entra al terminar como un solo paso: «Deshacer lo del agente» o Ctrl+Z.',
@@ -664,6 +665,16 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
           'Busca en internet cuando lo necesita: cómo se hace un efecto, datos de una marca y letras libres de hoy para tus textos. Lo que baja se queda en la carpeta del encargo.',
           'Si la IA crea algo ofensivo o inapropiado, pulsa «Denunciar contenido» debajo de su respuesta: se abre la página para avisarnos. No se envía nada solo.',
         ],
+      },
+      {
+        title: 'Personalizar tu agente',
+        about: 'Elige su mascota: gatito, llama, unicornio, angelito… o mezcla la forma, el color y los atuendos que quieras.',
+        steps: [
+          'Pulsa «Agente», arriba, y «Personalizar agente».',
+          'En «Todas» están las que ya vienen vestidas: un clic y la llevas puesta en toda la aplicación.',
+          'En «Forma», «Color», «Cabeza», «Cara» y «Espalda» la mezclas a tu gusto. «Al azar» te sorprende y «El original» vuelve a la de siempre.',
+        ],
+        tips: ['Escribe encima de su nombre para ponerle el tuyo. Al volver a un video sale a saludarte: contéstale o sigue a lo tuyo.', 'Pásale el ratón o dale un clic: las orejas, las alas y los gorros se mueven sueltos.', 'Si la prefieres sin mascota, apaga «Mostrar mascota» ahí mismo o en Configuración → Apariencia.'],
       },
       {
         title: 'Que una IA use la aplicación',

@@ -789,7 +789,7 @@ export const preguntas = [
   },
   {
     p: 'How do the AI agents work?',
-    r: 'Click "Agent" at the top and type the video you want: the AI builds it in layers, checks the frames, reviews it, and hands it over to open in the editor. On your project, its changes come in as a single step you can undo with Ctrl+Z. You can also connect Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode, or Claude Desktop from the other programs button.',
+    r: 'Click "Agent" at the top, choose "Open harness" and type the video you want: the AI builds it in layers, checks the frames, reviews it, and hands it over to open in the editor. On your project, its changes come in as a single step you can undo with Ctrl+Z. You can also connect Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode, or Claude Desktop from the other programs button.',
   },
   {
     p: 'Do I need to pay for an AI to use the Agent screen?',

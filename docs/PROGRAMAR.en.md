@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md 6434daaa312f -->
+<!-- fuente: docs/PROGRAMAR.md af458785939e -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -391,6 +391,18 @@ computer:
 ```
 
 ---
+
+## 13. Agent mascots
+
+- **A shape:** `FORMAS` in `ui/src/model/mascotas.ts`. `silueta` is the body, a single-color SVG inside a 100 × 100 circle; the
+  gradient gives it its color. Ears, wings or a tail go in `partes`, each with its pivot and its movement: the gap with the
+  body is made for you.
+- **An outfit:** `CABEZA`, `CARA` or `ESPALDA` in `ui/src/model/mascotas-cosas.ts`. Head items carry `suelo` (how far down the
+  drawing goes), so they float at the same distance as the rest.
+- **A ready-made mascot:** one line in `MASCOTAS`, with its shape, color and outfits.
+- The pieces hang from springs (`ui/src/model/muelles.ts`): you don't have to animate how they react.
+- **What it says when you come back to a video:** `PREGUNTAS` in `ui/src/model/saludos.ts`, each with its answers and gesture.
+- Add the names to `ui/src/i18n/en.json` and run `node web/scripts/personaje.mjs`, which takes the mascot to the website.
 
 ## After programming something
 

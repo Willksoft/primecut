@@ -425,6 +425,14 @@ button.isla-cabeza:focus-visible {
 .isla-anillo {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* El que lleva al personaje es algo mayor: que se le vean los ojos. */
+.isla-anillo-caja[data-cara] {
+  width: 29px;
+  height: 29px;
 }
 
 .isla .isla-anillo-icono {

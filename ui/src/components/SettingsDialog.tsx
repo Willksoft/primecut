@@ -12,6 +12,7 @@ import { ask, notify, setExportPreset, setPreference, useStore } from '../store'
 import { SCALES, setScale, setTheme, useScale, useTheme, type Theme } from '../theme'
 import { saveDiagnostic } from '../diagnostic'
 import { checkForUpdates, setUpdates } from '../updates'
+import { activarMascota, useMascotaActiva } from '../mascota.ts'
 import { AiSetup } from './AiSetup'
 import { MyLibraryTools } from './MyLibraryTools'
 import { ProjectSettings } from './ProjectDialog'
@@ -150,6 +151,7 @@ function General() {
 function Look() {
   const theme = useTheme((s) => s.theme)
   const scale = useScale((s) => s.scale)
+  const mascota = useMascotaActiva()
   return (
     <>
       <Row title="Tema">
@@ -164,6 +166,9 @@ function Look() {
       </Row>
       <Row title="Tamaño de la interfaz" hint="Letras y botones.">
         <Choice label="Tamaño" value={scale} onChange={setScale} options={SCALES.map((v) => [v, `${Math.round(v * 100)} %`])} />
+      </Row>
+      <Row title="Mostrar mascota" hint="La cara del agente en su botón, en la isla y al exportar.">
+        <Switch label="Mostrar mascota" checked={mascota} onChange={activarMascota} />
       </Row>
     </>
   )

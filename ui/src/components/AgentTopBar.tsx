@@ -6,8 +6,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { buscar, cerrarAgente, elegirConversacion, irA, puedeIr, useAgente, verAjustes } from '../agente'
 import { ArrowLeft, ArrowRight, Ellipsis, LayoutPanelLeft, Search, Undo2, X } from '../icons'
-import { reloj } from '../model/agente'
-import { Rebote } from './Rebote'
+import { useMascotaActiva } from '../mascota.ts'
+import { Personaje } from './Personaje'
 
 /** La hora, cada segundo mientras `activo` (para los relojes de lo que está trabajando). */
 export function useAhora(activo: boolean): number {
@@ -65,13 +65,12 @@ function Menu({ onOtros }: { onOtros: () => void }) {
 }
 
 export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: () => void; onOtros: () => void }) {
+  const activa = useMascotaActiva()
   const atras = useAgente((s) => puedeIr(s, 'atras'))
   const adelante = useAgente((s) => puedeIr(s, 'adelante'))
   const busqueda = useAgente((s) => s.busqueda)
   const enMarcha = useAgente((s) => s.enMarcha)
-  const inicio = useAgente((s) => s.conversaciones.find((c) => c.id === s.enMarcha)?.turnos.at(-1)?.inicio ?? null)
   const [buscando, setBuscando] = useState(false)
-  const ahora = useAhora(enMarcha !== null)
   const verBusqueda = buscando || busqueda !== ''
   const cerrarBusqueda = () => {
     buscar('')
@@ -122,10 +121,9 @@ export function AgentTopBar({ lado, onLado, onOtros }: { lado: boolean; onLado: 
       </div>
       <div className="agente-arriba-fin">
         {enMarcha && (
-          <button className="agente-pastilla borde-holo" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
+          <button className="agente-trabajando" onClick={() => elegirConversacion(enMarcha)} title="Ir a la conversación que está trabajando">
+            {activa && <Personaje animo="trabaja" lado={17} />}
             <span className="agente-vivo">Trabajando</span>
-            <Rebote />
-            <span className="agente-pastilla-reloj">{reloj(ahora - (inicio ?? ahora))}</span>
           </button>
         )}
         <Menu onOtros={onOtros} />

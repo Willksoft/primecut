@@ -197,13 +197,30 @@ function translate(text: string, depth: number): string {
   return spoken ? before + spoken.join('\n') + after : text
 }
 
+/** ¿Lleva comillas de las que se escriben en el código para nombrar botones y archivos? */
+export const quoted = (text: string): boolean => /[«»]/.test(text)
+
+/**
+ * En pantalla no salen las comillas del código («Exportar»): un botón o un nombre se lee solo por su mayúscula, y lo que
+ * empieza en minúscula («mi video») lleva las rectas para que no se confunda con la frase.
+ */
+export function plain(text: string): string {
+  let out = text
+  for (let before = ''; before !== out; ) {
+    before = out
+    out = out.replace(/[«“]([^«»“”]*)[»”]/g, (_, inside: string) => (/^\p{Ll}/u.test(inside) ? `"${inside}"` : inside))
+  }
+  return out.replace(/[«»]/g, '')
+}
+
 /** El texto en el idioma de la interfaz. Lo que no está en el diccionario sale como está. */
 export function tr(text: string): string {
-  if (language === 'es') return text
+  if (language === 'es') return quoted(text) ? plain(text) : text
   const { seen } = dictionaryOf
   let done = seen.get(text)
   if (done === undefined) {
     done = translate(text, 0)
+    if (quoted(text) || (done !== text && done.includes('“'))) done = plain(done)
     // Los textos con cifras que cambian no deben llenar la memoria.
     if (seen.size > 20_000) seen.clear()
     seen.set(text, done)
@@ -214,11 +231,12 @@ export function tr(text: string): string {
 /** Lo que se mira al buscar: en inglés valen tanto el nombre en español como el que se ve. */
 export const searchable = (...parts: (string | undefined)[]): string => parts.map((part) => (!part ? '' : language === 'es' ? part : `${part} ${tr(part)}`)).join(' ')
 
-/** Carga el diccionario antes de dibujar nada. En español no hay nada que cargar. */
+/** Carga el diccionario antes de dibujar nada (en español no hace falta) y pasa por aquí las preguntas de la ventana. */
 export async function loadLanguage(): Promise<void> {
-  if (language === 'es') return
-  document.documentElement.lang = 'en'
-  setWords((await import('./en.json')).default)
+  if (language === 'en') {
+    document.documentElement.lang = 'en'
+    setWords((await import('./en.json')).default)
+  }
   const { confirm, alert, prompt } = window
   window.confirm = (message) => confirm.call(window, tr(String(message ?? '')))
   window.alert = (message) => alert.call(window, tr(String(message ?? '')))

@@ -35,6 +35,7 @@
 @import './styles/29-pantalla-agente.css';
 @import './styles/30-agente-conversacion.css';
 @import './styles/31-marca.css';
+@import './styles/32-personaje.css';
 @import './styles/33-plugins.css';
 @import './styles/34-demo.css';
 @import './styles/35-telefono.css';
@@ -45,3 +46,7 @@
 @import './styles/39-tableros.css';
 @import './styles/40-videos-de-un-proyecto.css';
 @import './styles/41-macros.css';
+@import './styles/42-salto-a-la-isla.css';
+@import './styles/43-mascotas.css';
+@import './styles/44-elegir-mascota.css';
+@import './styles/45-saludo.css';

@@ -1,0 +1,88 @@
+/* El agente, de guía por la portada (Guia.tsx): flota por encima de la página y solo se puede tocar a él y a su globo. */
+
+.guia {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 25;
+  width: 72px;
+  height: 72px;
+  will-change: transform;
+}
+
+.guia__cara {
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  animation: guia-flota 4.2s ease-in-out infinite;
+}
+.guia__cara:focus-visible { outline: 2px solid var(--acento); outline-offset: 8px; border-radius: 50%; }
+
+/* En la web va en el aire: la sombra del suelo sobra. */
+.guia .personaje-sombra { display: none; }
+
+@keyframes guia-flota {
+  50% { transform: translateY(-9px); }
+}
+
+.guia__globo {
+  position: absolute;
+  bottom: 14px;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 120px));
+  padding: 12px 34px 12px 16px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 18px;
+  background: rgb(20 20 23 / 0.86);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
+  font-size: 0.9375rem;
+  line-height: 1.38;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.86);
+  transition: opacity 0.2s ease, transform 0.42s var(--t-suave), visibility 0s 0.2s;
+}
+.guia[data-lado='derecha'] .guia__globo { right: calc(100% + 14px); transform-origin: 100% 80%; border-bottom-right-radius: 6px; }
+.guia[data-lado='izquierda'] .guia__globo { left: calc(100% + 14px); transform-origin: 0 80%; border-bottom-left-radius: 6px; }
+.guia__globo[data-habla] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+.guia__globo a { display: inline-block; margin-top: 6px; color: var(--acento); font-weight: 600; }
+.guia__globo a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.guia__callar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-3);
+  cursor: pointer;
+}
+.guia__callar:hover { background: var(--linea); color: var(--texto); }
+.guia__callar svg { width: 13px; height: 13px; }
+
+/* En el teléfono, más pequeño y en su esquina. */
+@media (max-width: 700px) {
+  .guia, .guia__cara { width: 54px; height: 54px; }
+  .guia .personaje { --lado: 54px !important; }
+  .guia__globo { bottom: 6px; font-size: 0.875rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guia__cara { animation: none; }
+  .guia__globo { transition: none; }
+}
+
+@media print { .guia { display: none; } }

@@ -200,8 +200,8 @@
   }
 }
 
-/* ——— Borde holográfico (como «Crear con IA» de la web): el botón del agente, «Nueva conversación», la pastilla de
-   lo que trabaja y la caja de escribir del agente ———
+/* ——— Borde holográfico (como «Crear con IA» de la web): el botón del agente, «Nueva conversación» y la caja de
+   escribir del agente ———
    El trazo es un anillo con los tonos del degradado que gira (--giro): en los botones, al pasar el ratón o mientras el
    agente trabaja; en la caja de escribir, siempre, despacio. Al soltar se queda donde iba, sin saltar al principio. */
 
@@ -273,9 +273,8 @@
   animation-play-state: running, paused;
 }
 
-/* Lo que dice que el agente trabaja gira sin parar: la pastilla de arriba y el botón «Agente» del editor. */
-.agente-pastilla.borde-holo::before,
-.agente-boton.borde-holo:has(.agente-puntos)::before {
+/* Mientras el agente trabaja, el trazo del botón «Agente» del editor gira sin parar. */
+.agente-boton.borde-holo:has([data-animo='trabaja'])::before {
   animation-play-state: running, paused;
 }
 

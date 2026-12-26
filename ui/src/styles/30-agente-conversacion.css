@@ -270,7 +270,7 @@
   padding-top: 1px;
 }
 
-.agente-paso i {
+.agente-paso > i {
   position: relative;
   width: 7px;
   height: 7px;
@@ -284,7 +284,7 @@
   color: var(--muted);
 }
 
-.agente-paso[data-tipo='aviso'] i {
+.agente-paso[data-tipo='aviso'] > i {
   background: #ffb340;
 }
 
@@ -292,7 +292,7 @@
   color: light-dark(#a35a00, #ffc266);
 }
 
-.agente-paso[data-tipo='error'] i {
+.agente-paso[data-tipo='error'] > i {
   background: #ff453a;
 }
 
@@ -304,14 +304,14 @@
   font-weight: 600;
 }
 
-.agente-paso:is([data-tipo='ahora'], [data-tipo='bien']) i {
+.agente-paso:is([data-tipo='ahora'], [data-tipo='bien']) > i {
   width: 9px;
   height: 9px;
   margin: 4px 0 0 4px;
 }
 
 /* Lo que hace ahora no lleva punto en el riel: lo dicen la frase con el degradado y los puntos que rebotan. */
-.agente-paso[data-tipo='ahora'] i {
+.agente-paso[data-tipo='ahora'] > i {
   visibility: hidden;
 }
 
@@ -322,11 +322,11 @@
 }
 
 /* Lo aprobado y terminado, con el degradado de la marca (no un verde). */
-.agente-paso[data-tipo='bien'] i {
+.agente-paso[data-tipo='bien'] > i {
   background: var(--holo-line);
 }
 
-.agente-paso[data-tipo='tu'] i {
+.agente-paso[data-tipo='tu'] > i {
   border-radius: 2px;
   background: var(--text);
 }

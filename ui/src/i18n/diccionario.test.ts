@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { find, setWords } from './lang.ts'
+import { find, plain, setWords } from './lang.ts'
 
 const words = JSON.parse(readFileSync(new URL('./en.json', import.meta.url), 'utf8')) as Record<string, string>
 setWords(words)
@@ -26,6 +26,20 @@ test('una traducción no pide huecos que su original no tiene', () => {
   const holes = (text: string) => new Set(text.match(/\{[\da-dp]\}/g) ?? [])
   const wrong = Object.entries(words).filter(([from, to]) => [...holes(to)].some((hole) => !holes(from).has(hole)))
   assert.deepEqual(wrong, [])
+})
+
+test('el personaje de la web es el de la aplicación', async () => {
+  const { atrasadas } = (await import(new URL('../../../web/scripts/personaje.mjs', import.meta.url).href)) as { atrasadas: () => string[] }
+  assert.deepEqual(atrasadas(), [], 'ejecuta «node scripts/personaje.mjs» en web/')
+})
+
+test('las comillas del código no salen en pantalla', () => {
+  assert.equal(plain('Pulsa «Grabar» y luego «Terminar».'), 'Pulsa Grabar y luego Terminar.')
+  assert.equal(plain('¿Quitar «mi video» del proyecto?'), '¿Quitar "mi video" del proyecto?')
+  assert.equal(plain('Press “Record”, then “Finish”.'), 'Press Record, then Finish.')
+  assert.equal(plain('Sello «Oferta «TOP»»'), 'Sello Oferta TOP')
+  // Un texto partido por un dato (JSX) llega a trozos.
+  assert.equal(plain('Ningún ajuste se llama «'), 'Ningún ajuste se llama ')
 })
 
 test('los nombres compuestos salen enteros en inglés, sin mezclar', () => {

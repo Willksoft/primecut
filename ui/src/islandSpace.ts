@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { Gesto } from './model/mascotas.ts'
 
 /**
  * ¿Puede enseñar la isla la cabecera? Si no (ventana estrecha, teléfono, inicio, agente, un diálogo encima), la enseña
@@ -43,6 +44,87 @@ export function useIslandShown(): boolean {
       return () => shownListeners.delete(listener)
     },
     () => shown,
+  )
+}
+
+/**
+ * El personaje vive en el botón «Agente». Mientras está en la isla (o de camino) no está en el botón: ahí queda solo el
+ * texto. Con `espera` sigue en el botón aunque la isla ya enseñe la tarea: aún se está eligiendo dónde guardar.
+ */
+let enIsla = 0
+let espera = false
+const fueraListeners = new Set<() => void>()
+const avisarFuera = () => {
+  for (const listener of fueraListeners) listener()
+}
+const oirFuera = (listener: () => void) => {
+  fueraListeners.add(listener)
+  return () => fueraListeners.delete(listener)
+}
+
+/** Lo llama quien lo enseña en la isla, mientras lo enseña. */
+export function sacarDelBoton(): () => void {
+  enIsla++
+  avisarFuera()
+  return () => {
+    enIsla--
+    avisarFuera()
+  }
+}
+
+export function esperarAlSalto(value: boolean): void {
+  if (value === espera) return
+  espera = value
+  avisarFuera()
+}
+
+export const usePersonajeFuera = (): boolean => useSyncExternalStore(oirFuera, () => enIsla > 0)
+export const useEsperaAlSalto = (): boolean => useSyncExternalStore(oirFuera, () => espera)
+
+/** Cuántas veces se ha pedido que el personaje salte a la isla (components/SaltoALaIsla.tsx). */
+let saltos = 0
+const saltoListeners = new Set<() => void>()
+
+/** Empieza algo que se quiere enseñar (una exportación): el personaje sale en grande y se mete en la isla. */
+export function saltarALaIsla(): void {
+  esperarAlSalto(false)
+  saltos++
+  for (const listener of saltoListeners) listener()
+}
+
+export function useSaltoALaIsla(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      saltoListeners.add(listener)
+      return () => saltoListeners.delete(listener)
+    },
+    () => saltos,
+  )
+}
+
+/** La cara que se le pide al personaje de la isla; con otro `n` la repite. */
+let cara: { gesto: Gesto; n: number } | undefined
+const caraListeners = new Set<() => void>()
+let relojes: number[] = []
+
+/** Una cara detrás de otra: lo que le dura el susto al volver de su paseo (components/Paseo.tsx). */
+export function carasEnLaIsla(gestos: readonly Gesto[]): void {
+  relojes.forEach(clearTimeout)
+  relojes = gestos.map((gesto, i) =>
+    window.setTimeout(() => {
+      cara = { gesto, n: (cara?.n ?? 0) + 1 }
+      for (const listener of caraListeners) listener()
+    }, i * 1700),
+  )
+}
+
+export function useCaraEnLaIsla(): { gesto: Gesto; n: number } | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      caraListeners.add(listener)
+      return () => caraListeners.delete(listener)
+    },
+    () => cara,
   )
 }
 

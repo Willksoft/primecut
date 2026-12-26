@@ -16,6 +16,14 @@ const boton = (texto: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('.agente button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === texto)
 
 /** Escribe en el campo de abajo como la persona y lo manda con el botón redondo. */
+/** El botón «Agente» despliega dos opciones: esta es la segunda. */
+async function abrirDesdeElMenu() {
+  document.querySelector<HTMLButtonElement>('header .agente-boton')!.click()
+  const opcion = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === 'Abrir harness')
+  await until(() => Boolean(opcion()), 'que salga el menú del agente')
+  opcion()!.click()
+}
+
 async function escribir(texto: string): Promise<void> {
   const campo = document.querySelector<HTMLTextAreaElement>('.agente textarea')!
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(campo, texto)
@@ -43,7 +51,7 @@ export async function agentScreen(): Promise<object> {
     await platform.agentSaveSettings('simulado', 'guion')
 
     markStep('abrir la pantalla')
-    document.querySelector<HTMLButtonElement>('header .agente-boton')!.click()
+    await abrirDesdeElMenu()
     await until(() => Boolean(document.querySelector('.agente')), 'que se abra la pantalla del agente')
     await until(() => Boolean(useAgente.getState().ajustes), 'leer los ajustes del agente')
     // Con un proyecto guardado y con algo, la conversación nueva es sobre él; si no, un proyecto nuevo.
@@ -62,7 +70,9 @@ export async function agentScreen(): Promise<object> {
     document.querySelector<HTMLButtonElement>('.agente-proveedor')!.click()
     await sleep(150)
     ;[...document.querySelectorAll<HTMLButtonElement>('.dropdown-list [role="option"]')].find((b) => b.textContent?.includes('OpenCode Go'))!.click()
-    await until(() => document.querySelectorAll('.agente-modelos [role="option"]').length > 5, 'que salgan los modelos de OpenCode Go', 30_000)
+    await until(() => document.querySelectorAll('.agente-modelos [role="option"]').length > 5, 'que salgan los modelos de OpenCode Go', 60_000).catch((e: Error) => {
+      throw new Error(`${e.message}. En pantalla: ${document.querySelector('.agente-ajustes')?.textContent?.slice(0, 400) ?? 'sin panel'}`)
+    })
     const nombres = [...document.querySelectorAll('.agente-modelo-nombre')].map((e) => e.textContent ?? '')
     checks['los nombres van sin guiones'] = (nombres.includes('DeepSeek V4.1 Flash 1017') && !nombres.some((n) => n.includes('-'))) || nombres.slice(0, 8).join(' | ')
     checks['cada modelo lleva su logo'] = document.querySelectorAll('.agente-modelos .logo-modelo:not(.logo-modelo-vacio)').length === document.querySelectorAll('.agente-modelos [role="option"]').length || 'faltan logos'
@@ -145,7 +155,7 @@ export async function agentScreen(): Promise<object> {
     checks['el resultado sigue en la carpeta del agente'] = Boolean(resultado)
 
     markStep('cambio sobre el proyecto abierto')
-    document.querySelector<HTMLButtonElement>('header .agente-boton')!.click()
+    await abrirDesdeElMenu()
     await until(() => Boolean(document.querySelector('.agente')), 'volver a abrir la pantalla')
     const antes = textos().join(' | ')
     const cuantas = state().items.length

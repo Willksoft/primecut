@@ -3,7 +3,9 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { FloatingIsland, Island } from './Island'
-import { useIslandShown } from '../islandSpace'
+import { AgentButton } from './AgentButton'
+import { esperarAlSalto, saltarALaIsla, useIslandShown } from '../islandSpace'
+import { activarMascota } from '../mascota'
 import { platform } from '../platform'
 import { dismiss, notify, useStore } from '../store'
 
@@ -46,12 +48,12 @@ describe('Island', () => {
     expect(island(element).dataset.estado).toBe('rest')
     expect(island(element).textContent).toBe('')
     expect(element.querySelector('button.isla-cabeza')).toBeNull()
-    expect(element.querySelector<HTMLElement>('i')!.dataset.tragada).toBe('no')
+    expect(element.querySelector<HTMLElement>('[data-tragada]')!.dataset.tragada).toBe('no')
   })
 
   test('mientras hay actividad se traga los iconos y al acabar los suelta', async () => {
     const element = await mount()
-    const swallowed = () => element.querySelector<HTMLElement>('i')!.dataset.tragada
+    const swallowed = () => element.querySelector<HTMLElement>('[data-tragada]')!.dataset.tragada
     await act(async () => useStore.setState({ progress: 0.4, progressSince: Date.now() }))
     expect(swallowed()).toBe('si')
     await act(async () => useStore.setState({ progress: null }))
@@ -59,6 +61,60 @@ describe('Island', () => {
     expect(swallowed()).toBe('si')
     await act(async () => void vi.advanceTimersByTime(2100))
     expect(swallowed()).toBe('no')
+  })
+
+  test('la primera tarea la lleva el personaje, y las demás, su icono', async () => {
+    const element = await mount()
+    await act(async () => useStore.setState({ progress: 0.4, progressSince: Date.now(), cutting: { a: 0.2 } }))
+    expect(element.querySelectorAll('.isla .personaje').length).toBe(1)
+    expect(element.querySelector('.isla-seg .personaje')?.getAttribute('data-animo')).toBe('atento')
+  })
+
+  test('mientras el personaje está en la isla, en el botón «Agente» queda solo el texto', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(async () => root!.render(<header className="bar"><Island room /><AgentButton onOpen={() => {}} /></header>))
+    const enElBoton = () => host!.querySelectorAll('.agente-boton .personaje').length
+    expect(enElBoton()).toBe(1)
+    // Eligiendo dónde guardar, sigue en su botón.
+    await act(async () => {
+      esperarAlSalto(true)
+      useStore.setState({ progress: 0, progressSince: Date.now() })
+    })
+    expect(enElBoton()).toBe(1)
+    expect(host.querySelector('.isla .personaje')).toBeNull()
+    await act(async () => saltarALaIsla())
+    expect(enElBoton()).toBe(0)
+    expect(host.querySelector('.agente-boton')!.textContent).toBe('Agente')
+    expect(host.querySelectorAll('.isla .personaje').length).toBe(1)
+    await act(async () => useStore.setState({ progress: null }))
+    expect(enElBoton()).toBe(1)
+  })
+
+  test('un video exportado lo celebra el personaje; un aviso cualquiera, no', async () => {
+    const element = await mount()
+    await act(async () => notify('Guardado.', { kind: 'success' }))
+    expect(element.querySelector('.isla-aviso .personaje')).toBeNull()
+    await act(async () => notify('Listo.', { kind: 'success', gesto: 'celebra' }))
+    expect(element.querySelector('.isla-aviso .personaje')).not.toBeNull()
+  })
+
+  test('con la mascota apagada no sale en ningún sitio: cada tarea lleva su icono', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(async () => root!.render(<header className="bar"><Island room /><AgentButton onOpen={() => {}} /></header>))
+    await act(async () => activarMascota(false))
+    try {
+      await act(async () => useStore.setState({ progress: 0.4, progressSince: Date.now() }))
+      await act(async () => notify('Listo.', { kind: 'success', gesto: 'celebra' }))
+      expect(host.querySelector('.personaje')).toBeNull()
+      expect(host.querySelector('.agente-boton svg')).not.toBeNull()
+    } finally {
+      await act(async () => activarMascota(true))
+    }
+    expect(host.querySelector('.personaje')).not.toBeNull()
   })
 
   test('al exportar enseña el avance y se abre un momento al empezar', async () => {

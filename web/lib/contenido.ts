@@ -825,7 +825,7 @@ export const preguntas = [
   },
   {
     p: '¿Cómo funcionan los agentes de IA?',
-    r: 'Pulsa «Agente», arriba, y escribe el video que quieres: la IA lo monta en capas, mira los cuadros, lo revisa y te lo entrega para abrirlo en el editor. Sobre tu proyecto, lo suyo entra como un solo paso que se deshace con Ctrl+Z. También puedes conectar Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode o Claude Desktop desde el botón de otros programas.',
+    r: 'Pulsa «Agente», arriba, elige «Abrir harness» y escribe el video que quieres: la IA lo monta en capas, mira los cuadros, lo revisa y te lo entrega para abrirlo en el editor. Sobre tu proyecto, lo suyo entra como un solo paso que se deshace con Ctrl+Z. También puedes conectar Claude Code, Codex, Gemini, Cursor, VS Code, Windsurf, Antigravity, OpenCode o Claude Desktop desde el botón de otros programas.',
   },
   {
     p: '¿Necesito pagar una IA para usar la pantalla Agente?',

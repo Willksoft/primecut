@@ -1,0 +1,443 @@
+/* Copia de ui/src hecha por web/scripts/personaje.mjs: se cambia allí, no aquí. */
+/* ---------- Las mascotas (model/mascotas.ts): formas, colores y atuendos del personaje ---------- */
+/* La web usa una copia (web/scripts/personaje.mjs). El cuerpo sigue en 32-personaje.css; aquí, lo que cambia cuando no es
+   el orbe de siempre. El lienzo de cada dibujo mide 130 × 130 y sobresale: 15 por cada lado y 30 por arriba. */
+
+.personaje-molde {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.personaje-parte,
+.personaje-cosa,
+.personaje[data-forma] .personaje-molde {
+  position: absolute;
+  display: block;
+  top: -30%;
+  left: -15%;
+  width: 130%;
+  height: 130%;
+}
+
+.personaje-parte {
+  top: -50%;
+  left: -35%;
+  width: 170%;
+  height: 170%;
+}
+
+.personaje-parte,
+.personaje[data-forma] .personaje-molde {
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+/* El color: dos tonos de fondo y las cuatro luces, y el resplandor de los mismos tonos. */
+.personaje[data-color] .personaje-bola {
+  background: linear-gradient(135deg, var(--piel-a), var(--piel-b));
+}
+
+.personaje[data-color]:not([data-gesto='molesto']) .personaje-bola i:nth-child(1) {
+  --luz: var(--luz-1);
+}
+
+.personaje[data-color]:not([data-gesto='molesto']) .personaje-bola i:nth-child(2) {
+  --luz: var(--luz-2);
+}
+
+.personaje[data-color]:not([data-gesto='molesto']) .personaje-bola i:nth-child(3) {
+  --luz: var(--luz-3);
+}
+
+.personaje[data-color]:not([data-gesto='molesto']) .personaje-bola i:nth-child(4) {
+  --luz: var(--luz-4);
+}
+
+.personaje[data-color]:not([data-gesto='molesto']) .personaje-cuerpo::before {
+  background: conic-gradient(from 210deg, var(--piel-a), var(--luz-2), var(--piel-b), var(--luz-1), var(--piel-a));
+}
+
+.personaje[data-color] .personaje-sombra {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--piel-a) 60%, transparent), transparent);
+}
+
+/* La forma recorta el color; el volumen va dentro del recorte. La bola sobra por los lados: puede girar sin enseñar esquinas. */
+.personaje[data-forma] .personaje-bola {
+  inset: -22%;
+  border-radius: 50%;
+}
+
+.personaje[data-forma] .personaje-cuerpo::after {
+  display: none;
+}
+
+.personaje[data-forma] .personaje-molde::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 34% 34%, rgb(255 255 255 / 0.5), transparent 30%), radial-gradient(circle at 46% 50%, transparent 44%, rgb(30 10 80 / 0.26) 90%);
+}
+
+/* Orejas, alas, colas…: flotan junto al cuerpo sin tocarlo (el hueco va en su máscara), con sus mismos tonos algo más hondos. */
+.personaje-parte {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--piel-b) 70%, var(--luz-1)), color-mix(in srgb, var(--piel-a) 88%, #1b1040));
+}
+
+.personaje-parte,
+.personaje[data-forma] .personaje-molde,
+.personaje-cabeza,
+.personaje-flotante,
+.personaje-alas,
+.personaje-helice,
+.personaje-fuego {
+  animation: none 1s ease-in-out infinite paused;
+}
+
+.personaje-parte[data-mueve='oreja'] {
+  animation-name: mascota-oreja;
+  animation-duration: 4.6s;
+}
+
+.personaje-parte[data-mueve='oreja']:nth-of-type(even) {
+  animation-name: mascota-oreja-2;
+}
+
+.personaje-parte[data-mueve='aletea'] {
+  animation-name: mascota-aletea;
+  animation-duration: 1.1s;
+}
+
+.personaje-parte[data-mueve='ondea'] {
+  animation-name: mascota-ondea;
+  animation-duration: 2.6s;
+}
+
+.personaje-parte[data-mueve='ondea']:nth-of-type(even) {
+  animation-direction: reverse;
+}
+
+.personaje-parte[data-mueve='ondea']:nth-of-type(3n) {
+  animation-duration: 3.1s;
+}
+
+.personaje-parte[data-mueve='cola'] {
+  animation-name: mascota-cola;
+  animation-duration: 1.4s;
+}
+
+.personaje-parte[data-mueve='llama'] {
+  animation-name: mascota-flamea;
+  animation-duration: 0.74s;
+}
+
+.personaje-parte[data-mueve='llama']:nth-of-type(even) {
+  animation-duration: 0.92s;
+  animation-direction: reverse;
+}
+
+.personaje-parte[data-mueve='gira'] {
+  animation-name: personaje-gira;
+  animation-duration: 16s;
+  animation-timing-function: linear;
+}
+
+.personaje-parte[data-mueve='bota'] {
+  animation-name: mascota-ondea;
+  animation-duration: 1.7s;
+}
+
+/* El cuerpo entero, siempre apoyado abajo. Los ojos no van dentro: no se deforman. */
+.personaje[data-forma] .personaje-molde {
+  transform-origin: 50% 88%;
+}
+
+.personaje-molde[data-mueve='llama'] {
+  animation-name: mascota-llamea;
+  animation-duration: 1.3s;
+}
+
+.personaje-molde[data-mueve='gelatina'] {
+  animation-name: mascota-gelatina;
+  animation-duration: 2.4s;
+}
+
+.personaje-molde[data-mueve='late'] {
+  animation-name: mascota-late;
+  animation-duration: 1.5s;
+}
+
+.personaje-molde[data-mueve='flota'] {
+  animation-name: mascota-flota;
+  animation-duration: 3.4s;
+}
+
+.personaje-molde[data-mueve='ondea'] {
+  animation-name: mascota-ondea;
+  animation-duration: 3s;
+}
+
+/* ——— Atuendos ——— */
+
+.personaje-cosa {
+  overflow: visible;
+}
+
+.personaje-cosa[data-sitio='delante'] {
+  z-index: 2;
+}
+
+/* Lo de la cabeza no va pegado: flota encima, un poco más pequeño, y sube y baja a su aire. */
+.personaje-cabeza {
+  top: -56%;
+  z-index: 3;
+  scale: 0.8;
+  transform-origin: 50% 40%;
+  animation-name: mascota-levita;
+  animation-duration: 2.9s;
+}
+
+/* Al botar o saltar, llega un instante después y un poco más arriba. */
+.personaje[data-animo='trabaja'] .personaje-cabeza {
+  animation-name: mascota-levita-bota;
+  animation-duration: 0.92s;
+  animation-delay: 0.1s;
+}
+
+.personaje:is([data-gesto='salta'], [data-gesto='celebra']) .personaje-cabeza {
+  animation-name: mascota-levita-bota;
+  animation-duration: 0.73s;
+}
+
+.personaje-flotante {
+  animation-name: mascota-levita-poco;
+  animation-duration: 2.3s;
+}
+
+.personaje-alas {
+  animation-name: mascota-aletea;
+  animation-duration: 1.9s;
+  transform-origin: 50% 45%;
+  transform-box: view-box;
+}
+
+.personaje-helice {
+  animation-name: mascota-helice;
+  animation-duration: 0.5s;
+  animation-timing-function: linear;
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+}
+
+.personaje-fuego {
+  animation-name: mascota-fuego;
+  animation-duration: 0.24s;
+  transform-origin: 50% 0;
+  transform-box: fill-box;
+}
+
+.personaje:is([data-grande], [data-animo='trabaja'], [data-animo='atento'], [data-gesto])
+  :is(.personaje-parte, .personaje-molde, .personaje-cabeza, .personaje-flotante, .personaje-alas, .personaje-helice, .personaje-fuego),
+.agente-boton:hover :is(.personaje-parte, .personaje-molde, .personaje-cabeza, .personaje-flotante, .personaje-alas, .personaje-helice, .personaje-fuego) {
+  animation-play-state: running;
+}
+
+/* En pequeño, con algo en la cabeza encoge un poco para que quepa todo. */
+.personaje[data-cabeza]:not([data-grande]) {
+  scale: 0.8;
+  transform-origin: 50% 100%;
+}
+
+.personaje[data-cabeza] .personaje-puntos {
+  bottom: 152%;
+}
+
+@keyframes mascota-oreja {
+  0%,
+  58%,
+  74%,
+  100% {
+    transform: none;
+  }
+
+  62%,
+  70% {
+    transform: rotate(-11deg);
+  }
+
+  66% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes mascota-oreja-2 {
+  0%,
+  20%,
+  64%,
+  82%,
+  100% {
+    transform: none;
+  }
+
+  8% {
+    transform: rotate(13deg) scaleY(0.94);
+  }
+
+  69%,
+  77% {
+    transform: rotate(9deg);
+  }
+
+  73% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes mascota-aletea {
+  50% {
+    transform: scaleX(0.72);
+  }
+}
+
+@keyframes mascota-ondea {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes mascota-cola {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes mascota-flamea {
+  0%,
+  100% {
+    transform: skewX(-5deg) scaleY(0.92);
+  }
+
+  35% {
+    transform: skewX(6deg) scaleY(1.1);
+  }
+
+  70% {
+    transform: skewX(-2deg) scaleY(0.98);
+  }
+}
+
+@keyframes mascota-llamea {
+  0%,
+  100% {
+    transform: skewX(-3deg) scaleY(0.97);
+  }
+
+  25% {
+    transform: skewX(3deg) scaleY(1.05);
+  }
+
+  50% {
+    transform: skewX(-1deg) scaleY(0.99);
+  }
+
+  75% {
+    transform: skewX(4deg) scaleY(1.03);
+  }
+}
+
+@keyframes mascota-gelatina {
+  0%,
+  100% {
+    transform: scale(1.02, 0.97);
+  }
+
+  50% {
+    transform: scale(0.975, 1.035);
+  }
+}
+
+@keyframes mascota-late {
+  0%,
+  44%,
+  100% {
+    transform: none;
+  }
+
+  14%,
+  34% {
+    transform: scale(1.05);
+  }
+
+  24% {
+    transform: scale(0.99);
+  }
+}
+
+@keyframes mascota-flota {
+  0%,
+  100% {
+    transform: translateY(1.5%) scale(1.015, 0.985);
+  }
+
+  50% {
+    transform: translateY(-2%) scale(0.99, 1.015);
+  }
+}
+
+@keyframes mascota-levita {
+  0%,
+  100% {
+    transform: translateY(2%) rotate(-3deg);
+  }
+
+  50% {
+    transform: translateY(-4%) rotate(3deg);
+  }
+}
+
+@keyframes mascota-levita-bota {
+  0%,
+  100% {
+    transform: translateY(5%) rotate(-3deg);
+  }
+
+  50% {
+    transform: translateY(-34%) rotate(5deg);
+  }
+}
+
+@keyframes mascota-levita-poco {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes mascota-helice {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes mascota-fuego {
+  50% {
+    transform: scaleY(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personaje
+    :is(.personaje-parte, .personaje-molde, .personaje-cabeza, .personaje-flotante, .personaje-alas, .personaje-helice, .personaje-fuego) {
+    animation: none;
+  }
+}

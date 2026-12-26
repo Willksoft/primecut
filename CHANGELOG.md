@@ -29,6 +29,10 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - Efectos y materiales más estables en proyectos con muchas capas, en el visor y al exportar.
 - Los agentes ven las capas «HTML animado» al mirar los cuadros del proyecto.
 - Pantalla Agente: «Denunciar contenido», debajo de cada respuesta, y otro encargo en cuanto termina el anterior.
+- El agente tiene cara: un orbe con los colores de la marca que mira, bota y celebra. Al exportar salta a la isla y, si el video tarda, sale a curiosear, rebota por la ventana y vuelve mareado.
+- Tu agente, a tu gusto: 98 mascotas —gatito, llama, unicornio, angelito, DJ…— y formas, colores y atuendos para mezclar la tuya. Orejas, alas y gorros flotan sueltos: pásales el ratón y verás.
+- Ponle nombre a tu mascota: al volver a tu video sale a saludarte y puedes contestarle. ¿La prefieres sin mascota? Se apaga con un interruptor.
+- Textos más limpios en toda la aplicación, sin comillas alrededor de cada botón.
 - Ocho tutoriales en video nuevos: efectos, velocidad, un video encima de otro, formas y cristal, cámara, contador, notificaciones y volumen.
 
 ## 1.9.1 — 2026-12-10
