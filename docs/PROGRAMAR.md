@@ -346,11 +346,14 @@ ejecute otro archivo.
 
 ---
 
-## 12. Tableros, equipo y Google Drive
+## 12. Espacios, equipo y Google Drive
 
-Lo compartido no tiene servidor propio: cada tablero, espacio o proyecto es un documento JSON en el Drive de quien lo crea.
-`ui/src/model/nube.ts` lo junta campo a campo (gana lo último que se escribió), así que dos personas pueden cambiar tarjetas
-distintas a la vez; `tablero.ts` y `espacio.ts` son sus reglas, y `ui/src/compartido.ts` lleva los turnos de un proyecto.
+Un **espacio** tiene **proyectos**, un proyecto tiene **carpetas** y en ellas van los **videos**. En el código, el proyecto es
+un `tablero` y cada video suyo una `tarjeta`, que apunta al `.primecut` que se abre con ella (`ui/src/videos.ts`).
+
+Lo compartido no tiene servidor propio: cada espacio, tablero o `.primecut` compartido es un documento JSON en el Drive de quien lo crea.
+`ui/src/model/nube.ts` lo junta campo a campo (gana lo último que se escribió), así que dos personas pueden cambiar videos
+distintos a la vez; `tablero.ts` y `espacio.ts` son sus reglas, y `ui/src/compartido.ts` lleva los turnos de un proyecto.
 En C#, `GoogleAccount.cs` entra en el navegador de la persona, `DriveFiles.cs` sube y baja y `MainWindow.Cloud.cs` los une.
 
 El acceso a Google no está en el código público. Quien compile su copia crea en Google Cloud un cliente OAuth «App de

@@ -1,22 +1,22 @@
 /**
- * La barra de la izquierda en los tableros. Arriba se elige el espacio en que se está (el propio o uno de equipo) y debajo
- * salen siempre los mismos tres grupos: sus tableros, sus proyectos y su equipo. En un espacio se invita una vez y se ve todo.
+ * La barra de la izquierda de los espacios. Arriba se elige en cuál se está (el propio o uno de equipo) y debajo salen sus
+ * proyectos, el abierto con sus carpetas, y las personas si es de equipo. Un video se pasa a una carpeta arrastrándolo a ella.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { unirmeAlProyecto, useCompartido } from '../compartido'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { unirmeAlProyecto } from '../compartido'
 import { abrirCerrados, cerrarTableros, espaciosDe, quitarTablero } from '../espacios'
 import { locale } from '../i18n/lang'
-import { Check, ChevronDown, Download, Folder, LayoutGrid, Mail, Plus, Trash2, User, Users } from '../icons'
+import { Check, ChevronDown, ChevronRight, Download, FileText, Film, Folder, Mail, Plus, Trash2, User, Users } from '../icons'
 import { cosasDe, type Cosa } from '../model/espacio'
+import { crearCarpeta, estadosDe, quitarCarpeta, type Carpeta } from '../model/tablero'
 import { codigoDe, nombreDe } from '../model/nube'
-import { abrirInvitacion, avisar, elegirLugar, useNube, type Tablero } from '../nube'
+import { abrirInvitacion, avisar, elegirLugar, tocar, useNube, type Tablero } from '../nube'
 import { nubeApi, type PersonaConPapel } from '../nubeApi'
-import { leaveProject } from '../projectFiles'
-import { ask, openStored, useStore } from '../store'
+import { ask } from '../store'
+import { Anadir } from './Anadir'
 import { Retrato } from './Compartir'
+import { useSoltar } from './Cuadricula'
 
-/** Los proyectos propios que se ven aquí; los demás están en el inicio. */
-const RECIENTES = 6
 const PERSONAS = 5
 
 /** Cierra un menú al pulsar fuera de él. */
@@ -63,33 +63,51 @@ async function abrirDelEquipo(cosa: Cosa, espacio: string): Promise<void> {
   }
 }
 
-async function abrirMio(id: string): Promise<void> {
-  if (!(await leaveProject())) return
-  cerrarTableros()
-  await openStored(id)
-}
-
 async function borrar({ doc, enlace }: Tablero): Promise<void> {
   const si = await ask({
     title: `¿Borrar «${nombreDe(doc)}»?`,
-    text: enlace?.espacio ? 'Se quita para todo el espacio. El archivo sigue en Google Drive.' : enlace ? 'Se quita de este equipo. Los demás lo siguen teniendo en Google Drive.' : 'Va a la papelera de Windows.',
+    text: enlace?.espacio ? 'Se quita para todo el espacio. Los videos no se borran.' : enlace ? 'Se quita de este equipo; los demás lo siguen viendo. Los videos no se borran.' : 'Los videos no se borran: siguen en el inicio.',
     action: 'Borrar',
     danger: true,
   })
   if (si) await quitarTablero(doc.id)
 }
 
-function Uno({ tablero, activo, onElegir }: { tablero: Tablero; activo: boolean; onElegir: (id: string) => void }) {
+/** `abierto`: el que se está viendo, con sus carpetas debajo. `activo`: se ve entero, no una carpeta suya. */
+function Uno({ tablero, abierto, activo, onElegir }: { tablero: Tablero; abierto: boolean; activo: boolean; onElegir: (id: string) => void }) {
   const { doc, enlace } = tablero
   const nombre = nombreDe(doc)
+  const Flecha = abierto ? ChevronDown : ChevronRight
   return (
     <div className="tableros-uno" data-activo={activo}>
-      <button onClick={() => onElegir(doc.id)} aria-current={activo || undefined} title={nombre}>
-        <LayoutGrid size={16} aria-hidden /> <span translate="no">{nombre}</span>
+      <button onClick={() => onElegir(doc.id)} aria-current={activo || undefined} aria-expanded={abierto} title={nombre}>
+        <Flecha className="tableros-flecha" size={13} aria-hidden />
+        <FileText size={16} aria-hidden /> <span translate="no">{nombre}</span>
         {enlace && !enlace.espacio && <Users size={13} aria-label="Compartido" />}
       </button>
       {!(enlace?.espacio && !enlace.edita) && (
         <button className="icon" onClick={() => void borrar(tablero)} aria-label={`Borrar ${nombre}`} title="Borrar">
+          <Trash2 size={13} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function UnaCarpeta({ id, carpeta, activa, fija, onElegir }: { id: string; carpeta: Carpeta; activa: boolean; fija: boolean; onElegir: () => void }) {
+  const soltar = useSoltar(id, carpeta.id, fija)
+  const quitar = async () => {
+    if (carpeta.cuantas && !(await ask({ title: `¿Quitar «${carpeta.nombre}»?`, text: 'Sus videos se quedan en el proyecto.', action: 'Quitar' }))) return
+    tocar(id, (doc, quien, en) => quitarCarpeta(doc, carpeta.id, quien, en))
+  }
+  return (
+    <div className="tableros-uno tableros-carpeta" data-elegida={activa} {...soltar}>
+      <button onClick={onElegir} aria-current={activa || undefined} title={carpeta.nombre}>
+        <Folder size={15} aria-hidden /> <span translate="no">{carpeta.nombre}</span>
+        {carpeta.cuantas > 0 && <small>{carpeta.cuantas}</small>}
+      </button>
+      {!fija && (
+        <button className="icon" onClick={() => void quitar()} aria-label={`Quitar ${carpeta.nombre}`} title="Quitar">
           <Trash2 size={13} />
         </button>
       )}
@@ -181,52 +199,32 @@ function Selector({ espacios, lugar, onLugar }: { espacios: Tablero[]; lugar: st
   )
 }
 
-function ProyectosMios() {
-  const proyectos = useStore((s) => s.projects)
-  const vinculos = useCompartido((s) => s.vinculos)
-  const mios = proyectos.filter((p) => !vinculos[p.id]?.enlace.espacio).sort((a, b) => b.modified - a.modified)
-  return (
-    <Grupo nombre="Proyectos">
-      {mios.slice(0, RECIENTES).map((p) => (
-        <div key={p.id} className="tableros-uno">
-          <button onClick={() => void abrirMio(p.id)} title={p.name}>
-            <Folder size={16} aria-hidden /> <span translate="no">{p.name}</span>
-          </button>
-        </div>
-      ))}
-      {mios.length > RECIENTES && (
-        <button className="tableros-mas" onClick={cerrarTableros} title="Ver todos los proyectos">
-          <ChevronDown size={16} aria-hidden /> <span>Ver todos</span>
-        </button>
-      )}
-      {!mios.length && <p>Aún no tienes proyectos.</p>}
-    </Grupo>
-  )
-}
-
 function DelEquipo({ espacio }: { espacio: Tablero }) {
   const { doc, enlace } = espacio
   const personas = usePersonasDe(enlace?.carpeta)
-  const proyectos = cosasDe(doc).filter((c) => c.clase === 'proyecto')
+  const tableros = useNube((s) => s.tableros)
+  const faltan = useNube((s) => s.cerrados[doc.id]?.length ?? 0)
+  // Los videos del equipo se abren desde su proyecto; el que no está en ninguno (se borró el suyo) no se pierde de vista.
+  const puestos = new Set(
+    Object.values(tableros)
+      .filter((t) => t.enlace?.espacio === doc.id)
+      .flatMap((t) => estadosDe(t.doc).flatMap((e) => e.tarjetas.map((x) => x.proyecto?.codigo))),
+  )
+  const sueltos = faltan ? [] : cosasDe(doc).filter((c) => c.clase === 'proyecto' && !puestos.has(codigoDe(c.carpeta, c.archivo)))
   const verEquipo = () => useNube.setState({ dialogo: { clase: 'espacio', id: doc.id } })
   return (
     <>
-      <Grupo nombre="Proyectos">
-        {proyectos.map((c) => (
-          <div key={c.id} className="tableros-uno">
-            <button data-sin-ia onClick={() => void abrirDelEquipo(c, doc.id)} title={c.nombre}>
-              <Folder size={16} aria-hidden /> <span translate="no">{c.nombre}</span>
-            </button>
-          </div>
-        ))}
-        {enlace?.edita ? (
-          <button className="tableros-mas" data-sin-ia onClick={() => useNube.setState({ dialogo: { clase: 'meter', id: doc.id } })} title="Añadir proyecto">
-            <Plus size={16} aria-hidden /> <span>Añadir proyecto</span>
-          </button>
-        ) : (
-          !proyectos.length && <p>Aún no hay proyectos.</p>
-        )}
-      </Grupo>
+      {sueltos.length > 0 && (
+        <Grupo nombre="Sin proyecto">
+          {sueltos.map((c) => (
+            <div key={c.id} className="tableros-uno">
+              <button data-sin-ia onClick={() => void abrirDelEquipo(c, doc.id)} title={c.nombre}>
+                <Film size={16} aria-hidden /> <span translate="no">{c.nombre}</span>
+              </button>
+            </div>
+          ))}
+        </Grupo>
+      )}
       <Grupo nombre="Equipo">
         {personas.slice(0, PERSONAS).map((p) => (
           <div key={p.id} className="tableros-uno">
@@ -243,8 +241,16 @@ function DelEquipo({ espacio }: { espacio: Tablero }) {
   )
 }
 
-/** `creando`: si se está eligiendo con qué empieza un tablero nuevo. */
-export function ListaTableros({ creando, onElegir, onNuevo }: { creando: boolean; onElegir: (id: string) => void; onNuevo: (creando: boolean) => void }) {
+interface Lista {
+  /** Las del proyecto abierto y cuál se ve (vacío: el proyecto entero). */
+  carpetas: Carpeta[]
+  carpeta: string
+  onCarpeta: (id: string) => void
+  onElegir: (id: string) => void
+  onNuevo: (nombre: string) => void
+}
+
+export function ListaTableros({ carpetas, carpeta, onCarpeta, onElegir, onNuevo }: Lista) {
   const { tableros, activo, lugar, cuenta, disponible, cerrados } = useNube()
   const espacios = espaciosDe(tableros)
   const equipo = espacios.find((e) => e.doc.id === lugar)
@@ -255,32 +261,38 @@ export function ListaTableros({ creando, onElegir, onNuevo }: { creando: boolean
   const faltan = cerrados[lugar]?.length ?? 0
 
   return (
-    <nav className="tableros-lista" aria-label="Espacio de trabajo">
+    <nav className="tableros-lista" aria-label="Espacio">
       <Selector
         espacios={espacios}
         lugar={lugar}
-        onLugar={(id) => {
-          onNuevo(false)
-          elegirLugar(id)
-        }}
+        onLugar={elegirLugar}
       />
       <div className="tableros-cuerpo">
-        <Grupo nombre="Tableros">
-          {suyos.map((t) => (
-            <Uno key={t.doc.id} tablero={t} activo={t.doc.id === activo && !creando} onElegir={onElegir} />
-          ))}
+        <Grupo nombre="Proyectos">
+          {suyos.map((t) => {
+            const { id } = t.doc
+            const abierto = id === activo
+            const fija = Boolean(t.enlace && !t.enlace.edita)
+            return (
+              <Fragment key={id}>
+                <Uno tablero={t} abierto={abierto} activo={abierto && !carpeta} onElegir={onElegir} />
+                {abierto && carpetas.map((c) => <UnaCarpeta key={c.id} id={id} carpeta={c} activa={c.id === carpeta} fija={fija} onElegir={() => onCarpeta(c.id)} />)}
+                {abierto && !fija && (
+                  <Anadir uno className="tableros-mas tableros-carpeta" texto="Nueva carpeta" sitio="Nombre de la carpeta" onNuevo={(nombre) => tocar(id, (doc, quien, en) => crearCarpeta(doc, nombre, quien, en).doc)} />
+                )}
+              </Fragment>
+            )
+          })}
           {faltan > 0 && (
             <button className="tableros-mas tableros-faltan" data-sin-ia onClick={() => void abrirCerrados(lugar)} title="Google pide confirmar una vez los archivos de otras personas">
-              <Download size={16} aria-hidden /> <span>{faltan === 1 ? 'Abrir 1 tablero nuevo' : `Abrir ${faltan} tableros nuevos`}</span>
+              <Download size={16} aria-hidden /> <span>{faltan === 1 ? 'Abrir 1 proyecto nuevo' : `Abrir ${faltan} proyectos nuevos`}</span>
             </button>
           )}
           {(!equipo || equipo.enlace?.edita) && (
-            <button className="tableros-mas" onClick={() => onNuevo(true)} aria-pressed={creando} title="Nuevo tablero">
-              <Plus size={16} aria-hidden /> <span>Nuevo tablero</span>
-            </button>
+            <Anadir uno className="tableros-mas" texto="Nuevo proyecto" sitio="Nombre del proyecto" onNuevo={onNuevo} />
           )}
         </Grupo>
-        {equipo ? <DelEquipo key={lugar} espacio={equipo} /> : <ProyectosMios />}
+        {equipo && <DelEquipo key={lugar} espacio={equipo} />}
         {!equipo && disponible && !espacios.length && (
           <Grupo nombre="Equipo">
             <button className="tableros-mas" data-sin-ia onClick={() => useNube.setState({ dialogo: 'espacio' })} title="Crear espacio de equipo">

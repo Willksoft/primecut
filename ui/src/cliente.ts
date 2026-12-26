@@ -2,7 +2,7 @@
  * El cliente no instala nada: recibe un enlace de Google Drive, ve el video en su navegador y lo comenta allí, en el segundo
  * que quiera. Lo que escribe vuelve a la tarjeta; si escribe «Aprobado», queda aprobada.
  */
-import { language } from './i18n/lang'
+import { language, tr } from './i18n/lang'
 import { nombreDe } from './model/nube'
 import { cambiarTarjeta, crearTarjeta, enviarVideo, estadosDe, recibirComentarios, tableroNuevo, type Tarjeta } from './model/tablero'
 import { ahora, entrar, mensaje, ponerTablero, tocar, useNube, yo } from './nube'
@@ -40,13 +40,13 @@ export function tarjetaDe(proyecto: string): Sitio | null {
   return null
 }
 
-/** Una tarjeta para el proyecto en el tablero que se usa (o en uno nuevo de videos): ahí llega lo que diga el cliente. */
+/** Pone el proyecto en la carpeta que se usa (o en una nueva de videos): ahí llega lo que diga el cliente. */
 function tarjetaPara(proyecto: string, nombre: string): Sitio {
   const { tableros, activo } = useNube.getState()
   const sirve = (id: string | null) => Boolean(id && tableros[id]?.doc.clase === 'tablero' && (!tableros[id].enlace || tableros[id].enlace.edita))
   let tablero = sirve(activo) ? activo! : Object.keys(tableros).find(sirve)
   if (!tablero) {
-    const doc = tableroNuevo(language === 'es' ? 'Producción de videos' : 'Video production', 'videos', yo(), ahora())
+    const doc = tableroNuevo(tr('Videos'), 'videos', yo(), ahora(), tr)
     tablero = doc.id
     ponerTablero(tablero, { doc, enlace: null })
   }

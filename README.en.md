@@ -1,4 +1,4 @@
-<!-- fuente: README.md ded4cd3d0f92 -->
+<!-- fuente: README.md 02bd35f4188b -->
 # Prime Cut Pro
 
 *[Español](README.md) · English*
@@ -141,15 +141,21 @@ copy. Resolution and frames are saved with the project and applied when exportin
 Previews and waveforms are saved in `%LOCALAPPDATA%\Prime Cut Pro\Cache`, so when you reopen a project
 they are not prepared again. It takes up at most about 2 GB (only the oldest is deleted) and can be deleted without losing anything.
 
-### Boards, team and clients
+### Spaces, projects and clients
 
-On the home screen, **Boards** («Tableros») organizes work in cards that move from one state to the next; you create, change and
-order the states as you like. Each card holds its client, contact, owner, date, notes and project, and **Changes** («Cambios»)
-says who did what. **My space** («Mi espacio») is private and works without an account.
+On the home screen, **Spaces** («Espacios») organizes your videos:
+
+- **Space:** who sees it. **My space** («Mi espacio») is private and works without an account; team spaces are shared.
+- **Project:** a client, a campaign or whatever you prefer.
+- **Folder:** splits the project’s videos: reels, ads…
+- **Video:** opens in the editor with one click and holds its state, client, contact, owner, date and notes.
+
+You see the videos as thumbnails or in columns by state, and you change the states as you like. **Changes** («Cambios») says
+who did what.
 
 To work with other people you sign in with Google, in your usual browser:
 
-- **Team space:** invite once and everyone sees its boards and projects. Each person can edit or only look.
+- **Team space:** invite once and everyone sees its projects and videos. Each person can edit or only look.
 - **Shared project:** it is saved in the Google Drive of whoever shares it. One person edits at a time, changes upload by
   themselves and, if two clash, both versions are kept.
 - **For your client:** the video is sent as a link; they watch it, comment on it and approve it in their browser.

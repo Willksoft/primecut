@@ -1,5 +1,5 @@
 /**
- * La cuenta de Google y los tableros: entrar, guardar en el equipo y, si se comparten, tenerlos al día en Google Drive.
+ * La cuenta de Google y los tableros (las carpetas de cada espacio): entrar, guardar en el equipo y, si se comparten, tenerlos al día en Google Drive.
  * Sin entrar, los tableros funcionan igual y se quedan en este equipo. Los proyectos compartidos están en compartido.ts.
  */
 import { create } from 'zustand'
@@ -14,7 +14,7 @@ export interface Tablero {
 }
 
 /** Qué se está compartiendo en el diálogo. */
-export type Compartiendo = { clase: Documento['clase'] | 'meter'; id: string }
+export type Compartiendo = { clase: Documento['clase']; id: string }
 
 interface EstadoNube {
   disponible: boolean
@@ -286,8 +286,8 @@ function subirPronto(): void {
 export function invitacion(titulo: string, enlace: Enlace): string {
   const codigo = codigoDe(enlace.carpeta, enlace.archivo)
   return language === 'es'
-    ? `Te invito a «${titulo}» en Prime Cut Pro. Descárgala gratis en https://primecutpro.app, pulsa «Tableros» y «Tengo una invitación», y pega este código: ${codigo}`
-    : `You're invited to “${titulo}” in Prime Cut Pro. Get it free at https://primecutpro.app, click “Boards”, then “I have an invitation”, and paste this code: ${codigo}`
+    ? `Te invito a «${titulo}» en Prime Cut Pro. Descárgala gratis en https://primecutpro.app, pulsa «Espacios» y «Tengo una invitación», y pega este código: ${codigo}`
+    : `You're invited to “${titulo}” in Prime Cut Pro. Get it free at https://primecutpro.app, click “Spaces”, then “I have an invitation”, and paste this code: ${codigo}`
 }
 
 /** Abre lo que otra persona compartió. Devuelve el documento y cómo llegar a él. */

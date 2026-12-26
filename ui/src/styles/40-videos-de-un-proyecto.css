@@ -1,0 +1,235 @@
+/* Un proyecto de un espacio a la vista: sus carpetas arriba y las portadas de sus videos debajo. */
+.cuadricula {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px;
+}
+
+.carpetas-fichas,
+.videos-fichas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.videos-fichas {
+  gap: 18px 14px;
+}
+
+.carpeta-ficha {
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 12px;
+  background: light-dark(#f5f5f8, #18181b);
+  color: var(--text);
+  font-weight: 600;
+}
+
+button.carpeta-ficha:hover {
+  background: light-dark(#ececf1, #222226);
+}
+
+.carpeta-ficha > svg {
+  flex: none;
+}
+
+.carpeta-ficha > span {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carpeta-ficha small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.carpeta-ficha.carpeta-nueva {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.carpeta-ficha[data-encima='true'],
+.tableros-carpeta[data-encima='true'] {
+  outline: 2px solid #35a9ea;
+  outline-offset: -2px;
+}
+
+.video-ficha,
+.video-anadir {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.video-portada,
+.video-nuevo {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 12px;
+  background: light-dark(#ececf1, #1c1c20);
+  color: var(--muted);
+}
+
+.video-portada img {
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  object-fit: cover;
+}
+
+.video-portada:hover {
+  border-color: light-dark(rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.34));
+}
+
+.video-ficha[data-elegida='true'] .video-portada {
+  border-color: light-dark(rgb(0 0 0 / 0.55), rgb(255 255 255 / 0.62));
+}
+
+.video-nuevo {
+  border-style: dashed;
+  background: transparent;
+}
+
+.video-nuevo:hover {
+  background: var(--tablero-pasar);
+  color: var(--text);
+}
+
+/* Al escribir el nombre, el recuadro pasa a ser un campo con los que ya existen debajo. */
+.video-nuevo.escribiendo {
+  aspect-ratio: auto;
+  height: 42px;
+  padding: 0 14px;
+  border-style: solid;
+  background: var(--tablero-campo);
+  color: var(--text);
+}
+
+.video-ficha header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 0 0 2px;
+}
+
+.video-ficha header strong {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  padding-left: 2px;
+}
+
+.video-ficha .tarjeta-pie {
+  margin-left: auto;
+}
+
+.video-ficha .tarjeta-revision {
+  align-self: center;
+}
+
+.video-estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.video-estado i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.video-estado select {
+  width: auto;
+  max-width: 130px;
+  height: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+.video-estado select:not(:disabled):hover {
+  background: var(--tablero-pasar);
+  color: var(--text);
+}
+
+.cuadricula-nada {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Lo que casi nunca hace falta va plegado en la ficha de un video. */
+.tarjeta-datos {
+  display: flex;
+  flex-direction: column;
+}
+
+.tarjeta-datos summary {
+  padding: 4px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tarjeta-datos summary:hover {
+  color: var(--text);
+}
+
+.tarjeta-datos .field {
+  margin-top: 10px;
+}
+
+/* Portadas o columnas. */
+.tablero-vistas {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 999px;
+}
+
+.tablero-vistas button {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.tablero-vistas button:hover {
+  color: var(--text);
+}
+
+.tablero-vistas button[aria-pressed='true'] {
+  background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12));
+  color: var(--text);
+}

@@ -1,4 +1,4 @@
-/* ---------- Tableros y lo compartido por Google Drive ---------- */
+/* ---------- Espacios, carpetas y lo compartido por Google Drive ---------- */
 
 .tableros {
   --tablero-borde: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.075));
@@ -32,9 +32,46 @@
 .tablero-nombre {
   flex: 1;
   min-width: 0;
-  margin-left: 6px;
+  margin-left: -6px;
   font-size: 16px;
   font-weight: 700;
+}
+
+/* Dónde está lo que se ve (espacio y proyecto): va delante de su nombre. */
+.tablero-ruta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 200px;
+  margin-left: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tablero-ruta + .tablero-ruta {
+  margin-left: -5px;
+}
+
+.tablero-ruta button {
+  display: block;
+  padding: 3px 6px;
+  border-radius: 7px;
+  color: inherit;
+}
+
+.tablero-ruta button:hover {
+  background: var(--tablero-pasar);
+  color: var(--text);
+}
+
+.tablero-ruta > :is(span, button) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-ruta svg {
+  flex: none;
 }
 
 .tablero-buscar {
@@ -207,6 +244,15 @@
   border-color: light-dark(rgb(0 0 0 / 0.42), rgb(255 255 255 / 0.5));
 }
 
+.tarjeta img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 3px;
+  border-radius: 7px;
+  background: #000000;
+  object-fit: cover;
+}
+
 .tarjeta strong {
   font-weight: 600;
   line-height: 1.35;
@@ -217,6 +263,21 @@
   overflow: hidden;
   color: var(--muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tarjeta-carpeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tarjeta-carpeta > span {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -328,6 +389,39 @@
   color: var(--text);
 }
 
+/* Los proyectos que ya existen, debajo del campo de añadir. */
+.anadir-ya {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.anadir-ya button {
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 9px;
+}
+
+.anadir-ya button:hover {
+  background: var(--tablero-pasar);
+}
+
+.anadir-ya :is(img, svg) {
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.anadir-ya span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .estado-menu {
   position: relative;
 }
@@ -437,7 +531,6 @@
   color: var(--text);
 }
 
-.tarjeta-proyecto,
 .comentar {
   display: flex;
   gap: 6px;
@@ -484,10 +577,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  max-width: 760px;
+  gap: 14px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 12vh 24px 40px;
+  padding: 8vh 24px 40px;
   text-align: center;
 }
 
@@ -495,43 +588,46 @@
   font-size: 26px;
 }
 
-.tablero-empezar p {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.tablero-empezar > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  width: 100%;
-  margin-top: 22px;
-}
-
-.plantilla-tablero {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 16px;
-  border-color: var(--tablero-borde);
-  border-radius: 14px;
-  background: light-dark(#f7f7f9, #18181b);
+/* Qué va dentro de qué: espacio, proyecto, carpeta y video. */
+.niveles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-bottom: 40px;
+  list-style: none;
   text-align: left;
 }
 
-.plantilla-tablero:hover {
-  background: light-dark(#eeeef2, #222226);
+.niveles li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.plantilla-tablero strong {
-  font-size: 14px;
+.niveles li > svg:first-child:not(:only-of-type) {
+  color: var(--muted);
 }
 
-.plantilla-tablero span {
+.niveles :is(strong, small) {
+  display: block;
+  line-height: 1.35;
+}
+
+.niveles small {
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.5;
+}
+
+.proyecto-nombre {
+  width: min(360px, 100%);
+  padding: 10px 14px;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 11px;
+  background: var(--tablero-campo);
+  color: var(--text);
+  font-size: 15px;
+  text-align: center;
 }
 
 .retrato {
@@ -698,6 +794,10 @@
     display: none;
   }
 
+  .tablero-ruta:not(.tablero-ruta-proyecto) {
+    display: none;
+  }
+
   .tablero-buscar {
     width: 120px;
   }
@@ -721,7 +821,16 @@
   .espacio-actual > svg,
   .tableros-uno .icon,
   .tableros-grupo :is(h3, p),
-  .tableros-uno svg + span + svg {
+  .tableros-uno svg + span + svg,
+  .tableros-lista :is(.tableros-carpeta, .tableros-flecha) {
     display: none;
+  }
+
+  /* Estrecha no cabe un campo: el nombre se escribe al lado. */
+  .tableros-lista input {
+    position: fixed;
+    left: 62px;
+    z-index: 5;
+    width: 240px;
   }
 }

@@ -1,4 +1,4 @@
-/* La barra de la izquierda de los tableros: el espacio en que se está, sus tableros, sus proyectos y su equipo. */
+/* La barra de la izquierda de los espacios: en cuál se está, sus proyectos con sus carpetas, y su equipo. */
 .tableros-lista {
   display: flex;
   flex-direction: column;
@@ -120,7 +120,7 @@
   color: var(--muted);
 }
 
-.tableros-lista .tableros-mas:is(:hover, [aria-pressed='true']) {
+.tableros-lista .tableros-mas:hover {
   color: var(--text);
 }
 
@@ -128,6 +128,31 @@
   display: flex;
   align-items: center;
   border-radius: 9px;
+}
+
+.tableros-lista .tableros-flecha {
+  margin: 0 -4px 0 -2px;
+  color: var(--muted);
+}
+
+/* Las carpetas van debajo de su proyecto, más adentro. */
+.tableros-lista .tableros-carpeta {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+}
+
+.tableros-lista input {
+  padding: 7px 9px;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 9px;
+  background: var(--tablero-campo);
+  color: var(--text);
+}
+
+.tableros-carpeta small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 400;
 }
 
 .tableros-uno .icon {
@@ -147,7 +172,7 @@
 }
 
 .tableros-uno[data-activo='true'],
-.tableros-lista .tableros-mas[aria-pressed='true'] {
+.tableros-uno[data-elegida='true'] {
   background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.09));
   font-weight: 600;
 }

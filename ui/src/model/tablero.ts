@@ -1,6 +1,7 @@
 /**
- * Los tableros: columnas (estados que pone cada quien) y tarjetas que se mueven entre ellas, con cliente, contacto, fecha,
- * responsable y notas. Se guardan en un documento que se puede compartir (nube.ts). Aquí no se dibuja ni se guarda nada.
+ * Un proyecto de un espacio por dentro (aquí, un «tablero»): sus carpetas, sus estados (las columnas) y sus videos
+ * («tarjetas»), que pasan de un estado a otro con cliente, contacto, fecha, responsable y notas. Se guarda en un documento que
+ * se puede compartir (nube.ts). Aquí no se dibuja ni se guarda nada.
  */
 import { SEGUIDOS, apuntar, documentoNuevo, filasDe, nuevoId, poner, textoDe, valorDe, type Cambio, type Documento, type Fila, type Persona, type Valor } from './nube.ts'
 
@@ -10,13 +11,15 @@ export interface Tarjeta {
   id: string
   titulo: string
   estado: string
+  /** La carpeta en la que está, o vacío si va suelta en el proyecto. */
+  carpeta: string
   orden: number
   cliente: string
   contacto: string
   fecha: string
   persona: string
   nota: string
-  /** El proyecto de la aplicación con el que va: su nombre y, si está compartido, su código. */
+  /** El archivo .primecut que se abre con ella: su nombre y, si está compartido, su código. */
   proyecto: { id: string; nombre: string; codigo?: string } | null
   comentarios: number
   /** El video que se le mandó al cliente (su archivo de Drive) y cuándo. */
@@ -35,6 +38,14 @@ export interface Estado {
   tarjetas: Tarjeta[]
 }
 
+export interface Carpeta {
+  id: string
+  nombre: string
+  orden: number
+  /** Cuántos videos tiene. */
+  cuantas: number
+}
+
 export interface Comentario {
   id: string
   texto: string
@@ -42,20 +53,21 @@ export interface Comentario {
   en: number
 }
 
-/** Con qué empieza un tablero. Todo se puede cambiar después. */
+/** Con qué estados empieza un proyecto. Todo se puede cambiar después. */
 export const PLANTILLAS = [
-  { id: 'videos', nombre: 'Producción de videos', estados: ['Ideas', 'En edición', 'En revisión', 'Entregado'] },
-  { id: 'clientes', nombre: 'Seguimiento de clientes', estados: ['Contacto nuevo', 'Propuesta enviada', 'En proceso', 'Cobrado'] },
+  { id: 'videos', nombre: 'Videos', estados: ['Ideas', 'En edición', 'En revisión', 'Entregado'] },
+  { id: 'clientes', nombre: 'Clientes', estados: ['Contacto nuevo', 'Propuesta enviada', 'En proceso', 'Cobrado'] },
   { id: 'vacio', nombre: 'En blanco', estados: ['Por hacer', 'Haciendo', 'Hecho'] },
 ] as const
 
 const COLOR_DE = ['#8a8f9c', '#35a9ea', '#e2a832', '#2cc196']
 
-export function tableroNuevo(nombre: string, plantilla: string, persona: Persona, ahora: number): Documento {
+/** `idioma`: pone los estados en el idioma de quien la crea. */
+export function tableroNuevo(nombre: string, plantilla: string, persona: Persona, ahora: number, idioma = (texto: string) => texto): Documento {
   const { estados } = PLANTILLAS.find((p) => p.id === plantilla) ?? PLANTILLAS[2]
   let doc = poner(documentoNuevo('tablero'), 'doc', { nombre }, persona.id, ahora)
   estados.forEach((e, i) => {
-    doc = poner(doc, `estado:${nuevoId()}`, { nombre: e, color: i === estados.length - 1 ? '#2cc196' : COLOR_DE[i], orden: i + 1 }, persona.id, ahora)
+    doc = poner(doc, `estado:${nuevoId()}`, { nombre: idioma(e), color: i === estados.length - 1 ? '#2cc196' : COLOR_DE[i], orden: i + 1 }, persona.id, ahora)
   })
   return apuntar(doc, persona, { que: 'tablero', sobre: nombre }, ahora)
 }
@@ -95,6 +107,7 @@ export function estadosDe(doc: Documento): Estado[] {
     const es = valorDe(doc, `revision:${id}`, 'es')
     return es === 'aprobada' || es === 'cambios' ? { es, nombre: textoDe(doc, `revision:${id}`, 'nombre') } : null
   }
+  const carpetas = new Set(filasDe(doc, 'carpeta').map(([id]) => id))
   for (const [id, f] of filasDe(doc, 'tarjeta')) {
     // Su columna la pudo borrar otra persona a la vez: la tarjeta pasa a la primera, no se pierde.
     const donde = estados.find((e) => e.id === f.estado?.[0]) ?? estados[0]
@@ -102,6 +115,8 @@ export function estadosDe(doc: Documento): Estado[] {
       id,
       titulo: texto(f.titulo?.[0]),
       estado: donde.id,
+      // Si se quitó su carpeta, se queda suelta en el proyecto.
+      carpeta: carpetas.has(texto(f.carpeta?.[0])) ? texto(f.carpeta?.[0]) : '',
       orden: numero(f.orden?.[0]),
       cliente: texto(f.cliente?.[0]),
       contacto: texto(f.contacto?.[0]),
@@ -126,11 +141,40 @@ export const comentariosDe = (doc: Documento, tarjeta: string): Comentario[] =>
 
 const tituloDe = (doc: Documento, tarjeta: string) => textoDe(doc, `tarjeta:${tarjeta}`, 'titulo')
 
-export function crearTarjeta(doc: Documento, estado: string, titulo: string, persona: Persona, ahora: number): { doc: Documento; id: string } {
+export function crearTarjeta(doc: Documento, estado: string, titulo: string, persona: Persona, ahora: number, carpeta = ''): { doc: Documento; id: string } {
   const id = nuevoId()
   const ultima = estadosDe(doc).find((e) => e.id === estado)?.tarjetas.at(-1)?.orden ?? 0
-  const con = poner(doc, `tarjeta:${id}`, { titulo, estado, orden: ultima + 1 }, persona.id, ahora)
+  const con = poner(doc, `tarjeta:${id}`, { titulo, estado, orden: ultima + 1, ...(carpeta ? { carpeta } : {}) }, persona.id, ahora)
   return { id, doc: apuntar(con, persona, { que: 'crear', sobre: titulo, a: textoDe(doc, `estado:${estado}`, 'nombre') }, ahora) }
+}
+
+export function carpetasDe(doc: Documento): Carpeta[] {
+  const dentro = estadosDe(doc).flatMap((e) => e.tarjetas.map((t) => t.carpeta))
+  return filasDe(doc, 'carpeta')
+    .map(([id, f]) => ({ id, nombre: texto(f.nombre?.[0]), orden: numero(f.orden?.[0]), cuantas: dentro.filter((c) => c === id).length }))
+    .sort(enOrden)
+}
+
+export function crearCarpeta(doc: Documento, nombre: string, persona: Persona, ahora: number): { doc: Documento; id: string } {
+  const id = nuevoId()
+  const con = poner(doc, `carpeta:${id}`, { nombre, orden: (carpetasDe(doc).at(-1)?.orden ?? 0) + 1 }, persona.id, ahora)
+  return { id, doc: apuntar(con, persona, { que: 'carpeta', sobre: nombre }, ahora) }
+}
+
+export function renombrarCarpeta(doc: Documento, id: string, nombre: string, persona: Persona, ahora: number): Documento {
+  const antes = textoDe(doc, `carpeta:${id}`, 'nombre')
+  return antes === nombre ? doc : apuntar(poner(doc, `carpeta:${id}`, { nombre }, persona.id, ahora), persona, { que: 'renombrarCarpeta', sobre: nombre, de: antes }, ahora)
+}
+
+/** Quita una carpeta; sus videos se quedan en el proyecto. */
+export const quitarCarpeta = (doc: Documento, id: string, persona: Persona, ahora: number): Documento =>
+  apuntar(poner(doc, `carpeta:${id}`, { fuera: true }, persona.id, ahora), persona, { que: 'quitarCarpeta', sobre: textoDe(doc, `carpeta:${id}`, 'nombre') }, ahora)
+
+/** Mete una tarjeta en una carpeta; con vacío la saca de la que tenga. */
+export function guardarEn(doc: Documento, id: string, carpeta: string, persona: Persona, ahora: number): Documento {
+  if (textoDe(doc, `tarjeta:${id}`, 'carpeta') === carpeta) return doc
+  const con = poner(doc, `tarjeta:${id}`, { carpeta }, persona.id, ahora)
+  return carpeta ? apuntar(con, persona, { que: 'guardar', sobre: tituloDe(doc, id), a: textoDe(doc, `carpeta:${carpeta}`, 'nombre') }, ahora) : con
 }
 
 export type Campos = Partial<Pick<Tarjeta, 'titulo' | 'cliente' | 'contacto' | 'fecha' | 'persona' | 'nota' | 'proyecto'>>
@@ -213,14 +257,15 @@ const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 export interface Filtro {
   texto?: string
   persona?: string
+  carpeta?: string
   /** Solo las que vencían antes de este día. */
   antesDe?: string
 }
 
 /** Las columnas con solo las tarjetas que cumplen; sin filtro, las mismas. */
-export function filtrar(estados: Estado[], { texto, persona, antesDe }: Filtro): Estado[] {
+export function filtrar(estados: Estado[], { texto, persona, carpeta, antesDe }: Filtro): Estado[] {
   const busca = llano(texto?.trim() ?? '')
-  if (!busca && !persona && !antesDe) return estados
+  if (!busca && !persona && !carpeta && !antesDe) return estados
   const hecho = estados.at(-1)?.id
   return estados.map((e) => ({
     ...e,
@@ -228,6 +273,7 @@ export function filtrar(estados: Estado[], { texto, persona, antesDe }: Filtro):
       (t) =>
         (!busca || llano([t.titulo, t.cliente, t.contacto, t.persona, t.nota].join(' ')).includes(busca)) &&
         (!persona || t.persona === persona) &&
+        (!carpeta || t.carpeta === carpeta) &&
         (!antesDe || (e.id !== hecho && cuando(t.fecha, antesDe) === 'pasada')),
     ),
   }))
@@ -279,7 +325,15 @@ const capas = (n: number) => (n === 1 ? '1 capa' : `${n} capas`)
 export function contar(c: Cambio): string {
   switch (c.que) {
     case 'tablero':
-      return 'creó el tablero'
+      return 'creó el proyecto'
+    case 'carpeta':
+      return `creó la carpeta «${c.sobre}»`
+    case 'renombrarCarpeta':
+      return `cambió la carpeta «${c.de}» por «${c.sobre}»`
+    case 'quitarCarpeta':
+      return `quitó la carpeta «${c.sobre}»`
+    case 'guardar':
+      return `pasó «${c.sobre}» a la carpeta «${c.a}»`
     case 'crear':
       return `añadió «${c.sobre}» a «${c.a}»`
     case 'mover':
@@ -287,7 +341,7 @@ export function contar(c: Cambio): string {
     case 'editar':
       return `cambió «${c.sobre}»`
     case 'quitar':
-      return `borró «${c.sobre}»`
+      return `quitó «${c.sobre}»`
     case 'comentar':
       return `comentó en «${c.sobre}»`
     case 'enviar':

@@ -138,15 +138,20 @@ copia. Resolución y fotogramas se guardan con el proyecto y se aplican al expor
 Las vistas previas y formas de onda se guardan en `%LOCALAPPDATA%\Prime Cut Pro\Cache`, así que al reabrir un proyecto
 no se vuelven a preparar. Ocupa como mucho unos 2 GB (se borra solo lo más antiguo) y se puede borrar sin perder nada.
 
-### Tableros, equipo y clientes
+### Espacios, proyectos y clientes
 
-En el inicio, **Tableros** organiza el trabajo en tarjetas que pasan de un estado a otro; los estados se crean, cambian y
-ordenan a gusto. Cada tarjeta lleva cliente, contacto, responsable, fecha, notas y su proyecto, y **Cambios** dice quién hizo
-qué. **Mi espacio** es privado y funciona sin cuenta.
+En el inicio, **Espacios** ordena los videos:
+
+- **Espacio:** quién lo ve. **Mi espacio** es privado y funciona sin cuenta; los de equipo se comparten.
+- **Proyecto:** un cliente, una campaña o lo que prefieras.
+- **Carpeta:** reparte los videos del proyecto: reels, anuncios…
+- **Video:** se abre en el editor con un clic y lleva su estado, cliente, contacto, responsable, fecha y notas.
+
+Los videos se ven por portadas o en columnas por estado, y los estados se cambian a gusto. **Cambios** dice quién hizo qué.
 
 Para trabajar con otras personas se entra con Google, en el navegador de siempre:
 
-- **Espacio de equipo:** se invita una vez y todos ven sus tableros y proyectos. Cada persona puede editar o solo mirar.
+- **Espacio de equipo:** se invita una vez y todos ven sus proyectos y videos. Cada persona puede editar o solo mirar.
 - **Proyecto compartido:** se guarda en el Google Drive de quien lo comparte. Edita una persona a la vez, los cambios se suben
   solos y, si dos chocan, se guardan las dos versiones.
 - **Para tu cliente:** el video se envía con un enlace; lo ve, lo comenta y lo aprueba en su navegador.

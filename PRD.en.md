@@ -102,7 +102,7 @@ A local motion graphics app that brings together two things:
 | Home | New project, continue the last one, thumbnails, duplicate, rename, delete to the recycle bin |
 | Saving | Automatic, or asking on close and on project change; recovery after a crash |
 | Project settings | Name, format, resolution, frames per second, logo, gather into a folder, copy |
-| Boards and team | Cards in your own states, with client, owner, date, project and change history. “My space” without an account; team spaces (owner, editor, viewer), projects in turns and videos for the client, with “Sign in with Google” and each person’s Drive, with no server of our own |
+| Spaces and team | A space holds projects, a project holds folders, and videos go in them, as thumbnails or in columns by state, with client, owner, date and change history. “My space” without an account; team spaces (owner, editor, viewer), projects in turns and videos for the client, with “Sign in with Google” and each person’s Drive, with no server of our own |
 | Settings | General, appearance, saving, editing, export, shortcuts and help |
 | Help | Short topics with search, inside Settings |
 

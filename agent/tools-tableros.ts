@@ -1,6 +1,6 @@
 /**
- * Los tableros de la persona desde fuera de la aplicación: mirar en qué está cada video o cliente, y crear, mover y comentar
- * tarjetas. Son los mismos archivos que lee la aplicación (Tableros/<id>.json); si están compartidos, ella sube el cambio.
+ * Los proyectos de los espacios (en el código, «tableros») desde fuera de la aplicación: mirar en qué está cada video, y
+ * crearlos, moverlos, guardarlos en carpetas y comentarlos. Son los mismos archivos que lee la aplicación (Tableros/<id>.json); si están compartidos, ella sube el cambio.
  * Con quién se comparten y qué se manda a un cliente lo decide la persona: aquí no se puede.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -10,17 +10,22 @@ import {
   atrasadas,
   cambiarEstado,
   cambiarTarjeta,
+  carpetasDe,
   comentar,
   comentariosDe,
   contar,
+  crearCarpeta,
   crearEstado,
   crearTarjeta,
   estadosDe,
+  guardarEn,
   moverTarjeta,
   PLANTILLAS,
   quitarEstado,
   quitarTarjeta,
+  renombrarCarpeta,
   tableroNuevo,
+  type Carpeta,
   type Campos,
   type Estado,
   type Tarjeta,
@@ -29,7 +34,7 @@ import { projectFolder, userProjects } from './core.ts'
 import { fail, list, optOneOf, optStr, optStrings, str, string, type Args, type Tool } from './toolkit.ts'
 
 const YO: Persona = { id: 'agente', nombre: 'Agente', correo: '' }
-const ACCIONES = ['listar', 'ver', 'crear', 'tarjeta', 'comentar', 'estado', 'quitar'] as const
+const ACCIONES = ['listar', 'ver', 'crear', 'video', 'carpeta', 'comentar', 'estado', 'quitar'] as const
 
 interface Guardado {
   doc: Documento
@@ -37,7 +42,7 @@ interface Guardado {
   enlace: Record<string, unknown> | null
 }
 
-const carpeta = () => join(projectFolder(), 'Tableros')
+const guardados = () => join(projectFolder(), 'Tableros')
 const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 
@@ -54,15 +59,15 @@ function leer(archivo: string): Guardado | null {
 }
 
 const todos = (): Guardado[] =>
-  existsSync(carpeta())
-    ? readdirSync(carpeta())
+  existsSync(guardados())
+    ? readdirSync(guardados())
         .filter((f) => f.endsWith('.json'))
-        .flatMap((f) => leer(join(carpeta(), f)) ?? [])
+        .flatMap((f) => leer(join(guardados(), f)) ?? [])
     : []
 
 function guardar({ doc, enlace }: Guardado): void {
-  mkdirSync(carpeta(), { recursive: true })
-  const archivo = join(carpeta(), `${doc.id}.json`)
+  mkdirSync(guardados(), { recursive: true })
+  const archivo = join(guardados(), `${doc.id}.json`)
   const nuevo = `${archivo}.${process.pid}.tmp`
   writeFileSync(nuevo, JSON.stringify({ doc, enlace: enlace && { ...enlace, pendiente: true } }))
   renameSync(nuevo, archivo)
@@ -78,30 +83,33 @@ function elegir<T>(que: string, pedido: string, lista: T[], id: (x: T) => string
   return fail(`No hay ${que} «${pedido}».${lista.length ? ` Hay: ${lista.slice(0, 20).map((x) => `«${nombre(x)}»`).join(', ')}.` : ''}`)
 }
 
-const elTablero = (a: Args): Guardado => elegir('un tablero', str(a.tablero, 'tablero'), todos(), (t) => t.doc.id, (t) => nombreDe(t.doc))
+const elTablero = (a: Args): Guardado => elegir('un proyecto', str(a.proyecto, 'proyecto'), todos(), (t) => t.doc.id, (t) => nombreDe(t.doc))
 const elEstado = (doc: Documento, pedido: string): Estado => elegir('un estado', pedido, estadosDe(doc), (e) => e.id, (e) => e.nombre)
-const laTarjeta = (doc: Documento, a: Args): Tarjeta => elegir('una tarjeta', str(a.tarjeta, 'tarjeta'), estadosDe(doc).flatMap((e) => e.tarjetas), (t) => t.id, (t) => t.titulo)
+const laCarpeta = (doc: Documento, pedido: string): Carpeta => elegir('una carpeta', pedido, carpetasDe(doc), (c) => c.id, (c) => c.nombre)
+const laTarjeta = (doc: Documento, a: Args): Tarjeta => elegir('un video', str(a.video, 'video'), estadosDe(doc).flatMap((e) => e.tarjetas), (t) => t.id, (t) => t.titulo)
 
 const resumen = ({ doc, enlace }: Guardado) => ({
-  tablero: doc.id,
+  proyecto: doc.id,
   nombre: nombreDe(doc),
   compartido: Boolean(enlace),
   estados: Object.fromEntries(estadosDe(doc).map((e) => [e.nombre, e.tarjetas.length])),
-  atrasadas: atrasadas(doc, hoy()),
+  carpetas: carpetasDe(doc).map((c) => c.nombre),
+  atrasados: atrasadas(doc, hoy()),
 })
 
 const REVISION = { aprobada: 'aprobado', cambios: 'pide cambios' } as const
 
 const ficha = (doc: Documento, t: Tarjeta) => {
   const datos = {
-    tarjeta: t.id,
+    video: t.id,
     titulo: t.titulo,
+    carpeta: carpetasDe(doc).find((c) => c.id === t.carpeta)?.nombre,
     cliente: t.cliente,
     contacto: t.contacto,
     persona: t.persona,
     fecha: t.fecha,
     nota: t.nota,
-    proyecto: t.proyecto?.nombre,
+    enElEditor: t.proyecto?.nombre,
     conElCliente: t.revision ? `${REVISION[t.revision.es]} (${t.revision.nombre})` : t.video ? 'esperando respuesta' : undefined,
     comentarios: comentariosDe(doc, t.id).map((c) => `${c.nombre}: ${c.texto}`),
   }
@@ -110,7 +118,7 @@ const ficha = (doc: Documento, t: Tarjeta) => {
 
 const entero = (g: Guardado) => ({
   ...resumen(g),
-  estados: estadosDe(g.doc).map((e) => ({ estado: e.nombre, tarjetas: e.tarjetas.map((t) => ficha(g.doc, t)) })),
+  estados: estadosDe(g.doc).map((e) => ({ estado: e.nombre, videos: e.tarjetas.map((t) => ficha(g.doc, t)) })),
   cambios: g.doc.historial.slice(0, 10).map((c) => `${new Date(c.en).toISOString().slice(0, 16)} ${c.nombre} ${contar(c)}`),
 })
 
@@ -127,16 +135,16 @@ function camposDe(a: Args): Campos {
     if (fecha && (!/^\d{4}-\d\d-\d\d$/.test(fecha) || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha)) fail('«fecha» va como 2026-12-31 (o vacía para quitarla).')
     campos.fecha = fecha
   }
-  const proyecto = optStr(a.proyecto, 'proyecto')
-  if (proyecto === '') campos.proyecto = null
-  else if (proyecto) {
-    const p = elegir('un proyecto', proyecto, userProjects('', 1000).proyectos, (x) => x.archivo, (x) => x.nombre)
+  const archivo = optStr(a.archivo, 'archivo')
+  if (archivo === '') campos.proyecto = null
+  else if (archivo) {
+    const p = elegir('un archivo de proyecto', archivo, userProjects('', 1000).proyectos, (x) => x.archivo, (x) => x.nombre)
     campos.proyecto = { id: basename(p.archivo, '.primecut'), nombre: p.nombre }
   }
   return campos
 }
 
-/** Cambia un tablero y lo guarda; uno que solo se puede mirar no se toca. */
+/** Cambia un proyecto y lo guarda; uno que solo se puede mirar no se toca. */
 function cambiar(a: Args, cambio: (doc: Documento, ahora: number) => Documento): Guardado {
   const g = elTablero(a)
   if (g.enlace && g.enlace.edita !== true) fail(`«${nombreDe(g.doc)}» es de otra persona y aquí solo se puede mirar.`)
@@ -147,10 +155,10 @@ function cambiar(a: Args, cambio: (doc: Documento, ahora: number) => Documento):
 
 function run(a: Args): unknown {
   const accion = optOneOf(a.accion, ACCIONES, 'accion') ?? 'listar'
-  if (accion === 'listar') return { carpeta: carpeta(), tableros: todos().map(resumen), plantillas: PLANTILLAS.map((p) => p.id) }
+  if (accion === 'listar') return { ruta: guardados(), proyectos: todos().map(resumen), plantillas: PLANTILLAS.map((p) => p.id) }
   if (accion === 'ver') return entero(elTablero(a))
   if (accion === 'crear') {
-    const plantilla = optOneOf(a.plantilla, PLANTILLAS.map((p) => p.id), 'plantilla') ?? 'vacio'
+    const plantilla = optOneOf(a.plantilla, PLANTILLAS.map((p) => p.id), 'plantilla') ?? 'videos'
     const estados = optStrings(a.estados, 'estados')?.map((e) => e.trim()).filter(Boolean)
     let doc = tableroNuevo(str(a.nombre, 'nombre').trim() || fail('Falta «nombre».'), plantilla, YO, Date.now())
     if (estados?.length) {
@@ -161,22 +169,29 @@ function run(a: Args): unknown {
     guardar({ doc, enlace: null })
     return entero({ doc, enlace: null })
   }
-  if (accion === 'tarjeta') {
+  if (accion === 'video') {
     let id = ''
     const { doc } = cambiar(a, (de, ahora) => {
       const campos = camposDe(a)
       const estado = optStr(a.estado, 'estado')
-      if (a.tarjeta === undefined) {
-        const nueva = crearTarjeta(de, (estado ? elEstado(de, estado) : estadosDe(de)[0]).id, campos.titulo ?? fail('Falta «titulo» (o «tarjeta», para cambiar una que ya está).'), YO, ahora)
+      const carpeta = optStr(a.carpeta, 'carpeta')
+      const guardada = (en: Documento) => (carpeta === undefined ? en : guardarEn(en, id, carpeta && laCarpeta(en, carpeta).id, YO, ahora))
+      if (a.video === undefined) {
+        const nueva = crearTarjeta(de, (estado ? elEstado(de, estado) : estadosDe(de)[0]).id, campos.titulo ?? fail('Falta «titulo» (o «video», para cambiar uno que ya está).'), YO, ahora)
         id = nueva.id
-        return cambiarTarjeta(nueva.doc, id, campos, YO, ahora)
+        return guardada(cambiarTarjeta(nueva.doc, id, campos, YO, ahora))
       }
       id = laTarjeta(de, a).id
-      const con = cambiarTarjeta(de, id, campos, YO, ahora)
+      const con = guardada(cambiarTarjeta(de, id, campos, YO, ahora))
       return estado ? moverTarjeta(con, id, elEstado(con, estado).id, null, YO, ahora) : con
     })
     const donde = estadosDe(doc).find((e) => e.tarjetas.some((t) => t.id === id))!
     return { estado: donde.nombre, ...ficha(doc, donde.tarjetas.find((t) => t.id === id)!) }
+  }
+  if (accion === 'carpeta') {
+    const nombre = str(a.nombre, 'nombre').trim() || fail('Falta «nombre».')
+    const carpeta = optStr(a.carpeta, 'carpeta')
+    return resumen(cambiar(a, (de, ahora) => (carpeta ? renombrarCarpeta(de, laCarpeta(de, carpeta).id, nombre, YO, ahora) : crearCarpeta(de, nombre, YO, ahora).doc)))
   }
   if (accion === 'comentar') {
     let id = ''
@@ -196,24 +211,25 @@ function run(a: Args): unknown {
 
 export const TOOLS_TABLEROS: Tool[] = [
   {
-    name: 'primecut_tableros',
+    name: 'primecut_espacios',
     description:
-      'Los tableros de la persona: en qué está cada video o cliente (tarjetas que pasan de un estado a otro, con cliente, contacto, responsable, fecha, notas, proyecto y comentarios). accion: listar; ver {tablero} (todo, con los últimos cambios y quién los hizo); crear {nombre, plantilla: videos, clientes o vacio, o tus estados}; tarjeta {tablero, titulo, estado?, cliente?, contacto?, persona?, fecha?, nota?, proyecto?} (con «tarjeta» cambia o mueve una que ya está); comentar {tablero, tarjeta, texto}; estado {tablero, nombre} (añade uno; con «estado» le cambia el nombre); quitar {tablero, tarjeta} (solo si te lo piden). Tableros, tarjetas y estados van por su nombre o su id. Tus cambios quedan firmados como «Agente» y, si el tablero está compartido, la aplicación los sube. Compartir, invitar y mandar un video al cliente lo hace la persona en la aplicación.',
+      'Los espacios de la persona. Un espacio tiene proyectos (un cliente, una campaña), un proyecto tiene carpetas y en ellas van los videos, que pasan de un estado a otro con cliente, contacto, responsable, fecha, notas y comentarios. accion: listar; ver {proyecto} (todo, con los últimos cambios y quién los hizo); crear {nombre, plantilla?: videos, clientes o vacio, o tus estados}; carpeta {proyecto, nombre} (crea una; con «carpeta» le cambia el nombre); video {proyecto, titulo, carpeta?, estado?, cliente?, contacto?, persona?, fecha?, nota?, archivo?} (con «video» cambia o mueve uno que ya está); comentar {proyecto, video, texto}; estado {proyecto, nombre} (añade uno; con «estado» le cambia el nombre); quitar {proyecto, video} (lo saca del proyecto, sin borrar su archivo; solo si te lo piden). Todo va por su nombre o su id. Tus cambios quedan firmados como «Agente» y, si el proyecto está compartido, la aplicación los sube. Compartir, invitar y mandar un video al cliente lo hace la persona en la aplicación.',
     properties: {
       accion: { type: 'string', enum: [...ACCIONES], description: 'Qué hacer (por defecto, listar)' },
-      tablero: string('Nombre o id del tablero'),
-      tarjeta: string('Título o id de una tarjeta que ya está'),
-      nombre: string('Con crear, el del tablero; con estado, el del estado'),
+      proyecto: string('Nombre o id del proyecto'),
+      video: string('Nombre o id de un video que ya está en el proyecto'),
+      nombre: string('Con crear, el del proyecto; con carpeta o estado, el suyo'),
       plantilla: { type: 'string', enum: PLANTILLAS.map((p) => p.id), description: 'Con crear: con qué estados empieza' },
       estados: list('Con crear: tus propios estados, en orden'),
-      titulo: string('Título de la tarjeta'),
-      estado: string('Nombre o id del estado: dónde va la tarjeta o cuál se renombra'),
+      titulo: string('Nombre del video'),
+      carpeta: string('Nombre o id de la carpeta: dónde va el video (vacío: suelto en el proyecto) o cuál se renombra'),
+      estado: string('Nombre o id del estado: dónde va el video o cuál se renombra'),
       cliente: string('Cliente'),
       contacto: string('Correo, teléfono o usuario del cliente'),
       persona: string('Responsable'),
       fecha: string('Fecha de entrega, como 2026-12-31'),
       nota: string('Notas'),
-      proyecto: string('Nombre o ruta del proyecto con el que va (primecut_proyectos)'),
+      archivo: string('Nombre o ruta del .primecut que se abre con él (primecut_proyectos)'),
       texto: string('Con comentar: el comentario'),
     },
     run,

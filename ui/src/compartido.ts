@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import {
+  codigoDe,
   apuntar,
   contarCambios,
   documentoNuevo,
@@ -33,7 +34,7 @@ import {
 import type { ProjectFile } from './model/project'
 import { parse } from './model/project'
 import { mirarClientes } from './cliente'
-import { meter } from './espacios'
+import { meter, ponerProyecto } from './espacios'
 import { ahora, avisar, cargarTableros, crearCompartido, elegirEnGoogle, entrar, leerCuenta, mensaje, ponerAlDia, SinAcceso, useNube, yo } from './nube'
 import { nubeApi, type Enlace, type Vinculo } from './nubeApi'
 import { platform } from './platform'
@@ -440,16 +441,18 @@ export async function empezarNube(): Promise<void> {
 
 // ---------- Compartir y unirse ----------
 
-/** Sube el proyecto abierto a una carpeta nueva del Drive de la persona o, con `espacio`, dentro de la de ese espacio. */
-export async function compartirProyecto(espacio?: string): Promise<void> {
+/** Sube el proyecto abierto al Drive de la persona. Con `donde` (un tablero o un espacio compartidos) entra en ellos. */
+export async function compartirProyecto(donde?: string): Promise<void> {
   const { projectId: id, project } = useStore.getState()
   if (!id || vinculoDe(id) || !(await entrar())) return
   if (!(await saveNow())) return
   const nombre = project ?? 'Proyecto'
   const persona = yo()
+  const sitio = donde ? useNube.getState().tableros[donde] : undefined
+  const espacio = sitio?.doc.clase === 'espacio' ? donde : sitio?.enlace?.espacio
   let doc = poner(documentoNuevo('proyecto'), 'doc', { nombre }, persona.id, ahora())
   doc = tomarTurno(apuntar(doc, persona, { que: 'compartir' }, ahora()), persona, ahora()) ?? doc
-  const carpeta = await nubeApi.carpeta(`Prime Cut Pro · ${nombre}`, espacio ? useNube.getState().tableros[espacio]?.enlace?.carpeta : undefined)
+  const carpeta = await nubeApi.carpeta(`Prime Cut Pro · ${nombre}`, sitio?.enlace?.carpeta)
   const enlace = { ...(await crearCompartido(doc, EQUIPO, carpeta)), ...(espacio ? { espacio } : {}) }
   const texto = recordar(id)
   const { id: archivo } = await nubeApi.escribir({ carpeta: enlace.carpeta }, PROYECTO, texto)
@@ -457,6 +460,7 @@ export async function compartirProyecto(espacio?: string): Promise<void> {
   guardar(id, { doc, enlace: { ...enlace, pendiente: true }, proyecto: archivo, base: null, pendiente: true, medios: {} })
   limpio = null
   if (espacio) meter(espacio, { id: doc.id, clase: 'proyecto', nombre, carpeta, archivo: enlace.archivo })
+  ponerProyecto(sitio?.doc.clase === 'tablero' ? donde! : null, { id, nombre, codigo: codigoDe(carpeta, enlace.archivo) })
   if (abierto(id)) activar(id)
 }
 

@@ -334,27 +334,29 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
     name: 'Equipo y clientes',
     topics: [
       {
-        title: 'Organizar mi trabajo en tableros',
-        about: 'Cada tarjeta es un video o un cliente, y pasa de un estado a otro.',
+        title: 'Ordenar mis videos en proyectos y carpetas',
+        about: 'Un espacio tiene proyectos, un proyecto tiene carpetas y en ellas van los videos.',
         steps: [
-          'En el inicio, pulsa «Tableros» y elige con qué empezar: videos, clientes o en blanco.',
-          'Pulsa «Añadir tarjeta» y arrástrala al estado que toque.',
-          'Los estados son tuyos: con los tres puntos les cambias el nombre, el color y el orden, o los quitas; «Añadir estado» crea otro.',
-          'Al abrir una tarjeta le pones cliente, contacto, responsable, fecha, notas y su proyecto.',
+          'En el inicio, pulsa «Espacios» y «Nuevo proyecto»: uno por cliente, por campaña o como prefieras.',
+          'Debajo del proyecto, «Nueva carpeta» reparte sus videos: reels, anuncios, lo que necesites.',
+          'Pulsa «Añadir video»: escribe un nombre para empezar uno o elige uno que ya tienes. Con un clic se abre en el editor; arrástralo a una carpeta para guardarlo en ella.',
+          'El estado se cambia debajo de cada video. Arriba, «Columnas por estado» los reparte en columnas: ahí añades, renombras y ordenas los estados.',
+          'Los tres puntos de un video guardan su cliente, contacto, responsable, fecha y notas.',
         ],
         tips: [
-          '«Lo mío» deja a la vista tus tarjetas, y las atrasadas salen en rojo.',
+          '«Lo mío» deja a la vista tus videos, y los atrasados salen en rojo.',
+          'Borrar un proyecto o una carpeta no borra sus videos: siguen en el inicio.',
           '«Cambios» dice quién hizo qué y cuándo.',
         ],
       },
       {
         title: 'Trabajar en equipo',
-        about: 'Un espacio reúne los tableros, los proyectos y las personas de tu equipo.',
+        about: 'Un espacio de equipo reúne sus proyectos y sus personas.',
         steps: [
-          'En «Tableros», abre el menú de arriba a la izquierda y pulsa «Crear espacio de equipo». La primera vez entras con Google en tu navegador.',
+          'En «Espacios», abre el menú de arriba a la izquierda y pulsa «Crear espacio de equipo». La primera vez entras con Google en tu navegador.',
           'Pulsa «Invitar», escribe el correo de Google de cada persona y elige si puede editar o solo mirar.',
-          'Mándale la invitación. En su Prime Cut Pro pulsa «Tableros» y «Tengo una invitación», y la pega.',
-          'Lo que crees en el espacio lo ve todo el equipo.',
+          'Mándale la invitación. En su Prime Cut Pro pulsa «Espacios» y «Tengo una invitación», y la pega.',
+          'Los proyectos que crees en ese espacio los ve todo el equipo. Con «Compartir video», también pueden editar ese video.',
         ],
         tips: [
           '«Mi espacio» es solo tuyo y funciona sin cuenta.',
@@ -364,7 +366,7 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
       {
         title: 'Compartir un proyecto y editar por turnos',
         steps: [
-          'Con el proyecto abierto, pulsa el icono de personas de arriba y elige con quién: solo con quien invites o con un espacio de equipo.',
+          'Con el proyecto abierto, pulsa el icono de personas de arriba y elige con quién: solo con quien invites o en un proyecto de tu equipo.',
           'El proyecto y sus archivos se suben a Google Drive una vez; después solo viajan los cambios.',
           'Edita una persona a la vez: las demás ven quién es y les llegan los cambios. Con «Pedir turno» se pide el relevo.',
         ],
@@ -377,9 +379,9 @@ export const HELP: { name: string; topics: HelpTopic[] }[] = [
         title: 'Enviar un video a mi cliente',
         about: 'Lo ve y lo comenta en su navegador, sin instalar nada.',
         steps: [
-          'Abre la tarjeta del video y pulsa «Enviar video». Elige el video que exportaste.',
+          'En «Espacios», pulsa los tres puntos del video y «Enviar video». Elige el archivo que exportaste.',
           'Copia el mensaje con el enlace y mándaselo por donde hables con él.',
-          'Sus comentarios llegan a la tarjeta. Si escribe «Aprobado», la tarjeta queda aprobada.',
+          'Sus comentarios llegan a ese video. Si escribe «Aprobado», queda aprobado.',
           'Con «Nueva versión» subes otro video y el enlace sigue siendo el mismo.',
         ],
         tips: [

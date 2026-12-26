@@ -1,4 +1,4 @@
-<!-- fuente: docs/PROGRAMAR.md fae3673ec920 -->
+<!-- fuente: docs/PROGRAMAR.md 86c198021b39 -->
 # How everything is built with code
 
 *[Español](PROGRAMAR.md) · English*
@@ -366,10 +366,13 @@ another file run.
 
 ---
 
-## 12. Boards, team and Google Drive
+## 12. Spaces, team and Google Drive
 
-Sharing has no server of its own: each board, space or project is a JSON document in the Drive of whoever creates it.
-`ui/src/model/nube.ts` merges it field by field (the last write wins), so two people can change different cards at the same
+A **space** holds **projects**, a project holds **folders**, and **videos** go in them. In the code, the project is a `tablero`
+and each of its videos a `tarjeta`, which points to the `.primecut` that opens with it (`ui/src/videos.ts`).
+
+Sharing has no server of its own: each shared space, `tablero` or `.primecut` is a JSON document in the Drive of whoever creates it.
+`ui/src/model/nube.ts` merges it field by field (the last write wins), so two people can change different videos at the same
 time; `tablero.ts` and `espacio.ts` are its rules, and `ui/src/compartido.ts` handles the turns of a project. In C#,
 `GoogleAccount.cs` signs in through the person's browser, `DriveFiles.cs` uploads and downloads, and `MainWindow.Cloud.cs`
 joins them.

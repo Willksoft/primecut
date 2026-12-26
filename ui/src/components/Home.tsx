@@ -1,4 +1,4 @@
-import { Copy, Download, FolderOpen, LayoutGrid, Pencil, Play, Plus, Settings, Trash2, Users } from '../icons'
+import { Briefcase, Copy, Download, FolderOpen, Pencil, Play, Plus, Settings, Trash2, Users } from '../icons'
 import { useRef, useState } from 'react'
 import { commands } from '../commands'
 import { abrirTableros } from '../espacios'
@@ -17,15 +17,15 @@ const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', 
 
 type Order = 'modified' | 'name'
 
-function BotonTableros() {
+function BotonEspacios() {
   const tableros = useNube((s) => s.tableros)
   const hoy = new Date()
   const dia = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
   const tarde = Object.values(tableros).reduce((n, { doc }) => n + (doc.clase === 'tablero' ? atrasadas(doc, dia) : 0), 0)
   return (
-    <button className="pill" onClick={() => void abrirTableros()} title="Organiza tus videos y clientes, y compártelos">
-      <LayoutGrid size={15} /> Tableros
-      {tarde > 0 && <b className="pill-aviso" aria-label={tarde === 1 ? '1 atrasada' : `${tarde} atrasadas`} title={tarde === 1 ? '1 atrasada' : `${tarde} atrasadas`}>{tarde}</b>}
+    <button className="pill" onClick={() => void abrirTableros()} title="Ordena tus videos en proyectos y carpetas, y compártelos">
+      <Briefcase size={15} /> Espacios
+      {tarde > 0 && <b className="pill-aviso" aria-label={tarde === 1 ? '1 atrasado' : `${tarde} atrasados`} title={tarde === 1 ? '1 atrasado' : `${tarde} atrasados`}>{tarde}</b>}
     </button>
   )
 }
@@ -125,7 +125,7 @@ export function Home({ onSettings, onHelp }: { onSettings: () => void; onHelp: (
           <Marca /> <span className="slogan">Dale vida a tus ideas</span>
         </h1>
         <div className="home-actions">
-          {(hosted || import.meta.env.DEV) && !served && <BotonTableros />}
+          {(hosted || import.meta.env.DEV) && !served && <BotonEspacios />}
           <button className="pill" onClick={commands.openProject} title="Abrir un archivo .primecut (Ctrl+Mayús+O)">
             <FolderOpen size={15} /> Abrir archivo
           </button>

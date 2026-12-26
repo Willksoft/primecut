@@ -63,7 +63,7 @@ export default function Privacy() {
               <td>%LOCALAPPDATA%\Prime Cut Pro\agente.json, with the key encrypted by Windows for your user account</td>
             </tr>
             <tr>
-              <td>Boards and workspaces</td>
+              <td>Spaces and their projects</td>
               <td>Documents\Prime Cut Pro\Tableros</td>
             </tr>
             <tr>
@@ -162,7 +162,7 @@ export default function Privacy() {
           the comments people leave on them.
         </li>
         <li>
-          <strong>What is uploaded.</strong> Boards, projects with their videos, photos and sounds, and the videos you send to a
+          <strong>What is uploaded.</strong> Spaces, projects with their videos, photos and sounds, and the videos you send to a
           client: only the ones you share, to a folder in your Google Drive.
         </li>
         <li>

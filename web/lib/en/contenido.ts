@@ -773,7 +773,7 @@ export const preguntas = [
     p: 'Is it open source?',
     r: 'Yes, under the MIT license. The code is at github.com/Willksoft/primecut; third-party material, such as some sounds, is marked in AVISOS-DE-TERCEROS.md.',
   },
-  { p: 'Is the app in English?', r: 'The app is in Spanish. This website is in English and Spanish.' },
+  { p: 'Is the app in English?', r: 'Yes. The app and this website are in English and Spanish.' },
   {
     p: 'Are my videos uploaded anywhere?',
     r: 'Only if you share them, and then they go to your own Google Drive. Everything else happens on your computer, with no account and no telemetry. Projects are saved in Documents\\Prime Cut Pro.',

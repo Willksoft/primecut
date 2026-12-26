@@ -100,7 +100,7 @@ Una aplicación local de motion graphics que junta dos cosas:
 | Inicio | Proyecto nuevo, seguir el último, miniaturas, duplicar, renombrar, borrar a la papelera |
 | Guardado | Automático, o preguntando al cerrar y al cambiar de proyecto; recuperación tras un cierre brusco |
 | Configuración del proyecto | Nombre, formato, resolución, fotogramas por segundo, logo, reunir en carpeta, copia |
-| Tableros y equipo | Tarjetas por estados propios, con cliente, responsable, fecha, proyecto e historial de cambios. «Mi espacio» sin cuenta; espacios de equipo (dueño, edita, solo mira), proyectos por turnos y videos para el cliente, con «Entrar con Google» y el Drive de cada persona, sin servidor propio |
+| Espacios y equipo | Un espacio tiene proyectos; un proyecto, carpetas; y en ellas van los videos, por portadas o en columnas por estado, con cliente, responsable, fecha e historial de cambios. «Mi espacio» sin cuenta; espacios de equipo (dueño, edita, solo mira), proyectos por turnos y videos para el cliente, con «Entrar con Google» y el Drive de cada persona, sin servidor propio |
 | Ajustes | General, apariencia, guardado, edición, exportación, atajos y ayuda |
 | Ayuda | Temas cortos con buscador, dentro de Ajustes |
 

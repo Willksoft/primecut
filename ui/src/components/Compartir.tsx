@@ -1,5 +1,5 @@
 /**
- * Compartir un tablero o el proyecto abierto por Google Drive: entrar (en el navegador de la persona), invitar, cambiar qué
+ * Compartir una carpeta o el proyecto abierto por Google Drive: entrar (en el navegador de la persona), invitar, cambiar qué
  * puede hacer cada quien y, en un proyecto, el turno y quién cambió qué. Todo es `data-sin-ia`: a quién se le da acceso
  * lo decide la persona, no una IA que maneje la aplicación.
  */
@@ -9,11 +9,11 @@ import { Copy, FolderOpen, Lock, Pencil, RefreshCw, User, Users, X } from '../ic
 import { locale } from '../i18n/lang'
 import { nombreDe, type Cambio } from '../model/nube'
 import { contar } from '../model/tablero'
-import { cerrarTableros, compartirTablero, crearEspacio, espaciosDe, salirDelEspacio, traerEspacio } from '../espacios'
-import { abrirInvitacion, cancelarEntrada, entrar, invitacion, mensaje, ponerTableroCompartido, salirDeLaCuenta, useNube } from '../nube'
+import { compartirTablero, crearEspacio, espaciosDe, salirDelEspacio, traerEspacio } from '../espacios'
+import { abrirInvitacion, cancelarEntrada, entrar, invitacion, mensaje, ponerTableroCompartido, salirDeLaCuenta, useNube, type Tablero } from '../nube'
 import { nubeApi, type Enlace, type Papel, type PersonaConPapel } from '../nubeApi'
-import { leaveProject } from '../projectFiles'
-import { ask, notify, openStored, useStore } from '../store'
+import { tarjetaDe } from '../cliente'
+import { ask, notify, useStore } from '../store'
 import { ParaCliente } from './ParaCliente'
 import { Sheet } from './Sheet'
 
@@ -188,18 +188,24 @@ function Personas({ enlace, titulo }: { enlace: Enlace; titulo: string }) {
   )
 }
 
-/** En qué espacio va lo que se comparte; sin espacios de equipo no se pregunta. */
-function Donde({ valor, onCambio }: { valor: string; onCambio: (espacio: string) => void }) {
-  const espacios = espaciosDe(useNube((s) => s.tableros)).filter((e) => e.enlace?.edita)
-  if (!espacios.length) return null
+/** Dónde va lo que se comparte: un proyecto, en un espacio; un video, en un proyecto compartido. Sin ninguno no se pregunta. */
+function Donde({ video, valor, onCambio }: { video?: boolean; valor: string; onCambio: (donde: string) => void }) {
+  const tableros = useNube((s) => s.tableros)
+  const espacios = espaciosDe(tableros).filter((e) => e.enlace?.edita)
+  const proyectos = video ? Object.values(tableros).filter((t) => t.doc.clase === 'tablero' && t.enlace?.edita) : []
+  const ruta = ({ doc, enlace }: Tablero) => (enlace?.espacio && tableros[enlace.espacio] ? `${nombreDe(tableros[enlace.espacio].doc)} › ${nombreDe(doc)}` : nombreDe(doc))
+  const sitios = [...proyectos, ...espacios.filter((e) => !proyectos.some((c) => c.enlace?.espacio === e.doc.id))]
+    .map((t) => ({ id: t.doc.id, nombre: ruta(t) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, locale))
+  if (!sitios.length) return null
   return (
     <label className="field">
       <span>Dónde</span>
       <select value={valor} onChange={(e) => onCambio(e.target.value)}>
         <option value="">Solo con quien invites</option>
-        {espacios.map((e) => (
-          <option key={e.doc.id} value={e.doc.id} translate="no">
-            {nombreDe(e.doc)}
+        {sitios.map((s) => (
+          <option key={s.id} value={s.id} translate="no">
+            {s.nombre}
           </option>
         ))}
       </select>
@@ -226,7 +232,7 @@ function CrearEspacio() {
     <Sheet title="Espacio de equipo" action={!cuenta ? 'Listo' : creando ? 'Creando' : 'Crear'} disabled={Boolean(cuenta) && (creando || !nombre.trim())} only={!cuenta} onSubmit={() => void crear()} onClose={cerrar}>
       {!cuenta ? (
         <Entrar>
-          <p>Invitas una vez y tu equipo ve todos los tableros y proyectos del espacio.</p>
+          <p>Invitas una vez y tu equipo ve todos sus proyectos.</p>
         </Entrar>
       ) : (
         <>
@@ -234,7 +240,7 @@ function CrearEspacio() {
             <span>Nombre</span>
             <input value={nombre} autoFocus maxLength={60} onChange={(e) => setNombre(e.target.value)} placeholder="Mi estudio" />
           </label>
-          <p className="note">Invitas una vez y tu equipo ve todos los tableros y proyectos del espacio.</p>
+          <p className="note">Invitas una vez y tu equipo ve todos sus proyectos.</p>
         </>
       )}
     </Sheet>
@@ -246,7 +252,7 @@ function CompartirEspacio({ id }: { id: string }) {
   if (!espacio?.enlace) return null
   const nombre = nombreDe(espacio.doc)
   const salir = async () => {
-    const si = await ask({ title: `¿Quitar «${nombre}» de este equipo?`, text: 'Sus tableros dejan de verse aquí. En Google Drive no cambia nada.', action: 'Quitar' })
+    const si = await ask({ title: `¿Quitar «${nombre}» de este equipo?`, text: 'Sus proyectos dejan de verse aquí. En Google Drive no cambia nada.', action: 'Quitar' })
     if (!si) return
     cerrar()
     await salirDelEspacio(id)
@@ -265,50 +271,6 @@ function CompartirEspacio({ id }: { id: string }) {
       }
     >
       <Personas enlace={espacio.enlace} titulo={nombre} />
-    </Sheet>
-  )
-}
-
-/** Un proyecto de este equipo entra en el espacio: se abre, se sube y se ve cómo va. */
-function MeterProyecto({ id }: { id: string }) {
-  const espacio = useNube((s) => s.tableros[id])
-  const vinculos = useCompartido((s) => s.vinculos)
-  const proyectos = useStore((s) => s.projects)
-  const libres = proyectos.filter((p) => !vinculos[p.id]).sort((a, b) => b.modified - a.modified)
-  const [elegido, setElegido] = useState('')
-  if (!espacio) return null
-  const proyecto = elegido || libres[0]?.id
-  const meter = async () => {
-    if (!proyecto) return cerrar()
-    try {
-      if (!(await leaveProject())) return
-      cerrarTableros()
-      await openStored(proyecto)
-      useNube.setState({ dialogo: { clase: 'proyecto', id: proyecto } })
-      await compartirProyecto(id)
-    } catch (e) {
-      notify(mensaje(e), { kind: 'error', key: 'nube' })
-    }
-  }
-  return (
-    <Sheet title={`Añadir proyecto a «${nombreDe(espacio.doc)}»`} action={proyecto ? 'Añadir' : 'Listo'} only={!proyecto} onSubmit={() => void meter()} onClose={cerrar}>
-      {proyecto ? (
-        <>
-          <label className="field">
-            <span>Proyecto</span>
-            <select value={proyecto} onChange={(e) => setElegido(e.target.value)}>
-              {libres.map((p) => (
-                <option key={p.id} value={p.id} translate="no">
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="note">El proyecto y sus archivos se suben a Google Drive y los ve todo el equipo.</p>
-        </>
-      ) : (
-        <p>No hay proyectos por añadir.</p>
-      )}
     </Sheet>
   )
 }
@@ -336,7 +298,7 @@ function CompartirTablero({ id }: { id: string }) {
     <Sheet title={`Compartir «${nombre}»`} action={tablero.enlace || !cuenta ? 'Listo' : creando ? 'Creando' : 'Compartir'} disabled={creando} only={Boolean(tablero.enlace) || !cuenta} onSubmit={() => void crear()} onClose={cerrar}>
       {!cuenta ? (
         <Entrar>
-          <p>El tablero se guarda en tu Google Drive y tú decides quién lo ve.</p>
+          <p>El proyecto se guarda en tu Google Drive y tú decides quién lo ve.</p>
         </Entrar>
       ) : tablero.enlace ? (
         <Personas enlace={tablero.enlace} titulo={nombre} />
@@ -358,7 +320,11 @@ function CompartirProyecto({ id }: { id: string }) {
   const nombre = useStore((s) => s.project) ?? 'Proyecto'
   const [parte, setParte] = useState<'personas' | 'cambios'>('personas')
   const [creando, setCreando] = useState(false)
-  const [donde, setDonde] = useState('')
+  // Si ya está en una carpeta compartida, se queda en ella.
+  const [donde, setDonde] = useState(() => {
+    const suya = tarjetaDe(id)?.tablero
+    return suya && useNube.getState().tableros[suya]?.enlace?.edita ? suya : ''
+  })
   const crear = async () => {
     if (vinculo || !cuenta) return cerrar()
     setCreando(true)
@@ -399,7 +365,7 @@ function CompartirProyecto({ id }: { id: string }) {
       ) : !vinculo ? (
         <>
           <p>El proyecto y sus archivos se suben a Google Drive. Edita una persona a la vez y a las demás se les pone al día solo.</p>
-          <Donde valor={donde} onCambio={setDonde} />
+          <Donde video valor={donde} onCambio={setDonde} />
           <ParaCliente destino={{ proyecto: id, nombre }} />
         </>
       ) : (
@@ -509,7 +475,7 @@ function Cuenta() {
         </div>
       ) : (
         <Entrar>
-          <p>Para compartir proyectos y tableros por tu Google Drive.</p>
+          <p>Para compartir proyectos y videos por tu Google Drive.</p>
         </Entrar>
       )}
     </Sheet>
@@ -530,8 +496,6 @@ export function DialogosNube() {
         <CrearEspacio />
       ) : dialogo.clase === 'espacio' ? (
         <CompartirEspacio key={dialogo.id} id={dialogo.id} />
-      ) : dialogo.clase === 'meter' ? (
-        <MeterProyecto id={dialogo.id} />
       ) : dialogo.clase === 'tablero' ? (
         <CompartirTablero id={dialogo.id} />
       ) : (

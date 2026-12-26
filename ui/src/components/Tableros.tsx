@@ -1,70 +1,61 @@
 /**
- * Los tableros: el trabajo en tarjetas que pasan de un estado a otro, con cliente, contacto, fecha, responsable y
- * comentarios. Cada quien pone sus estados. Funcionan sin cuenta; compartidos, llevan los cambios de todos y quién los hizo.
+ * Los espacios. Un espacio (quién lo ve) tiene proyectos, un proyecto tiene carpetas y en ellas van los videos, que pasan de
+ * un estado a otro. Funcionan sin cuenta; compartidos, llevan los cambios de todos y quién los hizo.
  */
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useCompartido } from '../compartido'
 import { cerrarTableros, crearTablero, renombrarTablero } from '../espacios'
-import { ArrowLeft, ArrowRight, Check, Ellipsis, Film, MessageSquare, Plus, RefreshCw, Search, Trash2, Users, X } from '../icons'
-import { locale } from '../i18n/lang'
+import { ArrowLeft, ArrowRight, Briefcase, Check, ChevronRight, Columns3, Ellipsis, FileText, Film, Folder, Grid2x2, RefreshCw, Search, Trash2, Users, X } from '../icons'
 import { nombreDe } from '../model/nube'
 import {
   atrasadas,
   cambiarEstado,
+  carpetasDe,
   COLORES,
   crearEstado,
-  crearTarjeta,
-  cuando,
   estadosDe,
   filtrar,
   moverEstado,
   moverTarjeta,
-  PLANTILLAS,
   quitarEstado,
+  renombrarCarpeta,
   type Estado,
   type Tarjeta,
 } from '../model/tablero'
 import { tocar, useNube, verTablero } from '../nube'
-import { ask } from '../store'
-import { Historial, Retrato } from './Compartir'
+import type { ProjectSummary } from '../platform'
+import { ask, useStore } from '../store'
+import { anadirVideo, proyectoAqui } from '../videos'
+import { Anadir } from './Anadir'
+import { Historial } from './Compartir'
+import { arrastrar, Cuadricula } from './Cuadricula'
+import { DatosVideo, hoy } from './DatosVideo'
 import { ListaTableros, useCerrarFuera, usePersonasDe } from './ListaTableros'
 import { Detalle, EnSuSitio } from './TarjetaDetalle'
 
-const dia = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
-/** Hoy en este equipo, como la escribe un campo de fecha. */
-export const hoy = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function Ficha({ tarjeta, elegida, fija, onAbrir }: { tarjeta: Tarjeta; elegida: boolean; fija: boolean; onAbrir: () => void }) {
-  const plazo = cuando(tarjeta.fecha, hoy())
+/** `carpeta`: el nombre de la suya, si se están viendo todas. */
+function Ficha({ tarjeta, carpeta, elegida, fija, onAbrir }: { tarjeta: Tarjeta; carpeta?: string; elegida: boolean; fija: boolean; onAbrir: () => void }) {
+  const proyectos = useStore((s) => s.projects)
+  const vinculos = useCompartido((s) => s.vinculos)
+  const portada = proyectoAqui(tarjeta.proyecto, proyectos, vinculos)?.thumbnail
   return (
     <button
       className="tarjeta"
       data-id={tarjeta.id}
       aria-pressed={elegida}
       draggable={!fija}
-      onDragStart={(e) => {
-        e.dataTransfer.setData('application/x-tarjeta', tarjeta.id)
-        e.dataTransfer.effectAllowed = 'move'
-      }}
+      onDragStart={arrastrar(tarjeta.id)}
       onClick={onAbrir}
     >
+      {portada && <img src={portada} alt="" loading="lazy" draggable={false} />}
       <strong>{tarjeta.titulo}</strong>
       {tarjeta.cliente && <span className="tarjeta-cliente">{tarjeta.cliente}</span>}
-      {(tarjeta.revision || tarjeta.video) && <span className="tarjeta-revision" data-revision={tarjeta.revision?.es ?? 'espera'}>{tarjeta.revision ? (tarjeta.revision.es === 'aprobada' ? 'Aprobado' : 'Pide cambios') : 'Con el cliente'}</span>}
-      {(plazo || tarjeta.persona || tarjeta.comentarios > 0 || tarjeta.proyecto) && (
-        <span className="tarjeta-pie">
-          {plazo && <time data-plazo={plazo}>{dia.format(new Date(tarjeta.fecha))}</time>}
-          {tarjeta.proyecto && <Film size={13} aria-label="Con proyecto" />}
-          {tarjeta.comentarios > 0 && (
-            <span>
-              <MessageSquare size={13} aria-hidden /> {tarjeta.comentarios}
-            </span>
-          )}
-          {tarjeta.persona && <Retrato nombre={tarjeta.persona} size={20} />}
+      {carpeta && (
+        <span className="tarjeta-carpeta">
+          <Folder size={12} aria-hidden /> <span translate="no">{carpeta}</span>
         </span>
       )}
+      <DatosVideo tarjeta={tarjeta} />
     </button>
   )
 }
@@ -78,8 +69,10 @@ function MenuEstado({ id, estado, primero, ultimo, unico }: { id: string; estado
     algo()
   }
   const quitar = async () => {
-    const n = estado.tarjetas.length
-    if (n && !(await ask({ title: `¿Quitar «${estado.nombre}»?`, text: 'Sus tarjetas pasan al estado de al lado.', action: 'Quitar' }))) return
+    // Las de todas las carpetas, no solo las que se ven.
+    const doc = useNube.getState().tableros[id]?.doc
+    const n = doc && estadosDe(doc).find((e) => e.id === estado.id)?.tarjetas.length
+    if (n && !(await ask({ title: `¿Quitar «${estado.nombre}»?`, text: 'Sus videos pasan al estado de al lado.', action: 'Quitar' }))) return
     tocar(id, (doc, quien, en) => quitarEstado(doc, estado.id, quien, en))
   }
   return (
@@ -120,44 +113,15 @@ function MenuEstado({ id, estado, primero, ultimo, unico }: { id: string; estado
   )
 }
 
-/** Un botón que se vuelve campo para escribir el nombre de lo nuevo. Enter lo añade y deja seguir escribiendo. */
-function Anadir({ texto, sitio, className, onNuevo }: { texto: string; sitio: string; className: string; onNuevo: (nombre: string) => void }) {
-  const [escribiendo, setEscribiendo] = useState(false)
-  const poner = (campo: HTMLInputElement) => {
-    const nombre = campo.value.trim()
-    campo.value = ''
-    if (nombre) onNuevo(nombre)
-  }
-  if (!escribiendo)
-    return (
-      <button className={className} onClick={() => setEscribiendo(true)}>
-        <Plus size={14} aria-hidden /> {texto}
-      </button>
-    )
-  return (
-    <input
-      className={`${className} escribiendo`}
-      autoFocus
-      placeholder={sitio}
-      aria-label={sitio}
-      onBlur={(e) => {
-        poner(e.currentTarget)
-        setEscribiendo(false)
-      }}
-      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') poner(e.currentTarget)
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          e.stopPropagation()
-          e.currentTarget.value = ''
-          setEscribiendo(false)
-        }
-      }}
-    />
-  )
+/** Los .primecut de este equipo que aún no están en el proyecto, los últimos primero. */
+function useLibres(estados: Estado[]): ProjectSummary[] {
+  const proyectos = useStore((s) => s.projects)
+  const vinculos = useCompartido((s) => s.vinculos)
+  const puestos = new Set(estados.flatMap((e) => e.tarjetas.map((t) => proyectoAqui(t.proyecto, proyectos, vinculos)?.id)))
+  return proyectos.filter((p) => !puestos.has(p.id)).sort((a, b) => b.modified - a.modified)
 }
 
-function Columna({ id, estado, estados, elegida, fija, onAbrir }: { id: string; estado: Estado; estados: Estado[]; elegida: string | null; fija: boolean; onAbrir: (tarjeta: string) => void }) {
+function Columna({ id, estado, estados, carpeta, carpetas, libres, elegida, fija, onAbrir }: { id: string; estado: Estado; estados: Estado[]; carpeta: string; carpetas: Map<string, string>; libres: ProjectSummary[]; elegida: string | null; fija: boolean; onAbrir: (tarjeta: string) => void }) {
   const [encima, setEncima] = useState<string | null | false>(false)
   const n = estados.indexOf(estado)
   const esTarjeta = (e: DragEvent) => !fija && e.dataTransfer.types.includes('application/x-tarjeta')
@@ -199,35 +163,59 @@ function Columna({ id, estado, estados, elegida, fija, onAbrir }: { id: string; 
       <div className="columna-tarjetas">
         {estado.tarjetas.map((t) => (
           <div key={t.id} className="tarjeta-sitio" data-delante={encima === t.id}>
-            <Ficha tarjeta={t} elegida={t.id === elegida} fija={fija} onAbrir={() => onAbrir(t.id)} />
+            <Ficha tarjeta={t} carpeta={carpeta ? undefined : carpetas.get(t.carpeta)} elegida={t.id === elegida} fija={fija} onAbrir={() => onAbrir(t.id)} />
           </div>
         ))}
-        {!fija && <Anadir className="tarjeta-nueva" texto="Añadir tarjeta" sitio="Título" onNuevo={(titulo) => tocar(id, (doc, quien, en) => crearTarjeta(doc, estado.id, titulo, quien, en).doc)} />}
+        {!fija && <Anadir className="tarjeta-nueva" texto="Añadir video" sitio="Nombre del video" ya={libres} onNuevo={(titulo, p) => anadirVideo(id, estado.id, carpeta, titulo, p)} />}
       </div>
     </section>
   )
 }
 
-function Empezar({ espacio, onHecho }: { espacio?: string; onHecho: () => void }) {
+/** Qué va dentro de qué. */
+const NIVELES = [
+  [Briefcase, 'Espacio', 'Tuyo o de tu equipo'],
+  [FileText, 'Proyecto', 'Un cliente o una campaña'],
+  [Folder, 'Carpeta', 'Reels, anuncios…'],
+  [Film, 'Video', 'Lo que abres en el editor'],
+] as const
+
+function Empezar({ onNuevo }: { onNuevo: (nombre: string) => void }) {
+  const [nombre, setNombre] = useState('')
   return (
-    <div className="tablero-empezar">
-      <h2>Organiza tu trabajo</h2>
-      <p>Mueve cada video o cliente de un estado a otro. Los estados los pones tú.</p>
-      <div>
-        {PLANTILLAS.map((p) => (
-          <button key={p.id} className="plantilla-tablero" onClick={() => {
-              crearTablero(p.nombre, p.id, espacio)
-              onHecho()
-            }}
-          >
-            <strong>{p.nombre}</strong>
-            <span>{p.estados.join(' · ')}</span>
-          </button>
+    <form
+      className="tablero-empezar"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onNuevo(nombre.trim())
+      }}
+    >
+      <ol className="niveles" aria-label="Cómo se ordena">
+        {NIVELES.map(([Icono, nivel, que], i) => (
+          <li key={nivel}>
+            {i > 0 && <ChevronRight size={16} aria-hidden />}
+            <Icono size={20} aria-hidden />
+            <span>
+              <strong>{nivel}</strong>
+              <small>{que}</small>
+            </span>
+          </li>
         ))}
-      </div>
-    </div>
+      </ol>
+      <h2>Tu primer proyecto</h2>
+      <input className="proyecto-nombre" autoFocus maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del proyecto" aria-label="Nombre del proyecto" />
+      <button className="primary" disabled={!nombre.trim()}>
+        Crear
+      </button>
+    </form>
   )
 }
+
+const VISTA = 'primecut.espacios.vista'
+const VISTAS = [
+  ['portadas', Grid2x2, 'Portadas'],
+  ['columnas', Columns3, 'Columnas por estado'],
+] as const
 
 export function Tableros() {
   const { tableros, activo, lugar, cargados, cuenta, sinConexion, disponible } = useNube()
@@ -235,12 +223,14 @@ export function Tableros() {
   const [solo, setSolo] = useState<'mio' | 'tarde' | null>(null)
   const [elegida, setElegida] = useState<string | null>(null)
   const [cambios, setCambios] = useState(false)
-  const [creando, setCreando] = useState(false)
+  const [vista, setVista] = useState(() => localStorage.getItem(VISTA) ?? 'portadas')
+  const [elegidaCarpeta, setCarpeta] = useState('')
   const tablero = activo ? tableros[activo] : undefined
 
-  // Al abrir la ficha, su panel estrecha el tablero: la tarjeta elegida se queda a la vista.
+  // Al abrir sus datos, el panel estrecha lo demás: el video elegido se queda a la vista.
   useEffect(() => {
-    if (elegida) document.querySelector(`.tarjeta[data-id="${elegida}"]`)?.closest('.columna')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    const ficha = elegida ? document.querySelector(`.tablero [data-id="${elegida}"]`) : null
+    ;(ficha?.closest('.columna') ?? ficha)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }, [elegida])
 
   useEffect(() => {
@@ -255,35 +245,60 @@ export function Tableros() {
   }, [elegida])
 
   const estados = tablero ? estadosDe(tablero.doc) : []
+  const libres = useLibres(estados)
   const todas = estados.flatMap((e) => e.tarjetas)
   const tarjeta = todas.find((t) => t.id === elegida)
   const tarde = tablero ? atrasadas(tablero.doc, hoy()) : 0
-  const vistos = filtrar(estados, { texto, persona: solo === 'mio' ? cuenta?.nombre : undefined, antesDe: solo === 'tarde' && tarde ? hoy() : undefined })
+  const carpetas = tablero ? carpetasDe(tablero.doc) : []
+  const carpeta = carpetas.find((c) => c.id === elegidaCarpeta)
+  const vistos = filtrar(estados, { texto, carpeta: carpeta?.id, persona: solo === 'mio' ? cuenta?.nombre : undefined, antesDe: solo === 'tarde' && tarde ? hoy() : undefined })
   // Para elegir responsable: quien puede entrar aquí y quien ya lleva alguna tarjeta.
   const delEquipo = usePersonasDe(tablero?.enlace?.carpeta)
   const personas = [...new Set([cuenta?.nombre ?? '', ...delEquipo.map((p) => p.nombre), ...todas.map((t) => t.persona)])].filter(Boolean)
   const espacio = tablero?.enlace?.espacio
+  const equipo = tableros[espacio ?? lugar]
   const fija = Boolean(tablero?.enlace && !tablero.enlace.edita)
   const elegir = (id: string) => {
     verTablero(id)
     setElegida(null)
-    setCreando(false)
+    setCarpeta('')
     setTexto('')
     setSolo(null)
   }
+  const nuevo = (nombre: string) => {
+    crearTablero(nombre, 'videos', lugar || undefined)
+    setElegida(null)
+    setCarpeta('')
+  }
   return (
-    <div className="tableros" role="region" aria-label="Tableros">
+    <div className="tableros" role="region" aria-label="Espacios">
       <header className="tableros-barra">
         <button className="pill" onClick={cerrarTableros}>
           <ArrowLeft size={15} aria-hidden /> Volver
         </button>
-        {tablero && activo && !creando && (
+        {tablero && activo && (
           <>
-            <EnSuSitio className="tablero-nombre" valor={nombreDe(tablero.doc)} etiqueta="Nombre del tablero" fijo={fija} onCambio={(nombre) => renombrarTablero(activo, nombre)} />
+            <span className="tablero-ruta">
+              {equipo ? <span translate="no">{nombreDe(equipo.doc)}</span> : <span>Mi espacio</span>}
+              <ChevronRight size={14} aria-hidden />
+            </span>
+            {carpeta ? (
+              <>
+                <span className="tablero-ruta tablero-ruta-proyecto">
+                  <button onClick={() => setCarpeta('')} title="Ver todo el proyecto" translate="no">
+                    {nombreDe(tablero.doc)}
+                  </button>
+                  <ChevronRight size={14} aria-hidden />
+                </span>
+                <EnSuSitio key={carpeta.id} className="tablero-nombre" valor={carpeta.nombre} etiqueta="Nombre de la carpeta" fijo={fija} onCambio={(nombre) => tocar(activo, (doc, quien, en) => renombrarCarpeta(doc, carpeta.id, nombre, quien, en))} />
+              </>
+            ) : (
+              <EnSuSitio className="tablero-nombre" valor={nombreDe(tablero.doc)} etiqueta="Nombre del proyecto" fijo={fija} onCambio={(nombre) => renombrarTablero(activo, nombre)} />
+            )}
             <span className="tablero-estado">{fija ? 'Solo para mirar' : !tablero.enlace ? '' : sinConexion ? 'Sin conexión' : tablero.enlace.pendiente ? 'Guardando' : 'Al día'}</span>
             <label className="tablero-buscar">
               <Search size={14} aria-hidden />
-              <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar" aria-label="Buscar tarjetas" />
+              <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar" aria-label="Buscar videos" />
             </label>
             {cuenta && (
               <button className="pill" aria-pressed={solo === 'mio'} onClick={() => setSolo(solo === 'mio' ? null : 'mio')}>
@@ -292,9 +307,25 @@ export function Tableros() {
             )}
             {tarde > 0 && (
               <button className="pill tablero-tarde" aria-pressed={solo === 'tarde'} onClick={() => setSolo(solo === 'tarde' ? null : 'tarde')}>
-                {tarde === 1 ? '1 atrasada' : `${tarde} atrasadas`}
+                {tarde === 1 ? '1 atrasado' : `${tarde} atrasados`}
               </button>
             )}
+            <div className="tablero-vistas" role="group" aria-label="Cómo se ven">
+              {VISTAS.map(([cual, Icono, nombre]) => (
+                <button
+                  key={cual}
+                  aria-pressed={vista === cual}
+                  aria-label={nombre}
+                  title={nombre}
+                  onClick={() => {
+                    localStorage.setItem(VISTA, cual)
+                    setVista(cual)
+                  }}
+                >
+                  <Icono size={15} />
+                </button>
+              ))}
+            </div>
             <button className="pill" aria-pressed={cambios} onClick={() => setCambios(!cambios)}>
               <RefreshCw size={15} aria-hidden /> Cambios
             </button>
@@ -306,24 +337,42 @@ export function Tableros() {
           </>
         )}
       </header>
-      <ListaTableros creando={creando} onElegir={elegir} onNuevo={setCreando} />
+      <ListaTableros
+        carpetas={carpetas}
+        carpeta={carpeta?.id ?? ''}
+        onCarpeta={setCarpeta}
+        onElegir={elegir}
+        onNuevo={nuevo}
+      />
       <div className="tablero" aria-busy={!cargados}>
-        {!cargados ? null : !tablero || !activo || creando ? (
-          <Empezar espacio={lugar || undefined} onHecho={() => setCreando(false)} />
+        {!cargados ? null : !tablero || !activo ? (
+          <Empezar onNuevo={nuevo} />
+        ) : vista !== 'columnas' ? (
+          <Cuadricula
+            id={activo}
+            estados={vistos}
+            carpetas={carpetas}
+            carpeta={carpeta?.id ?? ''}
+            filtrando={Boolean(texto.trim() || solo)}
+            libres={libres}
+            elegida={elegida}
+            fija={fija}
+            onCarpeta={setCarpeta}
+            onDatos={(video) => setElegida(video === elegida ? null : video)}
+          />
         ) : (
           <div className="columnas">
             {vistos.map((e) => (
-              <Columna key={e.id} id={activo} estado={e} estados={vistos} elegida={elegida} fija={fija} onAbrir={setElegida} />
+              <Columna key={e.id} id={activo} estado={e} estados={vistos} carpeta={carpeta?.id ?? ''} carpetas={new Map(carpetas.map((c) => [c.id, c.nombre]))} libres={libres} elegida={elegida} fija={fija} onAbrir={setElegida} />
             ))}
             {!fija && <Anadir className="columna-nueva" texto="Añadir estado" sitio="Nombre del estado" onNuevo={(nombre) => tocar(activo, (doc, quien, en) => crearEstado(doc, nombre, quien, en))} />}
           </div>
         )}
       </div>
-      {tablero && activo && !creando && tarjeta ? (
-        <Detalle key={tarjeta.id} id={activo} doc={tablero.doc} estados={estados} tarjeta={tarjeta} personas={personas} fija={fija} onCerrar={() => setElegida(null)} />
+      {tablero && activo && tarjeta ? (
+        <Detalle key={tarjeta.id} id={activo} doc={tablero.doc} estados={estados} carpetas={carpetas} tarjeta={tarjeta} personas={personas} fija={fija} onCerrar={() => setElegida(null)} />
       ) : (
         tablero &&
-        !creando &&
         cambios && (
           <aside className="tablero-lado" aria-label="Cambios">
             <header>

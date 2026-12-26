@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { cosasDe, espacioNuevo, ponerCosa, quitarCosa, renombrarCosa } from './espacio.ts'
 import { fusionar, type Persona } from './nube.ts'
-import { atrasadas, cambiarTarjeta, comentariosDe, crearTarjeta, enviarVideo, estadosDe, filtrar, moverTarjeta, recibirComentarios, tableroNuevo } from './tablero.ts'
+import { atrasadas, cambiarTarjeta, carpetasDe, comentariosDe, crearCarpeta, crearTarjeta, enviarVideo, estadosDe, filtrar, guardarEn, moverTarjeta, quitarCarpeta, recibirComentarios, renombrarCarpeta, tableroNuevo } from './tablero.ts'
 
 const ana: Persona = { id: 'ana', nombre: 'Ana', correo: 'ana@ejemplo.test' }
 const cliente: Persona = { id: 'cli', nombre: 'Café Luna', correo: 'luna@ejemplo.test' }
@@ -43,6 +43,21 @@ test('lo que el cliente escribe en Drive llega una vez, y «Aprobado» aprueba',
   const fin = recibirComentarios(otra, id, [uno, { id: 'c2', texto: ' Aprobado! ', nombre: 'Café Luna', en: 400 }], 'Ana')
   assert.deepEqual(ver(fin.doc).revision, { es: 'aprobada', nombre: 'Café Luna' })
   assert.equal(ver(recibirComentarios(otra, id, [{ id: 'c3', texto: 'Aprobado, pero cambia el final', nombre: 'Café Luna', en: 400 }], 'Ana').doc).revision?.es, 'cambios')
+})
+
+test('un proyecto tiene carpetas y ellas, sus videos; quitar una no quita lo de dentro', () => {
+  const { doc, id } = conTarjeta()
+  const con = crearCarpeta(doc, 'Reels', ana, 3)
+  const otra = crearCarpeta(con.doc, 'Anuncios', ana, 4)
+  const dentro = crearTarjeta(guardarEn(otra.doc, id, con.id, ana, 5), estadosDe(doc)[0].id, 'Otro reel', ana, 6, con.id).doc
+  assert.deepEqual(carpetasDe(dentro).map((c) => [c.nombre, c.cuantas]), [['Reels', 2], ['Anuncios', 0]])
+  assert.equal(filtrar(estadosDe(dentro), { carpeta: otra.id }).flatMap((e) => e.tarjetas).length, 0)
+  assert.equal(guardarEn(dentro, id, con.id, ana, 7), dentro)
+  assert.equal(carpetasDe(renombrarCarpeta(dentro, con.id, 'Historias', ana, 7))[0].nombre, 'Historias')
+  // A la vez, alguien quita la carpeta y otra persona mete un video en ella: el video no se pierde.
+  const junto = fusionar(quitarCarpeta(dentro, con.id, ana, 8), crearTarjeta(dentro, estadosDe(doc)[0].id, 'De Luna', cliente, 8, con.id).doc)
+  assert.deepEqual(carpetasDe(junto).map((c) => c.nombre), ['Anuncios'])
+  assert.deepEqual(estadosDe(junto).flatMap((e) => e.tarjetas.map((t) => t.carpeta)), ['', '', ''])
 })
 
 test('«Lo mío», atrasadas y buscar', () => {

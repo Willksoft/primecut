@@ -4,19 +4,21 @@
  * Parte de la autoprueba de la aplicación (selftest.ts, que la llama).
  */
 import { enviarAlCliente, mirarClientes } from './cliente'
-import { darTurno, empezarNube, pedir, sincronizarAhora, situacion, useCompartido } from './compartido'
+import { compartirProyecto, darTurno, empezarNube, pedir, sincronizarAhora, situacion, useCompartido } from './compartido'
+import { abrirProyecto } from './videos'
 import { abrirTableros, cerrarTableros, compartirTablero, crearEspacio, crearTablero, traerEspacio } from './espacios'
 import { cosasDe, espacioNuevo, ponerCosa } from './model/espacio'
-import { apuntar, documentoNuevo, leerDocumento, mediosDe, poner, ponerVersion, soltarTurno, textoDe, tomarTurno, versionDe, type Documento, type Persona } from './model/nube'
+import { apuntar, documentoNuevo, leerDocumento, mediosDe, nombreDe, poner, ponerVersion, soltarTurno, textoDe, tomarTurno, versionDe, type Documento, type Persona } from './model/nube'
 import type { ProjectFile } from './model/project'
-import { cambiarTarjeta, comentar, crearTarjeta, estadosDe, moverTarjeta, tableroNuevo } from './model/tablero'
-import { abrirInvitacion, ahora, invitacion, ponerTableroCompartido, salirDeLaCuenta, sincronizarTablero, tocar, useNube, verTablero } from './nube'
+import { cambiarTarjeta, carpetasDe, comentar, crearCarpeta, crearTarjeta, estadosDe, guardarEn, moverTarjeta, tableroNuevo } from './model/tablero'
+import { abrirInvitacion, ahora, borrarTablero, cargarTableros, invitacion, ponerTableroCompartido, salirDeLaCuenta, sincronizarTablero, tocar, useNube, verTablero } from './nube'
 import { nubeApi, type Enlace } from './nubeApi'
 import { platform } from './platform'
 import { setPref } from './preferences'
 import { createProject, currentProject, loadProject, openStored, saveNow } from './projectFiles'
 import { currentStep, markStep, sleep, state, until } from './selftest-shared'
 import { setSubtitles, useStore } from './store'
+import { setTheme } from './theme'
 
 const ANA: Persona = { id: 'ana-2', nombre: 'Ana', correo: 'ana@ejemplo.test' }
 
@@ -34,6 +36,9 @@ export async function cloudSharing(): Promise<object> {
   try {
     setPref('saveMode', 'auto')
     await empezarNube()
+    // Fuera lo que dejó la pasada anterior: su Google simulado ya no existe.
+    await cargarTableros()
+    for (const id of Object.keys(useNube.getState().tableros)) await borrarTablero(id)
     checks['al empezar no hay nadie dentro'] = (useNube.getState().disponible && !useNube.getState().cuenta) || JSON.stringify(useNube.getState().cuenta)
 
     markStep('un proyecto guardado, con su video')
@@ -133,12 +138,35 @@ export async function cloudSharing(): Promise<object> {
 
     markStep('un tablero')
     await abrirTableros()
-    crearTablero('Clientes', 'clientes')
+    await until(() => document.querySelectorAll('.niveles li').length === 4, 'que se explique qué va dentro de qué')
+    await sleep(500)
+    const nombre = document.querySelector<HTMLInputElement>('.proyecto-nombre')!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(nombre, 'Café Luna')
+    nombre.dispatchEvent(new Event('input', { bubbles: true }))
+    await platform.snap('nube-niveles')
+    await sleep(500)
+    document.querySelector<HTMLButtonElement>('.tablero-empezar .primary')!.click()
+    checks['el proyecto se crea con su nombre'] = nombreDe(useNube.getState().tableros[useNube.getState().activo!].doc) === 'Café Luna' || 'otro nombre'
     const tablero = useNube.getState().activo!
     const t = () => useNube.getState().tableros[tablero]
     const primero = estadosDe(t().doc)[0].id
-    tocar(tablero, (doc, quien, en) => crearTarjeta(doc, primero, 'Café Luna', quien, en).doc)
-    await until(() => document.querySelectorAll('.tarjeta').length === 1, 'que salga la tarjeta')
+    tocar(tablero, (doc, quien, en) => crearTarjeta(doc, primero, 'Reel de Navidad', quien, en).doc)
+    // Dentro del proyecto, una carpeta; al verla solo salen sus videos.
+    tocar(tablero, (doc, quien, en) => crearCarpeta(crearCarpeta(doc, 'Reels', quien, en).doc, 'Anuncios', quien, en).doc)
+    const [reels, anuncios] = carpetasDe(t().doc)
+    tocar(tablero, (doc, quien, en) => guardarEn(doc, estadosDe(doc)[0].tarjetas[0].id, reels.id, quien, en))
+    const carpetaDe = (nombre: string) => [...document.querySelectorAll<HTMLButtonElement>('.tableros-carpeta button:not(.icon)')].find((b) => b.title === nombre)
+    await until(() => Boolean(carpetaDe(anuncios.nombre)), 'que salgan sus carpetas')
+    carpetaDe('Anuncios')!.click()
+    await until(() => document.querySelectorAll('.video-ficha').length === 0, 'que la otra carpeta esté vacía')
+    carpetaDe('Reels')!.click()
+    await until(() => document.querySelectorAll('.video-ficha').length === 1, 'que la carpeta enseñe su video')
+    checks['el proyecto tiene carpetas y ellas, sus videos'] = carpetasDe(t().doc).map((c) => `${c.nombre} ${c.cuantas}`).join() === 'Reels 1,Anuncios 0' || JSON.stringify(carpetasDe(t().doc))
+    await sleep(300)
+    await platform.snap('nube-carpeta')
+    await sleep(500)
+    document.querySelector<HTMLButtonElement>('.tableros-uno[data-activo] button')!.click()
+    await until(() => document.querySelectorAll('.video-ficha').length === 1, 'que salga la tarjeta')
     useNube.setState({ dialogo: { clase: 'tablero', id: tablero } })
     await until(() => Boolean(boton('Compartir')), 'compartir el tablero')
     boton('Compartir')!.click()
@@ -179,6 +207,15 @@ export async function cloudSharing(): Promise<object> {
     await until(() => !e().enlace!.pendiente, 'que suba el espacio', 20_000)
     const { texto: indice } = await nubeApi.leer(e().enlace!.archivo)
     checks['y todo el equipo lo ve en el índice'] = cosasDe(leerDocumento(JSON.parse(indice!))!).map((c) => c.nombre).join() === 'Del equipo' || indice!
+    // Lo de dentro son videos de verdad: el que no se ha empezado se crea al abrirlo y, compartido, se queda en su sitio.
+    const enCarpeta = () => estadosDe(useNube.getState().tableros[dentro].doc).flatMap((x) => x.tarjetas)
+    tocar(dentro, (doc, quien, en) => crearTarjeta(doc, estadosDe(doc)[0].id, 'Reel nuevo', quien, en).doc)
+    await abrirProyecto(dentro, enCarpeta()[0])
+    checks['un video del proyecto se abre en el editor'] = (state().project === 'Reel nuevo' && state().screen === 'editor' && enCarpeta()[0].proyecto?.id === state().projectId && !useNube.getState().abierta) || `${state().project}, ${JSON.stringify(enCarpeta())}`
+    await compartirProyecto(dentro)
+    checks['compartirlo en su proyecto no lo repite'] = (enCarpeta().length === 1 && Boolean(enCarpeta()[0].proyecto?.codigo)) || JSON.stringify(enCarpeta())
+    checks['y va dentro del espacio'] = useCompartido.getState().vinculos[state().projectId!]?.enlace.espacio === espacio || 'fuera'
+    await abrirTableros()
     // Ana mete uno suyo: llega solo. Y otro que Google no deja ver: se ofrece abrirlo.
     const meterAna = async (nombre: string, titulo: string) => {
       const doc = tableroNuevo(titulo, 'videos', ANA, ahora())
@@ -216,10 +253,24 @@ export async function cloudSharing(): Promise<object> {
     checks['otra versión conserva el enlace'] = (laTarjeta().video?.archivo === mandado && laTarjeta().revision === null) || JSON.stringify(laTarjeta().video)
     await mirarClientes(0)
     checks['si escribe «Aprobado» queda aprobada'] = laTarjeta().revision?.es === 'aprobada' || JSON.stringify(laTarjeta().revision)
-    await until(() => document.querySelectorAll('.tarjeta').length > 0, 'que se vea el tablero')
-    document.querySelector<HTMLButtonElement>('.tarjeta')!.click()
+    // Las dos vistas: por columnas y, dentro de su carpeta, con sus datos abiertos.
+    document.querySelector<HTMLButtonElement>('.tablero-vistas button:last-child')!.click()
+    await until(() => document.querySelectorAll('.columna .tarjeta').length === 1, 'que se vean las columnas')
+    await sleep(300)
+    await platform.snap('nube-columnas')
+    await sleep(500)
+    document.querySelector<HTMLButtonElement>('.tablero-vistas button:first-child')!.click()
+    carpetaDe('Reels')!.click()
+    await until(() => document.querySelectorAll('.video-ficha').length > 0, 'que se vean las portadas')
+    document.querySelector<HTMLButtonElement>('.video-ficha header .icon')!.click()
     await sleep(500)
     await platform.snap('nube-cliente')
+    await sleep(500)
+    setTheme('light')
+    await sleep(400)
+    await platform.snap('nube-claro')
+    await sleep(500)
+    setTheme('dark')
     cerrarTableros()
 
     markStep('salir')

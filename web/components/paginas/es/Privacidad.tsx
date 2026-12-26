@@ -62,7 +62,7 @@ export default function Privacidad() {
               <td>%LOCALAPPDATA%\Prime Cut Pro\agente.json, con la clave cifrada por Windows para tu usuario</td>
             </tr>
             <tr>
-              <td>Tableros y espacios de trabajo</td>
+              <td>Espacios y sus proyectos</td>
               <td>Documentos\Prime Cut Pro\Tableros</td>
             </tr>
             <tr>
@@ -159,7 +159,7 @@ export default function Privacidad() {
           compartes, y los comentarios que dejan en ellos.
         </li>
         <li>
-          <strong>Qué se sube.</strong> Los tableros, los proyectos con sus videos, fotos y sonidos, y los videos que envías a
+          <strong>Qué se sube.</strong> Los espacios, los proyectos con sus videos, fotos y sonidos, y los videos que envías a
           un cliente: solo los que compartes, a una carpeta de tu Google Drive.
         </li>
         <li>

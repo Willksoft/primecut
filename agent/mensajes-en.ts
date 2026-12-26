@@ -10,13 +10,13 @@ export const MENSAJES_EN: Record<string, string> = {
   ' ¿Quisiste decir «{0}»?': ' Did you mean «{0}»?',
   'Los últimos': 'The latest ones',
   'El último': 'The latest one',
-  // Tableros.
+  // Espacios y carpetas.
   'Hay {0} que se llaman «{1}». Usa su id: {2}.': 'There are {0} named «{1}». Use its id: {2}.',
   'No hay {0} «{1}».{2}': 'There is no {0} «{1}».{2}',
   '«titulo» no puede quedar vacío.': '«titulo» cannot be empty.',
   '«fecha» va como 2026-12-31 (o vacía para quitarla).': '«fecha» is written as 2026-12-31 (or empty to remove it).',
   '«{0}» es de otra persona y aquí solo se puede mirar.': '«{0}» belongs to someone else and can only be viewed here.',
-  'Falta «titulo» (o «tarjeta», para cambiar una que ya está).': '«titulo» is missing (or «tarjeta», to change an existing one).',
+  'Falta «titulo» (o «video», para cambiar uno que ya está).': '«titulo» is missing (or «video», to change an existing one).',
   'Falta «texto».': '«texto» is missing.',
   'Método desconocido: {0}': 'Unknown method: {0}',
   'JSON no válido': 'Invalid JSON',
