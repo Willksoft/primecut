@@ -1,4 +1,4 @@
-<!-- fuente: ui/public/agentes.md a075dfa5cb7c -->
+<!-- fuente: ui/public/agentes.md 3db076ac7705 -->
 # Prime Cut Pro in the browser: guide for AI agents
 
 > English: Prime Cut Pro is a video editor. An AI agent that drives a browser controls it through `window.primecut`
@@ -31,16 +31,16 @@ Without a console: in the app, **Settings → Agents → “Serve”** starts it
 (and “Stop” closes it). With MCP, the `primecut_servidor` tool (`accion`: arrancar, estado or parar).
 
 Open the full address (the key is stored in a cookie for that tab; without it, it answers 403) and you will have the
-real app: “Your projects”, autosave, FFmpeg, automatic subtitles, voice, background removal,
+real app: “Your videos”, autosave, FFmpeg, automatic subtitles, voice, background removal,
 sounds and export. It only listens on 127.0.0.1 and serves **one tab at a time**: the last one opened replaces the
-previous one. It can be used with the normal app open at the same time: they share “Your projects”, so do not touch the
+previous one. It can be used with the normal app open at the same time: they share “Your videos”, so do not touch the
 same project in both.
 
 In addition to the commands in the table below:
 
 | Order | What it does | Example |
 |---|---|---|
-| `proyectos` / `abrir` / `nuevo` | Lists “Your projects”, opens one by `id` or creates one | `{ orden: 'nuevo', nombre: 'Promo' }` |
+| `proyectos` / `abrir` / `nuevo` | Lists “Your videos”, opens one by `id` or creates one | `{ orden: 'nuevo', nombre: 'Promo' }` |
 | `importar` | Adds videos, photos or audios from the machine to the project, by path | `{ orden: 'importar', rutas: ['C:\\videos\\toma.mp4'] }` |
 | `abrirArchivo` | Opens a `.primecut` from any folder | `{ orden: 'abrirArchivo', ruta: 'C:\\…\\video.primecut' }` |
 | `guardar` | Saves now (it saves itself anyway) | `{ orden: 'guardar' }` |

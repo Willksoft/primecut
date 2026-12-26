@@ -250,8 +250,13 @@ Respuestas que corresponden a la aplicación:
 - Interacción entre usuarios o compartir contenido con otros dentro de la app: sí, opcional. Se comparten proyectos por el Google Drive de la persona y su cliente puede comentar un video desde un enlace. No hay perfiles públicos, buscador de personas ni chat.
 - Comparte la ubicación: no.
 - Compras dentro de la aplicación: no.
+- Bloquear o denunciar a otras personas, y moderar un chat: no. Limitarlo a personas invitadas: sí.
 - Acceso libre a internet o a un navegador: no.
 - Contenido generado por IA: sí, solo con la pantalla Agente y la clave de la persona; genera proyectos de video en capas a partir de lo que escribe.
+
+## Requisitos del sistema (Properties)
+
+Obligatorio solo lo imprescindible, porque la Store avisa y no deja opinar a quien no lo cumple: teclado, ratón, procesador x64 y gráfica Intel, AMD o NVIDIA con WebGL 2. Recomendado: 8 GB de memoria, DirectX 11, cuatro núcleos y gráfica AMD Radeon o NVIDIA GeForce.
 
 ## Notas para certificación
 

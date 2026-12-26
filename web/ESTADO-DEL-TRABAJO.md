@@ -1,6 +1,6 @@
 # Estado del trabajo de la web
 
-Última actualización: 8 de diciembre de 2026, con la web puesta al día con la 1.6.0. Lo empezó la sesión «web» (rama
+Última actualización: 26 de diciembre de 2026, con la web puesta al día con la 1.10.0. Lo empezó la sesión «web» (rama
 `claude/web-primecut`, ya fusionada); desde ahí la web la sigue la sesión principal, sobre `main`, para que la web y la
 aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué está hecho, dónde vive cada cosa y qué falta.
 
@@ -35,7 +35,7 @@ aplicación no se contradigan. Sirve para que cualquiera que siga sepa qué est�
 - **Bilingüe** es/en en todo lo anterior. La documentación en inglés sale de los `.en.md` que viven junto a cada original.
 - **Descargas de Mac y Linux** (1.6.0, en pruebas) en `/descargar`: enlaces a los paquetes del release, que salen de
   `sitio.paquetes` (`lib/sitio.ts`, con la versión en un solo sitio). Al sacar otra versión, basta con cambiar `VERSION`.
-- **Actualizar:** la página, las preguntas, los términos y la privacidad dicen que desde la 1.9.2 se baja sola y se instala al cerrarse.
+- **Actualizar:** la página, las preguntas, los términos y la privacidad dicen que desde la 1.10.0 se baja sola y se instala al cerrarse.
 - **Al día con la 1.6.0:** cifras de cada módulo (leídas de la demo), tarjeta y clip del módulo **Plugins**, VFX de recorte,
   «ElevenAgents Architect» en el carrusel, búsqueda en internet y MCP en inglés en la página de agentes, aviso de
   SmartScreen junto a los instaladores. La demo se rehízo.
