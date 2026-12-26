@@ -152,6 +152,9 @@ jobs:
         shell: pwsh
         run: |
           npm --prefix agent ci
+          # En las autopruebas el equipo cuenta como si no tuviera Node: aquí va con la aplicación, como si ya se hubiera descargado.
+          New-Item -ItemType Directory -Force app/node | Out-Null
+          Copy-Item (Get-Command node.exe).Source app/node/node.exe
           $env:PRIMECUT_HARNESS = "$pwd/agent/harness/cli.ts"
           ./tests/autoprueba.ps1 -App "app/Prime Cut Pro.exe" -Prueba agente -Media "$env:RUNNER_TEMP/media"
       - name: Autoprueba «vst»
