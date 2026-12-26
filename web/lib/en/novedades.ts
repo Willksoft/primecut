@@ -25,6 +25,7 @@ export const versiones: Version[] = [
       'Lighter download and installation, and nearly half the memory when it opens.',
       'Select several clips with a blue box, also by dragging from the space below the tracks.',
       'Steadier effects and materials in projects with many layers, in the viewer and on export.',
+      'Videos also play on computers without speakers or headphones, or over remote desktop.',
       'Agents see “Animated HTML” layers when they look at the project frames.',
       'Agent screen: “Report content” below each reply, and a new request as soon as the last one ends.',
       'The agent has a face: an orb in the brand colours that looks around, bounces and celebrates. When you export, it jumps into the island and, if the video takes a while, it goes exploring, bounces around the window and comes back dizzy.',

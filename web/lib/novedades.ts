@@ -36,6 +36,7 @@ export const versiones: Version[] = [
       'Descarga e instalación más ligeras, y casi la mitad de memoria al abrir.',
       'Elegir varios clips con un recuadro azul, también arrastrando desde el espacio de debajo de las pistas.',
       'Efectos y materiales más estables en proyectos con muchas capas, en el visor y al exportar.',
+      'El video se reproduce también en equipos sin altavoces ni auriculares, o por escritorio remoto.',
       'Los agentes ven las capas «HTML animado» al mirar los cuadros del proyecto.',
       'Pantalla Agente: «Denunciar contenido», debajo de cada respuesta, y otro encargo en cuanto termina el anterior.',
       'El agente tiene cara: un orbe con los colores de la marca que mira, bota y celebra. Al exportar salta a la isla y, si el video tarda, sale a curiosear, rebota por la ventana y vuelve mareado.',

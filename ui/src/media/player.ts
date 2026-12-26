@@ -27,6 +27,7 @@ import type { Color } from '../model/color'
 import type { Title } from '../model/title'
 import type { Demuxed } from './demux'
 import { AudioReader, VideoReader, type Span } from './readers'
+import { alConectarAparato, despertar } from './salida.ts'
 import type { BlockCache } from './source'
 import { drawFrost, titleImage, titleKey } from './titles'
 import { alCuadroHtml, faltanHtml } from './htmllayer'
@@ -278,8 +279,15 @@ export class Player {
     for (const listener of this.listeners) listener()
   }
 
+  private readonly aparatos = () => {
+    if (this.context) alConectarAparato(this.context)
+  }
+
   get audioContext(): AudioContext {
-    this.context ??= new AudioContext({ sampleRate: 48000 })
+    if (!this.context) {
+      this.context = new AudioContext({ sampleRate: 48000 })
+      navigator.mediaDevices?.addEventListener('devicechange', this.aparatos)
+    }
     return this.context
   }
 
@@ -642,7 +650,7 @@ export class Player {
         this.playing = true
         return
       }
-      await this.audioContext.resume()
+      await despertar(this.audioContext)
       if (this.pending) this.reposition()
       // Se espera al primer cuadro de cada capa para no arrancar con un tirón.
       this.ensure()
@@ -749,6 +757,7 @@ export class Player {
     clearInterval(this.timer)
     this.closeAudio()
     this.closeVideo()
+    navigator.mediaDevices?.removeEventListener('devicechange', this.aparatos)
     void this.context?.close()
     this.context = null
     this.master = this.analyser = null
