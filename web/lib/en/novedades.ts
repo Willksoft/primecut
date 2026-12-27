@@ -7,7 +7,8 @@ export const versiones: Version[] = [
     cambios: [
       'Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.',
       'If the connection drops, the automatic subtitles download picks up where it left off.',
-      'If the connection drops, the automatic subtitles download picks up where it left off.',
+      'Pets use less battery: they rest when they are out of sight.',
+      'Website: it opens much faster, especially on phones.',
     ],
   },
   {
@@ -49,8 +50,6 @@ export const versiones: Version[] = [
       'On Mac there is nothing else to install: importing, exporting and automatic subtitles come ready.',
       'Spaces, sharing and the «Código» module, on Mac and Linux too.',
       'On Mac it updates itself, just like on Windows.',
-      'Stabilizing a video and changing the voice, on Mac too.',
-      'On Linux it exports with any version of FFmpeg.',
       'Stabilizing a video and changing the voice, on Mac too.',
       'On Linux it exports with any version of FFmpeg.',
     ],
