@@ -45,7 +45,7 @@ const en: typeof es = {
   metaDescripcion:
     'All of Prime Cut Pro’s documentation: the app’s step-by-step help, the full manual, how to use it with an AI, how to contribute, and the licenses.',
   entrada:
-    'The app’s help step by step, the full manual, guides for using it with an AI, and what you need to contribute. It comes from the same repository as the app, so it is always up to date. The app’s interface is in Spanish: the Spanish label of each button is shown in parentheses.',
+    'The app’s help step by step, the full manual, guides for using it with an AI, and what you need to contribute. It comes from the same repository as the app, so it is always up to date.',
   buscar: 'Search the docs',
   buscarEjemplo: 'For example: subtitles, export, remove background…',
   sinResultados: (q: string) => `Nothing matches “${q}”. Try another word or check the full manual.`,
@@ -60,7 +60,7 @@ const en: typeof es = {
   gruposTexto: {
     uso: 'Step by step, the same as the app’s help (Settings → Help, «Configuración → Ayuda»), plus the manual with everything.',
     ia: 'How an AI can create and edit videos with Prime Cut Pro: MCP server, command line, the open window or the browser.',
-    referencia: 'The topics an AI reads while it works: layers, pieces, animation, sounds, export, limits and errors. In Spanish.',
+    referencia: 'The topics an AI reads while it works: layers, pieces, animation, sounds, export, limits and errors.',
     desarrollo: 'How to change the app, how to propose changes and how its parts work.',
     licencias: 'The license for the code and the third-party material that comes with the app.',
   },

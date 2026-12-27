@@ -63,7 +63,7 @@
 .inspector__cabeza button svg { width: 14px; height: 14px; }
 .inspector section { padding: 12px 0; border-bottom: 1px solid var(--borde); }
 .inspector section:last-child { border-bottom: 0; }
-.inspector h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.inspector h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--texto-2); }
 .inspector__texto { margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: rgb(255 255 255 / 0.05); color: #fff; line-height: 1.4; }
 .inspector__colores { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
 .inspector__colores li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; text-transform: uppercase; color: var(--texto-2); font-variant-numeric: tabular-nums; }

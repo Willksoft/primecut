@@ -60,7 +60,7 @@ export function EnAccion({ lang, ids, publicada }: { lang: Idioma; ids?: string[
           </button>
         ))}
       </div>
-      <figure className="en-accion__ventana" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-pestana-${activa}`}>
+      <div className="en-accion__ventana" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-pestana-${activa}`}>
         <div className="ventana__barra" aria-hidden="true">
           <i />
           <i />
@@ -70,7 +70,7 @@ export function EnAccion({ lang, ids, publicada }: { lang: Idioma; ids?: string[
         <video
           ref={video}
           src={cerca ? `/media/avanzado/${clip.id}.mp4` : undefined}
-          poster={`/media/avanzado/${clip.id}.jpg`}
+          poster={cerca ? `/media/avanzado/${clip.id}.jpg` : undefined}
           autoPlay={cerca && !quieto}
           muted
           playsInline
@@ -78,8 +78,8 @@ export function EnAccion({ lang, ids, publicada }: { lang: Idioma; ids?: string[
           aria-label={clip.alt}
           onEnded={() => setActiva((n) => (n + 1) % clips.length)}
         />
-        <figcaption>{clip.texto}</figcaption>
-      </figure>
+        <p className="en-accion__pie">{clip.texto}</p>
+      </div>
     </div>
   )
 }

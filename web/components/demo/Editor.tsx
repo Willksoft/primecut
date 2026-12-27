@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { useInView, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Pause, Play } from '@/components/glifos'
 import type { Idioma } from '@/lib/i18n'
 import { portada } from '@/lib/textos/portada'
@@ -53,6 +53,7 @@ function Proyecto({ lang, plantilla }: { lang: Idioma; plantilla: Plantilla }) {
   const botones = useRef(new Map<number, HTMLButtonElement>())
   const tocado = useRef(0)
   const quieto = useReducedMotion()
+  const cerca = useInView(caja, { once: true, margin: '400px 0px' })
   const [suena, setSuena] = useState(false)
   const [pausado, setPausado] = useState(false)
   const [elegida, setElegida] = useState<number | null>(null)
@@ -97,7 +98,7 @@ function Proyecto({ lang, plantilla }: { lang: Idioma; plantilla: Plantilla }) {
   useEffect(() => {
     const v = pelicula.current
     const c = caja.current
-    if (!v || !c || quieto) return
+    if (!v || !c || quieto || !cerca) return
     const ojo = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting && !pausado) {
@@ -111,7 +112,7 @@ function Proyecto({ lang, plantilla }: { lang: Idioma; plantilla: Plantilla }) {
     )
     ojo.observe(c)
     return () => ojo.disconnect()
-  }, [quieto, pausado, x.noArranco])
+  }, [quieto, cerca, pausado, x.noArranco])
 
   const ir = (t: number) => {
     const v = pelicula.current
@@ -156,8 +157,8 @@ function Proyecto({ lang, plantilla }: { lang: Idioma; plantilla: Plantilla }) {
           <div className="editor__escenario">
             <video
               ref={pelicula}
-              src={video(plantilla)}
-              poster={poster(plantilla)}
+              src={cerca ? video(plantilla) : undefined}
+              poster={cerca ? poster(plantilla) : undefined}
               muted
               loop
               playsInline

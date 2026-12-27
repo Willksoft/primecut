@@ -64,7 +64,7 @@ export function Inspector({
       </header>
 
       <section>
-        <h4>{x.texto}</h4>
+        <h3>{x.texto}</h3>
         {lineas.length ? (
           lineas.map((l, n) => (
             <p className="inspector__texto" key={n}>
@@ -77,7 +77,7 @@ export function Inspector({
       </section>
 
       <section>
-        <h4>{x.colores}</h4>
+        <h3>{x.colores}</h3>
         <ul className="inspector__colores">
           {pieza.col.map((c, n) => (
             <li key={n}>
@@ -89,7 +89,7 @@ export function Inspector({
       </section>
 
       <section>
-        <h4>{x.animacion}</h4>
+        <h3>{x.animacion}</h3>
         <Ajuste nombre={x.empieza} valor={codigo(pieza.i)} />
         <Ajuste nombre={x.dura} valor={segundos(pieza.d, lang)} />
         <Ajuste nombre={x.velocidad} valor={`× ${pieza.v.toLocaleString(locales[lang].html)}`} barra={pieza.v / 2} />

@@ -50,7 +50,7 @@ if (archivos.length > 20_000) fallos.push(`Cloudflare Pages admite 20 000 archiv
 for (const f of archivos) if (statSync(f).size > 25 * 1024 * 1024) fallos.push(`Pasa de 25 MB: ${f}`)
 const paginas = [...readFileSync(archivo('sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decodeURIComponent(new URL(m[1]).pathname))
 for (const p of [...paginas, '/404', '/demo']) if (!existsSync(archivo(p === '/' ? 'index.html' : `${p}.html`))) fallos.push(`Falta la página ${p}`)
-for (const f of ['version.json', 'robots.txt', 'manifest.webmanifest', 'conectar.ps1', 'llms.txt', 'og/es.png', 'og/en.png']) if (!existsSync(archivo(f))) fallos.push(`Falta ${f}`)
+for (const f of ['version.json', 'robots.txt', 'manifest.webmanifest', 'conectar.ps1', 'llms.txt', 'en/llms.txt', 'og/es.png', 'og/en.png']) if (!existsSync(archivo(f))) fallos.push(`Falta ${f}`)
 
 if (fallos.length) {
   console.error(fallos.join('\n'))

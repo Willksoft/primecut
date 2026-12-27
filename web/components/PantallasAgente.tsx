@@ -73,7 +73,7 @@ export function PantallasAgente({ lang }: { lang: Idioma }) {
           ))}
         </div>
       </div>
-      <figure className="ventana pantallas__ventana" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-pestana-${activa}`}>
+      <div className="ventana pantallas__ventana" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-pestana-${activa}`}>
         <div className="ventana__barra" aria-hidden="true">
           <i />
           <i />
@@ -84,7 +84,7 @@ export function PantallasAgente({ lang }: { lang: Idioma }) {
           ref={video}
           className="pantallas__video"
           src={cerca ? medio.src : undefined}
-          poster={medio.poster}
+          poster={cerca ? medio.poster : undefined}
           style={{ aspectRatio: `${medio.ancho} / ${medio.alto}` }}
           muted
           loop
@@ -93,7 +93,7 @@ export function PantallasAgente({ lang }: { lang: Idioma }) {
           aria-label={PANTALLAS[activa].alt}
           onTimeUpdate={alAvanzar}
         />
-      </figure>
+      </div>
       <p className="pantallas__nota" aria-live="polite">
         {PANTALLAS[activa].nota}
       </p>

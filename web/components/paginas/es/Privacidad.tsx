@@ -195,10 +195,16 @@ export default function Privacidad() {
 
       <h2>Esta web</h2>
       <p>
-        La web está alojada en Cloudflare. Para medir visitas y la velocidad de las páginas usamos Cloudflare Web Analytics,
-        que cuenta páginas vistas de forma agregada, sin cookies y sin identificarte. Como cualquier servidor, Cloudflare
-        registra datos técnicos de cada visita, como la dirección IP y el navegador, para servir la página y protegerla de
-        abusos.
+        La web está alojada en Cloudflare. Como cualquier servidor, registra datos técnicos de cada visita, como la dirección
+        IP y el navegador, para servir la página y protegerla de abusos.
+      </p>
+      <p>
+        Para saber qué páginas se ven, desde dónde se llega y cuánto tardan en cargar usamos Cloudflare Web Analytics, sin
+        cookies, y Google Analytics. Google Analytics recibe la página que ves, el tipo de dispositivo y tu zona aproximada, y
+        guarda cookies en tu navegador (las que empiezan por _ga) para distinguir una visita de otra. No las usamos para
+        anuncios. En el Espacio Económico Europeo, Reino Unido y Suiza no se guardan. Puedes borrarlas o bloquearlas en tu
+        navegador, o instalar el{' '}
+        <a href="https://tools.google.com/dlpage/gaoptout?hl=es">complemento de Google para no participar</a>.
       </p>
       <p>
         Si nos escribes, usamos tu correo y lo que nos cuentes solo para responderte y ayudarte. Lo borramos cuando nos lo

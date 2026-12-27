@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Analitica } from '@/components/Analitica'
 import { Cabecera } from '@/components/Cabecera'
 import { Pie } from '@/components/Pie'
 import { JsonLd } from '@/components/JsonLd'
@@ -118,6 +119,7 @@ export function Marco({ lang, children }: { lang: Idioma; children: React.ReactN
         <Pie lang={lang} />
         <Movimiento />
         <JsonLd datos={[organizacion, sitioWeb(lang)]} />
+        <Analitica />
       </body>
     </html>
   )

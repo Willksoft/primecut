@@ -199,9 +199,16 @@ export default function Privacy() {
 
       <h2>This website</h2>
       <p>
-        The website is hosted on Cloudflare. To measure visits and page speed we use Cloudflare Web Analytics, which counts
-        page views in aggregate, without cookies and without identifying you. Like any server, Cloudflare logs technical
-        data about each visit, such as the IP address and browser, to serve the page and protect it from abuse.
+        The website is hosted on Cloudflare. Like any server, it logs technical data about each visit, such as the IP address
+        and browser, to serve the page and protect it from abuse.
+      </p>
+      <p>
+        To see which pages are viewed, where visits come from and how long pages take to load, we use Cloudflare Web Analytics,
+        without cookies, and Google Analytics. Google Analytics receives the page you view, your type of device and your
+        approximate location, and stores cookies in your browser (the ones starting with _ga) to tell one visit from another. We
+        don’t use them for ads. In the European Economic Area, the United Kingdom and Switzerland they are not stored. You can
+        delete or block them in your browser, or install the{' '}
+        <a href="https://tools.google.com/dlpage/gaoptout?hl=en">Google Analytics opt-out add-on</a>.
       </p>
       <p>
         If you write to us, we use your email and whatever you tell us only to reply and help you. We delete it when you

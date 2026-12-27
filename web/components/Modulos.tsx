@@ -22,6 +22,7 @@ export function Modulos({ lang }: { lang: Idioma }) {
   const [elegido, setElegido] = useState(false)
   const caja = useRef<HTMLDivElement>(null)
   const visto = useInView(caja, { amount: 0.4 })
+  const cerca = useInView(caja, { once: true, margin: '400px 0px' })
   const quieto = useReducedMotion()
   const id = useId()
   const botones = useRef<(HTMLButtonElement | null)[]>([])
@@ -90,8 +91,8 @@ export function Modulos({ lang }: { lang: Idioma }) {
         <div className="modulos__panel">
           <video
             key={m.id}
-            src={`/media/modulos/${m.id}.mp4`}
-            poster={`/media/modulos/${m.id}.jpg`}
+            src={cerca ? `/media/modulos/${m.id}.mp4` : undefined}
+            poster={cerca ? `/media/modulos/${m.id}.jpg` : undefined}
             autoPlay={!quieto}
             muted
             loop

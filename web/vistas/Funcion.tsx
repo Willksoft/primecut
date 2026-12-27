@@ -102,7 +102,7 @@ export default function PaginaFuncion({ lang, slug }: Props) {
             <EnAccion lang={lang} publicada={publicada()} ids={EN_ACCION[funcion.slug]} />
           ) : (
             <div className={funcion.oscura ? 'medio-grande medio-grande--oscuro' : 'medio-grande'}>
-              <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} />
+              <MedioFuncion medio={medioDe(funcion.slug)} alt={funcion.alt} primero />
             </div>
           )}
         </div>

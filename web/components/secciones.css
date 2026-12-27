@@ -16,7 +16,7 @@
   background: var(--tarjeta);
   border: 1px solid var(--linea);
 }
-.uso__medio video { width: 100%; height: auto; }
+.uso__medio video { width: 100%; height: auto; aspect-ratio: auto 16 / 9; }
 /* Un clip vertical no llena la columna: va centrado sobre un fondo con un poco de luz. */
 .uso__medio--vertical {
   display: grid;
@@ -27,7 +27,7 @@
     radial-gradient(60% 70% at 50% 60%, rgb(150 120 255 / 0.22), transparent 70%),
     var(--tarjeta);
 }
-.uso__medio--vertical video { width: auto; height: 100%; max-height: 100%; border-radius: 16px; }
+.uso__medio--vertical video { aspect-ratio: auto 374 / 573; width: auto; height: 100%; max-height: 100%; border-radius: 16px; }
 .uso__texto { display: grid; gap: 16px; justify-items: start; }
 .uso__texto h3 { font-size: clamp(26px, 3vw, 38px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; }
 .uso__texto p { color: var(--texto-2); font-size: 17px; max-width: 30em; }

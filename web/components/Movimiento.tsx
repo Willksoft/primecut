@@ -58,6 +58,8 @@ function entradas(): () => void {
   )
 
   const preparar = () => {
+    // Primero se mide todo y luego se marca: mezclarlo obliga al navegador a recalcular la página en cada pieza.
+    const marcas: [Pieza, string][] = []
     for (const [efecto, selector] of REGLAS) {
       for (const el of document.querySelectorAll<Pieza>(selector)) {
         if (vistos.has(el)) continue
@@ -67,9 +69,12 @@ function entradas(): () => void {
         if (primera && caja.height > 0 && caja.top < innerHeight * 0.92) continue
         // Lo que va en columnas entra desde su lado; en una sola columna, desde abajo.
         const lado = caja.width > innerWidth * 0.7 ? 'carta' : caja.left + caja.width / 2 < innerWidth / 2 ? 'izquierda' : 'derecha'
-        el.dataset.mov = efecto === 'lado' ? lado : efecto
-        ojo.observe(el)
+        marcas.push([el, efecto === 'lado' ? lado : efecto])
       }
+    }
+    for (const [el, marca] of marcas) {
+      el.dataset.mov = marca
+      ojo.observe(el)
     }
     primera = false
   }

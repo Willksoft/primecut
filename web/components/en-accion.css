@@ -1,4 +1,4 @@
-﻿/* Funciones grabadas de la aplicación: la lista a la izquierda y el clip de la elegida a la derecha. */
+/* Funciones grabadas de la aplicación: la lista a la izquierda y el clip de la elegida a la derecha. */
 
 .en-accion { display: grid; grid-template-columns: minmax(260px, 4fr) minmax(0, 8fr); gap: clamp(20px, 3vw, 40px); align-items: center; }
 .en-accion__lista { display: grid; gap: 4px; }
@@ -26,7 +26,7 @@
 
 .en-accion__ventana { margin: 0; border-radius: 16px; overflow: hidden; background: #0e0e10; box-shadow: 0 0 80px -30px rgb(150 120 255 / 0.5); }
 .en-accion__ventana video { display: block; width: 100%; aspect-ratio: 1280 / 800; background: #0e0e10; }
-.en-accion__ventana figcaption { display: none; }
+.en-accion__pie { display: none; }
 
 @media (max-width: 900px) {
   .en-accion { grid-template-columns: minmax(0, 1fr); }
@@ -36,5 +36,5 @@
   .en-accion__lista svg { width: 18px; height: 18px; }
   .en-accion__nombre { font-size: 14px; white-space: nowrap; }
   .en-accion__lista button[aria-selected='true'] .en-accion__texto { display: none; }
-  .en-accion__ventana figcaption { display: block; padding: 14px 16px 18px; font-size: 14px; line-height: 20px; color: var(--texto-2); }
+  .en-accion__pie { display: block; padding: 14px 16px 18px; font-size: 14px; line-height: 20px; color: var(--texto-2); }
 }

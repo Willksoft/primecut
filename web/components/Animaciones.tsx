@@ -26,7 +26,7 @@ function Clip({ lang, a, quieto }: { lang: Idioma; a: Animacion; quieto: boolean
         setVisible(e.isIntersecting)
         if (e.isIntersecting) setCerca(true)
       },
-      { rootMargin: '200px 0px' },
+      { rootMargin: '400px 0px' },
     )
     ojo.observe(v)
     return () => ojo.disconnect()
@@ -52,7 +52,7 @@ function Clip({ lang, a, quieto }: { lang: Idioma; a: Animacion; quieto: boolean
       <video
         ref={video}
         src={cerca ? `/media/animaciones/${a.id}.mp4` : undefined}
-        poster={`/media/animaciones/${a.id}.jpg`}
+        poster={cerca ? `/media/animaciones/${a.id}.jpg` : undefined}
         muted
         loop
         playsInline
