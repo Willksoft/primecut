@@ -171,8 +171,11 @@ export function Movimiento() {
   useEffect(() => {
     const barra = avance.current
     if (!barra || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const fines = [entradas(), alBajar(barra), luzDeRaton()]
+    const fines = [entradas(), luzDeRaton()]
+    // Lo que va con el desplazamiento, en otro turno: así el navegador respira al abrir la página.
+    const luego = setTimeout(() => fines.push(alBajar(barra)))
     return () => {
+      clearTimeout(luego)
       for (const fin of fines) fin()
     }
   }, [camino])

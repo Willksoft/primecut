@@ -18,6 +18,7 @@ export const versiones: Version[] = [
     cambios: [
       'Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.',
       'Si se corta la conexión, la descarga de los subtítulos automáticos sigue sola donde iba.',
+      'Si se corta la conexión, la descarga de los subtítulos automáticos sigue sola donde iba.',
     ],
   },
   {
@@ -59,6 +60,8 @@ export const versiones: Version[] = [
       'En Mac ya no hay que instalar nada más: importar, exportar y los subtítulos automáticos vienen listos.',
       'Espacios, compartir y el módulo «Código», también en Mac y Linux.',
       'En Mac se actualiza sola, igual que en Windows.',
+      'Estabilizar un video y cambiar la voz, también en Mac.',
+      'En Linux exporta con cualquier versión de FFmpeg.',
       'Estabilizar un video y cambiar la voz, también en Mac.',
       'En Linux exporta con cualquier versión de FFmpeg.',
     ],

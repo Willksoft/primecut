@@ -7,13 +7,14 @@
   overflow: hidden;
   background: #000;
   cursor: pointer;
-  animation: intro-sale 0.7s ease-in 6s forwards;
+  animation: intro-sale 0.5s ease-in 3.6s forwards;
 }
+@media (max-width: 700px) { .intro { animation-delay: 2.6s; } }
 .intro--fuera { animation: intro-sale 0.3s ease-in forwards; }
 html[data-navegado] .intro { display: none; }
 
 /* Marca grande: la de la cabecera agrandada (la escala la pone el script cuando ya están las letras). */
-.intro__escena { position: absolute; inset: 0; animation: intro-gota 2s cubic-bezier(0.3, 0.9, 0.4, 1) 0.3s both; }
+.intro__escena { position: absolute; inset: 0; animation: intro-gota 1.1s cubic-bezier(0.3, 0.9, 0.4, 1) 0.15s both; }
 .intro__marca {
   position: absolute;
   left: 50%;

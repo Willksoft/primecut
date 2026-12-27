@@ -412,7 +412,8 @@ main > :last-child:not(.seccion--completa) { padding-bottom: clamp(80px, 10vw, 1
 }
 .titular .palabra { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
-  .titular .palabra { animation: enfocar 0.9s var(--t-suave) both; animation-delay: calc(var(--i, 0) * 0.11s + 0.05s); }
+  /* Al abrir la web, la intro lo taparía: solo se anima al llegar desde otra página. */
+  html[data-navegado] .titular .palabra { animation: enfocar 0.9s var(--t-suave) both; animation-delay: calc(var(--i, 0) * 0.11s + 0.05s); }
 }
 @keyframes enfocar {
   from { opacity: 0; filter: blur(16px); transform: translateY(0.1em); }

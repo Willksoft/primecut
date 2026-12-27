@@ -64,11 +64,7 @@ main { overflow-x: clip; }
 /* ── Cabeceras de página y portada: entran al abrirse, solo con CSS ───── */
 @media (prefers-reduced-motion: no-preference) {
   .cabeza-pagina .envoltura > *,
-  .portada__etiqueta,
-  .portada__entrada,
-  .portada__acciones,
-  .portada__otros,
-  .garantias > * {
+  html[data-navegado] :is(.portada__etiqueta, .portada__entrada, .portada__acciones, .portada__otros, .garantias > *) {
     animation: mov-sube 0.8s var(--t-suave) both;
   }
   .cabeza-pagina .envoltura > :nth-child(2) { animation-name: mov-titulo; animation-delay: 0.08s; }

@@ -58,7 +58,15 @@ export function soltarPiezas(el: HTMLElement, toca: boolean): VoidFunction {
       uno.nodo.style.rotate = `${(uno.p.giro * uno.cuanto).toFixed(2)}deg`
     }
   }
-  cuadro = requestAnimationFrame(paso)
+  // Solo se calculan mientras se ven: fuera de la pantalla gastarían procesador para nada.
+  const ojo = new IntersectionObserver((vistas) => {
+    cancelAnimationFrame(cuadro)
+    if (!vistas[vistas.length - 1].isIntersecting) return
+    antes = null
+    hora = performance.now()
+    cuadro = requestAnimationFrame(paso)
+  })
+  ojo.observe(el)
 
   let ultimo: (Punto & { hora: number }) | null = null
   const desdeElCentro = (e: PointerEvent) => {
@@ -83,6 +91,7 @@ export function soltarPiezas(el: HTMLElement, toca: boolean): VoidFunction {
     el.addEventListener('pointerdown', tocar)
   }
   return () => {
+    ojo.disconnect()
     cancelAnimationFrame(cuadro)
     window.removeEventListener('pointermove', mover)
     el.removeEventListener('pointerdown', tocar)

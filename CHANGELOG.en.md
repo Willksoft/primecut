@@ -1,4 +1,4 @@
-<!-- fuente: CHANGELOG.md 47de0dc72ad1 -->
+<!-- fuente: CHANGELOG.md f66742551cc5 -->
 # Changelog
 
 *[Español](CHANGELOG.md) · English*
@@ -9,6 +9,7 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 ## 1.10.1 — in preparation
 
 - Pets with glasses, a mask or an eye patch look sideways and their eyes stay inside.
+- If the connection drops, the automatic subtitles download picks up where it left off.
 - If the connection drops, the automatic subtitles download picks up where it left off.
 
 ## 1.10.0 — 2026-12-26
@@ -48,6 +49,8 @@ What's new in each version of Prime Cut Pro, newest first. Generated from `web/l
 - On Mac there is nothing else to install: importing, exporting and automatic subtitles come ready.
 - Spaces, sharing and the «Código» module, on Mac and Linux too.
 - On Mac it updates itself, just like on Windows.
+- Stabilizing a video and changing the voice, on Mac too.
+- On Linux it exports with any version of FFmpeg.
 - Stabilizing a video and changing the voice, on Mac too.
 - On Linux it exports with any version of FFmpeg.
 

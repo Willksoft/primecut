@@ -9,6 +9,7 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 
 - Las mascotas con gafas, antifaz o parche miran a los lados sin que los ojos se salgan.
 - Si se corta la conexión, la descarga de los subtítulos automáticos sigue sola donde iba.
+- Si se corta la conexión, la descarga de los subtítulos automáticos sigue sola donde iba.
 
 ## 1.10.0 — 2026-12-26
 
@@ -47,6 +48,8 @@ Lo nuevo de cada versión de Prime Cut Pro, de la más nueva a la más vieja. Se
 - En Mac ya no hay que instalar nada más: importar, exportar y los subtítulos automáticos vienen listos.
 - Espacios, compartir y el módulo «Código», también en Mac y Linux.
 - En Mac se actualiza sola, igual que en Windows.
+- Estabilizar un video y cambiar la voz, también en Mac.
+- En Linux exporta con cualquier versión de FFmpeg.
 - Estabilizar un video y cambiar la voz, también en Mac.
 - En Linux exporta con cualquier versión de FFmpeg.
 

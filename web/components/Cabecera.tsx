@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, Menu, X } from '@/components/glifos'
 import { Logo } from './Logo'
 import { EtiquetaPro } from './EtiquetaPro'
@@ -27,7 +27,7 @@ export function Cabecera({ lang, funciones }: { lang: Idioma; funciones: Funcion
 
   // Al cambiar de página dentro de la web se marca el documento: la intro de la portada solo sale al cargar o recargar.
   const rutaInicial = useRef(ruta)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ruta !== rutaInicial.current) document.documentElement.dataset.navegado = 'si'
   }, [ruta])
 

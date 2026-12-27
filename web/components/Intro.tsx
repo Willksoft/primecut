@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Logo } from './Logo'
 import { EtiquetaPro } from './EtiquetaPro'
-import { DURACION_VUELO, FIN_VIDRIO, VUELO } from './introLogo'
+import { DURACION_VUELO, FIN_VIDRIO, RITMO, VUELO } from './introLogo'
 import { dibujarCapas, prepararVidrio } from './introVidrio'
 import './intro.css'
 
@@ -23,8 +23,7 @@ function escalaGrande(clon: HTMLElement) {
 function volar(clon: HTMLElement, fondo: HTMLDivElement, escala: number) {
   const marca = document.querySelector('.cabecera .marca')?.getBoundingClientRect()
   const aclarar = fondo.animate([{ backgroundColor: '#000' }, { backgroundColor: 'rgb(0 0 0 / 0)' }], {
-    duration: DURACION_VUELO * 600,
-    delay: DURACION_VUELO * 400,
+    duration: DURACION_VUELO * 700,
     easing: 'ease-in-out',
     fill: 'forwards',
   })
@@ -100,7 +99,7 @@ export function Intro() {
     const animacion = raiz.current?.getAnimations()[0]
     const reloj = () => {
       const t = animacion?.currentTime
-      return typeof t === 'number' ? t / 1000 : 0
+      return typeof t === 'number' ? (t / 1000) * RITMO : 0
     }
 
     const animar = () => {
@@ -114,7 +113,7 @@ export function Intro() {
       // Al acabar el vidrio, el lienzo se funde y deja ver la marca de verdad, que es la que vuela.
       if (t >= FIN_VIDRIO && !apagado && lona) {
         apagado = true
-        lona.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' })
+        lona.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' })
       }
       const clon = marca.current
       const fondo = raiz.current
@@ -145,6 +144,8 @@ export function Intro() {
         clon.style.transform = `translate(-50%, -50%) scale(${escala})`
         setLista(true)
         cuadro = requestAnimationFrame(animar)
+        // En el móvil, el revelado sencillo: preparar el vidrio le cuesta demasiado.
+        if (matchMedia('(max-width: 700px)').matches) return
         try {
           const dpr = Math.min(window.devicePixelRatio || 1, 2)
           lona.width = Math.round(innerWidth * dpr)
